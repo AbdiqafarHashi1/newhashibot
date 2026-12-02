@@ -1,0 +1,143 @@
+{
+  "id": "M1.2C-20261202",
+  "frozen_before_new_results": true,
+  "objectives": {
+    "standard_monthly_pct": [
+      5,
+      10
+    ],
+    "aggressive_monthly_pct": [
+      15,
+      30
+    ],
+    "vip": "Positive net expectancy, competitive win rate, meaningful lifecycle-actionable frequency",
+    "turbo": "Separate aggressive small-account objective; not implied by swing leverage"
+  },
+  "scope": {
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "development": [
+      "2025-05-01T00:00:00Z",
+      "2025-08-01T00:00:00Z"
+    ],
+    "known_confirmation": [
+      "2026-11-01T00:00:00Z",
+      "2026-11-27T00:00:00Z"
+    ],
+    "data": "Retained native15m candles/trade statistics and funding; no new downloads or assets without point-in-time liquidity evidence",
+    "warmup": "Each intraday evaluator needs96 contiguous native15m bars; historical May starts with24h indicator readiness, not fabricated earlier candles",
+    "conditional_expansion": "Only if a3-symbol stage1 candidate passes, allow a separate exploratory November existing10-asset test with rolling historical24h turnover gate. Label universe differences, never mix windows or claim point-in-time survivorship reconstruction."
+  },
+  "hypotheses": {
+    "crypto.m1-market-expansion-15m-v1": {
+      "mechanism": "Cross-sectional rotation into strongest/weakest asset during broad market expansion, not old4h rank breakout",
+      "return_bars": 16,
+      "market_normalized_median_min": 1,
+      "breadth_fraction_min": 0.6666666666666666,
+      "ranked_assets": 1,
+      "acceptance_breakout_bars": 4,
+      "stop_atr": 1.5,
+      "reward_r": 3,
+      "hold_bars": 16
+    },
+    "crypto.m1-auction-reclaim-15m-v1": {
+      "mechanism": "Failed escape from a bounded3h auction followed by a separate closed-bar reclaim; not naked RSI/BB fade",
+      "auction_bars": 12,
+      "efficiency_max": 0.35,
+      "range_atr": [
+        2,
+        8
+      ],
+      "sweep_min_atr": 0.1,
+      "reclaim": "next closed candle beyond sweep candle extreme",
+      "stop_atr_bounds": [
+        0.75,
+        2.5
+      ],
+      "target": "2R capped by opposite auction boundary",
+      "hold_bars": 8
+    },
+    "crypto.m1-compression-acceptance-15m-v1": {
+      "mechanism": "Breakout from16bar compression must survive a distinct following closed candle before entry; no volume-spike trigger",
+      "box_bars": 16,
+      "box_max_atr": 4,
+      "boundary_tolerance_atr": 0.1,
+      "stop_min_atr": 0.75,
+      "stop_max_atr": 2.5,
+      "reward_r": 2.5,
+      "hold_bars": 12
+    },
+    "crypto.m1-funding-continuation-15m-v1": {
+      "mechanism": "Price continuation in the carrying-cost-paying direction after observed funding settlement; distinct from rejected funding unwind",
+      "funding_abs_bounds": [
+        5e-05,
+        0.003
+      ],
+      "event_age_minutes": [
+        15,
+        60
+      ],
+      "extension_bars": 4,
+      "minimum_extension_atr": 0.5,
+      "confirmation": "closed acceptance beyond previous candle in funding direction",
+      "stop_atr": 1.25,
+      "reward_r": 3,
+      "hold_bars": 8,
+      "one_entry_per_symbol_event": true
+    }
+  },
+  "common_gates": {
+    "minimum_prior24h_quote_turnover_usdt": 20000000,
+    "atr": "closed SMA true-range14",
+    "minimum_estimated_net_rr": 1.25,
+    "estimated_round_trip_cost_bps": 16,
+    "no_live_or_lookahead": true
+  },
+  "execution": "Reuse unchanged conservative research Account: actual funding,5bps/side taker fee,3bps/side combined spread/slippage base or10bps stress; native15m stop-first, current filters, approximate liquidation. Not historical bid/ask/mark/book execution.",
+  "stage1": {
+    "capital": 500,
+    "risk_pct": 1,
+    "leverage": 10,
+    "profile": "Exact prior AGGRESSIVE_RESEARCH limits; no increase",
+    "lineups": "Four standalone hypotheses plus same-scope preserved swing baseline. Reuse identical May baseline receipts; new November3-symbol baseline is explicitly a scope comparison.",
+    "advance_gate": "Positive standalone cash and PF>=1.2 base,PF>1 stress on May-July,minimum20 decisions; November separately disclosed. No winner chosen by highest risk."
+  },
+  "stage2": {
+    "lineups": "Preserved swing plus each stage1 passer separately, no inclusion of failed families",
+    "capital": [
+      100,
+      500,
+      1000,
+      5000
+    ],
+    "profiles": [
+      "STANDARD_RESEARCH",
+      "AGGRESSIVE_RESEARCH"
+    ],
+    "risk_pct": 1,
+    "leverage": 10,
+    "timing": [
+      "NEXT_OPEN",
+      "VIP_15MIN_DELAY"
+    ],
+    "costs": [
+      "base",
+      "stress"
+    ],
+    "screen_goal": "Improve net expectancy/participation/monthly returns relative to matched preserved swing, not raw trade counts alone"
+  },
+  "fees": {
+    "intro_first_month": 50,
+    "regular_per_month": 100,
+    "hybrid_three_months": 250,
+    "regular_three_months": 300,
+    "method": "External fee sensitivities, not withdrawn collateral; use actual simulated capital-specific results, no linear scaling",
+    "billing_limit": "Calendar3-month sensitivities250/300 are not verified billing. Also report strict30day charges for92days:350 intro-then-regular/400 all-regular; actual billing configuration not inspected."
+  },
+  "holdouts": "Reuse exact prospectiveDec3-Dec31 and provisionalNov27-Dec1 embargoes from qualification-b-protocol; neither loaded or used",
+  "granular_flow": "Native candle taker-volume/trade-count fields are aggregates, not tick/LOB data. No genuine trade-flow scalping result may be fabricated from them.",
+  "stop_rule": "No parameter sweep, no risk escalation. If models fail, diagnose cash/cost/holding behavior and preserve exact next distinct mechanisms; strongest swing baseline remains intact. No commercial completion claim without meeting objectives and independent qualification."
+}

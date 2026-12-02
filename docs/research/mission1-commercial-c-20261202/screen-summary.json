@@ -1,0 +1,2199 @@
+{
+  "protocol": {
+    "id": "M1.2C-20261202",
+    "frozen_before_new_results": true,
+    "objectives": {
+      "standard_monthly_pct": [
+        5,
+        10
+      ],
+      "aggressive_monthly_pct": [
+        15,
+        30
+      ],
+      "vip": "Positive net expectancy, competitive win rate, meaningful lifecycle-actionable frequency",
+      "turbo": "Separate aggressive small-account objective; not implied by swing leverage"
+    },
+    "scope": {
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "development": [
+        "2025-05-01T00:00:00Z",
+        "2025-08-01T00:00:00Z"
+      ],
+      "known_confirmation": [
+        "2026-11-01T00:00:00Z",
+        "2026-11-27T00:00:00Z"
+      ],
+      "data": "Retained native15m candles/trade statistics and funding; no new downloads or assets without point-in-time liquidity evidence",
+      "warmup": "Each intraday evaluator needs96 contiguous native15m bars; historical May starts with24h indicator readiness, not fabricated earlier candles",
+      "conditional_expansion": "Only if a3-symbol stage1 candidate passes, allow a separate exploratory November existing10-asset test with rolling historical24h turnover gate. Label universe differences, never mix windows or claim point-in-time survivorship reconstruction."
+    },
+    "hypotheses": {
+      "crypto.m1-market-expansion-15m-v1": {
+        "mechanism": "Cross-sectional rotation into strongest/weakest asset during broad market expansion, not old4h rank breakout",
+        "return_bars": 16,
+        "market_normalized_median_min": 1,
+        "breadth_fraction_min": 0.6666666666666666,
+        "ranked_assets": 1,
+        "acceptance_breakout_bars": 4,
+        "stop_atr": 1.5,
+        "reward_r": 3,
+        "hold_bars": 16
+      },
+      "crypto.m1-auction-reclaim-15m-v1": {
+        "mechanism": "Failed escape from a bounded3h auction followed by a separate closed-bar reclaim; not naked RSI/BB fade",
+        "auction_bars": 12,
+        "efficiency_max": 0.35,
+        "range_atr": [
+          2,
+          8
+        ],
+        "sweep_min_atr": 0.1,
+        "reclaim": "next closed candle beyond sweep candle extreme",
+        "stop_atr_bounds": [
+          0.75,
+          2.5
+        ],
+        "target": "2R capped by opposite auction boundary",
+        "hold_bars": 8
+      },
+      "crypto.m1-compression-acceptance-15m-v1": {
+        "mechanism": "Breakout from16bar compression must survive a distinct following closed candle before entry; no volume-spike trigger",
+        "box_bars": 16,
+        "box_max_atr": 4,
+        "boundary_tolerance_atr": 0.1,
+        "stop_min_atr": 0.75,
+        "stop_max_atr": 2.5,
+        "reward_r": 2.5,
+        "hold_bars": 12
+      },
+      "crypto.m1-funding-continuation-15m-v1": {
+        "mechanism": "Price continuation in the carrying-cost-paying direction after observed funding settlement; distinct from rejected funding unwind",
+        "funding_abs_bounds": [
+          5e-05,
+          0.003
+        ],
+        "event_age_minutes": [
+          15,
+          60
+        ],
+        "extension_bars": 4,
+        "minimum_extension_atr": 0.5,
+        "confirmation": "closed acceptance beyond previous candle in funding direction",
+        "stop_atr": 1.25,
+        "reward_r": 3,
+        "hold_bars": 8,
+        "one_entry_per_symbol_event": true
+      }
+    },
+    "common_gates": {
+      "minimum_prior24h_quote_turnover_usdt": 20000000,
+      "atr": "closed SMA true-range14",
+      "minimum_estimated_net_rr": 1.25,
+      "estimated_round_trip_cost_bps": 16,
+      "no_live_or_lookahead": true
+    },
+    "execution": "Reuse unchanged conservative research Account: actual funding,5bps/side taker fee,3bps/side combined spread/slippage base or10bps stress; native15m stop-first, current filters, approximate liquidation. Not historical bid/ask/mark/book execution.",
+    "stage1": {
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "profile": "Exact prior AGGRESSIVE_RESEARCH limits; no increase",
+      "lineups": "Four standalone hypotheses plus same-scope preserved swing baseline. Reuse identical May baseline receipts; new November3-symbol baseline is explicitly a scope comparison.",
+      "advance_gate": "Positive standalone cash and PF>=1.2 base,PF>1 stress on May-July,minimum20 decisions; November separately disclosed. No winner chosen by highest risk."
+    },
+    "stage2": {
+      "lineups": "Preserved swing plus each stage1 passer separately, no inclusion of failed families",
+      "capital": [
+        100,
+        500,
+        1000,
+        5000
+      ],
+      "profiles": [
+        "STANDARD_RESEARCH",
+        "AGGRESSIVE_RESEARCH"
+      ],
+      "risk_pct": 1,
+      "leverage": 10,
+      "timing": [
+        "NEXT_OPEN",
+        "VIP_15MIN_DELAY"
+      ],
+      "costs": [
+        "base",
+        "stress"
+      ],
+      "screen_goal": "Improve net expectancy/participation/monthly returns relative to matched preserved swing, not raw trade counts alone"
+    },
+    "fees": {
+      "intro_first_month": 50,
+      "regular_per_month": 100,
+      "hybrid_three_months": 250,
+      "regular_three_months": 300,
+      "method": "External fee sensitivities, not withdrawn collateral; use actual simulated capital-specific results, no linear scaling",
+      "billing_limit": "Calendar3-month sensitivities250/300 are not verified billing. Also report strict30day charges for92days:350 intro-then-regular/400 all-regular; actual billing configuration not inspected."
+    },
+    "holdouts": "Reuse exact prospectiveDec3-Dec31 and provisionalNov27-Dec1 embargoes from qualification-b-protocol; neither loaded or used",
+    "granular_flow": "Native candle taker-volume/trade-count fields are aggregates, not tick/LOB data. No genuine trade-flow scalping result may be fabricated from them.",
+    "stop_rule": "No parameter sweep, no risk escalation. If models fail, diagnose cash/cost/holding behavior and preserve exact next distinct mechanisms; strongest swing baseline remains intact. No commercial completion claim without meeting objectives and independent qualification."
+  },
+  "cases": {
+    "HISTORY:SWING:500:STANDARD_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "PRIMARY_PLUS_CONTINUATION",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": 20.778198679931094,
+      "ending_balance": 603.8909933996555,
+      "net_after_full_100_subscription": 3.8909933996554855,
+      "close_sampled_drawdown_pct": 11.163743752864802,
+      "maximum_margin_pct": 13.0588904470138,
+      "closed_decisions": 46,
+      "individual_exit_fills": 46,
+      "win_rate_pct": 36.95652173913044,
+      "average_win_money": 14.771497158094848,
+      "average_loss_money": -5.07670545820539,
+      "profit_factor": 1.705663954262652,
+      "expectancy_money": 2.25849985651425,
+      "average_hold_minutes": 6099.130434782609,
+      "decisions_per_calendar_day": 0.5,
+      "commission_money": 8.075766904798499,
+      "funding_net_paid": 4.4557786385460805,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 152,
+        "CORRELATED_CRYPTO_RISK_CAP": 6
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 26,
+        "TARGET": 13,
+        "TIMEOUT": 4,
+        "DAILY_OR_PEAK_LOCK": 2,
+        "TERMINAL_CLOSE": 1
+      },
+      "profile": "STANDARD_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 561.9798245483223,
+          "return_pct": 12.395964909664459
+        },
+        {
+          "month": "2025-06",
+          "equity": 540.1473275955499,
+          "return_pct": -3.884925401071071
+        },
+        {
+          "month": "2025-07",
+          "equity": 603.8909933996555,
+          "return_pct": 11.801162858262892
+        }
+      ],
+      "median_month_pct": 11.801162858262892,
+      "profitable_month_pct": 66.66666666666667,
+      "worst_month_pct": -3.884925401071071,
+      "side": {
+        "LONG": {
+          "trades": 37,
+          "net_money": 114.50417911664,
+          "wins": 15
+        },
+        "SHORT": {
+          "trades": 9,
+          "net_money": -10.613185716983885,
+          "wins": 2
+        }
+      },
+      "adverse_ohlc_envelope_dd_pct": 11.303913227104749,
+      "peak_positions": 3,
+      "active_entry_days": 34,
+      "maximum_hold_minutes": 46080.0,
+      "scope": "HISTORY",
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -146.10900660034451,
+        "calendar_all_regular_net": -196.10900660034451,
+        "strict30day_intro_then_regular_net": -246.10900660034451,
+        "strict30day_all_regular_net": -296.1090066003445,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:SWING:500:STANDARD_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "PRIMARY_PLUS_CONTINUATION",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": 17.57768575065095,
+      "ending_balance": 587.8884287532547,
+      "net_after_full_100_subscription": -12.111571246745257,
+      "close_sampled_drawdown_pct": 11.008525766614165,
+      "maximum_margin_pct": 12.57564424002889,
+      "closed_decisions": 46,
+      "individual_exit_fills": 46,
+      "win_rate_pct": 36.95652173913044,
+      "average_win_money": 13.566564813812311,
+      "average_loss_money": -4.922178382122556,
+      "profit_factor": 1.6157102077522223,
+      "expectancy_money": 1.9106180163751032,
+      "average_hold_minutes": 6099.130434782609,
+      "decisions_per_calendar_day": 0.5,
+      "commission_money": 7.307989490820002,
+      "funding_net_paid": 4.125848835925734,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 152,
+        "CORRELATED_CRYPTO_RISK_CAP": 6
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 26,
+        "TARGET": 13,
+        "TIMEOUT": 4,
+        "DAILY_OR_PEAK_LOCK": 2,
+        "TERMINAL_CLOSE": 1
+      },
+      "profile": "STANDARD_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 550.4357115857989,
+          "return_pct": 10.087142317159792
+        },
+        {
+          "month": "2025-06",
+          "equity": 529.483877990117,
+          "return_pct": -3.8064088420644016
+        },
+        {
+          "month": "2025-07",
+          "equity": 587.8884287532547,
+          "return_pct": 11.030468195714915
+        }
+      ],
+      "median_month_pct": 10.087142317159792,
+      "profitable_month_pct": 66.66666666666667,
+      "worst_month_pct": -3.8064088420644016,
+      "side": {
+        "LONG": {
+          "trades": 37,
+          "net_money": 100.14059405378404,
+          "wins": 15
+        },
+        "SHORT": {
+          "trades": 9,
+          "net_money": -12.252165300528894,
+          "wins": 2
+        }
+      },
+      "adverse_ohlc_envelope_dd_pct": 11.148521043617988,
+      "peak_positions": 3,
+      "active_entry_days": 34,
+      "maximum_hold_minutes": 46080.0,
+      "scope": "HISTORY",
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -162.11157124674526,
+        "calendar_all_regular_net": -212.11157124674526,
+        "strict30day_intro_then_regular_net": -262.11157124674526,
+        "strict30day_all_regular_net": -312.11157124674526,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:SWING:500:STANDARD_RESEARCH:VIP_15MIN_DELAY:False": {
+      "lineup": "PRIMARY_PLUS_CONTINUATION",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": 17.58921582522226,
+      "ending_balance": 587.9460791261113,
+      "net_after_full_100_subscription": -12.053920873888728,
+      "close_sampled_drawdown_pct": 12.090017147615322,
+      "maximum_margin_pct": 12.657048198771525,
+      "closed_decisions": 52,
+      "individual_exit_fills": 52,
+      "win_rate_pct": 38.46153846153846,
+      "average_win_money": 12.890136050066484,
+      "average_loss_money": -5.308020058600597,
+      "profit_factor": 1.51776650094565,
+      "expectancy_money": 1.6912707524252169,
+      "average_hold_minutes": 4923.461538461538,
+      "decisions_per_calendar_day": 0.5652173913043478,
+      "commission_money": 9.329522310558499,
+      "funding_net_paid": 3.9562855623316313,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 144,
+        "CORRELATED_CRYPTO_RISK_CAP": 5
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 31,
+        "TARGET": 13,
+        "TIMEOUT": 4,
+        "DAILY_OR_PEAK_LOCK": 3,
+        "TERMINAL_CLOSE": 1
+      },
+      "profile": "STANDARD_RESEARCH",
+      "timing": "VIP_15MIN_DELAY",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 544.7846622594667,
+          "return_pct": 8.95693245189333
+        },
+        {
+          "month": "2025-06",
+          "equity": 527.8637305862943,
+          "return_pct": -3.105985326935179
+        },
+        {
+          "month": "2025-07",
+          "equity": 587.9460791261113,
+          "return_pct": 11.38217025691155
+        }
+      ],
+      "median_month_pct": 8.95693245189333,
+      "profitable_month_pct": 66.66666666666667,
+      "worst_month_pct": -3.105985326935179,
+      "side": {
+        "LONG": {
+          "trades": 43,
+          "net_money": 97.14215428482824,
+          "wins": 18
+        },
+        "SHORT": {
+          "trades": 9,
+          "net_money": -9.196075158717637,
+          "wins": 2
+        }
+      },
+      "adverse_ohlc_envelope_dd_pct": 12.209038168231457,
+      "peak_positions": 3,
+      "active_entry_days": 39,
+      "maximum_hold_minutes": 23085.0,
+      "scope": "HISTORY",
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -162.05392087388873,
+        "calendar_all_regular_net": -212.05392087388873,
+        "strict30day_intro_then_regular_net": -262.0539208738887,
+        "strict30day_all_regular_net": -312.0539208738887,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:SWING:500:STANDARD_RESEARCH:VIP_15MIN_DELAY:True": {
+      "lineup": "PRIMARY_PLUS_CONTINUATION",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": 15.650574874038249,
+      "ending_balance": 578.2528743701912,
+      "net_after_full_100_subscription": -21.747125629808806,
+      "close_sampled_drawdown_pct": 11.452204681271438,
+      "maximum_margin_pct": 11.442831304985022,
+      "closed_decisions": 47,
+      "individual_exit_fills": 47,
+      "win_rate_pct": 40.42553191489362,
+      "average_win_money": 11.903291078599533,
+      "average_loss_money": -5.282487718685658,
+      "profit_factor": 1.5290585917190795,
+      "expectancy_money": 1.6649547738338553,
+      "average_hold_minutes": 6087.446808510638,
+      "decisions_per_calendar_day": 0.5108695652173914,
+      "commission_money": 7.808747966545002,
+      "funding_net_paid": 4.477685573263391,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 154,
+        "CORRELATED_CRYPTO_RISK_CAP": 3
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 27,
+        "TARGET": 13,
+        "TIMEOUT": 4,
+        "DAILY_OR_PEAK_LOCK": 2,
+        "TERMINAL_CLOSE": 1
+      },
+      "profile": "STANDARD_RESEARCH",
+      "timing": "VIP_15MIN_DELAY",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 551.0781323474804,
+          "return_pct": 10.215626469496076
+        },
+        {
+          "month": "2025-06",
+          "equity": 527.8961882939599,
+          "return_pct": -4.206652866948312
+        },
+        {
+          "month": "2025-07",
+          "equity": 578.2528743701912,
+          "return_pct": 9.539126667872445
+        }
+      ],
+      "median_month_pct": 9.539126667872445,
+      "profitable_month_pct": 66.66666666666667,
+      "worst_month_pct": -4.206652866948312,
+      "side": {
+        "LONG": {
+          "trades": 38,
+          "net_money": 89.41943156628663,
+          "wins": 17
+        },
+        "SHORT": {
+          "trades": 9,
+          "net_money": -11.166557196093931,
+          "wins": 2
+        }
+      },
+      "adverse_ohlc_envelope_dd_pct": 11.568498130370287,
+      "peak_positions": 3,
+      "active_entry_days": 34,
+      "maximum_hold_minutes": 46080.0,
+      "scope": "HISTORY",
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -171.7471256298088,
+        "calendar_all_regular_net": -221.7471256298088,
+        "strict30day_intro_then_regular_net": -271.7471256298088,
+        "strict30day_all_regular_net": -321.7471256298088,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:SWING:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "PRIMARY_PLUS_CONTINUATION",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": 19.453631880870216,
+      "ending_balance": 597.2681594043511,
+      "net_after_full_100_subscription": -2.7318405956489187,
+      "close_sampled_drawdown_pct": 10.80057599255976,
+      "maximum_margin_pct": 13.0588904470138,
+      "closed_decisions": 47,
+      "individual_exit_fills": 47,
+      "win_rate_pct": 34.04255319148936,
+      "average_win_money": 15.646824459764726,
+      "average_loss_money": -4.9380978048994875,
+      "profit_factor": 1.6354030813884537,
+      "expectancy_money": 2.069535306475555,
+      "average_hold_minutes": 6165.31914893617,
+      "decisions_per_calendar_day": 0.5108695652173914,
+      "commission_money": 8.4957416993045,
+      "funding_net_paid": 4.776613469344769,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 157
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 28,
+        "TARGET": 13,
+        "TIMEOUT": 5,
+        "TERMINAL_CLOSE": 1
+      },
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 561.9798245483223,
+          "return_pct": 12.395964909664459
+        },
+        {
+          "month": "2025-06",
+          "equity": 538.2759809171873,
+          "return_pct": -4.2179171912775315
+        },
+        {
+          "month": "2025-07",
+          "equity": 597.2681594043511,
+          "return_pct": 10.95946699807131
+        }
+      ],
+      "median_month_pct": 10.95946699807131,
+      "profitable_month_pct": 66.66666666666667,
+      "worst_month_pct": -4.2179171912775315,
+      "side": {
+        "LONG": {
+          "trades": 39,
+          "net_money": 104.61594863700387,
+          "wins": 15
+        },
+        "SHORT": {
+          "trades": 8,
+          "net_money": -7.347789232652355,
+          "wins": 1
+        }
+      },
+      "adverse_ohlc_envelope_dd_pct": 10.941813007747204,
+      "peak_positions": 3,
+      "active_entry_days": 34,
+      "maximum_hold_minutes": 46080.0,
+      "scope": "HISTORY",
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -152.73184059564892,
+        "calendar_all_regular_net": -202.73184059564892,
+        "strict30day_intro_then_regular_net": -252.73184059564892,
+        "strict30day_all_regular_net": -302.7318405956489,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:SWING:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "PRIMARY_PLUS_CONTINUATION",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": 16.50597591469838,
+      "ending_balance": 582.5298795734919,
+      "net_after_full_100_subscription": -17.47012042650806,
+      "close_sampled_drawdown_pct": 10.5163722823306,
+      "maximum_margin_pct": 12.557838827504732,
+      "closed_decisions": 47,
+      "individual_exit_fills": 47,
+      "win_rate_pct": 34.04255319148936,
+      "average_win_money": 14.402165017190109,
+      "average_loss_money": -4.771121312953209,
+      "profit_factor": 1.5579933950877056,
+      "expectancy_money": 1.7559548845423818,
+      "average_hold_minutes": 6165.31914893617,
+      "decisions_per_calendar_day": 0.5108695652173914,
+      "commission_money": 7.631191722775001,
+      "funding_net_paid": 4.440885393733667,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 157
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 28,
+        "TARGET": 13,
+        "TIMEOUT": 5,
+        "TERMINAL_CLOSE": 1
+      },
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 550.4357115857989,
+          "return_pct": 10.087142317159792
+        },
+        {
+          "month": "2025-06",
+          "equity": 528.9938388849866,
+          "return_pct": -3.895436333343727
+        },
+        {
+          "month": "2025-07",
+          "equity": 582.5298795734919,
+          "return_pct": 10.120352403602384
+        }
+      ],
+      "median_month_pct": 10.087142317159792,
+      "profitable_month_pct": 66.66666666666667,
+      "worst_month_pct": -3.895436333343727,
+      "side": {
+        "LONG": {
+          "trades": 39,
+          "net_money": 91.55006436558554,
+          "wins": 15
+        },
+        "SHORT": {
+          "trades": 8,
+          "net_money": -9.020184792093284,
+          "wins": 1
+        }
+      },
+      "adverse_ohlc_envelope_dd_pct": 10.657273634123978,
+      "peak_positions": 3,
+      "active_entry_days": 34,
+      "maximum_hold_minutes": 46080.0,
+      "scope": "HISTORY",
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -167.47012042650806,
+        "calendar_all_regular_net": -217.47012042650806,
+        "strict30day_intro_then_regular_net": -267.47012042650806,
+        "strict30day_all_regular_net": -317.47012042650806,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:SWING:500:AGGRESSIVE_RESEARCH:VIP_15MIN_DELAY:False": {
+      "lineup": "PRIMARY_PLUS_CONTINUATION",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": 22.467003541684207,
+      "ending_balance": 612.335017708421,
+      "net_after_full_100_subscription": 12.335017708420992,
+      "close_sampled_drawdown_pct": 10.859508218264612,
+      "maximum_margin_pct": 13.535012743223664,
+      "closed_decisions": 47,
+      "individual_exit_fills": 47,
+      "win_rate_pct": 38.297872340425535,
+      "average_win_money": 14.615300177100453,
+      "average_loss_money": -5.197944326875387,
+      "profit_factor": 1.7452217755127326,
+      "expectancy_money": 2.390106759753638,
+      "average_hold_minutes": 6151.914893617021,
+      "decisions_per_calendar_day": 0.5108695652173914,
+      "commission_money": 8.748862194534498,
+      "funding_net_paid": 4.936560966044303,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 157
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 28,
+        "TARGET": 13,
+        "TIMEOUT": 5,
+        "TERMINAL_CLOSE": 1
+      },
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "VIP_15MIN_DELAY",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 571.504376624538,
+          "return_pct": 14.300875324907603
+        },
+        {
+          "month": "2025-06",
+          "equity": 548.7159834280361,
+          "return_pct": -3.987439839235607
+        },
+        {
+          "month": "2025-07",
+          "equity": 612.335017708421,
+          "return_pct": 11.594164595485768
+        }
+      ],
+      "median_month_pct": 11.594164595485768,
+      "profitable_month_pct": 66.66666666666667,
+      "worst_month_pct": -3.987439839235607,
+      "side": {
+        "LONG": {
+          "trades": 39,
+          "net_money": 119.22892389998555,
+          "wins": 17
+        },
+        "SHORT": {
+          "trades": 8,
+          "net_money": -6.893906191563599,
+          "wins": 1
+        }
+      },
+      "adverse_ohlc_envelope_dd_pct": 11.007209337257178,
+      "peak_positions": 3,
+      "active_entry_days": 34,
+      "maximum_hold_minutes": 46080.0,
+      "scope": "HISTORY",
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -137.664982291579,
+        "calendar_all_regular_net": -187.664982291579,
+        "strict30day_intro_then_regular_net": -237.664982291579,
+        "strict30day_all_regular_net": -287.664982291579,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:SWING:500:AGGRESSIVE_RESEARCH:VIP_15MIN_DELAY:True": {
+      "lineup": "PRIMARY_PLUS_CONTINUATION",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": 15.459944615947263,
+      "ending_balance": 577.2997230797363,
+      "net_after_full_100_subscription": -22.70027692026372,
+      "close_sampled_drawdown_pct": 11.283039615983519,
+      "maximum_margin_pct": 11.43319456267841,
+      "closed_decisions": 47,
+      "individual_exit_fills": 47,
+      "win_rate_pct": 38.297872340425535,
+      "average_win_money": 12.510371385445513,
+      "average_loss_money": -5.099550408906266,
+      "profit_factor": 1.5226946453454964,
+      "expectancy_money": 1.6446749591433252,
+      "average_hold_minutes": 6151.914893617021,
+      "decisions_per_calendar_day": 0.5108695652173914,
+      "commission_money": 7.904595236975003,
+      "funding_net_paid": 4.4824357132886155,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 157
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 28,
+        "TARGET": 13,
+        "TIMEOUT": 5,
+        "TERMINAL_CLOSE": 1
+      },
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "VIP_15MIN_DELAY",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 551.0781323474804,
+          "return_pct": 10.215626469496076
+        },
+        {
+          "month": "2025-06",
+          "equity": 526.9787912678274,
+          "return_pct": -4.373125998847871
+        },
+        {
+          "month": "2025-07",
+          "equity": 577.2997230797363,
+          "return_pct": 9.5489482016619
+        }
+      ],
+      "median_month_pct": 9.5489482016619,
+      "profitable_month_pct": 66.66666666666667,
+      "worst_month_pct": -4.373125998847871,
+      "side": {
+        "LONG": {
+          "trades": 39,
+          "net_money": 85.60216855869822,
+          "wins": 17
+        },
+        "SHORT": {
+          "trades": 8,
+          "net_money": -8.30244547896074,
+          "wins": 1
+        }
+      },
+      "adverse_ohlc_envelope_dd_pct": 11.399760577433906,
+      "peak_positions": 3,
+      "active_entry_days": 34,
+      "maximum_hold_minutes": 46080.0,
+      "scope": "HISTORY",
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -172.70027692026372,
+        "calendar_all_regular_net": -222.70027692026372,
+        "strict30day_intro_then_regular_net": -272.7002769202637,
+        "strict30day_all_regular_net": -322.7002769202637,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:crypto.m1-market-expansion-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "crypto.m1-market-expansion-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": -23.692295508074324,
+      "ending_balance": 381.5385224596284,
+      "net_after_full_100_subscription": -218.46147754037162,
+      "close_sampled_drawdown_pct": 25.06433680124312,
+      "maximum_margin_pct": 40.404785665213055,
+      "closed_decisions": 127,
+      "individual_exit_fills": 127,
+      "win_rate_pct": 32.28346456692913,
+      "average_win_money": 4.652249872805861,
+      "average_loss_money": -3.5953921200629284,
+      "profit_factor": 0.6168821104433522,
+      "expectancy_money": -0.9327675396879654,
+      "average_hold_minutes": 141.61417322834646,
+      "decisions_per_calendar_day": 1.3804347826086956,
+      "commission_money": 72.94895537211801,
+      "funding_net_paid": 0.5290290542581816,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": true,
+      "blocked": {
+        "SYMBOL_LOCK": 86
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 70,
+        "TIMEOUT": 40,
+        "DAILY_OR_PEAK_LOCK": 3,
+        "TARGET": 14
+      },
+      "scope": "HISTORY",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 381.5385224596284,
+          "complete_month": true,
+          "return_pct": -23.692295508074324
+        },
+        {
+          "month": "2025-06",
+          "equity": 381.5385224596284,
+          "complete_month": true,
+          "return_pct": 0.0
+        },
+        {
+          "month": "2025-07",
+          "equity": 381.5385224596284,
+          "complete_month": true,
+          "return_pct": 0.0
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 25.06433680124312,
+      "peak_positions": 3,
+      "active_entry_days": 15,
+      "entry_day_pct": 16.304347826086957,
+      "maximum_hold_minutes": 240.0,
+      "strategy_contributions": {
+        "crypto.m1-market-expansion-15m-v1": {
+          "trades": 127,
+          "net_money": -118.46147754037155
+        }
+      },
+      "side_cash": {
+        "LONG": -57.662566417266525,
+        "SHORT": -60.798911123105015
+      },
+      "median_complete_month_pct": 0.0,
+      "worst_complete_month_pct": -23.692295508074324,
+      "profitable_complete_month_pct": 0.0,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -368.4614775403716,
+        "calendar_all_regular_net": -418.4614775403716,
+        "strict30day_intro_then_regular_net": -468.4614775403716,
+        "strict30day_all_regular_net": -518.4614775403716,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:crypto.m1-market-expansion-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "crypto.m1-market-expansion-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": -24.334627409332654,
+      "ending_balance": 378.32686295333673,
+      "net_after_full_100_subscription": -221.67313704666327,
+      "close_sampled_drawdown_pct": 25.215584153779837,
+      "maximum_margin_pct": 40.40662857396597,
+      "closed_decisions": 56,
+      "individual_exit_fills": 56,
+      "win_rate_pct": 17.857142857142858,
+      "average_win_money": 3.68034699907707,
+      "average_loss_money": -3.4451436312485586,
+      "profit_factor": 0.2322328240033393,
+      "expectancy_money": -2.172734590118987,
+      "average_hold_minutes": 137.67857142857142,
+      "decisions_per_calendar_day": 0.6086956521739131,
+      "commission_money": 31.091850375589996,
+      "funding_net_paid": 0.06643425107665185,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": true,
+      "blocked": {
+        "SYMBOL_LOCK": 34
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 34,
+        "TIMEOUT": 13,
+        "TARGET": 6,
+        "DAILY_OR_PEAK_LOCK": 3
+      },
+      "scope": "HISTORY",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 378.32686295333673,
+          "complete_month": true,
+          "return_pct": -24.334627409332654
+        },
+        {
+          "month": "2025-06",
+          "equity": 378.32686295333673,
+          "complete_month": true,
+          "return_pct": 0.0
+        },
+        {
+          "month": "2025-07",
+          "equity": 378.32686295333673,
+          "complete_month": true,
+          "return_pct": 0.0
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 25.215584153779837,
+      "peak_positions": 3,
+      "active_entry_days": 6,
+      "entry_day_pct": 6.521739130434782,
+      "maximum_hold_minutes": 240.0,
+      "strategy_contributions": {
+        "crypto.m1-market-expansion-15m-v1": {
+          "trades": 56,
+          "net_money": -121.673137046663
+        }
+      },
+      "side_cash": {
+        "LONG": -72.69227934326756,
+        "SHORT": -48.980857703395436
+      },
+      "median_complete_month_pct": 0.0,
+      "worst_complete_month_pct": -24.334627409332654,
+      "profitable_complete_month_pct": 0.0,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -371.67313704666327,
+        "calendar_all_regular_net": -421.67313704666327,
+        "strict30day_intro_then_regular_net": -471.67313704666327,
+        "strict30day_all_regular_net": -521.6731370466632,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:crypto.m1-auction-reclaim-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "crypto.m1-auction-reclaim-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": -6.33695686475948,
+      "ending_balance": 468.3152156762026,
+      "net_after_full_100_subscription": -131.68478432379737,
+      "close_sampled_drawdown_pct": 7.767354569778984,
+      "maximum_margin_pct": 19.01637085966024,
+      "closed_decisions": 37,
+      "individual_exit_fills": 37,
+      "win_rate_pct": 40.54054054054054,
+      "average_win_money": 2.924596540341961,
+      "average_loss_money": -3.4342605649512166,
+      "profit_factor": 0.5806324412416931,
+      "expectancy_money": -0.8563455222647939,
+      "average_hold_minutes": 94.86486486486487,
+      "decisions_per_calendar_day": 0.40217391304347827,
+      "commission_money": 19.817680424745,
+      "funding_net_paid": -0.12180434694660003,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 1
+      },
+      "events": {
+        "TARGET": 4,
+        "TIMEOUT": 21,
+        "STOP_FIRST_OHLC": 12
+      },
+      "scope": "HISTORY",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 484.8883048578247,
+          "complete_month": true,
+          "return_pct": -3.0223390284350504
+        },
+        {
+          "month": "2025-06",
+          "equity": 488.3072925227601,
+          "complete_month": true,
+          "return_pct": 0.7051082962163502
+        },
+        {
+          "month": "2025-07",
+          "equity": 468.3152156762026,
+          "complete_month": true,
+          "return_pct": -4.094158975851392
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 7.873461406190692,
+      "peak_positions": 2,
+      "active_entry_days": 30,
+      "entry_day_pct": 32.608695652173914,
+      "maximum_hold_minutes": 120.0,
+      "strategy_contributions": {
+        "crypto.m1-auction-reclaim-15m-v1": {
+          "trades": 37,
+          "net_money": -31.68478432379734
+        }
+      },
+      "side_cash": {
+        "LONG": -1.708077512680674,
+        "SHORT": -29.976706811116667
+      },
+      "median_complete_month_pct": -3.0223390284350504,
+      "worst_complete_month_pct": -4.094158975851392,
+      "profitable_complete_month_pct": 33.333333333333336,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -281.6847843237974,
+        "calendar_all_regular_net": -331.6847843237974,
+        "strict30day_intro_then_regular_net": -381.6847843237974,
+        "strict30day_all_regular_net": -431.6847843237974,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:crypto.m1-auction-reclaim-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "crypto.m1-auction-reclaim-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": -10.11647720690856,
+      "ending_balance": 449.41761396545724,
+      "net_after_full_100_subscription": -150.58238603454276,
+      "close_sampled_drawdown_pct": 11.003931754671001,
+      "maximum_margin_pct": 16.688305389257717,
+      "closed_decisions": 37,
+      "individual_exit_fills": 37,
+      "win_rate_pct": 29.72972972972973,
+      "average_win_money": 2.655249650790036,
+      "average_loss_money": -3.0688512382012694,
+      "profit_factor": 0.36605712205058233,
+      "expectancy_money": -1.3670915144471016,
+      "average_hold_minutes": 94.86486486486487,
+      "decisions_per_calendar_day": 0.40217391304347827,
+      "commission_money": 16.737844900965005,
+      "funding_net_paid": -0.10307819642040002,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 1
+      },
+      "events": {
+        "TARGET": 4,
+        "TIMEOUT": 21,
+        "STOP_FIRST_OHLC": 12
+      },
+      "scope": "HISTORY",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 478.07185707961116,
+          "complete_month": true,
+          "return_pct": -4.385628584077772
+        },
+        {
+          "month": "2025-06",
+          "equity": 474.2574957617215,
+          "complete_month": true,
+          "return_pct": -0.7978635975751436
+        },
+        {
+          "month": "2025-07",
+          "equity": 449.41761396545724,
+          "complete_month": true,
+          "return_pct": -5.237636098163945
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 11.092300043021265,
+      "peak_positions": 2,
+      "active_entry_days": 30,
+      "entry_day_pct": 32.608695652173914,
+      "maximum_hold_minutes": 120.0,
+      "strategy_contributions": {
+        "crypto.m1-auction-reclaim-15m-v1": {
+          "trades": 37,
+          "net_money": -50.582386034542616
+        }
+      },
+      "side_cash": {
+        "LONG": -12.75621557005423,
+        "SHORT": -37.826170464488385
+      },
+      "median_complete_month_pct": -4.385628584077772,
+      "worst_complete_month_pct": -5.237636098163945,
+      "profitable_complete_month_pct": 0.0,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -300.58238603454276,
+        "calendar_all_regular_net": -350.58238603454276,
+        "strict30day_intro_then_regular_net": -400.58238603454276,
+        "strict30day_all_regular_net": -450.58238603454276,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:crypto.m1-compression-acceptance-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "crypto.m1-compression-acceptance-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": -19.13434219615112,
+      "ending_balance": 404.3282890192444,
+      "net_after_full_100_subscription": -195.67171098075562,
+      "close_sampled_drawdown_pct": 25.414815907779193,
+      "maximum_margin_pct": 40.412068409528146,
+      "closed_decisions": 101,
+      "individual_exit_fills": 101,
+      "win_rate_pct": 31.683168316831683,
+      "average_win_money": 5.112699888313482,
+      "average_loss_money": -3.7576537305331525,
+      "profit_factor": 0.6310073691233233,
+      "expectancy_money": -0.9472446631757983,
+      "average_hold_minutes": 126.53465346534654,
+      "decisions_per_calendar_day": 1.0978260869565217,
+      "commission_money": 54.46254160955849,
+      "funding_net_paid": -0.09874481779891743,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": true,
+      "blocked": {
+        "SYMBOL_LOCK": 19
+      },
+      "events": {
+        "TARGET": 11,
+        "STOP_FIRST_OHLC": 46,
+        "TIMEOUT": 42,
+        "DAILY_OR_PEAK_LOCK": 2
+      },
+      "scope": "HISTORY",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 404.3282890192444,
+          "complete_month": true,
+          "return_pct": -19.13434219615112
+        },
+        {
+          "month": "2025-06",
+          "equity": 404.3282890192444,
+          "complete_month": true,
+          "return_pct": 0.0
+        },
+        {
+          "month": "2025-07",
+          "equity": 404.3282890192444,
+          "complete_month": true,
+          "return_pct": 0.0
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 25.498168407363142,
+      "peak_positions": 3,
+      "active_entry_days": 26,
+      "entry_day_pct": 28.26086956521739,
+      "maximum_hold_minutes": 180.0,
+      "strategy_contributions": {
+        "crypto.m1-compression-acceptance-15m-v1": {
+          "trades": 101,
+          "net_money": -95.67171098075606
+        }
+      },
+      "side_cash": {
+        "LONG": -26.339017839047383,
+        "SHORT": -69.33269314170867
+      },
+      "median_complete_month_pct": 0.0,
+      "worst_complete_month_pct": -19.13434219615112,
+      "profitable_complete_month_pct": 0.0,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -345.6717109807556,
+        "calendar_all_regular_net": -395.6717109807556,
+        "strict30day_intro_then_regular_net": -445.6717109807556,
+        "strict30day_all_regular_net": -495.6717109807556,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:crypto.m1-compression-acceptance-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "crypto.m1-compression-acceptance-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": -23.541499812407896,
+      "ending_balance": 382.29250093796054,
+      "net_after_full_100_subscription": -217.70749906203946,
+      "close_sampled_drawdown_pct": 25.22145095061349,
+      "maximum_margin_pct": 34.822101100197685,
+      "closed_decisions": 91,
+      "individual_exit_fills": 91,
+      "win_rate_pct": 30.76923076923077,
+      "average_win_money": 3.9335277357907548,
+      "average_loss_money": -3.6166075502250923,
+      "profit_factor": 0.483390725966805,
+      "expectancy_money": -1.2934890006817523,
+      "average_hold_minutes": 122.96703296703296,
+      "decisions_per_calendar_day": 0.9891304347826086,
+      "commission_money": 39.585654449580026,
+      "funding_net_paid": -0.008625327535746307,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": true,
+      "blocked": {
+        "SYMBOL_LOCK": 15
+      },
+      "events": {
+        "TARGET": 10,
+        "STOP_FIRST_OHLC": 43,
+        "TIMEOUT": 37,
+        "DAILY_OR_PEAK_LOCK": 1
+      },
+      "scope": "HISTORY",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 382.29250093796054,
+          "complete_month": true,
+          "return_pct": -23.541499812407896
+        },
+        {
+          "month": "2025-06",
+          "equity": 382.29250093796054,
+          "complete_month": true,
+          "return_pct": 0.0
+        },
+        {
+          "month": "2025-07",
+          "equity": 382.29250093796054,
+          "complete_month": true,
+          "return_pct": 0.0
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 25.22145095061349,
+      "peak_positions": 3,
+      "active_entry_days": 23,
+      "entry_day_pct": 25.0,
+      "maximum_hold_minutes": 180.0,
+      "strategy_contributions": {
+        "crypto.m1-compression-acceptance-15m-v1": {
+          "trades": 91,
+          "net_money": -117.70749906203967
+        }
+      },
+      "side_cash": {
+        "LONG": -43.2400687577863,
+        "SHORT": -74.46743030425337
+      },
+      "median_complete_month_pct": 0.0,
+      "worst_complete_month_pct": -23.541499812407896,
+      "profitable_complete_month_pct": 0.0,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -367.70749906203946,
+        "calendar_all_regular_net": -417.70749906203946,
+        "strict30day_intro_then_regular_net": -467.70749906203946,
+        "strict30day_all_regular_net": -517.7074990620395,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:crypto.m1-funding-continuation-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "crypto.m1-funding-continuation-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": -23.665345969039862,
+      "ending_balance": 381.67327015480066,
+      "net_after_full_100_subscription": -218.32672984519934,
+      "close_sampled_drawdown_pct": 25.146972624741196,
+      "maximum_margin_pct": 40.102250754487784,
+      "closed_decisions": 70,
+      "individual_exit_fills": 70,
+      "win_rate_pct": 22.857142857142858,
+      "average_win_money": 4.888580448927421,
+      "average_loss_money": -3.6397040190377363,
+      "profit_factor": 0.39796320623527676,
+      "expectancy_money": -1.6903818549314191,
+      "average_hold_minutes": 76.5,
+      "decisions_per_calendar_day": 0.7608695652173914,
+      "commission_money": 43.132533927202005,
+      "funding_net_paid": 0.0,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": true,
+      "blocked": {},
+      "events": {
+        "TARGET": 5,
+        "STOP_FIRST_OHLC": 41,
+        "TIMEOUT": 24
+      },
+      "scope": "HISTORY",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 437.1334087000869,
+          "complete_month": true,
+          "return_pct": -12.573318259982624
+        },
+        {
+          "month": "2025-06",
+          "equity": 381.67327015480066,
+          "complete_month": true,
+          "return_pct": -12.687234020892902
+        },
+        {
+          "month": "2025-07",
+          "equity": 381.67327015480066,
+          "complete_month": true,
+          "return_pct": 0.0
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 25.329678596636057,
+      "peak_positions": 3,
+      "active_entry_days": 38,
+      "entry_day_pct": 41.30434782608695,
+      "maximum_hold_minutes": 120.0,
+      "strategy_contributions": {
+        "crypto.m1-funding-continuation-15m-v1": {
+          "trades": 70,
+          "net_money": -118.32672984519903
+        }
+      },
+      "side_cash": {
+        "LONG": -129.4225336953743,
+        "SHORT": 11.095803850175278
+      },
+      "median_complete_month_pct": -12.573318259982624,
+      "worst_complete_month_pct": -12.687234020892902,
+      "profitable_complete_month_pct": 0.0,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -368.32672984519934,
+        "calendar_all_regular_net": -418.32672984519934,
+        "strict30day_intro_then_regular_net": -468.32672984519934,
+        "strict30day_all_regular_net": -518.3267298451993,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "HISTORY:crypto.m1-funding-continuation-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "crypto.m1-funding-continuation-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": -24.499690733303247,
+      "ending_balance": 377.50154633348376,
+      "net_after_full_100_subscription": -222.49845366651624,
+      "close_sampled_drawdown_pct": 25.467362984111137,
+      "maximum_margin_pct": 39.02658685568469,
+      "closed_decisions": 64,
+      "individual_exit_fills": 64,
+      "win_rate_pct": 23.4375,
+      "average_win_money": 3.6061089389170324,
+      "average_loss_money": -3.6038793418422816,
+      "profit_factor": 0.30631183648456073,
+      "expectancy_money": -1.9140383385393163,
+      "average_hold_minutes": 76.640625,
+      "decisions_per_calendar_day": 0.6956521739130435,
+      "commission_money": 31.221814166519998,
+      "funding_net_paid": 0.0,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": true,
+      "blocked": {},
+      "events": {
+        "TARGET": 5,
+        "STOP_FIRST_OHLC": 35,
+        "TIMEOUT": 22,
+        "DAILY_OR_PEAK_LOCK": 2
+      },
+      "scope": "HISTORY",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2025-05",
+          "equity": 413.30162740920804,
+          "complete_month": true,
+          "return_pct": -17.33967451815839
+        },
+        {
+          "month": "2025-06",
+          "equity": 377.50154633348376,
+          "complete_month": true,
+          "return_pct": -8.661974379374705
+        },
+        {
+          "month": "2025-07",
+          "equity": 377.50154633348376,
+          "complete_month": true,
+          "return_pct": 0.0
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 25.467362984111137,
+      "peak_positions": 3,
+      "active_entry_days": 32,
+      "entry_day_pct": 34.78260869565217,
+      "maximum_hold_minutes": 120.0,
+      "strategy_contributions": {
+        "crypto.m1-funding-continuation-15m-v1": {
+          "trades": 64,
+          "net_money": -122.49845366651631
+        }
+      },
+      "side_cash": {
+        "LONG": -127.90263595031657,
+        "SHORT": 5.404182283800253
+      },
+      "median_complete_month_pct": -8.661974379374705,
+      "worst_complete_month_pct": -17.33967451815839,
+      "profitable_complete_month_pct": 0.0,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -372.49845366651624,
+        "calendar_all_regular_net": -422.49845366651624,
+        "strict30day_intro_then_regular_net": -472.49845366651624,
+        "strict30day_all_regular_net": -522.4984536665163,
+        "strict30day_charges": 4,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:crypto.m1-market-expansion-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "crypto.m1-market-expansion-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": -24.816415184590944,
+      "ending_balance": 375.91792407704526,
+      "net_after_full_100_subscription": -224.08207592295474,
+      "close_sampled_drawdown_pct": 25.358771203145825,
+      "maximum_margin_pct": 40.246935104146175,
+      "closed_decisions": 75,
+      "individual_exit_fills": 75,
+      "win_rate_pct": 26.666666666666668,
+      "average_win_money": 4.336726861070735,
+      "average_loss_money": -3.8330293298976263,
+      "profit_factor": 0.4114217372518833,
+      "expectancy_money": -1.65442767897273,
+      "average_hold_minutes": 133.6,
+      "decisions_per_calendar_day": 2.8846153846153846,
+      "commission_money": 52.6075427145,
+      "funding_net_paid": 0.2800111464568554,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": true,
+      "blocked": {
+        "SYMBOL_LOCK": 48
+      },
+      "events": {
+        "TIMEOUT": 22,
+        "STOP_FIRST_OHLC": 45,
+        "TARGET": 8
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 375.91792407704526,
+          "complete_month": false,
+          "return_pct": -24.816415184590944
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 25.358771203145825,
+      "peak_positions": 3,
+      "active_entry_days": 11,
+      "entry_day_pct": 42.30769230769231,
+      "maximum_hold_minutes": 240.0,
+      "strategy_contributions": {
+        "crypto.m1-market-expansion-15m-v1": {
+          "trades": 75,
+          "net_money": -124.08207592295477
+        }
+      },
+      "side_cash": {
+        "LONG": -51.083499028539435,
+        "SHORT": -72.99857689441534
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -174.08207592295474,
+        "calendar_all_regular_net": -224.08207592295474,
+        "strict30day_intro_then_regular_net": -174.08207592295474,
+        "strict30day_all_regular_net": -224.08207592295474,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:crypto.m1-market-expansion-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "crypto.m1-market-expansion-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": -24.94753664803203,
+      "ending_balance": 375.26231675983985,
+      "net_after_full_100_subscription": -224.73768324016015,
+      "close_sampled_drawdown_pct": 25.26110315730165,
+      "maximum_margin_pct": 40.35282460073881,
+      "closed_decisions": 65,
+      "individual_exit_fills": 65,
+      "win_rate_pct": 23.076923076923077,
+      "average_win_money": 3.609402159051102,
+      "average_loss_money": -3.577574312518529,
+      "profit_factor": 0.30266894636579894,
+      "expectancy_money": -1.9190412806178485,
+      "average_hold_minutes": 133.3846153846154,
+      "decisions_per_calendar_day": 2.5,
+      "commission_money": 36.753356318514996,
+      "funding_net_paid": 0.21059855164798397,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": true,
+      "blocked": {
+        "SYMBOL_LOCK": 44
+      },
+      "events": {
+        "TIMEOUT": 20,
+        "STOP_FIRST_OHLC": 36,
+        "TARGET": 8,
+        "DAILY_OR_PEAK_LOCK": 1
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 375.26231675983985,
+          "complete_month": false,
+          "return_pct": -24.94753664803203
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 25.26110315730165,
+      "peak_positions": 3,
+      "active_entry_days": 10,
+      "entry_day_pct": 38.46153846153846,
+      "maximum_hold_minutes": 240.0,
+      "strategy_contributions": {
+        "crypto.m1-market-expansion-15m-v1": {
+          "trades": 65,
+          "net_money": -124.73768324015992
+        }
+      },
+      "side_cash": {
+        "LONG": -48.85158417315063,
+        "SHORT": -75.8860990670093
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -174.73768324016015,
+        "calendar_all_regular_net": -224.73768324016015,
+        "strict30day_intro_then_regular_net": -174.73768324016015,
+        "strict30day_all_regular_net": -224.73768324016015,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:crypto.m1-auction-reclaim-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "crypto.m1-auction-reclaim-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": 0.6458491136031697,
+      "ending_balance": 503.2292455680158,
+      "net_after_full_100_subscription": -96.77075443198419,
+      "close_sampled_drawdown_pct": 2.4999245218044077,
+      "maximum_margin_pct": 15.164561320470332,
+      "closed_decisions": 8,
+      "individual_exit_fills": 8,
+      "win_rate_pct": 50.0,
+      "average_win_money": 4.899937304130233,
+      "average_loss_money": -4.092625912126264,
+      "profit_factor": 1.1972600011185832,
+      "expectancy_money": 0.4036556960019766,
+      "average_hold_minutes": 90.0,
+      "decisions_per_calendar_day": 0.3076923076923077,
+      "commission_money": 4.777953831186,
+      "funding_net_paid": -0.015212675201748481,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {},
+      "events": {
+        "TIMEOUT": 3,
+        "STOP_FIRST_OHLC": 3,
+        "TARGET": 2
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 503.2292455680158,
+          "complete_month": false,
+          "return_pct": 0.6458491136031697
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 2.709690554634466,
+      "peak_positions": 1,
+      "active_entry_days": 5,
+      "entry_day_pct": 19.23076923076923,
+      "maximum_hold_minutes": 120.0,
+      "strategy_contributions": {
+        "crypto.m1-auction-reclaim-15m-v1": {
+          "trades": 8,
+          "net_money": 3.229245568015879
+        }
+      },
+      "side_cash": {
+        "LONG": -3.509301757803347,
+        "SHORT": 6.738547325819226
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -46.77075443198419,
+        "calendar_all_regular_net": -96.77075443198419,
+        "strict30day_intro_then_regular_net": -46.77075443198419,
+        "strict30day_all_regular_net": -96.77075443198419,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:crypto.m1-auction-reclaim-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "crypto.m1-auction-reclaim-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": -0.45856281876299754,
+      "ending_balance": 497.70718590618503,
+      "net_after_full_100_subscription": -102.29281409381497,
+      "close_sampled_drawdown_pct": 2.7070068892688064,
+      "maximum_margin_pct": 12.495329453160263,
+      "closed_decisions": 8,
+      "individual_exit_fills": 8,
+      "win_rate_pct": 50.0,
+      "average_win_money": 3.632286983396215,
+      "average_loss_money": -4.2054905068499595,
+      "profit_factor": 0.8637011491239599,
+      "expectancy_money": -0.286601761726871,
+      "average_hold_minutes": 90.0,
+      "decisions_per_calendar_day": 0.3076923076923077,
+      "commission_money": 4.060690427085,
+      "funding_net_paid": -0.013437063269683204,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {},
+      "events": {
+        "TIMEOUT": 3,
+        "STOP_FIRST_OHLC": 3,
+        "TARGET": 2
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 497.70718590618503,
+          "complete_month": false,
+          "return_pct": -0.45856281876299754
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 2.8866275368676613,
+      "peak_positions": 1,
+      "active_entry_days": 5,
+      "entry_day_pct": 19.23076923076923,
+      "maximum_hold_minutes": 120.0,
+      "strategy_contributions": {
+        "crypto.m1-auction-reclaim-15m-v1": {
+          "trades": 8,
+          "net_money": -2.292814093814977
+        }
+      },
+      "side_cash": {
+        "LONG": -5.459590815330192,
+        "SHORT": 3.166776721515215
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -52.29281409381497,
+        "calendar_all_regular_net": -102.29281409381497,
+        "strict30day_intro_then_regular_net": -52.29281409381497,
+        "strict30day_all_regular_net": -102.29281409381497,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:crypto.m1-compression-acceptance-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "crypto.m1-compression-acceptance-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": -8.003633931497788,
+      "ending_balance": 459.98183034251105,
+      "net_after_full_100_subscription": -140.01816965748895,
+      "close_sampled_drawdown_pct": 13.185719191045086,
+      "maximum_margin_pct": 39.971534463837294,
+      "closed_decisions": 90,
+      "individual_exit_fills": 90,
+      "win_rate_pct": 43.333333333333336,
+      "average_win_money": 3.9768717144978862,
+      "average_loss_money": -3.825807186723668,
+      "profit_factor": 0.7949008000175564,
+      "expectancy_money": -0.44464632952765504,
+      "average_hold_minutes": 121.16666666666667,
+      "decisions_per_calendar_day": 3.4615384615384617,
+      "commission_money": 46.048602611392994,
+      "funding_net_paid": -0.2022175319002289,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 12
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 35,
+        "TIMEOUT": 43,
+        "TARGET": 11,
+        "TERMINAL_CLOSE": 1
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 459.98183034251105,
+          "complete_month": false,
+          "return_pct": -8.003633931497788
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 13.295183609411989,
+      "peak_positions": 3,
+      "active_entry_days": 26,
+      "entry_day_pct": 100.0,
+      "maximum_hold_minutes": 180.0,
+      "strategy_contributions": {
+        "crypto.m1-compression-acceptance-15m-v1": {
+          "trades": 90,
+          "net_money": -40.01816965748952
+        }
+      },
+      "side_cash": {
+        "LONG": -18.38636375803357,
+        "SHORT": -21.631805899455948
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -90.01816965748895,
+        "calendar_all_regular_net": -140.01816965748895,
+        "strict30day_intro_then_regular_net": -90.01816965748895,
+        "strict30day_all_regular_net": -140.01816965748895,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:crypto.m1-compression-acceptance-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "crypto.m1-compression-acceptance-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": -17.42924436082741,
+      "ending_balance": 412.85377819586296,
+      "net_after_full_100_subscription": -187.14622180413704,
+      "close_sampled_drawdown_pct": 18.563109691824835,
+      "maximum_margin_pct": 35.09931738519892,
+      "closed_decisions": 90,
+      "individual_exit_fills": 90,
+      "win_rate_pct": 38.888888888888886,
+      "average_win_money": 2.971494183791891,
+      "average_loss_money": -3.4754276043064265,
+      "profit_factor": 0.5440915649884673,
+      "expectancy_money": -0.9682913533793005,
+      "average_hold_minutes": 121.16666666666667,
+      "decisions_per_calendar_day": 3.4615384615384617,
+      "commission_money": 37.213126144389975,
+      "funding_net_paid": -0.16196096024865023,
+      "open_before_terminal_close": 1,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 12
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 35,
+        "TIMEOUT": 43,
+        "TARGET": 11,
+        "TERMINAL_CLOSE": 1
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 412.85377819586296,
+          "complete_month": false,
+          "return_pct": -17.42924436082741
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 19.240110395527438,
+      "peak_positions": 3,
+      "active_entry_days": 26,
+      "entry_day_pct": 100.0,
+      "maximum_hold_minutes": 180.0,
+      "strategy_contributions": {
+        "crypto.m1-compression-acceptance-15m-v1": {
+          "trades": 90,
+          "net_money": -87.14622180413727
+        }
+      },
+      "side_cash": {
+        "LONG": -32.14774100910618,
+        "SHORT": -54.9984807950311
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -137.14622180413704,
+        "calendar_all_regular_net": -187.14622180413704,
+        "strict30day_intro_then_regular_net": -137.14622180413704,
+        "strict30day_all_regular_net": -187.14622180413704,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:crypto.m1-funding-continuation-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "crypto.m1-funding-continuation-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": -14.033719944477285,
+      "ending_balance": 429.83140027761357,
+      "net_after_full_100_subscription": -170.16859972238643,
+      "close_sampled_drawdown_pct": 14.607110899225345,
+      "maximum_margin_pct": 39.74829400178911,
+      "closed_decisions": 30,
+      "individual_exit_fills": 30,
+      "win_rate_pct": 16.666666666666668,
+      "average_win_money": 3.6173799310822288,
+      "average_loss_money": -3.530219975111907,
+      "profit_factor": 0.20493793341971892,
+      "expectancy_money": -2.3389533240795477,
+      "average_hold_minutes": 87.5,
+      "decisions_per_calendar_day": 1.1538461538461537,
+      "commission_money": 18.745427086388002,
+      "funding_net_paid": 0.0,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {},
+      "events": {
+        "STOP_FIRST_OHLC": 19,
+        "TIMEOUT": 10,
+        "TARGET": 1
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 429.83140027761357,
+          "complete_month": false,
+          "return_pct": -14.033719944477285
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 14.905159632145473,
+      "peak_positions": 3,
+      "active_entry_days": 17,
+      "entry_day_pct": 65.38461538461539,
+      "maximum_hold_minutes": 120.0,
+      "strategy_contributions": {
+        "crypto.m1-funding-continuation-15m-v1": {
+          "trades": 30,
+          "net_money": -70.16859972238653
+        }
+      },
+      "side_cash": {
+        "LONG": -57.82406340680162,
+        "SHORT": -12.344536315584914
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -120.16859972238643,
+        "calendar_all_regular_net": -170.16859972238643,
+        "strict30day_intro_then_regular_net": -120.16859972238643,
+        "strict30day_all_regular_net": -170.16859972238643,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:crypto.m1-funding-continuation-15m-v1:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "crypto.m1-funding-continuation-15m-v1",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": -15.950581039976653,
+      "ending_balance": 420.2470948001167,
+      "net_after_full_100_subscription": -179.7529051998833,
+      "close_sampled_drawdown_pct": 16.07655645109102,
+      "maximum_margin_pct": 38.54792131239332,
+      "closed_decisions": 30,
+      "individual_exit_fills": 30,
+      "win_rate_pct": 16.666666666666668,
+      "average_win_money": 2.448667838316047,
+      "average_loss_money": -3.6798497756585355,
+      "profit_factor": 0.13308520660345927,
+      "expectancy_money": -2.658430173329443,
+      "average_hold_minutes": 87.5,
+      "decisions_per_calendar_day": 1.1538461538461537,
+      "commission_money": 15.581056069885,
+      "funding_net_paid": 0.0,
+      "open_before_terminal_close": 0,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {},
+      "events": {
+        "STOP_FIRST_OHLC": 19,
+        "TIMEOUT": 10,
+        "TARGET": 1
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 420.2470948001167,
+          "complete_month": false,
+          "return_pct": -15.950581039976653
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 16.3647223999429,
+      "peak_positions": 3,
+      "active_entry_days": 17,
+      "entry_day_pct": 65.38461538461539,
+      "maximum_hold_minutes": 120.0,
+      "strategy_contributions": {
+        "crypto.m1-funding-continuation-15m-v1": {
+          "trades": 30,
+          "net_money": -79.75290519988314
+        }
+      },
+      "side_cash": {
+        "LONG": -66.81150115747332,
+        "SHORT": -12.941404042409841
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": -129.7529051998833,
+        "calendar_all_regular_net": -179.7529051998833,
+        "strict30day_intro_then_regular_net": -129.7529051998833,
+        "strict30day_all_regular_net": -179.7529051998833,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:SWING:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:False": {
+      "lineup": "SWING",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": false,
+      "return_pct": 12.765200558711133,
+      "ending_balance": 563.8260027935556,
+      "net_after_full_100_subscription": -36.17399720644437,
+      "close_sampled_drawdown_pct": 6.034362925567811,
+      "maximum_margin_pct": 9.035278523780864,
+      "closed_decisions": 14,
+      "individual_exit_fills": 14,
+      "win_rate_pct": 64.28571428571429,
+      "average_win_money": 10.078063621739851,
+      "average_loss_money": -5.375313960420615,
+      "profit_factor": 3.374782320196279,
+      "expectancy_money": 4.559000199539688,
+      "average_hold_minutes": 6338.571428571428,
+      "decisions_per_calendar_day": 0.5384615384615384,
+      "commission_money": 1.8216387028195,
+      "funding_net_paid": -0.7927606533749408,
+      "open_before_terminal_close": 3,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 26
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 5,
+        "TARGET": 3,
+        "TIMEOUT": 3,
+        "TERMINAL_CLOSE": 3
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 563.8260027935556,
+          "complete_month": false,
+          "return_pct": 12.765200558711133
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 6.110392143812981,
+      "peak_positions": 3,
+      "active_entry_days": 8,
+      "entry_day_pct": 30.76923076923077,
+      "maximum_hold_minutes": 12150.0,
+      "strategy_contributions": {
+        "crypto.m1-swing-continuation-4h-v1": {
+          "trades": 7,
+          "net_money": -2.055329619074766
+        },
+        "crypto.launch-trend-pullback-48-1.5-5": {
+          "trades": 7,
+          "net_money": 65.88133241263034
+        }
+      },
+      "side_cash": {
+        "LONG": 0.0,
+        "SHORT": 63.82600279355558
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": 13.82600279355563,
+        "calendar_all_regular_net": -36.17399720644437,
+        "strict30day_intro_then_regular_net": 13.82600279355563,
+        "strict30day_all_regular_net": -36.17399720644437,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    },
+    "NOVEMBER:SWING:500:AGGRESSIVE_RESEARCH:NEXT_OPEN:True": {
+      "lineup": "SWING",
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "stress": true,
+      "return_pct": 11.988143089059555,
+      "ending_balance": 559.9407154452978,
+      "net_after_full_100_subscription": -40.05928455470223,
+      "close_sampled_drawdown_pct": 6.041365413434126,
+      "maximum_margin_pct": 8.813908149620639,
+      "closed_decisions": 14,
+      "individual_exit_fills": 14,
+      "win_rate_pct": 64.28571428571429,
+      "average_win_money": 9.654112579906556,
+      "average_loss_money": -5.389259554772312,
+      "profit_factor": 3.224450866992241,
+      "expectancy_money": 4.281479674664126,
+      "average_hold_minutes": 6338.571428571428,
+      "decisions_per_calendar_day": 0.5384615384615384,
+      "commission_money": 1.7682263637600002,
+      "funding_net_paid": -0.772979009057219,
+      "open_before_terminal_close": 3,
+      "account_equity_positive": true,
+      "total_lock": false,
+      "blocked": {
+        "SYMBOL_LOCK": 26
+      },
+      "events": {
+        "STOP_FIRST_OHLC": 5,
+        "TARGET": 3,
+        "TIMEOUT": 3,
+        "TERMINAL_CLOSE": 3
+      },
+      "scope": "NOVEMBER",
+      "profile": "AGGRESSIVE_RESEARCH",
+      "timing": "NEXT_OPEN",
+      "months": [
+        {
+          "month": "2026-11",
+          "equity": 559.9407154452978,
+          "complete_month": false,
+          "return_pct": 11.988143089059555
+        }
+      ],
+      "adverse_ohlc_envelope_dd_pct": 6.115776289391131,
+      "peak_positions": 3,
+      "active_entry_days": 8,
+      "entry_day_pct": 30.76923076923077,
+      "maximum_hold_minutes": 12150.0,
+      "strategy_contributions": {
+        "crypto.m1-swing-continuation-4h-v1": {
+          "trades": 7,
+          "net_money": -2.939129992032656
+        },
+        "crypto.launch-trend-pullback-48-1.5-5": {
+          "trades": 7,
+          "net_money": 62.879845437330104
+        }
+      },
+      "side_cash": {
+        "LONG": 0.0,
+        "SHORT": 59.94071544529745
+      },
+      "median_complete_month_pct": null,
+      "worst_complete_month_pct": null,
+      "profitable_complete_month_pct": null,
+      "fee_sensitivities": {
+        "calendar_intro_then_regular_net": 9.94071544529777,
+        "calendar_all_regular_net": -40.05928455470223,
+        "strict30day_intro_then_regular_net": 9.94071544529777,
+        "strict30day_all_regular_net": -40.05928455470223,
+        "strict30day_charges": 1,
+        "collateral_withdrawal_modeled": false
+      }
+    }
+  },
+  "source_hashes": {
+    "scripts/research/mission1/commercial_c_screen.py": "c161295cca0f496962c0b8510305b082a19b60822cfc6722ae9e6ee64d54e078",
+    "supabase/functions/_shared/crypto-commercial-intraday.ts": "88ba999053b6e169237f64fdcdb47ccd5ae95a86a75a91600b3a498e53af4c8e",
+    "scripts/research/gold-turbo/crypto_personal_screen.py": "cb4e11980b0fbef3793ddac5d7baf061f56dcaed5695e1d6193c32a221cbafc8"
+  },
+  "stage1_passers": [],
+  "new_accounts": 18,
+  "reused_swing_accounts": 8
+}

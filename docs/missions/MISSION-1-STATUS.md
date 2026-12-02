@@ -7,10 +7,23 @@ Updated **2026-12-02**. Governing scope: owner's full Mission1 requirements and 
 - Consolidated branch: `codex/gold-turbo-step1-inspection` (reuse; no per-worker branch).
 - Consolidated draft PR: https://github.com/AbdiqafarHashi1/newhashibot/pull/281 . Keep one PR; do not merge as an automatic consequence of a worker finishing. Initial GitHub snapshot reported `mergeable: false`, but a subsequent read-only local ancestry/merge-tree check against main `ae0dc5a32b7604ad9150c5bd8dcecced6975afb0` found main is an ancestor and the baseline merges without conflicts. Do not interpret the initial snapshot as a demonstrated conflict; refresh actual PR checks before eventual merge.
 - Recovered baseline: `e31f6ffc350eeb9da1c7ef3dd1a5d8bfc7b7c2aa`.
-- Current subsection: **Mission1.2B bounded qualification worker completed; next worker proceeds to1.3 Forex.** Full continuous production-account parity, independent final Crypto qualification and overall Mission1 remain incomplete; exact parked gaps are recorded below.
+- Current subsection: **Mission1.2C bounded commercial-edge worker completed; no qualifying complementary sleeve found.** Targets are unchanged. Next worker can proceed to1.3 Forex; exact next distinct Crypto experiment is parked below. Full production parity and independent final qualification remain incomplete.
 - Added root `AGENTS.md` continuation instructions; authoritative research index `docs/research/EXPERIMENT-REGISTRY.md`.
 - Tangible new validation: `scripts/research/mission1/receipt_qualification.py` checks all576 prior Crypto cases for identity, period and cash conservation; writes 18 concentration/exposure/side diagnoses without new entry testing or market downloads.
 - Six targeted diagnostic tests passed. Crypto source bundle SHA verified, 65 safe file members checked. Saved ledger confirmed 1,159 unique decisions/16 configurations; not regenerated.
+
+## Latest worker — Mission1.2C commercial edge development
+
+- Continued from `3b1ed3beb0d8e34247db90dc841f612b93dc2854`. **Objectives remain Standard5–10% monthly, Aggressive15–30%, meaningful positive-edge VIP participation and separate Turbo.** No new qualifying edge or portfolio improvement was demonstrated; no commercial-completion claim.
+- Four new shared-contract, disabled/shadow intraday implementations: `crypto.m1-market-expansion-15m-v1`, `crypto.m1-auction-reclaim-15m-v1`, `crypto.m1-compression-acceptance-15m-v1`, `crypto.m1-funding-continuation-15m-v1`. Closed-native/context/turnover/cost guards, long/short, independent acceptance events and fixed holds. None is in the runtime/VIP catalogue. This is not retuning volume ignition.
+- Retained BTC/ETH/SOL native15m/funding reused for May–July2025 and known November1–26,2026; no new downloads or holdout access. Intraday history needs96 closed bars, with first24h of May indicator readiness explicitly excluded. Genuine tick/LOB flow cannot be inferred from candle fields.
+- Four stage1 base/stress mechanisms fail: historical returns rotation-23.69%/-24.33%,reclaim-6.34%/-10.12%,compression acceptance-19.13%/-23.54%,funding-aligned continuation-23.67%/-24.50%. All also have negative gross trading cash before commissions. No declared gate passed, so no failed model was forced into a combination and no conditional universe expansion was justified. November weak reclaim0.65%/8trades loses under stress; not promoted.
+- Fifth distinct family: causal paired relative-value convergence with frozen7day OLS parameters, both-leg costs and funding,24h limit. ETH/BTC and SOL/BTC fail base/stress in both periods;8 fixed-notional screens, not account returns. No account-sized pair execution or production integration claimed. History gaps block new entries but not existing timeout management; regression test passes, all real-data cash unchanged.
+-18 new intraday/scope account cases plus54 new preserved-swing capital/profile/delay cases =72 new accounts;8 identical prior historical swing accounts reused. Tested100/500/1000/5000 actual capital,1% decision risk, unchanged10× availability and prior profile budgets. No risk or leverage increase.
+- Subscription sensitivities include calendar first-month50 then100/month and all-regular100/month, plus strict30day billing.92days means4 strict30day charges,350intro/400regular, versus250/300 calendar-month sensitivities. Actual billing uninspected; fees not withdrawn collateral. At500 historical Standard, net after intro/calendar is-146.11; at5000 actual Standard replay18.14% leaves+656.95intro/calendar or+606.95regular. This is preserved swing evidence, not new edge or a small-account solution.
+- Full results/source hashes/signals/reproducible code: `docs/research/mission1-commercial-c-20261202/RESULTS.md`, both protocols, screen/combined/pair summaries and compressed receipts. Original swing IDs, parameters, old artifacts and all risk controls unchanged.
+-11 targeted tests pass:6TS causal/context/geometry/release-disabled tests and5Python fee/fit/protective-gap tests. Generator/test bundles compile. No full-repository suite, repeated production audit, live/paid activation or final qualification.
+- Next worker may proceed with1.3 Forex rather than loop Crypto thresholds. The exact next distinct Crypto experiment is genuine-event-flow cost/markout feasibility, specified below. Crypto commercial objectives remain an explicit unresolved gap.
 
 ## Latest worker — Mission1.2B
 
@@ -81,6 +94,8 @@ These are evidence-based development assignments, not paid activation or profita
 
 ## Exact next worker instructions — proceed to Mission1.3 Forex
 
+Owner-requested1.2C work superseded the prior immediate Forex handoff and is now preserved. Read its RESULTS.md and registryC rows first; do not rerun these five families or the capital/fee matrix unchanged.
+
 1. Read this checkpoint, experiment registry M1.2B rows and `mission1-qualification-b-20261202/RESULTS.md`. Do not repeat153-entry parity/32-case Crypto history/funding/regime tests unchanged. Preserve both swing IDs/configs and November/May–July evidence.
 2. Inspect retained exact Forexcore IDs: `forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008` and `forex.native-band-reentry-60-12-2-5`. Review `broker-strategy-families.ts`, their ledger source references, `launch-20261113/canonical/forex-gbp-rsi-{early,later}.json.gz` and actual available data manifests. Ledger outputs are not underlying market history.
 3. Recover suitable underlying GBPUSD/USDJPY broker candles/ticks first. If missing, document actual period/timeframe/contract/swap/news gaps and acquire only a bounded missing interval. Freeze a chronological protocol before outcomes, preserving final holdouts. Compare unchanged core first, then one materially distinct Forex candidate if needed; no strategy-count requirement or high-risk repair.
@@ -88,6 +103,8 @@ These are evidence-based development assignments, not paid activation or profita
 5. Save a coherent Forex research/implementation subsection, update both checkpoints and push incremental commits to existing branch/PR281. Exact next task must follow the evidence.
 
 ### Parked Crypto work before promotion
+
+- Next distinct edge experiment: inventory genuine aggTrades/trades and executable bid/ask data first. If absent, acquire only a predeclared non-holdout calibration day (e.g. SOLUSDT2025-06-05), preserve bytes/hashes and screen causal absorption/aggression30/60/180second markouts against adverse taker-cost floors. Trade-price data alone are not executable bid/ask proof. Only positive cost-resilient markouts justify an event-triggered account strategy and separate later-day confirmation. No parameter grid, broad downloads or new infrastructure. Preserve all original return objectives.
 
 - Reconcile canonical full-target/maximum-hold intent with the actual account execution dispatcher; do not assume the diagnostic brain helper defines provider behavior. Replay actual continuous account policy, authority, risk/capital sizing and nativeSQL lifecycle locks/cooldowns/rate caps. No server release or customer approval may be fabricated for a green result.
 - Evaluate VIP source frequency under persistent canonical active-signal lifecycle, current release/allowlist and subscriberBE/TP policy. Research delay-only returns do not certify subscriber behavior. Continuation is not VIP admitted.
