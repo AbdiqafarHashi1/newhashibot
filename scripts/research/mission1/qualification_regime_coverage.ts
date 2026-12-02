@@ -1,0 +1,5 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {classifyEntryRegime} from '../../../supabase/functions/_shared/entry-regime.ts';
+const data=JSON.parse(readFileSync('.tmp/qualification-b-input.json','utf8')),out:any={};
+for(const [symbol,frames] of Object.entries<any>(data.frames)){const rows=frames['4h'].map((r:any)=>({symbol,market_type:'crypto',timeframe:'4h',open_time:new Date(r.t).toISOString(),open:r.o,high:r.h,low:r.l,close:r.c,volume:r.v,source:'BINANCE_USDM_PUBLIC_API',instrument_type:'USDT_PERPETUAL'}));out[symbol]={};for(let i=199;i<rows.length;i++){const at=Date.parse(rows[i].open_time)+14400000;if(at<data.start||at>=data.end)continue;const month=new Date(at).toISOString().slice(0,7),state=classifyEntryRegime(rows.slice(0,i+1)).state;const m=out[symbol][month]??{};m[state]=(m[state]??0)+1;out[symbol][month]=m;}}
+writeFileSync('docs/research/mission1-qualification-b-20261202/regime-coverage.json',JSON.stringify({method:'Production causal classifyEntryRegime on all eligible closed4h observations, not hindsight month labels',counts:out},null,2)+'\n');console.log(JSON.stringify(out));

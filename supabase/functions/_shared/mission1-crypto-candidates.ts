@@ -67,9 +67,12 @@ export function evaluateMissionCrypto(ctx:StrategyEvaluationContext, id:MissionC
   if(!side)return reject('FROZEN_SETUP_ABSENT');
   const distance=config.stop*atr,stop=b.close-side*distance,target=b.close+side*distance*config.rr;
   if(!(stop>0&&target>0&&distance/b.close>=.001&&Math.abs(target-b.close)/b.close>=.004))return reject('COST_OR_GEOMETRY_REQUIRED');
-  return {status:'candidate',direction:side===1?'buy':'sell',entry_low:b.close,entry_high:b.close,stop_loss:stop,tp1:target,tp2:target,risk_reward:config.rr,confidence_score:80,grade:'A',reason:`Frozen ${id}; closed native candles; full-position exit.`,rejection_reason:'',score_breakdown:{research_only:true,score_is_probability:false,atr14:atr,relative_rank:rank,relative_score:score,seed_bars:200,maximum_hold_bars:config.hold}};
+  return {status:'candidate',direction:side===1?'buy':'sell',entry_low:b.close,entry_high:b.close,stop_loss:stop,tp1:target,tp2:target,risk_reward:config.rr,confidence_score:80,grade:'A',reason:`Frozen ${id}; closed native candles; full-position exit.`,rejection_reason:'',score_breakdown:{research_only:true,score_is_probability:false,atr14:atr,relative_rank:rank,relative_score:score,seed_bars:200,maximum_hold_bars:config.hold,channel_high:Math.max(...r.slice(-25,-1).map(c=>c.high)),channel_low:Math.min(...r.slice(-25,-1).map(c=>c.low))}};
 }
 /** A caller must supply aligned peer context for the relative-strength model. */
 export function missionCryptoDefinitions(peers:Peers={}):StrategyDefinition[] {
   return MISSION_CRYPTO_CONFIGS.map(c=>({id:c.id,version:'1.0.0',legacyName:c.id,market:'crypto',lifecycle:'DISABLED',publicationMode:'SHADOW',certification:'RESEARCH',config:{strategy_name:c.id,enabled:false,min_score:75,min_rr:1.2,max_bars_in_trade:c.hold,allowed_symbols:[...LAUNCH_SYMBOLS],allowed_timeframes:[c.timeframe],params:{}},evaluate:ctx=>evaluateMissionCrypto(ctx,c.id,peers)}));
 }
+
+/** Named continuation semantics; other failed/deferred challengers gain no runtime route. */
+export function missionContinuationProfile(id:string){return id==='crypto.m1-swing-continuation-4h-v1'?{family:'BREAKOUT' as const}:null;}

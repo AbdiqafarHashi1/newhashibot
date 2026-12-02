@@ -1,0 +1,17 @@
+{
+  "id": "M1.2B-20261202",
+  "frozen_before_new_results": true,
+  "history": {"symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT"], "warmup_4h": ["2025-03", "2025-04"], "execution_15m_and_funding": ["2025-05", "2025-06", "2025-07"], "start": "2025-05-01T00:00:00Z", "end_exclusive": "2025-08-01T00:00:00Z", "status": "Known project historical development/validation dates, not untouched final holdout; fixed3-symbol scope, no best-symbol selection"},
+  "recovery": "Existing November bundle reused. Older manifest metadata exists, but raw bytes absent locally and no matching durable file found by two searches; recover only missing required public vendor archives. Preserve archives and hashes in this repository.",
+  "holdouts": [{"start":"2026-12-03T00:00:00Z","end_exclusive":"2027-01-01T00:00:00Z","status":"PROSPECTIVE_EMBARGO_NOT_ACQUIRED"},{"start":"2026-11-27T00:00:00Z","end_exclusive":"2026-12-02T00:00:00Z","status":"PROVISIONAL_HISTORICAL_EMBARGO_NOT_ACQUIRED; outside retained November screen, project-wide nonuse not certified"}],
+  "unchanged_strategies": ["crypto.launch-trend-pullback-48-1.5-5","crypto.m1-swing-continuation-4h-v1"],
+  "intraday_hypothesis": {"id":"crypto.m1-funding-unwind-15m-v1","mechanism":"Price rejection after a publicly observed funding settlement against the crowded paying direction; not a volume-spike breakout","minimum_absolute_funding":0.0001,"maximum_absolute_funding":0.003,"event_age_minutes":[15,30],"prior_extension_bars":8,"minimum_extension_atr":1,"confirmation":"closed candle in unwind direction after prior extension","stop_atr":1,"reward_r":2,"hold_bars":6,"minimum_stop_fraction":0.0025,"one_signal_per_symbol_funding_event":true},
+  "lineups": ["PRIMARY","PRIMARY_PLUS_CONTINUATION","PRIMARY_PLUS_CONTINUATION_REGIME","FUNDING_UNWIND"],
+  "regime_comparison": "Use unchanged production classifyEntryRegime/entryRegimeRejection: TREND primary, BREAKOUT continuation; no fitted thresholds or hindsight regime labels",
+  "profiles": "Reuse exact STANDARD_RESEARCH and AGGRESSIVE_RESEARCH limits from crypto-development-protocol.json; fixed1% decision risk,10x available leverage, continuous $500 accounts, base/stress costs; no risk increase",
+  "entry_delay": ["NEXT_OPEN","VIP_15MIN_DELAY"],
+  "execution": "Existing conservative native15m OHLC, taker5bps/side, combined spread/slippage3bps/side base or10bps stress, observed funding, retained current exchange filters, approximate liquidation; no bid/ask/order-book or provider-fill claim",
+  "monthly": "Continuous account month-end floating equity, carry open positions across month boundaries, final terminal closure costed only at cutoff. Report all3 months, sampled floatingDD and conservative adverse OHLC envelope separately.",
+  "production_parity": "Use actual catalogue, entry/context policy, conditional batch arbitrator, account brain and management-plan functions. Research-authorized fixture cannot authorize live execution; missing release/allowlist gates remain intact. Report mismatches instead of weakening controls.",
+  "stop_rule": "One frozen multi-month comparison and one intraday hypothesis, no return-based sweep. Persist results and move toward1.3 Forex with exact unresolved Crypto tasks."
+}

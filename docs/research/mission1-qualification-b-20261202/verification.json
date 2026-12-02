@@ -1,0 +1,27 @@
+{
+  "tests": {
+    "qualification_ts": 4,
+    "conditional_and_original_candidate_ts": 31,
+    "mission_python": 12,
+    "failed": 0
+  },
+  "continuous_accounts_cash_audited": 32,
+  "monthly_links_audited": 96,
+  "raw_entry_equalities": 153,
+  "authority_scenarios_audited": 536,
+  "target_lifecycle_scenarios_audited": 134,
+  "market_downloads": "9 missing source datasets; original November reused",
+  "holdouts_accessed": false,
+  "production_continuous_account_parity": false,
+  "paid_live_activated": false,
+  "source_hashes": {
+    "scripts/research/mission1/production_crypto_parity.ts": "d65bc40581b82aee2fb3e613c849c638af41e91e3db0c82a4fe1649e38eded04",
+    "scripts/research/mission1/qualification_b_signals.ts": "06bd9179580e4c2c40d52925449c15a84ea6b8975a0ea5dd5c1696444776c0a1",
+    "scripts/research/mission1/qualification_regime_coverage.ts": "f986ad3a63fa3edbc9ac06b204b8e95ca2da509614e57feef5837cb628fc1ada",
+    "supabase/functions/_shared/watched-strategy-catalog.ts": "3e5325ba54fc2d0f61068534f1a8fdd881cae6e5c5ad4deaa9a2dc27c9fecc24",
+    "supabase/functions/_shared/watched-strategy-discovery.ts": "f74a127279eee5e897c7ef9f04e2a9a8b816508dc449e7079a0e117c0e5f304b",
+    "supabase/functions/_shared/entry-decision.ts": "b338012354d380ff0a6b7bc0d2ed40ed672209ef96ef58b728bb6d97d6a86b39",
+    "supabase/functions/_shared/strategy-plan.ts": "de0a4d96e10d3555c5ff5c6668734b383855beae95f2b491687a2dda6d9e2512",
+    "supabase/functions/_shared/strategy-runtime-parameters.ts": "b02b12108cb09cdb1f8c9d7b443f877827e730f49646a2de38da40200cfa3f20"
+  }
+}
