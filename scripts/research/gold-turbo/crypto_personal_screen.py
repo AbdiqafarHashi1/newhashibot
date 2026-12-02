@@ -12,11 +12,18 @@ def floor_step(value,step):return math.floor((value+step*1e-10)/step)*step
 
 
 class Account:
-    def __init__(self,name,ids,capital,risk,leverage,stress,specs,start,end):
+    def __init__(self,name,ids,capital,risk,leverage,stress,specs,start,end,limits=None):
         self.name,self.ids,self.initial,self.risk,self.leverage,self.stress=name,set(ids),capital,risk,leverage,stress
         self.balance=float(capital);self.positions={};self.fills=[];self.decisions=[];self.blocked=Counter();self.events=Counter()
         self.peak=float(capital);self.dd=0.;self.adverse_dd=0.;self.max_margin=0.;self.day=None;self.day_equity=capital;self.daily_lock=False;self.total_lock=False
         self.fees=0.;self.funding_net=0.;self.sequence=0;self.specs=specs;self.start,self.end=start,end
+        self.limits=dict(daily_loss_pct=15,peak_loss_pct=60,correlated_open_risk_pct=10,entry_margin_pct=50,max_positions=None)
+        if limits:
+            if set(limits)-set(self.limits):raise ValueError('UNKNOWN_RESEARCH_LIMIT')
+            self.limits.update(limits)
+        if any(not 0<float(self.limits[k])<100 for k in ('daily_loss_pct','peak_loss_pct','correlated_open_risk_pct','entry_margin_pct')):raise ValueError('INVALID_RESEARCH_LIMIT')
+        cap=self.limits['max_positions']
+        if cap is not None and (isinstance(cap,bool) or not isinstance(cap,int) or cap<1):raise ValueError('INVALID_POSITION_CAP')
     def equity(self,marks):return self.balance+sum(p['side']*(marks.get(sym,p['entry'])-p['entry'])*p['qty'] for sym,p in self.positions.items())
     def margin(self):return sum(p['entry']*p['qty']/self.leverage for p in self.positions.values())
     def mark(self,marks):
@@ -83,8 +90,8 @@ class Account:
             elif p['side']*(o-p['stop'])<=0:self.exit(sym,o,at,'OPEN_GAP_STOP')
         eq=self.mark(marks);day=at//86400000
         if self.day!=day:self.day=day;self.day_equity=eq;self.daily_lock=False
-        if eq<=self.day_equity*.85:self.daily_lock=True
-        if eq<=self.peak*.40 or eq<=0:self.total_lock=True
+        if eq<=self.day_equity*(1-self.limits['daily_loss_pct']/100):self.daily_lock=True
+        if eq<=self.peak*(1-self.limits['peak_loss_pct']/100) or eq<=0:self.total_lock=True
         if self.daily_lock or self.total_lock:
             for sym in list(self.positions):self.exit(sym,marks[sym],at,'DAILY_OR_PEAK_LOCK')
             self.mark(marks);return
@@ -92,6 +99,7 @@ class Account:
             if s['strategy_id'] not in self.ids:continue
             sym=s['symbol']
             if sym in self.positions:self.blocked['SYMBOL_LOCK']+=1;continue
+            if self.limits['max_positions'] is not None and len(self.positions)>=self.limits['max_positions']:self.blocked['POSITION_CAP']+=1;continue
             if sym not in opening:self.blocked['NO_NEXT_NATIVE_BAR']+=1;continue
             spec=self.specs[sym];filters={f['filterType']:f for f in spec['filters']}
             lot=filters.get('MARKET_LOT_SIZE',filters['LOT_SIZE']);step=float(lot['stepSize']);minimum=float(lot['minQty']);maximum=float(lot['maxQty'])
@@ -108,14 +116,14 @@ class Account:
             if distance/entry+slip+.0005>=cushion:self.blocked['LIQUIDATION_BEFORE_PLANNED_STOP']+=1;continue
             eq=self.equity(marks);openrisk=sum(p['initial_risk'] for p in self.positions.values())
             risk=eq*self.risk/100
-            if openrisk+risk>eq*.10+1e-9:self.blocked['CORRELATED_CRYPTO_RISK_CAP']+=1;continue
+            if openrisk+risk>eq*self.limits['correlated_open_risk_pct']/100+1e-9:self.blocked['CORRELATED_CRYPTO_RISK_CAP']+=1;continue
             unit=distance+(entry+stop)*.0005+stop*slip
             if reward-(entry+target)*.0005-target*slip<=0:self.blocked['COST_EXCEEDS_REWARD']+=1;continue
-            margin_room=max(0,eq*.50-self.margin())
+            margin_room=max(0,eq*self.limits['entry_margin_pct']/100-self.margin())
             qty=floor_step(min(risk/unit,maximum,margin_room/(entry/self.leverage+entry*.0005)),step)
             if qty<minimum or qty*entry<min_notional:self.blocked['MINIMUM_EXECUTABLE_VOLUME']+=1;continue
             fee=entry*qty*.0005;margin=entry*qty/self.leverage
-            if self.margin()+margin+fee>eq*.50+1e-9:self.blocked['MARGIN_CAPACITY']+=1;continue
+            if self.margin()+margin+fee>eq*self.limits['entry_margin_pct']/100+1e-9:self.blocked['MARGIN_CAPACITY']+=1;continue
             self.sequence+=1;self.balance-=fee;self.fees+=fee
             self.positions[sym]=dict(id=f'{self.name}:{self.sequence}',strategy_id=s['strategy_id'],side=sign,entry=entry,stop=stop,initial_stop=stop,target=target,tp1=s['tp1'],partial_fraction=s['partial_fraction'],partial_taken=False,qty=qty,original_qty=qty,step=step,minimum_qty=minimum,opened=at,maximum_hold_ms=s['maximum_hold_ms'],entry_fee=fee,entry_fee_remaining=fee,funding_remaining=0.,net_realized=0.,initial_risk=unit*qty,slip=slip,liquidation_fee=liquidation_fee,mfe=0.,mae=0.)
         self.mark(marks)
