@@ -1,0 +1,1914 @@
+{
+  "schema": "mission1-receipt-concentration/v1",
+  "source": "docs/research/personal-edge-20261127/fresh-crypto-receipts.json.gz",
+  "source_sha256": "1347c2d4e1885dbad5e7cf5c82a7ef046f175bffe83d4548088d876676cd3564",
+  "script_sha256": "6b3117f9bc3837dc4560fa0b3dea3bb0d017ef0008acdd391f161e689f423eb9",
+  "start_ms": 1793491200000,
+  "end_exclusive_ms": 1795737600000,
+  "cases_cash_and_identity_audited": 576,
+  "reported_cases": [
+    {
+      "lineup": "crypto.complementary-ema-pullback",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 7,
+      "net_money": 25.992100697458497,
+      "return_pct": 5.1984201394917,
+      "after_full_100_fee_money": -74.0078993025415,
+      "average_hold_minutes": 1725.0,
+      "sampled_drawdown_pct": 1.135762770741584,
+      "symbol_contributions": {
+        "ETHUSDT": {
+          "decisions": 7,
+          "net_money": 25.992100697458497
+        }
+      },
+      "strategy_contributions": {
+        "crypto.complementary-ema-pullback": {
+          "decisions": 7,
+          "net_money": 25.992100697458497
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "SHORT": {
+          "decisions": 7,
+          "net_money": 25.992100697458497
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 2,
+          "net_money": 16.969759369301762
+        },
+        "2026-W46": {
+          "decisions": 2,
+          "net_money": 4.16127975274009
+        },
+        "2026-W47": {
+          "decisions": 2,
+          "net_money": 10.144908179007048
+        },
+        "2026-W48": {
+          "decisions": 1,
+          "net_money": -5.283846603590403
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 73.24472532161992,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 16.696465501931684,
+          "remaining_return_pct_of_start": 3.3392931003863366
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": -0.6765255360341484,
+          "remaining_return_pct_of_start": -0.1353051072068297
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ETHUSDT": 0.0
+      },
+      "worst_leave_one_symbol_out_net_money": 0.0,
+      "naturally_closed": {
+        "count": 7,
+        "net_money": 25.992100697458497
+      },
+      "terminal_closed": {
+        "count": 0,
+        "net_money": 0.0
+      },
+      "maximum_simultaneous_decisions": 1,
+      "time_with_any_position_pct": 32.25160256410257
+    },
+    {
+      "lineup": "crypto.complementary-ema-pullback",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 7,
+      "net_money": 22.983495872293727,
+      "return_pct": 4.596699174458745,
+      "after_full_100_fee_money": -77.01650412770627,
+      "average_hold_minutes": 1725.0,
+      "sampled_drawdown_pct": 1.1160397696726416,
+      "symbol_contributions": {
+        "ETHUSDT": {
+          "decisions": 7,
+          "net_money": 22.983495872293727
+        }
+      },
+      "strategy_contributions": {
+        "crypto.complementary-ema-pullback": {
+          "decisions": 7,
+          "net_money": 22.983495872293727
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "SHORT": {
+          "decisions": 7,
+          "net_money": 22.983495872293727
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 2,
+          "net_money": 15.410228489149272
+        },
+        "2026-W46": {
+          "decisions": 2,
+          "net_money": 3.5903329291188415
+        },
+        "2026-W47": {
+          "decisions": 2,
+          "net_money": 9.199343500404908
+        },
+        "2026-W48": {
+          "decisions": 1,
+          "net_money": -5.216409046379294
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 73.92526002164134,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 14.264798688948693,
+          "remaining_return_pct_of_start": 2.8529597377897384
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": -1.6545137744845455,
+          "remaining_return_pct_of_start": -0.33090275489690907
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ETHUSDT": 0.0
+      },
+      "worst_leave_one_symbol_out_net_money": 0.0,
+      "naturally_closed": {
+        "count": 7,
+        "net_money": 22.983495872293727
+      },
+      "terminal_closed": {
+        "count": 0,
+        "net_money": 0.0
+      },
+      "maximum_simultaneous_decisions": 1,
+      "time_with_any_position_pct": 32.25160256410257
+    },
+    {
+      "lineup": "crypto.launch-rsi2-48-3-3-h72",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 24,
+      "net_money": 96.69084505779111,
+      "return_pct": 19.33816901155822,
+      "after_full_100_fee_money": -3.3091549422088917,
+      "average_hold_minutes": 8572.291666666666,
+      "sampled_drawdown_pct": 12.47614928951822,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 16.167199701885586
+        },
+        "AVAXUSDT": {
+          "decisions": 2,
+          "net_money": 6.132968618848476
+        },
+        "BNBUSDT": {
+          "decisions": 3,
+          "net_money": 28.04056844258047
+        },
+        "BTCUSDT": {
+          "decisions": 3,
+          "net_money": 7.725998032526991
+        },
+        "DOGEUSDT": {
+          "decisions": 2,
+          "net_money": 18.786830405191903
+        },
+        "ETHUSDT": {
+          "decisions": 2,
+          "net_money": -3.8016557169656693
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 13.274248049774837
+        },
+        "LTCUSDT": {
+          "decisions": 3,
+          "net_money": 3.1305641551912395
+        },
+        "SOLUSDT": {
+          "decisions": 3,
+          "net_money": 8.509473690311246
+        },
+        "XRPUSDT": {
+          "decisions": 2,
+          "net_money": -1.2753503215539719
+        }
+      },
+      "strategy_contributions": {
+        "crypto.launch-rsi2-48-3-3-h72": {
+          "decisions": 24,
+          "net_money": 96.69084505779111
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "SHORT": {
+          "decisions": 24,
+          "net_money": 96.69084505779111
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 3,
+          "net_money": -12.475581622819009
+        },
+        "2026-W46": {
+          "decisions": 8,
+          "net_money": 93.37587850879075
+        },
+        "2026-W47": {
+          "decisions": 1,
+          "net_money": 16.172181971125703
+        },
+        "2026-W48": {
+          "decisions": 12,
+          "net_money": -0.3816337993063323
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 36.24160542499459,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 80.51866308666541,
+          "remaining_return_pct_of_start": 16.103732617333083
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 51.579332703262615,
+          "remaining_return_pct_of_start": 10.315866540652523
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 80.52364535590553,
+        "AVAXUSDT": 90.55787643894263,
+        "BNBUSDT": 68.65027661521064,
+        "BTCUSDT": 88.96484702526412,
+        "DOGEUSDT": 77.9040146525992,
+        "ETHUSDT": 100.49250077475678,
+        "LINKUSDT": 83.41659700801627,
+        "LTCUSDT": 93.56028090259987,
+        "SOLUSDT": 88.18137136747987,
+        "XRPUSDT": 97.96619537934508
+      },
+      "worst_leave_one_symbol_out_net_money": 68.65027661521064,
+      "naturally_closed": {
+        "count": 14,
+        "net_money": 84.81331282700312
+      },
+      "terminal_closed": {
+        "count": 10,
+        "net_money": 11.877532230787986
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 82.09134615384616
+    },
+    {
+      "lineup": "crypto.launch-rsi2-48-3-3-h72",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 24,
+      "net_money": 92.46141450932095,
+      "return_pct": 18.49228290186419,
+      "after_full_100_fee_money": -7.538585490679054,
+      "average_hold_minutes": 8542.291666666666,
+      "sampled_drawdown_pct": 12.254556103320867,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 15.614407979939461
+        },
+        "AVAXUSDT": {
+          "decisions": 2,
+          "net_money": 5.804090480095372
+        },
+        "BNBUSDT": {
+          "decisions": 3,
+          "net_money": 26.81042757476419
+        },
+        "BTCUSDT": {
+          "decisions": 3,
+          "net_money": 7.42423062833699
+        },
+        "DOGEUSDT": {
+          "decisions": 2,
+          "net_money": 17.987467195233425
+        },
+        "ETHUSDT": {
+          "decisions": 2,
+          "net_money": -3.232494143180645
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 12.82433052926119
+        },
+        "LTCUSDT": {
+          "decisions": 3,
+          "net_money": 2.718473878490157
+        },
+        "SOLUSDT": {
+          "decisions": 3,
+          "net_money": 7.985894115992069
+        },
+        "XRPUSDT": {
+          "decisions": 2,
+          "net_money": -1.4754137296112573
+        }
+      },
+      "strategy_contributions": {
+        "crypto.launch-rsi2-48-3-3-h72": {
+          "decisions": 24,
+          "net_money": 92.46141450932095
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "SHORT": {
+          "decisions": 24,
+          "net_money": 92.46141450932095
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 3,
+          "net_money": -12.545678194668929
+        },
+        "2026-W46": {
+          "decisions": 8,
+          "net_money": 90.91100554102454
+        },
+        "2026-W47": {
+          "decisions": 1,
+          "net_money": 15.216744976284437
+        },
+        "2026-W48": {
+          "decisions": 12,
+          "net_money": -1.1206578133190896
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 35.84931144761863,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 77.24466953303651,
+          "remaining_return_pct_of_start": 15.448933906607303
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 49.28822579197326,
+          "remaining_return_pct_of_start": 9.857645158394654
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 76.84700652938149,
+        "AVAXUSDT": 86.65732402922558,
+        "BNBUSDT": 65.65098693455676,
+        "BTCUSDT": 85.03718388098396,
+        "DOGEUSDT": 74.47394731408752,
+        "ETHUSDT": 95.69390865250159,
+        "LINKUSDT": 79.63708398005976,
+        "LTCUSDT": 89.74294063083079,
+        "SOLUSDT": 84.47552039332888,
+        "XRPUSDT": 93.93682823893221
+      },
+      "worst_leave_one_symbol_out_net_money": 65.65098693455676,
+      "naturally_closed": {
+        "count": 14,
+        "net_money": 81.35481193547541
+      },
+      "terminal_closed": {
+        "count": 10,
+        "net_money": 11.106602573845539
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 82.09134615384616
+    },
+    {
+      "lineup": "crypto.launch-trend-pullback-48-1.5-5",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 24,
+      "net_money": 209.67634134747973,
+      "return_pct": 41.93526826949594,
+      "after_full_100_fee_money": 109.67634134747973,
+      "average_hold_minutes": 7452.083333333333,
+      "sampled_drawdown_pct": 13.489018565511826,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 23.188755682132392
+        },
+        "AVAXUSDT": {
+          "decisions": 5,
+          "net_money": 18.473644694949602
+        },
+        "BNBUSDT": {
+          "decisions": 1,
+          "net_money": 21.760346487848697
+        },
+        "BTCUSDT": {
+          "decisions": 2,
+          "net_money": 19.35040276926303
+        },
+        "DOGEUSDT": {
+          "decisions": 2,
+          "net_money": 25.787902570998813
+        },
+        "ETHUSDT": {
+          "decisions": 3,
+          "net_money": 23.74200893599452
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 17.083548735672334
+        },
+        "LTCUSDT": {
+          "decisions": 2,
+          "net_money": 15.929888586229321
+        },
+        "SOLUSDT": {
+          "decisions": 2,
+          "net_money": 24.975105081191348
+        },
+        "XRPUSDT": {
+          "decisions": 3,
+          "net_money": 19.38473780319969
+        }
+      },
+      "strategy_contributions": {
+        "crypto.launch-trend-pullback-48-1.5-5": {
+          "decisions": 24,
+          "net_money": 209.67634134747973
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "SHORT": {
+          "decisions": 24,
+          "net_money": 209.67634134747973
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 3,
+          "net_money": -14.786719710256586
+        },
+        "2026-W46": {
+          "decisions": 11,
+          "net_money": 197.0189877410966
+        },
+        "2026-W47": {
+          "decisions": 1,
+          "net_money": 28.858993202123408
+        },
+        "2026-W48": {
+          "decisions": 9,
+          "net_money": -1.4149198854836638
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 31.484698084142988,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 180.81734814535633,
+          "remaining_return_pct_of_start": 36.163469629071265
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 131.01483477160355,
+          "remaining_return_pct_of_start": 26.202966954320708
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 186.48758566534735,
+        "AVAXUSDT": 191.20269665253014,
+        "BNBUSDT": 187.91599485963104,
+        "BTCUSDT": 190.3259385782167,
+        "DOGEUSDT": 183.8884387764809,
+        "ETHUSDT": 185.93433241148523,
+        "LINKUSDT": 192.5927926118074,
+        "LTCUSDT": 193.74645276125042,
+        "SOLUSDT": 184.7012362662884,
+        "XRPUSDT": 190.29160354428004
+      },
+      "worst_leave_one_symbol_out_net_money": 183.8884387764809,
+      "naturally_closed": {
+        "count": 17,
+        "net_money": 196.94811644630536
+      },
+      "terminal_closed": {
+        "count": 7,
+        "net_money": 12.728224901174395
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 87.05929487179486
+    },
+    {
+      "lineup": "crypto.launch-trend-pullback-48-1.5-5",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 24,
+      "net_money": 196.1924311550161,
+      "return_pct": 39.238486231003215,
+      "after_full_100_fee_money": 96.1924311550161,
+      "average_hold_minutes": 7452.083333333333,
+      "sampled_drawdown_pct": 13.184212904133084,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 21.905654728110015
+        },
+        "AVAXUSDT": {
+          "decisions": 5,
+          "net_money": 16.708116072726632
+        },
+        "BNBUSDT": {
+          "decisions": 1,
+          "net_money": 20.04449939011213
+        },
+        "BTCUSDT": {
+          "decisions": 2,
+          "net_money": 18.979760141243037
+        },
+        "DOGEUSDT": {
+          "decisions": 2,
+          "net_money": 24.299715187755396
+        },
+        "ETHUSDT": {
+          "decisions": 3,
+          "net_money": 21.713312805589872
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 16.239992785614234
+        },
+        "LTCUSDT": {
+          "decisions": 2,
+          "net_money": 14.865241124148458
+        },
+        "SOLUSDT": {
+          "decisions": 2,
+          "net_money": 23.592437793135346
+        },
+        "XRPUSDT": {
+          "decisions": 3,
+          "net_money": 17.843701126580974
+        }
+      },
+      "strategy_contributions": {
+        "crypto.launch-trend-pullback-48-1.5-5": {
+          "decisions": 24,
+          "net_money": 196.1924311550161
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "SHORT": {
+          "decisions": 24,
+          "net_money": 196.1924311550161
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 3,
+          "net_money": -14.63832924690223
+        },
+        "2026-W46": {
+          "decisions": 11,
+          "net_money": 186.9920523281631
+        },
+        "2026-W47": {
+          "decisions": 1,
+          "net_money": 26.9930117651044
+        },
+        "2026-W48": {
+          "decisions": 9,
+          "net_money": -3.154303691349191
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 31.395625879096425,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 169.1994193899117,
+          "remaining_return_pct_of_start": 33.839883877982345
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 122.10809636297077,
+          "remaining_return_pct_of_start": 24.421619272594153
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 174.28677642690607,
+        "AVAXUSDT": 179.48431508228947,
+        "BNBUSDT": 176.14793176490397,
+        "BTCUSDT": 177.21267101377305,
+        "DOGEUSDT": 171.8927159672607,
+        "ETHUSDT": 174.47911834942622,
+        "LINKUSDT": 179.95243836940188,
+        "LTCUSDT": 181.32719003086763,
+        "SOLUSDT": 172.59999336188076,
+        "XRPUSDT": 178.3487300284351
+      },
+      "worst_leave_one_symbol_out_net_money": 171.8927159672607,
+      "naturally_closed": {
+        "count": 17,
+        "net_money": 185.43902204793815
+      },
+      "terminal_closed": {
+        "count": 7,
+        "net_money": 10.753409107077934
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 87.05929487179486
+    },
+    {
+      "lineup": "crypto.launch-trend-pullback-48-2-3-h72",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 22,
+      "net_money": 140.62722761874065,
+      "return_pct": 28.125445523748127,
+      "after_full_100_fee_money": 40.62722761874065,
+      "average_hold_minutes": 7255.454545454545,
+      "sampled_drawdown_pct": 11.021798727773382,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 14.16808398240445
+        },
+        "AVAXUSDT": {
+          "decisions": 3,
+          "net_money": 25.10980766464648
+        },
+        "BNBUSDT": {
+          "decisions": 1,
+          "net_money": 13.324547243995669
+        },
+        "BTCUSDT": {
+          "decisions": 2,
+          "net_money": 15.715039410138266
+        },
+        "DOGEUSDT": {
+          "decisions": 2,
+          "net_money": 15.757915988812968
+        },
+        "ETHUSDT": {
+          "decisions": 3,
+          "net_money": 12.700087242163372
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 11.010570206310804
+        },
+        "LTCUSDT": {
+          "decisions": 2,
+          "net_money": 7.679775817076334
+        },
+        "SOLUSDT": {
+          "decisions": 2,
+          "net_money": 15.388295765421425
+        },
+        "XRPUSDT": {
+          "decisions": 3,
+          "net_money": 9.773104297770885
+        }
+      },
+      "strategy_contributions": {
+        "crypto.launch-trend-pullback-48-2-3-h72": {
+          "decisions": 22,
+          "net_money": 140.62722761874065
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "SHORT": {
+          "decisions": 22,
+          "net_money": 140.62722761874065
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 3,
+          "net_money": 5.03445947559176
+        },
+        "2026-W46": {
+          "decisions": 10,
+          "net_money": 136.59125365997355
+        },
+        "2026-W48": {
+          "decisions": 9,
+          "net_money": -0.9984855168246566
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 29.454486924364378,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 123.4508408745572,
+          "remaining_return_pct_of_start": 24.690168174911438
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 93.23326624891469,
+          "remaining_return_pct_of_start": 18.64665324978294
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 126.4591436363362,
+        "AVAXUSDT": 115.51741995409417,
+        "BNBUSDT": 127.30268037474498,
+        "BTCUSDT": 124.91218820860239,
+        "DOGEUSDT": 124.86931162992768,
+        "ETHUSDT": 127.92714037657727,
+        "LINKUSDT": 129.61665741242984,
+        "LTCUSDT": 132.9474518016643,
+        "SOLUSDT": 125.23893185331923,
+        "XRPUSDT": 130.85412332096976
+      },
+      "worst_leave_one_symbol_out_net_money": 115.51741995409417,
+      "naturally_closed": {
+        "count": 14,
+        "net_money": 135.22027250471655
+      },
+      "terminal_closed": {
+        "count": 8,
+        "net_money": 5.406955114024101
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 65.5849358974359
+    },
+    {
+      "lineup": "crypto.launch-trend-pullback-48-2-3-h72",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 22,
+      "net_money": 124.6616643786261,
+      "return_pct": 24.93233287572522,
+      "after_full_100_fee_money": 24.6616643786261,
+      "average_hold_minutes": 7255.454545454545,
+      "sampled_drawdown_pct": 10.3801190585879,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 13.479497660219257
+        },
+        "AVAXUSDT": {
+          "decisions": 3,
+          "net_money": 23.059205724935996
+        },
+        "BNBUSDT": {
+          "decisions": 1,
+          "net_money": 12.534633215902382
+        },
+        "BTCUSDT": {
+          "decisions": 2,
+          "net_money": 7.670931808084149
+        },
+        "DOGEUSDT": {
+          "decisions": 2,
+          "net_money": 14.95413102509661
+        },
+        "ETHUSDT": {
+          "decisions": 3,
+          "net_money": 11.70884660034068
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 10.54109154170645
+        },
+        "LTCUSDT": {
+          "decisions": 2,
+          "net_money": 7.203680982183877
+        },
+        "SOLUSDT": {
+          "decisions": 2,
+          "net_money": 14.574617905806052
+        },
+        "XRPUSDT": {
+          "decisions": 3,
+          "net_money": 8.935027914350643
+        }
+      },
+      "strategy_contributions": {
+        "crypto.launch-trend-pullback-48-2-3-h72": {
+          "decisions": 22,
+          "net_money": 124.6616643786261
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "SHORT": {
+          "decisions": 22,
+          "net_money": 124.6616643786261
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 3,
+          "net_money": 4.323182266667191
+        },
+        "2026-W46": {
+          "decisions": 10,
+          "net_money": 123.15922851172483
+        },
+        "2026-W48": {
+          "decisions": 9,
+          "net_money": -2.820746399765924
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 30.67596592477591,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 109.03432442935792,
+          "remaining_return_pct_of_start": 21.806864885871587
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 80.1650167362232,
+          "remaining_return_pct_of_start": 16.03300334724464
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 111.18216671840685,
+        "AVAXUSDT": 101.6024586536901,
+        "BNBUSDT": 112.12703116272371,
+        "BTCUSDT": 116.99073257054195,
+        "DOGEUSDT": 109.70753335352948,
+        "ETHUSDT": 112.95281777828542,
+        "LINKUSDT": 114.12057283691965,
+        "LTCUSDT": 117.45798339644222,
+        "SOLUSDT": 110.08704647282005,
+        "XRPUSDT": 115.72663646427546
+      },
+      "worst_leave_one_symbol_out_net_money": 101.6024586536901,
+      "naturally_closed": {
+        "count": 14,
+        "net_money": 121.22235620029724
+      },
+      "terminal_closed": {
+        "count": 8,
+        "net_money": 3.4393081783288526
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 65.5849358974359
+    },
+    {
+      "lineup": "crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 5,
+      "net_money": -3.014445140547359,
+      "return_pct": -0.6028890281094718,
+      "after_full_100_fee_money": -103.01444514054737,
+      "average_hold_minutes": 285.0,
+      "sampled_drawdown_pct": 1.5991368444462821,
+      "symbol_contributions": {
+        "LTCUSDT": {
+          "decisions": 5,
+          "net_money": -3.014445140547359
+        }
+      },
+      "strategy_contributions": {
+        "crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006": {
+          "decisions": 5,
+          "net_money": -3.014445140547359
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 3,
+          "net_money": 0.1853943256916084
+        },
+        "SHORT": {
+          "decisions": 2,
+          "net_money": -3.1998394662389673
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 1,
+          "net_money": 1.8201782535950095
+        },
+        "2026-W47": {
+          "decisions": 2,
+          "net_money": -2.9728216842634203
+        },
+        "2026-W48": {
+          "decisions": 2,
+          "net_money": -1.8618017098789479
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 100.0,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": -6.172661150502387,
+          "remaining_return_pct_of_start": -1.2345322301004773
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": -10.058043556174946,
+          "remaining_return_pct_of_start": -2.011608711234989
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "LTCUSDT": 0.0
+      },
+      "worst_leave_one_symbol_out_net_money": 0.0,
+      "naturally_closed": {
+        "count": 5,
+        "net_money": -3.014445140547359
+      },
+      "terminal_closed": {
+        "count": 0,
+        "net_money": 0.0
+      },
+      "maximum_simultaneous_decisions": 1,
+      "time_with_any_position_pct": 3.806089743589743
+    },
+    {
+      "lineup": "crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 5,
+      "net_money": -4.284477054964829,
+      "return_pct": -0.8568954109929657,
+      "after_full_100_fee_money": -104.28447705496482,
+      "average_hold_minutes": 285.0,
+      "sampled_drawdown_pct": 1.7008635323076111,
+      "symbol_contributions": {
+        "LTCUSDT": {
+          "decisions": 5,
+          "net_money": -4.284477054964829
+        }
+      },
+      "strategy_contributions": {
+        "crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006": {
+          "decisions": 5,
+          "net_money": -4.284477054964829
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 3,
+          "net_money": -0.6926813002948748
+        },
+        "SHORT": {
+          "decisions": 2,
+          "net_money": -3.5917957546699544
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 1,
+          "net_money": 1.4150727638500102
+        },
+        "2026-W47": {
+          "decisions": 2,
+          "net_money": -3.414497166344912
+        },
+        "2026-W48": {
+          "decisions": 2,
+          "net_money": -2.2850526524699273
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 100.0,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": -7.006292921014866,
+          "remaining_return_pct_of_start": -1.4012585842029732
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": -10.037042888939933,
+          "remaining_return_pct_of_start": -2.0074085777879866
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "LTCUSDT": 0.0
+      },
+      "worst_leave_one_symbol_out_net_money": 0.0,
+      "naturally_closed": {
+        "count": 5,
+        "net_money": -4.284477054964829
+      },
+      "terminal_closed": {
+        "count": 0,
+        "net_money": 0.0
+      },
+      "maximum_simultaneous_decisions": 1,
+      "time_with_any_position_pct": 3.806089743589743
+    },
+    {
+      "lineup": "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 2,
+      "net_money": 3.8521725589275166,
+      "return_pct": 0.7704345117855034,
+      "after_full_100_fee_money": -96.14782744107248,
+      "average_hold_minutes": 47.5,
+      "sampled_drawdown_pct": 0.5634928135257674,
+      "symbol_contributions": {
+        "DOGEUSDT": {
+          "decisions": 2,
+          "net_money": 3.8521725589275166
+        }
+      },
+      "strategy_contributions": {
+        "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006": {
+          "decisions": 2,
+          "net_money": 3.8521725589275166
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 1,
+          "net_money": -2.377674892631983
+        },
+        "SHORT": {
+          "decisions": 1,
+          "net_money": 6.2298474515594995
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W46": {
+          "decisions": 1,
+          "net_money": 6.2298474515594995
+        },
+        "2026-W48": {
+          "decisions": 1,
+          "net_money": -2.377674892631983
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 99.99999999999999,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": -2.377674892631983,
+          "remaining_return_pct_of_start": -0.4755349785263966
+        },
+        "3": {
+          "removed_winners": 1,
+          "remaining_net_money": -2.377674892631983,
+          "remaining_return_pct_of_start": -0.4755349785263966
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "DOGEUSDT": 0.0
+      },
+      "worst_leave_one_symbol_out_net_money": 0.0,
+      "naturally_closed": {
+        "count": 2,
+        "net_money": 3.8521725589275166
+      },
+      "terminal_closed": {
+        "count": 0,
+        "net_money": 0.0
+      },
+      "maximum_simultaneous_decisions": 1,
+      "time_with_any_position_pct": 0.2537393162393162
+    },
+    {
+      "lineup": "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 2,
+      "net_money": 2.6749005175200598,
+      "return_pct": 0.5349801035040119,
+      "after_full_100_fee_money": -97.32509948247994,
+      "average_hold_minutes": 47.5,
+      "sampled_drawdown_pct": 0.5579446095372196,
+      "symbol_contributions": {
+        "DOGEUSDT": {
+          "decisions": 2,
+          "net_money": 2.6749005175200598
+        }
+      },
+      "strategy_contributions": {
+        "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006": {
+          "decisions": 2,
+          "net_money": 2.6749005175200598
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 1,
+          "net_money": -2.620812771719968
+        },
+        "SHORT": {
+          "decisions": 1,
+          "net_money": 5.295713289240028
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W46": {
+          "decisions": 1,
+          "net_money": 5.295713289240028
+        },
+        "2026-W48": {
+          "decisions": 1,
+          "net_money": -2.620812771719968
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 100.0,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": -2.620812771719968,
+          "remaining_return_pct_of_start": -0.5241625543439935
+        },
+        "3": {
+          "removed_winners": 1,
+          "remaining_net_money": -2.620812771719968,
+          "remaining_return_pct_of_start": -0.5241625543439935
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "DOGEUSDT": 0.0
+      },
+      "worst_leave_one_symbol_out_net_money": 0.0,
+      "naturally_closed": {
+        "count": 2,
+        "net_money": 2.6749005175200598
+      },
+      "terminal_closed": {
+        "count": 0,
+        "net_money": 0.0
+      },
+      "maximum_simultaneous_decisions": 1,
+      "time_with_any_position_pct": 0.2537393162393162
+    },
+    {
+      "lineup": "research.crypto-compression-sprint-15m-v1",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 70,
+      "net_money": -116.19535002952826,
+      "return_pct": -23.239070005905653,
+      "after_full_100_fee_money": -216.19535002952824,
+      "average_hold_minutes": 127.71428571428571,
+      "sampled_drawdown_pct": 24.62129088659995,
+      "symbol_contributions": {
+        "BTCUSDT": {
+          "decisions": 30,
+          "net_money": -34.11790630591597
+        },
+        "ETHUSDT": {
+          "decisions": 25,
+          "net_money": -48.81059676934186
+        },
+        "SOLUSDT": {
+          "decisions": 15,
+          "net_money": -33.26684695427042
+        }
+      },
+      "strategy_contributions": {
+        "research.crypto-compression-sprint-15m-v1": {
+          "decisions": 70,
+          "net_money": -116.19535002952826
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 34,
+          "net_money": -40.66038052682809
+        },
+        "SHORT": {
+          "decisions": 36,
+          "net_money": -75.53496950270016
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W44": {
+          "decisions": 2,
+          "net_money": 0.8668421759102043
+        },
+        "2026-W45": {
+          "decisions": 28,
+          "net_money": -84.920384413856
+        },
+        "2026-W46": {
+          "decisions": 16,
+          "net_money": -22.82690599781055
+        },
+        "2026-W47": {
+          "decisions": 15,
+          "net_money": 0.530746002824531
+        },
+        "2026-W48": {
+          "decisions": 9,
+          "net_money": -9.845647796596456
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 35.49731477157657,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": -122.56007296304821,
+          "remaining_return_pct_of_start": -24.512014592609642
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": -134.61809032458376,
+          "remaining_return_pct_of_start": -26.923618064916752
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "BTCUSDT": -82.07744372361228,
+        "ETHUSDT": -67.38475326018639,
+        "SOLUSDT": -82.92850307525784
+      },
+      "worst_leave_one_symbol_out_net_money": -82.92850307525784,
+      "naturally_closed": {
+        "count": 70,
+        "net_money": -116.19535002952826
+      },
+      "terminal_closed": {
+        "count": 0,
+        "net_money": 0.0
+      },
+      "maximum_simultaneous_decisions": 3,
+      "time_with_any_position_pct": 16.826923076923077
+    },
+    {
+      "lineup": "research.crypto-compression-sprint-15m-v1",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 70,
+      "net_money": -137.63010128001602,
+      "return_pct": -27.526020256003203,
+      "after_full_100_fee_money": -237.63010128001602,
+      "average_hold_minutes": 127.71428571428571,
+      "sampled_drawdown_pct": 27.753259032420427,
+      "symbol_contributions": {
+        "BTCUSDT": {
+          "decisions": 30,
+          "net_money": -46.0418915919872
+        },
+        "ETHUSDT": {
+          "decisions": 25,
+          "net_money": -56.379417186603014
+        },
+        "SOLUSDT": {
+          "decisions": 15,
+          "net_money": -35.208792501425805
+        }
+      },
+      "strategy_contributions": {
+        "research.crypto-compression-sprint-15m-v1": {
+          "decisions": 70,
+          "net_money": -137.63010128001602
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 34,
+          "net_money": -54.68473994302325
+        },
+        "SHORT": {
+          "decisions": 36,
+          "net_money": -82.94536133699276
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W44": {
+          "decisions": 2,
+          "net_money": -2.0069814707999627
+        },
+        "2026-W45": {
+          "decisions": 28,
+          "net_money": -92.11406427820195
+        },
+        "2026-W46": {
+          "decisions": 16,
+          "net_money": -25.87733091763537
+        },
+        "2026-W47": {
+          "decisions": 15,
+          "net_money": -6.556735017432952
+        },
+        "2026-W48": {
+          "decisions": 9,
+          "net_money": -11.07498959594578
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 41.56782280771108,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": -142.972485977316,
+          "remaining_return_pct_of_start": -28.5944971954632
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": -152.43366385614604,
+          "remaining_return_pct_of_start": -30.48673277122921
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "BTCUSDT": -91.58820968802883,
+        "ETHUSDT": -81.25068409341301,
+        "SOLUSDT": -102.42130877859022
+      },
+      "worst_leave_one_symbol_out_net_money": -102.42130877859022,
+      "naturally_closed": {
+        "count": 70,
+        "net_money": -137.63010128001602
+      },
+      "terminal_closed": {
+        "count": 0,
+        "net_money": 0.0
+      },
+      "maximum_simultaneous_decisions": 3,
+      "time_with_any_position_pct": 16.826923076923077
+    },
+    {
+      "lineup": "ADAPTIVE_EXISTING_SIX",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 34,
+      "net_money": 230.45361557449286,
+      "return_pct": 46.09072311489857,
+      "after_full_100_fee_money": 130.45361557449286,
+      "average_hold_minutes": 7399.85294117647,
+      "sampled_drawdown_pct": 12.225573319964564,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 16.593285707906936
+        },
+        "AVAXUSDT": {
+          "decisions": 3,
+          "net_money": 36.875639090852594
+        },
+        "BNBUSDT": {
+          "decisions": 3,
+          "net_money": 31.4424904562976
+        },
+        "BTCUSDT": {
+          "decisions": 3,
+          "net_money": 7.725998032526991
+        },
+        "DOGEUSDT": {
+          "decisions": 3,
+          "net_money": 28.284451075730235
+        },
+        "ETHUSDT": {
+          "decisions": 7,
+          "net_money": 55.52106771120706
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 23.098979226661328
+        },
+        "LTCUSDT": {
+          "decisions": 5,
+          "net_money": -2.9584092835833
+        },
+        "SOLUSDT": {
+          "decisions": 3,
+          "net_money": 9.071971896228646
+        },
+        "XRPUSDT": {
+          "decisions": 3,
+          "net_money": 24.798141660664765
+        }
+      },
+      "strategy_contributions": {
+        "crypto.complementary-ema-pullback": {
+          "decisions": 4,
+          "net_money": 33.83244663142112
+        },
+        "crypto.launch-rsi2-48-3-3-h72": {
+          "decisions": 22,
+          "net_money": 85.12234200480988
+        },
+        "crypto.launch-trend-pullback-48-1.5-5": {
+          "decisions": 5,
+          "net_money": 107.14557626993724
+        },
+        "crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006": {
+          "decisions": 2,
+          "net_money": -4.170877995764389
+        },
+        "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006": {
+          "decisions": 1,
+          "net_money": 8.524128664089
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 2,
+          "net_money": -4.170877995764389
+        },
+        "SHORT": {
+          "decisions": 32,
+          "net_money": 234.62449357025724
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 4,
+          "net_money": -4.120824056311918
+        },
+        "2026-W46": {
+          "decisions": 12,
+          "net_money": 174.2568404848164
+        },
+        "2026-W47": {
+          "decisions": 6,
+          "net_money": 59.54593154420927
+        },
+        "2026-W48": {
+          "decisions": 12,
+          "net_money": 0.7716676017791257
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 30.173046692233743,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 199.99533546049497,
+          "remaining_return_pct_of_start": 39.999067092099
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 149.37241305948447,
+          "remaining_return_pct_of_start": 29.874482611896894
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 213.86032986658591,
+        "AVAXUSDT": 193.57797648364027,
+        "BNBUSDT": 199.01112511819525,
+        "BTCUSDT": 222.72761754196586,
+        "DOGEUSDT": 202.16916449876263,
+        "ETHUSDT": 174.9325478632858,
+        "LINKUSDT": 207.35463634783153,
+        "LTCUSDT": 233.41202485807617,
+        "SOLUSDT": 221.3816436782642,
+        "XRPUSDT": 205.6554739138281
+      },
+      "worst_leave_one_symbol_out_net_money": 174.9325478632858,
+      "naturally_closed": {
+        "count": 24,
+        "net_money": 214.66836740149338
+      },
+      "terminal_closed": {
+        "count": 10,
+        "net_money": 15.785248172999465
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 100.0
+    },
+    {
+      "lineup": "ADAPTIVE_EXISTING_SIX",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 34,
+      "net_money": 215.06878761651046,
+      "return_pct": 43.01375752330209,
+      "after_full_100_fee_money": 115.06878761651046,
+      "average_hold_minutes": 7378.676470588235,
+      "sampled_drawdown_pct": 12.095850912141815,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 16.01734892370068
+        },
+        "AVAXUSDT": {
+          "decisions": 3,
+          "net_money": 34.70217298253511
+        },
+        "BNBUSDT": {
+          "decisions": 3,
+          "net_money": 29.38187660489575
+        },
+        "BTCUSDT": {
+          "decisions": 3,
+          "net_money": 7.42423062833699
+        },
+        "DOGEUSDT": {
+          "decisions": 3,
+          "net_money": 25.986972954987632
+        },
+        "ETHUSDT": {
+          "decisions": 7,
+          "net_money": 51.747228229982476
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 22.0454514960962
+        },
+        "LTCUSDT": {
+          "decisions": 5,
+          "net_money": -3.7481609745920306
+        },
+        "SOLUSDT": {
+          "decisions": 3,
+          "net_money": 8.403905716248413
+        },
+        "XRPUSDT": {
+          "decisions": 3,
+          "net_money": 23.10776105431923
+        }
+      },
+      "strategy_contributions": {
+        "crypto.complementary-ema-pullback": {
+          "decisions": 4,
+          "net_money": 30.612295723996596
+        },
+        "crypto.launch-rsi2-48-3-3-h72": {
+          "decisions": 22,
+          "net_money": 80.75484771712941
+        },
+        "crypto.launch-trend-pullback-48-1.5-5": {
+          "decisions": 5,
+          "net_money": 101.2602205189743
+        },
+        "crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006": {
+          "decisions": 2,
+          "net_money": -4.70146543537488
+        },
+        "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006": {
+          "decisions": 1,
+          "net_money": 7.142889091785038
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 2,
+          "net_money": -4.70146543537488
+        },
+        "SHORT": {
+          "decisions": 32,
+          "net_money": 219.77025305188533
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 4,
+          "net_money": -5.004747292100291
+        },
+        "2026-W46": {
+          "decisions": 12,
+          "net_money": 165.50643718316292
+        },
+        "2026-W47": {
+          "decisions": 6,
+          "net_money": 54.472061638621526
+        },
+        "2026-W48": {
+          "decisions": 12,
+          "net_money": 0.09503608682630171
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 30.21416077237926,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 186.56928731383007,
+          "remaining_return_pct_of_start": 37.313857462766016
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 138.60866094369416,
+          "remaining_return_pct_of_start": 27.72173218873883
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 199.05143869280977,
+        "AVAXUSDT": 180.36661463397536,
+        "BNBUSDT": 185.6869110116147,
+        "BTCUSDT": 207.64455698817346,
+        "DOGEUSDT": 189.08181466152283,
+        "ETHUSDT": 163.32155938652798,
+        "LINKUSDT": 193.02333612041426,
+        "LTCUSDT": 218.8169485911025,
+        "SOLUSDT": 206.66488190026206,
+        "XRPUSDT": 191.96102656219122
+      },
+      "worst_leave_one_symbol_out_net_money": 163.32155938652798,
+      "naturally_closed": {
+        "count": 24,
+        "net_money": 200.29903482307228
+      },
+      "terminal_closed": {
+        "count": 10,
+        "net_money": 14.76975279343817
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 100.0
+    },
+    {
+      "lineup": "TREND_AND_VWAP",
+      "stress": false,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 26,
+      "net_money": 215.8499317951429,
+      "return_pct": 43.169986359028584,
+      "after_full_100_fee_money": 115.84993179514291,
+      "average_hold_minutes": 6882.5,
+      "sampled_drawdown_pct": 13.87637932286175,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 23.188024450450726
+        },
+        "AVAXUSDT": {
+          "decisions": 5,
+          "net_money": 18.711364189344835
+        },
+        "BNBUSDT": {
+          "decisions": 1,
+          "net_money": 21.760346487848697
+        },
+        "BTCUSDT": {
+          "decisions": 2,
+          "net_money": 19.973205115030712
+        },
+        "DOGEUSDT": {
+          "decisions": 4,
+          "net_money": 31.195526079559013
+        },
+        "ETHUSDT": {
+          "decisions": 3,
+          "net_money": 23.74200893599452
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 17.026919138296215
+        },
+        "LTCUSDT": {
+          "decisions": 2,
+          "net_money": 15.876687310330944
+        },
+        "SOLUSDT": {
+          "decisions": 2,
+          "net_money": 24.992849201177368
+        },
+        "XRPUSDT": {
+          "decisions": 3,
+          "net_money": 19.383000887109894
+        }
+      },
+      "strategy_contributions": {
+        "crypto.launch-trend-pullback-48-1.5-5": {
+          "decisions": 24,
+          "net_money": 210.4488466951384
+        },
+        "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006": {
+          "decisions": 2,
+          "net_money": 5.401085100004524
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 1,
+          "net_money": -3.3813838060319754
+        },
+        "SHORT": {
+          "decisions": 25,
+          "net_money": 219.23131560117488
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 3,
+          "net_money": -14.786719710256586
+        },
+        "2026-W46": {
+          "decisions": 12,
+          "net_money": 205.80145664713308
+        },
+        "2026-W47": {
+          "decisions": 1,
+          "net_money": 28.858993202123408
+        },
+        "2026-W48": {
+          "decisions": 10,
+          "net_money": -4.02379834385699
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 30.31181893285032,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 186.9909385930195,
+          "remaining_return_pct_of_start": 37.3981877186039
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 137.18842521926672,
+          "remaining_return_pct_of_start": 27.437685043853342
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 192.66190734469217,
+        "AVAXUSDT": 197.13856760579807,
+        "BNBUSDT": 194.08958530729421,
+        "BTCUSDT": 195.8767266801122,
+        "DOGEUSDT": 184.6544057155839,
+        "ETHUSDT": 192.1079228591484,
+        "LINKUSDT": 198.82301265684669,
+        "LTCUSDT": 199.97324448481197,
+        "SOLUSDT": 190.85708259396554,
+        "XRPUSDT": 196.46693090803302
+      },
+      "worst_leave_one_symbol_out_net_money": 184.6544057155839,
+      "naturally_closed": {
+        "count": 19,
+        "net_money": 202.23937067303538
+      },
+      "terminal_closed": {
+        "count": 7,
+        "net_money": 13.61056112210754
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 87.21955128205127
+    },
+    {
+      "lineup": "TREND_AND_VWAP",
+      "stress": true,
+      "capital": 500,
+      "risk_pct": 1,
+      "leverage": 10,
+      "decisions": 26,
+      "net_money": 199.81514707525386,
+      "return_pct": 39.96302941505077,
+      "after_full_100_fee_money": 99.81514707525386,
+      "average_hold_minutes": 6882.5,
+      "sampled_drawdown_pct": 13.178015727445132,
+      "symbol_contributions": {
+        "ADAUSDT": {
+          "decisions": 2,
+          "net_money": 21.903857224768768
+        },
+        "AVAXUSDT": {
+          "decisions": 5,
+          "net_money": 16.708116072726632
+        },
+        "BNBUSDT": {
+          "decisions": 1,
+          "net_money": 20.04449939011213
+        },
+        "BTCUSDT": {
+          "decisions": 2,
+          "net_money": 18.979760141243037
+        },
+        "DOGEUSDT": {
+          "decisions": 4,
+          "net_money": 27.9833971986336
+        },
+        "ETHUSDT": {
+          "decisions": 3,
+          "net_money": 21.713312805589872
+        },
+        "LINKUSDT": {
+          "decisions": 2,
+          "net_money": 16.204857705659563
+        },
+        "LTCUSDT": {
+          "decisions": 2,
+          "net_money": 14.827956301025283
+        },
+        "SOLUSDT": {
+          "decisions": 2,
+          "net_money": 23.608180479981364
+        },
+        "XRPUSDT": {
+          "decisions": 3,
+          "net_money": 17.841209755513628
+        }
+      },
+      "strategy_contributions": {
+        "crypto.launch-trend-pullback-48-1.5-5": {
+          "decisions": 24,
+          "net_money": 196.1347141553238
+        },
+        "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006": {
+          "decisions": 2,
+          "net_money": 3.6804329199300834
+        }
+      },
+      "side_contributions_inferred_from_initial_stop": {
+        "LONG": {
+          "decisions": 1,
+          "net_money": -3.6654313152599554
+        },
+        "SHORT": {
+          "decisions": 25,
+          "net_money": 203.48057839051384
+        }
+      },
+      "exit_week_contributions_not_monthly_returns": {
+        "2026-W45": {
+          "decisions": 3,
+          "net_money": -14.63832924690223
+        },
+        "2026-W46": {
+          "decisions": 12,
+          "net_money": 194.33791656335316
+        },
+        "2026-W47": {
+          "decisions": 1,
+          "net_money": 26.9930117651044
+        },
+        "2026-W48": {
+          "decisions": 10,
+          "net_money": -6.877452006301454
+        }
+      },
+      "top_3_winners_pct_of_gross_positive_cash": 30.445396074063716,
+      "fixed_path_remove_best_winners": {
+        "1": {
+          "removed_winners": 1,
+          "remaining_net_money": 172.82213531014946,
+          "remaining_return_pct_of_start": 34.56442706202989
+        },
+        "3": {
+          "removed_winners": 3,
+          "remaining_net_money": 125.73081228320854,
+          "remaining_return_pct_of_start": 25.146162456641708
+        }
+      },
+      "fixed_path_leave_one_symbol_out_net_money": {
+        "ADAUSDT": 177.9112898504851,
+        "AVAXUSDT": 183.10703100252724,
+        "BNBUSDT": 179.77064768514174,
+        "BTCUSDT": 180.8353869340108,
+        "DOGEUSDT": 171.83174987662025,
+        "ETHUSDT": 178.10183426966398,
+        "LINKUSDT": 183.61028936959428,
+        "LTCUSDT": 184.98719077422857,
+        "SOLUSDT": 176.2069665952725,
+        "XRPUSDT": 181.97393731974023
+      },
+      "worst_leave_one_symbol_out_net_money": 171.83174987662025,
+      "naturally_closed": {
+        "count": 19,
+        "net_money": 189.0470350647904
+      },
+      "terminal_closed": {
+        "count": 7,
+        "net_money": 10.76811201046347
+      },
+      "maximum_simultaneous_decisions": 10,
+      "time_with_any_position_pct": 87.21955128205127
+    }
+  ],
+  "limitations": [
+    "No market data download, new entries, sizing change or strategy optimization.",
+    "Deleted-trade/symbol sensitivities retain original fills and sizing; not rerun portfolio returns.",
+    "Overlapping decisions are not statistically independent observations.",
+    "Closure-week cash is not mark-to-market weekly performance or monthly performance.",
+    "Side is inferred from initial stop geometry; no provider fills were verified.",
+    "Existing sampled drawdown can understate intrabar drawdown.",
+    "The known November screen is not an untouched holdout or a sustainable-return estimate."
+  ]
+}
