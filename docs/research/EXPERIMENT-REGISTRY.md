@@ -45,6 +45,13 @@ Updated 2026-12-02. Read with `../missions/MISSION-1-STATUS.md`. This is an inde
 
 8targeted Python tests;1,008cash receipts/1,920monthly links audited. Source hashes and exact next instructions saved. Necessary baseline telemetry replay, not new entries. Nextworker1.3Forex thenGold; Crypto commercial gaps retained.
 
+## Mission 1.3 Forex and initial Mission 1.4 Gold
+
+| ID | Hypothesis / test | Evidence | Decision |
+|---|---|---|---|
+| M1.3-FX-CORE | Unchanged GBPUSD RSI2 and USDJPY H1 band under equal reference costs, independently and together | `mission1-forex-20261203/{protocol,summary,verification}.json`, compressed account receipts and four hash-verified derived inputs. 36 scenarios, 120 matched closed-trade receipts, nine equal signal paths under base/stress. $5,000 continuous combination −0.62%/−1.50%, 14 trades. | Neither core passed the gate. Preserve the original configuration and older receipts. Inspect broker rollover and data continuity before any necessary unchanged rerun. No VIP, MT5 live or Prop promotion. |
+| M1.4-GOLD-ORB-ATTRIBUTION | Fixed-path session contribution of existing October opening-range breakout | `mission1-gold-20261203/orb-attribution.json`, 45 base and 45 stressed baskets reconciled. Removing best two base sessions or best one stressed session makes total cash negative. | Research only. Freeze an independent, lot- and latency-aware comparison before changes. No parameter change, additional October replay, or new prices. |
+
 ## Data reuse / holdout register
 
 | Data | Coverage / resolution | Location and restoration | Fitness and contamination |

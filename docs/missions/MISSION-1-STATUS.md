@@ -7,10 +7,17 @@ Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and 
 - Consolidated branch: `codex/gold-turbo-step1-inspection` (reuse; no per-worker branch).
 - Consolidated draft PR: https://github.com/AbdiqafarHashi1/newhashibot/pull/281 . Keep one PR; do not merge as an automatic consequence of a worker finishing. Initial GitHub snapshot reported `mergeable: false`, but a subsequent read-only local ancestry/merge-tree check against main `ae0dc5a32b7604ad9150c5bd8dcecced6975afb0` found main is an ancestor and the baseline merges without conflicts. Do not interpret the initial snapshot as a demonstrated conflict; refresh actual PR checks before eventual merge.
 - Recovered baseline: `e31f6ffc350eeb9da1c7ef3dd1a5d8bfc7b7c2aa`.
-- Current subsection: **Mission1.2D allocation/signal/granular diagnostic worker completed.** Targets unchanged; 2% bounded and Smart Growth comparisons improve specific allocation paths, not new edge. Next worker starts1.3 Forex; Crypto lifecycle and quote-based research queue remain explicit. Full production parity and independent final qualification remain incomplete.
+- Current subsection: **Mission 1.3 Forex core development replay and initial Mission 1.4 Gold attribution completed.** Neither Forex core passed the frozen gate. Gold ORB cash is concentrated and remains research. Crypto commercial lifecycle and quote-based research remain open. Return objectives are unchanged.
 - Added root `AGENTS.md` continuation instructions; authoritative research index `docs/research/EXPERIMENT-REGISTRY.md`.
 - Tangible new validation: `scripts/research/mission1/receipt_qualification.py` checks all576 prior Crypto cases for identity, period and cash conservation; writes 18 concentration/exposure/side diagnoses without new entry testing or market downloads.
 - Six targeted diagnostic tests passed. Crypto source bundle SHA verified, 65 safe file members checked. Saved ledger confirmed 1,159 unique decisions/16 configurations; not regenerated.
+
+## Latest worker — Mission 1.3 Forex and Mission 1.4 Gold attribution
+
+- Mission 1.2D was recovered, verified and published to PR #281 at `09d1e0c7078ceb4fea251e6b7ca2f07e3851d1fd`. The original local and published trees are identical.
+- Forex: original 2025 account receipts and provenance recovered; no restorable source quote bytes found. Froze comparison before acquiring four February–March 2026 broker-reference archives. 6,984,130 ticks yielded 24,201 retained quote bars; 18 replays, 36 accounts and 120 closed-trade cash checks. At $5,000 / 0.5% over February 9–March 31, base/stress GBPUSD −0.28%/−1.01% (12 trades), USDJPY −0.34%/−0.49% (2), combination −0.62%/−1.50% (14). See [Forex results](../research/mission1-forex-20261203/RESULTS.md).
+- Gold: keep the existing ORB research rule. Retained October $25,000 receipts reconcile, but base cash falls from +$571.79 to −$30.22 without the two best sessions, and stressed cash from +$342.09 to −$48.86 without the best session. No replay, sizing change or new data. See [Gold attribution](../research/mission1-gold-20261203/RESULTS.md).
+- Next: isolate Forex rollover-related quote gaps against historical provider session evidence before rerunning the unchanged Forex cores. For Gold, restore the indexed raw inputs and freeze an independent ORB comparison with genuine session edges, lot constraints and adverse latency. Full MT5 demo behavior, VIP publication, Prop rules and customer qualification remain open. Neither embargo was consumed.
 
 ## Latest worker — Mission1.2D commercial unlock diagnostics
 
@@ -104,7 +111,7 @@ These are evidence-based development assignments, not paid activation or profita
 - Gold Sep/Oct raw data were preserved durably; pruned scratch archives are not evidence of missing original acquisition. September file IDs/metadata: `docs/research/gold-context-september-20261127/data-preservation.json`. October ZIP `libfile_c87f40da699c8191ae2ea2a0fee02f95`, M1 `libfile_ef28bfa1fe0481919efe27e167c08e8b`, manifest `libfile_9933553c71fc8191aef3bfd99643d601`; confirm availability and expected hashes before use. Restore through connected file tools, never an unnecessary duplicate vendor download.
 - Aug/Sep/OctGold were all previously researched. November1–26Crypto was researched. **Prospective final holdout Dec3–31,2026 is reserved, future and unacquired**, not a claimed tested dataset. No existing historical period is newly certified untouched. Current development runner enforces exact November period and rejects overlap with the reserved window.
 
-## Exact next worker instructions — proceed to Mission1.3 Forex
+## Previous worker instructions — original Mission 1.3 scope
 
 Owner-requested1.2D is now preserved. Read `mission1-commercial-d-20261203/RESULTS.md` and registryD rows first; do not rerun its risk/capital/VIP matrix or the two failed flow triggers unchanged. Start Forex. Crypto queue: canonical subscriber lifecycle/release/SQL/transport reconciliation; independent demo/holdout; genuinely different cross-venue quote mechanism only after data feasibility.
 

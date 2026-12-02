@@ -1,0 +1,10 @@
+{
+  "reports": 18,
+  "account_scenarios": 36,
+  "closed_trade_receipts_audited": 120,
+  "execution_cost_pairs_with_identical_signals": 9,
+  "quote_ticks": 6984130,
+  "source_archives": 4,
+  "engineSourceSha256": "bdfcb91271732190a11c189c5e735ae0037074e3329717c41260baeefca00587",
+  "final_holdouts_unconsumed": true
+}
