@@ -142,3 +142,7 @@ Frozen London-day failure of two explicit round-number grids, 37 complete dates 
 ### CRYPTO-HOURLY-SHOCK-FADE
 
 Paper-inspired single-name hourly reversal selection from BTC/ETH/SOL, May–July 2025 preused developmental data. 601 entries in immediate-price proxy over 92 days; 0m stressed mean -13.32/-24.89/-19.28 bps May/June/July and all 15m results negative. Do not promote or tune to the same data. [Results](crypto-hourly-reversal/RESULTS.md).
+
+### GOLD-M15-FIRST-HOUR-EXIT
+
+Fixed lack-of-progress exit versus unchanged stop/target for the two existing M15 Gold candidates on 12.5 million retained Sep/Oct ticks. October stressed band +6.22%→+7.05%, DD 6.45%→5.80%; September −2.05%→−2.50%. Momentum also fails consistency. Do not promote. Existing October baseline receipts matched exactly. [Results](gold-one-hour-exit/RESULTS.md).
