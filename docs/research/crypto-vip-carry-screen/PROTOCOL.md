@@ -1,0 +1,17 @@
+# Crypto VIP data decision and frozen funding-capture feasibility screen
+
+Frozen before inspecting funding values for this experiment. Commit parent is PR #281 head 05b4282. This is a development-set replacement screen, separate from the directional VIP portfolio.
+
+## Independent replay decision
+
+- May–July 2025 BTC/ETH/SOL Binance USD-M 15-minute klines and funding are the Mission 1.2B, D and E development inputs. The primary paper subscriber replay already tested 113 proposals in this period. March–April 4h bars served as warm-up and were subsequently used for the owner execution fixtures. Neither archive supplies bid/ask at 5-minute arrivals.
+- November 1–26, 2026 includes the four-source replay, subscriber sensitivity and native five-minute subset. Aggregate trade prices cannot establish subscriber-side executable quotes. The E native-delay receipt is an inspected development result.
+- June 1, 2025 BTCUSDT Binance/Bybit L1 quotes were used for the cross-venue lead-lag calibration. Only protocol, checksums and summary/events are in the repository. Even both original files together cover one day and one symbol. June 5 SOL aggTrades and aggregate depth supplied D flow calibration; these contain no native top-of-book pair.
+- No independently eligible retained multi-asset book-price window was identified. A bounded Tardis archive origin probe returned HTTP 403 from the workspace proxy. No acquisition or permission change. Both embargoes remain excluded.
+- Baseline deferred for independent evaluation: exact PRIMARY crypto.launch-trend-pullback-48-1.5-5 and source targets in crypto-vip-source-v1; 4h BTC/ETH/SOL; use existing runtime admission and expiry. Do not certify any window or run a subscriber replay without the required prices, history and release/arrival evidence.
+
+## One fallback mechanism
+
+Long spot and short equal notional perpetual for a fixed UTC day to receive net funding. This is a two-leg carry mechanism, distinct from directional funding reversal/continuation and cross-asset spread convergence. Score all three assets at 00:00 UTC by the sum of observed settlement rates in the preceding 24h, strictly before decision. Require complete 0/8/16h schedule (allow 10 seconds venue timestamp jitter). Use the best score, one position per day, alphabetic ties. Admit only if the trailing rate sum exceeds the cost floor. Model the next 24h as receiving the 08/16/next 00 settlements, deliberately missing the decision-time settlement. Require those three observations, otherwise record unavailable. Do not use future funding in selection. Development inputs May 1–Aug 1 exclusive only. First and last days cannot supply both full windows.
+
+Quote feasibility gate ONLY: fees 5 bps per fill on each of two legs at entry and exit = 20 bps per hedged notional; stress adds 3 bps per fill = 32 bps. At unchanged basis and unit perpetual mark notional, realized funding minus those floors is a component estimate. Also count individual asset-days exceeding each floor ex post solely as a necessary-condition diagnostic for pure carry under these assumptions. No bid/ask, orders, wallet or basis P&L inferred. If no causal candidates or no positive after-cost component, retire this 24h turnover variant for VIP. No retuning, lower fees, extra leverage, rollover of open baskets or extrapolation to longer-horizon institutional carry. Only passing candidates warrant matched spot/perpetual quotes and delayed arrival evidence.
