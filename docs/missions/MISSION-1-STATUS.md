@@ -160,3 +160,7 @@ Two local owner-action HTTP/SQL cases and twelve scanner-to-provider-adapter cas
 ### Forex USDJPY rollover audit and Tokyo settlement screen
 
 Across 30 weekday rollovers, both disputed five-minute quote slots appeared on 15 dates. Exact historical quote-session or native H1 evidence remains outstanding, so strict continuity and the frozen band remain unchanged. The separate 12-date Tokyo settlement short lost 4.46 bps per trade under stressed costs. Neither result advances a demo candidate. [Findings and receipts](../research/fx-session-audit/FINDINGS.md)
+
+### Gold scheduled-release continuation decision
+
+- Restored both retained Exness raw-quote archives and independently ran the frozen screen. All six event/control pairs matched. Every additional entry delay lost in September and won in October under stress: September -$17.84 / -$17.96 / -$4.90 per oz; October +$6.07 / +$11.30 / +$7.87 at 0/5/15 minutes. No delay passed pre-frozen cross-month consistency; reject this variant without promotion or retuning. See the [replay evidence](../../research/gold-release-drift/STATUS.md).

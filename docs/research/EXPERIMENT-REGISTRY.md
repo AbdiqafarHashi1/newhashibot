@@ -116,3 +116,7 @@ Artifacts and exact reproduction in [Mission 1.2E results](mission1-commercial-e
 ### Forex USDJPY rollover evidence and Tokyo settlement-day short
 
 [Protocol](fx-session-audit/protocol.md) and [date-level receipts](fx-session-audit/receipt.json). Of 30 weekday rollovers, 15 had quotes in both 17:00/17:05 New York slots, 13 only at 17:05, and two in neither. No H1 repair or band replay. The independently implemented Tokyo settlement short earned −2.16/−4.46 bps per event under base/stress, versus −1.62/−3.92 on ordinary days (12/27 dates). Both delayed stress screens also failed. Reject this rule on the tested sample.
+
+### GOLD-BLS-DELAYED-CONT
+
+Known September/October 2026 raw Exness bid/ask; six same-weekday event/control pairs from the frozen BLS calendar. September negative and October positive net event/paired returns at every 0/5/15-minute additional delay. Stressed no-extra-delay means -$17.84/oz and +$6.07/oz respectively. Three release dates per month cannot support a standalone daily VIP lane. **Reject frozen variant.** [Protocol](../../research/gold-release-drift/PROTOCOL.md), [results and checksums](../../research/gold-release-drift/STATUS.md).
