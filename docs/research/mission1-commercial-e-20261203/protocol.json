@@ -1,0 +1,65 @@
+{
+  "id": "M1.2E-STAGNATION-EXIT-20261203",
+  "baseline": "Saved Mission 1.2D SWING, including both original entries, geometry and account settings",
+  "development_scopes": [
+    "HISTORY",
+    "NOVEMBER"
+  ],
+  "profile": [
+    "STANDARD",
+    "SMART_GROWTH"
+  ],
+  "capital": 5000,
+  "leverage": 10,
+  "stress": [
+    false,
+    true
+  ],
+  "hypothesis": "Close a still-open swing on its first completed native bar at or after half its original maximum hold if no completed bar has traveled 0.5 initial price R in its favor and the current close has not advanced past the entry. Existing stops, targets and protective behavior retain priority.",
+  "control": "Use saved 1.2D outcomes; no baseline rerun. OHLC excursions are observed envelopes and not achieved fills.",
+  "gate": "Development advancement requires positive net improvement in both scopes under base and stress within the same profile, with no increase in sampled drawdown. No parameters change if it fails. Even a pass requires independent validation.",
+  "restrictions": "No entry regeneration, new downloads, provider activity, final validation, or use of either reserved window.",
+  "second_hypothesis": {
+    "basis": "Observed 12\u201316 eventual losses reached at least 1 price R in retained 92-day controls (OHLC envelope).",
+    "rule": "Arm a static entry-price stop only after a surviving, fully closed native bar first reaches +1 initial price R. Activate for following bars/open gaps, keep full size, original target and maximum hold. No partial, trailing or within-bar ordering inference.",
+    "gate": "Development advancement requires positive net improvement in both scopes under base and stress within the same profile, with no increase in sampled drawdown. No parameters change if it fails. Even a pass requires independent validation.",
+    "output": "Separate from first hypothesis; do not repeat its eight completed cases."
+  },
+  "coverage_hypothesis": {
+    "rule": "Compare same four known November categories without changing rule parameters: Smart Growth and Standard each, base/stress, original swing lineup on all ten available assets versus saved three-asset control. Keep each policy budget and correlation limits.",
+    "gate": "Advance for independent broader-history testing only if participation increases and base/stress net return and sampled drawdown are no worse within the same profile. November is known development.",
+    "capital_extension": "Separate new $250, $2,000 and $10,000 Smart Growth scenario sizes at original three-symbol scope, same base/stress and Windows. Preserve historical cases at old sizes. External strict30day fees."
+  },
+  "vip_hypothesis": {
+    "rule": "Close the full subscriber position at the advertised +1.5R reference level, capped at the original TP2 if lower. Preserve signal geometry, expiry and safety policy. Compare with archived 1.2D 50%-at-1.5R-and-breakeven sensitivity.",
+    "cohorts": [
+      "HISTORY primary",
+      "NOVEMBER four-source combination"
+    ],
+    "capital": 500,
+    "delay_minutes": [
+      0,
+      15
+    ],
+    "gate": "Advance to independent review only if frequency and net profit factor improve or stay equal and net cash increases in both scopes under base and stress for both delays. Must remain positive after subscription under stress. No 5-minute fills on 15-minute source candles."
+  },
+  "vip_five_minute_sensitivity": {
+    "scope": "November, actual 5m assets only, all allowlisted source IDs present on those assets",
+    "capital": 500,
+    "delay_minutes": [
+      0,
+      5,
+      15
+    ],
+    "strategy": "Unchanged 1.2D partial-at-1.5R sensitivity, identical cohort across all delays. Compare delay only, no broader property inferred."
+  },
+  "ranking_hypothesis": {
+    "rule": "Within each existing simultaneous account decision batch, rank by expected net reward over stop risk including the inherited taker fee and adverse-price assumptions. Reference the observed entry open. Keep actual execution sizing, filtering, protective controls and per-symbol locks. No cross-time deferral or profit prediction.",
+    "comparator": "Ten-asset coverage results saved in this round, same windows and controls.",
+    "gate": "At least the same participation, higher net return and no higher sampled drawdown under both cost settings in a profile. Independently validate before any change."
+  },
+  "confirmation_hypothesis": {
+    "rule": "Original signal, original stop and full target. Wait for its first native 15m bar to close in the signal direction versus the original reference. Reject if any original barrier touched in that bar or directional close exceeds 0.25 initial price R to avoid chasing. Enter next native open using existing account guard. Keep absolute original hold deadline by deducting waited bar. Both sides, no regime filter.",
+    "gate": "Same profit/drawdown gate in both scopes and both costs, no reduction in accepted trades. It is an entry timing test separate from the two rejected exits, not a simple delay sensitivity."
+  }
+}

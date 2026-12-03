@@ -7,10 +7,19 @@ Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and 
 - Consolidated branch: `codex/gold-turbo-step1-inspection` (reuse; no per-worker branch).
 - Consolidated draft PR: https://github.com/AbdiqafarHashi1/newhashibot/pull/281 . Keep one PR; do not merge as an automatic consequence of a worker finishing. Initial GitHub snapshot reported `mergeable: false`, but a subsequent read-only local ancestry/merge-tree check against main `ae0dc5a32b7604ad9150c5bd8dcecced6975afb0` found main is an ancestor and the baseline merges without conflicts. Do not interpret the initial snapshot as a demonstrated conflict; refresh actual PR checks before eventual merge.
 - Recovered baseline: `e31f6ffc350eeb9da1c7ef3dd1a5d8bfc7b7c2aa`.
-- Current subsection: **Mission 1.3 Forex core development replay and initial Mission 1.4 Gold attribution completed.** Neither Forex core passed the frozen gate. Gold ORB cash is concentrated and remains research. Crypto commercial lifecycle and quote-based research remain open. Return objectives are unchanged.
+- Current subsection: **Mission 1.2E Crypto recovery and runtime controls advanced.** Preserve the three-asset swing demo comparison. No new strategy reached commercial qualification. Proceed with the existing Forex and Gold checkpoints while Crypto open tasks remain recorded.
 - Added root `AGENTS.md` continuation instructions; authoritative research index `docs/research/EXPERIMENT-REGISTRY.md`.
 - Tangible new validation: `scripts/research/mission1/receipt_qualification.py` checks all576 prior Crypto cases for identity, period and cash conservation; writes 18 concentration/exposure/side diagnoses without new entry testing or market downloads.
 - Six targeted diagnostic tests passed. Crypto source bundle SHA verified, 65 safe file members checked. Saved ledger confirmed 1,159 unique decisions/16 configurations; not regenerated.
+
+## Latest worker — Mission 1.2E Crypto recovery and runtime controls
+
+- Continued from PR #281 head `1460911`, which contains 1.2D `09d1e0c` and preserves the intervening Forex and Gold research. Read the revised Mission 1 acceptance, this checkpoint and registry.
+- Catalogued 50 named Crypto configurations in 17 mechanism families. Two retained for comparison, 30 retired from consideration, nine experimental, nine blocked. All retired IDs are outside the curated Personal/VIP selection lists.
+- Frozen early stagnation, close-observed breakeven, 15m confirmation, broader scope, cost-aware ranking and VIP exit comparisons missed their gates. The ten-asset Smart Growth cost ranking improved November cash/drawdown with fewer trades. New $2,000 Smart Growth was +$40.44 after four $100 fees under stress in the historical replay. The existing $5,000 comparison had a substantially wider margin.
+- The distinct BTCUSDT cross-venue lead-lag screen used one matched day of actual top quotes, two usable events, −11.07/−11.68bps mean at 15s after modeled costs. Reject this variant, no retuning.
+- Implemented pending-price and expiry guards in the actual reference outcome route. Hosted subscriber cash lifecycle, publication, exchange and dispatch remain unverified. Read [results, products and exact next tasks](../research/mission1-commercial-e-20261203/RESULTS.md). No new strategy or candidate was activated.
+- Continue Forex provider rollover evidence, then independent Gold/Turbo and Prop. Do not reuse either Crypto embargo or block other markets while Crypto awaits its next chronological trial.
 
 ## Latest worker — Mission 1.3 Forex and Mission 1.4 Gold attribution
 

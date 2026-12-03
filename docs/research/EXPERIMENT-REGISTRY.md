@@ -52,6 +52,19 @@ Updated 2026-12-02. Read with `../missions/MISSION-1-STATUS.md`. This is an inde
 | M1.3-FX-CORE | Unchanged GBPUSD RSI2 and USDJPY H1 band under equal reference costs, independently and together | `mission1-forex-20261203/{protocol,summary,verification}.json`, compressed account receipts and four hash-verified derived inputs. 36 scenarios, 120 matched closed-trade receipts, nine equal signal paths under base/stress. $5,000 continuous combination −0.62%/−1.50%, 14 trades. | Neither core passed the gate. Preserve the original configuration and older receipts. Inspect broker rollover and data continuity before any necessary unchanged rerun. No VIP, MT5 live or Prop promotion. |
 | M1.4-GOLD-ORB-ATTRIBUTION | Fixed-path session contribution of existing October opening-range breakout | `mission1-gold-20261203/orb-attribution.json`, 45 base and 45 stressed baskets reconciled. Removing best two base sessions or best one stressed session makes total cash negative. | Research only. Freeze an independent, lot- and latency-aware comparison before changes. No parameter change, additional October replay, or new prices. |
 
+## Mission 1.2E Crypto recovery and runtime controls
+
+| ID | Comparison | Decision |
+|---|---|---|
+| M1.2E-SWING-RECOVERY | Frozen original swing versus half-hold stagnant exit, next-bar 1R BE and 15m confirmation, saved 1.2D controls. | All miss gates. November BE gain fails historical Smart Growth, +25.48% → +1.46% base with higher drawdown. Preserve original. |
+| M1.2E-COVERAGE-RANK | Ten-asset November vs three-asset, and net reward/risk ranking vs same ten assets. | Scope lifts Smart Growth trades 14 → 35, with higher drawdown. Ranking lifts return and lowers drawdown but reduces participation in some cases. Keep experimental. |
+| M1.2E-CAPITAL | Continuous three-asset existing Smart Growth at $250, $2,000 and $10,000. | $250 fees unviable. $2,000 gives $40.44 historical stressed margin above four regular fees; $5,000 saved comparison has stronger fee headroom. |
+| M1.2E-VIP | Full target at displayed 1.5R vs saved lifecycle sensitivity; matched DOGE native 5m delay check. | Primary historical PF 1.411 → 0.950 and stressed return negative; no improvement qualifying for rollout. DOGE tiny sample and negative net after fee. |
+| M1.2E-QUOTES | Predeclared Binance/Bybit BTCUSDT midpoint impulse, quoted taker sides and size. | Two events in 86,250 fresh paired seconds, net negative after fees at all horizons. Reject, no full strategy. |
+| M1.2E-RUNTIME | Spot reference observation in production edge function, explicit deadline and pending entry. | Targeted runtime tests and bundle pass. Native instrument quote routing, durable TP1 cash lifecycle and connected publication remain Mission 2 work. |
+
+Artifacts and exact reproduction in [Mission 1.2E results](mission1-commercial-e-20261203/RESULTS.md). Existing source strategy IDs and both holdouts remain intact.
+
 ## Data reuse / holdout register
 
 | Data | Coverage / resolution | Location and restoration | Fitness and contamination |
