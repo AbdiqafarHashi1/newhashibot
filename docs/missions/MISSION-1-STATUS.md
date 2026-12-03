@@ -156,3 +156,7 @@ Implemented the source-target paper policy in a default-off preview of the exist
 ### Coordinated owner demo hold — Crypto execution contract
 
 Two local owner-action HTTP/SQL cases and twelve scanner-to-provider-adapter cases cover the 4h primary pullback and continuation for BTC/ETH/SOL on Binance testnet and Bybit demo. This work used fixture releases, scoped local SQL and injected provider transports. No owner account, provider order, signal, deployment or strategy was activated. The operator hold remains. Next connected evidence requires a fresh account-scoped demo intent, native entry fill, independently observed reduce-only protection, reconnect/reconciliation and final venue receipt for each provider after coordinated approval. Keep Standard as default; Smart Growth requires verified provider/account history.
+
+### Forex USDJPY rollover audit and Tokyo settlement screen
+
+Across 30 weekday rollovers, both disputed five-minute quote slots appeared on 15 dates. Exact historical quote-session or native H1 evidence remains outstanding, so strict continuity and the frozen band remain unchanged. The separate 12-date Tokyo settlement short lost 4.46 bps per trade under stressed costs. Neither result advances a demo candidate. [Findings and receipts](../research/fx-session-audit/FINDINGS.md)
