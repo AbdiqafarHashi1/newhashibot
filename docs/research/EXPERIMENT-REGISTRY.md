@@ -120,3 +120,7 @@ Artifacts and exact reproduction in [Mission 1.2E results](mission1-commercial-e
 ### GOLD-BLS-DELAYED-CONT
 
 Known September/October 2026 raw Exness bid/ask; six same-weekday event/control pairs from the frozen BLS calendar. September negative and October positive net event/paired returns at every 0/5/15-minute additional delay. Stressed no-extra-delay means -$17.84/oz and +$6.07/oz respectively. Three release dates per month cannot support a standalone daily VIP lane. **Reject frozen variant.** [Protocol](../../research/gold-release-drift/PROTOCOL.md), [results and checksums](../../research/gold-release-drift/STATUS.md).
+
+### CRYPTO-VIP-24H-HEDGED-CARRY
+
+Protocol committed at 38e2a29 before inspecting settlement returns. May–July 2025, equal-notional long spot/short perpetual; select the single highest previous-day funding sum if it covers the 20/32 bps cost floor. 270 asset-days, maximum future 24h funding 3.29 bps, zero causal admissions in each of three 30-day evaluable month segments. Reject daily-turnover pure funding capture. Existing VIP baseline lacks independent executable quote history. [Source-use audit and protocol](crypto-vip-carry-screen/PROTOCOL.md) · [Results](crypto-vip-carry-screen/RESULTS.md).

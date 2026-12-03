@@ -168,3 +168,7 @@ Across 30 weekday rollovers, both disputed five-minute quote slots appeared on 1
 ### MT5 Prop dispatch loss guard
 
 - The dispatch recheck now validates the current approved Challenge/Funded loss basis and independently computes daily and total loss from observed floating equity. Stale false breach flags cannot override the stricter configured limits. A firm reset does not erase total drawdown. Exact static FTMO Swing basis requires the current source, program, reset clock and account scope. Unsupported Instant remains disabled. The focused existing and new policy/authorization tests passed (27 local). This does not establish an MT5 fill, holding/news-policy parity or a commercially qualified Prop portfolio.
+
+### Crypto VIP executable prices and carry fallback
+
+Independent delay replay remains blocked by prior use and price granularity. One pre-frozen replacement, 24h hedged funding capture, admitted zero trades over 90 development days; maximum funding across 270 asset-days was 3.29 bps versus a 20 bps minimum modeled round trip. Retire the tested daily variant. No portfolio promotion or holdout use. [Evidence](../research/crypto-vip-carry-screen/RESULTS.md)
