@@ -172,3 +172,5 @@ Across 30 weekday rollovers, both disputed five-minute quote slots appeared on 1
 ### Crypto VIP executable prices and carry fallback
 
 Independent delay replay remains blocked by prior use and price granularity. One pre-frozen replacement, 24h hedged funding capture, admitted zero trades over 90 development days; maximum funding across 270 asset-days was 3.29 bps versus a 20 bps minimum modeled round trip. Retire the tested daily variant. No portfolio promotion or holdout use. [Evidence](../research/crypto-vip-carry-screen/RESULTS.md)
+
+BTC VIP September 1 price-parity pilot frozen and runnable. The quote GET returned HTTP 403 on this cloud. Next run the [exact CLI](../research/btc-vip-quote-pilot/RUN.md) on the Dot cloud, preserving the original six decisions and archive hashes.
