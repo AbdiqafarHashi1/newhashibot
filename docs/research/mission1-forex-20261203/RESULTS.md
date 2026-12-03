@@ -36,3 +36,21 @@ Sources for quote scope and rollover are the [Exness tick archive](https://www.e
 npm exec --yes --package esbuild@0.25.12 -- esbuild scripts/research/run-frequency-audit.ts --bundle --platform=node --format=esm --outfile=.tmp/m1-forex-audit.mjs
 python scripts/research/mission1/forex_core.py
 ```
+
+## Follow-up after Crypto 1.2E
+
+The [rollover diagnostic](rollover-diagnostic.json) ran the existing aggregation and session functions on the same four hash-verified quote inputs. It counted *observed bar closes with a 100-bar contiguous prefix*, which is a discovery prerequisite. The earlier account funnel counts actual evaluation cycles, so the totals differ slightly.
+
+| Stream | Scored observed bar closes | Dropped buckets with expected slots missing | Drops explained only by weekday rollover slots | Closes with a 100-bar prefix | Hypothetical upper bound if all identified buckets were recoverable |
+|---|---:|---:|---:|---:|---:|
+| GBPUSD M15 | 3,541 | 16 | 11 | 2,173 | 3,147 |
+| USDJPY H1 | 874 | 16 | 15 | 64 | 775 |
+
+A rollover-only bucket had at least one genuine quote sub-bar, with all missing expected slots at 17:00 or 17:05 New York time, Monday through Thursday. Counting in New York time keeps the diagnosis aligned across the March DST change. This pattern explains why mild source gaps had a pronounced effect on long H1 prefixes. The upper bound adds no price, does not relax the scanner, and measures continuity alone. These gap timestamps need exact historical provider schedule evidence or native higher-timeframe quotes before the strategy replay can admit recovered history.
+
+Reproduce using:
+
+```sh
+npm exec --yes --package esbuild@0.25.12 -- esbuild scripts/research/mission1/forex_rollover_diagnostic.ts --bundle --platform=node --format=esm --outfile=.tmp/m1-forex-rollover.mjs
+node .tmp/m1-forex-rollover.mjs
+```

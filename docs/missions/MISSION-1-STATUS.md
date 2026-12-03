@@ -19,7 +19,7 @@ Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and 
 - Frozen early stagnation, close-observed breakeven, 15m confirmation, broader scope, cost-aware ranking and VIP exit comparisons missed their gates. The ten-asset Smart Growth cost ranking improved November cash/drawdown with fewer trades. New $2,000 Smart Growth was +$40.44 after four $100 fees under stress in the historical replay. The existing $5,000 comparison had a substantially wider margin.
 - The distinct BTCUSDT cross-venue lead-lag screen used one matched day of actual top quotes, two usable events, −11.07/−11.68bps mean at 15s after modeled costs. Reject this variant, no retuning.
 - Implemented pending-price and expiry guards in the actual reference outcome route. Hosted subscriber cash lifecycle, publication, exchange and dispatch remain unverified. Read [results, products and exact next tasks](../research/mission1-commercial-e-20261203/RESULTS.md). No new strategy or candidate was activated.
-- Continue Forex provider rollover evidence, then independent Gold/Turbo and Prop. Do not reuse either Crypto embargo or block other markets while Crypto awaits its next chronological trial.
+- Forex continuation quantified the rollover gap: 15 of 16 USDJPY H1 rejected aggregation buckets had missing expected slots confined to weekday 17:00/17:05 New York. Only 64 of 874 observed H1 closes had a 100-bar contiguous prefix. This moves the priority to exact historical provider schedule or native H1 price evidence. Do not loosen discovery from the continuity upper bound. Then continue independent Gold/Turbo and Prop without waiting on Crypto embargoes.
 
 ## Latest worker — Mission 1.3 Forex and Mission 1.4 Gold attribution
 
