@@ -174,3 +174,7 @@ Across 30 weekday rollovers, both disputed five-minute quote slots appeared on 1
 Independent delay replay remains blocked by prior use and price granularity. One pre-frozen replacement, 24h hedged funding capture, admitted zero trades over 90 development days; maximum funding across 270 asset-days was 3.29 bps versus a 20 bps minimum modeled round trip. Retire the tested daily variant. No portfolio promotion or holdout use. [Evidence](../research/crypto-vip-carry-screen/RESULTS.md)
 
 BTC VIP September 1 price-parity pilot frozen and runnable. The quote GET returned HTTP 403 on this cloud. Next run the [exact CLI](../research/btc-vip-quote-pilot/RUN.md) on the Dot cloud, preserving the original six decisions and archive hashes.
+
+### BTC VIP quote-parity pilot
+
+- Retrieved and validated executable Binance BTCUSDT quotes (1,322,183 records). The frozen primary 4h pullback produced no setup across six tested closes on September 1, 2025. Four synthetic matcher tests passed, but no historical subscriber entry was available to compare at 0/5/15m. This cannot qualify a strategy or support frequency extrapolation. See the [frozen pilot outcome](../research/btc-vip-quote-pilot/RESULTS.md).

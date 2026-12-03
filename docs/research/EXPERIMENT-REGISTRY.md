@@ -126,3 +126,7 @@ Known September/October 2026 raw Exness bid/ask; six same-weekday event/control 
 Protocol committed at 38e2a29 before inspecting settlement returns. May–July 2025, equal-notional long spot/short perpetual; select the single highest previous-day funding sum if it covers the 20/32 bps cost floor. 270 asset-days, maximum future 24h funding 3.29 bps, zero causal admissions in each of three 30-day evaluable month segments. Reject daily-turnover pure funding capture. Existing VIP baseline lacks independent executable quote history. [Source-use audit and protocol](crypto-vip-carry-screen/PROTOCOL.md) · [Results](crypto-vip-carry-screen/RESULTS.md).
 
 BTC-VIP-SEP01-ARRIVAL: precommitted BTC swing primary six-close price-parity diagnostic, [protocol](btc-vip-quote-pilot/PROTOCOL.md) and [CLI](btc-vip-quote-pilot/RUN.md). Single quote GET HTTP 403 from this checkout. Historical receipt pending execution on the data-accessible Dot cloud. Four offline matcher tests and six synthetic evaluator boundaries verified. No result or qualification claimed.
+
+### CRYPTO-VIP-BTC-QUOTE-SEP01
+
+Completed the frozen BTCUSDT 4h primary entry diagnostic with 1,322,183 archived Binance Futures quotes and six native causal source decisions on 2025-09-01. Zero proposals; the 0/5/15-minute fill arms were not exercised. This advances data and replay availability, not VIP readiness or profitability. [Results](btc-vip-quote-pilot/RESULTS.md).
