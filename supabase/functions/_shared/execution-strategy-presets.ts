@@ -1,5 +1,5 @@
 import {PERSONAL_GROWTH_STRATEGIES} from './strategy-deployment-policy.ts';
-import {defaultTierStrategies} from './execution-tier-presets.ts';
+import {accountTierPreset,defaultTierStrategies} from './execution-tier-presets.ts';
 import {COST_POSITIVE_CONFIG_IDS} from './cost-positive-configs.ts';
 import {GOLD_RSI_TRAILING} from './atr-trailing-policy.ts';
 import {EXECUTION_CANONICAL_REVIEWS} from './execution-canonical-reviews.ts';
@@ -11,6 +11,7 @@ import {PROP_CURATED_STRATEGIES,strategyPlacement} from './strategy-placement-po
 /** Selection shortcuts only. Never alter risk, symbols, releases or account authorization. */
 export function executionStrategyPresets(provider:string,environment:string,mode=provider.toUpperCase()==='MT5_PROP'?'PROP_EVALUATION':'PERSONAL'){
  if(!['MT5','MT5_PERSONAL','MT5_PROP','BINANCE','BYBIT'].includes(provider.toUpperCase())||!['demo','testnet','live'].includes(environment))return [];
+ if(accountTierPreset(provider,mode)==='PROP_UNSUPPORTED')return [];
  const available=new Set(executionStrategyChoices(provider,environment).map(c=>c.id));
  const reviewed=COST_POSITIVE_CONFIG_IDS.filter(id=>available.has(id));
  const productReviewed=mode==='PERSONAL'?reviewed.filter(id=>PERSONAL_GROWTH_STRATEGIES.includes(id)):reviewed;
