@@ -2,6 +2,13 @@
 
 Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
+
+**Current owner-directed sequence: finish Crypto first, then Forex.** Earlier workshop notes that say to start Forex or run other markets in parallel are historical, not active assignments. Preserve completed work; defer Forex, Gold and Prop while Crypto is unfinished. This is a development order, not permission to activate anything.
+
+- **Crypto VIP:** Preserve the four-source November replay as preliminary evidence only. Close the daily participation and executable subscriber-lifecycle gaps before calling it ready; scalp has no qualified lineup. Compare cost and 0/5/15-minute subscriber delays, without manufacturing frequency or treating candidates as admitted signals.
+- **Crypto Personal:** Preserve the BTC/ETH/SOL 4h pullback and continuation demo candidates. Keep owner access gated and default off; local scanner/adapter fixtures are not connected Binance or Bybit order receipts. Verify the remaining account-scoped demo path without enabling live trading.
+- The owner still wants all intended modes ready for coordinated testing before any activation request. No production merge, paid signals, real-money orders, credentials or service activation.
+
 ## Branch and completed worker
 
 - Consolidated branch: `codex/gold-turbo-step1-inspection` (reuse; no per-worker branch).
@@ -122,7 +129,7 @@ These are evidence-based development assignments, not paid activation or profita
 
 ## Previous worker instructions — original Mission 1.3 scope
 
-Owner-requested1.2D is now preserved. Read `mission1-commercial-d-20261203/RESULTS.md` and registryD rows first; do not rerun its risk/capital/VIP matrix or the two failed flow triggers unchanged. Start Forex. Crypto queue: canonical subscriber lifecycle/release/SQL/transport reconciliation; independent demo/holdout; genuinely different cross-venue quote mechanism only after data feasibility.
+Owner-requested1.2D is now preserved. Read `mission1-commercial-d-20261203/RESULTS.md` and registryD rows first; do not rerun its risk/capital/VIP matrix or the two failed flow triggers unchanged. At that checkpoint Forex was next (superseded by the current Crypto-first order above). Crypto queue: canonical subscriber lifecycle/release/SQL/transport reconciliation; independent demo/holdout; genuinely different cross-venue quote mechanism only after data feasibility.
 
 1. Read this checkpoint, experiment registry M1.2B rows and `mission1-qualification-b-20261202/RESULTS.md`. Do not repeat153-entry parity/32-case Crypto history/funding/regime tests unchanged. Preserve both swing IDs/configs and November/May–July evidence.
 2. Inspect retained exact Forexcore IDs: `forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008` and `forex.native-band-reentry-60-12-2-5`. Review `broker-strategy-families.ts`, their ledger source references, `launch-20261113/canonical/forex-gbp-rsi-{early,later}.json.gz` and actual available data manifests. Ledger outputs are not underlying market history.
