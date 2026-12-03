@@ -134,3 +134,7 @@ Completed the frozen BTCUSDT 4h primary entry diagnostic with 1,322,183 archived
 ### CRYPTO-BTC-SEP-CONTINUATION
 
 Frozen BTCUSDT-only 4h immediate-price proxy, September 2–30, 2025: primary 5 closes -5.77R stressed, continuation 4 closes -4.52R, combined 9 closes -10.29R. Combined had 16 proposals across 11 days, no winners, no censored trades. Reject VIP promotion of this challenger; keep prior Personal portfolio research separate. [Evidence](btc-september-continuation/RESULTS.md).
+
+### FX-ROUND-RECLAIM
+
+Frozen London-day failure of two explicit round-number grids, 37 complete dates per pair. GBPUSD 25 and USDJPY 17 events. Neither pair positive after stressed costs in either month or delay. 0m stress means February/March GBPUSD -6.25/-2.40 bps, USDJPY -3.73/-5.48. Reject this variant; shifted control not promoted. [Results](forex-round-reclaim/RESULTS.md).
