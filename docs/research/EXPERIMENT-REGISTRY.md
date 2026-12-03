@@ -146,3 +146,9 @@ Paper-inspired single-name hourly reversal selection from BTC/ETH/SOL, May–Jul
 ### GOLD-M15-FIRST-HOUR-EXIT
 
 Fixed lack-of-progress exit versus unchanged stop/target for the two existing M15 Gold candidates on 12.5 million retained Sep/Oct ticks. October stressed band +6.22%→+7.05%, DD 6.45%→5.80%; September −2.05%→−2.50%. Momentum also fails consistency. Do not promote. Existing October baseline receipts matched exactly. [Results](gold-one-hour-exit/RESULTS.md).
+
+### Crypto VIP prior-day liquid-coin relative strength — EXPERIMENTAL
+
+Frozen before computation in [protocol](vip-prior-day-rs/FREEZE.md). Unlike intraday expansion rotation, this screen ranks the prior complete UTC day once and holds its positive leader to a fixed same-day cutoff. BTC/ETH/SOL May–July 2025 reused development data produced 65 candidate days in 91 (0.714/day), with 26 inactive days. Immediate net expectancy was +66.30 bps base and +52.24 stressed, versus +26.21 stressed for the matched equal-weight control. Stressed monthly immediate expectancy was +95.19, −17.53 and +72.79 bps. The 15-minute delayed stressed arm averaged +54.10 bps. Unknown five-minute entry price implies a stressed trade-price range of +20.51 to +81.75 bps on average. Control comparisons within those bounding scenarios are descriptive only. The prespecified research threshold passed. Returns are unlevered per candidate, not account returns. No independent confirmation, timestamped quotes, executable size, subscriber exits, protective stop or admission evidence. Further testing requires a frozen untouched window and executable quotes.
+
+[Monthly and pooled receipts](vip-prior-day-rs/receipt.csv). From the repository root reproduce with `python docs/research/vip-prior-day-rs/replay.py` and test with `python -m unittest discover -s docs/research/vip-prior-day-rs`.

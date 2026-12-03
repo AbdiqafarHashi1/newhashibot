@@ -185,3 +185,9 @@ BTC VIP September 1 price-parity pilot frozen and runnable. The quote GET return
 ### BTC VIP quote-parity pilot
 
 - Retrieved and validated executable Binance BTCUSDT quotes (1,322,183 records). The frozen primary 4h pullback produced no setup across six tested closes on September 1, 2025. Four synthetic matcher tests passed, but no historical subscriber entry was available to compare at 0/5/15m. This cannot qualify a strategy or support frequency extrapolation. See the [frozen pilot outcome](../research/btc-vip-quote-pilot/RESULTS.md).
+
+### Crypto VIP prior-day leadership screen (experimental)
+
+A frozen long-only BTC/ETH/SOL daily selection passed the first development screen: 65 candidates in 91 eligible May–July 2025 days, +52.239 bps average stressed net at immediate entry and +54.103 bps at 15 minutes. The immediate result beat a same-day equal-weight control by 26.031 bps but June was negative, the 50.77% win rate missed target, and 0.714 candidates/day is not portfolio-admitted frequency. Independent rerun matched the receipt byte for byte; two tests passed. [Protocol and receipt](../research/vip-prior-day-rs/).
+
+Do not retune the rank rule or use November/December embargoes. Next compare incremental candidate-day coverage against existing Crypto VIP before adding a protective lifecycle, then freeze one stop/targets/expiry specification with admissible entries and test on unused history. The screen uses trade-price bars, not executable quotes; the five-minute sensitivity bounds only same-bar trade prices. No activation, promotion or customer routing.
