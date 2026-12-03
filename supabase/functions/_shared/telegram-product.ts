@@ -66,7 +66,7 @@ export function renderEditorialPublication(publication: EditorialPublication): s
 
 export interface CanonicalSignalPresentation {
   signal_id: string; market: string; symbol: string; direction: string; occurred_at: string;
-  entry_low?: number; entry_high?: number; stop_loss?: number; targets?: readonly number[];
+  paper_policy?: "crypto-vip-source-v1"; expires_at?: string; entry_low?: number; entry_high?: number; stop_loss?: number; targets?: readonly number[];
   risk_reward?: number; strategy?: string; grade?: string; confidence?: number; session?: string; exchange?: string;
 }
 
@@ -88,6 +88,15 @@ export function renderCanonicalVipSignal(signal: CanonicalSignalPresentation): s
   if(risk<=0||targets.some(t=>(t-entry)*(buy?1:-1)<=0))throw Error('VIP_PLAN_GEOMETRY_REQUIRED');
   const rr=(last-entry)*(buy?1:-1)/risk;
   const price=(n:number)=>formatInstrumentPrice(n,signal.market,signal.symbol);
+  if (signal.paper_policy === 'crypto-vip-source-v1') {
+    const single = targets[0] === last;
+    return [`HASHIBOT VIP · CRYPTO · PAPER PREVIEW`, signal.symbol, buy ? 'BUY' : 'SELL',
+      `Entry: ${price(signal.entry_low ?? entry)} – ${price(signal.entry_high ?? entry)}`,
+      `Stop: ${price(stop)}`,
+      single ? `Full target: ${price(last)}` : `TP1: close 50% at ${price(targets[0])}, move remaining stop to entry`,
+      single ? '' : `TP2: close remainder at ${price(last)}`,
+      `Expires: ${signal.expires_at}`, `Reference: ${signal.signal_id}`].filter(Boolean).join('\n');
+  }
   const checkpoint=entry+(buy?1:-1)*1.5*risk;
   const rows=[`HASHIBOT VIP · ${marketLabel(signal.market,signal.symbol)}`,vipSetupTag(signal.strategy!),`${signal.symbol.toUpperCase()} · ${buy?'BUY / LONG':'SELL / SHORT'}`,
    `Entry Zone: ${price(signal.entry_low??entry)} – ${price(signal.entry_high??entry)}`,

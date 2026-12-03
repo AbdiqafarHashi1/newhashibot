@@ -1,3 +1,4 @@
+import {vipPaperPreviewRequest} from "../_shared/vip-paper-subscriber.ts";
 import { observedCryptoOutcome, outcomeExpiry, referencePriceField as numberField } from "../_shared/signal-outcome-observation.ts";
 import {signalReferenceR} from '../_shared/signal-level-outcomes.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -377,6 +378,11 @@ Deno.serve(async (req: Request) => {
     const source = typeof body.source === "string" && body.source ? body.source : "manual_button";
     const auth = await authorizeInternalOrAdmin(req, supabase);
     if (!auth.ok) return jsonResponse({ success: false, error: auth.error }, auth.status);
+
+    if (body.mode === "crypto_vip_paper_preview") {
+      const result = vipPaperPreviewRequest(body, Deno.env.get("CRYPTO_VIP_PAPER_PREVIEW") === "true");
+      return jsonResponse(result.body, result.status);
+    }
 
     const { data: cfgRow } = await supabase.from("scanner_config").select("scan_forex_enabled,signal_enable_forex,scan_crypto_enabled,signal_enable_crypto").eq("id", 1).maybeSingle();
     const dbForexEnabled = cfgRow ? (cfgRow.scan_forex_enabled !== false && cfgRow.signal_enable_forex !== false) : true;

@@ -34,7 +34,7 @@ export function createPaperTrade(input: NewPaperTrade): PaperTrade {
   return { paper_trade_id: `pt_${hash(key)}`, ...input, later_targets: [...(input.later_targets ?? [])], normalized_size: input.normalized_size ?? 1, effective_entry: null, opened_at: null, closed_at: null, status: "PENDING_ENTRY", closure_reason: null, realized_r: null, mfe_r: 0, mae_r: 0, latest_evaluated_candle: null, transition_evidence: [], transition_keys: [], lifecycle_version: 1, idempotency_key: key };
 }
 
-function transition(trade: PaperTrade, to: PaperLifecycleStatus, at: string, candleTime: string | null, reason: string, price: number | null, ambiguity = false): { trade: PaperTrade; event: PaperTransitionEvidence | null; invalid: boolean; duplicate: boolean } {
+export function transition(trade: PaperTrade, to: PaperLifecycleStatus, at: string, candleTime: string | null, reason: string, price: number | null, ambiguity = false): { trade: PaperTrade; event: PaperTransitionEvidence | null; invalid: boolean; duplicate: boolean } {
   if (trade.status === to || trade.transition_keys.includes(lifecycleEventKey(trade.paper_trade_id, to, trade.lifecycle_version + 1, candleTime))) return { trade, event: null, invalid: false, duplicate: true };
   if (!PAPER_TRANSITIONS[trade.status].includes(to)) return { trade, event: null, invalid: true, duplicate: false };
   const version = trade.lifecycle_version + 1, key = lifecycleEventKey(trade.paper_trade_id, to, version, candleTime);

@@ -141,3 +141,7 @@ Owner-requested1.2D is now preserved. Read `mission1-commercial-d-20261203/RESUL
 - Intraday/Turbo remains unresolved. Funding reversal and volume ignition fail; a future funding-continuation or another causal mechanism must have its own frozen hypothesis rather than more thresholds. Do not delay all other categories indefinitely.
 
 Later Gold worker must review documented native session-edge preparation and cadence, then diagnose entry/cost/payoff failure by model/session/regime before freezing a distinct scalp hypothesis. Preserve all essential risk/basket protections.
+
+### Mission 1.2E follow-up — Crypto VIP paper subscriber
+
+Implemented the source-target paper policy in a default-off preview of the existing outcome runner. Replay and subscriber preview share accounting and geometry. The retained BTC/ETH/SOL primary sample produced 109 completed hypothetical positions from 113 proposals, 24 positive, +25.80244R after modeled taker fees, PF 1.293. These are overlapping per-proposal diagnostics. Published frequency, account returns and subscription economics are unknown. Twelve targeted tests passed including the actual HTTP handler with offline adapters, plus the legacy paper suite. See the experiment registry and vip-paper-source-replay.json in the 1.2E evidence directory. Next verify persistent release/admission and atomic snapshot/event writes in an isolated demo with authoritative market/source timestamps and duplicate delivery tests. No release promoted.
