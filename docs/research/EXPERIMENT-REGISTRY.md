@@ -138,3 +138,7 @@ Frozen BTCUSDT-only 4h immediate-price proxy, September 2–30, 2025: primary 5 
 ### FX-ROUND-RECLAIM
 
 Frozen London-day failure of two explicit round-number grids, 37 complete dates per pair. GBPUSD 25 and USDJPY 17 events. Neither pair positive after stressed costs in either month or delay. 0m stress means February/March GBPUSD -6.25/-2.40 bps, USDJPY -3.73/-5.48. Reject this variant; shifted control not promoted. [Results](forex-round-reclaim/RESULTS.md).
+
+### CRYPTO-HOURLY-SHOCK-FADE
+
+Paper-inspired single-name hourly reversal selection from BTC/ETH/SOL, May–July 2025 preused developmental data. 601 entries in immediate-price proxy over 92 days; 0m stressed mean -13.32/-24.89/-19.28 bps May/June/July and all 15m results negative. Do not promote or tune to the same data. [Results](crypto-hourly-reversal/RESULTS.md).
