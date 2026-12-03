@@ -1,0 +1,13 @@
+# FTMO Instant offline rule replay
+
+Verified the Instant section of [FTMO Trading Objectives](https://ftmo.com/en/trading-objectives/) on 2026-12-03. Only simulated loss floors and the reward consistency objective are covered.
+
+Call `instant.replay(initial, events, as_of=..., max_age=...)` with one account's complete ordered evidence from inception through the assessment time. Use integer minor currency units, aware datetimes and a caller-selected freshness budget. Every event carries a contiguous sequence number starting at 1, at, kind, signed amount and observed post-event equity including floating P/L, swaps and commissions. Fees reflected in closed P/L must be included once in the net close amount. For equal timestamps use the source's event order. Events must come from one account and currency. No evidence collector or authenticated account identity is provided.
+
+- open initializes at initial capital. mark observes equity. close records net realized trade P/L. withdrawal records a negative cash transfer and starts a new reward period.
+- midnight is a required zero-cash observation at each successive Prague local midnight, even on weekends. Emit it before new-day transactions. The daily floor uses the opening balance on day one and the midnight balance thereafter, less 3% of initial capital.
+- The total floor uses the highest realized closing balance or initial capital, whichever is greater, less 10% of initial capital. Withdrawal preserves the peak. Exact fractional minor-unit floors avoid rounding away a breach.
+- Equity strictly below either floor records the first breach permanently in the replay. Equality is permitted. Status describes only supplied observations. Sequence gaps, overdue resets and stale final evidence produce an evidence error. Earlier observed breaches survive subsequent evidence errors.
+- last_consistency is a timestamped assessment at midnight or an externally evidenced objectives_met event. Between anchors it remains the last assessment. The numerator is the best day's closed net trading P/L and the denominator includes losing days. Exactly 30% passes when cumulative profit is positive. A withdrawal clears that assessment and the reward-period ledger, including earlier same-day trades. Failure only withholds the consistency objective. Actual payout authorization requires separate evidence.
+
+From the repository root run `cd research/ftmo-instant && python -m unittest -v`. The saved tests.txt records synthetic checks through replay. Unseen between-observation breaches, event completeness, external objective fulfillment, provider treatment of separately posted cash costs, and provider-side reward eligibility cannot be verified from these fixtures. No strategy or account history was used.
