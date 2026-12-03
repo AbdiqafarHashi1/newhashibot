@@ -528,7 +528,7 @@ export default function ProfessionalPropWorkspace() {
               {multi && (
                 <p className="text-xs text-zinc-300">
                   {multi.passCount}/{multi.attemptCount} passed · HISTORICAL
-                  PASS RATE {multi.historicalPassRate.toFixed(1)}% · worst DD{" "}
+                  PASS RATE {multi.equityCoverageMissing ? "unavailable (incomplete equity history)" : `${multi.historicalPassRate.toFixed(1)}%`} · worst DD{" "}
                   {multi.worstDrawdown.toFixed(2)}%
                 </p>
               )}
