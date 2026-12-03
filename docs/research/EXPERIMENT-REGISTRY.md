@@ -130,3 +130,7 @@ BTC-VIP-SEP01-ARRIVAL: precommitted BTC swing primary six-close price-parity dia
 ### CRYPTO-VIP-BTC-QUOTE-SEP01
 
 Completed the frozen BTCUSDT 4h primary entry diagnostic with 1,322,183 archived Binance Futures quotes and six native causal source decisions on 2025-09-01. Zero proposals; the 0/5/15-minute fill arms were not exercised. This advances data and replay availability, not VIP readiness or profitability. [Results](btc-vip-quote-pilot/RESULTS.md).
+
+### CRYPTO-BTC-SEP-CONTINUATION
+
+Frozen BTCUSDT-only 4h immediate-price proxy, September 2–30, 2025: primary 5 closes -5.77R stressed, continuation 4 closes -4.52R, combined 9 closes -10.29R. Combined had 16 proposals across 11 days, no winners, no censored trades. Reject VIP promotion of this challenger; keep prior Personal portfolio research separate. [Evidence](btc-september-continuation/RESULTS.md).
