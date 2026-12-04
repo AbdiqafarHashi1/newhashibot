@@ -164,3 +164,7 @@ Frozen before computation in [protocol](vip-prior-day-rs/FREEZE.md). Unlike intr
 ### Crypto 4h previous-day breakout first retest — RETIRE tested rule
 
 [Freeze](crypto-first-retest/FREEZE.md), [replay](crypto-first-retest/replay.py), [receipt](crypto-first-retest/receipt.csv). 64 closes, 0.696/day, 34.38% winners, stressed −0.582R/close, payoff 0.720, PF 0.377. All three months negative even at base costs. Matched pullback and continuation screens produced +0.556 and +0.199R stressed, with one pullback position censored. Simple independent per-symbol screening; no subscriber or account qualification.
+
+### BTC shock and lagging ETH/SOL catch-up: retire tested 15-minute rule
+
+[Freeze](btc-catchup/FREEZE.md), [replay](btc-catchup/screen.py), [receipt](btc-catchup/receipt.txt). In 92 retained May–July 2025 days, 13 BTC shocks met the fixed threshold. Neither ETH nor SOL satisfied the lag condition on any shock, hence zero proposals or closes at both delays and costs. No defined win rate, expectancy or PF. Reject this time scale and exact rule, not all cross-coin predictability; no retuning, customer wiring or embargo use.
