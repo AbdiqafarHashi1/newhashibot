@@ -5,9 +5,8 @@ import {execFileSync} from 'node:child_process';
 import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {runVipPaperSubscriber} from '../../../supabase/functions/_shared/vip-paper-subscriber.ts';
-import {PERSONAL_CRYPTO_STRATEGIES as ids} from '../../../supabase/functions/_shared/strategy-deployment-policy.ts';
 import {LAUNCH_SYMBOLS as symbols} from '../../../supabase/functions/_shared/launch-strategy-families.ts';
-import {assertVipStrategy} from '../../../supabase/functions/_shared/vip-signal-policy.ts';
+import {CRYPTO_VIP_CONFIG_IDS as ids,assertVipStrategy} from '../../../supabase/functions/_shared/vip-signal-policy.ts';
 import {assertPublishableSignal} from '../../../supabase/functions/_shared/signal-publication-guard.ts';
 const root='docs/research/personal-edge-20261127/',archive=root+'crypto-source-data.tar.gz';
 assert.equal(createHash('sha256').update(readFileSync(archive)).digest('hex'),JSON.parse(readFileSync(root+'crypto-source-data.json')).sha256);
@@ -20,6 +19,8 @@ function read(prefix){
   assert.equal(matches.length,1);
   return JSON.parse(gunzipSync(execFileSync('tar',['xOzf',archive,matches[0]],{maxBuffer:2000000})));
 }
+// A delivery sensitivity, not a claim that any of these proposals was published.
+const skipStale=process.argv.includes('--no-stale');
 const iso=t=>new Date(t).toISOString(), counts={},groups=new Map();
 for(const symbol of symbols){
   const minutes=symbol==='DOGEUSDT'?5:15,width=minutes*60000,timeframe=minutes+'m';
@@ -39,11 +40,13 @@ for(const symbol of symbols){
     assert(s.at>=start&&s.at<end);
     for(const delay of (minutes===5?[0,5,15]:[0,15])){
       const arrival=s.at+delay*60000,expiry=s.at+s.maximum_hold_ms;
+      const missed=skipStale&&delay>0&&candles.slice((s.at-start)/width,(arrival-start)/width).some(b=>
+        s.side===1?b.low<=s.stop||b.high>=s.tp1:b.high>=s.stop||b.low<=s.tp1);
       const plan={signal_id:[s.strategy_id,symbol,s.at].join('/'),strategy_id:s.strategy_id,strategy_version:'retained',market:'crypto',provider:'binance_usdm',symbol,timeframe,side:s.side===1?'buy':'sell',entry_low:s.reference,entry_high:s.reference,stop_loss:s.stop,tp1:s.tp1,tp2:s.target,risk_reward:Math.abs((s.target-s.reference)/(s.reference-s.stop)),expires_at:iso(expiry)};
       const feed={provider:plan.provider,symbol,timeframe,candles:candles.slice((arrival-start)/width,(Math.min(end,expiry)-start)/width)};
       for(const cost of [8,15]){
         const policy={mode:'offline_paper',admitted_at:iso(arrival),fee_bps_per_side:cost};
-        const t=runVipPaperSubscriber(plan,policy,feed,iso(end)).trade;
+        const t=missed?{status:'MISSED_BEFORE_ARRIVAL',effective_entry:null}:runVipPaperSubscriber(plan,policy,feed,iso(end)).trade;
         let net=null;
         if(t.status==='CLOSED'&&t.effective_entry!==null){
           let funding=0;

@@ -168,3 +168,7 @@ Frozen before computation in [protocol](vip-prior-day-rs/FREEZE.md). Unlike intr
 ### BTC shock and lagging ETH/SOL catch-up: retire tested 15-minute rule
 
 [Freeze](btc-catchup/FREEZE.md), [replay](btc-catchup/screen.py), [receipt](btc-catchup/receipt.txt). In 92 retained May–July 2025 days, 13 BTC shocks met the fixed threshold. Neither ETH nor SOL satisfied the lag condition on any shock, hence zero proposals or closes at both delays and costs. No defined win rate, expectancy or PF. Reject this time scale and exact rule, not all cross-coin predictability; no retuning, customer wiring or embargo use.
+
+### Crypto VIP ten-pair November subscriber-accounting screen
+
+[Method and receipt](nov-four-source/RESULTS.md). Compared 3/10 symbols over the identical known November 1–26 development period. Immediate 15 bps/side plus observed funding: 3 symbols 75 proposals, 51 closes, 49.02% wins/PF 2.517; 10 symbols 206 proposals, 135 closes, 56.30% wins/PF 3.901. 71 remained open at the cutoff. Ten symbols at 15 minutes: 199 activated, 134 closes, 56.72% wins/PF 3.968. The 5-minute arm had 6 closes on DOGE alone, too little for a general claim. The no-stale sensitivity was unchanged. Do not add across scopes or mistake concurrent paper outcomes for admitted signal counts. All archive proposals lacked authenticated scanner records, so verified past publication is absent, not zero historical signals.
