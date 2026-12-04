@@ -160,3 +160,7 @@ Frozen before computation in [protocol](vip-prior-day-rs/FREEZE.md). Unlike intr
 ### Protected prior-day leader, frozen development comparison
 
 [Protocol](vip-prior-day-rs/PROTECTED-FREEZE.md), [Node 24 replay](vip-prior-day-rs/protected.mjs), [monthly receipt](vip-prior-day-rs/protected.csv). Stressed immediate expectancy declined from +52.239 to +15.100 bps/proposal, delayed from +54.103 to +24.647. Delayed activation fell to 59/65. June lost money in both protected arms. Do not advance this geometry. Five-minute arrivals lack matched native inputs. No executable quote evidence. Actual chronological arbitration is blocked: the research ID fails VIP admission and renderer policy; injecting a rank or mapping to a qualified ID would change the product. The offline adapter admits the research ID and skips rendering only inside the research process; subscriber accounting is the repository implementation. Fee and funding sensitivity are in the receipt. Reproduce with node docs/research/vip-prior-day-rs/protected.mjs.
+
+### Crypto 4h previous-day breakout first retest — RETIRE tested rule
+
+[Freeze](crypto-first-retest/FREEZE.md), [replay](crypto-first-retest/replay.py), [receipt](crypto-first-retest/receipt.csv). 64 closes, 0.696/day, 34.38% winners, stressed −0.582R/close, payoff 0.720, PF 0.377. All three months negative even at base costs. Matched pullback and continuation screens produced +0.556 and +0.199R stressed, with one pullback position censored. Simple independent per-symbol screening; no subscriber or account qualification.
