@@ -1,7 +1,7 @@
 // Isolated paper entry point. No provider client, SQL write or Telegram transport.
 import {createPaperTrade, transition} from './paper-trade-lifecycle.ts';
 import type {NewPaperTrade, PaperTrade, PaperCandle, PaperLifecycleStatus, PaperClosureReason} from './paper-trade-lifecycle.ts';
-import {CRYPTO_VIP_CONFIG_IDS} from './vip-signal-policy.ts';
+import {CRYPTO_VIP_CONFIG_IDS,CRYPTO_VIP_SOURCE_POLICY,CRYPTO_VIP_TP1_FRACTION} from './vip-signal-policy.ts';
 import {renderCanonicalVipSignal} from './telegram-product.ts';
 
 interface PaperPolicy {mode:'offline_paper'; admitted_at:string; fee_bps_per_side:number}
@@ -22,11 +22,11 @@ export function runVipPaperSubscriber(plan:NewPaperTrade, policy:PaperPolicy, fe
   if(Math.min(plan.entry_low,plan.entry_high,plan.stop_loss,plan.tp1,plan.tp2)<=0||
     (best-plan.stop_loss)*dir<=0||(plan.tp1-worst)*dir<=0||(plan.tp2-plan.tp1)*dir<0) throw Error('invalid_paper_geometry');
   const initial=createPaperTrade(plan);
-  const policy_key=JSON.stringify(["crypto-vip-source-v1",plan.signal_id,plan.strategy_id,initial.paper_trade_id,plan.strategy_version,feed.provider,feed.symbol,width,
+  const policy_key=JSON.stringify([CRYPTO_VIP_SOURCE_POLICY,plan.signal_id,plan.strategy_id,initial.paper_trade_id,plan.strategy_version,feed.provider,feed.symbol,width,
     dir,plan.entry_low,plan.entry_high,plan.stop_loss,plan.tp1,plan.tp2,start,end,policy.fee_bps_per_side]);
   if(saved && saved.policy_key!==policy_key) throw Error('paper_checkpoint_mismatch');
   let trade:Snapshot=saved?{...saved}:{...initial,policy_key,gross_r:0,fee_r:0,remaining:0};
-  const preview=renderCanonicalVipSignal({paper_policy:'crypto-vip-source-v1',market:'crypto',symbol:plan.symbol,
+  const preview=renderCanonicalVipSignal({paper_policy:CRYPTO_VIP_SOURCE_POLICY,market:'crypto',symbol:plan.symbol,
     signal_id:plan.signal_id,strategy:plan.strategy_id,entry_low:plan.entry_low,entry_high:plan.entry_high,
     stop_loss:plan.stop_loss,targets:[plan.tp1,plan.tp2],direction:plan.side,occurred_at:policy.admitted_at,expires_at:plan.expires_at});
   const fee=policy.fee_bps_per_side/10000;
@@ -91,7 +91,7 @@ export function runVipPaperSubscriber(plan:NewPaperTrade, policy:PaperPolicy, fe
         fill(trade.remaining,price);move('STOPPED',reason,price,dir*(high-plan.tp1)>=0);close(reason);
       }else if(targetAllowed){
         if(plan.tp1!==plan.tp2 && trade.remaining===1 && dir*(high-plan.tp1)>=0){
-          fill(.5,plan.tp1);move('TP1_HIT','half_at_source_target',plan.tp1);move('BREAK_EVEN','remaining_stop_at_entry',entry);
+          fill(CRYPTO_VIP_TP1_FRACTION,plan.tp1);move('TP1_HIT','half_at_source_target',plan.tp1);move('BREAK_EVEN','remaining_stop_at_entry',entry);
           // If both post-partial paths are possible, assume the protective stop first.
           if(dir*(low-entry)<=0 && dir*(b.open-plan.tp2)<0){
             fill(trade.remaining,entry);move('STOPPED','ambiguous_post_partial_stop',entry,true);close('BREAK_EVEN_STOP');

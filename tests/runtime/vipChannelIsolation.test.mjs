@@ -66,3 +66,20 @@ test('VIP transport uses exact verified destinations and retries DB outages with
     assert.deepEqual(calls, [['sendMessage', '-101'], ['editMessageText', '-202']]);
   } finally { globalThis.Deno = previous; }
 });
+
+test('Crypto VIP initial message uses actual source targets and does not advertise phantom partials',()=>{
+ const payload={market_type:'crypto',symbol:'BTCUSDT',strategy_id:signals[0][2],direction:'buy',
+  entry_low:67000,entry_high:67006.7,stop_loss:66330,tp1:67670,tp2:68340,expires_at:'2026-10-05T12:00:00Z'};
+ const truth={entityType:'signal',entityId:'geometry-fixture',eventType:'SIGNAL_QUALIFIED',
+  eventVersion:1,occurredAt:'2026-10-01T12:00:00Z',payload};
+ const message=p=>renderCanonicalTruth({...truth,payload:p},'vip_crypto')[0].text;
+ assert.match(message(payload),/TP1: close 50% at 67670\.00, move remaining stop to entry/);
+ assert.match(message(payload),/TP2: close remainder at 68340\.00/);
+ assert.match(message(payload),/Expires: .*EAT/);
+ assert.doesNotMatch(message(payload),/68021\.75|subscriber checkpoint|PAPER PREVIEW/);
+ assert.match(message({...payload,tp1:payload.tp2}),/Full target: 68340\.00/);
+ assert.doesNotMatch(message({...payload,tp1:payload.tp2}),/close 50%|TP1:|TP2:|breakeven/);
+ const sell=message({...payload,direction:'sell',entry_low:100,entry_high:100,stop_loss:110,tp1:90,tp2:80});
+ assert.match(sell,/TP1: close 50% at 90\.00/);
+ assert.throws(()=>message({...payload,tp1:payload.tp2+1}),/VIP_PLAN_GEOMETRY_REQUIRED/);
+});

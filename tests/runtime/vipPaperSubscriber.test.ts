@@ -50,3 +50,13 @@ test('conflicting observations block evaluation; old paper checkpoint cannot opt
  assert.throws(()=>run([first,{...first,high:106}]),/conflicting/);
  assert.throws(()=>run([],{policy_key:'legacy'}),/checkpoint_mismatch/);
 });
+
+test('one source target closes the full paper position without moving to breakeven',()=>{
+ const single={...plan,tp1:110,tp2:110};
+ const r=run([first,partial],undefined,single,2);
+ assert.match(r.preview,/Full target: 110\.00/);
+ assert.doesNotMatch(r.preview,/TP1:|TP2:/);
+ assert.equal(r.trade.closure_reason,'TP2');
+ assert.equal(r.trade.realized_r,0.9895);
+ assert.equal(r.trade.remaining,0);
+});

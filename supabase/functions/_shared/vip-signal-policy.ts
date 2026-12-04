@@ -8,6 +8,8 @@ export const CRYPTO_VIP_CONFIG_IDS:readonly string[]=Object.freeze([
   'crypto.complementary-ema-pullback',
   'crypto.launch-rsi2-48-3-3-h72',
 ]);
+export const CRYPTO_VIP_SOURCE_POLICY='crypto-vip-source-v1' as const;
+export const CRYPTO_VIP_TP1_FRACTION=.5;
 export const VIP_CONFIG_IDS=[...CRYPTO_VIP_CONFIG_IDS,...PERSONAL_FOREX_STRATEGIES];
 export const VIP_EXCLUDED_STRATEGIES=new Set(COST_POSITIVE_CONFIG_IDS.filter(id=>!VIP_CONFIG_IDS.includes(id)));
 // Classification snapshot: the 1,159 recovered closed source trades. No public probability claims.

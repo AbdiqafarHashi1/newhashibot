@@ -1,5 +1,5 @@
 import {loadProductEntryQuality,productEntryQuality} from './strategy-deployment-policy.ts';
-import {VIP_CONFIG_IDS,assertVipStrategy,VIP_RISK_FOOTER,removeRawWinRates,vipSetupTag} from './vip-signal-policy.ts';
+import {VIP_CONFIG_IDS,CRYPTO_VIP_SOURCE_POLICY,assertVipStrategy,VIP_RISK_FOOTER,removeRawWinRates,vipSetupTag} from './vip-signal-policy.ts';
 import {subscriberCopySafe} from './subscriber-copy.ts';
 import {resolveHubChat} from './telegram-hub.ts';
 import {validateEditorialPublication,renderEditorialPublication,renderCanonicalVipSignal} from "./telegram-product.ts";
@@ -71,7 +71,7 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
   if((audience==='vip_crypto'&&p.market_type!=='crypto')||(audience==='vip_forex_gold'&&p.market_type!=='forex'))throw Error('VIP_SIGNAL_MARKET_DESTINATION_MISMATCH');
   assertVipStrategy(p.strategy_id??p.strategy_name);
  }
- let text=t.entityType==="signal"&&vip?renderCanonicalVipSignal({signal_id:t.entityId,market:p.market_type,symbol:p.symbol,direction:p.direction,occurred_at:t.occurredAt,entry_low:p.entry_low,entry_high:p.entry_high,stop_loss:p.stop_loss,targets:[p.tp1,p.tp2].filter((v):v is number=>typeof v==="number"&&Number.isFinite(v)),risk_reward:p.risk_reward,strategy:p.strategy_id??p.strategy_name,grade:p.grade,confidence:p.confidence_score}):renderTelegramTemplate({eventType:t.eventType,market:p.market_type,symbol:p.symbol,direction:p.direction,grade:p.grade,confidence:p.confidence_score,entryLow:p.entry_low,entryHigh:p.entry_high,stopLoss:p.stop_loss,tp1:p.tp1,tp2:p.tp2,strategyName:p.strategy_name,reason:p.reason,details:p.details,timestamp:t.occurredAt,publicationMode:"preview"},audience);
+ let text=t.entityType==="signal"&&vip?renderCanonicalVipSignal({signal_id:t.entityId,market:p.market_type,symbol:p.symbol,direction:p.direction,occurred_at:t.occurredAt,expires_at:p.expires_at,...(p.market_type==='crypto'?{management_policy:CRYPTO_VIP_SOURCE_POLICY}:{}),entry_low:p.entry_low,entry_high:p.entry_high,stop_loss:p.stop_loss,targets:[p.tp1,p.tp2].filter((v):v is number=>typeof v==="number"&&Number.isFinite(v)),risk_reward:p.risk_reward,strategy:p.strategy_id??p.strategy_name,grade:p.grade,confidence:p.confidence_score}):renderTelegramTemplate({eventType:t.eventType,market:p.market_type,symbol:p.symbol,direction:p.direction,grade:p.grade,confidence:p.confidence_score,entryLow:p.entry_low,entryHigh:p.entry_high,stopLoss:p.stop_loss,tp1:p.tp1,tp2:p.tp2,strategyName:p.strategy_name,reason:p.reason,details:p.details,timestamp:t.occurredAt,publicationMode:"preview"},audience);
  if(vip)text=removeRawWinRates(text);
  if(vip&&!text.includes(VIP_RISK_FOOTER))text+='\n\n'+VIP_RISK_FOOTER;
  if(audience!=='admin'&&!subscriberCopySafe(text))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
