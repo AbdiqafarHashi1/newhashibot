@@ -76,14 +76,15 @@ test('PostgreSQL track isolation, original plans/history, Free selection and adm
  const cohort=(await db.query<any>("select conditional_proof_cohort(now()-interval '1 day',now()) data")).rows[0].data;
  assert.equal(cohort.total,6);assert.equal(cohort.rows.length,6);assert.ok(cohort.observed_at);
  await db.exec('set role authenticated');await assert.rejects(db.query("select conditional_proof_cohort(now()-interval '1 day',now())"),/permission denied/);await db.exec('reset role');
- const fx={...setup('EURUSD','INTRADAY'),market:'forex' as const,strategy:'forex.native-squeeze-15-48-2-3-usdjpy-h12',source:'mt5_hashibridge:owner'};
+ const fx={...setup('GBPUSD','INTRADAY'),market:'forex' as const,strategy:'forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008',source:'mt5_hashibridge:owner'};
  assert.equal(await save(fx),true); // Crypto's per-hour quota cannot consume Forex's capacity.
  const fe=(await db.query<any>('select * from test_events where key=$1',[`conditional:${fx.id}:1`])).rows[0];
  assert.deepEqual(fe.destinations,['vip_forex_gold','free']);assert.equal(fe.payload.market_type,'forex');
  assert.equal((await db.query('select * from conditional_free_samples')).rows.length,2);
  const ftruth={...truth,payload:fe.payload};
  assert.equal(audienceAllows({...claim,destination:'vip_forex_gold'},ftruth),true);
- assert.equal(audienceAllows(claim,ftruth),false);assert.match(renderCanonicalTruth(ftruth,'vip_forex_gold')[0].text,/EURUSD/);
+ assert.equal(audienceAllows(claim,ftruth),false);assert.match(renderCanonicalTruth(ftruth,'vip_forex_gold')[0].text,/GBPUSD/);
+ assert.throws(()=>renderCanonicalTruth({...ftruth,payload:{...fe.payload,state:{...fe.payload.state,strategy:'forex.native-squeeze-15-48-2-3-usdjpy-h12'}}},'vip_forex_gold'),/VIP_STRATEGY_NOT_ADMITTED/);
  assert.throws(()=>renderCanonicalTruth(ftruth,'vip_crypto'),/SCOPE/);
  await assert.rejects(save({...fx,id:'wrong',market:'crypto'}),/MARKET_MISMATCH/);
  const armed={...fx,status:'ARMED' as const,version:2,lastBar:iso(0),armedAt:iso(1)};assert.equal(await save(armed,1),true);
