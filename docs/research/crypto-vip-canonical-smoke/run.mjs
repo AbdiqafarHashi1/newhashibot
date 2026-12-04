@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {gunzipSync} from 'node:zlib';
+import {gunzipSync,gzipSync} from 'node:zlib';
 import {runCanonicalHistoricalReplay,historicalCandleChecksum} from '../../../supabase/functions/_shared/canonical-historical-replay.ts';
 import {buildCanonicalDemoBundle} from '../../../supabase/functions/_shared/canonical-demo-release.ts';
 import {LAUNCH_CANONICAL_REVIEWS} from '../../../supabase/functions/_shared/launch-canonical-reviews.ts';
@@ -65,6 +65,15 @@ for(const [key,symbols] of [['core',['BTCUSDT','ETHUSDT','SOLUSDT']],['ten',TEN_
  const states={},admittedBySymbol={};
  for(const {state:s} of r.checkpoint.store.records){add(states,s.status);add(admittedBySymbol,s.symbol);}
  const confirmed=r.checkpoint.store.events.filter(e=>e.confirmedSignalId!==null);
+ if(process.argv.includes('--export-confirmed')){
+  const first=new Map();for(const event of confirmed)if(!first.has(event.setupId))first.set(event.setupId,event);
+  const rows=[...first].map(([id,event])=>{
+   const s=r.checkpoint.store.records.find(x=>x.state.id===id).state;
+   return {event,plan:s.origin.plan,entryDeadline:s.expiresAt,symbol:s.symbol,side:s.side,strategy:s.strategy};
+  });
+  const {writeFileSync}=await import('node:fs');
+  writeFileSync('docs/research/crypto-vip-canonical-smoke/'+key+'-confirmed.json.gz',gzipSync(JSON.stringify(rows)+'\n'));
+ }
  out.arms[key]={symbols,raw:raw.size,proposed:proposed.size,admitted:r.checkpoint.store.records.length,activated:new Set(confirmed.map(e=>e.setupId)).size,states,admittedBySymbol,decisions,warnings,rejected};
 }
 console.log(JSON.stringify(out,null,2));
