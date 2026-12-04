@@ -184,3 +184,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### Crypto VIP ten-pair chronological scanner proof
 
 [Protocol, code, and paired receipts](crypto-vip-canonical-smoke/RESULTS.md). The actual canonical offline scanner used exact local fixtures for the three 4h launch strategies. Over 26 previously used November days, three symbols produced 56 proposals and 7 modeled activations; ten produced 174 proposals and 25 modeled activations (0.96/day). Of the 25, 16 were closed and nine open at cutoff. No EMA, no paid signals or hosted records, no fill proof. Existing duplicate/activity checks suppressed the bulk of candidates; retain them. Quote/funding and subscriber delay outcomes for the *admitted* lineup remain distinct from the four-source overlapping-position replay.
+
+### Costed Crypto VIP scorecard for the admitted 7/25
+
+[Scoped source plans, frozen protocol, method and score](crypto-vip-canonical-smoke/SCORING-RESULTS.md). On the matched ten-pair admissions, immediate and 15-minute stressed conditions both had 11 wins out of 16 closed positions (68.75%); completed-only net +31.994R/PF 7.009 and +31.973R/PF 6.998, respectively. Nine remained open at cutoff and 23 lacked exact native 5m arrivals. All 25 were short and spread across only ten of 26 dates. This supports retaining the 10-pair lineup for offline demo comparison only. It does not establish an all-condition edge, subscriber account return, independent qualification, launch readiness, or delivery. No post-cutoff data used.
