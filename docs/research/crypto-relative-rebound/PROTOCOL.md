@@ -1,0 +1,9 @@
+# Crypto VIP research candidate: market-supported laggard rebound
+
+Use the retained Binance USD-M 15m trade-price candles and funding for BTCUSDT, ETHUSDT and SOLUSDT, May–July 2025. These are development months. No new data or embargoed dates. Compare one rule across months without tuning.
+
+At each UTC midnight with two complete prior days, compute the previous day's close-to-close percentage returns. Require a positive median return across all three. The laggard must have a negative return and close the previous day in the upper half of its own high–low range. Ties use symbol order. Test at most one long proposal per day. This is a contrarian recovery conditional on peer strength and price rejecting its own low. It differs from buying the highest positive prior-day return, hourly shock fades and hedged residual convergence.
+
+Use the prior day's close as the reference entry and its low as the stop. Target is one reference risk above that close. Entry is the exact 00:00 or 00:15 native bar open for the two delay arms. Skip entry at or beyond either barrier. Stop gaps use the adverse bar open. Target gaps use the target. If both barriers are touched in one bar, stop wins. Exit remaining exposure at the UTC day's last close. Apply actual funding with conservative treatment of ambiguous exit-bar settlements, and 8/15 bps per side for base/stress including fee and impact proxy. Report net basis points, positive-close rate, profit factor, proposal/close counts and active dates by entry month. Report 5-minute price unavailable.
+
+Advance only to independent quote-based research if stressed expectancy is positive in each month at both delays, pooled stressed PF >= 1.2 and positive-close rate >= 55% at both delays, and at least 25 closes per delay. Report frequency versus 1–3 actionable signals per day separately. This is neither an account portfolio nor subscriber admission or a production strategy.
