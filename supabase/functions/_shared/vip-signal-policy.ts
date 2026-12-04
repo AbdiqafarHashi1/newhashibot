@@ -1,6 +1,14 @@
-import {PERSONAL_GROWTH_STRATEGIES} from './strategy-deployment-policy.ts';
+import {PERSONAL_FOREX_STRATEGIES} from './strategy-deployment-policy.ts';
 import {COST_POSITIVE_CONFIG_IDS} from './cost-positive-configs.ts';
-export const VIP_CONFIG_IDS=[...PERSONAL_GROWTH_STRATEGIES];
+// Separate the Crypto Signal product roster from Personal Execution.
+// This preserves the current membership; adding a Personal strategy never publishes it.
+export const CRYPTO_VIP_CONFIG_IDS:readonly string[]=Object.freeze([
+  'crypto.launch-trend-pullback-48-1.5-5',
+  'crypto.launch-trend-pullback-48-2-3-h72',
+  'crypto.complementary-ema-pullback',
+  'crypto.launch-rsi2-48-3-3-h72',
+]);
+export const VIP_CONFIG_IDS=[...CRYPTO_VIP_CONFIG_IDS,...PERSONAL_FOREX_STRATEGIES];
 export const VIP_EXCLUDED_STRATEGIES=new Set(COST_POSITIVE_CONFIG_IDS.filter(id=>!VIP_CONFIG_IDS.includes(id)));
 // Classification snapshot: the 1,159 recovered closed source trades. No public probability claims.
 const INTRADAY=new Set(['crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006','crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006','forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008','forex.native-squeeze-15-48-2-3-usdjpy-h12']);

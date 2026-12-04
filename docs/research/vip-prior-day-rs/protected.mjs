@@ -7,13 +7,13 @@ import {runVipPaperSubscriber as gated} from '../../../supabase/functions/_share
 const candidate='research.prior-day-liquid-leader';
 assert.throws(()=>gated({strategy_id:candidate,expires_at:''},{admitted_at:''},{timeframe:'15m'},''),/strategy_not_crypto_vip/);
 // Research copy admits this candidate and skips its gated renderer. Accounting is unchanged.
-const gate='if (!(PERSONAL_CRYPTO_STRATEGIES as readonly string[]).includes(plan.strategy_id))';
+const gate='if (!CRYPTO_VIP_CONFIG_IDS.includes(plan.strategy_id))';
 registerHooks({load(url,ctx,next){
   const result=next(url,ctx);
   if(!url.endsWith('/vip-paper-subscriber.ts?research')) return result;
   const src=readFileSync(new URL(url),'utf8');
   assert.equal(src.split(gate).length,2);
-  return {...result,source:src.replace('const preview=renderCanonicalVipSignal(', 'const preview=plan.strategy_id==="research.prior-day-liquid-leader"?null:renderCanonicalVipSignal(').replace(gate,`if (plan.strategy_id !== '${candidate}' && !(PERSONAL_CRYPTO_STRATEGIES as readonly string[]).includes(plan.strategy_id))`)};
+  return {...result,source:src.replace('const preview=renderCanonicalVipSignal(', 'const preview=plan.strategy_id==="research.prior-day-liquid-leader"?null:renderCanonicalVipSignal(').replace(gate,`if (plan.strategy_id !== '${candidate}' && !CRYPTO_VIP_CONFIG_IDS.includes(plan.strategy_id))`)};
 }});
 const {runVipPaperSubscriber:run}=await import('../../../supabase/functions/_shared/vip-paper-subscriber.ts?research');
 const start=1746057600000,end=1754006400000,w=900000;

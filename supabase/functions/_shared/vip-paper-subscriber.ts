@@ -1,7 +1,7 @@
 // Isolated paper entry point. No provider client, SQL write or Telegram transport.
 import {createPaperTrade, transition} from './paper-trade-lifecycle.ts';
 import type {NewPaperTrade, PaperTrade, PaperCandle, PaperLifecycleStatus, PaperClosureReason} from './paper-trade-lifecycle.ts';
-import {PERSONAL_CRYPTO_STRATEGIES} from './strategy-deployment-policy.ts';
+import {CRYPTO_VIP_CONFIG_IDS} from './vip-signal-policy.ts';
 import {renderCanonicalVipSignal} from './telegram-product.ts';
 
 interface PaperPolicy {mode:'offline_paper'; admitted_at:string; fee_bps_per_side:number}
@@ -12,7 +12,7 @@ export function runVipPaperSubscriber(plan:NewPaperTrade, policy:PaperPolicy, fe
   const start=Date.parse(policy.admitted_at), end=Date.parse(plan.expires_at), now=Date.parse(asOf);
   const minutes=/^(\d+)m$/.exec(feed.timeframe);
   const width=Number(minutes?.[1])*60000;
-  if (!(PERSONAL_CRYPTO_STRATEGIES as readonly string[]).includes(plan.strategy_id)) throw Error('strategy_not_crypto_vip');
+  if (!CRYPTO_VIP_CONFIG_IDS.includes(plan.strategy_id)) throw Error('strategy_not_crypto_vip');
   if (policy.mode!=='offline_paper'||plan.market!=='crypto'||plan.provider!=='binance_usdm'||
     plan.provider!==feed.provider||plan.symbol!==feed.symbol||plan.timeframe!==feed.timeframe||
     !width||![start,end,now,policy.fee_bps_per_side].every(Number.isFinite)||start>=end||start%width||end%width||
