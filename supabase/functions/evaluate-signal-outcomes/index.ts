@@ -7,7 +7,6 @@ import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { publicSignalReference, renderProfessionalTelegramMessage, telegramTypeForSignalStatus } from "../_shared/professional-telegram.ts";
 import { paperIntentStatusForSignalStatus } from "../_shared/paper-trade-lifecycle.ts";
 import { loadMT5Candles } from "../_shared/mt5-market-data-provider.ts";
-import {enqueueCanonicalLifecycle} from "../_shared/canonical-lifecycle-publication.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,13 +31,6 @@ type SignalRow = Record<string, unknown> & {
   updated_at?: string | null;
 };
 
-type TelegramResult = {
-  sent: boolean;
-  skipped: boolean;
-  failed: boolean;
-  reason?: string;
-  delivery_id?: string;
-};
 
 
 interface OutcomeCandle {
@@ -352,17 +344,6 @@ function formatOutcomeMessage(sig: SignalRow, newStatus: string, price: number |
   });
 }
 
-async function sendOutcomeNotification(
-  supabase: SupabaseClient,
-  sig: SignalRow,
-  newStatus: string,
-  price: number | null,
-): Promise<TelegramResult> {
-  const eventId=await enqueueCanonicalLifecycle(supabase,{eventKey:`signal-outcome:${sig.id}`,eventType:"SIGNAL_OUTCOME",eventVersion:["active","tp1_hit","tp2_hit","sl_hit","expired","cancelled"].indexOf(newStatus)+1,signalId:sig.id,payload:{...sig,status:newStatus,event_price:price,details:formatOutcomeMessage(sig,newStatus,price)},destinations:["vip"]});
-  return { sent: false, skipped: true, failed: false, reason: "canonical_publication_queued", delivery_id:eventId };
-}
-
-
 // ─── Main handler ─────────────────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
@@ -472,7 +453,6 @@ Deno.serve(async (req: Request) => {
       if (expiry) {
         next = "expired";
         reason = expiry;
-        out.expired++;
       } else if (marketType === "forex") {
         const sinceForOutcome = ["active", "tp1_hit"].includes(currentStatus)
           ? String(sig.updated_at ?? sig.created_at ?? new Date().toISOString())
@@ -502,14 +482,6 @@ Deno.serve(async (req: Request) => {
 
       if (next === currentStatus) continue;
 
-      const { data: existing } = await supabase
-        .from("signal_updates")
-        .select("id")
-        .eq("signal_id", sig.id)
-        .eq("new_status", next)
-        .maybeSingle();
-      if (existing) { out.duplicate_events_suppressed++; continue; }
-
       let finalReason = reason;
       let expiryCause: string | null = null;
       let expiryEvidence: Record<string, unknown> | null = null;
@@ -533,32 +505,36 @@ Deno.serve(async (req: Request) => {
         finalReason = `${reason}; expiry_cause=${expiryCause}`;
       }
 
-      const truthTimestamp = new Date().toISOString();
-      await supabase.from("signals").update({ status: next, updated_at: truthTimestamp }).eq("id", sig.id);
-      const { data: updateRow } = await supabase.from("signal_updates").insert({
-        signal_id: sig.id, update_type: "outcome_status_change", previous_status: currentStatus, old_status: currentStatus, new_status: next,
-        message: `${eventLabel(next)} via ${finalReason} (source: ${source})`, price, reason: finalReason, telegram_sent: false, created_at: truthTimestamp,
-      }).select("id").maybeSingle();
       const paperStatus = paperIntentStatusForSignalStatus(next);
-      if (paperStatus && sig.paper_execution_intent_id) { await supabase.from("paper_execution_intents").update({ ...paperStatus, updated_at: truthTimestamp }).eq("id", String(sig.paper_execution_intent_id)); out.paper_intents_updated++; }
+      const message = `${eventLabel(next)} via ${finalReason} (source: ${source})`;
+      const details = ["tp1_hit", "tp2_hit", "sl_hit", "expired"].includes(next)
+        ? formatOutcomeMessage(sig, next, price) : null;
+      const { data: committed, error: commitError } = await supabase.rpc("commit_reference_signal_outcome", {
+        p_signal_id: sig.id,
+        p_previous_status: currentStatus,
+        p_expected_updated_at: sig.updated_at ?? null,
+        p_next_status: next,
+        p_price: price,
+        p_reason: finalReason,
+        p_message: message,
+        p_paper_status: paperStatus?.status ?? null,
+        p_paper_block_reason: paperStatus?.block_reason ?? null,
+        p_details: details,
+      });
+      if (commitError) throw new Error(commitError.message);
+      if (!committed.applied) {
+        out.duplicate_events_suppressed++;
+        continue;
+      }
+      if (committed.paper_updated) out.paper_intents_updated++;
+      if (next === "expired") out.expired++;
       out.lifecycle_events++;
 
-      const telegramResult = ["tp1_hit", "tp2_hit", "sl_hit", "expired"].includes(next)
-        ? await sendOutcomeNotification(supabase, sig, next, price)
-        : { sent: false, skipped: false, failed: false } as TelegramResult;
-
-      if (telegramResult.sent) out.telegram_sent++;
-      if (telegramResult.skipped) {
+      const telegramReason = committed.publication_id ? "canonical_publication_queued" : undefined;
+      if (telegramReason) {
         out.telegram_skipped++;
-        if (telegramResult.reason?.includes("already_sent")) out.telegram_duplicates_suppressed++;
-        if (telegramResult.reason) out.telegram_skip_reasons.push(telegramResult.reason);
+        out.telegram_skip_reasons.push(telegramReason);
       }
-      if (telegramResult.failed) {
-        out.telegram_failed++;
-        if (telegramResult.reason) out.telegram_skip_reasons.push(telegramResult.reason);
-      }
-
-      if (updateRow?.id && telegramResult.sent) await supabase.from("signal_updates").update({ telegram_sent: true }).eq("id", String(updateRow.id));
 
       out.signals_updated++;
       out.updates.push({
@@ -569,8 +545,8 @@ Deno.serve(async (req: Request) => {
         price,
         reason: finalReason,
         ...(expiryCause ? { expiry_cause: expiryCause, expiry_evidence: expiryEvidence } : {}),
-        telegram_status: telegramResult.sent ? "sent" : telegramResult.failed ? "failed" : telegramResult.skipped ? "skipped" : "not_required",
-        telegram_reason: telegramResult.reason,
+        telegram_status: telegramReason ? "skipped" : "not_required",
+        telegram_reason: telegramReason,
       });
     }
 

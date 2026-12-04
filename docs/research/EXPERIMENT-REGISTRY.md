@@ -172,3 +172,11 @@ Frozen before computation in [protocol](vip-prior-day-rs/FREEZE.md). Unlike intr
 ### Crypto VIP ten-pair November subscriber-accounting screen
 
 [Method and receipt](nov-four-source/RESULTS.md). Compared 3/10 symbols over the identical known November 1–26 development period. Immediate 15 bps/side plus observed funding: 3 symbols 75 proposals, 51 closes, 49.02% wins/PF 2.517; 10 symbols 206 proposals, 135 closes, 56.30% wins/PF 3.901. 71 remained open at the cutoff. Ten symbols at 15 minutes: 199 activated, 134 closes, 56.72% wins/PF 3.968. The 5-minute arm had 6 closes on DOGE alone, too little for a general claim. The no-stale sensitivity was unchanged. Do not add across scopes or mistake concurrent paper outcomes for admitted signal counts. All archive proposals lacked authenticated scanner records, so verified past publication is absent, not zero historical signals.
+
+### Crypto market-supported laggard rebound — RETIRE tested rule
+
+The [frozen protocol](crypto-relative-rebound/PROTOCOL.md) selects a negative prior-day laggard closing in the upper half of its range when its peers lift the three-asset median above zero. The retained BTC/ETH/SOL native 15-minute data and funding produced eight setups in 90 eligible dates. Stressed expectancy was −9.19 / −8.53 bps at 0 / 15 minutes, with July negative at both delays. Reject this variant for sample, expectancy, PF and win rate. [Results and trade receipts](crypto-relative-rebound/RESULTS.md).
+
+### Reference signal outcomes — atomic reference status and publication
+
+Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status, audit, linked paper intent and the existing canonical publication queue. Disposable production-SQL test forces queue insertion failure and confirms all earlier writes roll back, then retries without duplicating any persisted event. HTTP fixtures cover committed, stale, and failed outcomes. This was a runtime change, with no new market data or connected delivery receipt.
