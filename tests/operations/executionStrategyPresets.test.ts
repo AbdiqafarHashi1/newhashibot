@@ -8,14 +8,22 @@ test('presets select reviewed exact configurations compatible with each account'
   for(const p of presets){assert(p.ids.length>0);assert(p.ids.every(id=>executionStrategyEvidence(id)||['crypto.complementary-ema-pullback','forex.complementary-ema-pullback'].includes(id)));assert.deepEqual(validateExecutionStrategySelection(provider,environment,p.ids),[...p.ids].sort());}
  }
  assert.deepEqual(executionStrategyPresets('UNKNOWN','demo'),[]);
- assert.equal(executionStrategyPresets('MT5_PROP','demo').find(p=>p.id==='reviewed')?.ids.length,8);
- assert.equal(executionStrategyPresets('MT5_PROP','demo').find(p=>p.id==='gold-compression')?.ids.length,1);
- assert.equal(executionStrategyPresets('MT5_PERSONAL','demo').find(p=>p.id==='gold')?.ids.length,3);
- assert.equal(executionStrategyPresets('BINANCE','testnet').find(p=>p.id==='reviewed')?.ids.length,1);
+ // The curated Prop defaults must not silently expand to the admin comparison list.
+ const prop=executionStrategyPresets('MT5_PROP','demo');
+ assert.deepEqual(prop.find(p=>p.id==='reviewed')?.ids,[
+  'forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008','forex.native-band-reentry-60-12-2-5',
+ ]);
+ assert.equal(prop.some(p=>p.id==='gold-compression'||p.id==='gold-momentum-focused'),false);
+ assert(prop.find(p=>p.id==='all-reviewed-comparison')?.ids.includes('gold.frontier-compression-15-24-1.5-5-h96'));
+ assert.deepEqual(executionStrategyPresets('MT5_PERSONAL','demo').find(p=>p.id==='gold')?.ids,[
+  'gold.native-momentum-15-48-2-5','gold.native-band-reentry-15-48-3-5',
+ ]);
+ for(const [provider,environment] of [['BINANCE','testnet'],['BYBIT','demo']]){
+  assert.deepEqual(executionStrategyPresets(provider,environment).find(p=>p.id==='reviewed')?.ids,['crypto.launch-trend-pullback-48-1.5-5']);
+ }
  assert.equal(executionStrategyPresets('MT5_PROP','demo').find(p=>p.id==='all-reviewed-comparison')?.ids.length,10);
  assert.equal(executionStrategyPresets('BINANCE','testnet').find(p=>p.id==='all-reviewed-comparison')?.ids.length,6);
  assert.deepEqual(executionStrategyPresets('MT5_PERSONAL','demo').find(p=>p.id==='gold-momentum-focused')?.ids,['gold.native-momentum-15-48-2-5']);
- assert.deepEqual(executionStrategyPresets('MT5_PROP','demo').find(p=>p.id==='gold-momentum-focused')?.ids,['gold.native-momentum-15-48-2-5']);
  assert.equal(executionStrategyPresets('BINANCE','testnet').some(p=>p.id==='gold-momentum-focused'),false);
 });
 test('higher target names remain exact to the reviewed configuration',()=>{
