@@ -180,3 +180,7 @@ The [frozen protocol](crypto-relative-rebound/PROTOCOL.md) selects a negative pr
 ### Reference signal outcomes — atomic reference status and publication
 
 Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status, audit, linked paper intent and the existing canonical publication queue. Disposable production-SQL test forces queue insertion failure and confirms all earlier writes roll back, then retries without duplicating any persisted event. HTTP fixtures cover committed, stale, and failed outcomes. This was a runtime change, with no new market data or connected delivery receipt.
+
+### Crypto VIP ten-pair chronological scanner proof
+
+[Protocol, code, and paired receipts](crypto-vip-canonical-smoke/RESULTS.md). The actual canonical offline scanner used exact local fixtures for the three 4h launch strategies. Over 26 previously used November days, three symbols produced 56 proposals and 7 modeled activations; ten produced 174 proposals and 25 modeled activations (0.96/day). Of the 25, 16 were closed and nine open at cutoff. No EMA, no paid signals or hosted records, no fill proof. Existing duplicate/activity checks suppressed the bulk of candidates; retain them. Quote/funding and subscriber delay outcomes for the *admitted* lineup remain distinct from the four-source overlapping-position replay.
