@@ -1,0 +1,5 @@
+# Canonical Crypto VIP scanner smoke
+
+Freeze the earliest two full November UTC dates (1–2 November 2026), same historical data already used for development, and compare BTC/ETH/SOL versus the existing ten-pair universe. Test the actual canonical minute-clock historical scanner, watcher and production-parity admission limits with only the three existing frozen launch-review release fixtures from the VIP roster. No EMA, account trades, venue quotes, hosted records, customer publication or subscription outcome claims.
+
+Use native completed September/October 4h warm-up only as available in the archive, followed by causally aggregated November 15m data (5m for DOGE) at the same venue; do not fill missing intervals or substitute prices. Aggregate complete UTC daily context from the same 4h input. An absent bid/ask is never synthesized. The offline store starts empty for both arms. Report per-symbol evaluator observations, unique raw/proposed opportunities, state admissions, activations, rejections, and missing data. Treat the short run as a scanner/admission check, not an independent performance screen.
