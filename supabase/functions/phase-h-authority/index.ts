@@ -2,18 +2,17 @@ import {saveGoldTurboConfig,loadGoldTurboStatus} from '../_shared/gold-turbo-adm
 import {personalRiskProfile,loadSmartGrowthHistory} from '../_shared/personal-growth-policy.ts';
 import {defaultTierStrategies} from '../_shared/execution-tier-presets.ts';
 import {customerTradingActionAllowed} from '../_shared/customer-trading-access.ts';
-import {configurePropDraftStage,validatePropSetupPhase} from '../_shared/prop-draft-stage.ts';
+import {configurePropDraftStage} from '../_shared/prop-draft-stage.ts';
 import {installReviewedDemoBundle} from '../_shared/canonical-demo-activation.ts';
 import {buildCanonicalDemoBundle} from '../_shared/canonical-demo-release.ts';
 import {EXECUTION_CANONICAL_REVIEWS} from '../_shared/execution-canonical-reviews.ts';
 import {validateExecutionStrategySelection} from '../_shared/execution-strategy-selection.ts';
-import {providerEnvironmentContract} from '../_shared/provider-environment.ts';
 import {validateAdminAccountControls} from '../_shared/admin-account-controls.ts';
 import {loadAccountOperationsDetail} from '../_shared/account-operations-detail.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {onboardingAccountPolicy} from "../_shared/onboarding-policy.ts";
-import {onboardingBrain,validateBrainPreferences,validateOnboardingDraft} from "../_shared/onboarding-input.ts";
+import {executionDraftRoute,onboardingBrain,validateBrainPreferences,validateOnboardingDraft} from "../_shared/onboarding-input.ts";
 import {verifyAndPersistCustomerCredential} from "../_shared/phase-n-customer-credentials.ts";
 
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, Apikey, Idempotency-Key, X-Client-Info, X-Supabase-Client-Platform, X-Supabase-Client-Platform-Version, X-Supabase-Client-Runtime, X-Supabase-Client-Runtime-Version, X-Retry-Count, Traceparent, Tracestate, Baggage","Content-Type":"application/json"};
@@ -75,7 +74,15 @@ Deno.serve(async req=>{
   }
   if(action==="recommend_brain"){const p=brain(String(body.provider),String(body.mode));return p?reply({state:"RECOMMENDED",data:{family:p[0],version:p[1],max_risk:p[2],strategies:p[3]}}):reply({state:"BLOCKED",reason:"UNSUPPORTED_PROVIDER_MODE"},422)}
   if(action==="complete_onboarding"){const {data:session,error:readError}=await service.from("customer_onboarding_sessions").select("id,preferences").eq("customer_id",subjectId).order("updated_at",{ascending:false}).limit(1).maybeSingle();if(readError)throw readError;if(!session||session.preferences?.access!=="SIGNALS")return reply({state:"BLOCKED",reason:"SIGNAL_ONBOARDING_REQUIRED"},409);const {error}=await service.from("customer_onboarding_sessions").update({status:"COMPLETE",completed_at:new Date().toISOString()}).eq("id",session.id).eq("customer_id",subjectId);if(error)throw error;return reply({state:"COMPLETE"})}
-  if(action==="create_account_draft"){const provider=String(body.provider),mode=String(body.mode);if(body.prop_phase!==undefined){if(mode!=="PROP"||provider!=="MT5")throw Error("PROP_ACCOUNT_REQUIRED");validatePropSetupPhase(body.prop_phase);}if(!allowedProviders.includes(provider)||!brain(provider,mode))return reply({state:"BLOCKED",reason:"DEMO_ENVIRONMENT_REQUIRED"},422);const key=String(body.idempotency_key??"");if(!key||key.length>200)return reply({state:"BLOCKED",reason:"IDEMPOTENCY_KEY_REQUIRED"},422);const {data,error}=await service.rpc("create_customer_execution_account",{p_environment:providerEnvironmentContract(provider,String(body.environment)).environment,p_customer_id:subjectId,p_provider:provider,p_mode:mode,p_label:safeText(body.display_label||`${provider} setup`,80),p_idempotency_key:key});if(error)throw error;if(mode==="PROP"&&body.prop_phase!==undefined)await configurePropDraftStage(service,subjectId,String(data.execution_account_id),body.prop_phase);return reply({state:"DRAFT",data},201)}
+  if(action==="create_account_draft"){
+   const {provider,mode,environment,propPhase}=executionDraftRoute(body);
+   const key=String(body.idempotency_key??"");
+   if(!key||key.length>200)return reply({state:"BLOCKED",reason:"IDEMPOTENCY_KEY_REQUIRED"},422);
+   const {data,error}=await service.rpc("create_customer_execution_account",{p_environment:environment,p_customer_id:subjectId,p_provider:provider,p_mode:mode,p_label:safeText(body.display_label||`${provider} setup`,80),p_idempotency_key:key});
+   if(error)throw error;
+   if(propPhase)await configurePropDraftStage(service,subjectId,String(data.execution_account_id),propPhase);
+   return reply({state:"DRAFT",data},201);
+  }
   if(action==='admin_apply_tier_preset'||action==='admin_account_strategies'||action==='admin_account_policy'||action==='admin_assign_brain'||action==='admin_account_detail'||action==='admin_account_controls'){
    const {data:profile,error:roleError}=await service.from('profiles').select('role').eq('id',user.id).maybeSingle();
    if(roleError||profile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);
@@ -103,5 +110,5 @@ Deno.serve(async req=>{
   if(action==="create_support_request"){const account=String(body.execution_account_id??""),authorized=account?await owns(account):null;if(!authorized)return reply({state:"BLOCKED",reason:"VERIFIED_EXECUTION_ENTITLEMENT_REQUIRED"},403);const {data:binding}=await service.from("execution_entitlement_bindings").select("id").eq("execution_account_id",account).eq("customer_id",subjectId).eq("state","ACTIVE").maybeSingle();if(!binding)return reply({state:"BLOCKED",reason:"VERIFIED_EXECUTION_ENTITLEMENT_REQUIRED"},403);const {data,error}=await service.from("assisted_setup_requests").insert({customer_id:subjectId,execution_account_id:account,provider:String(body.provider),setup_stage:safeText(body.setup_stage,80),issue_category:String(body.issue_category),customer_message:safeText(body.customer_message),preferred_contact_time:safeText(body.preferred_contact_time,100),authorized_support_access:Boolean(body.authorized_support_access)}).select("id,support_state").single();if(error)throw error;await audit("ASSISTED_SETUP_REQUESTED",account,{issue_category:body.issue_category});return reply({state:"OPEN",data},201)}
   if(action==="request_additional_account"){const provider=String(body.provider);if(!allowedProviders.includes(provider))return reply({state:"BLOCKED",reason:"INVALID_PROVIDER"},422);const {data,error}=await service.from("additional_account_requests").insert({customer_id:subjectId,provider}).select("id,state").single();if(error)throw error;return reply({state:"AWAITING_ENTITLEMENT",data},201)}
   return reply({state:"BLOCKED",reason:"UNSUPPORTED_ACTION"},400);
- }catch(error){console.error("phase_h_authority_safe_failure",action);const code=error instanceof Error?error.message:"";const safe=["SENSITIVE_CONTENT_REJECTED","WITHDRAWAL_PERMISSION_REJECTED","TRADING_PERMISSION_REQUIRED","PROVIDER_VERIFICATION_FAILED","UNSAFE_PREFERENCE","INVALID_ONBOARDING_PREFERENCES","UNSUPPORTED_PROVIDER_MODE","CUSTOMER_PROVIDER_IDENTITY_UNVERIFIED","EMPTY_DEDICATED_DEMO_ACCOUNT_REQUIRED","DEMO_WRITE_PERMISSION_CONFIRMATION_REQUIRED","PROVIDER_IDENTITY_CHANGED_CREATE_SEPARATE_ACCOUNT","ACCOUNT_MUST_BE_CONFIRMED_FLAT"].includes(code)?code:"SAFE_AUTHORITY_ERROR";return reply({state:"BLOCKED",reason:safe},400)}
+ }catch(error){console.error("phase_h_authority_safe_failure",action);const code=error instanceof Error?error.message:"";const safe=["SENSITIVE_CONTENT_REJECTED","WITHDRAWAL_PERMISSION_REJECTED","TRADING_PERMISSION_REQUIRED","PROVIDER_VERIFICATION_FAILED","UNSAFE_PREFERENCE","INVALID_ONBOARDING_PREFERENCES","UNSUPPORTED_PROVIDER_MODE","provider_environment_mismatch","PROP_ACCOUNT_REQUIRED","PROP_SETUP_PHASE_REQUIRED","CUSTOMER_PROVIDER_IDENTITY_UNVERIFIED","EMPTY_DEDICATED_DEMO_ACCOUNT_REQUIRED","DEMO_WRITE_PERMISSION_CONFIRMATION_REQUIRED","PROVIDER_IDENTITY_CHANGED_CREATE_SEPARATE_ACCOUNT","ACCOUNT_MUST_BE_CONFIRMED_FLAT"].includes(code)?code:"SAFE_AUTHORITY_ERROR";return reply({state:"BLOCKED",reason:safe},400)}
 });

@@ -8,6 +8,14 @@ export function onboardingBrain(provider:string,mode:string) {
   'BYBIT:PERSONAL':['PERSONAL_BYBIT_CRYPTO','1.0.0',.75,['CRYPTO_TREND']],
  };return profiles[`${provider}:${mode}`];
 }
+export function executionDraftRoute(input: { provider?: unknown; mode?: unknown; environment?: unknown; prop_phase?: unknown }) {
+ const provider=String(input.provider),mode=String(input.mode);
+ if(!onboardingBrain(provider,mode))throw Error('UNSUPPORTED_PROVIDER_MODE');
+ if(input.prop_phase!==undefined&&mode!=='PROP')throw Error('PROP_ACCOUNT_REQUIRED');
+ const propPhase=input.prop_phase===undefined?undefined:validatePropSetupPhase(input.prop_phase);
+ const environment=providerEnvironmentContract(provider,input.environment===undefined?undefined:String(input.environment)).environment;
+ return {provider,mode,environment,propPhase};
+}
 export function validateBrainPreferences(provider:string,mode:string,risk:unknown,strategies:unknown) {
  const profile=onboardingBrain(provider,mode);
  if(!profile||typeof risk!=='number'||!Number.isFinite(risk)||risk<.1||risk>profile[2]||!Array.isArray(strategies)||!strategies.length||strategies.some(x=>typeof x!=='string'||!profile[3].includes(x)))throw new Error('UNSAFE_PREFERENCE');

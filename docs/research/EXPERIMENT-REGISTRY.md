@@ -114,6 +114,10 @@ Artifacts and exact reproduction in [Mission 1.2E results](mission1-commercial-e
 - Tightened unscoped sandbox origin selection and redirect behavior, passed actual operational status into the send gate and required native order IDs. The executor previously accessed a nonexistent projection field and treated attempted submission as success. Confirmed Crypto entry receipts now distinguish rejected and unresolved requests. No new strategy, qualification, return result or roster activation.
 - Reproduce: node --test tests/operations/forwardActivation.database.test.mjs; npx --no-install tsx --test tests/operations/personalSwingDemo.test.ts; npx --no-install tsx --test --test-name-pattern='Smart Growth limits|canonical account authority requires Smart' tests/operations/smartGrowth.test.ts; npx --no-install tsx tests/execution/executionAdminUi.test.ts.
 
+### Scanner execution market routing
+
+Embedded PostgreSQL replay exercises the current enqueue RPC with Binance and Bybit Personal, MT5 Personal, Prop Challenge and Funded, unsupported Instant and blocked environment controls. Only active, projected, same-market scanner signals queue. Duplicate retries queue zero. Provider sandbox draft tests cover the three connection routes and supported Prop stages. No new strategy experiment or venue order.
+
 ### Personal execution provider refresh
 
 The confirmed-entry authorization worker now waits for a scoped, fresh healthy Crypto observation. Regression fixtures cover an acknowledged refresh with no new snapshot, stale and future timestamps, degraded health and provider/environment drift. Binance scopes active order reads before truncation. This run reused the retained 4h demo fixtures and MT5 routing tests. No new performance experiment or provider order was run.

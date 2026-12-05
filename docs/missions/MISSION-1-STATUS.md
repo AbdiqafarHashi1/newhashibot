@@ -22,6 +22,13 @@ Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and 
 - Reproduce with `node --import tsx --test tests/operations/confirmedEntryProviderRefresh.test.ts tests/operations/personalSwingDemo.test.ts tests/operations/mt5Routing.test.ts tests/operations/mt5ManagedHandoff.test.ts tests/operations/forwardActivation.database.test.mjs tests/operations/binanceMonitorIsolation.test.ts tests/runtime/operatorActionAuthTimeout.test.ts`.
 - Next connected step after the owner activates Supabase: verify Standard on one explicitly scoped Binance testnet account and one Bybit demo account using fresh provider, contract and entitlement evidence. Record the venue entry, confirmed protection, restart reconciliation and exit before proceeding to the Personal MT5 run. The local fixtures do not establish connected provider qualification.
 
+## December 5 — Scanner execution routing and provider onboarding
+
+- The conditional watcher produces measured, confirmed scanner records. Account modes consume compatible records through the authorization queue and use their own strategy permissions and provider risk policy. The separate twelve-module VIP publisher and local Gold Turbo engine have different runtime paths.
+- The queue now scopes Crypto Personal to Binance or Bybit and Forex/Gold to MT5 Personal or MT5 Prop Challenge/Funded. Unconfirmed or publication-only signals cannot create account authorization jobs. The provider draft API defaults to Binance testnet, Bybit demo or MT5 demo when the request omits environment. Explicit environment and Prop phase validation remain enforced.
+- Reproduce with `node --import tsx --test tests/operations/executionProviderDraft.test.ts tests/operations/scannerExecutionMarketRouting.database.test.mjs tests/operations/confirmedEntryProviderRefresh.test.ts tests/operations/forwardActivation.database.test.mjs tests/operations/personalSwingDemo.test.ts tests/operations/mt5Routing.test.ts`. Local verification covered routing, provider context, idempotency and exact mode boundaries.
+- Next hosted verification requires active Supabase, matching account credentials or MT5 pairing, and the conditional watcher and account authorization schedules. The twelve VIP modules still need measured releases and an execution projection before automated use. Prop Instant needs its firm and account rule basis. Crypto and Forex Turbo still need an explicitly released strategy lineup.
+
 ## Branch and completed worker
 
 - Consolidated branch: `codex/gold-turbo-step1-inspection` (reuse; no per-worker branch).
