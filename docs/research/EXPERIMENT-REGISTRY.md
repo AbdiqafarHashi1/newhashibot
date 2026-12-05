@@ -251,3 +251,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Gold H1 Funded single-target attribution
 
 [Exit comparison and receipt](prop-expansion-20261205/RESULTS.md). Same Sep–Oct source entries, fixed 0.50% risk and 1.5× costs. Full 1R exit improved booked balance in both windows; October +1.51%, $378.19, 14 closes, flat, no 5% cutoff. Select exact 1R variant for independent testing. No promotion, payout or deployment.
+
+### User-supplied Crypto Prop risk and entry idea
+
+[Protocol and outcomes](crypto-prop-idea-20261205/RESULTS.md). Exact Asian sweep/RSI and BB/KC breakout under bounded house-money sizing, two-loss cooldown, static/day risk limits and simulated funded locks. Neither module passed the sampled costed account test. Excluded 65-second micro-orders; no setup or runtime change. Preserve the exact prior release decisions and avoid retuning this snapshot.

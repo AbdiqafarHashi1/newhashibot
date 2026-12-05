@@ -298,3 +298,7 @@ Reran the exact Funded Gold H1 entries at 0.25%, 0.5%, and isolated 1% research 
 ### Dec 5 — Gold H1 1R Funded exit candidate
 
 Same signals and $25k / 0.50% risk / 1.5× costs. A full 1R close improved booked balance to +1.84% September and +1.51% October. October finished flat after 14 closed trades, with 1.45% sampled drawdown, versus −0.66% booked / one open position with the original exit. Select the exact 1R version for independent confirmation; no production change or 5% qualification. [Exit attribution](../research/prop-expansion-20261205/RESULTS.md).
+
+### Dec 5 — Requested Crypto Prop idea, existing setup retained
+
+Replayed the user's Asia/RSI sweep and H4 BB/KC breakout separately and combined under the requested dynamic sizing and internal risk rules. Both were negative in both stressed samples. Combined −4.38% and −2.19%, no custom Challenge or Funded hits. The 65-second trade was excluded for unavailable modeling/program evidence, and the user's existing HashiBot setup was left intact. [Frozen research and receipt](../research/crypto-prop-idea-20261205/RESULTS.md).

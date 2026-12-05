@@ -1,0 +1,1241 @@
+{
+  "schema": "crypto-prop-idea/v1",
+  "runner_sha256": "c601e6e3637220ad75d96cdf33ddcbcf28527329badfccddca480070a2c267ec",
+  "protocol_sha256": "4eda70216573b092edc4d5af23661a9df27dc98376e0b27604e2eaf55f691475",
+  "scopes": {
+    "HISTORY": {
+      "start": 1746057600000,
+      "end_exclusive": 1754006400000,
+      "input_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "raw_signals": {
+        "ASIA_SWEEP_RSI": 33,
+        "H4_BB_KC_BREAKOUT": 11
+      },
+      "cases": {
+        "A:PHASE_1:base": {
+          "entries": 23,
+          "entry_days": 20,
+          "closed_before_cutoff": 23,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.434782608695652,
+          "profit_factor_including_terminal_exit": 0.819696669141882,
+          "booked_pct_before_terminal_exit": -1.2202811756943377,
+          "marked_pct_before_terminal_exit": -1.2202811756943377,
+          "net_pct_if_closed_at_terminal_quote": -1.2202811756943377,
+          "max_daily_drawdown_pct": 0.7795260697872098,
+          "max_static_drawdown_pct": 1.7574215551147498,
+          "peak_equity_drawdown_pct": 3.894057251588773,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 16,
+            "TWO_LOSS_COOLDOWN": 6,
+            "TARGET": 6,
+            "TIMEOUT": 1
+          },
+          "blocked": {
+            "COST_EXCEEDS_REWARD": 1
+          }
+        },
+        "A:PHASE_1:stress": {
+          "entries": 20,
+          "entry_days": 19,
+          "closed_before_cutoff": 20,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.0,
+          "profit_factor_including_terminal_exit": 0.42871333828644087,
+          "booked_pct_before_terminal_exit": -3.9111385867213633,
+          "marked_pct_before_terminal_exit": -3.9111385867213633,
+          "net_pct_if_closed_at_terminal_quote": -3.9111385867213633,
+          "max_daily_drawdown_pct": 0.718443649244131,
+          "max_static_drawdown_pct": 4.116978443857486,
+          "peak_equity_drawdown_pct": 4.012726043857503,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TWO_LOSS_COOLDOWN": 6,
+            "TIMEOUT": 1,
+            "TARGET": 5
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 4
+          }
+        },
+        "A:PHASE_2:base": {
+          "entries": 23,
+          "entry_days": 20,
+          "closed_before_cutoff": 23,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.434782608695652,
+          "profit_factor_including_terminal_exit": 0.819696669141882,
+          "booked_pct_before_terminal_exit": -1.2202811756943377,
+          "marked_pct_before_terminal_exit": -1.2202811756943377,
+          "net_pct_if_closed_at_terminal_quote": -1.2202811756943377,
+          "max_daily_drawdown_pct": 0.7795260697872098,
+          "max_static_drawdown_pct": 1.7574215551147498,
+          "peak_equity_drawdown_pct": 3.894057251588773,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 16,
+            "TWO_LOSS_COOLDOWN": 6,
+            "TARGET": 6,
+            "TIMEOUT": 1
+          },
+          "blocked": {
+            "COST_EXCEEDS_REWARD": 1
+          }
+        },
+        "A:PHASE_2:stress": {
+          "entries": 20,
+          "entry_days": 19,
+          "closed_before_cutoff": 20,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.0,
+          "profit_factor_including_terminal_exit": 0.42871333828644087,
+          "booked_pct_before_terminal_exit": -3.9111385867213633,
+          "marked_pct_before_terminal_exit": -3.9111385867213633,
+          "net_pct_if_closed_at_terminal_quote": -3.9111385867213633,
+          "max_daily_drawdown_pct": 0.718443649244131,
+          "max_static_drawdown_pct": 4.116978443857486,
+          "peak_equity_drawdown_pct": 4.012726043857503,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TWO_LOSS_COOLDOWN": 6,
+            "TIMEOUT": 1,
+            "TARGET": 5
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 4
+          }
+        },
+        "A:FUNDED:base": {
+          "entries": 23,
+          "entry_days": 20,
+          "closed_before_cutoff": 23,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.434782608695652,
+          "profit_factor_including_terminal_exit": 0.819696669141882,
+          "booked_pct_before_terminal_exit": -1.2202811756943377,
+          "marked_pct_before_terminal_exit": -1.2202811756943377,
+          "net_pct_if_closed_at_terminal_quote": -1.2202811756943377,
+          "max_daily_drawdown_pct": 0.7795260697872098,
+          "max_static_drawdown_pct": 1.7574215551147498,
+          "peak_equity_drawdown_pct": 3.894057251588773,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24902.33617025734
+            },
+            {
+              "key": "2025-06",
+              "reference": 24902.33617025734,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24893.051655528372
+            },
+            {
+              "key": "2025-07",
+              "reference": 24893.051655528372,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24694.929706076415
+            },
+            {
+              "key": "2025-08",
+              "reference": 24694.929706076415,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24694.929706076415
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 16,
+            "TWO_LOSS_COOLDOWN": 6,
+            "TARGET": 6,
+            "TIMEOUT": 1
+          },
+          "blocked": {
+            "COST_EXCEEDS_REWARD": 1
+          }
+        },
+        "A:FUNDED:stress": {
+          "entries": 20,
+          "entry_days": 19,
+          "closed_before_cutoff": 20,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.0,
+          "profit_factor_including_terminal_exit": 0.42871333828644087,
+          "booked_pct_before_terminal_exit": -3.9111385867213633,
+          "marked_pct_before_terminal_exit": -3.9111385867213633,
+          "net_pct_if_closed_at_terminal_quote": -3.9111385867213633,
+          "max_daily_drawdown_pct": 0.718443649244131,
+          "max_static_drawdown_pct": 4.116978443857486,
+          "peak_equity_drawdown_pct": 4.012726043857503,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24568.624296965732
+            },
+            {
+              "key": "2025-06",
+              "reference": 24568.624296965732,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24298.11048270728
+            },
+            {
+              "key": "2025-07",
+              "reference": 24298.11048270728,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24022.215353319658
+            },
+            {
+              "key": "2025-08",
+              "reference": 24022.215353319658,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24022.215353319658
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TWO_LOSS_COOLDOWN": 6,
+            "TIMEOUT": 1,
+            "TARGET": 5
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 4
+          }
+        },
+        "B:PHASE_1:base": {
+          "entries": 10,
+          "entry_days": 9,
+          "closed_before_cutoff": 10,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 20.0,
+          "profit_factor_including_terminal_exit": 0.6269392666274857,
+          "booked_pct_before_terminal_exit": -1.6697837692290052,
+          "marked_pct_before_terminal_exit": -1.6697837692290052,
+          "net_pct_if_closed_at_terminal_quote": -1.6697837692290052,
+          "max_daily_drawdown_pct": 0.9104215577643475,
+          "max_static_drawdown_pct": 3.0133068161349947,
+          "peak_equity_drawdown_pct": 3.384539501237803,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TWO_LOSS_COOLDOWN": 3,
+            "TP1_PARTIAL": 2
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "B:PHASE_1:stress": {
+          "entries": 10,
+          "entry_days": 9,
+          "closed_before_cutoff": 10,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 20.0,
+          "profit_factor_including_terminal_exit": 0.59484452515313,
+          "booked_pct_before_terminal_exit": -1.8106731718289248,
+          "marked_pct_before_terminal_exit": -1.8106731718289248,
+          "net_pct_if_closed_at_terminal_quote": -1.8106731718289248,
+          "max_daily_drawdown_pct": 0.8725881141185046,
+          "max_static_drawdown_pct": 3.0759378813934455,
+          "peak_equity_drawdown_pct": 3.3834436648196915,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TWO_LOSS_COOLDOWN": 3,
+            "TP1_PARTIAL": 2
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "B:PHASE_2:base": {
+          "entries": 10,
+          "entry_days": 9,
+          "closed_before_cutoff": 10,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 20.0,
+          "profit_factor_including_terminal_exit": 0.6269392666274857,
+          "booked_pct_before_terminal_exit": -1.6697837692290052,
+          "marked_pct_before_terminal_exit": -1.6697837692290052,
+          "net_pct_if_closed_at_terminal_quote": -1.6697837692290052,
+          "max_daily_drawdown_pct": 0.9104215577643475,
+          "max_static_drawdown_pct": 3.0133068161349947,
+          "peak_equity_drawdown_pct": 3.384539501237803,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TWO_LOSS_COOLDOWN": 3,
+            "TP1_PARTIAL": 2
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "B:PHASE_2:stress": {
+          "entries": 10,
+          "entry_days": 9,
+          "closed_before_cutoff": 10,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 20.0,
+          "profit_factor_including_terminal_exit": 0.59484452515313,
+          "booked_pct_before_terminal_exit": -1.8106731718289248,
+          "marked_pct_before_terminal_exit": -1.8106731718289248,
+          "net_pct_if_closed_at_terminal_quote": -1.8106731718289248,
+          "max_daily_drawdown_pct": 0.8725881141185046,
+          "max_static_drawdown_pct": 3.0759378813934455,
+          "peak_equity_drawdown_pct": 3.3834436648196915,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TWO_LOSS_COOLDOWN": 3,
+            "TP1_PARTIAL": 2
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "B:FUNDED:base": {
+          "entries": 10,
+          "entry_days": 9,
+          "closed_before_cutoff": 10,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 20.0,
+          "profit_factor_including_terminal_exit": 0.6269392666274857,
+          "booked_pct_before_terminal_exit": -1.6697837692290052,
+          "marked_pct_before_terminal_exit": -1.6697837692290052,
+          "net_pct_if_closed_at_terminal_quote": -1.6697837692290052,
+          "max_daily_drawdown_pct": 0.9104215577643475,
+          "max_static_drawdown_pct": 3.0133068161349947,
+          "peak_equity_drawdown_pct": 3.384539501237803,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24552.99763550988
+            },
+            {
+              "key": "2025-06",
+              "reference": 24552.99763550988,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24303.933410900296
+            },
+            {
+              "key": "2025-07",
+              "reference": 24303.933410900296,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24582.55405769275
+            },
+            {
+              "key": "2025-08",
+              "reference": 24582.55405769275,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24582.55405769275
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TWO_LOSS_COOLDOWN": 3,
+            "TP1_PARTIAL": 2
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "B:FUNDED:stress": {
+          "entries": 10,
+          "entry_days": 9,
+          "closed_before_cutoff": 10,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 20.0,
+          "profit_factor_including_terminal_exit": 0.59484452515313,
+          "booked_pct_before_terminal_exit": -1.8106731718289248,
+          "marked_pct_before_terminal_exit": -1.8106731718289248,
+          "net_pct_if_closed_at_terminal_quote": -1.8106731718289248,
+          "max_daily_drawdown_pct": 0.8725881141185046,
+          "max_static_drawdown_pct": 3.0759378813934455,
+          "peak_equity_drawdown_pct": 3.3834436648196915,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24537.163204328353
+            },
+            {
+              "key": "2025-06",
+              "reference": 24537.163204328353,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24288.533916449054
+            },
+            {
+              "key": "2025-07",
+              "reference": 24288.533916449054,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24547.33170704277
+            },
+            {
+              "key": "2025-08",
+              "reference": 24547.33170704277,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24547.33170704277
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TWO_LOSS_COOLDOWN": 3,
+            "TP1_PARTIAL": 2
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "AB:PHASE_1:base": {
+          "entries": 32,
+          "entry_days": 25,
+          "closed_before_cutoff": 32,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 31.25,
+          "profit_factor_including_terminal_exit": 0.7849930389691178,
+          "booked_pct_before_terminal_exit": -2.3060819462131343,
+          "marked_pct_before_terminal_exit": -2.3060819462131343,
+          "net_pct_if_closed_at_terminal_quote": -2.3060819462131343,
+          "max_daily_drawdown_pct": 1.1084441103244451,
+          "max_static_drawdown_pct": 2.8571171953112935,
+          "peak_equity_drawdown_pct": 4.106184493111139,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 24,
+            "TWO_LOSS_COOLDOWN": 9,
+            "TARGET": 7,
+            "TP1_PARTIAL": 2,
+            "TIMEOUT": 1
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 2,
+            "COST_EXCEEDS_REWARD": 1
+          }
+        },
+        "AB:PHASE_1:stress": {
+          "entries": 30,
+          "entry_days": 24,
+          "closed_before_cutoff": 30,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.0,
+          "profit_factor_including_terminal_exit": 0.5744546388557371,
+          "booked_pct_before_terminal_exit": -4.3809163795959005,
+          "marked_pct_before_terminal_exit": -4.3809163795959005,
+          "net_pct_if_closed_at_terminal_quote": -4.3809163795959005,
+          "max_daily_drawdown_pct": 1.1313845648158458,
+          "max_static_drawdown_pct": 4.586756236732021,
+          "peak_equity_drawdown_pct": 4.534455882983256,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 23,
+            "TWO_LOSS_COOLDOWN": 9,
+            "TP1_PARTIAL": 2,
+            "TIMEOUT": 1,
+            "TARGET": 6
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 3,
+            "SYMBOL_LOCK": 2
+          }
+        },
+        "AB:PHASE_2:base": {
+          "entries": 32,
+          "entry_days": 25,
+          "closed_before_cutoff": 32,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 31.25,
+          "profit_factor_including_terminal_exit": 0.7849930389691178,
+          "booked_pct_before_terminal_exit": -2.3060819462131343,
+          "marked_pct_before_terminal_exit": -2.3060819462131343,
+          "net_pct_if_closed_at_terminal_quote": -2.3060819462131343,
+          "max_daily_drawdown_pct": 1.1084441103244451,
+          "max_static_drawdown_pct": 2.8571171953112935,
+          "peak_equity_drawdown_pct": 4.106184493111139,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 24,
+            "TWO_LOSS_COOLDOWN": 9,
+            "TARGET": 7,
+            "TP1_PARTIAL": 2,
+            "TIMEOUT": 1
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 2,
+            "COST_EXCEEDS_REWARD": 1
+          }
+        },
+        "AB:PHASE_2:stress": {
+          "entries": 30,
+          "entry_days": 24,
+          "closed_before_cutoff": 30,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.0,
+          "profit_factor_including_terminal_exit": 0.5744546388557371,
+          "booked_pct_before_terminal_exit": -4.3809163795959005,
+          "marked_pct_before_terminal_exit": -4.3809163795959005,
+          "net_pct_if_closed_at_terminal_quote": -4.3809163795959005,
+          "max_daily_drawdown_pct": 1.1313845648158458,
+          "max_static_drawdown_pct": 4.586756236732021,
+          "peak_equity_drawdown_pct": 4.534455882983256,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 23,
+            "TWO_LOSS_COOLDOWN": 9,
+            "TP1_PARTIAL": 2,
+            "TIMEOUT": 1,
+            "TARGET": 6
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 3,
+            "SYMBOL_LOCK": 2
+          }
+        },
+        "AB:FUNDED:base": {
+          "entries": 32,
+          "entry_days": 25,
+          "closed_before_cutoff": 32,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 31.25,
+          "profit_factor_including_terminal_exit": 0.7849930389691178,
+          "booked_pct_before_terminal_exit": -2.3060819462131343,
+          "marked_pct_before_terminal_exit": -2.3060819462131343,
+          "net_pct_if_closed_at_terminal_quote": -2.3060819462131343,
+          "max_daily_drawdown_pct": 1.1084441103244451,
+          "max_static_drawdown_pct": 2.8571171953112935,
+          "peak_equity_drawdown_pct": 4.106184493111139,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24541.647671297244
+            },
+            {
+              "key": "2025-06",
+              "reference": 24541.647671297244,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24342.98081610622
+            },
+            {
+              "key": "2025-07",
+              "reference": 24342.98081610622,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24423.479513446717
+            },
+            {
+              "key": "2025-08",
+              "reference": 24423.479513446717,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24423.479513446717
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 24,
+            "TWO_LOSS_COOLDOWN": 9,
+            "TARGET": 7,
+            "TP1_PARTIAL": 2,
+            "TIMEOUT": 1
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 2,
+            "COST_EXCEEDS_REWARD": 1
+          }
+        },
+        "AB:FUNDED:stress": {
+          "entries": 30,
+          "entry_days": 24,
+          "closed_before_cutoff": 30,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 30.0,
+          "profit_factor_including_terminal_exit": 0.5744546388557371,
+          "booked_pct_before_terminal_exit": -4.3809163795959005,
+          "marked_pct_before_terminal_exit": -4.3809163795959005,
+          "net_pct_if_closed_at_terminal_quote": -4.3809163795959005,
+          "max_daily_drawdown_pct": 1.1313845648158458,
+          "max_static_drawdown_pct": 4.586756236732021,
+          "peak_equity_drawdown_pct": 4.534455882983256,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24478.209699705454
+            },
+            {
+              "key": "2025-06",
+              "reference": 24478.209699705454,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23921.868243894933
+            },
+            {
+              "key": "2025-07",
+              "reference": 23921.868243894933,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23904.770905101024
+            },
+            {
+              "key": "2025-08",
+              "reference": 23904.770905101024,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23904.770905101024
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 23,
+            "TWO_LOSS_COOLDOWN": 9,
+            "TP1_PARTIAL": 2,
+            "TIMEOUT": 1,
+            "TARGET": 6
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 3,
+            "SYMBOL_LOCK": 2
+          }
+        }
+      }
+    },
+    "NOVEMBER": {
+      "start": 1793491200000,
+      "end_exclusive": 1795737600000,
+      "input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "raw_signals": {
+        "ASIA_SWEEP_RSI": 6,
+        "H4_BB_KC_BREAKOUT": 3
+      },
+      "cases": {
+        "A:PHASE_1:base": {
+          "entries": 4,
+          "entry_days": 4,
+          "closed_before_cutoff": 4,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 25.0,
+          "profit_factor_including_terminal_exit": 0.11772590112054061,
+          "booked_pct_before_terminal_exit": -0.8503966419820097,
+          "marked_pct_before_terminal_exit": -0.8503966419820097,
+          "net_pct_if_closed_at_terminal_quote": -0.8503966419820097,
+          "max_daily_drawdown_pct": 0.5318793135016313,
+          "max_static_drawdown_pct": 0.8503966419820063,
+          "peak_equity_drawdown_pct": 1.4792640953367986,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 2,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "A:PHASE_1:stress": {
+          "entries": 4,
+          "entry_days": 4,
+          "closed_before_cutoff": 4,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 25.0,
+          "profit_factor_including_terminal_exit": 0.02589061081084345,
+          "booked_pct_before_terminal_exit": -1.1908789234937989,
+          "marked_pct_before_terminal_exit": -1.1908789234937989,
+          "net_pct_if_closed_at_terminal_quote": -1.1908789234937989,
+          "max_daily_drawdown_pct": 0.6362091205332981,
+          "max_static_drawdown_pct": 1.1908789234938013,
+          "peak_equity_drawdown_pct": 1.7149370062326958,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 2,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "A:PHASE_2:base": {
+          "entries": 4,
+          "entry_days": 4,
+          "closed_before_cutoff": 4,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 25.0,
+          "profit_factor_including_terminal_exit": 0.11772590112054061,
+          "booked_pct_before_terminal_exit": -0.8503966419820097,
+          "marked_pct_before_terminal_exit": -0.8503966419820097,
+          "net_pct_if_closed_at_terminal_quote": -0.8503966419820097,
+          "max_daily_drawdown_pct": 0.5318793135016313,
+          "max_static_drawdown_pct": 0.8503966419820063,
+          "peak_equity_drawdown_pct": 1.4792640953367986,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 2,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "A:PHASE_2:stress": {
+          "entries": 4,
+          "entry_days": 4,
+          "closed_before_cutoff": 4,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 25.0,
+          "profit_factor_including_terminal_exit": 0.02589061081084345,
+          "booked_pct_before_terminal_exit": -1.1908789234937989,
+          "marked_pct_before_terminal_exit": -1.1908789234937989,
+          "net_pct_if_closed_at_terminal_quote": -1.1908789234937989,
+          "max_daily_drawdown_pct": 0.6362091205332981,
+          "max_static_drawdown_pct": 1.1908789234938013,
+          "peak_equity_drawdown_pct": 1.7149370062326958,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 2,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "A:FUNDED:base": {
+          "entries": 4,
+          "entry_days": 4,
+          "closed_before_cutoff": 4,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 25.0,
+          "profit_factor_including_terminal_exit": 0.11772590112054061,
+          "booked_pct_before_terminal_exit": -0.8503966419820097,
+          "marked_pct_before_terminal_exit": -0.8503966419820097,
+          "net_pct_if_closed_at_terminal_quote": -0.8503966419820097,
+          "max_daily_drawdown_pct": 0.5318793135016313,
+          "max_static_drawdown_pct": 0.8503966419820063,
+          "peak_equity_drawdown_pct": 1.4792640953367986,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24787.4008395045
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 2,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "A:FUNDED:stress": {
+          "entries": 4,
+          "entry_days": 4,
+          "closed_before_cutoff": 4,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 25.0,
+          "profit_factor_including_terminal_exit": 0.02589061081084345,
+          "booked_pct_before_terminal_exit": -1.1908789234937989,
+          "marked_pct_before_terminal_exit": -1.1908789234937989,
+          "net_pct_if_closed_at_terminal_quote": -1.1908789234937989,
+          "max_daily_drawdown_pct": 0.6362091205332981,
+          "max_static_drawdown_pct": 1.1908789234938013,
+          "peak_equity_drawdown_pct": 1.7149370062326958,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24702.28026912655
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 2,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "B:PHASE_1:base": {
+          "entries": 3,
+          "entry_days": 2,
+          "closed_before_cutoff": 3,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 0.0,
+          "profit_factor_including_terminal_exit": 0.0,
+          "booked_pct_before_terminal_exit": -1.9990778538200527,
+          "marked_pct_before_terminal_exit": -1.9990778538200527,
+          "net_pct_if_closed_at_terminal_quote": -1.9990778538200527,
+          "max_daily_drawdown_pct": 1.0843417518807692,
+          "max_static_drawdown_pct": 1.9990778538200538,
+          "peak_equity_drawdown_pct": 1.9990778538200538,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 3,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "B:PHASE_1:stress": {
+          "entries": 3,
+          "entry_days": 2,
+          "closed_before_cutoff": 3,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 0.0,
+          "profit_factor_including_terminal_exit": 0.0,
+          "booked_pct_before_terminal_exit": -1.998475064044336,
+          "marked_pct_before_terminal_exit": -1.998475064044336,
+          "net_pct_if_closed_at_terminal_quote": -1.998475064044336,
+          "max_daily_drawdown_pct": 1.0881019406877166,
+          "max_static_drawdown_pct": 1.998475064044338,
+          "peak_equity_drawdown_pct": 1.998475064044338,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 3,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "B:PHASE_2:base": {
+          "entries": 3,
+          "entry_days": 2,
+          "closed_before_cutoff": 3,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 0.0,
+          "profit_factor_including_terminal_exit": 0.0,
+          "booked_pct_before_terminal_exit": -1.9990778538200527,
+          "marked_pct_before_terminal_exit": -1.9990778538200527,
+          "net_pct_if_closed_at_terminal_quote": -1.9990778538200527,
+          "max_daily_drawdown_pct": 1.0843417518807692,
+          "max_static_drawdown_pct": 1.9990778538200538,
+          "peak_equity_drawdown_pct": 1.9990778538200538,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 3,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "B:PHASE_2:stress": {
+          "entries": 3,
+          "entry_days": 2,
+          "closed_before_cutoff": 3,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 0.0,
+          "profit_factor_including_terminal_exit": 0.0,
+          "booked_pct_before_terminal_exit": -1.998475064044336,
+          "marked_pct_before_terminal_exit": -1.998475064044336,
+          "net_pct_if_closed_at_terminal_quote": -1.998475064044336,
+          "max_daily_drawdown_pct": 1.0881019406877166,
+          "max_static_drawdown_pct": 1.998475064044338,
+          "peak_equity_drawdown_pct": 1.998475064044338,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 3,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "B:FUNDED:base": {
+          "entries": 3,
+          "entry_days": 2,
+          "closed_before_cutoff": 3,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 0.0,
+          "profit_factor_including_terminal_exit": 0.0,
+          "booked_pct_before_terminal_exit": -1.9990778538200527,
+          "marked_pct_before_terminal_exit": -1.9990778538200527,
+          "net_pct_if_closed_at_terminal_quote": -1.9990778538200527,
+          "max_daily_drawdown_pct": 1.0843417518807692,
+          "max_static_drawdown_pct": 1.9990778538200538,
+          "peak_equity_drawdown_pct": 1.9990778538200538,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24500.230536544987
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 3,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "B:FUNDED:stress": {
+          "entries": 3,
+          "entry_days": 2,
+          "closed_before_cutoff": 3,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 0.0,
+          "profit_factor_including_terminal_exit": 0.0,
+          "booked_pct_before_terminal_exit": -1.998475064044336,
+          "marked_pct_before_terminal_exit": -1.998475064044336,
+          "net_pct_if_closed_at_terminal_quote": -1.998475064044336,
+          "max_daily_drawdown_pct": 1.0881019406877166,
+          "max_static_drawdown_pct": 1.998475064044338,
+          "peak_equity_drawdown_pct": 1.998475064044338,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24500.381233988915
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 3,
+            "TWO_LOSS_COOLDOWN": 1
+          },
+          "blocked": {}
+        },
+        "AB:PHASE_1:base": {
+          "entries": 6,
+          "entry_days": 6,
+          "closed_before_cutoff": 6,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 16.666666666666668,
+          "profit_factor_including_terminal_exit": 0.05793386678194266,
+          "booked_pct_before_terminal_exit": -1.8451807082373373,
+          "marked_pct_before_terminal_exit": -1.8451807082373373,
+          "net_pct_if_closed_at_terminal_quote": -1.8451807082373373,
+          "max_daily_drawdown_pct": 0.5318793135016313,
+          "max_static_drawdown_pct": 1.8451807082373417,
+          "peak_equity_drawdown_pct": 2.467738632343439,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 4,
+            "TWO_LOSS_COOLDOWN": 2
+          },
+          "blocked": {}
+        },
+        "AB:PHASE_1:stress": {
+          "entries": 6,
+          "entry_days": 6,
+          "closed_before_cutoff": 6,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 16.666666666666668,
+          "profit_factor_including_terminal_exit": 0.014262553387698822,
+          "booked_pct_before_terminal_exit": -2.1875911009780813,
+          "marked_pct_before_terminal_exit": -2.1875911009780813,
+          "net_pct_if_closed_at_terminal_quote": -2.1875911009780813,
+          "max_daily_drawdown_pct": 0.6362091205332981,
+          "max_static_drawdown_pct": 2.187591100978083,
+          "peak_equity_drawdown_pct": 2.7063628795065546,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 4,
+            "TWO_LOSS_COOLDOWN": 2
+          },
+          "blocked": {}
+        },
+        "AB:PHASE_2:base": {
+          "entries": 6,
+          "entry_days": 6,
+          "closed_before_cutoff": 6,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 16.666666666666668,
+          "profit_factor_including_terminal_exit": 0.05793386678194266,
+          "booked_pct_before_terminal_exit": -1.8451807082373373,
+          "marked_pct_before_terminal_exit": -1.8451807082373373,
+          "net_pct_if_closed_at_terminal_quote": -1.8451807082373373,
+          "max_daily_drawdown_pct": 0.5318793135016313,
+          "max_static_drawdown_pct": 1.8451807082373417,
+          "peak_equity_drawdown_pct": 2.467738632343439,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 4,
+            "TWO_LOSS_COOLDOWN": 2
+          },
+          "blocked": {}
+        },
+        "AB:PHASE_2:stress": {
+          "entries": 6,
+          "entry_days": 6,
+          "closed_before_cutoff": 6,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 16.666666666666668,
+          "profit_factor_including_terminal_exit": 0.014262553387698822,
+          "booked_pct_before_terminal_exit": -2.1875911009780813,
+          "marked_pct_before_terminal_exit": -2.1875911009780813,
+          "net_pct_if_closed_at_terminal_quote": -2.1875911009780813,
+          "max_daily_drawdown_pct": 0.6362091205332981,
+          "max_static_drawdown_pct": 2.187591100978083,
+          "peak_equity_drawdown_pct": 2.7063628795065546,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 4,
+            "TWO_LOSS_COOLDOWN": 2
+          },
+          "blocked": {}
+        },
+        "AB:FUNDED:base": {
+          "entries": 6,
+          "entry_days": 6,
+          "closed_before_cutoff": 6,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 16.666666666666668,
+          "profit_factor_including_terminal_exit": 0.05793386678194266,
+          "booked_pct_before_terminal_exit": -1.8451807082373373,
+          "marked_pct_before_terminal_exit": -1.8451807082373373,
+          "net_pct_if_closed_at_terminal_quote": -1.8451807082373373,
+          "max_daily_drawdown_pct": 0.5318793135016313,
+          "max_static_drawdown_pct": 1.8451807082373417,
+          "peak_equity_drawdown_pct": 2.467738632343439,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24538.704822940665
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 4,
+            "TWO_LOSS_COOLDOWN": 2
+          },
+          "blocked": {}
+        },
+        "AB:FUNDED:stress": {
+          "entries": 6,
+          "entry_days": 6,
+          "closed_before_cutoff": 6,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 16.666666666666668,
+          "profit_factor_including_terminal_exit": 0.014262553387698822,
+          "booked_pct_before_terminal_exit": -2.1875911009780813,
+          "marked_pct_before_terminal_exit": -2.1875911009780813,
+          "net_pct_if_closed_at_terminal_quote": -2.1875911009780813,
+          "max_daily_drawdown_pct": 0.6362091205332981,
+          "max_static_drawdown_pct": 2.187591100978083,
+          "peak_equity_drawdown_pct": 2.7063628795065546,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24453.10222475548
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "TIMEOUT": 2,
+            "STOP_FIRST_OHLC": 4,
+            "TWO_LOSS_COOLDOWN": 2
+          },
+          "blocked": {}
+        }
+      }
+    }
+  }
+}
