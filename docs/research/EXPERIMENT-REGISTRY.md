@@ -223,3 +223,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### Personal Crypto fixed 1% price objective and daily participation
 
 [Frozen protocol and receipt](personal-crypto-one-percent-20261205/RESULTS.md). Both a 15m UTC-open reclaim and 1h momentum continuation failed the stressed account gate in the existing 3-pair history and 10-pair November sample. H1 participation reached 75 entries in 26 calendar days and still lost 12.64% under November stress. Intraday movement existed on all dates. Reject the rules at the tested geometry. No margin/risk escalation, no holdout use, no runtime change.
+
+### Personal Crypto public intraday playbooks and one full TP
+
+[Protocol, public sources and receipt](personal-crypto-intraday-playbook-20261205/RESULTS.md). Reject exact M15 VWAP band rejection (76 November stressed entries, −17.06%) and high-volume impulse first retest (two historical stressed trades, no November passes). On preserved swing entries, 0.29R net TP hit on 94/135 historical trades with −13.20% modeled return. 0.75R gain in both aggregate scopes failed the monthly gate. Preserve original target baseline. No holdout or deployment.

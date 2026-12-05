@@ -268,3 +268,7 @@ Select the unchanged 4h pullback and 4h continuation as the next **paired Standa
 ### Dec 5 — Personal Crypto fixed 1% price objective
 
 Native fifteen-minute replay found an observed 1% intraday range on every development date. The tested H1 rule filled three times on 25 of 26 November dates but lost 12.64% after stressed costs. The M15 daily-open reclaim and ranked combination also failed. Keep the paired swing candidate and do not increase risk on these rules. The next research input is the operator's timestamped discretionary entries and skip conditions. [Protocol, results and receipt](../research/personal-crypto-one-percent-20261205/RESULTS.md). No reserved data or deployment.
+
+### Dec 5 — Public intraday playbooks and one-target exit test
+
+Trader VWAP/range ideas and published volume periodicity led to two frozen Personal Crypto entry rules. The balanced VWAP rule achieved daily participation and lost under both costs. The high-volume impulse retest could not support plausible participation after the net reward filter. Reject both. Separately, a full cash-out at 0.29R increased stressed historical swing entries from 52 to 135 and lost 13.20%. The 0.75R arm was positive in both aggregate scopes and failed the complete-month gate. Preserve original-target swing comparison. [Sources, receipt and exact next experiment](../research/personal-crypto-intraday-playbook-20261205/RESULTS.md). No owner trade data, release or activation required.
