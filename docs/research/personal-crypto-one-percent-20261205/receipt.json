@@ -1,0 +1,382 @@
+{
+  "qualified_for_sizing_comparison": [],
+  "scopes": {
+    "HISTORY": {
+      "source_hash": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "one_percent_range_days": 92,
+      "raw_candidates": {
+        "M15_DAILY_OPEN_RECLAIM": 127,
+        "H1_MOMENTUM_CONTINUATION": 896
+      },
+      "results": {
+        "RECLAIM:1:10:False": {
+          "entries": 56,
+          "active_dates": 34,
+          "days_at_daily_cap": 5,
+          "calendar_days": 92,
+          "long_entries": 30,
+          "short_entries": 26,
+          "target_exits": 10,
+          "return_pct": -18.1971,
+          "profit_factor": 0.44398309294409766,
+          "drawdown_pct": 18.1971,
+          "fee_cash": 393.41,
+          "funding_net_paid": 1.41,
+          "monthly": {
+            "2025-05": {
+              "return_pct": -9.4163,
+              "complete": true
+            },
+            "2025-06": {
+              "return_pct": -9.6936,
+              "complete": true
+            },
+            "2025-07": {
+              "return_pct": 0.0,
+              "complete": true
+            }
+          },
+          "declines": {}
+        },
+        "RECLAIM:1:10:True": {
+          "entries": 41,
+          "active_dates": 24,
+          "days_at_daily_cap": 4,
+          "calendar_days": 92,
+          "long_entries": 23,
+          "short_entries": 18,
+          "target_exits": 7,
+          "return_pct": -18.2382,
+          "profit_factor": 0.31194704877200374,
+          "drawdown_pct": 18.2382,
+          "fee_cash": 262.46,
+          "funding_net_paid": 1.48,
+          "monthly": {
+            "2025-05": {
+              "return_pct": -14.9019,
+              "complete": true
+            },
+            "2025-06": {
+              "return_pct": -3.9205,
+              "complete": true
+            },
+            "2025-07": {
+              "return_pct": 0.0,
+              "complete": true
+            }
+          },
+          "declines": {}
+        },
+        "MOMENTUM:1:10:False": {
+          "entries": 95,
+          "active_dates": 32,
+          "days_at_daily_cap": 31,
+          "calendar_days": 92,
+          "long_entries": 52,
+          "short_entries": 43,
+          "target_exits": 27,
+          "return_pct": -18.4248,
+          "profit_factor": 0.6367685310387525,
+          "drawdown_pct": 18.4248,
+          "fee_cash": 630.52,
+          "funding_net_paid": 6.48,
+          "monthly": {
+            "2025-05": {
+              "return_pct": -16.3771,
+              "complete": true
+            },
+            "2025-06": {
+              "return_pct": -2.4488,
+              "complete": true
+            },
+            "2025-07": {
+              "return_pct": 0.0,
+              "complete": true
+            }
+          },
+          "declines": {
+            "SYMBOL_LOCK": 7,
+            "THREE_DAILY_ENTRIES": 201,
+            "MINIMUM_EXECUTABLE_VOLUME": 4
+          }
+        },
+        "MOMENTUM:1:10:True": {
+          "entries": 43,
+          "active_dates": 15,
+          "days_at_daily_cap": 14,
+          "calendar_days": 92,
+          "long_entries": 25,
+          "short_entries": 18,
+          "target_exits": 9,
+          "return_pct": -18.2319,
+          "profit_factor": 0.3463209210736713,
+          "drawdown_pct": 18.2319,
+          "fee_cash": 274.62,
+          "funding_net_paid": 2.97,
+          "monthly": {
+            "2025-05": {
+              "return_pct": -18.2319,
+              "complete": true
+            },
+            "2025-06": {
+              "return_pct": 0.0,
+              "complete": true
+            },
+            "2025-07": {
+              "return_pct": 0.0,
+              "complete": true
+            }
+          },
+          "declines": {
+            "SYMBOL_LOCK": 3,
+            "THREE_DAILY_ENTRIES": 99,
+            "CORRELATED_CRYPTO_RISK_CAP": 3
+          }
+        },
+        "COMBINED:1:10:False": {
+          "entries": 86,
+          "active_dates": 29,
+          "days_at_daily_cap": 28,
+          "calendar_days": 92,
+          "long_entries": 48,
+          "short_entries": 38,
+          "target_exits": 23,
+          "return_pct": -18.21,
+          "profit_factor": 0.604697369082467,
+          "drawdown_pct": 18.21,
+          "fee_cash": 562.78,
+          "funding_net_paid": 5.38,
+          "monthly": {
+            "2025-05": {
+              "return_pct": -18.21,
+              "complete": true
+            },
+            "2025-06": {
+              "return_pct": 0.0,
+              "complete": true
+            },
+            "2025-07": {
+              "return_pct": 0.0,
+              "complete": true
+            }
+          },
+          "declines": {
+            "SYMBOL_LOCK": 9,
+            "THREE_DAILY_ENTRIES": 228,
+            "MINIMUM_EXECUTABLE_VOLUME": 2
+          }
+        },
+        "COMBINED:1:10:True": {
+          "entries": 44,
+          "active_dates": 15,
+          "days_at_daily_cap": 14,
+          "calendar_days": 92,
+          "long_entries": 26,
+          "short_entries": 18,
+          "target_exits": 9,
+          "return_pct": -18.3147,
+          "profit_factor": 0.34661748047004204,
+          "drawdown_pct": 18.3147,
+          "fee_cash": 276.47,
+          "funding_net_paid": 2.91,
+          "monthly": {
+            "2025-05": {
+              "return_pct": -18.3147,
+              "complete": true
+            },
+            "2025-06": {
+              "return_pct": 0.0,
+              "complete": true
+            },
+            "2025-07": {
+              "return_pct": 0.0,
+              "complete": true
+            }
+          },
+          "declines": {
+            "SYMBOL_LOCK": 5,
+            "THREE_DAILY_ENTRIES": 116,
+            "CORRELATED_CRYPTO_RISK_CAP": 2
+          }
+        }
+      }
+    },
+    "NOVEMBER": {
+      "source_hash": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "symbols": [
+        "ADAUSDT",
+        "AVAXUSDT",
+        "BNBUSDT",
+        "BTCUSDT",
+        "DOGEUSDT",
+        "ETHUSDT",
+        "LINKUSDT",
+        "LTCUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "one_percent_range_days": 26,
+      "raw_candidates": {
+        "M15_DAILY_OPEN_RECLAIM": 122,
+        "H1_MOMENTUM_CONTINUATION": 833
+      },
+      "results": {
+        "RECLAIM:1:10:False": {
+          "entries": 66,
+          "active_dates": 24,
+          "days_at_daily_cap": 19,
+          "calendar_days": 26,
+          "long_entries": 28,
+          "short_entries": 38,
+          "target_exits": 25,
+          "return_pct": -3.479,
+          "profit_factor": 0.8909354479948992,
+          "drawdown_pct": 16.1677,
+          "fee_cash": 437.99,
+          "funding_net_paid": 1.22,
+          "monthly": {
+            "2026-11": {
+              "return_pct": -3.479,
+              "complete": false
+            }
+          },
+          "declines": {
+            "THREE_DAILY_ENTRIES": 54,
+            "MINIMUM_EXECUTABLE_VOLUME": 2
+          }
+        },
+        "RECLAIM:1:10:True": {
+          "entries": 40,
+          "active_dates": 15,
+          "days_at_daily_cap": 12,
+          "calendar_days": 26,
+          "long_entries": 16,
+          "short_entries": 24,
+          "target_exits": 8,
+          "return_pct": -17.4447,
+          "profit_factor": 0.3144269873537785,
+          "drawdown_pct": 18.2113,
+          "fee_cash": 248.66,
+          "funding_net_paid": 1.12,
+          "monthly": {
+            "2026-11": {
+              "return_pct": -17.4447,
+              "complete": false
+            }
+          },
+          "declines": {
+            "THREE_DAILY_ENTRIES": 29,
+            "CORRELATED_CRYPTO_RISK_CAP": 4
+          }
+        },
+        "MOMENTUM:1:10:False": {
+          "entries": 75,
+          "active_dates": 25,
+          "days_at_daily_cap": 25,
+          "calendar_days": 26,
+          "long_entries": 31,
+          "short_entries": 44,
+          "target_exits": 28,
+          "return_pct": -3.9723,
+          "profit_factor": 0.8839686102006185,
+          "drawdown_pct": 12.4815,
+          "fee_cash": 459.88,
+          "funding_net_paid": 1.46,
+          "monthly": {
+            "2026-11": {
+              "return_pct": -3.9723,
+              "complete": false
+            }
+          },
+          "declines": {
+            "MINIMUM_EXECUTABLE_VOLUME": 16,
+            "THREE_DAILY_ENTRIES": 740,
+            "SYMBOL_LOCK": 2
+          }
+        },
+        "MOMENTUM:1:10:True": {
+          "entries": 75,
+          "active_dates": 25,
+          "days_at_daily_cap": 25,
+          "calendar_days": 26,
+          "long_entries": 27,
+          "short_entries": 48,
+          "target_exits": 28,
+          "return_pct": -12.6418,
+          "profit_factor": 0.6863906598211912,
+          "drawdown_pct": 16.8366,
+          "fee_cash": 478.14,
+          "funding_net_paid": 0.45,
+          "monthly": {
+            "2026-11": {
+              "return_pct": -12.6418,
+              "complete": false
+            }
+          },
+          "declines": {
+            "CORRELATED_CRYPTO_RISK_CAP": 45,
+            "THREE_DAILY_ENTRIES": 712,
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "COMBINED:1:10:False": {
+          "entries": 75,
+          "active_dates": 25,
+          "days_at_daily_cap": 25,
+          "calendar_days": 26,
+          "long_entries": 29,
+          "short_entries": 46,
+          "target_exits": 29,
+          "return_pct": -1.9388,
+          "profit_factor": 0.9402190619087017,
+          "drawdown_pct": 12.7906,
+          "fee_cash": 448.05,
+          "funding_net_paid": 1.13,
+          "monthly": {
+            "2026-11": {
+              "return_pct": -1.9388,
+              "complete": false
+            }
+          },
+          "declines": {
+            "MINIMUM_EXECUTABLE_VOLUME": 15,
+            "THREE_DAILY_ENTRIES": 863,
+            "SYMBOL_LOCK": 2
+          }
+        },
+        "COMBINED:1:10:True": {
+          "entries": 56,
+          "active_dates": 19,
+          "days_at_daily_cap": 18,
+          "calendar_days": 26,
+          "long_entries": 17,
+          "short_entries": 39,
+          "target_exits": 16,
+          "return_pct": -17.1691,
+          "profit_factor": 0.4697765637713729,
+          "drawdown_pct": 18.4706,
+          "fee_cash": 348.0,
+          "funding_net_paid": -0.33,
+          "monthly": {
+            "2026-11": {
+              "return_pct": -17.1691,
+              "complete": false
+            }
+          },
+          "declines": {
+            "CORRELATED_CRYPTO_RISK_CAP": 26,
+            "THREE_DAILY_ENTRIES": 600,
+            "SYMBOL_LOCK": 2
+          }
+        }
+      }
+    }
+  },
+  "protocol_sha256": "77c3e3c9414eae90d28d38ad15ce7381c9e7f66071402d0a79e54aa65c41ba4b",
+  "runner_sha256": "c5dec8bfed80c8c5bbced2f8f894f70a6343079ddad163df0531dca251ff3a75"
+}

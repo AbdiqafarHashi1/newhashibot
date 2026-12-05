@@ -264,3 +264,7 @@ No promotion resulted from the source screen. Start connected sandbox checks on 
 ### Dec 5 — Personal Crypto lineup decision
 
 Select the unchanged 4h pullback and 4h continuation as the next **paired Standard demo** comparison. Added an exact Admin preset that requires continuation release eligibility. The default account remains pullback-only. Ten-pair November under stress rose from 13 to 26 modeled entries, eight to 12 active days, +7.35% to +9.06% net and 5.54% to 4.77% sampled drawdown. The matched historical three-pair comparison also improved portfolio return and drawdown. Continuation alone failed the longer stressed sample. The two new faster entry mechanisms failed on costed contribution. See the [decision, receipts and next checks](../research/personal-crypto-selection-20261205/RESULTS.md). No measured release was installed and neither holdout was used.
+
+### Dec 5 — Personal Crypto fixed 1% price objective
+
+Native fifteen-minute replay found an observed 1% intraday range on every development date. The tested H1 rule filled three times on 25 of 26 November dates but lost 12.64% after stressed costs. The M15 daily-open reclaim and ranked combination also failed. Keep the paired swing candidate and do not increase risk on these rules. The next research input is the operator's timestamped discretionary entries and skip conditions. [Protocol, results and receipt](../research/personal-crypto-one-percent-20261205/RESULTS.md). No reserved data or deployment.

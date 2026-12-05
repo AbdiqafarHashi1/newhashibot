@@ -219,3 +219,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### Personal Crypto paired ten-symbol lineup and fast-entry attribution
 
 [Protocol and receipts](personal-crypto-selection-20261205/RESULTS.md). Actual conditional batch ranking on retained proposal geometry and uniform replay scores, followed by the frozen Standard account model. Keep 4h pullback plus 4h continuation as the paired demo candidate. Ten-pair November stress 13→26 entries and +7.35%→+9.06%, with lower drawdown. Continuation standalone was negative in longer three-pair history. Reject the frozen 15m six-bar exhaustion and 5m shock-fade candidates for negative stressed component cash. No holdout use, standalone continuation approval, or provider qualification.
+
+### Personal Crypto fixed 1% price objective and daily participation
+
+[Frozen protocol and receipt](personal-crypto-one-percent-20261205/RESULTS.md). Both a 15m UTC-open reclaim and 1h momentum continuation failed the stressed account gate in the existing 3-pair history and 10-pair November sample. H1 participation reached 75 entries in 26 calendar days and still lost 12.64% under November stress. Intraday movement existed on all dates. Reject the rules at the tested geometry. No margin/risk escalation, no holdout use, no runtime change.
