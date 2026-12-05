@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from statistics import mean
 
-from personal_crypto_intraday_playbook import admit, Setup
+from personal_crypto_intraday_playbook import admit, Setup, stressed_net_rr
 from commercial_d import load, month
 from commercial_e import load_broader
 from personal_crypto_lineup import load_m5, source_offers, WIDTH
@@ -31,8 +31,9 @@ class CostAccount(DailyCappedAccount):
         return (.00055 if self.scope=='bybit' else fee), slip
 
 
-def replay(data, offers, reserves, exposure_only=False):
-    lineups = {k:offers[k] for k in (('swings',) if exposure_only else ('swings','shock','turbo'))}
+def replay(data, offers, reserves, exposure_only=False, lineup_names=None, rank_by_net_reward=False):
+    names = lineup_names or (('swings',) if exposure_only else ('swings','shock','turbo'))
+    lineups = {k:offers[k] for k in names}
     venues = ('binance-futures','bybit') if exposure_only else ('legacy','binance-futures','bybit')
     risks = (1.5,2) if exposure_only else (1,)
     pads = (True,) if exposure_only else (False,True)
@@ -75,6 +76,15 @@ def replay(data, offers, reserves, exposure_only=False):
         if at == end:
             break
         marks.update({s:b['o'] for s,b in openings[at].items()})
+        for name in names if rank_by_net_reward else ():
+            scores = []
+            for setup in due[name].get(at,[]):
+                opening = openings[at].get(setup.symbol)
+                score = stressed_net_rr(setup,opening['o']) if opening else None
+                if score is not None and score>0:
+                    scores.append((score,setup))
+            if at in due[name]:
+                due[name][at] = [s for _,s in sorted(scores,key=lambda pair:(-pair[0],pair[1].symbol,pair[1].strategy))]
         for key, account in accounts.items():
             admit(account,at,openings[at],due[key[0]].get(at,[]),marks)
 

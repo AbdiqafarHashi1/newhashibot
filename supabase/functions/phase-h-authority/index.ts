@@ -6,7 +6,7 @@ import {configurePropDraftStage} from '../_shared/prop-draft-stage.ts';
 import {installReviewedDemoBundle} from '../_shared/canonical-demo-activation.ts';
 import {buildCanonicalDemoBundle} from '../_shared/canonical-demo-release.ts';
 import {EXECUTION_CANONICAL_REVIEWS} from '../_shared/execution-canonical-reviews.ts';
-import {executionCandidateModeAllowed,executionStrategyChoices,isExecutionCandidateSelection,selectableEntryReleases,validateExecutionStrategySelection} from '../_shared/execution-strategy-selection.ts';
+import {enabledScannerEntryReleases,executionCandidateModeAllowed,executionStrategyChoices,isExecutionCandidateSelection,selectableEntryReleases,validateExecutionStrategySelection} from '../_shared/execution-strategy-selection.ts';
 import {validateAdminAccountControls} from '../_shared/admin-account-controls.ts';
 import {loadAccountOperationsDetail} from '../_shared/account-operations-detail.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -100,6 +100,14 @@ Deno.serve(async req=>{
       .select('strategy_id,state,release_kind,immutable_configuration').eq('state','PROMOTED');
      if(error)return reply({state:'BLOCKED',reason:'CURRENT_MEASURED_EXECUTION_RELEASE_REQUIRED'},409);
      releasedIds=selectableEntryReleases(data??[],environment).filter(id=>executionCandidateModeAllowed(id,mode));
+     const candidateIds=releasedIds.filter(isExecutionCandidateSelection);
+     if(candidateIds.length){
+      const {data:configs,error:configError}=await service.from('strategy_configs')
+       .select('strategy_name,enabled').in('strategy_name',candidateIds).eq('enabled',true);
+      if(configError)return reply({state:'BLOCKED',reason:'EXECUTION_SCANNER_CONFIGURATION_UNAVAILABLE'},409);
+      const enabled=new Set(enabledScannerEntryReleases(candidateIds,configs??[]));
+      releasedIds=releasedIds.filter(id=>!isExecutionCandidateSelection(id)||enabled.has(id));
+     }
     }
     if(action==='admin_strategy_choices')return reply({state:'LOADED',
      data:executionStrategyChoices(provider,environment,releasedIds).filter(c=>executionCandidateModeAllowed(c.id,mode)),

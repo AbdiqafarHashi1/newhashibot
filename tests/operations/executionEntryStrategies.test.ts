@@ -7,8 +7,16 @@ import { executionCandidateModeAllowed, executionStrategyChoices } from '../../s
 import type { StrategyCandle, StrategyEvaluationContext } from '../../supabase/functions/_shared/professional-strategies.ts';
 import { watchedStrategyCatalog } from '../../supabase/functions/_shared/watched-strategy-catalog.ts';
 import { discoverWatchedStrategies } from '../../supabase/functions/_shared/watched-strategy-discovery.ts';
-import { selectableLiveReleases, validateExecutionStrategySelection } from '../../supabase/functions/_shared/execution-strategy-selection.ts';
+import { enabledScannerEntryReleases, selectableLiveReleases, validateExecutionStrategySelection } from '../../supabase/functions/_shared/execution-strategy-selection.ts';
 import { executionCandidatePresets } from '../../supabase/functions/_shared/execution-strategy-presets.ts';
+
+test('a measured execution candidate must have its own enabled scanner configuration',()=>{
+ const id='crypto.execution-first-retest-scalp';
+ assert.deepEqual(enabledScannerEntryReleases([id],[]),[]);
+ assert.deepEqual(enabledScannerEntryReleases([id],[{strategy_name:id,enabled:false}]),[]);
+ assert.deepEqual(enabledScannerEntryReleases([id],[{strategy_name:'crypto.execution-daily-channel',enabled:true}]),[]);
+ assert.deepEqual(enabledScannerEntryReleases([id],[{strategy_name:id,enabled:true}]),[id]);
+});
 import { authorizeCanonicalAccountSignal } from '../../supabase/functions/_shared/production-account-authorization.ts';
 import { drainAccountDispatch } from '../../supabase/functions/_shared/account-dispatch.ts';
 import { DEFAULT_BINANCE_PERSONAL_POLICY, DEFAULT_BYBIT_PERSONAL_POLICY, DEFAULT_MT5_PROP_EVALUATION_POLICY } from '../../supabase/functions/_shared/account-execution-brain/contracts.ts';

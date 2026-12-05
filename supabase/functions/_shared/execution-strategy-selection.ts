@@ -35,6 +35,12 @@ export function selectableEntryReleases(releases:readonly EntryRelease[],environ
 }
 export const selectableLiveReleases=(releases:readonly EntryRelease[])=>selectableEntryReleases(releases,'live');
 
+/** A selectable candidate needs both the measured release and its enabled watcher config. */
+export function enabledScannerEntryReleases(releaseIds:readonly string[],configs:readonly {strategy_name:string;enabled:boolean}[]){
+ const enabled=new Set(configs.filter(config=>config.enabled===true).map(config=>config.strategy_name));
+ return releaseIds.filter(id=>enabled.has(id));
+}
+
 export function executionStrategyChoices(provider:string,environment:string,liveReleasedIds:readonly string[]=[]){
  const market=provider.toUpperCase().startsWith('MT5')?'FOREX':'CRYPTO';
  const sandbox=['demo','testnet'].includes(environment);

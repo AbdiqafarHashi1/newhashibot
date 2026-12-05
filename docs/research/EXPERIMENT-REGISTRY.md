@@ -231,3 +231,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### Personal Crypto top-of-book execution-cost calibration
 
 [Protocol and receipts](personal-crypto-cost-calibration-20261205/RESULTS.md). Twelve public quote files, 34,124 eligible one-second directions, BTC/ETH p99 2.30–2.40 bps/side before fees. Calibrated BTC/ETH tails at 3 bps/side plus taker fee, retain legacy on other symbols. Under matched 1% account model the swing pair is +14.60%/+15.14% in May–July and +16.81%/+16.94% in November. Combined scalp and higher-risk cases fail progression. No maker fill assumption, holdout use, configuration promotion or live execution.
+
+### Personal Crypto Aggressive H1 reclaim and Turbo passive retest
+
+[Protocol and receipts](personal-crypto-aggressive-turbo-20261205/RESULTS.md). Reject exact H1 trend reclaim with matched one-target swing baseline. Binance passive development 6 resolved +3.97 bps, Bybit 4 resolved −11.51 bps, separately dated Binance transfer 24 resolved −3.67 bps and three unresolved exits. No confirmed queue fills assumed. Added enabled-scanner verification to measured candidate selection. No release or holdout.
