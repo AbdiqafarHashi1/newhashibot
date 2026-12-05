@@ -129,9 +129,9 @@ class Cycle:
 
 
 class IdeaAccount(Account):
-    def __init__(self,lineup,phase,stress,data,trailing):
+    def __init__(self,lineup,phase,stress,data,trailing,strategy_ids=None):
         # Baseline Account's peak limit is replaced by the explicit static loss threshold.
-        super().__init__(lineup,IDS[lineup],CAPITAL,1,5,stress,data['specs'],data['start'],data['end'],
+        super().__init__(lineup,strategy_ids if strategy_ids is not None else IDS[lineup],CAPITAL,1,5,stress,data['specs'],data['start'],data['end'],
                          limits=dict(daily_loss_pct=2,peak_loss_pct=99,correlated_open_risk_pct=2,
                                      entry_margin_pct=30,max_positions=2))
         self.phase=phase
@@ -165,7 +165,8 @@ class IdeaAccount(Account):
         p=self.positions.get(symbol)
         if not p:
             return
-        if p['strategy_id']!=B:
+        trail_multiple=self.runner_multiple(p['strategy_id'])
+        if trail_multiple is None:
             return super().process_bar(symbol,bar,at)
         tp1=p['target']
         p['target']=float('inf') if p['side']==1 else 0.
@@ -178,8 +179,17 @@ class IdeaAccount(Account):
             p['partial_at']=at
         if p['partial_taken'] and info and p['partial_at']<=at-4*H:
             high,low,value=info
-            stop=high-2.5*value if p['side']==1 else low+2.5*value
+            stop=high-trail_multiple*value if p['side']==1 else low+trail_multiple*value
             p['stop']=max(p['stop'],stop) if p['side']==1 else min(p['stop'],stop)
+
+    def runner_multiple(self, strategy):
+        return 2.5 if strategy==B else None
+
+    def prepare_entry(self, signal, opening, at):
+        return signal
+
+    def after_entry(self, signal, at, marks):
+        pass
 
     def equity_after_close(self,marks):
         value=self.balance
@@ -236,6 +246,8 @@ class IdeaAccount(Account):
         if self.cycle.target_at is not None or self.daily_lock or at<self.paused_until:
             return
         for s in signals:
+            if self.static_locked or self.daily_lock or at<self.paused_until:
+                break
             if s['strategy_id'] not in self.ids:
                 continue
             key=(s['symbol'],at//D)
@@ -249,26 +261,34 @@ class IdeaAccount(Account):
                 continue
             self.risk=dollars/eq*100
             before=self.sequence
-            super().step(at,{},opening,[s],{},marks)
+            prepared=self.prepare_entry(s,opening,at)
+            if prepared is None:
+                continue
+            super().step(at,{},opening,[prepared],{},marks)
             if self.sequence>before:
                 self.entry_days.add(at//D)
                 if s['strategy_id']==A:
                     self.fired_a.add(key)
+                self.after_entry(s,at,marks)
 
 
-def run(data):
+def run(data, generate=None, lineups=IDS, account_type=IdeaAccount, stress_modes=(False,True)):
     start,end=data['start'],data['end']
     symbols=('BTCUSDT','ETHUSDT','SOLUSDT')
     events=defaultdict(list)
     opens,closes,funding=defaultdict(dict),defaultdict(dict),defaultdict(lambda:defaultdict(list))
     trailing={}
+    funnel=Counter()
     for symbol in symbols:
         m15=data['frames'][symbol]['15m']
-        if symbol!='SOLUSDT':
-            for s in asia(symbol,m15):
-                events[s['at']].append(s)
-        breakout,trailing[symbol]=compression(symbol,data['frames'][symbol]['4h'])
-        for s in breakout:
+        if generate is None:
+            reversal=list(asia(symbol,m15)) if symbol!='SOLUSDT' else []
+            breakout,trailing[symbol]=compression(symbol,data['frames'][symbol]['4h'])
+            candidates=[*reversal,*breakout]
+        else:
+            candidates,trailing[symbol],observed=generate(symbol,data)
+            funnel.update(observed)
+        for s in candidates:
             events[s['at']].append(s)
         for bar in m15:
             if start<=bar['t']<end:
@@ -276,7 +296,8 @@ def run(data):
                 closes[bar['t']+Q][symbol]=bar
         for f in data['funding'][symbol]:
             funding[int(f['fundingTime'])][symbol].append(f)
-    accounts={(l,p,t):IdeaAccount(l,p,t,data,trailing) for l in IDS for p in ('PHASE_1','PHASE_2','FUNDED') for t in (False,True)}
+    accounts={(l,p,t):account_type(l,p,t,data,trailing,lineups[l]) for l in lineups
+              for p in ('PHASE_1','PHASE_2','FUNDED') for t in stress_modes}
     marks={}
     for at in sorted(set(opens)|set(closes)|set(funding)):
         if not start<=at<=end:
@@ -309,7 +330,8 @@ def run(data):
             'funded_months':month_cycles,'funded_locked_months':sum(x['target_at'] is not None for x in month_cycles),
             'events':dict(a.events),'blocked':dict(a.blocked),
         }
-    return {'raw_signals':Counter(s['strategy_id'] for at,items in events.items() if start<=at<end for s in items),'cases':result}
+    return {'raw_signals':Counter(s['strategy_id'] for at,items in events.items() if start<=at<end for s in items),
+            **({'candidate_funnel':funnel} if generate is not None else {}),'cases':result}
 
 
 def main():

@@ -255,3 +255,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### User-supplied Crypto Prop risk and entry idea
 
 [Protocol and outcomes](crypto-prop-idea-20261205/RESULTS.md). Exact Asian sweep/RSI and BB/KC breakout under bounded house-money sizing, two-loss cooldown, static/day risk limits and simulated funded locks. Neither module passed the sampled costed account test. Excluded 65-second micro-orders; no setup or runtime change. Preserve the exact prior release decisions and avoid retuning this snapshot.
+
+### Crypto Prop iteration 2 passive sweep and confirmed breakout
+
+[Protocol and stressed outcomes](crypto-prop-iteration2-20261205/RESULTS.md). Same input hashes and risk wrapper as the Asia/RSI and BB/KC control. D rejected eight of 39 May–July compressed breakouts at the next close. Its standalone profit factors of 0.874 and 0.919 fell short of profitability across the two windows. C and C+D also failed both account objectives. Preserve both as research observations.

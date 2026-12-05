@@ -34,6 +34,8 @@ class Account:
         special = signal['strategy_id']=='crypto.complementary-ema-pullback'
         slip = (.0015 if special else .001) if self.stress else (.00075 if special else .0003)
         return .0005, slip
+    def entry_price(self, signal, opening, slip):
+        return opening*(1+signal['side']*slip)
     def exit(self,symbol,reference,at,reason,quantity=None,liquidation=False):
         p=self.positions[symbol];qty=p['qty'] if quantity is None else min(quantity,p['qty']);ratio=qty/p['qty']
         px=reference*(1-p['side']*p['slip']);fee=px*qty*p['fee_rate']
@@ -110,7 +112,7 @@ class Account:
             if step<=0:step=float(filters['LOT_SIZE']['stepSize'])
             min_notional=float(filters.get('MIN_NOTIONAL',{}).get('notional',5))
             fee_rate,slip=self.entry_costs(s)
-            sign=s['side'];entry=opening[sym]['o']*(1+sign*slip);tick=float(filters['PRICE_FILTER']['tickSize'])
+            sign=s['side'];entry=self.entry_price(s,opening[sym]['o'],slip);tick=float(filters['PRICE_FILTER']['tickSize'])
             stop=(math.floor(s['stop']/tick) if sign==1 else math.ceil(s['stop']/tick))*tick
             target=(math.floor(s['target']/tick) if sign==1 else math.ceil(s['target']/tick))*tick
             distance=sign*(entry-stop);reward=sign*(target-entry)

@@ -302,3 +302,7 @@ Same signals and $25k / 0.50% risk / 1.5× costs. A full 1R close improved booke
 ### Dec 5 — Requested Crypto Prop idea, existing setup retained
 
 Replayed the user's Asia/RSI sweep and H4 BB/KC breakout separately and combined under the requested dynamic sizing and internal risk rules. Both were negative in both stressed samples. Combined −4.38% and −2.19%, no custom Challenge or Funded hits. The 65-second trade was excluded for unavailable modeling/program evidence, and the user's existing HashiBot setup was left intact. [Frozen research and receipt](../research/crypto-prop-idea-20261205/RESULTS.md).
+
+### Dec 5 — Crypto Prop iteration 2
+
+C tested a trend-aligned sweep with a passive midpoint retest. D tested ATR compression with a second closed-bar breakout confirmation. D alone was closest to break-even under matched stress at −0.69% in May–July and −0.16% in November. C and the shared C+D account both finished negative. No 5.2% Funded or 8.2% Phase 1 target was reached. [Replay results and fill assumptions](../research/crypto-prop-iteration2-20261205/RESULTS.md).
