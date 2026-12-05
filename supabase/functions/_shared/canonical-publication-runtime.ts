@@ -1,3 +1,4 @@
+import { renderFreeConditionalSample, renderFreeVipSample } from './vip-engine/free-preview.ts';
 import { renderVipLifecycle } from './vip-engine/narration.ts';
 import { WIDTH, type LifecycleEvent } from './vip-engine/types.ts';
 import {loadProductEntryQuality,productEntryQuality} from './strategy-deployment-policy.ts';
@@ -66,6 +67,10 @@ export class TelegramCanonicalTransport implements PublicationTransport{
 export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
  if(p._publication_hold)throw Error(p._publication_hold);
+ if(t.eventType==='VIP_FREE_SAMPLE'){
+  if(audience!=='free')throw Error('FREE_SIGNAL_PUBLICATION_SCOPE_INVALID');
+  return [{text:renderFreeVipSample(p,t.occurredAt),parseMode:'HTML' as const}];
+ }
  if(t.eventType==='VIP_CONDITIONAL'){
   const event=p.lifecycle as LifecycleEvent | undefined;
   if(!event||p.channel!==audience||!['vip_crypto','vip_forex_gold'].includes(audience)||
@@ -79,9 +84,10 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  if(t.eventType==="CONDITIONAL_SETUP"){
   const gap=p.state?.status==='DATA_GAP';
   if((gap?audience!=='admin':audience!==(p.market_type==="crypto"?"vip_crypto":"vip_forex_gold")&&!(audience==='free'&&p.free_sample===true))||!["crypto","forex"].includes(p.market_type)||p.policy!=="conditional-signals/v1"||typeof p.message!=="string"||!p.message.trim())throw Error("CONDITIONAL_PUBLICATION_SCOPE_INVALID");
+  if(audience==='free')return [{text:renderFreeConditionalSample(p.state),parseMode:'HTML' as const}];
   const conditionalVip=audience==='vip_crypto'||audience==='vip_forex_gold';
   if(conditionalVip&&!p._prior_product_delivery){assertVipStrategy(p.state?.strategy??p.strategy_id);if(!productEntryQuality(p.state?.strategy??p.strategy_id,p.state,t.occurredAt))throw Error('PRODUCT_ENTRY_QUALITY_REQUIRED');}
-  const text=(conditionalVip?vipSetupTag(p.state?.strategy??p.strategy_id)+'\n'+removeRawWinRates(p.message):p.message)+(conditionalVip?'\n\n'+VIP_RISK_FOOTER:'')+(audience==='free'?'\n\nToday’s Free selection. Get the full Scalp, Intraday & Swing stream with VIP — $29/month or KES 3,500/30 days.\nhttps://hashibot.app/vip':gap?`\nAdmin review: ${p.state.result??'Outcome unknown'}`:'');
+  const text=(conditionalVip?vipSetupTag(p.state?.strategy??p.strategy_id)+'\n'+removeRawWinRates(p.message):p.message)+(conditionalVip?'\n\n'+VIP_RISK_FOOTER:'')+(gap?`\nAdmin review: ${p.state.result??'Outcome unknown'}`:'');
   if(audience!=='admin'&&!subscriberCopySafe(text))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
   const escaped=text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   return splitMessageSafely(escaped,4000).map(text=>({text,parseMode:"HTML" as const}));

@@ -60,7 +60,7 @@ const cryptoCache = new Map<string, { period: number; rows: Bar[] }>();
 const fundingCache = new Map<string, NonNullable<Market['funding']>>();
 
 export async function runVipBatch(db: any, options: {
-  crypto: boolean; forex: boolean; mode: Mode; feedIdentity?: string; now?: number; fetcher?: typeof fetch;
+  crypto: boolean; forex: boolean; mode: Mode; cryptoBudget?: number; feedIdentity?: string; now?: number; fetcher?: typeof fetch;
 }) {
   const now = options.now ?? Date.now(), fetcher = options.fetcher ?? fetch;
   const at = Math.floor(now / WIDTH['15m']) * WIDTH['15m'];
@@ -107,7 +107,7 @@ export async function runVipBatch(db: any, options: {
       eligible = new Set(cryptoUniverse(tickers.filter((t: any) => Number.isFinite(t.closeTime) &&
         Math.abs(now - t.closeTime) < WIDTH['15m']).map((t: any) => ({
         symbol: t.symbol, quoteVolume: Number(t.quoteVolume),
-      })), traded).filter(symbol => traded.has(symbol)));
+      })), traded, options.cryptoBudget).filter(symbol => traded.has(symbol)));
     } catch {
       errors.push('VIP_CRYPTO_UNIVERSE_UNAVAILABLE');
     }
@@ -171,7 +171,7 @@ export async function runVipBatch(db: any, options: {
   const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot,
     publication, publishChannels, cost: (symbol, entry) => symbol.endsWith('USDT') ? entry * 0.0016 : 0 });
   const { data: committed, error: commitError } = await db.rpc('commit_vip_engine_batch', {
-    p_version: saved.version, p_state: advanced.state, p_events: advanced.events,
+    p_version: saved.version, p_state: advanced.state, p_events: advanced.events, p_results: advanced.results,
   });
   if (commitError || committed !== true) throw Error('VIP_ENGINE_BATCH_COMMIT_FAILED');
   return { at, symbols: marketList.filter(m => m.bars['15m']?.length).length,

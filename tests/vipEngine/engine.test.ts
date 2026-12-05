@@ -59,10 +59,12 @@ test('closed candles only, exact payload fields, idempotent close and primary/ru
   const hit = { at: at + 2 * quarter, open: 103, high: signal.tp1 + 0.1, low: 103, close: signal.tp1, volume: 100 };
   const reached = step(confirmed.state, at + 2 * quarter, [market('BTCUSDT', [trigger, hit])]);
   assert.equal(reached.state.active[armed.conditional_id].primaryDone, true);
+  assert.deepEqual(reached.results, [{ setupId: armed.conditional_id, outcome: 'TP1', closedAt: at + 2 * quarter }]);
   assert.ok(Math.abs(reached.state.edge['BTCUSDT:CR-test'].at(-1)!.r - .85) < 1e-10);
   const stop = { at: at + 3 * quarter, open: 104, high: 105, low: 101, close: 102, volume: 100 };
   const runner = step(reached.state, at + 3 * quarter, [market('BTCUSDT', [trigger, hit, stop])]);
   assert.equal(runner.state.active[armed.conditional_id], undefined);
+  assert.deepEqual(runner.results, []);
   assert.equal(runner.state.edge['BTCUSDT:CR-test'].length, 60);
 });
 
@@ -112,7 +114,10 @@ test('currency and altcoin exposure, liquidity threshold and shadow hysteresis',
   assert.equal(shadowMode(false, Array(40).fill({ win: false, r: -1 })), true);
   assert.equal(shadowMode(true, Array(40).fill({ win: true, r: .85 })), false);
   const tickers = Array.from({ length: 35 }, (_, i) => ({ symbol: `PAIR${i}USDT`, quoteVolume: 100_000_000 + i }));
-  const u = cryptoUniverse(tickers, new Set(tickers.map(t => t.symbol)));
+  const eligible = new Set(tickers.map(t => t.symbol));
+  assert.equal(cryptoUniverse(tickers, eligible).length, 10);
+  assert.equal(cryptoUniverse(tickers, eligible, 100).length, 10);
+  const u = cryptoUniverse(tickers, eligible, 35);
   assert.equal(u.length, 35);
   assert.equal(u[5], 'PAIR34USDT');
   assert.ok(!u.includes('PAIR0USDT'));

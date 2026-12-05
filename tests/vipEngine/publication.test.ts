@@ -61,6 +61,48 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     assert.equal(audienceAllows({ ...claim, destination: 'vip_forex_gold' }, truth), false);
     assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Projected entry 100/);
     assert.throws(() => renderCanonicalTruth(truth, 'vip_forex_gold'), /SCOPE/);
+    const next = at + 900_000;
+    const nextTime = new Date(next).toISOString();
+    const sample = (symbol: string) => {
+      const key = `vip-v1:CR-1:${symbol}:LONG:${next}`;
+      return [{ ...arms, symbol, timestamp_utc: nextTime, conditional_id: key },
+        { signal_status: 'CONFIRMED', symbol, strategy_id: 'CR-1', channel: 'vip_crypto', direction: 'LONG',
+          parent_conditional_id: key, entry_price: 100, sl: 90, tp1: 108.5, tp2: 116, atr: 1,
+          regime_tag: 'TEST', quality_score: 82, ranking_reason: 'Top ranked', timestamp_utc: nextTime }] as LifecycleEvent[];
+    };
+    const btc = sample('BTCUSDT'), sol = sample('SOLUSDT');
+    const btcArm = btc[0];
+    if (btcArm.signal_status !== 'CONDITIONAL') throw Error('Expected arm fixture');
+    const setupId = btcArm.conditional_id;
+    const active = { [setupId]: { published: true, primaryDone: false, lastAt: next } };
+    await db.query('select commit_vip_engine_batch($1,$2::jsonb,$3::jsonb)', [
+      2, JSON.stringify({ at: next, active }), JSON.stringify([...btc, ...sol]),
+    ]);
+    const samples = () => db.query<{ payload: Record<string, unknown>; occurred_at: string }>(
+      "select payload,occurred_at from canonical_lifecycle_events where event_type='VIP_FREE_SAMPLE' order by occurred_at",
+    );
+    const preview = (await samples()).rows;
+    assert.equal(preview.length, 1);
+    assert.deepEqual(Object.keys(preview[0].payload).sort(), ['direction','kind','reference','symbol']);
+    assert.equal(preview[0].payload.symbol, 'BTCUSDT');
+    const closedAt = next + 900_000;
+    await db.query('select commit_vip_engine_batch($1,$2::jsonb,$3::jsonb,$4::jsonb)', [
+      3, JSON.stringify({ at: closedAt, active: {} }), '[]', JSON.stringify([{ setupId, outcome: 'STOP', closedAt }]),
+    ]);
+    const result = (await samples()).rows;
+    assert.equal(result.length, 2);
+    assert.deepEqual(result[1].payload, { kind: 'RESULT', symbol: 'BTCUSDT', outcome: 'STOP', reference: preview[0].payload.reference });
+    const resultTruth = { ...truth, eventType: 'VIP_FREE_SAMPLE', payload: result[1].payload };
+    assert.match(renderCanonicalTruth(resultTruth, 'free')[0].text, /Stopped out/);
+    assert.throws(() => renderCanonicalTruth(resultTruth, 'vip_crypto'), /SCOPE/);
+
+    const freeLegacy = { ...truth, eventType: 'CONDITIONAL_SETUP', payload: {
+      market_type: 'crypto', policy: 'conditional-signals/v1', free_sample: true,
+      message: 'Entry 100 · SL 90 · TP1 108.5', state: { symbol: 'BTCUSDT', side: 'buy', status: 'WAITING' },
+    }};
+    const free = renderCanonicalTruth(freeLegacy, 'free')[0].text;
+    assert.match(free, /locked/);
+    assert.doesNotMatch(free, /100|90|108.5/);
   } finally {
     await db.close();
   }

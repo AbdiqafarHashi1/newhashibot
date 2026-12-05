@@ -4,9 +4,11 @@ Production entry point is the existing `market-scanner` under its scanner lease.
 
 The engine is signal-only. The service-role transaction commits both the rolling state and the exact lifecycle JSON under the publication envelope. Delivery uses the existing Telegram transport. A same-close setup can generate both durable events. The reporting worker suppresses a watch superseded before delivery and cancellation of a watch that never reached its audience.
 
+Free gets a locked preview of the first confirmed signal from each channel per Nairobi day, then the TP1 or stop result for that same sample. Entry, stop and target prices are omitted from the queued Free payload. A missed or unresolved outcome produces no result card.
+
 ## Rule conventions
 
-- Crypto uses Binance USD-M USDT perpetual candles and the rolling 24h quote-volume ranking. The five priority pairs are supplemented by up to 30 actively trading USDT perpetuals strictly above 100 million quote volume. A stale or incomplete crypto market batch holds publication.
+- Crypto uses Binance USD-M USDT perpetual candles and the rolling 24h quote-volume ranking. The five priority pairs are supplemented by five actively trading USDT perpetuals strictly above 100 million quote volume by default. `VIP_CRYPTO_SYMBOL_BUDGET` can set the total between 5 and 35. A stale or incomplete crypto market batch holds publication.
 - CR-4 uses the two latest settled funding records to establish an eight-hour cadence. Missing, stale or different-cadence funding skips the module.
 - The owner MT5 investor feed supplies Forex and metal bars and tick volume. Set `VIP_MARKET_DATA=TRUE` on its data-only bridge for D1 and the extended symbols. `VIP_DXY_BROKER_SYMBOL` can map the broker's US Dollar Index. No DXY feed means FX-6 skips. Missing calendar evidence holds Forex and metal entries. The configured Forex intelligence source must produce a verified snapshot within 30 minutes of the decision with high-impact times for USD, EUR and GBP.
 - Prior channels, boxes and highs exclude the decision bar where the rule says prior. The order-block and FVG search uses the last 60 eligible 4h bars. FX-6 uses two-sided, two-bar confirmed swing pivots. FX-5 uses UTC Asian, London and New York windows for session VWAP. ATR and RSI follow the existing indicator engine and ADX uses Wilder smoothing. CR-5 keeps its specified 2 ATR entry-distance stop.

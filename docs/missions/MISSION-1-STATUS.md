@@ -12,6 +12,7 @@ Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and 
 ## December 5 — Twelve-module VIP arbitration
 
 - Added six Forex/metal and six Crypto evaluators, close-confirmation lifecycle hooks, rolling edge and retirement, and a bounded historical optimizer. The existing market scanner and canonical reporting worker provide the opt-in runtime. Both VIP routes remain at the branch-testing stage.
+- The new scan defaults to ten Crypto pairs and nine Forex/metal instruments plus DXY context. Free receives a locked preview and the paired reference outcome for the first confirmed selection per channel per Nairobi day.
 - Ran the five core Crypto pairs through the new engine on the retained November 1–27 exclusive sample. No tuning change passed validation. Preserve the strongest CR-5 hypothesis for an independent sample and preserve the legacy evidence separately. Forex/metals need sourced D1, DXY and calendar evidence. See [receipts and reproduction](../research/vip-arbitration-20261205/RESULTS.md).
 
 ## Branch and completed worker

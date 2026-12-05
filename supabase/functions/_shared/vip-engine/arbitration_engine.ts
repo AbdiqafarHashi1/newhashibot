@@ -2,14 +2,18 @@ import { body, ema, pivots, sign, volume } from './indicators.ts';
 import type { Bar, Channel, Context, Direction, Strategy, Targets } from './types.ts';
 
 export const MIN_QUALITY = 68;
+export const DEFAULT_CRYPTO_BUDGET = 10;
+export const MAX_CRYPTO_BUDGET = 35;
 export const CRYPTO_CORE = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'] as const;
 export const FOREX_UNIVERSE = ['XAUUSD', 'XAGUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'GBPJPY', 'AUDUSD', 'USDCAD', 'EURJPY'] as const;
 
-export function cryptoUniverse(tickers: readonly { symbol: string; quoteVolume: number }[], eligible: ReadonlySet<string>) {
+export function cryptoUniverse(tickers: readonly { symbol: string; quoteVolume: number }[], eligible: ReadonlySet<string>, budget = DEFAULT_CRYPTO_BUDGET) {
+  const limit = Number.isSafeInteger(budget) && budget >= CRYPTO_CORE.length && budget <= MAX_CRYPTO_BUDGET
+    ? budget : DEFAULT_CRYPTO_BUDGET;
   const candidates = tickers.filter(t => /^[A-Z0-9]+USDT$/.test(t.symbol) && eligible.has(t.symbol) &&
     !(CRYPTO_CORE as readonly string[]).includes(t.symbol) && Number.isFinite(t.quoteVolume) && t.quoteVolume > 100_000_000);
   candidates.sort((a, b) => b.quoteVolume - a.quoteVolume || a.symbol.localeCompare(b.symbol));
-  return [...CRYPTO_CORE, ...Array.from(new Set(candidates.map(t => t.symbol))).slice(0, 30)];
+  return [...CRYPTO_CORE, ...Array.from(new Set(candidates.map(t => t.symbol))).slice(0, limit - CRYPTO_CORE.length)];
 }
 
 export type Outcome = { win: boolean; r: number };

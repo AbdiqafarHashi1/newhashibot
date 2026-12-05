@@ -12,6 +12,7 @@ const HOUR = WIDTH['1h'];
 const EXPIRY = 12;
 type Pending = Exposure & { id: string; strategy: string; armedAt: number; observationAt: number; age: number;
   setup: Setup; projected: Targets; public: boolean; params: Params };
+export type PublishedResult = { setupId: string; outcome: 'TP1' | 'STOP'; closedAt: number };
 type Position = Exposure & { strategy: string; entry: number; targets: Targets; openedAt: number;
   lastAt: number; published: boolean; primaryDone: boolean };
 export type EngineState = {
@@ -120,7 +121,7 @@ function recordOutcome(state: EngineState, p: Position, bar: Bar, result: Outcom
   input.onOutcome?.({ ...result, symbol: p.symbol, strategy: p.strategy, openedAt: p.openedAt, closedAt: bar.at });
 }
 
-function updatePositions(state: EngineState, universe: Map<string, Market['bars']>, input: EngineInput) {
+function updatePositions(state: EngineState, universe: Map<string, Market['bars']>, input: EngineInput, results: PublishedResult[]) {
   for (const [id, p] of Object.entries(state.active)) {
     const side = sign(p.direction);
     for (const b of universe.get(p.symbol)?.['15m'] ?? []) {
@@ -136,6 +137,7 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
         const cost = (input.cost?.(p.symbol, p.entry) ?? 0) / unit;
         const exit = stopped ? Math.min(b.open * side, p.targets.sl * side) : p.targets.tp1 * side;
         recordOutcome(state, p, b, { win: !stopped, r: (exit - p.entry * side) / unit - cost }, input);
+        if (p.published && input.publication) results.push({ setupId: id, outcome: stopped ? 'STOP' : 'TP1', closedAt: b.at });
         p.primaryDone = !stopped;
       }
       if (stopped || favorable >= p.targets.tp2 * side) {
@@ -151,12 +153,13 @@ export function advance(previous: EngineState, input: EngineInput) {
   const { at } = input;
   if (!Number.isSafeInteger(at) || at <= 0 || at % WIDTH['15m']) throw Error('VIP_BATCH_BOUNDARY_REQUIRED');
   const events: LifecycleEvent[] = [];
-  if (previous.at >= at) return { state: previous, events };
+  const results: PublishedResult[] = [];
+  if (previous.at >= at) return { state: previous, events, results };
   const state = structuredClone(previous);
   state.at = at;
   const marketBySymbol = new Map(input.markets.map(m => [m.symbol, m]));
   const bars = new Map(input.markets.map(m => [m.symbol, closedMarket(m, at)]));
-  updatePositions(state, bars, input);
+  updatePositions(state, bars, input, results);
   for (const [k, until] of Object.entries(state.cooldown)) if (until <= at) delete state.cooldown[k];
 
   const cancel = (p: Pending, reason: CancelReason) => {
@@ -269,5 +272,5 @@ export function advance(previous: EngineState, input: EngineInput) {
     state.active[p.id] = { channel: p.channel, symbol: p.symbol, direction: p.direction, strategy: p.strategy,
       entry: c.b.close * sign(p.direction), targets: plan, openedAt: at, lastAt: at, published: eligible, primaryDone: false };
   }
-  return { state, events };
+  return { state, events, results };
 }
