@@ -243,3 +243,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Prop confirmed M5 expansion and Gold overlap diagnostic
 
 [Protocol and receipts](prop-expansion-20261205/RESULTS.md). Ten Sep–Oct quote datasets with source hashes. The current FX preset had zero confirmed setups, the seven-engine lineup produced 260 confirmed Gold signals after correcting research bar assembly. Reject the new Gold rejection, Silver follow, and Dow retest for promotion on this evidence. Standalone Gold H1 momentum had positive Funded returns in both separate stressed scopes, with no objective hits. No pass, release or policy change. Retain Gold H1 as the next independent fixed comparison.
+
+### Prop Gold H1 matched Funded risk sensitivity
+
+[Balance/equity attribution and receipt](prop-expansion-20261205/RESULTS.md). Six frozen cases: exact Gold H1 signals, 0.25/0.5/1% risk, 1.5× costs, four and ten trades across the same two windows. October 0.5% risk had +1.19% marked equity and −0.66% balance; 1% isolated research had +2.91% marked equity and −1.40% balance. Preserve single existing H1 candidate with explicit accounting. No production change or release.

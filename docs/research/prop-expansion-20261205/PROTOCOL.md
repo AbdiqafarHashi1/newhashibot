@@ -19,3 +19,7 @@ The initial pass incorrectly required a quote in every M1 inside M5. The exact s
 ## Gold overlap attribution
 
 Before inspecting individual results, replay each of the three unchanged Gold components independently, at the same modeled costs and account limits, on the historical study's challenge and October funded starts. Add a separate already-funded September 8–30 window for each standalone component to show whether its October behavior had the same sign in the earlier interval. No parameter changes or release from selecting a best retrospective row. This comparison diagnoses whether three strategies competing for one symbol were diluting any existing Gold edge.
+
+## Funded sizing attribution
+
+Freeze one comparison on the existing Gold H1 momentum entries and the same September 8–30 / October 1–30 quote windows. Change only Funded decision risk to 0.25%, 0.50% or 1.00%. Keep capital, 1.5× costs, two-position setup, existing portfolio cap, 5× leverage ceiling, lock and target behavior identical. The 1.00% arm is historical only. Read both realized balance and marked equity and include entry counts and worst equity drawdown. This tests the effect of sizing in the already sampled windows and grants no release approval.

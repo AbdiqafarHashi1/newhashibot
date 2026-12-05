@@ -290,3 +290,7 @@ First compare the exact current preset and the historical seven-engine bundle on
 ### Dec 5 — Prop expansion on matched Gold, Silver, Dow and FX quotes
 
 Acquired eight Sep–Oct Raw Spread archives for GBPUSD, USDJPY, XAGUSD and US30, reused two XAUUSD sources, and resolved a documented vendor day-block inversion without deleting ticks. Research rebuilt observed M5 without fabricating empty prices. Compared the exact two/seven engine selections and three frozen expansion strategies under the actual historical Prop account Brain. No simulated Phase 1 passes or 5% funded months. Gold H1 momentum had positive standalone stressed Funded returns in both windows (+0.40%, +0.33%) and is the lead research comparator. Dow requires correlation evidence and no new strategy was promoted. [Results, archive evidence and next comparison](../research/prop-expansion-20261205/RESULTS.md).
+
+### Dec 5 — Prop Gold H1 sizing attribution
+
+Reran the exact Funded Gold H1 entries at 0.25%, 0.5%, and isolated 1% research risk. At 0.5% October marked +1.19%, account balance −0.66%, drawdown 2.65%, with one open position. At isolated 1% October marked +2.91%, balance −1.40%, drawdown 5.52%. Position sizing explains part of the Crypto-versus-Prop comparison. Open marked P&L prevents any realized monthly return claim from this sample. [Evidence and replay](../research/prop-expansion-20261205/RESULTS.md).

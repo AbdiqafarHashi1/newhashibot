@@ -40,3 +40,17 @@ node --import tsx --test tests/mission2/propExpansionCandidates.test.ts \
 ```
 
 FTMO rules are modeled under their named 2-Step objectives. Data and costs use Exness reference quotes and research assumptions. [FTMO objectives](https://ftmo.com/en/trading-objectives/) · [Gold session price discovery research](https://doi.org/10.1002/fut.21775)
+
+## Same entries, different Funded risk
+
+These are the same H1 Gold entries, periods, costs and account rules with only per-trade risk altered. One position was still open at each cutoff. Account balance includes booked cash and charges so far. Equity also includes the open position's marked P&L.
+
+| Funded risk | September equity / balance | October equity / balance | October peak drawdown |
+| --- | ---: | ---: | ---: |
+| 0.25% | +0.40% / +0.10% | +0.33% / −0.28% | 1.21% |
+| 0.50% | +1.20% / +0.30% | +1.19% / −0.66% | 2.65% |
+| 1.00%, historical comparison | +2.95% / +0.86% | +2.91% / −1.40% | 5.52% |
+
+Every size took four entries in September and ten in October. Higher sizing lifted marked equity in these particular windows and magnified October's booked loss. The open trade explains the difference. No tested arm hit 5%, and no guarantee follows from two windows of already inspected market data. Nothing was configured on a live account. [Sizing receipt](funded-sizing.json)
+
+Run the same replay command with `--funded-sizing` and a separate output path to reproduce the six sizing scenarios.
