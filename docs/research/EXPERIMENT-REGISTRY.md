@@ -198,3 +198,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### BTC fixed-UTC session momentum feasibility — reject proxy
 
 [Protocol](btc-session-momentum/FREEZE.md), [screen](btc-session-momentum/screen.py) and [receipt](btc-session-momentum/receipt.csv). 92 existing May–July 2025 development dates; fixed UTC first/last half-hour, not the paper's volume clock. At 16 bps ordinary round trip, 0m: 13 wins, −14.05 bps/event; 15m: 9 wins, −13.78 bps/event. Each month negative in both arms. Do not add this proxy to scanner eligibility; no volume-clock replication or holdout use.
+
+### VIP pullback prior-day top-one filter — reject
+
+[Protocol and results](vip-pullback-rank/RESULTS.md): no win-rate or monthly consistency improvement on matched retained development receipts. No strategy admission change.
