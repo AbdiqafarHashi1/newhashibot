@@ -15,6 +15,13 @@ Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and 
 - The new scan defaults to ten Crypto pairs and nine Forex/metal instruments plus DXY context. Free receives a locked preview and the paired reference outcome for the first confirmed selection per channel per Nairobi day.
 - Ran the five core Crypto pairs through the new engine on the retained November 1–27 exclusive sample. No tuning change passed validation. Preserve the strongest CR-5 hypothesis for an independent sample and preserve the legacy evidence separately. Forex/metals need sourced D1, DXY and calendar evidence. See [receipts and reproduction](../research/vip-arbitration-20261205/RESULTS.md).
 
+## December 5 — Personal Execution
+
+- Owner scope is Personal Crypto, then Personal Forex/Gold. The two preserved 4h Crypto baselines remain the first Standard demo comparison.
+- A scoped monitor response now requires a fresh healthy observation persisted against the same Binance or Bybit account before the authorization worker proceeds. Binance limits its active-order query after applying the customer/account filters. Missing account evidence remains retryable.
+- Reproduce with `node --import tsx --test tests/operations/confirmedEntryProviderRefresh.test.ts tests/operations/personalSwingDemo.test.ts tests/operations/mt5Routing.test.ts tests/operations/mt5ManagedHandoff.test.ts tests/operations/forwardActivation.database.test.mjs tests/operations/binanceMonitorIsolation.test.ts tests/runtime/operatorActionAuthTimeout.test.ts`.
+- Next connected step after the owner activates Supabase: verify Standard on one explicitly scoped Binance testnet account and one Bybit demo account using fresh provider, contract and entitlement evidence. Record the venue entry, confirmed protection, restart reconciliation and exit before proceeding to the Personal MT5 run. The local fixtures do not establish connected provider qualification.
+
 ## Branch and completed worker
 
 - Consolidated branch: `codex/gold-turbo-step1-inspection` (reuse; no per-worker branch).

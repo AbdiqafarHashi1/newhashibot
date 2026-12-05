@@ -114,6 +114,10 @@ Artifacts and exact reproduction in [Mission 1.2E results](mission1-commercial-e
 - Tightened unscoped sandbox origin selection and redirect behavior, passed actual operational status into the send gate and required native order IDs. The executor previously accessed a nonexistent projection field and treated attempted submission as success. Confirmed Crypto entry receipts now distinguish rejected and unresolved requests. No new strategy, qualification, return result or roster activation.
 - Reproduce: node --test tests/operations/forwardActivation.database.test.mjs; npx --no-install tsx --test tests/operations/personalSwingDemo.test.ts; npx --no-install tsx --test --test-name-pattern='Smart Growth limits|canonical account authority requires Smart' tests/operations/smartGrowth.test.ts; npx --no-install tsx tests/execution/executionAdminUi.test.ts.
 
+### Personal execution provider refresh
+
+The confirmed-entry authorization worker now waits for a scoped, fresh healthy Crypto observation. Regression fixtures cover an acknowledged refresh with no new snapshot, stale and future timestamps, degraded health and provider/environment drift. Binance scopes active order reads before truncation. This run reused the retained 4h demo fixtures and MT5 routing tests. No new performance experiment or provider order was run.
+
 ### Forex USDJPY rollover evidence and Tokyo settlement-day short
 
 [Protocol](fx-session-audit/protocol.md) and [date-level receipts](fx-session-audit/receipt.json). Of 30 weekday rollovers, 15 had quotes in both 17:00/17:05 New York slots, 13 only at 17:05, and two in neither. No H1 repair or band replay. The independently implemented Tokyo settlement short earned −2.16/−4.46 bps per event under base/stress, versus −1.62/−3.92 on ordinary days (12/27 dates). Both delayed stress screens also failed. Reject this rule on the tested sample.
