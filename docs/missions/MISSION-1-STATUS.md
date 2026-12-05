@@ -306,3 +306,7 @@ Replayed the user's Asia/RSI sweep and H4 BB/KC breakout separately and combined
 ### Dec 5 — Crypto Prop iteration 2
 
 C tested a trend-aligned sweep with a passive midpoint retest. D tested ATR compression with a second closed-bar breakout confirmation. D alone was closest to break-even under matched stress at −0.69% in May–July and −0.16% in November. C and the shared C+D account both finished negative. No 5.2% Funded or 8.2% Phase 1 target was reached. [Replay results and fill assumptions](../research/crypto-prop-iteration2-20261205/RESULTS.md).
+
+### Dec 5 — Crypto Prop iteration 3
+
+D2 returned +5.52% / 3.202 PF in May–July Phase 1 and +2.06% / 3.100 PF in November Phase 1. It missed both Phase 1 targets. D2 locked July Funded at +5.31% from month start and missed November Funded. D3 expanded to eight retained pairs in November and returned −2.32%. Keep D2 on BTC/ETH/SOL fixed for independent research validation with longer EMA warmup. [Full ablation and continuation](../research/crypto-prop-iteration3-20261205/RESULTS.md).

@@ -259,3 +259,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Crypto Prop iteration 2 passive sweep and confirmed breakout
 
 [Protocol and stressed outcomes](crypto-prop-iteration2-20261205/RESULTS.md). Same input hashes and risk wrapper as the Asia/RSI and BB/KC control. D rejected eight of 39 May–July compressed breakouts at the next close. Its standalone profit factors of 0.874 and 0.919 fell short of profitability across the two windows. C and C+D also failed both account objectives. Preserve both as research observations.
+
+### Crypto Prop iteration 3 confirmed breakout ablation
+
+[Protocol, outcomes and receipt](crypto-prop-iteration3-20261205/RESULTS.md). D reproduced exactly. D1 and D2 hit one July monthly Funded lock each. D2 exceeded 1.40 PF in both windows, with nine and three entries, including three short entries in November. The November universe expansion failed. The May–July D3 result shares the same three-pair universe and outcomes as D2. No Phase 1 passes. Freeze D2 for independent research rather than fitting these windows.

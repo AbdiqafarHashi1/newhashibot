@@ -185,6 +185,9 @@ class IdeaAccount(Account):
     def runner_multiple(self, strategy):
         return 2.5 if strategy==B else None
 
+    def trade_risk_dollars(self, equity):
+        return CAPITAL*risk_budget_pct(equity,self.phase)/100
+
     def prepare_entry(self, signal, opening, at):
         return signal
 
@@ -254,8 +257,7 @@ class IdeaAccount(Account):
             if s['strategy_id']==A and key in self.fired_a:
                 continue
             eq=self.equity(marks)
-            pct=risk_budget_pct(eq,self.phase)
-            dollars=min(CAPITAL*pct/100,eq-self.day_equity*.98,eq-CAPITAL*.94)
+            dollars=min(self.trade_risk_dollars(eq),eq-self.day_equity*.98,eq-CAPITAL*.94)
             if dollars<=0:
                 self.blocked['INSUFFICIENT_LOSS_BUFFER']+=1
                 continue
@@ -272,9 +274,9 @@ class IdeaAccount(Account):
                 self.after_entry(s,at,marks)
 
 
-def run(data, generate=None, lineups=IDS, account_type=IdeaAccount, stress_modes=(False,True)):
+def run(data, generate=None, lineups=IDS, account_type=IdeaAccount, stress_modes=(False,True),
+        *, symbols=('BTCUSDT','ETHUSDT','SOLUSDT'), directional=False):
     start,end=data['start'],data['end']
-    symbols=('BTCUSDT','ETHUSDT','SOLUSDT')
     events=defaultdict(list)
     opens,closes,funding=defaultdict(dict),defaultdict(dict),defaultdict(lambda:defaultdict(list))
     trailing={}
@@ -330,6 +332,18 @@ def run(data, generate=None, lineups=IDS, account_type=IdeaAccount, stress_modes
             'funded_months':month_cycles,'funded_locked_months':sum(x['target_at'] is not None for x in month_cycles),
             'events':dict(a.events),'blocked':dict(a.blocked),
         }
+        if directional:
+            sides={f['position_id']:f['side'] for f in a.fills}
+            breakdown={}
+            for label,side in (('long',1),('short',-1)):
+                closed=[d for d in natural if sides[d['position_id']]==side]
+                wins=sum(d['net']>0 for d in closed)
+                breakdown[label]=dict(entries=sum(sides[d['position_id']]==side for d in a.decisions),
+                                      closed=len(closed),wins=wins,
+                                      win_rate=100*wins/len(closed) if closed else None)
+            case=result[f'{lineup}:{phase}:{"stress" if stress else "base"}']
+            case['directional']=breakdown
+            case['entries_by_symbol']=dict(Counter(d['symbol'] for d in a.decisions))
     return {'raw_signals':Counter(s['strategy_id'] for at,items in events.items() if start<=at<end for s in items),
             **({'candidate_funnel':funnel} if generate is not None else {}),'cases':result}
 

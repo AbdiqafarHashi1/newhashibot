@@ -22,12 +22,13 @@ def policy_risk(profile,monthly,daily,dd,losses,weekend):
   r=p[0]
  return r*(.75 if weekend else 1)
 
-def load(scope):
+def load(scope, symbols=('BTCUSDT','ETHUSDT','SOLUSDT')):
  raw=(ROOT/('.tmp/qualification-b-input.json' if scope=='HISTORY' else '.tmp/personal-crypto-input.json')).read_bytes();data=json.loads(raw)
  reject_holdout(data['start'],data['end'],json.loads((ROOT/'docs/research/mission1-20261202/qualification-b-protocol.json').read_text()))
  if scope=='HISTORY':signals=json.loads(gzip.decompress((ROOT/'docs/research/mission1-qualification-b-20261202/signals.json.gz').read_bytes()))['signals']
  else:signals=json.loads(gzip.decompress((ROOT/'docs/research/personal-edge-20261127/fresh-crypto-signals.json.gz').read_bytes()))['signals']+json.loads(gzip.decompress((ROOT/'docs/research/mission1-20261202/crypto-candidate-signals.json.gz').read_bytes()))['signals']
- symbols=['BTCUSDT','ETHUSDT','SOLUSDT'];data['prices']={s:data['prices'][s] for s in symbols};data['funding']={s:data['funding'][s] for s in symbols}
+ data['prices']={s:data['prices'][s] for s in symbols if s in data['prices']}
+ data['funding']={s:data['funding'][s] for s in symbols if s in data['funding']}
  return data,[s for s in signals if s['strategy_id'] in [PRIMARY,CONT] and s['symbol'] in symbols],hashlib.sha256(raw).hexdigest()
 
 class DiagnosticAccount(DevelopmentAccount):
