@@ -235,3 +235,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### Personal Crypto Aggressive H1 reclaim and Turbo passive retest
 
 [Protocol and receipts](personal-crypto-aggressive-turbo-20261205/RESULTS.md). Reject exact H1 trend reclaim with matched one-target swing baseline. Binance passive development 6 resolved +3.97 bps, Bybit 4 resolved −11.51 bps, separately dated Binance transfer 24 resolved −3.67 bps and three unresolved exits. No confirmed queue fills assumed. Added enabled-scanner verification to measured candidate selection. No release or holdout.
+
+### Prop resumed with exact current-versus-historical lineup comparison
+
+Existing [named program account campaign](prop-20261113/RESULTS.md), [service-sized replay](prop-solution-20261113/RESULTS.md) and [30-day/funded study](prop-objectives-20261113/RESULTS.md) are benchmarks. Current runtime selects the two curated Forex IDs, so results from the historical seven-engine bundle do not transfer to the current preset. The next experiment needs a matched new bid/ask interval and separate funded calendar-month results for the 5% objective, rather than rerunning prior searches. Twenty focused current rule, payout and database checks passed. No replay, retuning or deployment in this checkpoint.
