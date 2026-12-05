@@ -271,3 +271,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Crypto Prop iteration 5 regime-routed E+G and monthly floor
 
 [Protocol, dated locks and receipt](crypto-prop-iteration5-20261205/RESULTS.md). The closed-bar 4H ADX router with the E-only H1 cutoff produced two November equity locks after two active days. May–July missed both objectives. The starting monthly floor triggered twice; the raised floor armed in November and was not breached before target. The 0.001 BTC sizing check is limited to retained contract size and observable noon marks, with zero filler days credited. Keep earlier studies as independent comparators.
+
+### Crypto Prop iteration 6 G anti-chop, E macro trend and Harvest Mode
+
+[Protocol, dated locks and ledger checks](crypto-prop-iteration6-20261205/RESULTS.md). No ADX gate. All four standalone challenge cases reached their target before five days, then completed five eligible entry days and locked above target. May–July Funded hit May only; November Funded hit its monthly target. Preserve parameter values and repeat on independent approved data before interpreting the outcome as stable. Sequential phase completion remains an open research question.

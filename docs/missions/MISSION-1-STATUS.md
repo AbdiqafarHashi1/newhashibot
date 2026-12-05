@@ -318,3 +318,7 @@ Fast-Pass E, F, G and their combined account were replayed on three May–July a
 ### Dec 5 — Crypto Prop iteration 5
 
 Routed E+G hit November Phase 1 at +8.89% and Funded at +5.85%, both after two active days. No filler was credited. The base monthly floor locked May and June, and the Funded account ended the full window −6.14%. The raised floor armed before November's target but did not face a reversal. Preserve the exact thresholds for any independent matched-universe comparison. [Routed replay, locks and sizing evidence](../research/crypto-prop-iteration5-20261205/RESULTS.md).
+
+### Dec 5 — Crypto Prop iteration 6
+
+The revised G anti-chop and E macro gates reached both challenge targets with five modeled active days in each standalone replay. Harvest used genuine signals and eleven fills across the four runs, all held for at least 15 minutes. Phase 1 locked at +8.44% in May and +9.82% in November. May and November Funded targets were reached, while May–July Funded finished +0.60% after two monthly losses. Freeze the rules for independent matched-universe and sequential challenge replay. [Metrics and lock timeline](../research/crypto-prop-iteration6-20261205/RESULTS.md).

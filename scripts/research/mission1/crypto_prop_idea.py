@@ -204,6 +204,22 @@ class IdeaAccount(Account):
     def research_details(self):
         return {}
 
+    def entry_allowed(self, signal, at):
+        return True
+
+    def handle_target(self, at, opening, marks):
+        target=(self.cycle.reference if self.phase=='FUNDED' else CAPITAL)*(1+(.082 if self.phase=='PHASE_1' else .052))
+        if self.cycle.target_at is None and set(self.positions)<=set(opening) and self.equity_after_close(marks)>=target:
+            if self.phase=='FUNDED' or len(self.entry_days)>=self.min_challenge_days:
+                self.flatten(marks,at,'FUNDED_MONTH_LOCK' if self.phase=='FUNDED' else 'CHALLENGE_TARGET')
+                if self.balance+1e-7>=target:
+                    self.cycle.target_at=at
+                    self.cycle.booked_pct=100*(self.balance/self.cycle.reference-1)
+                    if self.phase!='FUNDED':
+                        self.challenge_at=at
+            else:
+                self.target_before_days+=1
+
     def equity_after_close(self,marks):
         value=self.balance
         for symbol,p in self.positions.items():
@@ -247,23 +263,13 @@ class IdeaAccount(Account):
             self.cycle=Cycle(month(at),self.equity(marks))
         if self.account_floor_locked(at,marks,adverse_eq):
             return
-        target=(self.cycle.reference if self.phase=='FUNDED' else CAPITAL)*(1+(.082 if self.phase=='PHASE_1' else .052))
-        if self.cycle.target_at is None and set(self.positions)<=set(opening) and self.equity_after_close(marks)>=target:
-            if self.phase=='FUNDED' or len(self.entry_days)>=self.min_challenge_days:
-                self.flatten(marks,at,'FUNDED_MONTH_LOCK' if self.phase=='FUNDED' else 'CHALLENGE_TARGET')
-                if self.balance+1e-7>=target:
-                    self.cycle.target_at=at
-                    self.cycle.booked_pct=100*(self.balance/self.cycle.reference-1)
-                    if self.phase!='FUNDED':
-                        self.challenge_at=at
-            else:
-                self.target_before_days+=1
+        self.handle_target(at,opening,marks)
         if self.cycle.target_at is not None or self.daily_lock or at<self.paused_until:
             return
         for s in signals:
             if self.static_locked or self.daily_lock or at<self.paused_until:
                 break
-            if s['strategy_id'] not in self.ids:
+            if s['strategy_id'] not in self.ids or not self.entry_allowed(s,at):
                 continue
             key=(s['symbol'],at//D)
             if s['strategy_id']==A and key in self.fired_a:
