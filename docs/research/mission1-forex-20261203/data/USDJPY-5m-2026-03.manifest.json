@@ -1,0 +1,20 @@
+{
+  "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2026/03/Exness_USDJPY_Raw_Spread_2026_03.zip",
+  "source": "EXNESS_BROKER_BID_ASK",
+  "variant": "USDJPY_Raw_Spread",
+  "symbol": "USDJPY",
+  "month": "2026-03",
+  "archiveSha256": "ac587145a511dd9f236a86bc5f189842257fc852448c89f72587f1051d4ef4ff",
+  "rowsSha256": "5b7df20e42a0aca4b5365fe5e58a0b0317c19f44a673ed3a3e5c13f50228966b",
+  "rows": 6354,
+  "ticks": 1750064,
+  "firstTick": 1772402707194,
+  "lastTick": 1775001599048,
+  "vendorChecksum": false,
+  "volumeMeaning": "Observed quote tick count; not traded volume",
+  "limitations": [
+    "Exness reference prices, not a JustMarkets account execution record",
+    "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+    "No synthetic quotes or weekend candles"
+  ]
+}

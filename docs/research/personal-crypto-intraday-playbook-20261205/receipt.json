@@ -1,0 +1,673 @@
+{
+  "advance": [],
+  "scopes": {
+    "HISTORY": {
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "normalized_source_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "raw_candidates": {
+        "BALANCED_VWAP_BAND": 1375,
+        "HIGH_VOLUME_IMPULSE_RETEST": 11
+      },
+      "passed_geometry": {
+        "BALANCED_VWAP_BAND": 501,
+        "HIGH_VOLUME_IMPULSE_RETEST": 2
+      },
+      "rejected_geometry": {
+        "BALANCED_VWAP_BAND": 874,
+        "HIGH_VOLUME_IMPULSE_RETEST": 9
+      },
+      "lineups": {
+        "VWAP:base": {
+          "entries": 44,
+          "calendar_days": 92,
+          "active_dates": 16,
+          "days_with_two_or_more": 15,
+          "target_exits": 10,
+          "natural_closed": 44,
+          "wins": 13,
+          "long_entries": 25,
+          "short_entries": 19,
+          "expectancy_net_r": -0.4732597598307005,
+          "net_return_pct": -17.8383,
+          "profit_factor": 0.31338638240594946,
+          "drawdown_pct": 18.1778,
+          "per_month_pct": {
+            "2025-05": -17.8383,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "blocks": {
+            "THREE_DAILY_ENTRIES": 50,
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "VWAP:stress": {
+          "entries": 29,
+          "calendar_days": 92,
+          "active_dates": 11,
+          "days_with_two_or_more": 10,
+          "target_exits": 4,
+          "natural_closed": 29,
+          "wins": 7,
+          "long_entries": 17,
+          "short_entries": 12,
+          "expectancy_net_r": -0.693109668283758,
+          "net_return_pct": -17.925,
+          "profit_factor": 0.0824919758709447,
+          "drawdown_pct": 18.1376,
+          "per_month_pct": {
+            "2025-05": -17.925,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "blocks": {
+            "THREE_DAILY_ENTRIES": 17
+          }
+        },
+        "IMPULSE:base": {
+          "entries": 2,
+          "calendar_days": 92,
+          "active_dates": 2,
+          "days_with_two_or_more": 0,
+          "target_exits": 0,
+          "natural_closed": 2,
+          "wins": 0,
+          "long_entries": 0,
+          "short_entries": 2,
+          "expectancy_net_r": -1.0032825371388379,
+          "net_return_pct": -1.9961,
+          "profit_factor": 0.0,
+          "drawdown_pct": 3.009,
+          "per_month_pct": {
+            "2025-05": 0.0,
+            "2025-06": -1.9961,
+            "2025-07": 0.0
+          },
+          "blocks": {}
+        },
+        "IMPULSE:stress": {
+          "entries": 2,
+          "calendar_days": 92,
+          "active_dates": 2,
+          "days_with_two_or_more": 0,
+          "target_exits": 0,
+          "natural_closed": 2,
+          "wins": 0,
+          "long_entries": 0,
+          "short_entries": 2,
+          "expectancy_net_r": -1.002777627248196,
+          "net_return_pct": -1.9951,
+          "profit_factor": 0.0,
+          "drawdown_pct": 2.76,
+          "per_month_pct": {
+            "2025-05": 0.0,
+            "2025-06": -1.9951,
+            "2025-07": 0.0
+          },
+          "blocks": {}
+        },
+        "COMBINED:base": {
+          "entries": 44,
+          "calendar_days": 92,
+          "active_dates": 16,
+          "days_with_two_or_more": 15,
+          "target_exits": 10,
+          "natural_closed": 44,
+          "wins": 13,
+          "long_entries": 25,
+          "short_entries": 19,
+          "expectancy_net_r": -0.4732597598307005,
+          "net_return_pct": -17.8383,
+          "profit_factor": 0.31338638240594946,
+          "drawdown_pct": 18.1778,
+          "per_month_pct": {
+            "2025-05": -17.8383,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "blocks": {
+            "THREE_DAILY_ENTRIES": 50,
+            "SYMBOL_LOCK": 1
+          }
+        },
+        "COMBINED:stress": {
+          "entries": 29,
+          "calendar_days": 92,
+          "active_dates": 11,
+          "days_with_two_or_more": 10,
+          "target_exits": 4,
+          "natural_closed": 29,
+          "wins": 7,
+          "long_entries": 17,
+          "short_entries": 12,
+          "expectancy_net_r": -0.693109668283758,
+          "net_return_pct": -17.925,
+          "profit_factor": 0.0824919758709447,
+          "drawdown_pct": 18.1376,
+          "per_month_pct": {
+            "2025-05": -17.925,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "blocks": {
+            "THREE_DAILY_ENTRIES": 17
+          }
+        }
+      },
+      "swing_single_target": {
+        "original": {
+          "passed_geometry": {
+            "crypto.launch-trend-pullback-48-1.5-5": 113,
+            "crypto.m1-swing-continuation-4h-v1": 91
+          },
+          "rejected_geometry": {},
+          "lineups": {
+            "SWING:base": {
+              "entries": 51,
+              "calendar_days": 92,
+              "active_dates": 39,
+              "days_with_two_or_more": 9,
+              "target_exits": 13,
+              "natural_closed": 50,
+              "wins": 17,
+              "long_entries": 42,
+              "short_entries": 9,
+              "expectancy_net_r": 0.36226769202919773,
+              "net_return_pct": 18.1372,
+              "profit_factor": 1.5175780209899101,
+              "drawdown_pct": 12.7383,
+              "per_month_pct": {
+                "2025-05": 8.9418,
+                "2025-06": -3.7167,
+                "2025-07": 12.6267
+              },
+              "blocks": {
+                "THREE_DAILY_ENTRIES": 4,
+                "SYMBOL_LOCK": 140,
+                "CORRELATED_CRYPTO_RISK_CAP": 6
+              }
+            },
+            "SWING:stress": {
+              "entries": 52,
+              "calendar_days": 92,
+              "active_dates": 41,
+              "days_with_two_or_more": 8,
+              "target_exits": 13,
+              "natural_closed": 51,
+              "wins": 16,
+              "long_entries": 42,
+              "short_entries": 10,
+              "expectancy_net_r": 0.2646910928551478,
+              "net_return_pct": 12.9054,
+              "profit_factor": 1.3645472566208694,
+              "drawdown_pct": 14.3081,
+              "per_month_pct": {
+                "2025-05": 7.4323,
+                "2025-06": -5.3885,
+                "2025-07": 11.0801
+              },
+              "blocks": {
+                "THREE_DAILY_ENTRIES": 4,
+                "SYMBOL_LOCK": 137,
+                "CORRELATED_CRYPTO_RISK_CAP": 8
+              }
+            }
+          }
+        },
+        "net_0_29R": {
+          "passed_geometry": {
+            "crypto.launch-trend-pullback-48-1.5-5": 113,
+            "crypto.m1-swing-continuation-4h-v1": 91
+          },
+          "rejected_geometry": {},
+          "lineups": {
+            "SWING:base": {
+              "entries": 135,
+              "calendar_days": 92,
+              "active_dates": 66,
+              "days_with_two_or_more": 43,
+              "target_exits": 93,
+              "natural_closed": 135,
+              "wins": 93,
+              "long_entries": 113,
+              "short_entries": 22,
+              "expectancy_net_r": -0.0734177149131239,
+              "net_return_pct": -9.6546,
+              "profit_factor": 0.7558169666780168,
+              "drawdown_pct": 15.1915,
+              "per_month_pct": {
+                "2025-05": -8.1982,
+                "2025-06": -4.3214,
+                "2025-07": 2.8585
+              },
+              "blocks": {
+                "THREE_DAILY_ENTRIES": 32,
+                "SYMBOL_LOCK": 35,
+                "CORRELATED_CRYPTO_RISK_CAP": 2
+              }
+            },
+            "SWING:stress": {
+              "entries": 135,
+              "calendar_days": 92,
+              "active_dates": 66,
+              "days_with_two_or_more": 43,
+              "target_exits": 94,
+              "natural_closed": 135,
+              "wins": 94,
+              "long_entries": 113,
+              "short_entries": 22,
+              "expectancy_net_r": -0.10456850461989461,
+              "net_return_pct": -13.2034,
+              "profit_factor": 0.6497515047340736,
+              "drawdown_pct": 17.328,
+              "per_month_pct": {
+                "2025-05": -9.6808,
+                "2025-06": -5.6662,
+                "2025-07": 1.872
+              },
+              "blocks": {
+                "THREE_DAILY_ENTRIES": 34,
+                "SYMBOL_LOCK": 34,
+                "CORRELATED_CRYPTO_RISK_CAP": 1
+              }
+            }
+          }
+        },
+        "net_0_75R": {
+          "passed_geometry": {
+            "crypto.launch-trend-pullback-48-1.5-5": 113,
+            "crypto.m1-swing-continuation-4h-v1": 91
+          },
+          "rejected_geometry": {},
+          "lineups": {
+            "SWING:base": {
+              "entries": 108,
+              "calendar_days": 92,
+              "active_dates": 60,
+              "days_with_two_or_more": 30,
+              "target_exits": 65,
+              "natural_closed": 108,
+              "wins": 65,
+              "long_entries": 90,
+              "short_entries": 18,
+              "expectancy_net_r": 0.09757743489816997,
+              "net_return_pct": 10.2867,
+              "profit_factor": 1.2295105410492855,
+              "drawdown_pct": 7.6305,
+              "per_month_pct": {
+                "2025-05": 0.6968,
+                "2025-06": -1.1116,
+                "2025-07": 10.7546
+              },
+              "blocks": {
+                "THREE_DAILY_ENTRIES": 24,
+                "SYMBOL_LOCK": 65,
+                "CORRELATED_CRYPTO_RISK_CAP": 7
+              }
+            },
+            "SWING:stress": {
+              "entries": 107,
+              "calendar_days": 92,
+              "active_dates": 60,
+              "days_with_two_or_more": 30,
+              "target_exits": 64,
+              "natural_closed": 107,
+              "wins": 64,
+              "long_entries": 89,
+              "short_entries": 18,
+              "expectancy_net_r": 0.04203014700360595,
+              "net_return_pct": 3.9188,
+              "profit_factor": 1.0902748680738823,
+              "drawdown_pct": 9.6452,
+              "per_month_pct": {
+                "2025-05": -1.6636,
+                "2025-06": -2.431,
+                "2025-07": 8.3098
+              },
+              "blocks": {
+                "THREE_DAILY_ENTRIES": 20,
+                "SYMBOL_LOCK": 67,
+                "CORRELATED_CRYPTO_RISK_CAP": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    "NOVEMBER": {
+      "symbols": [
+        "ADAUSDT",
+        "AVAXUSDT",
+        "BNBUSDT",
+        "BTCUSDT",
+        "DOGEUSDT",
+        "ETHUSDT",
+        "LINKUSDT",
+        "LTCUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "normalized_source_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "raw_candidates": {
+        "BALANCED_VWAP_BAND": 1254,
+        "HIGH_VOLUME_IMPULSE_RETEST": 7
+      },
+      "passed_geometry": {
+        "BALANCED_VWAP_BAND": 468
+      },
+      "rejected_geometry": {
+        "BALANCED_VWAP_BAND": 786,
+        "HIGH_VOLUME_IMPULSE_RETEST": 7
+      },
+      "lineups": {
+        "VWAP:base": {
+          "entries": 76,
+          "calendar_days": 26,
+          "active_dates": 26,
+          "days_with_two_or_more": 26,
+          "target_exits": 35,
+          "natural_closed": 76,
+          "wins": 35,
+          "long_entries": 41,
+          "short_entries": 35,
+          "expectancy_net_r": -0.07688099591668376,
+          "net_return_pct": -6.1323,
+          "profit_factor": 0.8266339104061131,
+          "drawdown_pct": 12.9132,
+          "per_month_pct": {
+            "2026-11": -6.1323
+          },
+          "blocks": {
+            "THREE_DAILY_ENTRIES": 383,
+            "SYMBOL_LOCK": 6,
+            "CORRELATED_CRYPTO_RISK_CAP": 3
+          }
+        },
+        "VWAP:stress": {
+          "entries": 76,
+          "calendar_days": 26,
+          "active_dates": 26,
+          "days_with_two_or_more": 26,
+          "target_exits": 35,
+          "natural_closed": 76,
+          "wins": 35,
+          "long_entries": 41,
+          "short_entries": 35,
+          "expectancy_net_r": -0.24637145278303105,
+          "net_return_pct": -17.0636,
+          "profit_factor": 0.5079839046428382,
+          "drawdown_pct": 17.9729,
+          "per_month_pct": {
+            "2026-11": -17.0636
+          },
+          "blocks": {
+            "THREE_DAILY_ENTRIES": 383,
+            "SYMBOL_LOCK": 6,
+            "CORRELATED_CRYPTO_RISK_CAP": 3
+          }
+        },
+        "IMPULSE:base": {
+          "entries": 0,
+          "calendar_days": 26,
+          "active_dates": 0,
+          "days_with_two_or_more": 0,
+          "target_exits": 0,
+          "natural_closed": 0,
+          "wins": 0,
+          "long_entries": 0,
+          "short_entries": 0,
+          "expectancy_net_r": null,
+          "net_return_pct": 0.0,
+          "profit_factor": null,
+          "drawdown_pct": 0.0,
+          "per_month_pct": {
+            "2026-11": 0.0
+          },
+          "blocks": {}
+        },
+        "IMPULSE:stress": {
+          "entries": 0,
+          "calendar_days": 26,
+          "active_dates": 0,
+          "days_with_two_or_more": 0,
+          "target_exits": 0,
+          "natural_closed": 0,
+          "wins": 0,
+          "long_entries": 0,
+          "short_entries": 0,
+          "expectancy_net_r": null,
+          "net_return_pct": 0.0,
+          "profit_factor": null,
+          "drawdown_pct": 0.0,
+          "per_month_pct": {
+            "2026-11": 0.0
+          },
+          "blocks": {}
+        },
+        "COMBINED:base": {
+          "entries": 76,
+          "calendar_days": 26,
+          "active_dates": 26,
+          "days_with_two_or_more": 26,
+          "target_exits": 35,
+          "natural_closed": 76,
+          "wins": 35,
+          "long_entries": 41,
+          "short_entries": 35,
+          "expectancy_net_r": -0.07688099591668376,
+          "net_return_pct": -6.1323,
+          "profit_factor": 0.8266339104061131,
+          "drawdown_pct": 12.9132,
+          "per_month_pct": {
+            "2026-11": -6.1323
+          },
+          "blocks": {
+            "THREE_DAILY_ENTRIES": 383,
+            "SYMBOL_LOCK": 6,
+            "CORRELATED_CRYPTO_RISK_CAP": 3
+          }
+        },
+        "COMBINED:stress": {
+          "entries": 76,
+          "calendar_days": 26,
+          "active_dates": 26,
+          "days_with_two_or_more": 26,
+          "target_exits": 35,
+          "natural_closed": 76,
+          "wins": 35,
+          "long_entries": 41,
+          "short_entries": 35,
+          "expectancy_net_r": -0.24637145278303105,
+          "net_return_pct": -17.0636,
+          "profit_factor": 0.5079839046428382,
+          "drawdown_pct": 17.9729,
+          "per_month_pct": {
+            "2026-11": -17.0636
+          },
+          "blocks": {
+            "THREE_DAILY_ENTRIES": 383,
+            "SYMBOL_LOCK": 6,
+            "CORRELATED_CRYPTO_RISK_CAP": 3
+          }
+        }
+      },
+      "swing_single_target": {
+        "original": {
+          "passed_geometry": {
+            "crypto.launch-trend-pullback-48-1.5-5": 46,
+            "crypto.m1-swing-continuation-4h-v1": 107
+          },
+          "rejected_geometry": {},
+          "lineups": {
+            "SWING:base": {
+              "entries": 18,
+              "calendar_days": 26,
+              "active_dates": 12,
+              "days_with_two_or_more": 5,
+              "target_exits": 5,
+              "natural_closed": 15,
+              "wins": 7,
+              "long_entries": 0,
+              "short_entries": 18,
+              "expectancy_net_r": 1.0120842847144673,
+              "net_return_pct": 15.2886,
+              "profit_factor": 2.877405122651232,
+              "drawdown_pct": 6.9472,
+              "per_month_pct": {
+                "2026-11": 15.2886
+              },
+              "blocks": {
+                "SYMBOL_LOCK": 31,
+                "POSITION_CAP": 81,
+                "THREE_DAILY_ENTRIES": 13,
+                "CORRELATED_CRYPTO_RISK_CAP": 6
+              }
+            },
+            "SWING:stress": {
+              "entries": 18,
+              "calendar_days": 26,
+              "active_dates": 12,
+              "days_with_two_or_more": 5,
+              "target_exits": 5,
+              "natural_closed": 15,
+              "wins": 7,
+              "long_entries": 0,
+              "short_entries": 18,
+              "expectancy_net_r": 0.9341939792461684,
+              "net_return_pct": 14.0033,
+              "profit_factor": 2.7141506378369966,
+              "drawdown_pct": 6.7587,
+              "per_month_pct": {
+                "2026-11": 14.0033
+              },
+              "blocks": {
+                "SYMBOL_LOCK": 31,
+                "POSITION_CAP": 81,
+                "THREE_DAILY_ENTRIES": 13,
+                "CORRELATED_CRYPTO_RISK_CAP": 6
+              }
+            }
+          }
+        },
+        "net_0_29R": {
+          "passed_geometry": {
+            "crypto.launch-trend-pullback-48-1.5-5": 46,
+            "crypto.m1-swing-continuation-4h-v1": 107
+          },
+          "rejected_geometry": {},
+          "lineups": {
+            "SWING:base": {
+              "entries": 48,
+              "calendar_days": 26,
+              "active_dates": 19,
+              "days_with_two_or_more": 16,
+              "target_exits": 38,
+              "natural_closed": 46,
+              "wins": 38,
+              "long_entries": 0,
+              "short_entries": 48,
+              "expectancy_net_r": 0.09895469739386906,
+              "net_return_pct": 4.3213,
+              "profit_factor": 1.5074789070684382,
+              "drawdown_pct": 3.9462,
+              "per_month_pct": {
+                "2026-11": 4.3213
+              },
+              "blocks": {
+                "SYMBOL_LOCK": 4,
+                "CORRELATED_CRYPTO_RISK_CAP": 17,
+                "THREE_DAILY_ENTRIES": 84
+              }
+            },
+            "SWING:stress": {
+              "entries": 48,
+              "calendar_days": 26,
+              "active_dates": 19,
+              "days_with_two_or_more": 16,
+              "target_exits": 38,
+              "natural_closed": 46,
+              "wins": 38,
+              "long_entries": 0,
+              "short_entries": 48,
+              "expectancy_net_r": 0.06418025060036014,
+              "net_return_pct": 2.6165,
+              "profit_factor": 1.3081297846850197,
+              "drawdown_pct": 3.9133,
+              "per_month_pct": {
+                "2026-11": 2.6165
+              },
+              "blocks": {
+                "SYMBOL_LOCK": 4,
+                "CORRELATED_CRYPTO_RISK_CAP": 17,
+                "THREE_DAILY_ENTRIES": 84
+              }
+            }
+          }
+        },
+        "net_0_75R": {
+          "passed_geometry": {
+            "crypto.launch-trend-pullback-48-1.5-5": 46,
+            "crypto.m1-swing-continuation-4h-v1": 107
+          },
+          "rejected_geometry": {},
+          "lineups": {
+            "SWING:base": {
+              "entries": 38,
+              "calendar_days": 26,
+              "active_dates": 18,
+              "days_with_two_or_more": 13,
+              "target_exits": 24,
+              "natural_closed": 36,
+              "wins": 24,
+              "long_entries": 0,
+              "short_entries": 38,
+              "expectancy_net_r": 0.20431669763399735,
+              "net_return_pct": 7.0989,
+              "profit_factor": 1.5400734304758954,
+              "drawdown_pct": 5.7358,
+              "per_month_pct": {
+                "2026-11": 7.0989
+              },
+              "blocks": {
+                "SYMBOL_LOCK": 12,
+                "CORRELATED_CRYPTO_RISK_CAP": 23,
+                "THREE_DAILY_ENTRIES": 61,
+                "POSITION_CAP": 19
+              }
+            },
+            "SWING:stress": {
+              "entries": 38,
+              "calendar_days": 26,
+              "active_dates": 18,
+              "days_with_two_or_more": 13,
+              "target_exits": 24,
+              "natural_closed": 36,
+              "wins": 24,
+              "long_entries": 0,
+              "short_entries": 38,
+              "expectancy_net_r": 0.16534128427958705,
+              "net_return_pct": 5.5718,
+              "profit_factor": 1.4260873839923123,
+              "drawdown_pct": 5.828,
+              "per_month_pct": {
+                "2026-11": 5.5718
+              },
+              "blocks": {
+                "SYMBOL_LOCK": 12,
+                "CORRELATED_CRYPTO_RISK_CAP": 23,
+                "THREE_DAILY_ENTRIES": 61,
+                "POSITION_CAP": 19
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "runner_sha256": "56f12cc1d58da31ec90dd366b8b4e4dfaa5c8f1e545e13bbd0b1101d20991b25",
+  "protocol_sha256": "92676040de8851073eb35240f696a332e5ee0015f0bbba265d4c7896a804fa4d"
+}

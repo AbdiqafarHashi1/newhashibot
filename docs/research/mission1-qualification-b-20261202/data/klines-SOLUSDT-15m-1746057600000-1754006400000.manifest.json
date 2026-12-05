@@ -1,0 +1,26 @@
+{
+  "kind": "klines",
+  "symbol": "SOLUSDT",
+  "timeframe": "15m",
+  "start_ms": 1746057600000,
+  "end_exclusive_ms": 1754006400000,
+  "rows": 8832,
+  "rows_sha256": "a3a4fba30f9e8205837c6c729866ae4fd1398af707a13850599c7d6d9b3c8be7",
+  "source_urls": [
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1746957600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1747857600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1748757600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1749657600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1750557600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1751457600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1752357600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1753257600000&endTime=1754006399999&limit=1000&interval=15m"
+  ],
+  "path": "docs/research/mission1-qualification-b-20261202/data/klines-SOLUSDT-15m-1746057600000-1754006400000.json.gz",
+  "source": "BINANCE_USDM_PUBLIC_API",
+  "limitations": [
+    "OHLC/funding records, not historical bid/ask ticks or fills",
+    "API retrieval hash is local provenance, not a vendor-signed checksum"
+  ]
+}

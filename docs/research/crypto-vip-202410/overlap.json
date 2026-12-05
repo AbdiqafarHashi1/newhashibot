@@ -1,0 +1,84 @@
+{
+  "decision": "STOP_PREVIOUSLY_EVALUATED",
+  "requestedUtc": [
+    "2024-10-01",
+    "2024-11-01"
+  ],
+  "evidence": {
+    "futures-trend-filter": {
+      "reportSha256": "c48df0fe88fc792a5c14fdb0c2803313bec7628da912f616d02a904e28dc482c",
+      "validation": {
+        "name": "VALIDATION",
+        "from": "2023-01-01",
+        "until": "2025-01-01"
+      },
+      "octoberSources": [
+        {
+          "symbol": "BTCUSDT",
+          "month": "2024-10",
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/4h/BTCUSDT-4h-2024-10.zip",
+          "rawSha256": "c8f2fd616e8ea6ff8de0e2f5bb01676c6cda17bd0e18914903b333945c195434",
+          "rows": 186,
+          "vendorChecksum": true
+        },
+        {
+          "symbol": "ETHUSDT",
+          "month": "2024-10",
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/4h/ETHUSDT-4h-2024-10.zip",
+          "rawSha256": "5d83b67897bad0ea6ba3fdebb64fbf4d84ff8af722c5474f63a88232d74fbec4",
+          "rows": 186,
+          "vendorChecksum": true
+        }
+      ]
+    },
+    "signal-ensemble-extended": {
+      "reportSha256": "2bd3aa8918666b4a58be05784ae71c90d81d3f7b0bc55ec9f94fbb2812b535c5",
+      "validation": {
+        "from": "2024-01-01T00:00:00.000Z",
+        "until": "2025-01-01T00:00:00.000Z"
+      },
+      "octoberSources": [
+        {
+          "name": "BTCUSDT-15m-2024-10",
+          "sourceUrl": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/15m/BTCUSDT-15m-2024-10.zip",
+          "rawSha256": "64c3283e3e1020fb99916e908ec129c7ed2829319889db87319f3b48c72f6217",
+          "datasetSha256": "792e03b00747e12d75ec7e5c976b7cc701c9ca2b0185736e377441ecf6f09316",
+          "rows": 2976,
+          "nativeFlow": true
+        },
+        {
+          "name": "ETHUSDT-15m-2024-10",
+          "sourceUrl": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/15m/ETHUSDT-15m-2024-10.zip",
+          "rawSha256": "43e59e7052b1851de4718a041695d437b7d1839382db260002c5c184823dbf95",
+          "datasetSha256": "2463dc950e24d0e18ce875f0b8b9ee2862aa93326e8492306b2a764187e849d7",
+          "rows": 2976,
+          "nativeFlow": true
+        },
+        {
+          "name": "BNBUSDT-15m-2024-10",
+          "sourceUrl": "https://data.binance.vision/data/futures/um/monthly/klines/BNBUSDT/15m/BNBUSDT-15m-2024-10.zip",
+          "rawSha256": "6159f32bfb79de1515ce401620e73de403dcb30b1163871416f5fab0e3e496cc",
+          "datasetSha256": "b50a9e0abcafedd637db50435fccb229ed05e53452a58aee9315459a95860342",
+          "rows": 2976,
+          "nativeFlow": true
+        },
+        {
+          "name": "SOLUSDT-15m-2024-10",
+          "sourceUrl": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/15m/SOLUSDT-15m-2024-10.zip",
+          "rawSha256": "5e9102c8cd8a46de8c0d7bf90aceeb408b49409e9223b9d8ff72a192854110c7",
+          "datasetSha256": "c7d1db2d844fa699be2f2313558f55c8d77cbfe62828c927d083e76111383e76",
+          "rows": 2976,
+          "nativeFlow": true
+        },
+        {
+          "name": "XRPUSDT-15m-2024-10",
+          "sourceUrl": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/15m/XRPUSDT-15m-2024-10.zip",
+          "rawSha256": "04228651b5c14e528318528d1d9f47edcaa4e2f042337987d891028e92ea766c",
+          "datasetSha256": "2770aa48123e684d7792800cc007452120051e5bc9a1d877c8eaef0b4a735a79",
+          "rows": 2976,
+          "nativeFlow": true
+        }
+      ]
+    }
+  }
+}

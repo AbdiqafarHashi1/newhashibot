@@ -1,0 +1,26 @@
+{
+  "kind": "klines",
+  "symbol": "ETHUSDT",
+  "timeframe": "15m",
+  "start_ms": 1746057600000,
+  "end_exclusive_ms": 1754006400000,
+  "rows": 8832,
+  "rows_sha256": "70c4de9d5320bbef09a8cf679ce36095257ce24787eccebdc695b7863b9d4eb7",
+  "source_urls": [
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1746957600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1747857600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1748757600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1749657600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1750557600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1751457600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1752357600000&endTime=1754006399999&limit=1000&interval=15m",
+    "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1753257600000&endTime=1754006399999&limit=1000&interval=15m"
+  ],
+  "path": "docs/research/mission1-qualification-b-20261202/data/klines-ETHUSDT-15m-1746057600000-1754006400000.json.gz",
+  "source": "BINANCE_USDM_PUBLIC_API",
+  "limitations": [
+    "OHLC/funding records, not historical bid/ask ticks or fills",
+    "API retrieval hash is local provenance, not a vendor-signed checksum"
+  ]
+}

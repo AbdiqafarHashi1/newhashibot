@@ -13,5 +13,5 @@ export async function conditionalIntelligence(db:any,market:'crypto'|'forex') {
 export function trackedSetupSections(rows:unknown,audience:'free'|'vip'):Array<{heading:string;body:string}> {
  if(!Array.isArray(rows))return [];
  const selected=rows.filter(s=>audience==='vip'||s.free===true).slice(0,6);
- return selected.length?[{heading:'Tracked setups',body:selected.map(s=>`${s.symbol} · ${s.track} · ${s.status}\n${s.strategy} / ${s.variant}\n${s.reason}\nRef: ${s.id}`).join('\n\n')}]:[];
+ return selected.length?[{heading:'Tracked setups',body:selected.map(s=>`${s.symbol} · ${s.track} · ${s.status}\n${s.strategy} / ${s.variant}\n${audience==='vip'?s.reason:'Trade levels available in VIP.'}\nRef: ${s.id}`).join('\n\n')}]:[];
 }

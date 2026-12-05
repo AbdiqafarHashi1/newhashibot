@@ -1,0 +1,294 @@
+{
+  "source": {
+    "kind": "aggTrades",
+    "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/SOLUSDT/SOLUSDT-aggTrades-2025-06-05.zip",
+    "path": "data/SOLUSDT-aggTrades-2025-06-05.zip",
+    "bytes": 7245959,
+    "sha256": "48ce58f669a08ce49db8150defff50933c48925df1862817308accbd9ae3cb87",
+    "status": "ACQUIRED_CHECKSUM_VERIFIED"
+  },
+  "columns": [
+    "agg_trade_id",
+    "price",
+    "quantity",
+    "first_trade_id",
+    "last_trade_id",
+    "transact_time",
+    "is_buyer_maker"
+  ],
+  "rows": 487734,
+  "first_ms": 1749081600049,
+  "last_ms": 1749167999850,
+  "missing_aggregate_ids": 0,
+  "trade_seconds": 83435,
+  "screened_10second_events": 556,
+  "nonoverlap_events": 319,
+  "summary": [
+    {
+      "hypothesis": "AGGRESSION_ACCELERATION",
+      "session_utc": "ALL",
+      "events": 236,
+      "horizons": {
+        "30": {
+          "mean_reference_bps": 0.3188160757443388,
+          "median_reference_bps": -0.0,
+          "positive_pct": 46.186440677966104,
+          "mean_minus_10bps_fee_floor": -9.681183924255661,
+          "mean_minus_16bps_base_proxy": -15.681183924255661,
+          "mean_minus_30bps_stress_proxy": -29.681183924255663
+        },
+        "60": {
+          "mean_reference_bps": 0.46748995492015033,
+          "median_reference_bps": 0.0,
+          "positive_pct": 47.88135593220339,
+          "mean_minus_10bps_fee_floor": -9.53251004507985,
+          "mean_minus_16bps_base_proxy": -15.53251004507985,
+          "mean_minus_30bps_stress_proxy": -29.53251004507985
+        },
+        "180": {
+          "mean_reference_bps": -0.5378537521599074,
+          "median_reference_bps": -1.3144924193142504,
+          "positive_pct": 44.91525423728814,
+          "mean_minus_10bps_fee_floor": -10.537853752159908,
+          "mean_minus_16bps_base_proxy": -16.537853752159908,
+          "mean_minus_30bps_stress_proxy": -30.537853752159908
+        }
+      }
+    },
+    {
+      "hypothesis": "AGGRESSION_ACCELERATION",
+      "session_utc": "00-08",
+      "events": 92,
+      "horizons": {
+        "30": {
+          "mean_reference_bps": 0.023150454567799628,
+          "median_reference_bps": -0.3248229714802875,
+          "positive_pct": 44.56521739130435,
+          "mean_minus_10bps_fee_floor": -9.9768495454322,
+          "mean_minus_16bps_base_proxy": -15.9768495454322,
+          "mean_minus_30bps_stress_proxy": -29.976849545432202
+        },
+        "60": {
+          "mean_reference_bps": 0.45533614229380903,
+          "median_reference_bps": -0.0,
+          "positive_pct": 47.82608695652174,
+          "mean_minus_10bps_fee_floor": -9.54466385770619,
+          "mean_minus_16bps_base_proxy": -15.54466385770619,
+          "mean_minus_30bps_stress_proxy": -29.54466385770619
+        },
+        "180": {
+          "mean_reference_bps": -1.6062153720772363,
+          "median_reference_bps": -1.6320692249499613,
+          "positive_pct": 43.47826086956522,
+          "mean_minus_10bps_fee_floor": -11.606215372077237,
+          "mean_minus_16bps_base_proxy": -17.606215372077237,
+          "mean_minus_30bps_stress_proxy": -31.606215372077237
+        }
+      }
+    },
+    {
+      "hypothesis": "AGGRESSION_ACCELERATION",
+      "session_utc": "08-16",
+      "events": 77,
+      "horizons": {
+        "30": {
+          "mean_reference_bps": 0.17131284979976805,
+          "median_reference_bps": 0.6509569066526222,
+          "positive_pct": 50.64935064935065,
+          "mean_minus_10bps_fee_floor": -9.828687150200231,
+          "mean_minus_16bps_base_proxy": -15.828687150200231,
+          "mean_minus_30bps_stress_proxy": -29.82868715020023
+        },
+        "60": {
+          "mean_reference_bps": 0.8197681350232053,
+          "median_reference_bps": 0.6544074340675277,
+          "positive_pct": 50.64935064935065,
+          "mean_minus_10bps_fee_floor": -9.180231864976795,
+          "mean_minus_16bps_base_proxy": -15.180231864976795,
+          "mean_minus_30bps_stress_proxy": -29.180231864976793
+        },
+        "180": {
+          "mean_reference_bps": -0.4399186674446848,
+          "median_reference_bps": -0.6541933795634058,
+          "positive_pct": 49.35064935064935,
+          "mean_minus_10bps_fee_floor": -10.439918667444685,
+          "mean_minus_16bps_base_proxy": -16.439918667444683,
+          "mean_minus_30bps_stress_proxy": -30.439918667444683
+        }
+      }
+    },
+    {
+      "hypothesis": "AGGRESSION_ACCELERATION",
+      "session_utc": "16-24",
+      "events": 67,
+      "horizons": {
+        "30": {
+          "mean_reference_bps": 0.8943233226991679,
+          "median_reference_bps": -0.6693440428395814,
+          "positive_pct": 43.28358208955224,
+          "mean_minus_10bps_fee_floor": -9.105676677300831,
+          "mean_minus_16bps_base_proxy": -15.105676677300831,
+          "mean_minus_30bps_stress_proxy": -29.10567667730083
+        },
+        "60": {
+          "mean_reference_bps": 0.07932175930355578,
+          "median_reference_bps": -0.6701514542284404,
+          "positive_pct": 44.776119402985074,
+          "mean_minus_10bps_fee_floor": -9.920678240696445,
+          "mean_minus_16bps_base_proxy": -15.920678240696445,
+          "mean_minus_30bps_stress_proxy": -29.920678240696443
+        },
+        "180": {
+          "mean_reference_bps": 0.8165980017105721,
+          "median_reference_bps": -2.774117483874683,
+          "positive_pct": 41.791044776119406,
+          "mean_minus_10bps_fee_floor": -9.183401998289428,
+          "mean_minus_16bps_base_proxy": -15.183401998289428,
+          "mean_minus_30bps_stress_proxy": -29.183401998289426
+        }
+      }
+    },
+    {
+      "hypothesis": "ABSORPTION_REVERSAL",
+      "session_utc": "ALL",
+      "events": 83,
+      "horizons": {
+        "30": {
+          "mean_reference_bps": -1.2698232721103977,
+          "median_reference_bps": -0.6507027589797154,
+          "positive_pct": 45.78313253012048,
+          "mean_minus_10bps_fee_floor": -11.269823272110397,
+          "mean_minus_16bps_base_proxy": -17.269823272110397,
+          "mean_minus_30bps_stress_proxy": -31.269823272110397
+        },
+        "60": {
+          "mean_reference_bps": -0.025617620127199793,
+          "median_reference_bps": 0.6518904824004412,
+          "positive_pct": 50.602409638554214,
+          "mean_minus_10bps_fee_floor": -10.0256176201272,
+          "mean_minus_16bps_base_proxy": -16.0256176201272,
+          "mean_minus_30bps_stress_proxy": -30.0256176201272
+        },
+        "180": {
+          "mean_reference_bps": 0.8744556352995554,
+          "median_reference_bps": 1.3080444735125152,
+          "positive_pct": 51.80722891566265,
+          "mean_minus_10bps_fee_floor": -9.125544364700445,
+          "mean_minus_16bps_base_proxy": -15.125544364700445,
+          "mean_minus_30bps_stress_proxy": -29.125544364700445
+        }
+      }
+    },
+    {
+      "hypothesis": "ABSORPTION_REVERSAL",
+      "session_utc": "00-08",
+      "events": 40,
+      "horizons": {
+        "30": {
+          "mean_reference_bps": -1.5097704440871496,
+          "median_reference_bps": -0.6501105215350744,
+          "positive_pct": 47.5,
+          "mean_minus_10bps_fee_floor": -11.509770444087149,
+          "mean_minus_16bps_base_proxy": -17.50977044408715,
+          "mean_minus_30bps_stress_proxy": -31.50977044408715
+        },
+        "60": {
+          "mean_reference_bps": -0.15380116670213329,
+          "median_reference_bps": 0.0,
+          "positive_pct": 47.5,
+          "mean_minus_10bps_fee_floor": -10.153801166702133,
+          "mean_minus_16bps_base_proxy": -16.153801166702134,
+          "mean_minus_30bps_stress_proxy": -30.153801166702134
+        },
+        "180": {
+          "mean_reference_bps": 1.3081633261849135,
+          "median_reference_bps": 1.6316759156398408,
+          "positive_pct": 52.5,
+          "mean_minus_10bps_fee_floor": -8.691836673815086,
+          "mean_minus_16bps_base_proxy": -14.691836673815086,
+          "mean_minus_30bps_stress_proxy": -28.691836673815086
+        }
+      }
+    },
+    {
+      "hypothesis": "ABSORPTION_REVERSAL",
+      "session_utc": "08-16",
+      "events": 30,
+      "horizons": {
+        "30": {
+          "mean_reference_bps": 0.06008849724747911,
+          "median_reference_bps": -0.6596815877679685,
+          "positive_pct": 46.666666666666664,
+          "mean_minus_10bps_fee_floor": -9.939911502752521,
+          "mean_minus_16bps_base_proxy": -15.939911502752521,
+          "mean_minus_30bps_stress_proxy": -29.939911502752523
+        },
+        "60": {
+          "mean_reference_bps": 0.32532721359657124,
+          "median_reference_bps": 0.6553942971154747,
+          "positive_pct": 56.666666666666664,
+          "mean_minus_10bps_fee_floor": -9.674672786403429,
+          "mean_minus_16bps_base_proxy": -15.674672786403429,
+          "mean_minus_30bps_stress_proxy": -29.674672786403427
+        },
+        "180": {
+          "mean_reference_bps": 1.2461301236548574,
+          "median_reference_bps": -0.3236558342123441,
+          "positive_pct": 50.0,
+          "mean_minus_10bps_fee_floor": -8.753869876345142,
+          "mean_minus_16bps_base_proxy": -14.753869876345142,
+          "mean_minus_30bps_stress_proxy": -28.753869876345142
+        }
+      }
+    },
+    {
+      "hypothesis": "ABSORPTION_REVERSAL",
+      "session_utc": "16-24",
+      "events": 13,
+      "horizons": {
+        "30": {
+          "mean_reference_bps": -3.6005514414693387,
+          "median_reference_bps": -0.671591672263272,
+          "positive_pct": 38.46153846153846,
+          "mean_minus_10bps_fee_floor": -13.600551441469339,
+          "mean_minus_16bps_base_proxy": -19.60055144146934,
+          "mean_minus_30bps_stress_proxy": -33.600551441469335
+        },
+        "60": {
+          "mean_reference_bps": -0.4410794007976453,
+          "median_reference_bps": -1.32599615461082,
+          "positive_pct": 46.15384615384615,
+          "mean_minus_10bps_fee_floor": -10.441079400797646,
+          "mean_minus_16bps_base_proxy": -16.441079400797644,
+          "mean_minus_30bps_stress_proxy": -30.441079400797644
+        },
+        "180": {
+          "mean_reference_bps": -1.3177399251676278,
+          "median_reference_bps": 3.3476164970547284,
+          "positive_pct": 53.84615384615385,
+          "mean_minus_10bps_fee_floor": -11.317739925167627,
+          "mean_minus_16bps_base_proxy": -17.31773992516763,
+          "mean_minus_30bps_stress_proxy": -31.31773992516763
+        }
+      }
+    }
+  ],
+  "verdict": "Preliminary reference-price feasibility only; no executable quote/fill certification, separate dates required before strategy construction.",
+  "parameters": {
+    "window_seconds": 10,
+    "history_windows": 60,
+    "turnover_median_multiple": 2,
+    "acceleration_multiple": 2,
+    "minimum_abs_imbalance": 0.6,
+    "minimum_trades": 20,
+    "absorption_max_abs_response_bps": 1,
+    "nonoverlap_seconds": 180
+  },
+  "limitations": [
+    "Single predeclared day; three same-day sessions do not establish independent multi-day edge.",
+    "Buyer-maker flag determines aggressor side; aggregate trades not full L2 events.",
+    "10bps fee-only floor excludes spread/slippage/funding;16/30bps are explicit inherited proxies, not measured quotes.",
+    "bookTicker404 and bookDepth has no executable prices; trade reference markouts cannot be advertised as tradable PnL.",
+    "No tuning, no account strategy or live activation."
+  ]
+}

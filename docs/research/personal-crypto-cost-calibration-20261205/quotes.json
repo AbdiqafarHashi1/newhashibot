@@ -1,0 +1,427 @@
+{
+  "notional": 1000,
+  "book_samples": {
+    "binance-futures/2025-05-01/BTCUSDT": {
+      "sha256": "94552e1b43b7cf850d757c6cfb16e6f1a2325729d571e59679b85890fa6fc5fa",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.010404,
+        "p95_bps": 0.010588,
+        "p99_bps": 0.010619,
+        "p99_9_bps": 0.07301,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2855,
+          "median_bps": 0.005202,
+          "p95_bps": 0.170895,
+          "p99_bps": 0.958324,
+          "p99_9_bps": 2.509156,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 23
+        },
+        "1000000": {
+          "observations": 2864,
+          "median_bps": 0.005205,
+          "p95_bps": 0.902518,
+          "p99_bps": 2.180622,
+          "p99_9_bps": 4.929836,
+          "above_10_bps": 1,
+          "stale_or_shallow_sides": 14
+        }
+      }
+    },
+    "binance-futures/2025-05-01/ETHUSDT": {
+      "sha256": "4d0b65bcb427414cdc73ea8fdee756692a150e0ca789b62bfbb5e3d64e26ac0e",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.054439,
+        "p95_bps": 0.055545,
+        "p99_bps": 0.055768,
+        "p99_9_bps": 0.322203,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2836,
+          "median_bps": 0.027222,
+          "p95_bps": 0.622616,
+          "p99_bps": 1.498756,
+          "p99_9_bps": 3.981959,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 42
+        },
+        "1000000": {
+          "observations": 2849,
+          "median_bps": 0.027253,
+          "p95_bps": 1.471319,
+          "p99_bps": 2.962356,
+          "p99_9_bps": 10.447896,
+          "above_10_bps": 4,
+          "stale_or_shallow_sides": 29
+        }
+      }
+    },
+    "binance-futures/2025-06-01/BTCUSDT": {
+      "sha256": "36d554d8a4abcf0d72c69d2229c0dd2155702ecdeb32c990c132b074e7f38513",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.009577,
+        "p95_bps": 0.009629,
+        "p99_bps": 0.009637,
+        "p99_9_bps": 0.047942,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2861,
+          "median_bps": 0.004789,
+          "p95_bps": 0.004816,
+          "p99_bps": 0.692395,
+          "p99_9_bps": 1.345322,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 17
+        },
+        "1000000": {
+          "observations": 2855,
+          "median_bps": 0.004788,
+          "p95_bps": 0.64773,
+          "p99_bps": 1.541223,
+          "p99_9_bps": 3.497535,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 23
+        }
+      }
+    },
+    "binance-futures/2025-06-01/ETHUSDT": {
+      "sha256": "9c75ea9e7e12a00da7eafc315c5d25174112cb319941c2df9ec3a9011ca7aef6",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.03977,
+        "p95_bps": 0.040197,
+        "p99_bps": 0.040329,
+        "p99_9_bps": 0.159774,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2826,
+          "median_bps": 0.019881,
+          "p95_bps": 0.495978,
+          "p99_bps": 1.024642,
+          "p99_9_bps": 1.844737,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 52
+        },
+        "1000000": {
+          "observations": 2833,
+          "median_bps": 0.019877,
+          "p95_bps": 1.48716,
+          "p99_bps": 2.836103,
+          "p99_9_bps": 6.027084,
+          "above_10_bps": 1,
+          "stale_or_shallow_sides": 45
+        }
+      }
+    },
+    "binance-futures/2025-07-01/BTCUSDT": {
+      "sha256": "897e3a3f0c2b52628bfaab8cb68b2eeaf7575df8a3dc421e62f2b97de1ad8287",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.009391,
+        "p95_bps": 0.00948,
+        "p99_bps": 0.009493,
+        "p99_9_bps": 0.028189,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2857,
+          "median_bps": 0.004695,
+          "p95_bps": 0.004744,
+          "p99_bps": 0.580859,
+          "p99_9_bps": 1.437743,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 21
+        },
+        "1000000": {
+          "observations": 2860,
+          "median_bps": 0.004694,
+          "p95_bps": 0.593993,
+          "p99_bps": 1.493068,
+          "p99_9_bps": 3.596135,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 18
+        }
+      }
+    },
+    "binance-futures/2025-07-01/ETHUSDT": {
+      "sha256": "19fd361d8ae1165161fab04d7e99118d6480c832232e89779e58333a2440bd17",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.040858,
+        "p95_bps": 0.041634,
+        "p99_bps": 0.0418,
+        "p99_9_bps": 0.362686,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2850,
+          "median_bps": 0.020404,
+          "p95_bps": 0.501767,
+          "p99_bps": 1.302705,
+          "p99_9_bps": 2.613653,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 28
+        },
+        "1000000": {
+          "observations": 2844,
+          "median_bps": 0.020388,
+          "p95_bps": 1.312125,
+          "p99_bps": 2.473219,
+          "p99_9_bps": 7.160246,
+          "above_10_bps": 1,
+          "stale_or_shallow_sides": 34
+        }
+      }
+    },
+    "bybit/2025-05-01/BTCUSDT": {
+      "sha256": "6a410a789c8d8f63f54bf27c4644eec5219cb435c73ebc0444173cd966250d32",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.010403,
+        "p95_bps": 0.010585,
+        "p99_bps": 0.010619,
+        "p99_9_bps": 0.18021,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2861,
+          "median_bps": 0.005202,
+          "p95_bps": 0.026297,
+          "p99_bps": 0.995882,
+          "p99_9_bps": 2.804101,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 17
+        },
+        "1000000": {
+          "observations": 2871,
+          "median_bps": 0.005209,
+          "p95_bps": 0.852978,
+          "p99_bps": 2.185879,
+          "p99_9_bps": 4.594424,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 7
+        }
+      }
+    },
+    "bybit/2025-05-01/ETHUSDT": {
+      "sha256": "761625de12717070623129706d9ff30d8cadc872e79a3f04512f1de2572e5e30",
+      "spread": {
+        "observations": 1437,
+        "median_bps": 0.054437,
+        "p95_bps": 0.055559,
+        "p99_bps": 0.055773,
+        "p99_9_bps": 0.434011,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2739,
+          "median_bps": 0.027209,
+          "p95_bps": 0.470105,
+          "p99_bps": 1.409521,
+          "p99_9_bps": 2.947994,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 139
+        },
+        "1000000": {
+          "observations": 2757,
+          "median_bps": 0.027241,
+          "p95_bps": 1.492088,
+          "p99_bps": 3.216834,
+          "p99_9_bps": 10.779871,
+          "above_10_bps": 3,
+          "stale_or_shallow_sides": 121
+        }
+      }
+    },
+    "bybit/2025-06-01/BTCUSDT": {
+      "sha256": "81a516714b143f47cf5f6eef6e63ae6c368f24d84052de750c045de02dd465bc",
+      "spread": {
+        "observations": 1438,
+        "median_bps": 0.009576,
+        "p95_bps": 0.009628,
+        "p99_bps": 0.009636,
+        "p99_9_bps": 0.009641,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2866,
+          "median_bps": 0.004788,
+          "p95_bps": 0.004816,
+          "p99_bps": 0.738165,
+          "p99_9_bps": 1.719242,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 12
+        },
+        "1000000": {
+          "observations": 2872,
+          "median_bps": 0.004788,
+          "p95_bps": 0.599549,
+          "p99_bps": 1.677378,
+          "p99_9_bps": 3.305171,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 6
+        }
+      }
+    },
+    "bybit/2025-06-01/ETHUSDT": {
+      "sha256": "c22eb17202943ab223d211b62500c69dd49080d67a68748907ed64dea4b81299",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.039769,
+        "p95_bps": 0.040195,
+        "p99_bps": 0.040322,
+        "p99_9_bps": 0.080191,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2813,
+          "median_bps": 0.019881,
+          "p95_bps": 0.339077,
+          "p99_bps": 1.321966,
+          "p99_9_bps": 2.454428,
+          "above_10_bps": 1,
+          "stale_or_shallow_sides": 65
+        },
+        "1000000": {
+          "observations": 2816,
+          "median_bps": 0.019878,
+          "p95_bps": 1.526,
+          "p99_bps": 2.879595,
+          "p99_9_bps": 6.659534,
+          "above_10_bps": 2,
+          "stale_or_shallow_sides": 62
+        }
+      }
+    },
+    "bybit/2025-07-01/BTCUSDT": {
+      "sha256": "14e405c01561b7e625c47466798365b6bcaaca5e474f6649031213a8a8d491e6",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.009392,
+        "p95_bps": 0.00948,
+        "p99_bps": 0.00949,
+        "p99_9_bps": 0.009503,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2873,
+          "median_bps": 0.004696,
+          "p95_bps": 0.004743,
+          "p99_bps": 0.790163,
+          "p99_9_bps": 1.537026,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 5
+        },
+        "1000000": {
+          "observations": 2873,
+          "median_bps": 0.004695,
+          "p95_bps": 0.63027,
+          "p99_bps": 1.485945,
+          "p99_9_bps": 2.699765,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 5
+        }
+      }
+    },
+    "bybit/2025-07-01/ETHUSDT": {
+      "sha256": "5dfff9bc742fd646fcc2598a9bef83dbf14fd56b49ad8cac2e3256f19a9bfbed",
+      "spread": {
+        "observations": 1439,
+        "median_bps": 0.040854,
+        "p95_bps": 0.041612,
+        "p99_bps": 0.041787,
+        "p99_9_bps": 0.124457,
+        "above_10_bps": 0
+      },
+      "elapsed": {
+        "250000": {
+          "observations": 2832,
+          "median_bps": 0.02041,
+          "p95_bps": 0.427525,
+          "p99_bps": 1.474292,
+          "p99_9_bps": 2.67051,
+          "above_10_bps": 0,
+          "stale_or_shallow_sides": 46
+        },
+        "1000000": {
+          "observations": 2830,
+          "median_bps": 0.020386,
+          "p95_bps": 1.392064,
+          "p99_bps": 2.633266,
+          "p99_9_bps": 6.165062,
+          "above_10_bps": 1,
+          "stale_or_shallow_sides": 48
+        }
+      }
+    }
+  },
+  "venue_summary": {
+    "binance-futures": {
+      "elapsed": {
+        "250000": {
+          "observations": 17085,
+          "median_bps": 0.005273,
+          "p95_bps": 0.306087,
+          "p99_bps": 1.038529,
+          "p99_9_bps": 2.466848,
+          "above_10_bps": 0
+        },
+        "1000000": {
+          "observations": 17105,
+          "median_bps": 0.005211,
+          "p95_bps": 1.118644,
+          "p99_bps": 2.303722,
+          "p99_9_bps": 5.750181,
+          "above_10_bps": 7
+        }
+      },
+      "reserve_bps_per_side": {
+        "ordinary": 2,
+        "tail": 3
+      }
+    },
+    "bybit": {
+      "elapsed": {
+        "250000": {
+          "observations": 16984,
+          "median_bps": 0.005273,
+          "p95_bps": 0.027886,
+          "p99_bps": 1.192275,
+          "p99_9_bps": 2.486725,
+          "above_10_bps": 1
+        },
+        "1000000": {
+          "observations": 17019,
+          "median_bps": 0.00523,
+          "p95_bps": 1.165353,
+          "p99_bps": 2.397374,
+          "p99_9_bps": 5.593953,
+          "above_10_bps": 6
+        }
+      },
+      "reserve_bps_per_side": {
+        "ordinary": 2,
+        "tail": 3
+      }
+    }
+  }
+}

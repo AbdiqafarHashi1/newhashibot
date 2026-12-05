@@ -1812,13 +1812,19 @@ Deno.serve(async (req: Request) => {
       return globalErrorResponse(reason, `execution_settings query failed: ${errorMessage(settingsError)}`, stats);
     }
     // Entry switches do not disable account observation or protection of existing scoped positions.
-    const { data: rows, error } = await supabase.from("execution_orders").select("*").eq("execution_provider", "binance").not("execution_scope_key", "is", null).in("status", ACTIVE_STATUSES).order("created_at", { ascending: true }).limit(100);
+    const requested = parsedPayload.payload;
+    if (Boolean(requested.customer_id) !== Boolean(requested.account_id)) throw Error('EXPLICIT_ACCOUNT_SCOPE_REQUIRED');
+    let ordersQuery = supabase.from("execution_orders").select("*").eq("execution_provider", "binance")
+      .not("execution_scope_key", "is", null).in("status", ACTIVE_STATUSES);
+    if (requested.customer_id && requested.account_id) {
+      ordersQuery = ordersQuery.eq("customer_id", requested.customer_id).eq("account_id", requested.account_id);
+    }
+    const { data: rows, error } = await ordersQuery.order("created_at", { ascending: true }).limit(100);
     if (error) {
       const reason = isMissingTableOrColumn(error) ? "missing_table_or_column" : "db_query_failed";
       return globalErrorResponse(reason, `execution_orders query failed: ${errorMessage(error)}`, stats);
     }
-    if(Boolean(parsedPayload.payload.customer_id)!==Boolean(parsedPayload.payload.account_id))throw Error('EXPLICIT_ACCOUNT_SCOPE_REQUIRED');
-    for (const row of ((rows??[]) as Row[]).filter(r=>!parsedPayload.payload.customer_id||(r.customer_id===parsedPayload.payload.customer_id&&r.account_id===parsedPayload.payload.account_id))) {
+    for (const row of (rows??[]) as Row[]) {
       let ownership;let scopedStats=stats;
       try {
         ownership = ownershipFromRow(row as unknown as Record<string, unknown>, "binance");
@@ -1839,7 +1845,6 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
-    const requested=parsedPayload.payload;if(Boolean(requested.customer_id)!==Boolean(requested.account_id))throw Error('EXPLICIT_ACCOUNT_SCOPE_REQUIRED');
     const accounts = (await enumerateExecutionAccounts(supabase, "binance")).filter((account) => ['testnet','live'].includes(account.environment)&&(!requested.customer_id||(account.customer_id===requested.customer_id&&account.account_id===requested.account_id)));
     const accountSync = await settleExecutionAccounts(accounts, async (ownership) => {
       const scopedStats=accountStatistics.get(ownership.execution_scope_key)??freshMonitorStats();accountStatistics.set(ownership.execution_scope_key,scopedStats);

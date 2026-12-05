@@ -1,0 +1,302 @@
+{
+  "classification": "Observed quote-bucket diagnosis and an upper bound on continuity only; no trading replay or inferred closure",
+  "period": [
+    "2026-02-09T00:00:00.000Z",
+    "2026-04-01T00:00:00.000Z"
+  ],
+  "weekday_rollover_rule": "Observed missing 5m slots at 17:00 or 17:05 America/New_York Monday through Thursday",
+  "evidence": [
+    {
+      "symbol": "GBPUSD",
+      "minutes": 15,
+      "retained_native_bars": 12101,
+      "scored_existing_bar_closes": 3541,
+      "dropped_unexpected_missing_buckets": 16,
+      "dropped_weekday_rollover_only": 11,
+      "buckets_with_quotes_in_scheduled_closed_slots": 0,
+      "actual_existing_bar_closes_with_100_bar_prefix": 2173,
+      "hypothetical_continuity_bound_existing_bar_closes": 3147,
+      "losses": [
+        {
+          "open": "2026-02-09T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-09T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-12T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-12T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-16T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-16T22:00:00.000Z",
+            "2026-02-16T22:05:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-17T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-17T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-23T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-23T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-01T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-01T22:05:00.000Z",
+            "2026-03-01T22:10:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": false
+        },
+        {
+          "open": "2026-03-03T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-03T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-04T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-04T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-05T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-05T22:00:00.000Z",
+            "2026-03-05T22:05:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-08T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-08T21:05:00.000Z",
+            "2026-03-08T21:10:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": false
+        },
+        {
+          "open": "2026-03-08T21:15:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-08T21:15:00.000Z",
+            "2026-03-08T21:20:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": false
+        },
+        {
+          "open": "2026-03-15T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-15T21:05:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": false
+        },
+        {
+          "open": "2026-03-16T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-16T21:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-29T21:15:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-29T21:25:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": false
+        },
+        {
+          "open": "2026-03-30T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-30T21:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-31T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-31T21:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        }
+      ]
+    },
+    {
+      "symbol": "USDJPY",
+      "minutes": 60,
+      "retained_native_bars": 12100,
+      "scored_existing_bar_closes": 874,
+      "dropped_unexpected_missing_buckets": 16,
+      "dropped_weekday_rollover_only": 15,
+      "buckets_with_quotes_in_scheduled_closed_slots": 0,
+      "actual_existing_bar_closes_with_100_bar_prefix": 64,
+      "hypothetical_continuity_bound_existing_bar_closes": 775,
+      "losses": [
+        {
+          "open": "2026-02-09T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-09T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-10T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-10T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-11T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-11T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-16T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-16T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-17T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-17T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-19T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-19T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-23T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-23T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-02-24T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-02-24T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-02T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-02T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-05T22:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-05T22:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-08T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-08T21:05:00.000Z",
+            "2026-03-08T21:10:00.000Z",
+            "2026-03-08T21:15:00.000Z",
+            "2026-03-08T21:20:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": false
+        },
+        {
+          "open": "2026-03-16T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-16T21:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-19T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-19T21:00:00.000Z",
+            "2026-03-19T21:05:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-26T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-26T21:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-30T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-30T21:00:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        },
+        {
+          "open": "2026-03-31T21:00:00.000Z",
+          "missing_unscheduled_slots": [
+            "2026-03-31T21:00:00.000Z",
+            "2026-03-31T21:05:00.000Z"
+          ],
+          "unexpected_scheduled_closed_slots": [],
+          "weekday_rollover_only_hole": true
+        }
+      ]
+    }
+  ]
+}

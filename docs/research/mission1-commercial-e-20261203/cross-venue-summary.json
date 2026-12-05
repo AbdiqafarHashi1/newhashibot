@@ -1,0 +1,86 @@
+{
+  "protocol": {
+    "id": "M1.2E-CROSS-VENUE-LEAD-LAG",
+    "date_utc": "2025-06-01",
+    "symbol": "BTCUSDT",
+    "instruments": "Linear perpetual on Binance USD-M (reference) and Bybit (modeled taker)",
+    "sources": "Tardis downloadable Level 1 snapshots with exchange and recorder timestamps. Same recorder-time axis; differing recorder routes and clocks remain limitations.",
+    "rule": "On fixed UTC one-second ticks, compare latest causally available observations with the as-of snapshot two seconds earlier. Trigger after an absolute Binance midpoint impulse of at least 5 bps if signed Binance minus Bybit midpoint returns exceed 5 bps in the same direction. Non-overlapping 30-second events, no tuning.",
+    "freshness_ms": 1000,
+    "latency_ms": [
+      100,
+      500
+    ],
+    "horizons_seconds": [
+      5,
+      15,
+      30
+    ],
+    "notional_usd": 1000,
+    "fee_bps_per_side": 5.5,
+    "extra_stress_slippage_bps_per_side": 0.5,
+    "fills": "Observed executable side and displayed size at Bybit quote as of entry/exit time; quote after the original decision required at entry and after the previous execution horizon before exit. Both quote age and record time are bounded. Proxy, no queue, infrastructure or provider fills.",
+    "gate": "At least 20 matched 500ms stressed events per horizon, positive mean net bps for both base and stress at one predeclared 15-second primary horizon, before freezing a separate later-day study. Other horizons diagnostic, not alternative pass gates.",
+    "budget": "One matched sample day only, at most 128 MiB compressed per venue; no paid acquisition. No holdout or prior same-mechanism reuse."
+  },
+  "archives": {
+    "binance-futures": {
+      "bytes": 16335440,
+      "sha256": "36d554d8a4abcf0d72c69d2229c0dd2155702ecdeb32c990c132b074e7f38513"
+    },
+    "bybit": {
+      "bytes": 17932458,
+      "sha256": "81a516714b143f47cf5f6eef6e63ae6c368f24d84052de750c045de02dd465bc"
+    }
+  },
+  "coverage": {
+    "stale_or_missing_pair": 117,
+    "fresh_paired_seconds": 86250,
+    "trigger_before_nonoverlap": 2
+  },
+  "events": 2,
+  "metrics": {
+    "100ms/5s": {
+      "matched": 2,
+      "rejected": {},
+      "mean_gross_bps": -1.0362418723303843,
+      "mean_net_bps": -12.035671939300602,
+      "positive_net": 0
+    },
+    "100ms/15s": {
+      "matched": 2,
+      "rejected": {},
+      "mean_gross_bps": -0.06528665558737545,
+      "mean_net_bps": -11.0652507479268,
+      "positive_net": 0
+    },
+    "100ms/30s": {
+      "matched": 2,
+      "rejected": {},
+      "mean_gross_bps": 5.862604405586486,
+      "mean_net_bps": -5.140620026836587,
+      "positive_net": 0
+    },
+    "500ms/5s": {
+      "matched": 2,
+      "rejected": {},
+      "mean_gross_bps": -1.7085071586843625,
+      "mean_net_bps": -12.707567479747087,
+      "positive_net": 0
+    },
+    "500ms/15s": {
+      "matched": 2,
+      "rejected": {},
+      "mean_gross_bps": -0.6806918614929134,
+      "mean_net_bps": -11.680317480969094,
+      "positive_net": 0
+    },
+    "500ms/30s": {
+      "matched": 2,
+      "rejected": {},
+      "mean_gross_bps": 5.271058109733108,
+      "mean_net_bps": -5.731840972227245,
+      "positive_net": 0
+    }
+  }
+}

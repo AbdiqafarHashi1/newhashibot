@@ -1,0 +1,272 @@
+{
+  "from": "2026-11-01T00:00:00.000Z",
+  "until": "2026-11-27T00:00:00.000Z",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "XRPUSDT"
+  ],
+  "mode": "optimize",
+  "result": [
+    {
+      "strategy": "CR-1",
+      "assetClass": "crypto",
+      "splitAt": 1795063500000,
+      "variants": 7,
+      "baseline": {
+        "buffer": 0.5,
+        "volume": 2.5,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "challenger": {
+        "buffer": 0.6,
+        "volume": 2.5,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "fitted": {
+        "count": 7,
+        "winRate": 0.8571428571428571,
+        "expectancy": 0.39950135380684765,
+        "profitFactor": 2.8563121706235255
+      },
+      "reference": {
+        "count": 5,
+        "winRate": 0.2,
+        "expectancy": -0.7792680105182818,
+        "profitFactor": 0.14156242406531527
+      },
+      "holdout": {
+        "count": 5,
+        "winRate": 0.2,
+        "expectancy": -0.7734837051531954,
+        "profitFactor": 0.1439664175789229
+      },
+      "accepted": false,
+      "parameters": {
+        "buffer": 0.5,
+        "volume": 2.5,
+        "adx": 25,
+        "tp1": 0.85
+      }
+    },
+    {
+      "strategy": "CR-2",
+      "assetClass": "crypto",
+      "splitAt": 1795063500000,
+      "variants": 5,
+      "baseline": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "challenger": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "fitted": {
+        "count": 0,
+        "winRate": null,
+        "expectancy": null,
+        "profitFactor": 0
+      },
+      "reference": {
+        "count": 0,
+        "winRate": null,
+        "expectancy": null,
+        "profitFactor": 0
+      },
+      "holdout": {
+        "count": 0,
+        "winRate": null,
+        "expectancy": null,
+        "profitFactor": 0
+      },
+      "accepted": false,
+      "parameters": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      }
+    },
+    {
+      "strategy": "CR-3",
+      "assetClass": "crypto",
+      "splitAt": 1795063500000,
+      "variants": 5,
+      "baseline": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "challenger": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 1
+      },
+      "fitted": {
+        "count": 35,
+        "winRate": 0.5428571428571428,
+        "expectancy": -0.03777252300523399,
+        "profitFactor": 0.9262525471511905
+      },
+      "reference": {
+        "count": 16,
+        "winRate": 0.375,
+        "expectancy": -0.4213465911665168,
+        "profitFactor": 0.4048751266456664
+      },
+      "holdout": {
+        "count": 16,
+        "winRate": 0.375,
+        "expectancy": -0.36509659116651666,
+        "profitFactor": 0.48432462221059347
+      },
+      "accepted": false,
+      "parameters": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      }
+    },
+    {
+      "strategy": "CR-4",
+      "assetClass": "crypto",
+      "splitAt": 1795063500000,
+      "variants": 7,
+      "baseline": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "challenger": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "fitted": {
+        "count": 0,
+        "winRate": null,
+        "expectancy": null,
+        "profitFactor": 0
+      },
+      "reference": {
+        "count": 0,
+        "winRate": null,
+        "expectancy": null,
+        "profitFactor": 0
+      },
+      "holdout": {
+        "count": 0,
+        "winRate": null,
+        "expectancy": null,
+        "profitFactor": 0
+      },
+      "accepted": false,
+      "parameters": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      }
+    },
+    {
+      "strategy": "CR-5",
+      "assetClass": "crypto",
+      "splitAt": 1795063500000,
+      "variants": 7,
+      "baseline": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "challenger": {
+        "buffer": 0.5,
+        "volume": 1.3,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "fitted": {
+        "count": 23,
+        "winRate": 0.8695652173913043,
+        "expectancy": 0.5660444899709866,
+        "profitFactor": 5.215683361766056
+      },
+      "reference": {
+        "count": 7,
+        "winRate": 0.42857142857142855,
+        "expectancy": -0.24101849018566388,
+        "profitFactor": 0.5903495197859284
+      },
+      "holdout": {
+        "count": 7,
+        "winRate": 0.42857142857142855,
+        "expectancy": -0.24101849018566388,
+        "profitFactor": 0.5903495197859284
+      },
+      "accepted": false,
+      "parameters": {
+        "buffer": 0.5,
+        "volume": 1.5,
+        "adx": 25,
+        "tp1": 0.85
+      }
+    },
+    {
+      "strategy": "CR-6",
+      "assetClass": "crypto",
+      "splitAt": 1795063500000,
+      "variants": 7,
+      "baseline": {
+        "buffer": 0.5,
+        "volume": 2,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "challenger": {
+        "buffer": 0.6,
+        "volume": 2,
+        "adx": 25,
+        "tp1": 0.85
+      },
+      "fitted": {
+        "count": 1,
+        "winRate": 1,
+        "expectancy": 0.3707938720907331,
+        "profitFactor": "Infinity"
+      },
+      "reference": {
+        "count": 0,
+        "winRate": null,
+        "expectancy": null,
+        "profitFactor": 0
+      },
+      "holdout": {
+        "count": 0,
+        "winRate": null,
+        "expectancy": null,
+        "profitFactor": 0
+      },
+      "accepted": false,
+      "parameters": {
+        "buffer": 0.5,
+        "volume": 2,
+        "adx": 25,
+        "tp1": 0.85
+      }
+    }
+  ]
+}

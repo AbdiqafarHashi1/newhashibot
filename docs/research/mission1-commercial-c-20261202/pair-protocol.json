@@ -1,0 +1,13 @@
+{
+  "id":"M1.2C-PAIR-FOLLOWUP",
+  "declared_after":"Four distinct single-asset intraday mechanisms failed before fees as well as after costs; no threshold retuning",
+  "frozen_before_pair_results":true,
+  "pairs":[["ETHUSDT","BTCUSDT"],["SOLUSDT","BTCUSDT"]],
+  "mechanism":"Two-leg relative-value convergence after a deviation from a causally fitted log-price relationship; a market-neutral family, not a reversed breakout",
+  "fit":{"lookback_bars":672,"fit_uses":"Only prior7days closed15m log prices, current bar excluded","beta_bounds":[0.25,3],"minimum_correlation":0.8,"residual_ar1_slope_bounds":[-0.2,-0.002],"entry_absolute_z":2.5,"stop_absolute_z":4,"exit_absolute_z":0.5,"cost_hurdle":"Projected spread convergence must exceed3 times both-leg round-trip costs"},
+  "execution":{"entry":"next observed aligned native15m opens","exit":"first aligned completed15m closes meeting frozen entry-model stop/target or24h timeout","notional_basis":"$100 first leg and beta*$100 hedge, each pair independent; NOT an account-return simulation","costs":"5bps taker fee/side/leg and3bps adverse spread/slippage base or10bps stress, actual observed per-leg funding","hold_minutes_max":1440,"position_limit":"One basket per pair; overlapping separate pairs are not combined or counted as independent portfolio exposure"},
+  "periods":"Same retained May-July2025 and November1-26,2026; first7days of each source used for fitting, no fabricated warmup",
+  "limitations":"Close-monitored two-leg diagnostic; no intrabar simultaneous-path or broker-stop guarantee, no volume/margin/partial-fill qualification. Positive normalized cash is not promoted as account return. Neither funding-neutral nor risk-free is assumed.",
+  "next_if_positive":"Only then implement coordinated fixed-basket risk sizing, actual broker volume/margin and leg-risk reconciliation before combining with swing",
+  "holdouts":"Same embargoes as qualification-b-protocol, not loaded"
+}

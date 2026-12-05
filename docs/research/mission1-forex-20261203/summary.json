@@ -1,0 +1,1358 @@
+{
+  "gbp-feb-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 1,
+        "openPositions": 0,
+        "authorizedEntries": 1,
+        "rejectedAttempts": 3,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 3,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 2,
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1
+        },
+        "winRate": 0,
+        "profitFactor": 0,
+        "expectancyR": -0.10863784293368205,
+        "realizedNet": -0.26464399999994903,
+        "endingBalance": 499.735356,
+        "endingEquity": 499.735356,
+        "netReturnPct": -0.052928799999995134,
+        "maximumDrawdownPct": 0.5068696806122275,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 1,
+        "costs": 0.07,
+        "financing": 0.134644,
+        "tradesPerDay": 0.05,
+        "tradesPerWeek": 0.35000000000000003,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 3,
+        "openPositions": 0,
+        "authorizedEntries": 3,
+        "rejectedAttempts": 1,
+        "rejectionReasons": {
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1,
+          "APPROVED_FULL_RISK": 1
+        },
+        "winRate": 0.3333333333333333,
+        "profitFactor": 1.0815771855317555,
+        "expectancyR": 0.03228414979685649,
+        "realizedNet": 1.775938999999731,
+        "endingBalance": 5001.775939,
+        "endingEquity": 5001.775939,
+        "netReturnPct": 0.03551878000000216,
+        "maximumDrawdownPct": 0.6922969154595796,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 1.8200000000000003,
+        "financing": 3.5140610000000008,
+        "tradesPerDay": 0.15,
+        "tradesPerWeek": 1.05,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "gbp-feb-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 4,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 4,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 3,
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 3,
+        "openPositions": 0,
+        "authorizedEntries": 3,
+        "rejectedAttempts": 1,
+        "rejectionReasons": {
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1,
+          "APPROVED_FULL_RISK": 1
+        },
+        "winRate": 0.3333333333333333,
+        "profitFactor": 0.6920167062894527,
+        "expectancyR": -0.12323026733023716,
+        "realizedNet": -9.08883399999977,
+        "endingBalance": 4990.911166,
+        "endingEquity": 4990.911166,
+        "netReturnPct": -0.18177668000000266,
+        "maximumDrawdownPct": 0.769344308067539,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 2.5,
+        "financing": 6.758834,
+        "tradesPerDay": 0.15,
+        "tradesPerWeek": 1.05,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "gbp-mar-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 1,
+        "openPositions": 0,
+        "authorizedEntries": 1,
+        "rejectedAttempts": 8,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 8,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 8
+        },
+        "winRate": 0,
+        "profitFactor": 0,
+        "expectancyR": -1.0575472730343538,
+        "realizedNet": -2.5500000000000376,
+        "endingBalance": 497.44999999999993,
+        "endingEquity": 497.44999999999993,
+        "netReturnPct": -0.5100000000000137,
+        "maximumDrawdownPct": 1.0551859255501974,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 1,
+        "costs": 0.07,
+        "financing": 0,
+        "tradesPerDay": 0.03225806451612903,
+        "tradesPerWeek": 0.22580645161290322,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 9,
+        "openPositions": 0,
+        "authorizedEntries": 9,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": 0.5555555555555556,
+        "profitFactor": 0.8322429990489537,
+        "expectancyR": -0.08115529311535924,
+        "realizedNet": -15.874844999997755,
+        "endingBalance": 4984.125155000004,
+        "endingEquity": 4984.125155000004,
+        "netReturnPct": -0.3174968999999146,
+        "maximumDrawdownPct": 1.2343779011405451,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 5.11,
+        "financing": 3.0748450000000007,
+        "tradesPerDay": 0.2903225806451613,
+        "tradesPerWeek": 2.032258064516129,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "gbp-mar-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 9,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 9,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 9
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 9,
+        "openPositions": 0,
+        "authorizedEntries": 9,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": 0.5555555555555556,
+        "profitFactor": 0.5972470622682174,
+        "expectancyR": -0.18846435870282907,
+        "realizedNet": -41.26606599999939,
+        "endingBalance": 4958.733934000002,
+        "endingEquity": 4958.733934000002,
+        "netReturnPct": -0.8253213199999663,
+        "maximumDrawdownPct": 1.509241149458152,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 7,
+        "financing": 5.616066000000001,
+        "tradesPerDay": 0.2903225806451613,
+        "tradesPerWeek": 2.032258064516129,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "gbp-continuous-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 2,
+        "openPositions": 0,
+        "authorizedEntries": 2,
+        "rejectedAttempts": 11,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 11,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 10,
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1
+        },
+        "winRate": 0,
+        "profitFactor": 0,
+        "expectancyR": -0.5830925579840179,
+        "realizedNet": -2.8146439999999866,
+        "endingBalance": 497.18535599999996,
+        "endingEquity": 497.18535599999996,
+        "netReturnPct": -0.5629288000000088,
+        "maximumDrawdownPct": 1.0557416548706648,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 0.14,
+        "financing": 0.134644,
+        "tradesPerDay": 0.0392156862745098,
+        "tradesPerWeek": 0.27450980392156865,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 12,
+        "openPositions": 0,
+        "authorizedEntries": 12,
+        "rejectedAttempts": 1,
+        "rejectionReasons": {
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1,
+          "APPROVED_FULL_RISK": 1
+        },
+        "winRate": 0.5,
+        "profitFactor": 0.8788754248334031,
+        "expectancyR": -0.05279543238730531,
+        "realizedNet": -14.098905999998017,
+        "endingBalance": 4985.901094000004,
+        "endingEquity": 4985.901094000004,
+        "netReturnPct": -0.28197811999991246,
+        "maximumDrawdownPct": 1.2339427299057988,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 3,
+        "costs": 6.930000000000001,
+        "financing": 6.5889060000000015,
+        "tradesPerDay": 0.23529411764705882,
+        "tradesPerWeek": 1.6470588235294117,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "gbp-continuous-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 13,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 13,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 12,
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 12,
+        "openPositions": 0,
+        "authorizedEntries": 12,
+        "rejectedAttempts": 1,
+        "rejectionReasons": {
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1,
+          "APPROVED_FULL_RISK": 1
+        },
+        "winRate": 0.5,
+        "profitFactor": 0.6184390847302852,
+        "expectancyR": -0.17215583585968108,
+        "realizedNet": -50.35489999999916,
+        "endingBalance": 4949.645100000002,
+        "endingEquity": 4949.645100000002,
+        "netReturnPct": -1.007097999999969,
+        "maximumDrawdownPct": 1.5791586682631535,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 3,
+        "costs": 9.5,
+        "financing": 12.3749,
+        "tradesPerDay": 0.23529411764705882,
+        "tradesPerWeek": 1.6470588235294117,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "yen-feb-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 5000,
+        "endingEquity": 5000,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "yen-feb-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 5000,
+        "endingEquity": 5000,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "yen-mar-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 2,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 2,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 2
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 2,
+        "openPositions": 0,
+        "authorizedEntries": 2,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": 0.5,
+        "profitFactor": 0.3247478122258924,
+        "expectancyR": -0.37805618803831265,
+        "realizedNet": -17.11239193444349,
+        "endingBalance": 4982.887608065558,
+        "endingEquity": 4982.887608065558,
+        "netReturnPct": -0.342247838688836,
+        "maximumDrawdownPct": 0.8350802493933647,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 1,
+        "costs": 1.26,
+        "financing": 2.7000000000000006,
+        "tradesPerDay": 0.06451612903225806,
+        "tradesPerWeek": 0.45161290322580644,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "yen-mar-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 2,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 2,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 2
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 2,
+        "openPositions": 0,
+        "authorizedEntries": 2,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": 0.5,
+        "profitFactor": 0.13693430539190926,
+        "expectancyR": -0.5000038251474538,
+        "realizedNet": -24.398688094811572,
+        "endingBalance": 4975.601311905188,
+        "endingEquity": 4975.601311905188,
+        "netReturnPct": -0.4879737618962463,
+        "maximumDrawdownPct": 0.8558461807897138,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 1,
+        "costs": 1.7,
+        "financing": 5,
+        "tradesPerDay": 0.06451612903225806,
+        "tradesPerWeek": 0.45161290322580644,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "yen-continuous-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 2,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 2,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 2
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 2,
+        "openPositions": 0,
+        "authorizedEntries": 2,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": 0.5,
+        "profitFactor": 0.3247478122258924,
+        "expectancyR": -0.37805618803831265,
+        "realizedNet": -17.11239193444349,
+        "endingBalance": 4982.887608065558,
+        "endingEquity": 4982.887608065558,
+        "netReturnPct": -0.342247838688836,
+        "maximumDrawdownPct": 0.8350802493933647,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 1,
+        "costs": 1.26,
+        "financing": 2.7000000000000006,
+        "tradesPerDay": 0.0392156862745098,
+        "tradesPerWeek": 0.27450980392156865,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "yen-continuous-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 2,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 2,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 2
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 2,
+        "openPositions": 0,
+        "authorizedEntries": 2,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": 0.5,
+        "profitFactor": 0.13693430539190926,
+        "expectancyR": -0.5000038251474538,
+        "realizedNet": -24.398688094811572,
+        "endingBalance": 4975.601311905188,
+        "endingEquity": 4975.601311905188,
+        "netReturnPct": -0.4879737618962463,
+        "maximumDrawdownPct": 0.8558461807897138,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 1,
+        "costs": 1.7,
+        "financing": 5,
+        "tradesPerDay": 0.0392156862745098,
+        "tradesPerWeek": 0.27450980392156865,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "combined-feb-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 1,
+        "openPositions": 0,
+        "authorizedEntries": 1,
+        "rejectedAttempts": 3,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 3,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 2,
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1
+        },
+        "winRate": 0,
+        "profitFactor": 0,
+        "expectancyR": -0.10863784293368205,
+        "realizedNet": -0.26464399999994903,
+        "endingBalance": 499.735356,
+        "endingEquity": 499.735356,
+        "netReturnPct": -0.052928799999995134,
+        "maximumDrawdownPct": 0.5068696806122275,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 1,
+        "costs": 0.07,
+        "financing": 0.134644,
+        "tradesPerDay": 0.05,
+        "tradesPerWeek": 0.35000000000000003,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 3,
+        "openPositions": 0,
+        "authorizedEntries": 3,
+        "rejectedAttempts": 1,
+        "rejectionReasons": {
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1,
+          "APPROVED_FULL_RISK": 1
+        },
+        "winRate": 0.3333333333333333,
+        "profitFactor": 1.0815771855317555,
+        "expectancyR": 0.03228414979685649,
+        "realizedNet": 1.775938999999731,
+        "endingBalance": 5001.775939,
+        "endingEquity": 5001.775939,
+        "netReturnPct": 0.03551878000000216,
+        "maximumDrawdownPct": 0.6922969154595796,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 1.8200000000000003,
+        "financing": 3.5140610000000008,
+        "tradesPerDay": 0.15,
+        "tradesPerWeek": 1.05,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "combined-feb-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 4,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 4,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 3,
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 3,
+        "openPositions": 0,
+        "authorizedEntries": 3,
+        "rejectedAttempts": 1,
+        "rejectionReasons": {
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1,
+          "APPROVED_FULL_RISK": 1
+        },
+        "winRate": 0.3333333333333333,
+        "profitFactor": 0.6920167062894527,
+        "expectancyR": -0.12323026733023716,
+        "realizedNet": -9.08883399999977,
+        "endingBalance": 4990.911166,
+        "endingEquity": 4990.911166,
+        "netReturnPct": -0.18177668000000266,
+        "maximumDrawdownPct": 0.769344308067539,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 2.5,
+        "financing": 6.758834,
+        "tradesPerDay": 0.15,
+        "tradesPerWeek": 1.05,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "combined-mar-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 1,
+        "openPositions": 0,
+        "authorizedEntries": 1,
+        "rejectedAttempts": 10,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 10,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 10
+        },
+        "winRate": 0,
+        "profitFactor": 0,
+        "expectancyR": -1.0575472730343538,
+        "realizedNet": -2.5500000000000376,
+        "endingBalance": 497.44999999999993,
+        "endingEquity": 497.44999999999993,
+        "netReturnPct": -0.5100000000000137,
+        "maximumDrawdownPct": 1.0551859255501974,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 1,
+        "costs": 0.07,
+        "financing": 0,
+        "tradesPerDay": 0.03225806451612903,
+        "tradesPerWeek": 0.22580645161290322,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 11,
+        "openPositions": 0,
+        "authorizedEntries": 11,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": 0.5454545454545454,
+        "profitFactor": 0.7250427145353979,
+        "expectancyR": -0.13513727401044168,
+        "realizedNet": -32.98723693444124,
+        "endingBalance": 4967.0127630655625,
+        "endingEquity": 4967.0127630655625,
+        "netReturnPct": -0.6597447386887506,
+        "maximumDrawdownPct": 1.7552406316566336,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 6.37,
+        "financing": 5.774845000000001,
+        "tradesPerDay": 0.3548387096774194,
+        "tradesPerWeek": 2.4838709677419355,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "combined-mar-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 11,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 11,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 11
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 11,
+        "openPositions": 0,
+        "authorizedEntries": 11,
+        "rejectedAttempts": 0,
+        "rejectionReasons": {},
+        "winRate": 0.5454545454545454,
+        "profitFactor": 0.49770627764069214,
+        "expectancyR": -0.24510789805639718,
+        "realizedNet": -65.66475409481096,
+        "endingBalance": 4934.335245905189,
+        "endingEquity": 4934.335245905189,
+        "netReturnPct": -1.3132950818962126,
+        "maximumDrawdownPct": 2.0917535431667535,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 8.700000000000001,
+        "financing": 10.616066,
+        "tradesPerDay": 0.3548387096774194,
+        "tradesPerWeek": 2.4838709677419355,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "combined-continuous-base": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 2,
+        "openPositions": 0,
+        "authorizedEntries": 2,
+        "rejectedAttempts": 13,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 13,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 12,
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1
+        },
+        "winRate": 0,
+        "profitFactor": 0,
+        "expectancyR": -0.5830925579840179,
+        "realizedNet": -2.8146439999999866,
+        "endingBalance": 497.18535599999996,
+        "endingEquity": 497.18535599999996,
+        "netReturnPct": -0.5629288000000088,
+        "maximumDrawdownPct": 1.0557416548706648,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 2,
+        "costs": 0.14,
+        "financing": 0.134644,
+        "tradesPerDay": 0.0392156862745098,
+        "tradesPerWeek": 0.27450980392156865,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 14,
+        "openPositions": 0,
+        "authorizedEntries": 14,
+        "rejectedAttempts": 1,
+        "rejectionReasons": {
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1,
+          "APPROVED_FULL_RISK": 1
+        },
+        "winRate": 0.5,
+        "profitFactor": 0.7798024665406472,
+        "expectancyR": -0.0992612546231635,
+        "realizedNet": -31.21129793444151,
+        "endingBalance": 4968.788702065563,
+        "endingEquity": 4968.788702065563,
+        "netReturnPct": -0.6242259586887485,
+        "maximumDrawdownPct": 1.7546242832219359,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 3,
+        "costs": 8.19,
+        "financing": 9.288906000000003,
+        "tradesPerDay": 0.27450980392156865,
+        "tradesPerWeek": 1.9215686274509807,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ],
+  "combined-continuous-stress": [
+    {
+      "capital": 500,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 0,
+        "openPositions": 0,
+        "authorizedEntries": 0,
+        "rejectedAttempts": 15,
+        "rejectionReasons": {
+          "APPROVED_FULL_RISK": 15,
+          "APPROVED_POSITION_PLAN_UNAVAILABLE": 14,
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1
+        },
+        "winRate": null,
+        "profitFactor": null,
+        "expectancyR": null,
+        "realizedNet": 0,
+        "endingBalance": 500,
+        "endingEquity": 500,
+        "netReturnPct": 0,
+        "maximumDrawdownPct": 0,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 0,
+        "costs": 0,
+        "financing": 0,
+        "tradesPerDay": 0,
+        "tradesPerWeek": 0,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    },
+    {
+      "capital": 5000,
+      "riskPct": 0.5,
+      "metrics": {
+        "closedTrades": 14,
+        "openPositions": 0,
+        "authorizedEntries": 14,
+        "rejectedAttempts": 1,
+        "rejectionReasons": {
+          "WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO": 1,
+          "ACCOUNT_RULE_REJECTED": 1,
+          "APPROVED_FULL_RISK": 1
+        },
+        "winRate": 0.5,
+        "profitFactor": 0.5334915704032069,
+        "expectancyR": -0.2189912629007915,
+        "realizedNet": -74.75358809481074,
+        "endingBalance": 4925.246411905189,
+        "endingEquity": 4925.246411905189,
+        "netReturnPct": -1.4950717618962153,
+        "maximumDrawdownPct": 2.095532685337308,
+        "drawdownDefinition": "Conservative OHLC intrabar equity bound, not an observed tick path",
+        "maxLosingStreak": 3,
+        "costs": 11.200000000000001,
+        "financing": 17.374900000000004,
+        "tradesPerDay": 0.27450980392156865,
+        "tradesPerWeek": 1.9215686274509807,
+        "accountFailed": false,
+        "sharpe": null,
+        "sortino": null,
+        "riskOfRuin": null,
+        "qualification": "NOT_GRANTED",
+        "limitations": [
+          "Short/correlated samples do not establish risk of ruin or statistical confidence",
+          "Unclosed positions remain marked, not counted as completed wins"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "funding",
+  "symbol": "ETHUSDT",
+  "timeframe": "rates",
+  "start_ms": 1746057600000,
+  "end_exclusive_ms": 1754006400000,
+  "rows": 276,
+  "rows_sha256": "e7eec4008b50e9a81b1c5d467f9ea929e6422c32fea1c5949466744099caf7ca",
+  "source_urls": [
+    "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000"
+  ],
+  "path": "docs/research/mission1-qualification-b-20261202/data/funding-ETHUSDT-rates-1746057600000-1754006400000.json.gz",
+  "source": "BINANCE_USDM_PUBLIC_API",
+  "limitations": [
+    "OHLC/funding records, not historical bid/ask ticks or fills",
+    "API retrieval hash is local provenance, not a vendor-signed checksum"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "M1.2E-CROSS-VENUE-LEAD-LAG",
+  "date_utc": "2025-06-01",
+  "symbol": "BTCUSDT",
+  "instruments": "Linear perpetual on Binance USD-M (reference) and Bybit (modeled taker)",
+  "sources": "Tardis downloadable Level 1 snapshots with exchange and recorder timestamps. Same recorder-time axis; differing recorder routes and clocks remain limitations.",
+  "rule": "On fixed UTC one-second ticks, compare latest causally available observations with the as-of snapshot two seconds earlier. Trigger after an absolute Binance midpoint impulse of at least 5 bps if signed Binance minus Bybit midpoint returns exceed 5 bps in the same direction. Non-overlapping 30-second events, no tuning.",
+  "freshness_ms": 1000,
+  "latency_ms": [100, 500],
+  "horizons_seconds": [5, 15, 30],
+  "notional_usd": 1000,
+  "fee_bps_per_side": 5.5,
+  "extra_stress_slippage_bps_per_side": 0.5,
+  "fills": "Observed executable side and displayed size at Bybit quote as of entry/exit time; quote after the original decision required at entry and after the previous execution horizon before exit. Both quote age and record time are bounded. Proxy, no queue, infrastructure or provider fills.",
+  "gate": "At least 20 matched 500ms stressed events per horizon, positive mean net bps for both base and stress at one predeclared 15-second primary horizon, before freezing a separate later-day study. Other horizons diagnostic, not alternative pass gates.",
+  "budget": "One matched sample day only, at most 128 MiB compressed per venue; no paid acquisition. No holdout or prior same-mechanism reuse."
+}

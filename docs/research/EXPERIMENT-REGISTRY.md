@@ -1,0 +1,265 @@
+# Mission 1 experiment registry
+
+Updated 2026-12-02. Read with `../missions/MISSION-1-STATUS.md`. This is an index to retained evidence, not a new aggregate backtest. Entries below index relevant prior work; older research directories are not an assertion that every historical experiment has been re-audited. Append discoveries rather than repeating them. No obligation to preserve 21 configurations remains.
+
+## Register
+
+| ID | Hypothesis / implementation | Evidence and actual outcome | Decision / next condition |
+|---|---|---|---|
+| VIP-12-ARBITRATION | Twelve requested evaluators with 0.85R TP1, ranked conditional lifecycle, bounded tuning and sampled Free previews | [Reproduction and receipts](vip-arbitration-20261205/RESULTS.md). Five retained Crypto pairs, Nov 1–27 exclusive. No tuned change passed later-slice PF and 63% TP1. | Shadow engineering only. Qualify both channels on sourced independent data before publication. Existing embargoes unused. |
+| HIST-16 | Existing 16 admitted-trade configurations | `personal-edge-20261127/existing-16-detailed.json`; authoritative source `../../src/data/saved-ledger-trades.json`; full scorecard `edge-evidence-20261127/SCORECARD.md`. 1,159 unique IDs, 16 configurations; unequal date coverage. Original realized R includes source costs. | Baseline evidence only; do not regenerate. Positive aggregate is not new-entry validation or portfolio qualification. |
+| CRYPTO-NOV-6 | Frozen production entry functions, six existing families, research routing and a separate compression challenger | `personal-edge-20261127/RESULTS.md`, `experiment.json`, `fresh-crypto-summary.json`, `fresh-crypto-receipts.json.gz`. Nov 1–27 exclusive, 576 cost/capital/risk cases. $500/1%/10× primary trend +41.94% base/+39.24% stress; six-family +46.09%/+43.01%. Average holdings are days. Compression prototype -23.24%/-27.53% at that setting. | Prioritize primary trend swing for qualification; reject compression. Router differs from production Account Brain. $100/month fee overwhelms $100-account economics even in this favorable sample. |
+| CRYPTO-TERM | Distinguish natural versus forced terminal closures | `personal-edge-20261127/fresh-crypto-terminal-audit.json`. Combined $500/1%/10×: 24 natural closures +$214.67, 10 terminal closures +$15.79. | Already done; do not repeat as a new experiment. Terminal marking not evidence of live exit reliability. |
+| GOLD-NATIVE-OCT | Existing M15 momentum, H1 momentum and M15 band reentry with true bid/ask execution screen | `edge-evidence-20261127/FINDINGS.md`, `native-gold-summary.json`, `native-gold-receipts.json.gz`; higher-risk cases in `personal-edge-20261127/personal-gold-summary.json`. $25k/1% Standard-limit returns +4.19%, +5.53%, +6.22% before financing; small accounts often cannot fill minimum lots. | Suitable-capital candidates, not small-account Turbo proof. Tight daily limits and overnight floating equity change outcomes. Financing and native broker matching missing. |
+| GOLD-PREP | Session-edge aggregation and overnight account accounting defects | `edge-evidence-20261127/native-aggregation-quality.json`, `FINDINGS.md`. Nonempty native M15/H1 buckets retained; no synthetic empty bars. Initial +7.55% band result under tight daily cap was invalidated; corrected 1%-risk/1.5%-daily case -0.66%. | Do not reuse superseded profits. Review strict M1-bucket policy before new Turbo comparisons; no proof that preparation explains all losses. |
+| TURBO-OCT-5 | All five engines individually and adaptive | `personal-edge-20261127/turbo-corrected-summary.json`, `RESULTS.md`. 22 Oct weekdays, 08–16 UTC, 5s local decision cadence, raw-quote stops. $500/1%: Micro -11.25%, Momentum -0.10% (2 baskets), Range -11.65%, Trend -0.57%, Basket -16.18%, adaptive -23.94%. | No promotion. Win/loss payoff and costs insufficient; momentum participation deficient. Five-second screen is not live 200ms qualification. |
+| TURBO-TARGET | Change .2% basket equity target to .4%, otherwise fixed | `personal-edge-20261127/target-experiment.json`, `RESULTS.md`. Six known sessions; $500 adaptive -3.75% → -4.10%. | Reject target-only fix. Shared tiny winner capture is a measured weakness, not the sole cause. |
+| TURBO-EXITS | Remove shared soft equity target for four standalone engines, retain their own exits/hard protection | `strategy-recovery-20261127/RECOVERY.md`, `recovery-summary.json`. Initial 3-session gains did not survive 22-day confirmation: $500 Range -14.11%, adaptive -25.02%. | Reject as new default; explicit demo comparison remains. Do not extrapolate 3-day results. |
+| TURBO-CADENCE | Micro live-cadence sensitivity | `personal-edge-20261127/RESULTS.md`. Same Oct 14 session: 5s +0.57%/1 basket versus 200ms -0.32%/2. | Faster polling alone did not rescue this day. Multi-day production-cadence evidence still needed. |
+| GOLD-ORB | Fixed New York opening-range breakout | `strategy-recovery-20261127/simple-protocol.json`, `simple-summary.json`, `RECOVERY.md`. Actual local manager, 22 October sessions, $25k/1% research risk: +2.29% base/+1.37% stress, 45 baskets, PF1.14/1.08, DD7.90%/8.93%, 3.2–3.5 minute holds. | Valid scalp implementation; thin result fails promotion and aggressive small-account economics. SESSION_BREAKOUT is demo comparison only. |
+| GOLD-PULLBACK | Fixed simple impulse/pullback/reclaim | Same simple evidence. Lost in both chronological halves; $25k/.25% whole approximately -7.53% base. | Reject replacement; no further small threshold sweep justified. |
+| GOLD-CONTEXT-CLOSE | M1 Ridge/tree predicts 5-minute close | `gold-context-20261127/{protocol,summary}.json`. $500/1% Ridge Oct19–23 -5.73%/-9.64%; Oct26–30 -6.26%/-7.22%. | Reject. Close forecast target differs from executable stopped payoff; hypothesis changed once below. |
+| GOLD-CONTEXT-PAYOFF | Same closed context predicts actual tick-barrier net R | `gold-context-execution-20261127/{protocol,summary}.json`, receipts and training labels. $500/1% Ridge +1.24%/+0.90%, then +2.16%/+1.61%; $25k later period negative. Trees worse. | Thin, capital-dependent result rejected; no customer wiring. |
+| GOLD-SEPT-FIT | September-only M1 payoff fit, October validation | `gold-context-september-20261127/{protocol,summary}.json`. $500/1% October -1.18% base/+0.25% stress; 32/33 decisions. | Reject; frequency/return inadequate. October already inspected, not pristine holdout. |
+| GOLD-TICK-FIT | September causal five-second quote states, October validation | `gold-tick-context-20261127/{protocol,summary}.json`. $500/1% Ridge -6.68%/-8.33% (18 decisions); tree -7.08%/-13.85% (80/73). | Reject; adding tick features and participation did not establish net edge. |
+| GOLD-TRANSFER | Frozen M5 momentum and M1 band family transfers | `gold-family-transfer-20261127/{protocol,summary}.json`. M5 at $500/5%: Sep +29.40%, Oct -58.47%; M1 band at1%: Sep -26.08%, Oct -41.22%. | Reject transfer, not the entire momentum/reversion families. Higher lots magnify failure; do not chase favorable September. |
+| PLACEMENT-21 | Explicit commercial curation, not entry improvement | `strategy-recovery-20261127/DECISIONS.md`, `placements.json`, `verification.json`; code `_shared/strategy-placement-policy.ts`. Five core, eight alternatives, three paused, five Turbo rebuilds in prior catalogue. | Preserve useful wiring; revise only when new evidence supports replacement/consolidation. Existing customer selections not silently changed. |
+| M1-20261202-A | Fixed-path Crypto concentration, exposure overlap and direction attribution | `mission1-20261202/CRYPTO-RECEIPT-DIAGNOSIS.md`, `crypto-receipt-diagnosis.json`; `scripts/research/mission1/receipt_qualification.py`. All576 cases reconcile; 18 representative cases reported. Primary $500/1%/10×: +$209.68 net, +$131.01 after removing best3 wins; worst single-symbol deletion +$183.89. All24 decisions SHORT; maximum10 simultaneous positions. | Primary retains priority; directional/correlation coverage, production parity and unseen qualification remain gaps. Fixed-path deletion is NOT a rerun account. Six targeted tests pass. |
+| M1-20261202-B | Expanded1.1 competitive research and prior-branch recovery | `mission1-20261202/COMPETITIVE-RESEARCH.md`, `HYPOTHESIS-PRIORITIES.md`, `strategy-dispositions.json`. Checked current main, two prior strategy branches, public-playbook and coordinated-alt research; primary sources across Crypto/FX/Gold/intraday/automated market-making/Prop and platform track records. | No vendor profit claim imported. Prior public-playbook failures and47-trade alt result recovered; no duplicate experiment. Product hypotheses explicitly prioritized. |
+| M1-20261202-C | Three fixed Crypto challengers and preliminary Standard/Aggressive combinations | `mission1-20261202/CRYPTO-DEVELOPMENT.md`, protocol, summary, receipts and candidate signals.112 new cases using existing November sources. $500 Aggressive primary+continuation29.43% base/27.03% stress,33 decisions, sampledDD9.39%; same profile primary21.43%/19.57%,21 decisions. | Advance continuation combination for broader validation, not customer default. Volume ignition rejected; relative momentum remains weaker. All combination trades short; no monthly consistency or independent qualification.26 targeted tests pass (6TS+11MissionPython+9existingCrypto). |
+| M1.2B-PARITY | Actual catalogue/discovery/entry/arbitration/authority/lifecycle function replay | `mission1-qualification-b-20261202/production-parity.json`, `RESULTS.md`.153 unchanged direction/entry/stop/targets equalities;135 proposals,134 arbitration selections.536 isolated authority cases:93 scoped allow/41 weekend block;134 expired block,134 owner mismatch reject,134 duplicate block.134 synthetic full-target lifecycles pass. | Fixed continuation catalogue/perpetual/history/profile/plan routing, still release/VIP gated. Zero research execution eligibility. Native SQL lifecycle admission, actual release/account facts and provider/dispatch management parity NOT established; do not equate134 pre-store choices with VIP deliveries. |
+| M1.2B-HISTORY | Frozen primary versus continuation combination, continuous May–July2025, BTC/ETH/SOL | `mission1-qualification-b-20261202/{summary.json,receipts.json.gz,RESULTS.md}`.32 accounts,96 monthly links. Standard primary+continuation May+12.40%,June-3.88%,July+11.80%; total+20.78% base/+17.58% stress,46 decisions, sampledDD11.16%. Long+$114.50/37 trades; short-$10.61/9. | Preserve swing candidate. Positive3-month result, not untouched final qualification or all-cycle proof. Full$100/month subscription on$500 still loses customer cash. Original10-symbol November result remains separate. |
+| M1.2B-REGIME | Existing causal production regime gate on unchanged swing entries | Same history/results; Standard20.78% →14.19%, June-3.88% →-5.24%,46→34 decisions. Production regime coverage includes up/down/range, not hindsight month labels. | Reject gate as an improvement. Do not tune thresholds or remove shorts after seeing these months. |
+| M1.2B-FUNDING | Distinct funding-settlement pressure-unwind intraday hypothesis,1ATR/2R,90minute cap | Same history/results; new `crypto-funding-unwind.ts`. Standard-16.65% base/-17.56% stress,47 decisions; gross before fees-$52.12, net-$83.24. Both prior negative volume model and this separate family retained. | Reject this fixed reversal mechanism, not all intraday research. Extreme funding did not identify reliable immediate unwinds. No superficial retuning. Crypto remains parked for remaining qualification while next worker starts1.3 Forex. |
+| M1.2C-INTRADAY | Four frozen complementary mechanisms, not old volume ignition: market-expansion rotation, failed-auction reclaim, separate-bar compression acceptance, funding-aligned continuation | `mission1-commercial-c-20261202/{protocol.json,RESULTS.md,screen-summary.json}` and receipts.18 new accounts,8 prior swing accounts reused. May–July$500/1%Aggressive base/stress: rotation-23.69%/-24.33%,reclaim-6.34%/-10.12%,acceptance-19.13%/-23.54%,funding continuation-23.67%/-24.50%. All negative before commissions too. November separately retained. | Zero declared passers; no failed sleeve combined/promoted and no conditional10-asset mining. Gross follow-through fails, not just fees. Original5–10% Standard/15–30% Aggressive objectives unchanged and not met by this work. |
+| M1.2C-PAIR | Structurally different causal two-leg relative-value model, ETH/BTC and SOL/BTC | `mission1-commercial-c-20261202/pair-protocol.json`, pair summary/receipts;8 fixed-notional screens. Both pairs negative under base/stress in both periods. Not account-return simulations. | Reject this operationalization; no account-sized integration justified.7day OLS/AR gate is heuristic, not certified cointegration. Protective timeout continues on resumed quotes despite history gaps; regression tested and all8 real-data cash results unchanged. |
+| M1.2C-CAPITAL | Capital-specific preserved-swing economics and fees, not larger-risk return scaling | `mission1-commercial-c-20261202/combined-summary.json`/receipts.54 new capital/profile/delay scenarios;72 new account scenarios total this worker plus8 pair screens. At$500 historical Standard,20.78% trading return leaves-$146.11 after calendar intro50 then100/month or-$196.11 all-regular. At$5000 Standard actual replay18.14%,+$656.95 intro/calendar or+$606.95 all-regular; not an Aggressive-target success. | Fees external, not withdrawn collateral. Strict30day billing has4 charges over92days:350intro/400regular, not250/300; both sensitivities reported, actual billing uninspected. No new edge/improvement claimed.11 targeted tests pass. No new data, risk increase, holdout use, production audit or live/paid activation. |
+
+## Mission1.2D — allocation, VIP and genuine-flow diagnostics
+
+| ID | Hypothesis / test | Evidence | Decision |
+|---|---|---|---|
+| M1.2D-RISK | Retained primary/continuation fixed0.25–3% decision risk and actual production formula comparisons | `mission1-commercial-d-20261203/{protocol.json,risk-summary.json,risk-receipts.json.gz,policy-and-paper.json,RESULTS.md}`.864 accounts;100/500/1000/5000;1×/10×;base/stress;3months and knownNovember.8,856 actualTS state checks. At500 combined2% boundedAgg44.39%/29.35%,18.94% sampledDD;3% peak-lock6.08%. | Preserve2% bounded experimental and Smart Growth demo comparisons; risk allocation is not new edge. Existing production facts/history/dispatch not qualified. Original monthly objectives unchanged. |
+| M1.2D-VIP | Actual allowlist/renderer/selection/paper functions plus separate subscriber cash sensitivity | Same directory `vip-summary.json`/receipts;144 accounts,0/15/30min delay. Historical primary50035decisions45.71%wins8.47netR;Nov4sources16decisions68.75%wins11.34netR. All6originalCrypto source-ledger baselines recovered. | Conditional subscriber sensitivity, not delivered/publishable signal proof. Actual release/SQL/transport unknown. Canonical paper/status/displayed1.5R/partial cash differ; reconcile before Telegram qualification. No continuation/DOGE/LTC admission. |
+| M1.2D-FEES | Actual capital-specific29/50/100 and intro50-then100 economics | Saved every account.500 regular100 execution negative;1000fixed2% stress negative after fees;5000SmartGrowth net873.89base/695.24stress after4×100 charges over92days. |5000 strongest tested execution-fee candidate, not universal threshold/guarantee. Fees external collateral. No small-account risk escalation merely to pay fees. |
+| M1.2D-FLOW | Genuine aggression acceleration and absorption reversal feasibility, frozen10sec windows/30/60/180s markouts | `granular-data-index.json`,`flow-summary.json`,`flow-events.json.gz`,checksum-verifieddayarchives. SOLUSDT2025-06-05:487,734aggTrades/zeroIDgaps.236aggression/83absorption events;all meanresponsesbelow10bps fee floor. bookTicker404;percentage-depth not executable prices. | Reject these operationalizations; no account strategy or further dates justified. Single-day sessions not multi-day qualification. Next distinct quote-based cross-venue dislocation needs real synchronized executable data. No fake bid/ask or holdout use. |
+
+8targeted Python tests;1,008cash receipts/1,920monthly links audited. Source hashes and exact next instructions saved. Necessary baseline telemetry replay, not new entries. Nextworker1.3Forex thenGold; Crypto commercial gaps retained.
+
+## Mission 1.3 Forex and initial Mission 1.4 Gold
+
+| ID | Hypothesis / test | Evidence | Decision |
+|---|---|---|---|
+| M1.3-FX-CORE | Unchanged GBPUSD RSI2 and USDJPY H1 band under equal reference costs, independently and together | `mission1-forex-20261203/{protocol,summary,verification}.json`, compressed account receipts and four hash-verified derived inputs. 36 scenarios, 120 matched closed-trade receipts, nine equal signal paths under base/stress. $5,000 continuous combination −0.62%/−1.50%, 14 trades. | Neither core passed the gate. Preserve the original configuration and older receipts. Inspect broker rollover and data continuity before any necessary unchanged rerun. No VIP, MT5 live or Prop promotion. |
+| M1.3-FX-ROLLOVER | Run current aggregation and 100-bar continuity count on four retained quote inputs. | `mission1-forex-20261203/rollover-diagnostic.json`. 15 of 16 USDJPY H1 bucket drops correspond solely to missing weekday rollover slots. | Provider schedule/native H1 evidence is the next dependency. No invented bars, relaxed continuity or repeat P&L simulation. |
+| M1.4-GOLD-ORB-ATTRIBUTION | Fixed-path session contribution of existing October opening-range breakout | `mission1-gold-20261203/orb-attribution.json`, 45 base and 45 stressed baskets reconciled. Removing best two base sessions or best one stressed session makes total cash negative. | Research only. Freeze an independent, lot- and latency-aware comparison before changes. No parameter change, additional October replay, or new prices. |
+
+## Mission 1.2E Crypto recovery and runtime controls
+
+| ID | Comparison | Decision |
+|---|---|---|
+| M1.2E-SWING-RECOVERY | Frozen original swing versus half-hold stagnant exit, next-bar 1R BE and 15m confirmation, saved 1.2D controls. | All miss gates. November BE gain fails historical Smart Growth, +25.48% → +1.46% base with higher drawdown. Preserve original. |
+| M1.2E-COVERAGE-RANK | Ten-asset November vs three-asset, and net reward/risk ranking vs same ten assets. | Scope lifts Smart Growth trades 14 → 35, with higher drawdown. Ranking lifts return and lowers drawdown but reduces participation in some cases. Keep experimental. |
+| M1.2E-CAPITAL | Continuous three-asset existing Smart Growth at $250, $2,000 and $10,000. | $250 fees unviable. $2,000 gives $40.44 historical stressed margin above four regular fees; $5,000 saved comparison has stronger fee headroom. |
+| M1.2E-VIP | Full target at displayed 1.5R vs saved lifecycle sensitivity; matched DOGE native 5m delay check. | Primary historical PF 1.411 → 0.950 and stressed return negative; no improvement qualifying for rollout. DOGE tiny sample and negative net after fee. |
+| M1.2E-QUOTES | Predeclared Binance/Bybit BTCUSDT midpoint impulse, quoted taker sides and size. | Two events in 86,250 fresh paired seconds, net negative after fees at all horizons. Reject, no full strategy. |
+| M1.2E-RUNTIME | Spot reference observation in production edge function, explicit deadline and pending entry. | Targeted runtime tests and bundle pass. Native instrument quote routing, durable TP1 cash lifecycle and connected publication remain Mission 2 work. |
+
+Artifacts and exact reproduction in [Mission 1.2E results](mission1-commercial-e-20261203/RESULTS.md). Existing source strategy IDs and both holdouts remain intact.
+
+## Data reuse / holdout register
+
+| Data | Coverage / resolution | Location and restoration | Fitness and contamination |
+|---|---|---|---|
+| Saved ledger | Strategy-specific 2025/2026 coverage declared in `coverage`; admitted closed trades only | `src/data/saved-ledger-trades.json`, original source references/hashes included | Baseline R/coverage analysis. Cannot reconstruct ticks or certify new entries. Widely used; no holdout. |
+| Crypto source responses | Ten launch symbols plus retained family scopes; exact times/frames in `personal-edge-20261127/data-index.json` (Nov execution, earlier warmup) | `personal-edge-20261127/crypto-source-data.tar.gz`, SHA-256 `2719f4ba0e0f296b6b327671643eb65b0eaaebb13aa68466b01fcb23ffc7ca25`; 65 safe regular members verified this worker. Offline restore: `python scripts/research/gold-turbo/restore_crypto_validation.py` | Exchange OHLC/funding/spec snapshots, NOT historical bid/ask/mark book fills. November1–26 is development/known validation, not final holdout. |
+| Crypto qualificationB history | BTC/ETH/SOL March–April2025 native4h warmup; May–July2025 native15m and observed funding | `mission1-qualification-b-20261202/data-index.json` and9 committed hash-checked compressed response datasets. Missing local/durable underlying data acquired once after two recovery searches; cache-aware acquisition helper never redownloads verified files. | Known project historical periods; not final holdout. No current spec refresh: retained2026 filters remain explicit2025 scenario. No bid/ask/mark-book/fill proof. |
+| Gold reference ticks | Aug/Sep/Oct2026 Exness Raw Spread, native bid/ask; normalized M1 quote-count bars | `gold-micro-20261114/data-manifests.json`. Aug6,485,982 ticks/29,049 M1; Sep6,591,051/30,157; Oct5,910,062/30,174. Raw .tmp copies absent after workspace maintenance. September durable references: `gold-context-september-20261127/data-preservation.json`. October durable IDs recorded in mission checkpoint. | Broker-reference feed, not actual customer fills; quote counts are not traded volume. Restore durable data before any vendor download. All three months used previously; NOT holdouts. |
+| Gold/Crypto receipts | Protocol-specific periods above | Committed compressed receipts, summaries and source snapshots in indexed directories | Retained and restored with branch. Diagnostic cash, not raw data substitute. |
+| Fresh FX entry history | Not established by this worker | Check relevant historical manifests and available durable bytes in FX worker before acquiring anything | Ledger evidence does not establish fresh FX qualification. |
+| Final qualification holdout | **Prospective Dec3–31,2026 reserved; future, not acquired or tested** | `mission1-20261202/crypto-development-protocol.json`. Start2026-12-03 00:00UTC, end2027-01-01 00:00UTC exclusive; current development runner rejects overlap. No existing historical period newly certified untouched. Freeze final candidates/risk/cost assumptions before opening outcomes | Never repurpose repeatedly inspected September/October Gold or November Crypto as final holdout. Failure on final holdout means return to development and reserve a different genuinely untouched period. |
+| Separate provisional historical embargo | November27–December1,2026, endDecember2 exclusive | `mission1-20261202/qualification-b-protocol.json`; not acquired or used by this worker. Outside retained November screen; project-wide untouched status not certified. New runner rejects overlap. | Do not call this independently qualified until source-use audit and frozen final protocol. Forex and other development can proceed without waiting. |
+
+## Mandatory interpretation
+
+1. Implemented, functionally tested, historically evaluated, demo exercised, profitability qualified and commercially qualified are separate claims.
+2. The highest simulated risk/return arm is not an optimal profile. Fees, minimum volume, drawdown and production admission determine the product's viability.
+3. Overlapping positions across correlated symbols are coordinated market exposure, not 24 independent pieces of proof. No profitable-month probability can be inferred from one favorable partial month.
+4. Failed family adaptations do not retire every version of a family. A further test needs a different defensible mechanism or demonstrated defect; renaming a threshold is not a new hypothesis.
+5. New workers append experiment protocol/failure diagnosis/decision and update the checkpoint before stopping. Do not regenerate all old results to refresh dates.
+
+### M1.2E · Source-target Crypto VIP paper preview v1
+
+- Parent cda7695 already fixed explicit expiry and observed in-zone activation in the legacy ticker path. The opt-in preview in evaluate-signal-outcomes now takes contiguous closed instrument-matched Binance USD-M bars, reuses paper transition keys, and returns a replayable snapshot and a subscriber rendering. The old ticker/Telegram and paper policies remain historical controls. Preview requires authenticated access and CRYPTO_VIP_PAPER_PREVIEW=true. It makes no SQL writes or publications.
+- Proposed paper policy, without customer release: source TP1 and TP2. Distinct targets take half at TP1 and protect the rest at entry. Equal targets close once in full. Explicit expiry values remaining quantity at the last closed bar. Untouched signals have no fills or fees. An unresolved bar gap defers evaluation. Favorable touches on an ambiguous intrabar activation wait until the next bar. Adverse stops take precedence, including gap-open losses. Fees apply to entry and each weighted exit. The synthetic 100/90/110/130 long at 5 bps per side realizes +0.48975R after TP1 and a breakeven stop, versus 0R in the preserved paper control.
+- Reproduce from repository root with Node 24: `node scripts/research/mission1/vip_paper_source_replay.ts`. Output and SHA-256 inputs are in `docs/research/mission1-commercial-e-20261203/vip-paper-source-replay.json`. May–July 2025 development only. Three native 15-minute perpetual trade-price archives. All 113 allowlisted primary source proposals have identical TP1/final targets. A point entry at the source reference and the original maximum hold measured from proposal time are explicit preview assumptions. Per-proposal simulation ignores overlap, release/admission, capital and delivery. 112 touched entry, 109 closed (85 stops, 23 targets, 1 expiry), 3 open and 1 pending at sample end. 24/109 positive (22.02%), +30.23123R gross, 4.42879R fees, +25.80244R after fees, +0.23672R per close, PF 1.293. No claims about after-spread, slippage, funding, stressed or subscriber profitability. Native 15-minute bars cannot resolve 5-minute arrival. Real delivery timestamps and admission receipts unavailable; no delay comparison or actionable frequency claimed.
+- Targeted verification: `node --test tests/runtime/{vipPaperSubscriber.test.ts,signalOutcomeObservation.test.ts,vipPaperOutcomeRunner.test.mjs}` (12 passed); `tsx tests/runtime/paperTelegramPhase3.test.ts` passed. Offline handler exercised 401, disabled 403 and authenticated paper 200 with no database methods. JSON replay reproduced byte-for-byte. Strategy qualification and customer-facing wiring delta zero. Next: hosted isolated demo needs authoritative source resolution, release/admission, atomic ledger and terminal outbox, concurrency/restart and matched transport receipts. No hosted migration, activation, or market data acquisition.
+
+### Cross-market reference screens, 2026-12-03
+
+- **Forex London fix reversal, reject tested rule.** [Executable screen](../../scripts/research/mission1/forex_london_fix_screen.mjs), provider quote bars with a matched clock placebo and 0/5/15 minute timing. 37 matched dates for each of GBPUSD and USDJPY. Zero-delay mean net base/stress: +2.04/−0.26 and −0.74/−3.04 bps respectively. No held-out or connected performance claim. Do not retest unchanged.
+- **Crypto scheduled macro persistence, reject tested rule.** [Protocol and receipts](mission1-commercial-e-20261203/CRYPTO-MACRO-RELEASE-SCREEN.md). Seven matched event dates on BTC/ETH; initial-entry mean stressed −27.79/−29.05 bps. The isolated later ETH cell is exploratory, not promoted.
+- **Gold US-to-Asia continuation, reject tested rule.** [Executable quote screen](../../scripts/research/mission1/gold_us_asia_screen.py), 35 matched dates, 15 primary positive-US longs, mean stress −$7.33/oz. Retained September/October Exness bid/ask archives with fixed latency/adverse costs; no independent or account-level inference. Do not promote the inverse diagnostic using observed samples.
+- **Split VIP transport:** the canonical signal renderer rejects Crypto-to-Forex/Gold and Forex-to-Crypto routing, and transient destination lookup failures retry without legacy fallback. Local injected transports only. No Telegram configuration, customer publication or live demo was activated.
+
+### Forex local-hours directional screen, 2026-12-03
+
+- Source: [Breedon and Ranaldo, Swiss National Bank working paper](https://www.snb.ch/en/publications/research/working-papers/2011/working_paper_2011_04). Tested a distinct fixed local-session direction rule, not another fix reversal or band threshold. [Runnable screen](../../scripts/research/mission1/forex_local_hours_screen.py) reuses February/March Exness 5m bid/ask inputs, matches fixed offset placebo windows, and applies frozen 1.7/4.0 bps additional round-trip costs with 0/5/15m entry delays.
+- Decision: **reject this implementation**. There are 37 matched dates on each pair. At zero delay GBPUSD and USDJPY mean stress returns were −6.82 and −7.63 bps respectively; both were negative in both month segments. No threshold, session window, or sign was re-selected. No additional data, Prop or account-return claim, or live strategy assignment.
+
+### Owner Crypto demo execution contract · base 5e7b375
+
+- Exercised the actual phase-h-authority grant_owner_demo_access and set_account_control handlers against isolated PGlite, for both Binance and Bybit. Local fixtures showed finite owner-only grants, refusal of a live account, duplicate grants returning the same expiry, one dispatch claim for two concurrent claims and one durable Phase-F intent row on retry.
+- Twelve separate Standard cases ran actual 4h discovery, conditional arbitration, account authorization, dispatch, adoption, certified SQL claims, provider adapters and protection verification for both swing IDs × BTC/ETH/SOL × two providers. The release, account/contract and provider observations are fixtures. Ambiguous acknowledgments were reconciled by deterministic identity, completed claims blocked another send, expiry blocked stale authorization, and missing stops failed protection verification. The protection test injects a full fill and drives the adapter; hosted native fill observation, supervisor scheduling and restart remain unverified.
+- Tightened unscoped sandbox origin selection and redirect behavior, passed actual operational status into the send gate and required native order IDs. The executor previously accessed a nonexistent projection field and treated attempted submission as success. Confirmed Crypto entry receipts now distinguish rejected and unresolved requests. No new strategy, qualification, return result or roster activation.
+- Reproduce: node --test tests/operations/forwardActivation.database.test.mjs; npx --no-install tsx --test tests/operations/personalSwingDemo.test.ts; npx --no-install tsx --test --test-name-pattern='Smart Growth limits|canonical account authority requires Smart' tests/operations/smartGrowth.test.ts; npx --no-install tsx tests/execution/executionAdminUi.test.ts.
+
+### Scanner execution market routing
+
+Embedded PostgreSQL replay exercises the current enqueue RPC with Binance and Bybit Personal, MT5 Personal, Prop Challenge and Funded, unsupported Instant and blocked environment controls. Only active, projected, same-market scanner signals queue. Duplicate retries queue zero. Provider sandbox draft tests cover the three connection routes and supported Prop stages. No new strategy experiment or venue order.
+
+### Personal execution provider refresh
+
+The confirmed-entry authorization worker now waits for a scoped, fresh healthy Crypto observation. Regression fixtures cover an acknowledged refresh with no new snapshot, stale and future timestamps, degraded health and provider/environment drift. Binance scopes active order reads before truncation. This run reused the retained 4h demo fixtures and MT5 routing tests. No new performance experiment or provider order was run.
+
+### Forex USDJPY rollover evidence and Tokyo settlement-day short
+
+[Protocol](fx-session-audit/protocol.md) and [date-level receipts](fx-session-audit/receipt.json). Of 30 weekday rollovers, 15 had quotes in both 17:00/17:05 New York slots, 13 only at 17:05, and two in neither. No H1 repair or band replay. The independently implemented Tokyo settlement short earned −2.16/−4.46 bps per event under base/stress, versus −1.62/−3.92 on ordinary days (12/27 dates). Both delayed stress screens also failed. Reject this rule on the tested sample.
+
+### GOLD-BLS-DELAYED-CONT
+
+Known September/October 2026 raw Exness bid/ask; six same-weekday event/control pairs from the frozen BLS calendar. September negative and October positive net event/paired returns at every 0/5/15-minute additional delay. Stressed no-extra-delay means -$17.84/oz and +$6.07/oz respectively. Three release dates per month cannot support a standalone daily VIP lane. **Reject frozen variant.** [Protocol](../../research/gold-release-drift/PROTOCOL.md), [results and checksums](../../research/gold-release-drift/STATUS.md).
+
+### CRYPTO-VIP-24H-HEDGED-CARRY
+
+Protocol committed at 38e2a29 before inspecting settlement returns. May–July 2025, equal-notional long spot/short perpetual; select the single highest previous-day funding sum if it covers the 20/32 bps cost floor. 270 asset-days, maximum future 24h funding 3.29 bps, zero causal admissions in each of three 30-day evaluable month segments. Reject daily-turnover pure funding capture. Existing VIP baseline lacks independent executable quote history. [Source-use audit and protocol](crypto-vip-carry-screen/PROTOCOL.md) · [Results](crypto-vip-carry-screen/RESULTS.md).
+
+BTC-VIP-SEP01-ARRIVAL: precommitted BTC swing primary six-close price-parity diagnostic, [protocol](btc-vip-quote-pilot/PROTOCOL.md) and [CLI](btc-vip-quote-pilot/RUN.md). Single quote GET HTTP 403 from this checkout. Historical receipt pending execution on the data-accessible Dot cloud. Four offline matcher tests and six synthetic evaluator boundaries verified. No result or qualification claimed.
+
+### CRYPTO-VIP-BTC-QUOTE-SEP01
+
+Completed the frozen BTCUSDT 4h primary entry diagnostic with 1,322,183 archived Binance Futures quotes and six native causal source decisions on 2025-09-01. Zero proposals; the 0/5/15-minute fill arms were not exercised. This advances data and replay availability, not VIP readiness or profitability. [Results](btc-vip-quote-pilot/RESULTS.md).
+
+### CRYPTO-BTC-SEP-CONTINUATION
+
+Frozen BTCUSDT-only 4h immediate-price proxy, September 2–30, 2025: primary 5 closes -5.77R stressed, continuation 4 closes -4.52R, combined 9 closes -10.29R. Combined had 16 proposals across 11 days, no winners, no censored trades. Reject VIP promotion of this challenger; keep prior Personal portfolio research separate. [Evidence](btc-september-continuation/RESULTS.md).
+
+### FX-ROUND-RECLAIM
+
+Frozen London-day failure of two explicit round-number grids, 37 complete dates per pair. GBPUSD 25 and USDJPY 17 events. Neither pair positive after stressed costs in either month or delay. 0m stress means February/March GBPUSD -6.25/-2.40 bps, USDJPY -3.73/-5.48. Reject this variant; shifted control not promoted. [Results](forex-round-reclaim/RESULTS.md).
+
+### CRYPTO-HOURLY-SHOCK-FADE
+
+Paper-inspired single-name hourly reversal selection from BTC/ETH/SOL, May–July 2025 preused developmental data. 601 entries in immediate-price proxy over 92 days; 0m stressed mean -13.32/-24.89/-19.28 bps May/June/July and all 15m results negative. Do not promote or tune to the same data. [Results](crypto-hourly-reversal/RESULTS.md).
+
+### GOLD-M15-FIRST-HOUR-EXIT
+
+Fixed lack-of-progress exit versus unchanged stop/target for the two existing M15 Gold candidates on 12.5 million retained Sep/Oct ticks. October stressed band +6.22%→+7.05%, DD 6.45%→5.80%; September −2.05%→−2.50%. Momentum also fails consistency. Do not promote. Existing October baseline receipts matched exactly. [Results](gold-one-hour-exit/RESULTS.md).
+
+### Crypto VIP prior-day liquid-coin relative strength — EXPERIMENTAL
+
+Frozen before computation in [protocol](vip-prior-day-rs/FREEZE.md). Unlike intraday expansion rotation, this screen ranks the prior complete UTC day once and holds its positive leader to a fixed same-day cutoff. BTC/ETH/SOL May–July 2025 reused development data produced 65 candidate days in 91 (0.714/day), with 26 inactive days. Immediate net expectancy was +66.30 bps base and +52.24 stressed, versus +26.21 stressed for the matched equal-weight control. Stressed monthly immediate expectancy was +95.19, −17.53 and +72.79 bps. The 15-minute delayed stressed arm averaged +54.10 bps. Unknown five-minute entry price implies a stressed trade-price range of +20.51 to +81.75 bps on average. Control comparisons within those bounding scenarios are descriptive only. The prespecified research threshold passed. Returns are unlevered per candidate, not account returns. No independent confirmation, timestamped quotes, executable size, subscriber exits, protective stop or admission evidence. Further testing requires a frozen untouched window and executable quotes.
+
+[Monthly and pooled receipts](vip-prior-day-rs/receipt.csv). From the repository root reproduce with `python docs/research/vip-prior-day-rs/replay.py` and test with `python -m unittest discover -s docs/research/vip-prior-day-rs`.
+
+### Crypto VIP leadership: incremental development coverage
+
+[Exact date-overlap program and receipt](vip-prior-day-rs/coverage.py), [receipt](vip-prior-day-rs/coverage.json). Same 91 eligible development days: the retained primary VIP pullback proposed on 49 days; 29 of the 65 leadership candidates were on dates with no primary proposal, taking union coverage to 78 days. The 29 averaged +139.741 bps immediate stressed net versus −18.248 bps on the 36 overlaps. This is retrospective attribution against the primary only, not an implementable quiet-day filter, not incremental portfolio returns, and not validated subscriber admission. Retain the fixed experimental rule for timelines, conflict resolution and protected subscriber replay.
+
+### Protected prior-day leader, frozen development comparison
+
+[Protocol](vip-prior-day-rs/PROTECTED-FREEZE.md), [Node 24 replay](vip-prior-day-rs/protected.mjs), [monthly receipt](vip-prior-day-rs/protected.csv). Stressed immediate expectancy declined from +52.239 to +15.100 bps/proposal, delayed from +54.103 to +24.647. Delayed activation fell to 59/65. June lost money in both protected arms. Do not advance this geometry. Five-minute arrivals lack matched native inputs. No executable quote evidence. Actual chronological arbitration is blocked: the research ID fails VIP admission and renderer policy; injecting a rank or mapping to a qualified ID would change the product. The offline adapter admits the research ID and skips rendering only inside the research process; subscriber accounting is the repository implementation. Fee and funding sensitivity are in the receipt. Reproduce with node docs/research/vip-prior-day-rs/protected.mjs.
+
+### Crypto 4h previous-day breakout first retest — RETIRE tested rule
+
+[Freeze](crypto-first-retest/FREEZE.md), [replay](crypto-first-retest/replay.py), [receipt](crypto-first-retest/receipt.csv). 64 closes, 0.696/day, 34.38% winners, stressed −0.582R/close, payoff 0.720, PF 0.377. All three months negative even at base costs. Matched pullback and continuation screens produced +0.556 and +0.199R stressed, with one pullback position censored. Simple independent per-symbol screening; no subscriber or account qualification.
+
+### BTC shock and lagging ETH/SOL catch-up: retire tested 15-minute rule
+
+[Freeze](btc-catchup/FREEZE.md), [replay](btc-catchup/screen.py), [receipt](btc-catchup/receipt.txt). In 92 retained May–July 2025 days, 13 BTC shocks met the fixed threshold. Neither ETH nor SOL satisfied the lag condition on any shock, hence zero proposals or closes at both delays and costs. No defined win rate, expectancy or PF. Reject this time scale and exact rule, not all cross-coin predictability; no retuning, customer wiring or embargo use.
+
+### Crypto VIP ten-pair November subscriber-accounting screen
+
+[Method and receipt](nov-four-source/RESULTS.md). Compared 3/10 symbols over the identical known November 1–26 development period. Immediate 15 bps/side plus observed funding: 3 symbols 75 proposals, 51 closes, 49.02% wins/PF 2.517; 10 symbols 206 proposals, 135 closes, 56.30% wins/PF 3.901. 71 remained open at the cutoff. Ten symbols at 15 minutes: 199 activated, 134 closes, 56.72% wins/PF 3.968. The 5-minute arm had 6 closes on DOGE alone, too little for a general claim. The no-stale sensitivity was unchanged. Do not add across scopes or mistake concurrent paper outcomes for admitted signal counts. All archive proposals lacked authenticated scanner records, so verified past publication is absent, not zero historical signals.
+
+### Crypto market-supported laggard rebound — RETIRE tested rule
+
+The [frozen protocol](crypto-relative-rebound/PROTOCOL.md) selects a negative prior-day laggard closing in the upper half of its range when its peers lift the three-asset median above zero. The retained BTC/ETH/SOL native 15-minute data and funding produced eight setups in 90 eligible dates. Stressed expectancy was −9.19 / −8.53 bps at 0 / 15 minutes, with July negative at both delays. Reject this variant for sample, expectancy, PF and win rate. [Results and trade receipts](crypto-relative-rebound/RESULTS.md).
+
+### Reference signal outcomes — atomic reference status and publication
+
+Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status, audit, linked paper intent and the existing canonical publication queue. Disposable production-SQL test forces queue insertion failure and confirms all earlier writes roll back, then retries without duplicating any persisted event. HTTP fixtures cover committed, stale, and failed outcomes. This was a runtime change, with no new market data or connected delivery receipt.
+
+### Crypto VIP ten-pair chronological scanner proof
+
+[Protocol, code, and paired receipts](crypto-vip-canonical-smoke/RESULTS.md). The actual canonical offline scanner used exact local fixtures for the three 4h launch strategies. Over 26 previously used November days, three symbols produced 56 proposals and 7 modeled activations; ten produced 174 proposals and 25 modeled activations (0.96/day). Of the 25, 16 were closed and nine open at cutoff. No EMA, no paid signals or hosted records, no fill proof. Existing duplicate/activity checks suppressed the bulk of candidates; retain them. Quote/funding and subscriber delay outcomes for the *admitted* lineup remain distinct from the four-source overlapping-position replay.
+
+### Costed Crypto VIP scorecard for the admitted 7/25
+
+[Scoped source plans, frozen protocol, method and score](crypto-vip-canonical-smoke/SCORING-RESULTS.md). On the matched ten-pair admissions, immediate and 15-minute stressed conditions both had 11 wins out of 16 closed positions (68.75%); completed-only net +31.994R/PF 7.009 and +31.973R/PF 6.998, respectively. Nine remained open at cutoff and 23 lacked exact native 5m arrivals. All 25 were short and spread across only ten of 26 dates. This supports retaining the 10-pair lineup for offline demo comparison only. It does not establish an all-condition edge, subscriber account return, independent qualification, launch readiness, or delivery. No post-cutoff data used.
+
+- **CRYPTO-PERSONAL-4H-NO-PROGRESS:** [Frozen attribution and receipts](mission1-crypto-personal-e-20261203/RESULTS.md). $5,000 Smart Growth unchanged swing entries, 7/47 affected May–July, $63.51/$50.94 gross foregone at base/stress; November also worse. REJECT the exact exit; retain unchanged demo baselines. Fixed-entry attribution, not a continuous counterfactual or independent validation.
+
+- **CRYPTO-VIP-OCT-2024-TRANSFER:** [Exact three-release scanner and native 5m paper receipts](crypto-vip-202410/RESULTS.md). Three/ten-pair 15/46 admissions; ten-pair 1.48/day, 6/37 closed wins and -16.858R at 15m and 15 bps/side, funding not included. Bull and sideways cohorts both negative, no bearish days by the frozen condition. BELOW REQUIREMENTS for paid delivery; retain the diagnostic and do not expand or change gates based on it. Reused period, not a holdout.
+
+- **CRYPTO-VIP-BULLISH-OI-UNWIND:** [Frozen 21-archive feasibility screen and exact matches](crypto-vip-open-interest/RESULTS.md). REJECT shrinking quantity during bullish-market price drops: 9 cost-scored triplets, -11.36/-17.31 bps mean under 15 bps/side at 0/15 minutes; delayed loses to both controls. No independent qualification, promotion, retune, or threshold expansion.
+
+### BTC fixed-UTC session momentum feasibility — reject proxy
+
+[Protocol](btc-session-momentum/FREEZE.md), [screen](btc-session-momentum/screen.py) and [receipt](btc-session-momentum/receipt.csv). 92 existing May–July 2025 development dates; fixed UTC first/last half-hour, not the paper's volume clock. At 16 bps ordinary round trip, 0m: 13 wins, −14.05 bps/event; 15m: 9 wins, −13.78 bps/event. Each month negative in both arms. Do not add this proxy to scanner eligibility; no volume-clock replication or holdout use.
+
+### VIP pullback prior-day top-one filter — reject
+
+[Protocol and results](vip-pullback-rank/RESULTS.md): no win-rate or monthly consistency improvement on matched retained development receipts. No strategy admission change.
+
+### Personal and Prop execution lineup source screen
+
+[Mode mapping and reproducible receipt](execution-lineup-20261205/RESULTS.md). Eight exact entry evaluators. November BTC/ETH raw setups: daily channel 5 in 52 warm windows, VWAP 1 in 4,980, five-minute retest 1 in 14,776. February–March broker diagnostic: USDJPY trend 2 in 693, GBPUSD London failed breakout 1 in 1,143. EURUSD, XAUUSD and DXY coverage remains open. Candidate frequency only, no outcomes or promotion. Twelve checksum-verified Binance archives fill gaps in the retained sources. No December holdout use.
+
+### Personal Crypto paired ten-symbol lineup and fast-entry attribution
+
+[Protocol and receipts](personal-crypto-selection-20261205/RESULTS.md). Actual conditional batch ranking on retained proposal geometry and uniform replay scores, followed by the frozen Standard account model. Keep 4h pullback plus 4h continuation as the paired demo candidate. Ten-pair November stress 13→26 entries and +7.35%→+9.06%, with lower drawdown. Continuation standalone was negative in longer three-pair history. Reject the frozen 15m six-bar exhaustion and 5m shock-fade candidates for negative stressed component cash. No holdout use, standalone continuation approval, or provider qualification.
+
+### Personal Crypto fixed 1% price objective and daily participation
+
+[Frozen protocol and receipt](personal-crypto-one-percent-20261205/RESULTS.md). Both a 15m UTC-open reclaim and 1h momentum continuation failed the stressed account gate in the existing 3-pair history and 10-pair November sample. H1 participation reached 75 entries in 26 calendar days and still lost 12.64% under November stress. Intraday movement existed on all dates. Reject the rules at the tested geometry. No margin/risk escalation, no holdout use, no runtime change.
+
+### Personal Crypto public intraday playbooks and one full TP
+
+[Protocol, public sources and receipt](personal-crypto-intraday-playbook-20261205/RESULTS.md). Reject exact M15 VWAP band rejection (76 November stressed entries, −17.06%) and high-volume impulse first retest (two historical stressed trades, no November passes). On preserved swing entries, 0.29R net TP hit on 94/135 historical trades with −13.20% modeled return. 0.75R gain in both aggregate scopes failed the monthly gate. Preserve original target baseline. No holdout or deployment.
+
+### Personal Crypto top-of-book execution-cost calibration
+
+[Protocol and receipts](personal-crypto-cost-calibration-20261205/RESULTS.md). Twelve public quote files, 34,124 eligible one-second directions, BTC/ETH p99 2.30–2.40 bps/side before fees. Calibrated BTC/ETH tails at 3 bps/side plus taker fee, retain legacy on other symbols. Under matched 1% account model the swing pair is +14.60%/+15.14% in May–July and +16.81%/+16.94% in November. Combined scalp and higher-risk cases fail progression. No maker fill assumption, holdout use, configuration promotion or live execution.
+
+### Personal Crypto Aggressive H1 reclaim and Turbo passive retest
+
+[Protocol and receipts](personal-crypto-aggressive-turbo-20261205/RESULTS.md). Reject exact H1 trend reclaim with matched one-target swing baseline. Binance passive development 6 resolved +3.97 bps, Bybit 4 resolved −11.51 bps, separately dated Binance transfer 24 resolved −3.67 bps and three unresolved exits. No confirmed queue fills assumed. Added enabled-scanner verification to measured candidate selection. No release or holdout.
+
+### Prop resumed with exact current-versus-historical lineup comparison
+
+Existing [named program account campaign](prop-20261113/RESULTS.md), [service-sized replay](prop-solution-20261113/RESULTS.md) and [30-day/funded study](prop-objectives-20261113/RESULTS.md) are benchmarks. Current runtime selects the two curated Forex IDs, so results from the historical seven-engine bundle do not transfer to the current preset. The next experiment needs a matched new bid/ask interval and separate funded calendar-month results for the 5% objective, rather than rerunning prior searches. Twenty focused current rule, payout and database checks passed. No replay, retuning or deployment in this checkpoint.
+
+### Prop confirmed M5 expansion and Gold overlap diagnostic
+
+[Protocol and receipts](prop-expansion-20261205/RESULTS.md). Ten Sep–Oct quote datasets with source hashes. The current FX preset had zero confirmed setups, the seven-engine lineup produced 260 confirmed Gold signals after correcting research bar assembly. Reject the new Gold rejection, Silver follow, and Dow retest for promotion on this evidence. Standalone Gold H1 momentum had positive Funded returns in both separate stressed scopes, with no objective hits. No pass, release or policy change. Retain Gold H1 as the next independent fixed comparison.
+
+### Prop Gold H1 matched Funded risk sensitivity
+
+[Balance/equity attribution and receipt](prop-expansion-20261205/RESULTS.md). Six frozen cases: exact Gold H1 signals, 0.25/0.5/1% risk, 1.5× costs, four and ten trades across the same two windows. October 0.5% risk had +1.19% marked equity and −0.66% balance; 1% isolated research had +2.91% marked equity and −1.40% balance. Preserve single existing H1 candidate with explicit accounting. No production change or release.
+
+### Gold H1 Funded single-target attribution
+
+[Exit comparison and receipt](prop-expansion-20261205/RESULTS.md). Same Sep–Oct source entries, fixed 0.50% risk and 1.5× costs. Full 1R exit improved booked balance in both windows; October +1.51%, $378.19, 14 closes, flat, no 5% cutoff. Select exact 1R variant for independent testing. No promotion, payout or deployment.
+
+### User-supplied Crypto Prop risk and entry idea
+
+[Protocol and outcomes](crypto-prop-idea-20261205/RESULTS.md). Exact Asian sweep/RSI and BB/KC breakout under bounded house-money sizing, two-loss cooldown, static/day risk limits and simulated funded locks. Neither module passed the sampled costed account test. Excluded 65-second micro-orders; no setup or runtime change. Preserve the exact prior release decisions and avoid retuning this snapshot.
+
+### Crypto Prop iteration 2 passive sweep and confirmed breakout
+
+[Protocol and stressed outcomes](crypto-prop-iteration2-20261205/RESULTS.md). Same input hashes and risk wrapper as the Asia/RSI and BB/KC control. D rejected eight of 39 May–July compressed breakouts at the next close. Its standalone profit factors of 0.874 and 0.919 fell short of profitability across the two windows. C and C+D also failed both account objectives. Preserve both as research observations.
+
+### Crypto Prop iteration 3 confirmed breakout ablation
+
+[Protocol, outcomes and receipt](crypto-prop-iteration3-20261205/RESULTS.md). D reproduced exactly. D1 and D2 hit one July monthly Funded lock each. D2 exceeded 1.40 PF in both windows, with nine and three entries, including three short entries in November. The November universe expansion failed. The May–July D3 result shares the same three-pair universe and outcomes as D2. No Phase 1 passes. Freeze D2 for independent research rather than fitting these windows.

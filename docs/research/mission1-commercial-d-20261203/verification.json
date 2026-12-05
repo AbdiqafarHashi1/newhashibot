@@ -1,0 +1,30 @@
+{
+  "targeted_python_tests": 8,
+  "actual_ts_policy_state_equalities": 8856,
+  "cash_receipts_audited": 1008,
+  "monthly_links_audited": 1920,
+  "no_live_paid_activation": true,
+  "final_holdouts_unconsumed": true,
+  "hashes": {
+    "docs/research/mission1-commercial-d-20261203/policy-and-paper.json": "b312b7f30856922c5fa0ec8e076535f34252476d56bab09481a751204928ffe5",
+    "docs/research/mission1-commercial-d-20261203/flow-events.json.gz": "09cc78267e604daa6b4052c79cd9a9088724edb148b845351fc11fc07198d8e8",
+    "docs/research/mission1-commercial-d-20261203/RESULTS.md": "391130d4691d38446917ba4ce80792e68d8aa7bfffd0c55f7e5a868c8d3b92ef",
+    "docs/research/mission1-commercial-d-20261203/risk-summary.json": "2c708fcb6f09aabb756855e0eac6b721e89971f87a7b20c1aa74590e3a5a2a46",
+    "docs/research/mission1-commercial-d-20261203/protocol.json": "f088cdb32ced72850447eb8cfd0440e254884c19f5ab7ac598767de770810eef",
+    "docs/research/mission1-commercial-d-20261203/flow-summary.json": "2d1207e2c8ad72dd07b7032c08d167a2862de9a6ff1d8f3e2fb120b3bbe50f1f",
+    "docs/research/mission1-commercial-d-20261203/risk-receipts.json.gz": "8d2db2f99a2f152a168e1a1629f52d610a856857fb60878d9636dcd960ce4dbc",
+    "docs/research/mission1-commercial-d-20261203/granular-data-index.json": "eba5a78f0a09144156053060c9d69bfc540c6cccf8a7223270fefc76fd762ab4",
+    "docs/research/mission1-commercial-d-20261203/vip-receipts.json.gz": "f0b4fa62c1da82742c6d9fad82d32045267423a59c595af45eb73a4b5b36052a",
+    "docs/research/mission1-commercial-d-20261203/vip-summary.json": "0dd7194f74471962fa5a3e4a8f9f59a6cbe1d84ad09f1cc3c290cd8b548d85fb",
+    "docs/research/mission1-commercial-d-20261203/data/SOLUSDT-aggTrades-2025-06-05.zip": "48ce58f669a08ce49db8150defff50933c48925df1862817308accbd9ae3cb87",
+    "docs/research/mission1-commercial-d-20261203/data/SOLUSDT-aggTrades-2025-06-05.zip.CHECKSUM": "b01b1ecc45929fbda1d45a58177d3addcdafdd2e4f4bb9806ee62601a6dcbc21",
+    "docs/research/mission1-commercial-d-20261203/data/SOLUSDT-bookDepth-2025-06-05.zip.CHECKSUM": "b987188f9bca27a4ebd3fda227083dd244c144922c1f77a3e3f6b52a75e5d7f8",
+    "docs/research/mission1-commercial-d-20261203/data/SOLUSDT-bookDepth-2025-06-05.zip": "659db2c94de5c7648dedc06437ee63e9cac7450ceefde3f4ed63e6da9d8aebca",
+    "scripts/research/mission1/commercial_d.py": "2c4d3cc95df789d664ac2548e381cbd2023bdf5191c565baf87f1c995a541f51",
+    "scripts/research/mission1/commercial_d_flow.py": "3c66a946db359fe0b59943c9d567d782aee82021ef5ea1b3e5aeefb1ec99e56a",
+    "scripts/research/mission1/commercial_d_policy.ts": "5a5efc48ae1508d647dd7845d15d52571c0f5ebc4c578226052da377437d7941",
+    "scripts/research/mission1/commercial_d_vip.py": "943cffdaf7c20d809da066708ad30a899de398588e8012f9caed0531ad69729c",
+    "scripts/research/mission1/commercial_d_report.py": "31ec72727d239afa657c59c61f904b75dfe222f7ddd26b9dabd791b2e26cdd44",
+    "scripts/research/mission1/test_commercial_d.py": "eb0f0509c7210ca445512eac2f46e11731a5ae18deeddf1795ba68c61c7dba24"
+  }
+}

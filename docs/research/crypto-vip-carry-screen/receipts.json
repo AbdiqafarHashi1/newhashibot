@@ -1,0 +1,2019 @@
+{
+  "input_sha256": {
+    "BTCUSDT": "05b0dcdc0ab320f613a04110669498aa4bec1f76603d3e3ce7068bd4bfd54b88",
+    "ETHUSDT": "3669caf0b916572c063b6024839ad44768162dffc517ab533b383f0ea424e3a9",
+    "SOLUSDT": "cdd633dbefcce681d7c5adbdc0c898600d0f7413646b73f5a9a9f89fb67fd4cc"
+  },
+  "monthly": {
+    "2025-05": {
+      "evaluable_days": 30,
+      "base_candidates": 0,
+      "stress_candidates": 0,
+      "base_inactive": 30,
+      "stress_inactive": 30
+    },
+    "2025-06": {
+      "evaluable_days": 30,
+      "base_candidates": 0,
+      "stress_candidates": 0,
+      "base_inactive": 30,
+      "stress_inactive": 30
+    },
+    "2025-07": {
+      "evaluable_days": 30,
+      "base_candidates": 0,
+      "stress_candidates": 0,
+      "base_inactive": 30,
+      "stress_inactive": 30
+    }
+  },
+  "asset_days": 270,
+  "max_realized_funding_bps": "3.29000000",
+  "min_realized_funding_bps": "-2.52180000",
+  "hindsight_floor_exceedances": {
+    "base": 0,
+    "stress": 0
+  },
+  "receipts": [
+    {
+      "day": "2025-05-02",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.12460000",
+        "ETHUSDT": "1.06530000",
+        "SOLUSDT": "1.39390000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "-2.40240000",
+        "ETHUSDT": "-0.14840000",
+        "SOLUSDT": "-2.36480000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-03",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "-3.03030000",
+        "ETHUSDT": "-0.69760000",
+        "SOLUSDT": "-0.86350000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.20850000",
+        "ETHUSDT": "1.03650000",
+        "SOLUSDT": "-1.41830000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-04",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "-0.42380000",
+        "ETHUSDT": "0.85580000",
+        "SOLUSDT": "-2.63020000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.45700000",
+        "ETHUSDT": "0.08000000",
+        "SOLUSDT": "-2.30450000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-05",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.73440000",
+        "ETHUSDT": "0.73270000",
+        "SOLUSDT": "-1.66930000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.33670000",
+        "ETHUSDT": "1.00910000",
+        "SOLUSDT": "-0.12760000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-06",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "-0.10150000",
+        "ETHUSDT": "0.33730000",
+        "SOLUSDT": "-1.44370000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.64150000",
+        "ETHUSDT": "-0.21520000",
+        "SOLUSDT": "0.19910000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-07",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.71750000",
+        "ETHUSDT": "0.14740000",
+        "SOLUSDT": "-0.05750000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.36130000",
+        "ETHUSDT": "1.24640000",
+        "SOLUSDT": "1.24580000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-08",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.25130000",
+        "ETHUSDT": "1.11730000",
+        "SOLUSDT": "1.89720000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.03360000",
+        "ETHUSDT": "2.87170000",
+        "SOLUSDT": "2.54720000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-09",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.26540000",
+        "ETHUSDT": "2.32810000",
+        "SOLUSDT": "1.79290000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.40350000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-10",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.43780000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.42570000",
+        "ETHUSDT": "2.88130000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-11",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.39140000",
+        "ETHUSDT": "2.88130000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.86040000",
+        "ETHUSDT": "1.68890000",
+        "SOLUSDT": "1.86880000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-12",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.41500000",
+        "ETHUSDT": "1.98010000",
+        "SOLUSDT": "2.51170000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.91480000",
+        "ETHUSDT": "2.19500000",
+        "SOLUSDT": "2.51020000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-13",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.67550000",
+        "ETHUSDT": "2.28050000",
+        "SOLUSDT": "2.04570000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.71770000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "2.46670000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-14",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.41030000",
+        "ETHUSDT": "2.62330000",
+        "SOLUSDT": "2.28830000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.36950000",
+        "ETHUSDT": "2.02170000",
+        "SOLUSDT": "1.00280000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-15",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.06380000",
+        "ETHUSDT": "2.02170000",
+        "SOLUSDT": "2.22950000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.12790000",
+        "ETHUSDT": "2.24990000",
+        "SOLUSDT": "0.30190000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-16",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.97530000",
+        "ETHUSDT": "2.56980000",
+        "SOLUSDT": "0.19810000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.51240000",
+        "ETHUSDT": "1.97450000",
+        "SOLUSDT": "0.26380000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-17",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.68070000",
+        "ETHUSDT": "2.40030000",
+        "SOLUSDT": "0.62160000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.06790000",
+        "ETHUSDT": "0.58220000",
+        "SOLUSDT": "0.66060000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-18",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.67580000",
+        "ETHUSDT": "0.29990000",
+        "SOLUSDT": "-0.02210000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.18930000",
+        "ETHUSDT": "0.01140000",
+        "SOLUSDT": "1.17130000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-19",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.26450000",
+        "ETHUSDT": "1.04050000",
+        "SOLUSDT": "1.49300000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.65280000",
+        "ETHUSDT": "2.37250000",
+        "SOLUSDT": "-1.70360000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-20",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.41400000",
+        "ETHUSDT": "1.07870000",
+        "SOLUSDT": "-2.54500000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.71400000",
+        "ETHUSDT": "1.16440000",
+        "SOLUSDT": "1.46660000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-21",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.67510000",
+        "ETHUSDT": "1.59940000",
+        "SOLUSDT": "1.49820000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.22660000",
+        "ETHUSDT": "1.11260000",
+        "SOLUSDT": "2.70840000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-22",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.10330000",
+        "ETHUSDT": "1.36480000",
+        "SOLUSDT": "2.63780000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.93210000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-23",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.11410000",
+        "SOLUSDT": "2.76070000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.93990000",
+        "ETHUSDT": "1.92740000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-24",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.51960000",
+        "ETHUSDT": "1.92740000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.22210000",
+        "ETHUSDT": "1.21880000",
+        "SOLUSDT": "0.55510000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-25",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.59510000",
+        "ETHUSDT": "1.61470000",
+        "SOLUSDT": "0.91990000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.60950000",
+        "ETHUSDT": "1.26220000",
+        "SOLUSDT": "-0.84620000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-26",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.85580000",
+        "ETHUSDT": "1.82780000",
+        "SOLUSDT": "-0.11200000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.74320000",
+        "ETHUSDT": "1.67840000",
+        "SOLUSDT": "0.15740000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-27",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.71130000",
+        "ETHUSDT": "1.31430000",
+        "SOLUSDT": "0.94610000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.30020000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "1.70910000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-28",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.73920000",
+        "ETHUSDT": "2.40260000",
+        "SOLUSDT": "-0.17860000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.07180000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "-2.52180000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-29",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.07920000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "-0.66530000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.38130000",
+        "ETHUSDT": "2.57980000",
+        "SOLUSDT": "0.37870000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-30",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.43770000",
+        "ETHUSDT": "2.83210000",
+        "SOLUSDT": "-0.36850000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.97470000",
+        "ETHUSDT": "1.90880000",
+        "SOLUSDT": "0.12010000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-05-31",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.38630000",
+        "ETHUSDT": "2.31760000",
+        "SOLUSDT": "-0.33140000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.16570000",
+        "ETHUSDT": "1.83130000",
+        "SOLUSDT": "-1.47430000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-01",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.07450000",
+        "ETHUSDT": "1.41820000",
+        "SOLUSDT": "-0.50880000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.58100000",
+        "ETHUSDT": "0.89020000",
+        "SOLUSDT": "-0.79290000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-02",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.58700000",
+        "ETHUSDT": "1.48360000",
+        "SOLUSDT": "-1.85630000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.50650000",
+        "ETHUSDT": "1.72290000",
+        "SOLUSDT": "0.85830000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-03",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.94180000",
+        "ETHUSDT": "1.55520000",
+        "SOLUSDT": "0.86130000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.05110000",
+        "ETHUSDT": "1.58540000",
+        "SOLUSDT": "0.27410000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-04",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.55270000",
+        "ETHUSDT": "1.47270000",
+        "SOLUSDT": "1.16930000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.36470000",
+        "ETHUSDT": "1.78790000",
+        "SOLUSDT": "0.81920000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-05",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.35620000",
+        "ETHUSDT": "1.99100000",
+        "SOLUSDT": "0.22790000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.45360000",
+        "ETHUSDT": "1.37570000",
+        "SOLUSDT": "-0.35280000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-06",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.81010000",
+        "ETHUSDT": "1.72630000",
+        "SOLUSDT": "0.42800000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "-0.89150000",
+        "ETHUSDT": "1.40260000",
+        "SOLUSDT": "-0.65600000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-07",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "-0.95160000",
+        "ETHUSDT": "0.41800000",
+        "SOLUSDT": "-1.92470000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.19440000",
+        "ETHUSDT": "2.22090000",
+        "SOLUSDT": "-0.11670000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-08",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "-0.57540000",
+        "ETHUSDT": "2.09080000",
+        "SOLUSDT": "0.51180000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "-0.01530000",
+        "ETHUSDT": "1.64230000",
+        "SOLUSDT": "1.15470000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-09",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.68190000",
+        "ETHUSDT": "2.42170000",
+        "SOLUSDT": "0.14730000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.34550000",
+        "ETHUSDT": "2.05930000",
+        "SOLUSDT": "1.67510000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-10",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.49170000",
+        "ETHUSDT": "1.27990000",
+        "SOLUSDT": "1.76740000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.69440000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "1.98870000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-11",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.45390000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "1.89640000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.52850000",
+        "ETHUSDT": "2.60360000",
+        "SOLUSDT": "2.51930000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-12",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.22080000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.66440000",
+        "ETHUSDT": "1.39610000",
+        "SOLUSDT": "0.20880000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-13",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.03010000",
+        "ETHUSDT": "2.13690000",
+        "SOLUSDT": "0.89880000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.55450000",
+        "ETHUSDT": "0.55860000",
+        "SOLUSDT": "0.07220000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-14",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.17860000",
+        "ETHUSDT": "-0.03580000",
+        "SOLUSDT": "-0.99130000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.13520000",
+        "ETHUSDT": "0.41690000",
+        "SOLUSDT": "-0.20810000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-15",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.69510000",
+        "ETHUSDT": "0.69740000",
+        "SOLUSDT": "1.06070000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.97440000",
+        "ETHUSDT": "2.01910000",
+        "SOLUSDT": "2.60430000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-16",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.51670000",
+        "ETHUSDT": "1.73850000",
+        "SOLUSDT": "1.22830000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.97100000",
+        "ETHUSDT": "1.21140000",
+        "SOLUSDT": "1.03720000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-17",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.87990000",
+        "ETHUSDT": "1.75930000",
+        "SOLUSDT": "1.93760000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.62350000",
+        "ETHUSDT": "2.13880000",
+        "SOLUSDT": "2.08740000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-18",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.98340000",
+        "ETHUSDT": "1.46520000",
+        "SOLUSDT": "1.63180000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.12320000",
+        "ETHUSDT": "1.45230000",
+        "SOLUSDT": "0.00690000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-19",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.86350000",
+        "ETHUSDT": "1.49500000",
+        "SOLUSDT": "0.27680000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.65770000",
+        "ETHUSDT": "1.78210000",
+        "SOLUSDT": "0.91780000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-20",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.38570000",
+        "ETHUSDT": "1.50790000",
+        "SOLUSDT": "0.64930000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.42390000",
+        "ETHUSDT": "0.65630000",
+        "SOLUSDT": "0.04150000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-21",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.38270000",
+        "ETHUSDT": "1.96980000",
+        "SOLUSDT": "1.10710000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.22560000",
+        "ETHUSDT": "0.28340000",
+        "SOLUSDT": "-0.83450000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-22",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.33500000",
+        "ETHUSDT": "-0.13580000",
+        "SOLUSDT": "-0.99990000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.30840000",
+        "ETHUSDT": "0.52420000",
+        "SOLUSDT": "0.97990000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-23",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.70280000",
+        "ETHUSDT": "0.21550000",
+        "SOLUSDT": "0.13560000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.33250000",
+        "ETHUSDT": "0.08560000",
+        "SOLUSDT": "1.05470000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-24",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.10190000",
+        "ETHUSDT": "0.10180000",
+        "SOLUSDT": "0.68880000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "-0.15090000",
+        "ETHUSDT": "0.08140000",
+        "SOLUSDT": "-0.13170000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-25",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.29100000",
+        "ETHUSDT": "0.37740000",
+        "SOLUSDT": "0.86660000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.38500000",
+        "ETHUSDT": "0.39290000",
+        "SOLUSDT": "1.81520000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-26",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.05350000",
+        "ETHUSDT": "0.03390000",
+        "SOLUSDT": "1.33940000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.56000000",
+        "ETHUSDT": "0.93420000",
+        "SOLUSDT": "-1.04810000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-27",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.46280000",
+        "ETHUSDT": "1.17200000",
+        "SOLUSDT": "-0.06260000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.40590000",
+        "ETHUSDT": "1.44880000",
+        "SOLUSDT": "1.02120000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-28",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.63330000",
+        "ETHUSDT": "0.64310000",
+        "SOLUSDT": "-0.31630000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.17370000",
+        "ETHUSDT": "1.08450000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-29",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.93260000",
+        "ETHUSDT": "1.31050000",
+        "SOLUSDT": "2.69330000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.64440000",
+        "ETHUSDT": "1.39210000",
+        "SOLUSDT": "2.04470000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-06-30",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.66100000",
+        "ETHUSDT": "1.49950000",
+        "SOLUSDT": "2.34600000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.89350000",
+        "ETHUSDT": "1.77040000",
+        "SOLUSDT": "1.38820000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-01",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.89660000",
+        "ETHUSDT": "1.46150000",
+        "SOLUSDT": "1.17460000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.72500000",
+        "ETHUSDT": "0.20640000",
+        "SOLUSDT": "-0.80110000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-02",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.64960000",
+        "ETHUSDT": "0.83030000",
+        "SOLUSDT": "0.69380000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.24040000",
+        "ETHUSDT": "2.01000000",
+        "SOLUSDT": "0.27410000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-03",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.93400000",
+        "ETHUSDT": "1.20520000",
+        "SOLUSDT": "-1.05990000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.38200000",
+        "ETHUSDT": "1.55710000",
+        "SOLUSDT": "0.66370000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-04",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.34610000",
+        "ETHUSDT": "2.42180000",
+        "SOLUSDT": "1.54900000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.78720000",
+        "ETHUSDT": "1.07160000",
+        "SOLUSDT": "-1.13330000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-05",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.20360000",
+        "ETHUSDT": "1.06630000",
+        "SOLUSDT": "0.24730000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.90010000",
+        "ETHUSDT": "1.34090000",
+        "SOLUSDT": "-1.77250000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-06",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.81260000",
+        "ETHUSDT": "1.09060000",
+        "SOLUSDT": "-2.95060000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.50530000",
+        "ETHUSDT": "2.47320000",
+        "SOLUSDT": "0.59020000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-07",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.46340000",
+        "ETHUSDT": "1.86410000",
+        "SOLUSDT": "-0.74620000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "0.87820000",
+        "ETHUSDT": "1.45780000",
+        "SOLUSDT": "1.39240000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-08",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.00690000",
+        "ETHUSDT": "1.69890000",
+        "SOLUSDT": "2.04500000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.12570000",
+        "ETHUSDT": "1.41560000",
+        "SOLUSDT": "-0.19990000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-09",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "0.92370000",
+        "ETHUSDT": "1.68420000",
+        "SOLUSDT": "-0.05780000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "1.76490000",
+        "ETHUSDT": "2.30390000",
+        "SOLUSDT": "1.05690000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-10",
+      "best_prior_symbol": "ETHUSDT",
+      "prior_bps": {
+        "BTCUSDT": "1.07420000",
+        "ETHUSDT": "1.79420000",
+        "SOLUSDT": "0.26220000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.04310000",
+        "ETHUSDT": "1.59950000",
+        "SOLUSDT": "1.38170000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-11",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.04310000",
+        "ETHUSDT": "1.59950000",
+        "SOLUSDT": "1.38170000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.80320000",
+        "SOLUSDT": "2.40640000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-12",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "2.40640000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "1.79410000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-13",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.18220000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.80510000",
+        "ETHUSDT": "1.26100000",
+        "SOLUSDT": "2.13090000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-14",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "1.57630000",
+        "SOLUSDT": "2.77190000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.61340000",
+        "SOLUSDT": "2.77580000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-15",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "2.80510000",
+        "ETHUSDT": "2.09980000",
+        "SOLUSDT": "2.35900000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "1.18830000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-16",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.61340000",
+        "SOLUSDT": "0.96410000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-17",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-18",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-19",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-20",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-21",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.29000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-22",
+      "best_prior_symbol": "SOLUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.29000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-23",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-24",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-25",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "2.61020000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-26",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "2.61020000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.93220000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-27",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.88790000",
+        "SOLUSDT": "3.00000000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-28",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.82010000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.44940000",
+        "SOLUSDT": "1.96530000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-29",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "3.00000000",
+        "SOLUSDT": "3.00000000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.24880000",
+        "SOLUSDT": "0.61330000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    },
+    {
+      "day": "2025-07-30",
+      "best_prior_symbol": "BTCUSDT",
+      "prior_bps": {
+        "BTCUSDT": "3.00000000",
+        "ETHUSDT": "2.44940000",
+        "SOLUSDT": "0.46880000"
+      },
+      "next_funding_bps": {
+        "BTCUSDT": "2.56940000",
+        "ETHUSDT": "1.17850000",
+        "SOLUSDT": "0.55750000"
+      },
+      "admitted": {
+        "base": false,
+        "stress": false
+      },
+      "after_cost_component_bps": {
+        "base": null,
+        "stress": null
+      }
+    }
+  ]
+}

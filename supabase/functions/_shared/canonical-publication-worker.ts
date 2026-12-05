@@ -19,6 +19,9 @@ const CUSTOMER_EVENTS=new Set(["SUBMISSION","SUBMISSION_UNCERTAIN","RECONCILIATI
 const ADMIN_EVENTS=new Set(["CERTIFICATION","OPERATIONAL_INCIDENT","PROTECTION_INCIDENT"]);
 export function audienceAllows(claim:PublicationClaim,truth:CanonicalPublicationTruth):boolean {
   if(claim.entityId!==truth.entityId||claim.entityType!==truth.entityType||claim.eventType!==truth.eventType||claim.eventVersion!==truth.eventVersion)return false;
+  if(claim.eventType==='VIP_FREE_SAMPLE')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&claim.destination==='free';
+  if(claim.eventType==='VIP_CONDITIONAL')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
+    (claim.destination==='vip_crypto'||claim.destination==='vip_forex_gold')&&truth.payload.channel===claim.destination;
   if(claim.eventType==="CONDITIONAL_SETUP"){
    const state=truth.payload.state as {status?:string}|undefined;
    return truth.entityType==="lifecycle_event"&&!truth.customerId&&!claim.customerId&&["crypto","forex"].includes(String(truth.payload.market_type))&&truth.payload.policy==="conditional-signals/v1"&&

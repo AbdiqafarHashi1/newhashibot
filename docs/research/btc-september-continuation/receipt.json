@@ -1,0 +1,584 @@
+{
+  "inputs": [
+    "aabd26de7a37070975a0c513c72948f1f05c50fbd698d6e780ece7cb766f1c43",
+    "36c5c67c9d9862905e9b3b4058146c6fc20cad2fbb3db2f22ec17f5b33d934ce"
+  ],
+  "range": [
+    "2025-09-02",
+    "2025-10-01"
+  ],
+  "closes": 174,
+  "panels": [
+    {
+      "ids": [
+        "crypto.launch-trend-pullback-48-1.5-5"
+      ],
+      "proposals": 12,
+      "candidateDays": 7,
+      "inactiveDays": 22,
+      "base": {
+        "costBps": 12,
+        "entered": 5,
+        "busy": 7,
+        "rangeRejected": 0,
+        "censored": null,
+        "closed": 5,
+        "netR": -5.422465106036168,
+        "profitFactor": 0,
+        "winRate": 0,
+        "realizedDrawdownR": 5.422465106036168,
+        "trades": [
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-02",
+            "closedAt": "2025-09-03T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.076486083203276
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-04",
+            "closedAt": "2025-09-05T07:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0791628751526274
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-05",
+            "closedAt": "2025-09-08T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0666854027588712
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-09",
+            "closedAt": "2025-09-10T07:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0902838296620048
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-20",
+            "closedAt": "2025-09-22T03:59:59.999Z",
+            "reason": "stop",
+            "r": -1.1098469152593882
+          }
+        ]
+      },
+      "stress": {
+        "costBps": 22,
+        "entered": 5,
+        "busy": 7,
+        "rangeRejected": 0,
+        "censored": null,
+        "closed": 5,
+        "netR": -5.774519361066308,
+        "profitFactor": 0,
+        "winRate": 0,
+        "realizedDrawdownR": 5.774519361066308,
+        "trades": [
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-02",
+            "closedAt": "2025-09-03T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.140224485872673
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-04",
+            "closedAt": "2025-09-05T07:59:59.999Z",
+            "reason": "stop",
+            "r": -1.145131937779817
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-05",
+            "closedAt": "2025-09-08T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.1222565717245974
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-09",
+            "closedAt": "2025-09-10T07:59:59.999Z",
+            "reason": "stop",
+            "r": -1.165520354380342
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-20",
+            "closedAt": "2025-09-22T03:59:59.999Z",
+            "reason": "stop",
+            "r": -1.2013860113088786
+          }
+        ]
+      }
+    },
+    {
+      "ids": [
+        "crypto.m1-swing-continuation-4h-v1"
+      ],
+      "proposals": 4,
+      "candidateDays": 4,
+      "inactiveDays": 25,
+      "base": {
+        "costBps": 12,
+        "entered": 4,
+        "busy": 0,
+        "rangeRejected": 0,
+        "censored": null,
+        "closed": 4,
+        "netR": -4.283120034684941,
+        "profitFactor": 0,
+        "winRate": 0,
+        "realizedDrawdownR": 4.283120034684941,
+        "trades": [
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-12",
+            "closedAt": "2025-09-15T11:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0744886869607844
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-17",
+            "closedAt": "2025-09-17T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0830467698272255
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-18",
+            "closedAt": "2025-09-19T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0669670952373136
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-25",
+            "closedAt": "2025-09-28T23:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0586174826596177
+          }
+        ]
+      },
+      "stress": {
+        "costBps": 22,
+        "entered": 4,
+        "busy": 0,
+        "rangeRejected": 0,
+        "censored": null,
+        "closed": 4,
+        "netR": -4.519053396922392,
+        "profitFactor": 0,
+        "winRate": 0,
+        "realizedDrawdownR": 4.519053396922392,
+        "trades": [
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-12",
+            "closedAt": "2025-09-15T11:59:59.999Z",
+            "reason": "stop",
+            "r": -1.1365625927614378
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-17",
+            "closedAt": "2025-09-17T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.1522524113499135
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-18",
+            "closedAt": "2025-09-19T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.122773007935075
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-25",
+            "closedAt": "2025-09-28T23:59:59.999Z",
+            "reason": "stop",
+            "r": -1.107465384875966
+          }
+        ]
+      }
+    },
+    {
+      "ids": [
+        "crypto.launch-trend-pullback-48-1.5-5",
+        "crypto.m1-swing-continuation-4h-v1"
+      ],
+      "proposals": 16,
+      "candidateDays": 11,
+      "inactiveDays": 18,
+      "base": {
+        "costBps": 12,
+        "entered": 9,
+        "busy": 7,
+        "rangeRejected": 0,
+        "censored": null,
+        "closed": 9,
+        "netR": -9.705585140721107,
+        "profitFactor": 0,
+        "winRate": 0,
+        "realizedDrawdownR": 9.705585140721107,
+        "trades": [
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-02",
+            "closedAt": "2025-09-03T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.076486083203276
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-04",
+            "closedAt": "2025-09-05T07:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0791628751526274
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-05",
+            "closedAt": "2025-09-08T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0666854027588712
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-09",
+            "closedAt": "2025-09-10T07:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0902838296620048
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-12",
+            "closedAt": "2025-09-15T11:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0744886869607844
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-17",
+            "closedAt": "2025-09-17T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0830467698272255
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-18",
+            "closedAt": "2025-09-19T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0669670952373136
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-20",
+            "closedAt": "2025-09-22T03:59:59.999Z",
+            "reason": "stop",
+            "r": -1.1098469152593882
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-25",
+            "closedAt": "2025-09-28T23:59:59.999Z",
+            "reason": "stop",
+            "r": -1.0586174826596177
+          }
+        ]
+      },
+      "stress": {
+        "costBps": 22,
+        "entered": 9,
+        "busy": 7,
+        "rangeRejected": 0,
+        "censored": null,
+        "closed": 9,
+        "netR": -10.2935727579887,
+        "profitFactor": 0,
+        "winRate": 0,
+        "realizedDrawdownR": 10.2935727579887,
+        "trades": [
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-02",
+            "closedAt": "2025-09-03T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.140224485872673
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-04",
+            "closedAt": "2025-09-05T07:59:59.999Z",
+            "reason": "stop",
+            "r": -1.145131937779817
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-05",
+            "closedAt": "2025-09-08T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.1222565717245974
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-09",
+            "closedAt": "2025-09-10T07:59:59.999Z",
+            "reason": "stop",
+            "r": -1.165520354380342
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-12",
+            "closedAt": "2025-09-15T11:59:59.999Z",
+            "reason": "stop",
+            "r": -1.1365625927614378
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-17",
+            "closedAt": "2025-09-17T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.1522524113499135
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-18",
+            "closedAt": "2025-09-19T15:59:59.999Z",
+            "reason": "stop",
+            "r": -1.122773007935075
+          },
+          {
+            "id": "crypto.launch-trend-pullback-48-1.5-5",
+            "date": "2025-09-20",
+            "closedAt": "2025-09-22T03:59:59.999Z",
+            "reason": "stop",
+            "r": -1.2013860113088786
+          },
+          {
+            "id": "crypto.m1-swing-continuation-4h-v1",
+            "date": "2025-09-25",
+            "closedAt": "2025-09-28T23:59:59.999Z",
+            "reason": "stop",
+            "r": -1.107465384875966
+          }
+        ]
+      }
+    }
+  ],
+  "proposals": [
+    {
+      "at": "2025-09-02T08:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 110190.1,
+          "stop": 111932.55545979492,
+          "target": 101477.82270102543
+        }
+      ]
+    },
+    {
+      "at": "2025-09-02T12:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 109698.6,
+          "stop": 111444.98364123814,
+          "target": 100966.68179380932
+        }
+      ]
+    },
+    {
+      "at": "2025-09-04T08:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 110417.3,
+          "stop": 112103.85691053294,
+          "target": 101984.51544733532
+        }
+      ]
+    },
+    {
+      "at": "2025-09-04T16:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 109448,
+          "stop": 111170.54141775543,
+          "target": 100835.2929112228
+        }
+      ]
+    },
+    {
+      "at": "2025-09-05T16:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 110674.1,
+          "stop": 112683.75590668466,
+          "target": 100625.82046657674
+        }
+      ]
+    },
+    {
+      "at": "2025-09-06T00:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 110614.9,
+          "stop": 112635.88621545768,
+          "target": 100509.96892271157
+        }
+      ]
+    },
+    {
+      "at": "2025-09-06T08:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 110779.9,
+          "stop": 112638.0424510834,
+          "target": 101489.18774458295
+        }
+      ]
+    },
+    {
+      "at": "2025-09-06T12:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 110732.9,
+          "stop": 112491.26441886317,
+          "target": 101941.07790568416
+        }
+      ]
+    },
+    {
+      "at": "2025-09-06T16:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 110324.1,
+          "stop": 112028.79196037295,
+          "target": 101800.6401981353
+        }
+      ]
+    },
+    {
+      "at": "2025-09-09T16:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": -1,
+          "reference": 110830.1,
+          "stop": 112313.04425540511,
+          "target": 103415.37872297446
+        }
+      ]
+    },
+    {
+      "at": "2025-09-12T20:00:00.000Z",
+      "proposals": [
+        {
+          "k": 1,
+          "id": "crypto.m1-swing-continuation-4h-v1",
+          "sign": 1,
+          "reference": 116561.1,
+          "stop": 114698.22671601582,
+          "target": 122149.71985195257
+        }
+      ]
+    },
+    {
+      "at": "2025-09-17T08:00:00.000Z",
+      "proposals": [
+        {
+          "k": 1,
+          "id": "crypto.m1-swing-continuation-4h-v1",
+          "sign": 1,
+          "reference": 117120.5,
+          "stop": 115440.28449030012,
+          "target": 122161.14652909964
+        }
+      ]
+    },
+    {
+      "at": "2025-09-18T04:00:00.000Z",
+      "proposals": [
+        {
+          "k": 1,
+          "id": "crypto.m1-swing-continuation-4h-v1",
+          "sign": 1,
+          "reference": 117531.2,
+          "stop": 115443.92952026222,
+          "target": 123793.01143921333
+        }
+      ]
+    },
+    {
+      "at": "2025-09-20T08:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": 1,
+          "reference": 115909.8,
+          "stop": 114650.54495442595,
+          "target": 122206.0752278703
+        }
+      ]
+    },
+    {
+      "at": "2025-09-21T08:00:00.000Z",
+      "proposals": [
+        {
+          "k": 0,
+          "id": "crypto.launch-trend-pullback-48-1.5-5",
+          "sign": 1,
+          "reference": 115772.9,
+          "stop": 114789.4303849703,
+          "target": 120690.24807514848
+        }
+      ]
+    },
+    {
+      "at": "2025-09-25T20:00:00.000Z",
+      "proposals": [
+        {
+          "k": 1,
+          "id": "crypto.m1-swing-continuation-4h-v1",
+          "sign": -1,
+          "reference": 109320.5,
+          "stop": 111581.62188923545,
+          "target": 102537.13433229366
+        }
+      ]
+    }
+  ]
+}

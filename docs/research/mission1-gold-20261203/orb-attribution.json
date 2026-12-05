@@ -1,0 +1,333 @@
+{
+  "classification": "Retained fixed-path P&L attribution, with no account replay or optimization",
+  "base": {
+    "source": "docs/research/strategy-recovery-20261127/orb-runtime-receipts.json.gz",
+    "sha256": "3951f6392ba2d3095efc8d1155ae8f851f6653da711e76fe81fe7bf12934544d",
+    "account": {
+      "lineup": "momentum-scalper",
+      "capital": 25000.0,
+      "final_equity": 25571.79399999825,
+      "net_return_pct": 2.2871759999929964,
+      "maximum_drawdown_pct": 7.9008593758526375,
+      "maximum_margin_pct": 31.234034876610753,
+      "independent_baskets": 45,
+      "individual_orders": 45,
+      "win_rate_pct": 62.22222222222222,
+      "profit_factor": 1.1352422607403005,
+      "expectancy_money": 12.706533333294411,
+      "average_holding_minutes": 3.198456058495822,
+      "commission_money": 201.04,
+      "account_survived": true,
+      "subscription_adjusted_net_at_100_usd": 471.7939999982482,
+      "monthly_statistics": null,
+      "monthly_statistics_reason": "Selected intraday sessions only; not a complete calendar month or continuous account history",
+      "entry_reasons": {
+        "NO_SIMPLE_INTRADAY_SETUP": 324461,
+        "QUALIFIED_RESEARCH_CANDIDATE": 45,
+        "OPPORTUNITY_ALREADY_ADMITTED": 433,
+        "SIMPLE_ENTRY_CHASE": 35,
+        "INSUFFICIENT_NET_REWARD": 31
+      },
+      "candidate_models": {
+        "SESSION_BREAKOUT": 45
+      },
+      "baskets_per_selected_session": 2.0454545454545454
+    },
+    "sessions": [
+      {
+        "start": "2026-10-01T13:00:00+00:00",
+        "baskets": 2,
+        "net": -77.93100000015505
+      },
+      {
+        "start": "2026-10-02T13:00:00+00:00",
+        "baskets": 5,
+        "net": -830.713000000113
+      },
+      {
+        "start": "2026-10-05T13:00:00+00:00",
+        "baskets": 2,
+        "net": -488.02600000012177
+      },
+      {
+        "start": "2026-10-06T13:00:00+00:00",
+        "baskets": 5,
+        "net": 307.3089999996515
+      },
+      {
+        "start": "2026-10-07T13:00:00+00:00",
+        "baskets": 2,
+        "net": -47.932000000047935
+      },
+      {
+        "start": "2026-10-08T13:00:00+00:00",
+        "baskets": 2,
+        "net": 70.73999999983445
+      },
+      {
+        "start": "2026-10-09T13:00:00+00:00",
+        "baskets": 2,
+        "net": 23.283999999911742
+      },
+      {
+        "start": "2026-10-12T13:00:00+00:00",
+        "baskets": 2,
+        "net": -52.79600000012661
+      },
+      {
+        "start": "2026-10-13T13:00:00+00:00",
+        "baskets": 2,
+        "net": 252.01899999983533
+      },
+      {
+        "start": "2026-10-14T13:00:00+00:00",
+        "baskets": 0,
+        "net": 0
+      },
+      {
+        "start": "2026-10-15T13:00:00+00:00",
+        "baskets": 2,
+        "net": 204.73799999989822
+      },
+      {
+        "start": "2026-10-16T13:00:00+00:00",
+        "baskets": 1,
+        "net": 221.46699999994263
+      },
+      {
+        "start": "2026-10-19T13:00:00+00:00",
+        "baskets": 3,
+        "net": 203.66899999975556
+      },
+      {
+        "start": "2026-10-20T13:00:00+00:00",
+        "baskets": 2,
+        "net": -74.02200000004541
+      },
+      {
+        "start": "2026-10-21T13:00:00+00:00",
+        "baskets": 1,
+        "net": 174.79099999995483
+      },
+      {
+        "start": "2026-10-22T13:00:00+00:00",
+        "baskets": 2,
+        "net": 294.70200000001284
+      },
+      {
+        "start": "2026-10-23T13:00:00+00:00",
+        "baskets": 2,
+        "net": 237.78900000000718
+      },
+      {
+        "start": "2026-10-26T13:00:00+00:00",
+        "baskets": 3,
+        "net": 76.55299999999775
+      },
+      {
+        "start": "2026-10-27T13:00:00+00:00",
+        "baskets": 1,
+        "net": 212.94000000000526
+      },
+      {
+        "start": "2026-10-28T13:00:00+00:00",
+        "baskets": 1,
+        "net": 202.23200000000656
+      },
+      {
+        "start": "2026-10-29T13:00:00+00:00",
+        "baskets": 2,
+        "net": -541.7389999999673
+      },
+      {
+        "start": "2026-10-30T13:00:00+00:00",
+        "baskets": 1,
+        "net": 202.72000000001162
+      }
+    ],
+    "n_profitable_sessions": 14,
+    "net": 571.7939999982484,
+    "net_without_best_session": 264.4849999985969,
+    "net_without_best_two_sessions": -30.217000001415954,
+    "net_without_best_basket": 263.093999998321,
+    "best_session": {
+      "start": "2026-10-06T13:00:00+00:00",
+      "baskets": 5,
+      "net": 307.3089999996515
+    },
+    "worst_session": {
+      "start": "2026-10-02T13:00:00+00:00",
+      "baskets": 5,
+      "net": -830.713000000113
+    },
+    "half_net": [
+      -639.3080000014331,
+      1211.1019999996815
+    ]
+  },
+  "stress": {
+    "source": "docs/research/strategy-recovery-20261127/orb-stress-receipts.json.gz",
+    "sha256": "d36c8a379636a919b37b7ea5e5083f8829edca7ac08e04303e4746fde956e14b",
+    "account": {
+      "lineup": "momentum-scalper",
+      "capital": 25000.0,
+      "final_equity": 25342.085999999126,
+      "net_return_pct": 1.368343999996502,
+      "maximum_drawdown_pct": 8.933846927689759,
+      "maximum_margin_pct": 30.537664907881673,
+      "independent_baskets": 45,
+      "individual_orders": 45,
+      "win_rate_pct": 60.0,
+      "profit_factor": 1.0772006063461244,
+      "expectancy_money": 7.601911111091894,
+      "average_holding_minutes": 3.4970018923113657,
+      "commission_money": 195.44,
+      "account_survived": true,
+      "subscription_adjusted_net_at_100_usd": 242.08599999912622,
+      "monthly_statistics": null,
+      "monthly_statistics_reason": "Selected intraday sessions only; not a complete calendar month or continuous account history",
+      "entry_reasons": {
+        "NO_SIMPLE_INTRADAY_SETUP": 324461,
+        "QUALIFIED_RESEARCH_CANDIDATE": 45,
+        "OPPORTUNITY_ALREADY_ADMITTED": 424,
+        "SIMPLE_ENTRY_CHASE": 35,
+        "INSUFFICIENT_NET_REWARD": 40
+      },
+      "candidate_models": {
+        "SESSION_BREAKOUT": 45
+      },
+      "baskets_per_selected_session": 2.0454545454545454
+    },
+    "sessions": [
+      {
+        "start": "2026-10-01T13:00:00+00:00",
+        "baskets": 2,
+        "net": -84.22400000007289
+      },
+      {
+        "start": "2026-10-02T13:00:00+00:00",
+        "baskets": 5,
+        "net": -834.7510000000152
+      },
+      {
+        "start": "2026-10-05T13:00:00+00:00",
+        "baskets": 2,
+        "net": -487.9780000000717
+      },
+      {
+        "start": "2026-10-06T13:00:00+00:00",
+        "baskets": 5,
+        "net": -63.066000000177354
+      },
+      {
+        "start": "2026-10-07T13:00:00+00:00",
+        "baskets": 2,
+        "net": -51.390000000006864
+      },
+      {
+        "start": "2026-10-08T13:00:00+00:00",
+        "baskets": 2,
+        "net": 54.49199999992149
+      },
+      {
+        "start": "2026-10-09T13:00:00+00:00",
+        "baskets": 2,
+        "net": 13.219999999989568
+      },
+      {
+        "start": "2026-10-12T13:00:00+00:00",
+        "baskets": 2,
+        "net": -54.19900000004057
+      },
+      {
+        "start": "2026-10-13T13:00:00+00:00",
+        "baskets": 2,
+        "net": 308.4759999999535
+      },
+      {
+        "start": "2026-10-14T13:00:00+00:00",
+        "baskets": 0,
+        "net": 0
+      },
+      {
+        "start": "2026-10-15T13:00:00+00:00",
+        "baskets": 2,
+        "net": 192.9709999999557
+      },
+      {
+        "start": "2026-10-16T13:00:00+00:00",
+        "baskets": 1,
+        "net": 214.5559999999665
+      },
+      {
+        "start": "2026-10-19T13:00:00+00:00",
+        "baskets": 3,
+        "net": 196.0949999999101
+      },
+      {
+        "start": "2026-10-20T13:00:00+00:00",
+        "baskets": 2,
+        "net": -74.30199999998092
+      },
+      {
+        "start": "2026-10-21T13:00:00+00:00",
+        "baskets": 1,
+        "net": 161.7529999999992
+      },
+      {
+        "start": "2026-10-22T13:00:00+00:00",
+        "baskets": 2,
+        "net": 287.2759999999855
+      },
+      {
+        "start": "2026-10-23T13:00:00+00:00",
+        "baskets": 2,
+        "net": 390.9429999999796
+      },
+      {
+        "start": "2026-10-26T13:00:00+00:00",
+        "baskets": 3,
+        "net": 76.22999999991583
+      },
+      {
+        "start": "2026-10-27T13:00:00+00:00",
+        "baskets": 1,
+        "net": 210.53999999998922
+      },
+      {
+        "start": "2026-10-28T13:00:00+00:00",
+        "baskets": 1,
+        "net": 213.64199999998607
+      },
+      {
+        "start": "2026-10-29T13:00:00+00:00",
+        "baskets": 2,
+        "net": -538.3880000000311
+      },
+      {
+        "start": "2026-10-30T13:00:00+00:00",
+        "baskets": 1,
+        "net": 210.18999999997948
+      }
+    ],
+    "n_profitable_sessions": 13,
+    "net": 342.0859999991352,
+    "net_without_best_session": -48.85700000084438,
+    "net_without_best_two_sessions": -357.3330000007978,
+    "net_without_best_basket": 54.08599999915339,
+    "best_session": {
+      "start": "2026-10-23T13:00:00+00:00",
+      "baskets": 2,
+      "net": 390.9429999999796
+    },
+    "worst_session": {
+      "start": "2026-10-02T13:00:00+00:00",
+      "baskets": 5,
+      "net": -834.7510000000152
+    },
+    "half_net": [
+      -1006.4490000005643,
+      1348.5349999996995
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "account_audits": {
+    "breakeven-receipts.json.gz": {
+      "accounts": 8,
+      "decisions": 271
+    },
+    "capital-receipts.json.gz": {
+      "accounts": 12,
+      "decisions": 357
+    },
+    "confirmation-receipts.json.gz": {
+      "accounts": 8,
+      "decisions": 174
+    },
+    "coverage-receipts.json.gz": {
+      "accounts": 4,
+      "decisions": 116
+    },
+    "exit-receipts.json.gz": {
+      "accounts": 8,
+      "decisions": 246
+    },
+    "ranking-receipts.json.gz": {
+      "accounts": 4,
+      "decisions": 110
+    },
+    "vip-native-delay-receipts.json.gz": {
+      "accounts": 6,
+      "decisions": 23
+    },
+    "vip-recovery-receipts.json.gz": {
+      "accounts": 8,
+      "decisions": 269
+    }
+  },
+  "total_account_cases": 58,
+  "total_trade_receipts": 1566,
+  "tests": {
+    "outcome_observation": 4,
+    "qualification_b": 4,
+    "paper_telegram_script": 1,
+    "commercial_d_python": 8,
+    "cross_venue_python": 3
+  },
+  "edge_bundle_built": true,
+  "hashes": {
+    "RESULTS.md": "d6b85d88ca139898636e5555df8991c61ca16ea534bd2408580816c61ade1a4a",
+    "breakeven-receipts.json.gz": "ec98b3b03d7e400e47078cfb4e302b0cd3d587e9e008758bb58e4fe461268d25",
+    "breakeven-summary.json": "035d2b8b14d150f025e8fec7219911e533299916f04f725b5b6ec678e2e4012b",
+    "capital-receipts.json.gz": "b54f9ecde22405acc5b45b19a454662409878c74ea577eb8d95d11acee748635",
+    "capital-summary.json": "37bf000e8755eec1a3e2945794e4cea70a036a1cddf7e3278e413d886d953bf9",
+    "confirmation-receipts.json.gz": "4a7d6adde6ff34870bdee55abe3b4399b211e8cd2fdeaf6a6214a16f3c5426ab",
+    "confirmation-summary.json": "7484b7cf860e7a86efdbe152e2e1057edd2a513fede090eb339e73a14f2f2677",
+    "coverage-receipts.json.gz": "93f55d8ee8a2c659d81caf0d174ad8ced9a751b845ffd1e4ae1acff09aa0759b",
+    "coverage-summary.json": "28f203469e8fb7573e07380ebcabbf2caea1ab99dd3b2fa12d2683e33cc7c284",
+    "cross-venue-events.json.gz": "2d81fb135237c7b3913854b48f32e3217b24aa4f25e3f739259f66bb680432d5",
+    "cross-venue-protocol.json": "20c16238c09daface899fcc405f31cdaa5331d09c975ed274105d92fb2946d7f",
+    "cross-venue-summary.json": "04be3ae72f406cf15e27c414b8808b55669889b9cb4644faec91bf3640ddb24e",
+    "exit-receipts.json.gz": "9db6340cac4a461362c1c451cc46cb22d246d9e5e5672e3a8c62a3eae8a4e302",
+    "exit-summary.json": "3efdf5f3709b2eae8c3e3471f7ae6dc86a41beae068d2a50d4cfad06c59abcb2",
+    "inventory.json": "6982d3eaf777a94485239be134272550a21c1f56551263677b4bba568a27de35",
+    "protocol.json": "038eddc0d97771f4d51893299de0b92226d161c4cc09926df467b0e8f61b3fbd",
+    "ranking-receipts.json.gz": "c8dc31185c175828d9b705fc7a2564ad1e482d8e3fe0f32cf27ab48a7ef06b0f",
+    "ranking-summary.json": "5c145bea1004bbd752c1e8a7ec82a8f591e1f92760ce334ccb48f1bfa41a70de",
+    "vip-native-delay-receipts.json.gz": "8f9ddf5f0252d6d8b5ab51c42a63a6524a670ad593f23efad85e298fb9c05abc",
+    "vip-native-delay-summary.json": "77bab10d5102469002988dc72d8ecca328ce98ac5d7c1e98b1d260c789ff828e",
+    "vip-recovery-receipts.json.gz": "0bf1394e59b87e4fed04ffcfb91d12ba9e2100073307ec043ae05e08753f497b",
+    "vip-recovery-summary.json": "de0a11ac6ef5ad32b1541ffac87f6ebe323399708734c5c3284ba42e56dd9aeb"
+  }
+}
