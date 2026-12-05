@@ -18,7 +18,9 @@ import type {HistoricalExecutionSpec} from '../../../supabase/functions/_shared/
 const base=process.argv[2], gold=process.argv[3], out=process.argv[4];
 const strictM1=process.argv.includes('--strict-m1');
 const fundedSizing=process.argv.includes('--funded-sizing');
-if(fundedSizing&&strictM1)throw Error('USE_OBSERVED_M5_FOR_FUNDED_SIZING');
+const fundedExit=process.argv.includes('--funded-exit');
+if((fundedSizing||fundedExit)&&strictM1)throw Error('USE_OBSERVED_M5_FOR_FUNDED_COMPARISON');
+if(fundedSizing&&fundedExit)throw Error('CHOOSE_ONE_FUNDED_COMPARISON');
 if(!base||!gold||!out) throw Error('SOURCE_DIRECTORIES_AND_RECEIPT_REQUIRED');
 const start=Date.parse('2026-09-08'),end=Date.parse('2026-11-01'),dated=new Date(end).toISOString();
 const symbols=['GBPUSD','USDJPY','XAUUSD','XAGUSD','US30'];
@@ -148,17 +150,27 @@ const configs:Record<string, readonly string[]>={current:PROP_CURATED_STRATEGIES
  goldMomentum60:['gold.native-momentum-60-24-2-5'],
  goldBand:['gold.native-band-reentry-15-48-3-5']};
 const signals=rankings([...legacy,...fresh]), rows=[];
-if(fundedSizing){
+if(fundedSizing||fundedExit){
  const targetId='gold.native-momentum-60-24-2-5';
  const variants=[];
+ const matrix=fundedSizing?[{risk:.25,targetR:null},{risk:.5,targetR:null},{risk:1,targetR:null}]
+   :[{risk:.5,targetR:null},{risk:.5,targetR:1},{risk:.5,targetR:2}];
  for(const [startAt,stopAt] of [['2026-09-08','2026-10-01'],['2026-10-01','2026-10-31']]){
-  for(const risk of [.25,.5,1]){
-   const r=replayPropCohort({bundleId:'gold-h1-funded-sizing',strategyIds:[targetId],
+  for(const {risk,targetR} of matrix){
+   const variantSignals=signals.filter(s=>s.setup.strategy===targetId).map(s=>{
+    if(targetR===null)return s;
+    const plan=s.setup, direction=plan.side==='buy'?1:-1;
+    const target=plan.trigger+direction*targetR*Math.abs(plan.trigger-plan.stop);
+    if(!(target>0))throw Error('INVALID_HISTORICAL_EXIT_TARGET');
+    return {at:s.at,setup:{...plan,tp1:target,tp2:target,
+     management:{partialFraction:0,breakEvenAfterTp1:false,maximumChaseR:plan.management?.maximumChaseR??.25}}};
+   });
+   const r=replayPropCohort({bundleId:fundedSizing?'gold-h1-funded-sizing':'gold-h1-funded-exit',strategyIds:[targetId],
      initialPhase:'FUNDED',capital:25000,maximumPositions:2,riskPct:risk,fundedRiskPct:risk,
      costScale:1.5,phaseDelayHours:24,start:Date.parse(startAt),end:Date.parse(stopAt),
-     signals,bars:byTime,specs,fundedProfitTargetPct:5});
+     signals:variantSignals,bars:byTime,specs,fundedProfitTargetPct:5});
    const metrics=r.currentAccount;
-   variants.push({start:startAt,endExclusive:stopAt,risk,historicalOnly:true,
+   variants.push({start:startAt,endExclusive:stopAt,risk,...(fundedExit?{targetR}:{}),historicalOnly:true,
      entries:metrics.authorizedEntries,closed:metrics.closedTrades,open:metrics.openPositions,
      netMarkedPct:metrics.netReturnPct,balancePct:(metrics.endingBalance/25000-1)*100,
      closedTradeNetPct:metrics.realizedNet/25000*100,
@@ -168,7 +180,7 @@ if(fundedSizing){
      rejections:metrics.rejectionReasons});
   }
  }
- writeFileSync(out,JSON.stringify({schema:'prop-funded-sizing-v1',strategy:targetId,
+ writeFileSync(out,JSON.stringify({schema:fundedSizing?'prop-funded-sizing-v1':'prop-funded-exit-v1',strategy:targetId,
   source,costMultiplier:1.5,historicalOnly:true,variants},null,2)+'\n');
  process.exit(0);
 }

@@ -54,3 +54,17 @@ These are the same H1 Gold entries, periods, costs and account rules with only p
 Every size took four entries in September and ten in October. Higher sizing lifted marked equity in these particular windows and magnified October's booked loss. The open trade explains the difference. No tested arm hit 5%, and no guarantee follows from two windows of already inspected market data. Nothing was configured on a live account. [Sizing receipt](funded-sizing.json)
 
 Run the same replay command with `--funded-sizing` and a separate output path to reproduce the six sizing scenarios.
+
+## Gold H1 full-position exit comparison
+
+Same $25,000 starting capital, 0.50% Funded risk, same confirmed signal offers, stops, holding cap and 1.5× modeled costs. Only the profit exit changed.
+
+| Full exit | September balance gain | October balance gain | October closed / open | October sampled drawdown |
+| --- | ---: | ---: | ---: | ---: |
+| Original | +0.30% ($75.20) | −0.66% (−$164.77) | 9 / 1 | 2.65% |
+| 1R | **+1.84% ($459.28)** | **+1.51% ($378.19)** | **14 / 0** | **1.45%** |
+| 2R | +0.69% ($172.00) | +1.08% ($269.88) | 12 / 0 | 2.22% |
+
+At 1R the September account had one open position at cutoff. Its booked balance already included charges incurred by then. October finished flat. Any earlier closure can free space for subsequent offers, so account paths diverge while the causal scanner offers remain identical. The new exit offers the strongest booked after-cost returns in both studied windows and is selected for independent confirmation. No scenario met the 5% cutoff. These reused windows and Exness execution assumptions do not establish reliable income or an actual FTMO payout. The 1R is a research exit on the signal's initial price risk. The 0.50% account risk setting is distinct. [Exit receipt](funded-exit.json)
+
+Run the same replay command with `--funded-exit` and a separate output path to reproduce. Preserve the 1R change exactly for a locked, different market interval and compare against the original exit. Confirm firm-specific fill, commission and broker-time accounting before activating an account.

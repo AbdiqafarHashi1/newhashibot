@@ -247,3 +247,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Prop Gold H1 matched Funded risk sensitivity
 
 [Balance/equity attribution and receipt](prop-expansion-20261205/RESULTS.md). Six frozen cases: exact Gold H1 signals, 0.25/0.5/1% risk, 1.5× costs, four and ten trades across the same two windows. October 0.5% risk had +1.19% marked equity and −0.66% balance; 1% isolated research had +2.91% marked equity and −1.40% balance. Preserve single existing H1 candidate with explicit accounting. No production change or release.
+
+### Gold H1 Funded single-target attribution
+
+[Exit comparison and receipt](prop-expansion-20261205/RESULTS.md). Same Sep–Oct source entries, fixed 0.50% risk and 1.5× costs. Full 1R exit improved booked balance in both windows; October +1.51%, $378.19, 14 closes, flat, no 5% cutoff. Select exact 1R variant for independent testing. No promotion, payout or deployment.

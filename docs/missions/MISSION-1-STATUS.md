@@ -294,3 +294,7 @@ Acquired eight Sep–Oct Raw Spread archives for GBPUSD, USDJPY, XAGUSD and US30
 ### Dec 5 — Prop Gold H1 sizing attribution
 
 Reran the exact Funded Gold H1 entries at 0.25%, 0.5%, and isolated 1% research risk. At 0.5% October marked +1.19%, account balance −0.66%, drawdown 2.65%, with one open position. At isolated 1% October marked +2.91%, balance −1.40%, drawdown 5.52%. Position sizing explains part of the Crypto-versus-Prop comparison. Open marked P&L prevents any realized monthly return claim from this sample. [Evidence and replay](../research/prop-expansion-20261205/RESULTS.md).
+
+### Dec 5 — Gold H1 1R Funded exit candidate
+
+Same signals and $25k / 0.50% risk / 1.5× costs. A full 1R close improved booked balance to +1.84% September and +1.51% October. October finished flat after 14 closed trades, with 1.45% sampled drawdown, versus −0.66% booked / one open position with the original exit. Select the exact 1R version for independent confirmation; no production change or 5% qualification. [Exit attribution](../research/prop-expansion-20261205/RESULTS.md).

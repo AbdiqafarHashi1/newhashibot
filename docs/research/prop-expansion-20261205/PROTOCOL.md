@@ -23,3 +23,7 @@ Before inspecting individual results, replay each of the three unchanged Gold co
 ## Funded sizing attribution
 
 Freeze one comparison on the existing Gold H1 momentum entries and the same September 8–30 / October 1–30 quote windows. Change only Funded decision risk to 0.25%, 0.50% or 1.00%. Keep capital, 1.5× costs, two-position setup, existing portfolio cap, 5× leverage ceiling, lock and target behavior identical. The 1.00% arm is historical only. Read both realized balance and marked equity and include entry counts and worst equity drawdown. This tests the effect of sizing in the already sampled windows and grants no release approval.
+
+## Funded Gold exit attribution
+
+Freeze before computation: compare the original H1 momentum exit with full close at 1R and 2R, measured from the same signal reference and original stop. Keep the entry signals, hold expiry, historical $25,000 Funded account, 0.50% decision risk, 1.5× costs, daily and total drawdown policy, and two retained date intervals unchanged. This is a single-variable exit comparison. An earlier close can free capacity for later previously blocked offers. Record closed-trade net, cash balance including fees, marked equity, drawdown, entry counts and the existing flat net 5% cutoff. No live release from reused periods.
