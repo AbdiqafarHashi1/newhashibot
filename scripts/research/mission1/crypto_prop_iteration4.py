@@ -33,12 +33,14 @@ def make_signal(symbol, strategy, at, side, close, stop, reward, hold=365 * DAY,
                 stop=stop, reward_r=reward, partial_fraction=0., maximum_hold_ms=hold, **extra)
 
 
-def capitulation(symbol, bars, start, end):
+def capitulation(symbol, bars, start, end, eligible=None):
     volatility, strength = atr(bars, 14), rsi(bars)
     for i in range(20, len(bars)):
         bar, climax = bars[i], bars[i-1]
         at = bar['t'] + Q
         if not start <= at < end:
+            continue
+        if eligible is not None and not eligible(at):
             continue
         value, index = volatility[i-1], strength[i-1]
         if value is None or index is None or value <= 0:
@@ -104,7 +106,7 @@ def supertrend(bars, period=10, multiple=3.0):
     return output
 
 
-def momentum(symbol, bars, start, end):
+def momentum(symbol, bars, start, end, eligible=None):
     trend = supertrend(bars)
     average, volatility = ema([b['c'] for b in bars], 100), atr(bars, 14)
     offers, trail = [], {}
@@ -115,6 +117,8 @@ def momentum(symbol, bars, start, end):
         side, stop = trail[at] = trend[i]
         if i < 99 or not start <= at < end or not volatility[i]:
             continue
+        if eligible is not None and not eligible(at):
+            continue
         if trend[i-1][0] == side or side * (bar['c'] - average[i]) <= 0:
             continue
         if bar['v'] <= 1.3 * mean(old['v'] for old in bars[i-20:i]):
@@ -124,14 +128,20 @@ def momentum(symbol, bars, start, end):
     return offers, trail
 
 
-def generate(symbol, data):
-    frames = data['frames'][symbol]
+def hourly_bars(symbol, frames):
     bars = frames['15m']
     by_hour = {b['t']: b for b in aggregate(bars, '15m', '1h')}
     by_hour.update({b['t']: b for b in frames.get('1h', [])})
     hourly = [by_hour[at] for at in sorted(by_hour)]
     if any(b['t'] - a['t'] != H for a, b in zip(hourly, hourly[1:])):
         raise ValueError(f'Gapped H1 input for {symbol}')
+    return hourly
+
+
+def generate(symbol, data):
+    frames = data['frames'][symbol]
+    bars = frames['15m']
+    hourly = hourly_bars(symbol, frames)
     start, end = data['start'], data['end']
     g, trail = momentum(symbol, hourly, start, end)
     offers = [*capitulation(symbol, bars, start, end), *ny_breakout(symbol, bars, start, end), *g]

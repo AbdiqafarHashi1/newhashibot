@@ -314,3 +314,7 @@ D2 returned +5.52% / 3.202 PF in May–July Phase 1 and +2.06% / 3.100 PF in Nov
 ### Dec 5 — Crypto Prop iteration 4
 
 Fast-Pass E, F, G and their combined account were replayed on three May–July and ten November pairs. May G and the combined account locked Phase 1 in roughly eight elapsed days, while their Funded accounts ended the full window negative despite May locks. November E reached both equity locks; the combined account reached Funded only. Only May E+F+G logged five active trading days by its Phase 1 trigger. Freeze E and G as separate independent research hypotheses with the exact D2 comparator. [Metrics and dated locks](../research/crypto-prop-iteration4-20261205/RESULTS.md).
+
+### Dec 5 — Crypto Prop iteration 5
+
+Routed E+G hit November Phase 1 at +8.89% and Funded at +5.85%, both after two active days. No filler was credited. The base monthly floor locked May and June, and the Funded account ended the full window −6.14%. The raised floor armed before November's target but did not face a reversal. Preserve the exact thresholds for any independent matched-universe comparison. [Routed replay, locks and sizing evidence](../research/crypto-prop-iteration5-20261205/RESULTS.md).

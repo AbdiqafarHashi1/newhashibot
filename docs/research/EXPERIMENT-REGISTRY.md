@@ -267,3 +267,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Crypto Prop iteration 4 Fast-Pass E/F/G
 
 [Protocol, dated locks and receipt](crypto-prop-iteration4-20261205/RESULTS.md). The Fast-Pass wrapper removed cooldown and drawdown sizing reductions, used a 2.5% daily trigger and 6% static lock, and retained stressed execution and the two-slot exposure rules. E performed in November and G hit the May target but lost through the following funded months. F missed both goals in both samples. Continue E and G on independent approved source windows with a matched universe and the exact D2 comparator.
+
+### Crypto Prop iteration 5 regime-routed E+G and monthly floor
+
+[Protocol, dated locks and receipt](crypto-prop-iteration5-20261205/RESULTS.md). The closed-bar 4H ADX router with the E-only H1 cutoff produced two November equity locks after two active days. May–July missed both objectives. The starting monthly floor triggered twice; the raised floor armed in November and was not breached before target. The 0.001 BTC sizing check is limited to retained contract size and observable noon marks, with zero filler days credited. Keep earlier studies as independent comparators.

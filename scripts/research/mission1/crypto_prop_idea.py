@@ -198,6 +198,12 @@ class IdeaAccount(Account):
     def after_entry(self, signal, at, marks):
         pass
 
+    def account_floor_locked(self, at, marks, adverse_equity):
+        return False
+
+    def research_details(self):
+        return {}
+
     def equity_after_close(self,marks):
         value=self.balance
         for symbol,p in self.positions.items():
@@ -239,6 +245,8 @@ class IdeaAccount(Account):
         if self.phase=='FUNDED' and month(at)!=self.cycle.key:
             self.cycles.append(self.cycle.__dict__|{'endMarkedEquity':self.equity(marks)})
             self.cycle=Cycle(month(at),self.equity(marks))
+        if self.account_floor_locked(at,marks,adverse_eq):
+            return
         target=(self.cycle.reference if self.phase=='FUNDED' else CAPITAL)*(1+(.082 if self.phase=='PHASE_1' else .052))
         if self.cycle.target_at is None and set(self.positions)<=set(opening) and self.equity_after_close(marks)>=target:
             if self.phase=='FUNDED' or len(self.entry_days)>=self.min_challenge_days:
@@ -349,6 +357,7 @@ def run(data, generate=None, lineups=IDS, account_type=IdeaAccount, stress_modes
                         terminal_closes=report['open_before_terminal_close'],
                         static_loss_locked=a.static_locked,
                         phase_target_at=a.challenge_at)
+            case.update(a.research_details())
         if directional:
             sides={f['position_id']:f['side'] for f in a.fills}
             breakdown={}
