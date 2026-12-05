@@ -287,3 +287,5 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Crypto Prop scheduled execution candidate
 
 [Scheduler and deployment evidence](../../v2/deploy/bybit-prop.md). The E/G definitions are shared with the prior replay. The isolated worker adds confirmed-bar dispatch, authoritative account gating, hourly protection updates and environment-bound persistence. Verified with mocked transport and a local dry-run service. A venue-bound Demo smoke remains required.
+
+- **CRYPTO-VIP-4H-RELATIVE-STRENGTH:** [Exact frozen pre-arbitration comparison](crypto-vip-relative-strength/README.md). REJECT median 24h peer-relative gate on primary pullback: November ten-pair 25 confirmed, 11/16 wins in both, 15m stressed +31.973R unchanged vs +26.014R gated, all short; no bullish dates. October not run. All dates reused; no changes to strategy releases or paid routing.
