@@ -19,10 +19,11 @@ export type BybitMarketBracket = {
   stopLoss: number;
   takeProfit: number;
   clientOrderId: string;
+  limitPrice?: number;
 };
 
 export function buildBybitMarketBracket(bracket: BybitMarketBracket) {
-  const {symbol, side, quantity, reference, stopLoss, takeProfit, clientOrderId} = bracket;
+  const {symbol, side, quantity, reference, stopLoss, takeProfit, clientOrderId, limitPrice} = bracket;
   if (!/^[A-Z0-9]+USDT$/.test(symbol) || !/^[a-zA-Z0-9_-]{1,36}$/.test(clientOrderId)) {
     throw new Error('Invalid USDT contract or client order ID');
   }
@@ -31,10 +32,14 @@ export function buildBybitMarketBracket(bracket: BybitMarketBracket) {
   }
   const ordered = side === 'long' ? stopLoss < reference && reference < takeProfit :
     side === 'short' && takeProfit < reference && reference < stopLoss;
-  if (!ordered) throw new Error('Bracket prices do not protect the requested side');
+  if (!ordered || (limitPrice !== undefined && limitPrice !== reference)) {
+    throw new Error('Bracket prices do not protect the requested side and entry');
+  }
   return {
-    category: 'linear', symbol, side: side === 'long' ? 'Buy' : 'Sell', orderType: 'Market',
-    positionIdx: 0, timeInForce: 'IOC', qty: String(quantity), orderLinkId: clientOrderId,
+    category: 'linear', symbol, side: side === 'long' ? 'Buy' : 'Sell',
+    orderType: limitPrice === undefined ? 'Market' : 'Limit',
+    ...(limitPrice === undefined ? {} : {price: String(limitPrice)}),
+    positionIdx: 0, timeInForce: limitPrice === undefined ? 'IOC' : 'GTC', qty: String(quantity), orderLinkId: clientOrderId,
     tpslMode: 'Full', takeProfit: String(takeProfit), stopLoss: String(stopLoss),
     tpTriggerBy: 'MarkPrice', slTriggerBy: 'MarkPrice', tpOrderType: 'Market', slOrderType: 'Market',
   };
@@ -43,14 +48,14 @@ export function buildBybitMarketBracket(bracket: BybitMarketBracket) {
 export class BybitExchangeProvider implements ExchangeProvider { readonly metadata:ExchangeProviderMetadata; private baseUrl:string; private category:BybitCategory; private fetchImpl:typeof fetch; private now:()=>number; private recvWindow:number; private rules=new Map<string,Rules>();
  constructor(private readonly config:BybitProviderConfig={}){const env=config.environment??'testnet'; this.metadata={id:provider,label:'Bybit USDT Perpetual',environment:env,supportsNativeProtection:true,supportsProfitLock:true}; this.baseUrl=(config.baseUrl??URLS[env]).replace(/\/$/,''); if(env==='demo'&&!this.baseUrl.includes('api-demo.bybit.com')) throw new Error('Bybit demo provider must use https://api-demo.bybit.com'); if(env==='testnet'&&!this.baseUrl.includes('testnet')) throw new Error('Bybit testnet provider must use a testnet domain'); if(env==='live'&&(this.baseUrl.includes('testnet')||this.baseUrl.includes('api-demo'))) throw new Error('Bybit live provider must use the mainnet domain'); this.category=config.category??'linear'; this.fetchImpl=config.fetchImpl??fetch; this.now=config.now??Date.now; this.recvWindow=config.recvWindow??5000; }
  private keys(){if(!this.config.apiKey||!this.config.apiSecret) throw new Error('BYBIT_API_KEY and BYBIT_API_SECRET are required'); return {key:this.config.apiKey,secret:this.config.apiSecret};}
- async request<T>(method:'GET'|'POST',path:string,params:Record<string,unknown>={}):Promise<T>{const {key,secret}=this.keys(); const timestamp=String(this.now()); const body=method==='POST'?JSON.stringify(params):''; const query=method==='GET'?bybitV5QueryString(params):''; const sig=signBybitV5(secret,`${timestamp}${key}${this.recvWindow}${method==='GET'?query:body}`); const res=await this.fetchImpl(`${this.baseUrl}${path}${query?`?${query}`:''}`,{method,headers:{'Content-Type':'application/json','X-BAPI-API-KEY':key,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':String(this.recvWindow),'X-BAPI-SIGN':sig,'X-BAPI-SIGN-TYPE':'2'},body:method==='POST'?body:undefined}); const data=await res.json() as BybitResponse<T>; if(!res.ok||data.retCode!==0){const cls=classifyBybitError(res.status,data.retCode,data.retMsg); throw Object.assign(new Error(`Bybit ${path} failed: ${cls.code} ${cls.reason}`),{classification:cls});} return data.result;}
- async placeMarketWithNativeBracket(bracket: BybitMarketBracket, dryRun = true) {
+ async request<T>(method:'GET'|'POST',path:string,params:Record<string,unknown>={},signal?:AbortSignal):Promise<T>{const {key,secret}=this.keys(); const timestamp=String(this.now()); const body=method==='POST'?JSON.stringify(params):''; const query=method==='GET'?bybitV5QueryString(params):''; const sig=signBybitV5(secret,`${timestamp}${key}${this.recvWindow}${method==='GET'?query:body}`); const res=await this.fetchImpl(`${this.baseUrl}${path}${query?`?${query}`:''}`,{method,headers:{'Content-Type':'application/json','X-BAPI-API-KEY':key,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':String(this.recvWindow),'X-BAPI-SIGN':sig,'X-BAPI-SIGN-TYPE':'2'},body:method==='POST'?body:undefined,signal}); const data=await res.json() as BybitResponse<T>; if(!res.ok||data.retCode!==0){const cls=classifyBybitError(res.status,data.retCode,data.retMsg); throw Object.assign(new Error(`Bybit ${path} failed: ${cls.code} ${cls.reason}`),{classification:cls});} return data.result;}
+ async placeMarketWithNativeBracket(bracket: BybitMarketBracket, dryRun = true, signal?: AbortSignal) {
    if (this.category !== 'linear') throw new Error('Native prop bracket requires Bybit linear perpetuals');
    const payload = buildBybitMarketBracket(bracket);
    if (dryRun) return { provider, status: 'dry_run', payload };
    if (!Object.values(URLS).includes(this.baseUrl)) throw new Error('Unrecognized Bybit API origin');
    // Caller must reserve the account and reconcile fills/protection before rewarding a submission.
-   const result = await this.request<{orderId:string;orderLinkId?:string}>('POST','/v5/order/create',payload);
+   const result = await this.request<{orderId:string;orderLinkId?:string}>('POST','/v5/order/create',payload,signal);
    return { provider, status: 'awaiting_fill_and_protection_confirmation', result };
  }
  async loadSymbolRules(symbol:string){const s=normalizeBybitSymbol(symbol); if(this.rules.has(s)) return this.rules.get(s)!; const result=await this.request<{list?:Array<Record<string,unknown>>}>('GET','/v5/market/instruments-info',{category:this.category,symbol:s}); for(const row of result.list??[]){const lot=(row.lotSizeFilter??{}) as Record<string,unknown>; const price=(row.priceFilter??{}) as Record<string,unknown>; this.rules.set(String(row.symbol),{symbol:String(row.symbol),qtyStep:n(lot.qtyStep)||0.001,tickSize:n(price.tickSize)||0.01,minQty:n(lot.minOrderQty)});} return this.rules.get(s)??{symbol:s,qtyStep:0.001,tickSize:0.01,minQty:0};}

@@ -1,4 +1,4 @@
-"""Persistent closed-bar E/G/H paper execution worker.
+"""Persistent closed-bar E/G paper execution worker.
 
 Run with a normalized market snapshot and optional Telegram webhook updates.
 This worker uses modeled equity only, so disabling dry-run requires a separate,
@@ -17,7 +17,8 @@ from pathlib import Path
 import tempfile
 from urllib.request import Request, urlopen
 
-from crypto_prop_all_weather import E, G, RANGE, AllWeatherAccount, generate
+from crypto_prop_all_weather import E, G, RANGE, AllWeatherAccount, generate as historical_generate
+from crypto_prop_native_policy import NativeTargetAccount, generate
 from crypto_prop_idea import Q, Cycle, month
 from crypto_prop_iteration3 import prepare_universe
 
@@ -25,7 +26,7 @@ DRY_RUN = True
 PHASES = {'PHASE_1': 'PHASE_1', 'PHASE_2': 'PHASE_2', 'FUNDED_MONTHLY': 'FUNDED'}
 
 
-class PaperBracketAccount(AllWeatherAccount):
+class PaperBracket:
     """The paper ledger installs the bracket and fill in one state commit."""
     def after_entry(self, signal, at, marks):
         super().after_entry(signal, at, marks)
@@ -34,9 +35,18 @@ class PaperBracketAccount(AllWeatherAccount):
         entry, stop, target, side = (position[k] for k in ('entry', 'stop', 'target', 'side'))
         if not (entry > 0 and 0 < stop and side*(entry-stop) > 0):
             raise ValueError('invalid paper stop')
-        if signal['strategy_id'] != G and not (isfinite(target) and target > 0 and side*(target-entry) > 0):
+        uncapped = signal['strategy_id'] == G and isinstance(self, HistoricalPaperAccount)
+        if not uncapped and not (isfinite(target) and target > 0 and side*(target-entry) > 0):
             raise ValueError('invalid paper target')
-        position['protection'] = 'TRAIL_AND_STOP' if signal['strategy_id'] == G else 'STOP_AND_TARGET'
+        position['protection'] = 'TRAIL_AND_STOP' if uncapped else 'STOP_AND_TARGET'
+
+
+class PaperBracketAccount(PaperBracket, NativeTargetAccount):
+    pass
+
+
+class HistoricalPaperAccount(PaperBracket, AllWeatherAccount):
+    pass
 
 
 def checkpoint(account):
@@ -105,7 +115,7 @@ def read_state(path):
     return json.loads(path.read_bytes()) if path.exists() else None
 
 
-def timeline(data, symbols, after, cutoff):
+def timeline(data, symbols, after, cutoff, generate_offers=generate):
     opens, closes, funding, signals = (defaultdict(dict), defaultdict(dict),
                                       defaultdict(lambda: defaultdict(list)), defaultdict(list))
     trails = {}
@@ -116,7 +126,7 @@ def timeline(data, symbols, after, cutoff):
                 closes[bar['t']+Q][symbol] = bar
         for f in data['funding'][symbol]:
             funding[int(f['fundingTime'])][symbol].append(f)
-        events, trails[symbol], _ = generate(symbol, data)
+        events, trails[symbol], _ = generate_offers(symbol, data)
         for s in events:
             signals[s['at']].append(s)
     ticks = sorted(t for t in set(opens)|set(closes)|set(funding) if after < t <= cutoff)
@@ -129,13 +139,14 @@ def announce(state, kind, at, **fields):
     state['alert_sequence'] += 1
 
 
-def advance(path, data, account_id, phase, cutoff, *, dry_run=DRY_RUN):
+def advance(path, data, account_id, phase, cutoff, *, dry_run=DRY_RUN, historical=False):
     if dry_run is not True:
         raise ValueError('live/demo submission requires an authoritative account and verified venue brackets')
     if not data['start'] <= cutoff < data['end']:
         raise ValueError('cutoff outside normalized snapshot')
     symbols = prepare_universe(data, tuple(data['frames']))
-    identity = dict(schema=1, account_id=account_id, phase=phase, start=data['start'],
+    identity = dict(schema=2, model='EGH_RESEARCH' if historical else 'EG_6R',
+                    account_id=account_id, phase=phase, start=data['start'],
                     symbols=list(symbols), dry_run=True)
     with exclusive(path):
         state = read_state(path)
@@ -146,8 +157,9 @@ def advance(path, data, account_id, phase, cutoff, *, dry_run=DRY_RUN):
             raise ValueError('state belongs to another account, phase or universe')
         if cutoff < state['watermark']:
             raise ValueError('cannot move state backward')
-        ticks, opens, closes, funding, signals, trails = timeline(data, symbols, state['watermark'], cutoff)
-        account = PaperBracketAccount(account_id, PHASES[phase], True, data, trails, (E, G, RANGE))
+        ticks, opens, closes, funding, signals, trails = timeline(data, symbols, state['watermark'], cutoff, historical_generate if historical else generate)
+        account_type = HistoricalPaperAccount if historical else PaperBracketAccount
+        account = account_type(account_id, PHASES[phase], True, data, trails, (E, G, RANGE) if historical else (E, G))
         if 'account' in state:
             restore(account, state['account'])
             account.end = data['end']
@@ -186,7 +198,8 @@ def advance(path, data, account_id, phase, cutoff, *, dry_run=DRY_RUN):
                 announce(state, event['action'], at, floor_pct=event['floor_pct'])
             if (state['reset_from_month'] is not None and month(at) > state['reset_from_month']
                     and not account.static_locked):
-                announce(state, 'NEXT_MONTH_RESET', at, month=account.cycle.key)
+                announce(state, 'NEXT_MONTH_RESET', at, month=account.cycle.key,
+                         awaiting_withdrawal_mark=getattr(account,'awaiting_withdrawal_mark',False))
                 state['reset_from_month'] = None
         state.update(account=checkpoint(account), marks=marks, watermark=cutoff)
         save_atomic(path, state)
@@ -214,6 +227,8 @@ def telegram_update(path, update, *, expected_secret, presented_secret, owner_id
         state['last_update_id'] = update_id
         if state['reset_from_month'] is None:
             state['reset_from_month'] = account['cycle']['key']
+            if state.get('model') == 'EG_6R':
+                account['pending_payout_month'] = state['reset_from_month']
             announce(state, 'NEXT_MONTH_RESET_SCHEDULED', state['watermark'], month=state['reset_from_month'])
         save_atomic(path, state)
         return True

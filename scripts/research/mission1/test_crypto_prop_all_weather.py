@@ -1,4 +1,5 @@
 from io import BytesIO
+from functools import partial
 import json
 from pathlib import Path
 import tempfile
@@ -8,6 +9,8 @@ from unittest.mock import patch
 
 from crypto_prop_all_weather import CAPITAL, H, RANGE, AllWeatherAccount, range_bounces, load
 from crypto_prop_paper_worker import advance, relay_alerts, telegram_update
+
+advance = partial(advance, historical=True)
 
 
 class AllWeatherTests(unittest.TestCase):

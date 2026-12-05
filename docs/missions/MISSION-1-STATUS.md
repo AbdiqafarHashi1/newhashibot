@@ -326,3 +326,7 @@ The revised G anti-chop and E macro gates reached both challenge targets with fi
 ### Dec 5 — Crypto Prop E/G/H and dry-run wiring
 
 Added H with low ADX and the G anti-chop block, plus the recovery-adjusted payout anchor. June and July missed their Funded thresholds; May–July Funded ended +0.48% and November +5.96%. Local verification covered the persistent paper worker, authenticated Telegram reset and Bybit attached-bracket request. Venue routing awaits reconciliation and a G exit rule that satisfies the mandatory TP. [Replay and operator instructions](../research/crypto-prop-all-weather-20261205/RESULTS.md).
+
+### Dec 5 — Crypto Prop finite G target and native reconciliation
+
+Active paper mode is E/G with G’s 6R target, a −1.5% monthly floor and guarded payout reference reset. Both standalone phases reached five days and their targets in both replays. Native Bybit lifecycle and smoke script passed mock verification; a connected test stopped before orders because demo credentials are absent. Binance entries remain blocked by the atomic bracket requirement. [Replay and operator instructions](../research/crypto-prop-native-bracket-20261205/RESULTS.md).

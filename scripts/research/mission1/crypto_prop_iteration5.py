@@ -54,6 +54,7 @@ def generate(symbol, data):
 
 
 class RoutedAccount(FastPassAccount):
+    initial_month_floor_pct = -2.5
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.policy_month = self.cycle.key
@@ -65,7 +66,7 @@ class RoutedAccount(FastPassAccount):
         return self.cycle.reference
 
     def monthly_floor(self):
-        return self.armed_floor_reference() * 1.01 if self.floor_armed else self.cycle.reference * .975
+        return self.armed_floor_reference() * 1.01 if self.floor_armed else self.cycle.reference * (1 + self.initial_month_floor_pct / 100)
 
     def trade_risk_dollars(self, equity):
         risk = super().trade_risk_dollars(equity)
@@ -89,7 +90,7 @@ class RoutedAccount(FastPassAccount):
         tested_equity = equity if new_month else min(equity, adverse_equity)
         if tested_equity <= self.monthly_floor():
             self.floor_locked = True
-            floor_pct = 1.0 if self.floor_armed else -2.5
+            floor_pct = 1.0 if self.floor_armed else self.initial_month_floor_pct
             self.flatten(marks, at, 'FUNDED_MONTH_FLOOR')
             self.events['FUNDED_MONTH_FLOOR_LOCK'] += 1
             self.floor_history.append(dict(

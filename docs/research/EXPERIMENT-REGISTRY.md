@@ -279,3 +279,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Crypto Prop E/G/H and recovery-adjusted payout targeting
 
 [Protocol, outcomes and dry-run verification](crypto-prop-all-weather-20261205/RESULTS.md). May and November reached the monthly target. June and July missed, and adding H reduced May–July net return slightly against frozen E/G. Preserve the dry-run default. Resolve authoritative positions, protection verification and G's exit rule before venue routing.
+
+### Crypto Prop E/G finite 6R bracket and tighter monthly floor
+
+[Protocol and execution verification](crypto-prop-native-bracket-20261205/RESULTS.md). The May–July Funded run finished +2.67%, with June and July missing payout and stopping near the −1.5% floor. November Funded locked +6.98%. All standalone challenge runs met the modeled five-day rule. Mock venue evidence covers protection and recovery. Account-bound demo verification and scheduler integration are pending.

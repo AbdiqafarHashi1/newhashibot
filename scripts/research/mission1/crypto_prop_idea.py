@@ -198,6 +198,9 @@ class IdeaAccount(Account):
     def funded_target_reference(self):
         return self.cycle.reference
 
+    def month_open_reference(self, equity):
+        return equity
+
     def prepare_entry(self, signal, opening, at):
         return signal
 
@@ -266,7 +269,7 @@ class IdeaAccount(Account):
             self.flatten(marks,at,'INTERNAL_DAILY_LOCK')
         if self.phase=='FUNDED' and month(at)!=self.cycle.key:
             self.cycles.append(self.cycle.__dict__|{'endMarkedEquity':self.equity(marks)})
-            self.cycle=Cycle(month(at),self.equity(marks))
+            self.cycle=Cycle(month(at),self.month_open_reference(self.equity(marks)))
         if self.account_floor_locked(at,marks,adverse_eq):
             return
         self.handle_target(at,opening,marks)
