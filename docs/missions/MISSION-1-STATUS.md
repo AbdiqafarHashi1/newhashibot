@@ -322,3 +322,7 @@ Routed E+G hit November Phase 1 at +8.89% and Funded at +5.85%, both after two a
 ### Dec 5 — Crypto Prop iteration 6
 
 The revised G anti-chop and E macro gates reached both challenge targets with five modeled active days in each standalone replay. Harvest used genuine signals and eleven fills across the four runs, all held for at least 15 minutes. Phase 1 locked at +8.44% in May and +9.82% in November. May and November Funded targets were reached, while May–July Funded finished +0.60% after two monthly losses. Freeze the rules for independent matched-universe and sequential challenge replay. [Metrics and lock timeline](../research/crypto-prop-iteration6-20261205/RESULTS.md).
+
+### Dec 5 — Crypto Prop E/G/H and dry-run wiring
+
+Added H with low ADX and the G anti-chop block, plus the recovery-adjusted payout anchor. June and July missed their Funded thresholds; May–July Funded ended +0.48% and November +5.96%. Local verification covered the persistent paper worker, authenticated Telegram reset and Bybit attached-bracket request. Venue routing awaits reconciliation and a G exit rule that satisfies the mandatory TP. [Replay and operator instructions](../research/crypto-prop-all-weather-20261205/RESULTS.md).

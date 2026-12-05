@@ -61,8 +61,11 @@ class RoutedAccount(FastPassAccount):
         self.floor_locked = False
         self.floor_history = []
 
+    def armed_floor_reference(self):
+        return self.cycle.reference
+
     def monthly_floor(self):
-        return self.cycle.reference * (1.01 if self.floor_armed else .975)
+        return self.armed_floor_reference() * 1.01 if self.floor_armed else self.cycle.reference * .975
 
     def trade_risk_dollars(self, equity):
         risk = super().trade_risk_dollars(equity)
@@ -95,7 +98,7 @@ class RoutedAccount(FastPassAccount):
                 booked_pct=100 * (self.balance / self.cycle.reference - 1)))
             return True
 
-        if not self.floor_armed and equity >= 1.035 * self.cycle.reference:
+        if not self.floor_armed and equity >= 1.035 * self.armed_floor_reference():
             self.floor_armed = True
             self.floor_history.append(dict(
                 month=self.cycle.key, at=at, action='FLOOR_RAISED', floor_pct=1.0,

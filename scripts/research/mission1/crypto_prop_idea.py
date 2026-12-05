@@ -192,6 +192,12 @@ class IdeaAccount(Account):
     def trade_risk_dollars(self, equity):
         return CAPITAL*risk_budget_pct(equity,self.phase)/100
 
+    def signal_risk_dollars(self, signal, equity):
+        return self.trade_risk_dollars(equity)
+
+    def funded_target_reference(self):
+        return self.cycle.reference
+
     def prepare_entry(self, signal, opening, at):
         return signal
 
@@ -208,7 +214,7 @@ class IdeaAccount(Account):
         return True
 
     def handle_target(self, at, opening, marks):
-        target=(self.cycle.reference if self.phase=='FUNDED' else CAPITAL)*(1+(.082 if self.phase=='PHASE_1' else .052))
+        target=(self.funded_target_reference() if self.phase=='FUNDED' else CAPITAL)*(1+(.082 if self.phase=='PHASE_1' else .052))
         if self.cycle.target_at is None and set(self.positions)<=set(opening) and self.equity_after_close(marks)>=target:
             if self.phase=='FUNDED' or len(self.entry_days)>=self.min_challenge_days:
                 self.flatten(marks,at,'FUNDED_MONTH_LOCK' if self.phase=='FUNDED' else 'CHALLENGE_TARGET')
@@ -276,7 +282,7 @@ class IdeaAccount(Account):
                 continue
             eq=self.equity(marks)
             daily_floor=self.day_equity*(1-self.daily_loss_pct/100)
-            dollars=min(self.trade_risk_dollars(eq),eq-daily_floor,eq-CAPITAL*.94)
+            dollars=min(self.signal_risk_dollars(s,eq),eq-daily_floor,eq-CAPITAL*.94)
             if dollars<=0:
                 self.blocked['INSUFFICIENT_LOSS_BUFFER']+=1
                 continue

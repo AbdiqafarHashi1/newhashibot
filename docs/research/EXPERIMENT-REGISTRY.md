@@ -275,3 +275,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Crypto Prop iteration 6 G anti-chop, E macro trend and Harvest Mode
 
 [Protocol, dated locks and ledger checks](crypto-prop-iteration6-20261205/RESULTS.md). No ADX gate. All four standalone challenge cases reached their target before five days, then completed five eligible entry days and locked above target. May–July Funded hit May only; November Funded hit its monthly target. Preserve parameter values and repeat on independent approved data before interpreting the outcome as stable. Sequential phase completion remains an open research question.
+
+### Crypto Prop E/G/H and recovery-adjusted payout targeting
+
+[Protocol, outcomes and dry-run verification](crypto-prop-all-weather-20261205/RESULTS.md). May and November reached the monthly target. June and July missed, and adding H reduced May–July net return slightly against frozen E/G. Preserve the dry-run default. Resolve authoritative positions, protection verification and G's exit rule before venue routing.
