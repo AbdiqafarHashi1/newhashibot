@@ -30,9 +30,13 @@ class Account:
         eq=self.equity(marks);self.peak=max(self.peak,eq);self.dd=max(self.dd,100*(self.peak-eq)/self.peak)
         if eq>0:self.max_margin=max(self.max_margin,100*self.margin()/eq)
         return eq
+    def entry_costs(self, signal):
+        special = signal['strategy_id']=='crypto.complementary-ema-pullback'
+        slip = (.0015 if special else .001) if self.stress else (.00075 if special else .0003)
+        return .0005, slip
     def exit(self,symbol,reference,at,reason,quantity=None,liquidation=False):
         p=self.positions[symbol];qty=p['qty'] if quantity is None else min(quantity,p['qty']);ratio=qty/p['qty']
-        px=reference*(1-p['side']*p['slip']);fee=px*qty*.0005
+        px=reference*(1-p['side']*p['slip']);fee=px*qty*p['fee_rate']
         if liquidation:fee+=px*qty*p['liquidation_fee']
         gross=p['side']*(px-p['entry'])*qty;entry_fee=p['entry_fee_remaining']*ratio;fund=p['funding_remaining']*ratio
         net=gross-fee-entry_fee-fund;self.balance+=gross-fee;self.fees+=fee
@@ -105,7 +109,7 @@ class Account:
             lot=filters.get('MARKET_LOT_SIZE',filters['LOT_SIZE']);step=float(lot['stepSize']);minimum=float(lot['minQty']);maximum=float(lot['maxQty'])
             if step<=0:step=float(filters['LOT_SIZE']['stepSize'])
             min_notional=float(filters.get('MIN_NOTIONAL',{}).get('notional',5))
-            slip=(.00075 if s['strategy_id']=='crypto.complementary-ema-pullback' else .0003) if not self.stress else (.0015 if s['strategy_id']=='crypto.complementary-ema-pullback' else .001)
+            fee_rate,slip=self.entry_costs(s)
             sign=s['side'];entry=opening[sym]['o']*(1+sign*slip);tick=float(filters['PRICE_FILTER']['tickSize'])
             stop=(math.floor(s['stop']/tick) if sign==1 else math.ceil(s['stop']/tick))*tick
             target=(math.floor(s['target']/tick) if sign==1 else math.ceil(s['target']/tick))*tick
@@ -113,19 +117,19 @@ class Account:
             if min(entry,stop,target)<=0 or distance<=0 or reward<=0:self.blocked['GAP_INVALIDATES_GEOMETRY']+=1;continue
             if abs(entry-s['reference'])>.5*distance:self.blocked['ENTRY_CHASE_RESERVE']+=1;continue
             liquidation_fee=float(spec.get('liquidationFee',.0125));cushion=1/self.leverage-.005-liquidation_fee
-            if distance/entry+slip+.0005>=cushion:self.blocked['LIQUIDATION_BEFORE_PLANNED_STOP']+=1;continue
+            if distance/entry+slip+fee_rate>=cushion:self.blocked['LIQUIDATION_BEFORE_PLANNED_STOP']+=1;continue
             eq=self.equity(marks);openrisk=sum(p['initial_risk'] for p in self.positions.values())
             risk=eq*self.risk/100
             if openrisk+risk>eq*self.limits['correlated_open_risk_pct']/100+1e-9:self.blocked['CORRELATED_CRYPTO_RISK_CAP']+=1;continue
-            unit=distance+(entry+stop)*.0005+stop*slip
-            if reward-(entry+target)*.0005-target*slip<=0:self.blocked['COST_EXCEEDS_REWARD']+=1;continue
+            unit=distance+(entry+stop)*fee_rate+stop*slip
+            if reward-(entry+target)*fee_rate-target*slip<=0:self.blocked['COST_EXCEEDS_REWARD']+=1;continue
             margin_room=max(0,eq*self.limits['entry_margin_pct']/100-self.margin())
-            qty=floor_step(min(risk/unit,maximum,margin_room/(entry/self.leverage+entry*.0005)),step)
+            qty=floor_step(min(risk/unit,maximum,margin_room/(entry/self.leverage+entry*fee_rate)),step)
             if qty<minimum or qty*entry<min_notional:self.blocked['MINIMUM_EXECUTABLE_VOLUME']+=1;continue
-            fee=entry*qty*.0005;margin=entry*qty/self.leverage
+            fee=entry*qty*fee_rate;margin=entry*qty/self.leverage
             if self.margin()+margin+fee>eq*self.limits['entry_margin_pct']/100+1e-9:self.blocked['MARGIN_CAPACITY']+=1;continue
             self.sequence+=1;self.balance-=fee;self.fees+=fee
-            self.positions[sym]=dict(id=f'{self.name}:{self.sequence}',strategy_id=s['strategy_id'],side=sign,entry=entry,stop=stop,initial_stop=stop,target=target,tp1=s['tp1'],partial_fraction=s['partial_fraction'],partial_taken=False,qty=qty,original_qty=qty,step=step,minimum_qty=minimum,opened=at,maximum_hold_ms=s['maximum_hold_ms'],entry_fee=fee,entry_fee_remaining=fee,funding_remaining=0.,net_realized=0.,initial_risk=unit*qty,slip=slip,liquidation_fee=liquidation_fee,mfe=0.,mae=0.)
+            self.positions[sym]=dict(id=f'{self.name}:{self.sequence}',strategy_id=s['strategy_id'],side=sign,entry=entry,stop=stop,initial_stop=stop,target=target,tp1=s['tp1'],partial_fraction=s['partial_fraction'],partial_taken=False,qty=qty,original_qty=qty,step=step,minimum_qty=minimum,opened=at,maximum_hold_ms=s['maximum_hold_ms'],entry_fee=fee,entry_fee_remaining=fee,funding_remaining=0.,net_realized=0.,initial_risk=unit*qty,slip=slip,fee_rate=fee_rate,liquidation_fee=liquidation_fee,mfe=0.,mae=0.)
         self.mark(marks)
     def finish(self,marks):
         open_before=len(self.positions)

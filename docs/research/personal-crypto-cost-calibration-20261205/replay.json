@@ -1,0 +1,1223 @@
+{
+  "quote_summary_sha256": "8abaaab68b06bdcf45f7c084294dc2f26f49f84c076fed502d07a0829867a980",
+  "engine_sha256": {
+    "scripts/research/mission1/personal_crypto_cost_replay.py": "7bf4012252f4a10d2a109c6e5cbeb0c2944ec68fa1c38ae840e77eaa6995421e",
+    "scripts/research/gold-turbo/crypto_personal_screen.py": "45a89bbc1431f7ae166af6f6e9bb7c89a34c14a42395b82d7c1de4bfcc858b73"
+  },
+  "scopes": {
+    "HISTORY": {
+      "source_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "m5_archives": {},
+      "cases": {
+        "swings:legacy:ordinary": {
+          "entries": 52,
+          "calendar_days": 92,
+          "active_days": 39,
+          "full_tp_exits": 13,
+          "natural_closed": 51,
+          "profit_factor": 1.4742343914250602,
+          "net_return_pct": 17.0606,
+          "net_expectancy_r": 0.33542840525812945,
+          "sampled_dd_pct": 13.5589,
+          "months": {
+            "2025-05": 8.9418,
+            "2025-06": -4.6249,
+            "2025-07": 12.663
+          },
+          "commission_cash": 99.39,
+          "funding_cash_paid": 45.03,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 21,
+              "net_cash": 438.6
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 31,
+              "net_cash": 414.43
+            }
+          }
+        },
+        "swings:legacy:tail": {
+          "entries": 53,
+          "calendar_days": 92,
+          "active_days": 40,
+          "full_tp_exits": 13,
+          "natural_closed": 52,
+          "profit_factor": 1.331546747110993,
+          "net_return_pct": 11.9996,
+          "net_expectancy_r": 0.24303697449453573,
+          "sampled_dd_pct": 15.0107,
+          "months": {
+            "2025-05": 7.4344,
+            "2025-06": -6.168,
+            "2025-07": 11.1021
+          },
+          "commission_cash": 92.92,
+          "funding_cash_paid": 42.09,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 22,
+              "net_cash": 312.06
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 31,
+              "net_cash": 287.92
+            }
+          }
+        },
+        "swings:binance-futures:ordinary": {
+          "entries": 53,
+          "calendar_days": 92,
+          "active_days": 40,
+          "full_tp_exits": 13,
+          "natural_closed": 52,
+          "profit_factor": 1.4003512925035986,
+          "net_return_pct": 15.0939,
+          "net_expectancy_r": 0.2970374648583142,
+          "sampled_dd_pct": 15.3511,
+          "months": {
+            "2025-05": 9.0549,
+            "2025-06": -6.6114,
+            "2025-07": 13.0091
+          },
+          "commission_cash": 100.18,
+          "funding_cash_paid": 45.27,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 22,
+              "net_cash": 332.71
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 31,
+              "net_cash": 421.99
+            }
+          }
+        },
+        "swings:binance-futures:tail": {
+          "entries": 52,
+          "calendar_days": 92,
+          "active_days": 39,
+          "full_tp_exits": 13,
+          "natural_closed": 51,
+          "profit_factor": 1.4119071935786809,
+          "net_return_pct": 15.143,
+          "net_expectancy_r": 0.30148074266008484,
+          "sampled_dd_pct": 14.6531,
+          "months": {
+            "2025-05": 8.6631,
+            "2025-06": -5.8556,
+            "2025-07": 12.554
+          },
+          "commission_cash": 97.73,
+          "funding_cash_paid": 44.18,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 21,
+              "net_cash": 359.48
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 31,
+              "net_cash": 397.67
+            }
+          }
+        },
+        "swings:bybit:ordinary": {
+          "entries": 51,
+          "calendar_days": 92,
+          "active_days": 39,
+          "full_tp_exits": 13,
+          "natural_closed": 50,
+          "profit_factor": 1.5225449489995497,
+          "net_return_pct": 18.3376,
+          "net_expectancy_r": 0.365337346216946,
+          "sampled_dd_pct": 12.7317,
+          "months": {
+            "2025-05": 8.9622,
+            "2025-06": -3.7038,
+            "2025-07": 12.7815
+          },
+          "commission_cash": 108.36,
+          "funding_cash_paid": 45.28,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 21,
+              "net_cash": 444.61
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 30,
+              "net_cash": 472.28
+            }
+          }
+        },
+        "swings:bybit:tail": {
+          "entries": 52,
+          "calendar_days": 92,
+          "active_days": 40,
+          "full_tp_exits": 13,
+          "natural_closed": 51,
+          "profit_factor": 1.3978510297952176,
+          "net_return_pct": 14.5991,
+          "net_expectancy_r": 0.2961895669756431,
+          "sampled_dd_pct": 14.8417,
+          "months": {
+            "2025-05": 8.5708,
+            "2025-06": -6.0393,
+            "2025-07": 12.3367
+          },
+          "commission_cash": 106.48,
+          "funding_cash_paid": 44.48,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 22,
+              "net_cash": 302.0
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 30,
+              "net_cash": 427.96
+            }
+          }
+        },
+        "shock:legacy:ordinary": {
+          "entries": 0,
+          "calendar_days": 92,
+          "active_days": 0,
+          "full_tp_exits": 0,
+          "natural_closed": 0,
+          "profit_factor": null,
+          "net_return_pct": 0.0,
+          "net_expectancy_r": null,
+          "sampled_dd_pct": 0.0,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "commission_cash": 0.0,
+          "funding_cash_paid": 0.0,
+          "peak_lock": false,
+          "components": {}
+        },
+        "shock:legacy:tail": {
+          "entries": 0,
+          "calendar_days": 92,
+          "active_days": 0,
+          "full_tp_exits": 0,
+          "natural_closed": 0,
+          "profit_factor": null,
+          "net_return_pct": 0.0,
+          "net_expectancy_r": null,
+          "sampled_dd_pct": 0.0,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "commission_cash": 0.0,
+          "funding_cash_paid": 0.0,
+          "peak_lock": false,
+          "components": {}
+        },
+        "shock:binance-futures:ordinary": {
+          "entries": 0,
+          "calendar_days": 92,
+          "active_days": 0,
+          "full_tp_exits": 0,
+          "natural_closed": 0,
+          "profit_factor": null,
+          "net_return_pct": 0.0,
+          "net_expectancy_r": null,
+          "sampled_dd_pct": 0.0,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "commission_cash": 0.0,
+          "funding_cash_paid": 0.0,
+          "peak_lock": false,
+          "components": {}
+        },
+        "shock:binance-futures:tail": {
+          "entries": 0,
+          "calendar_days": 92,
+          "active_days": 0,
+          "full_tp_exits": 0,
+          "natural_closed": 0,
+          "profit_factor": null,
+          "net_return_pct": 0.0,
+          "net_expectancy_r": null,
+          "sampled_dd_pct": 0.0,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "commission_cash": 0.0,
+          "funding_cash_paid": 0.0,
+          "peak_lock": false,
+          "components": {}
+        },
+        "shock:bybit:ordinary": {
+          "entries": 0,
+          "calendar_days": 92,
+          "active_days": 0,
+          "full_tp_exits": 0,
+          "natural_closed": 0,
+          "profit_factor": null,
+          "net_return_pct": 0.0,
+          "net_expectancy_r": null,
+          "sampled_dd_pct": 0.0,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "commission_cash": 0.0,
+          "funding_cash_paid": 0.0,
+          "peak_lock": false,
+          "components": {}
+        },
+        "shock:bybit:tail": {
+          "entries": 0,
+          "calendar_days": 92,
+          "active_days": 0,
+          "full_tp_exits": 0,
+          "natural_closed": 0,
+          "profit_factor": null,
+          "net_return_pct": 0.0,
+          "net_expectancy_r": null,
+          "sampled_dd_pct": 0.0,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "commission_cash": 0.0,
+          "funding_cash_paid": 0.0,
+          "peak_lock": false,
+          "components": {}
+        },
+        "turbo:legacy:ordinary": {
+          "entries": 52,
+          "calendar_days": 92,
+          "active_days": 39,
+          "full_tp_exits": 13,
+          "natural_closed": 51,
+          "profit_factor": 1.4742343914250602,
+          "net_return_pct": 17.0606,
+          "net_expectancy_r": 0.33542840525812945,
+          "sampled_dd_pct": 13.5589,
+          "months": {
+            "2025-05": 8.9418,
+            "2025-06": -4.6249,
+            "2025-07": 12.663
+          },
+          "commission_cash": 99.39,
+          "funding_cash_paid": 45.03,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 21,
+              "net_cash": 438.6
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 31,
+              "net_cash": 414.43
+            }
+          }
+        },
+        "turbo:legacy:tail": {
+          "entries": 53,
+          "calendar_days": 92,
+          "active_days": 40,
+          "full_tp_exits": 13,
+          "natural_closed": 52,
+          "profit_factor": 1.331546747110993,
+          "net_return_pct": 11.9996,
+          "net_expectancy_r": 0.24303697449453573,
+          "sampled_dd_pct": 15.0107,
+          "months": {
+            "2025-05": 7.4344,
+            "2025-06": -6.168,
+            "2025-07": 11.1021
+          },
+          "commission_cash": 92.92,
+          "funding_cash_paid": 42.09,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 22,
+              "net_cash": 312.06
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 31,
+              "net_cash": 287.92
+            }
+          }
+        },
+        "turbo:binance-futures:ordinary": {
+          "entries": 53,
+          "calendar_days": 92,
+          "active_days": 40,
+          "full_tp_exits": 13,
+          "natural_closed": 52,
+          "profit_factor": 1.4003512925035986,
+          "net_return_pct": 15.0939,
+          "net_expectancy_r": 0.2970374648583142,
+          "sampled_dd_pct": 15.3511,
+          "months": {
+            "2025-05": 9.0549,
+            "2025-06": -6.6114,
+            "2025-07": 13.0091
+          },
+          "commission_cash": 100.18,
+          "funding_cash_paid": 45.27,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 22,
+              "net_cash": 332.71
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 31,
+              "net_cash": 421.99
+            }
+          }
+        },
+        "turbo:binance-futures:tail": {
+          "entries": 52,
+          "calendar_days": 92,
+          "active_days": 39,
+          "full_tp_exits": 13,
+          "natural_closed": 51,
+          "profit_factor": 1.4119071935786809,
+          "net_return_pct": 15.143,
+          "net_expectancy_r": 0.30148074266008484,
+          "sampled_dd_pct": 14.6531,
+          "months": {
+            "2025-05": 8.6631,
+            "2025-06": -5.8556,
+            "2025-07": 12.554
+          },
+          "commission_cash": 97.73,
+          "funding_cash_paid": 44.18,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 21,
+              "net_cash": 359.48
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 31,
+              "net_cash": 397.67
+            }
+          }
+        },
+        "turbo:bybit:ordinary": {
+          "entries": 51,
+          "calendar_days": 92,
+          "active_days": 39,
+          "full_tp_exits": 13,
+          "natural_closed": 50,
+          "profit_factor": 1.5225449489995497,
+          "net_return_pct": 18.3376,
+          "net_expectancy_r": 0.365337346216946,
+          "sampled_dd_pct": 12.7317,
+          "months": {
+            "2025-05": 8.9622,
+            "2025-06": -3.7038,
+            "2025-07": 12.7815
+          },
+          "commission_cash": 108.36,
+          "funding_cash_paid": 45.28,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 21,
+              "net_cash": 444.61
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 30,
+              "net_cash": 472.28
+            }
+          }
+        },
+        "turbo:bybit:tail": {
+          "entries": 52,
+          "calendar_days": 92,
+          "active_days": 40,
+          "full_tp_exits": 13,
+          "natural_closed": 51,
+          "profit_factor": 1.3978510297952176,
+          "net_return_pct": 14.5991,
+          "net_expectancy_r": 0.2961895669756431,
+          "sampled_dd_pct": 14.8417,
+          "months": {
+            "2025-05": 8.5708,
+            "2025-06": -6.0393,
+            "2025-07": 12.3367
+          },
+          "commission_cash": 106.48,
+          "funding_cash_paid": 44.48,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 22,
+              "net_cash": 302.0
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 30,
+              "net_cash": 427.96
+            }
+          }
+        }
+      },
+      "higher_risk": {
+        "swings:binance-futures:tail:1.5pct": {
+          "entries": 42,
+          "calendar_days": 92,
+          "active_days": 34,
+          "full_tp_exits": 11,
+          "natural_closed": 41,
+          "profit_factor": 1.5547053163116453,
+          "net_return_pct": 24.8246,
+          "net_expectancy_r": 0.4007907599356157,
+          "sampled_dd_pct": 15.7194,
+          "months": {
+            "2025-05": 11.9381,
+            "2025-06": -4.5207,
+            "2025-07": 16.7919
+          },
+          "commission_cash": 126.15,
+          "funding_cash_paid": 54.12,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 18,
+              "net_cash": 494.9
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 24,
+              "net_cash": 746.33
+            }
+          }
+        },
+        "swings:binance-futures:tail:2pct": {
+          "entries": 24,
+          "calendar_days": 92,
+          "active_days": 23,
+          "full_tp_exits": 5,
+          "natural_closed": 23,
+          "profit_factor": 1.521477010457239,
+          "net_return_pct": 16.5491,
+          "net_expectancy_r": 0.35936777952455595,
+          "sampled_dd_pct": 14.5485,
+          "months": {
+            "2025-05": 7.232,
+            "2025-06": 1.2756,
+            "2025-07": 7.3198
+          },
+          "commission_cash": 92.34,
+          "funding_cash_paid": 36.43,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 16,
+              "net_cash": 744.01
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 8,
+              "net_cash": 83.45
+            }
+          }
+        },
+        "swings:bybit:tail:1.5pct": {
+          "entries": 43,
+          "calendar_days": 92,
+          "active_days": 35,
+          "full_tp_exits": 11,
+          "natural_closed": 42,
+          "profit_factor": 1.4900703829706727,
+          "net_return_pct": 22.8016,
+          "net_expectancy_r": 0.3621213181233634,
+          "sampled_dd_pct": 15.7153,
+          "months": {
+            "2025-05": 11.8915,
+            "2025-06": -4.4982,
+            "2025-07": 14.92
+          },
+          "commission_cash": 139.93,
+          "funding_cash_paid": 54.18,
+          "peak_lock": false,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 18,
+              "net_cash": 493.1
+            },
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 25,
+              "net_cash": 646.98
+            }
+          }
+        },
+        "swings:bybit:tail:2pct": {
+          "entries": 24,
+          "calendar_days": 92,
+          "active_days": 23,
+          "full_tp_exits": 5,
+          "natural_closed": 23,
+          "profit_factor": 1.507005880224082,
+          "net_return_pct": 16.0684,
+          "net_expectancy_r": 0.35347938381992927,
+          "sampled_dd_pct": 14.4871,
+          "months": {
+            "2025-05": 7.0539,
+            "2025-06": 1.2312,
+            "2025-07": 7.1019
+          },
+          "commission_cash": 100.82,
+          "funding_cash_paid": 36.06,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 16,
+              "net_cash": 723.5
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 8,
+              "net_cash": 79.92
+            }
+          }
+        }
+      }
+    },
+    "NOVEMBER": {
+      "source_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "symbols": [
+        "ADAUSDT",
+        "AVAXUSDT",
+        "BNBUSDT",
+        "BTCUSDT",
+        "DOGEUSDT",
+        "ETHUSDT",
+        "LINKUSDT",
+        "LTCUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "m5_archives": {
+        "BTCUSDT-5m-2026-11.zip": "31f7e716ad098363e4ee8a16a62925e5832cc97d9e856a59149b79d96fccfca8",
+        "ETHUSDT-5m-2026-11.zip": "2802f233c1be3ccdb5535d72637dfb0bbe70d307d4f36d521829652ca07bed6d"
+      },
+      "cases": {
+        "swings:legacy:ordinary": {
+          "entries": 17,
+          "calendar_days": 26,
+          "active_days": 10,
+          "full_tp_exits": 5,
+          "natural_closed": 14,
+          "profit_factor": 3.576833681213202,
+          "net_return_pct": 18.2805,
+          "net_expectancy_r": 1.226509507164229,
+          "sampled_dd_pct": 6.9483,
+          "months": {
+            "2026-11": 18.2805
+          },
+          "commission_cash": 22.55,
+          "funding_cash_paid": -5.1,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 836.45
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 6,
+              "net_cash": 77.57
+            }
+          }
+        },
+        "swings:legacy:tail": {
+          "entries": 17,
+          "calendar_days": 26,
+          "active_days": 10,
+          "full_tp_exits": 5,
+          "natural_closed": 14,
+          "profit_factor": 3.3791144727658127,
+          "net_return_pct": 16.8827,
+          "net_expectancy_r": 1.1400508210213476,
+          "sampled_dd_pct": 6.7586,
+          "months": {
+            "2026-11": 16.8827
+          },
+          "commission_cash": 21.58,
+          "funding_cash_paid": -4.81,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 780.26
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 6,
+              "net_cash": 63.87
+            }
+          }
+        },
+        "swings:binance-futures:ordinary": {
+          "entries": 17,
+          "calendar_days": 26,
+          "active_days": 10,
+          "full_tp_exits": 5,
+          "natural_closed": 14,
+          "profit_factor": 3.578049642490634,
+          "net_return_pct": 18.2871,
+          "net_expectancy_r": 1.2265269780802845,
+          "sampled_dd_pct": 6.9609,
+          "months": {
+            "2026-11": 18.2871
+          },
+          "commission_cash": 22.58,
+          "funding_cash_paid": -5.11,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 836.78
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 6,
+              "net_cash": 77.57
+            }
+          }
+        },
+        "swings:binance-futures:tail": {
+          "entries": 17,
+          "calendar_days": 26,
+          "active_days": 10,
+          "full_tp_exits": 5,
+          "natural_closed": 14,
+          "profit_factor": 3.3869666933756006,
+          "net_return_pct": 16.9356,
+          "net_expectancy_r": 1.1401641666699422,
+          "sampled_dd_pct": 6.8479,
+          "months": {
+            "2026-11": 16.9356
+          },
+          "commission_cash": 21.8,
+          "funding_cash_paid": -4.92,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 782.9
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 6,
+              "net_cash": 63.87
+            }
+          }
+        },
+        "swings:bybit:ordinary": {
+          "entries": 17,
+          "calendar_days": 26,
+          "active_days": 10,
+          "full_tp_exits": 5,
+          "natural_closed": 14,
+          "profit_factor": 3.5619193851520956,
+          "net_return_pct": 18.1852,
+          "net_expectancy_r": 1.220094326261627,
+          "sampled_dd_pct": 6.953,
+          "months": {
+            "2026-11": 18.1852
+          },
+          "commission_cash": 24.76,
+          "funding_cash_paid": -5.09,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 832.86
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 6,
+              "net_cash": 76.4
+            }
+          }
+        },
+        "swings:bybit:tail": {
+          "entries": 17,
+          "calendar_days": 26,
+          "active_days": 10,
+          "full_tp_exits": 5,
+          "natural_closed": 14,
+          "profit_factor": 3.366748161033855,
+          "net_return_pct": 16.8074,
+          "net_expectancy_r": 1.1342707676211523,
+          "sampled_dd_pct": 6.8409,
+          "months": {
+            "2026-11": 16.8074
+          },
+          "commission_cash": 23.9,
+          "funding_cash_paid": -4.91,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 777.75
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 6,
+              "net_cash": 62.63
+            }
+          }
+        },
+        "shock:legacy:ordinary": {
+          "entries": 35,
+          "calendar_days": 26,
+          "active_days": 18,
+          "full_tp_exits": 10,
+          "natural_closed": 35,
+          "profit_factor": 1.0435573554857125,
+          "net_return_pct": 0.5464,
+          "net_expectancy_r": 0.004198497983840897,
+          "sampled_dd_pct": 5.0695,
+          "months": {
+            "2026-11": 0.5464
+          },
+          "commission_cash": 232.5,
+          "funding_cash_paid": 0.05,
+          "peak_lock": false,
+          "components": {
+            "crypto.research-personal-shock-fade": {
+              "closed": 35,
+              "net_cash": 27.32
+            }
+          }
+        },
+        "shock:legacy:tail": {
+          "entries": 35,
+          "calendar_days": 26,
+          "active_days": 18,
+          "full_tp_exits": 10,
+          "natural_closed": 35,
+          "profit_factor": 0.6306260889909012,
+          "net_return_pct": -5.0842,
+          "net_expectancy_r": -0.15280002384716512,
+          "sampled_dd_pct": 8.2153,
+          "months": {
+            "2026-11": -5.0842
+          },
+          "commission_cash": 193.0,
+          "funding_cash_paid": 0.04,
+          "peak_lock": false,
+          "components": {
+            "crypto.research-personal-shock-fade": {
+              "closed": 35,
+              "net_cash": -254.21
+            }
+          }
+        },
+        "shock:binance-futures:ordinary": {
+          "entries": 35,
+          "calendar_days": 26,
+          "active_days": 18,
+          "full_tp_exits": 10,
+          "natural_closed": 35,
+          "profit_factor": 1.1011170861698245,
+          "net_return_pct": 1.2505,
+          "net_expectancy_r": 0.02231563094571749,
+          "sampled_dd_pct": 4.8948,
+          "months": {
+            "2026-11": 1.2505
+          },
+          "commission_cash": 237.16,
+          "funding_cash_paid": 0.05,
+          "peak_lock": false,
+          "components": {
+            "crypto.research-personal-shock-fade": {
+              "closed": 35,
+              "net_cash": 62.53
+            }
+          }
+        },
+        "shock:binance-futures:tail": {
+          "entries": 35,
+          "calendar_days": 26,
+          "active_days": 18,
+          "full_tp_exits": 10,
+          "natural_closed": 35,
+          "profit_factor": 0.8375268176328841,
+          "net_return_pct": -2.219,
+          "net_expectancy_r": -0.06307440918076823,
+          "sampled_dd_pct": 6.1907,
+          "months": {
+            "2026-11": -2.219
+          },
+          "commission_cash": 224.84,
+          "funding_cash_paid": 0.04,
+          "peak_lock": false,
+          "components": {
+            "crypto.research-personal-shock-fade": {
+              "closed": 35,
+              "net_cash": -110.95
+            }
+          }
+        },
+        "shock:bybit:ordinary": {
+          "entries": 35,
+          "calendar_days": 26,
+          "active_days": 18,
+          "full_tp_exits": 10,
+          "natural_closed": 35,
+          "profit_factor": 0.9856272005188581,
+          "net_return_pct": -0.1923,
+          "net_expectancy_r": -0.004499472525669151,
+          "sampled_dd_pct": 5.0632,
+          "months": {
+            "2026-11": -0.1923
+          },
+          "commission_cash": 264.41,
+          "funding_cash_paid": 0.05,
+          "peak_lock": false,
+          "components": {
+            "crypto.research-personal-shock-fade": {
+              "closed": 35,
+              "net_cash": -9.62
+            }
+          }
+        },
+        "shock:bybit:tail": {
+          "entries": 35,
+          "calendar_days": 26,
+          "active_days": 18,
+          "full_tp_exits": 10,
+          "natural_closed": 35,
+          "profit_factor": 0.8085234010660777,
+          "net_return_pct": -2.6291,
+          "net_expectancy_r": -0.07484554654312563,
+          "sampled_dd_pct": 6.4738,
+          "months": {
+            "2026-11": -2.6291
+          },
+          "commission_cash": 243.86,
+          "funding_cash_paid": 0.04,
+          "peak_lock": false,
+          "components": {
+            "crypto.research-personal-shock-fade": {
+              "closed": 35,
+              "net_cash": -131.46
+            }
+          }
+        },
+        "turbo:legacy:ordinary": {
+          "entries": 22,
+          "calendar_days": 26,
+          "active_days": 11,
+          "full_tp_exits": 7,
+          "natural_closed": 19,
+          "profit_factor": 3.3177730605088316,
+          "net_return_pct": 20.1449,
+          "net_expectancy_r": 1.0382036965492,
+          "sampled_dd_pct": 6.9483,
+          "months": {
+            "2026-11": 20.1449
+          },
+          "commission_cash": 72.23,
+          "funding_cash_paid": -5.77,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 778.69
+            },
+            "crypto.research-personal-shock-fade": {
+              "closed": 7,
+              "net_cash": 28.17
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 4,
+              "net_cash": 200.39
+            }
+          }
+        },
+        "turbo:legacy:tail": {
+          "entries": 22,
+          "calendar_days": 26,
+          "active_days": 11,
+          "full_tp_exits": 6,
+          "natural_closed": 20,
+          "profit_factor": 2.327611499648375,
+          "net_return_pct": 14.4499,
+          "net_expectancy_r": 0.7390021974149481,
+          "sampled_dd_pct": 7.3631,
+          "months": {
+            "2026-11": 14.4499
+          },
+          "commission_cash": 55.8,
+          "funding_cash_paid": -5.38,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 669.77
+            },
+            "crypto.research-personal-shock-fade": {
+              "closed": 6,
+              "net_cash": -71.14
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 5,
+              "net_cash": 123.87
+            }
+          }
+        },
+        "turbo:binance-futures:ordinary": {
+          "entries": 22,
+          "calendar_days": 26,
+          "active_days": 11,
+          "full_tp_exits": 7,
+          "natural_closed": 20,
+          "profit_factor": 2.940294718570438,
+          "net_return_pct": 19.1037,
+          "net_expectancy_r": 0.9413236980238731,
+          "sampled_dd_pct": 6.9609,
+          "months": {
+            "2026-11": 19.1037
+          },
+          "commission_cash": 73.04,
+          "funding_cash_paid": -5.91,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 721.07
+            },
+            "crypto.research-personal-shock-fade": {
+              "closed": 7,
+              "net_cash": 33.73
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 4,
+              "net_cash": 200.39
+            }
+          }
+        },
+        "turbo:binance-futures:tail": {
+          "entries": 22,
+          "calendar_days": 26,
+          "active_days": 11,
+          "full_tp_exits": 6,
+          "natural_closed": 20,
+          "profit_factor": 2.343405732306973,
+          "net_return_pct": 14.6365,
+          "net_expectancy_r": 0.74715429734971,
+          "sampled_dd_pct": 7.3618,
+          "months": {
+            "2026-11": 14.6365
+          },
+          "commission_cash": 57.9,
+          "funding_cash_paid": -5.46,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 669.73
+            },
+            "crypto.research-personal-shock-fade": {
+              "closed": 6,
+              "net_cash": -61.75
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 5,
+              "net_cash": 123.85
+            }
+          }
+        },
+        "turbo:bybit:ordinary": {
+          "entries": 22,
+          "calendar_days": 26,
+          "active_days": 11,
+          "full_tp_exits": 7,
+          "natural_closed": 20,
+          "profit_factor": 2.923885878956228,
+          "net_return_pct": 18.9212,
+          "net_expectancy_r": 0.932692085217855,
+          "sampled_dd_pct": 6.953,
+          "months": {
+            "2026-11": 18.9212
+          },
+          "commission_cash": 79.47,
+          "funding_cash_paid": -5.89,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 717.6
+            },
+            "crypto.research-personal-shock-fade": {
+              "closed": 7,
+              "net_cash": 28.75
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 4,
+              "net_cash": 199.71
+            }
+          }
+        },
+        "turbo:bybit:tail": {
+          "entries": 22,
+          "calendar_days": 26,
+          "active_days": 11,
+          "full_tp_exits": 7,
+          "natural_closed": 20,
+          "profit_factor": 2.7326779929310385,
+          "net_return_pct": 16.9469,
+          "net_expectancy_r": 0.8459936791952616,
+          "sampled_dd_pct": 6.8409,
+          "months": {
+            "2026-11": 16.9469
+          },
+          "commission_cash": 72.46,
+          "funding_cash_paid": -5.64,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 11,
+              "net_cash": 665.42
+            },
+            "crypto.research-personal-shock-fade": {
+              "closed": 7,
+              "net_cash": -1.83
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 4,
+              "net_cash": 183.76
+            }
+          }
+        }
+      },
+      "higher_risk": {
+        "swings:binance-futures:tail:1.5pct": {
+          "entries": 9,
+          "calendar_days": 26,
+          "active_days": 9,
+          "full_tp_exits": 2,
+          "natural_closed": 7,
+          "profit_factor": 3.6605537378441833,
+          "net_return_pct": 13.5615,
+          "net_expectancy_r": 1.266863657462789,
+          "sampled_dd_pct": 5.9916,
+          "months": {
+            "2026-11": 13.5615
+          },
+          "commission_cash": 15.3,
+          "funding_cash_paid": -4.94,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 5,
+              "net_cash": 642.36
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 4,
+              "net_cash": 35.72
+            }
+          }
+        },
+        "swings:binance-futures:tail:2pct": {
+          "entries": 4,
+          "calendar_days": 26,
+          "active_days": 4,
+          "full_tp_exits": 1,
+          "natural_closed": 3,
+          "profit_factor": 5.452173922681551,
+          "net_return_pct": 10.6837,
+          "net_expectancy_r": 1.7867538436481347,
+          "sampled_dd_pct": 4.0719,
+          "months": {
+            "2026-11": 10.6837
+          },
+          "commission_cash": 7.97,
+          "funding_cash_paid": -2.9,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 2,
+              "net_cash": 459.09
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 2,
+              "net_cash": 75.1
+            }
+          }
+        },
+        "swings:bybit:tail:1.5pct": {
+          "entries": 9,
+          "calendar_days": 26,
+          "active_days": 9,
+          "full_tp_exits": 2,
+          "natural_closed": 7,
+          "profit_factor": 3.646952295422659,
+          "net_return_pct": 13.5067,
+          "net_expectancy_r": 1.2622871064506964,
+          "sampled_dd_pct": 5.9741,
+          "months": {
+            "2026-11": 13.5067
+          },
+          "commission_cash": 16.78,
+          "funding_cash_paid": -4.92,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 5,
+              "net_cash": 640.01
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 4,
+              "net_cash": 35.33
+            }
+          }
+        },
+        "swings:bybit:tail:2pct": {
+          "entries": 4,
+          "calendar_days": 26,
+          "active_days": 4,
+          "full_tp_exits": 1,
+          "natural_closed": 3,
+          "profit_factor": 5.4291321150607175,
+          "net_return_pct": 10.6434,
+          "net_expectancy_r": 1.7809110790696394,
+          "sampled_dd_pct": 4.063,
+          "months": {
+            "2026-11": 10.6434
+          },
+          "commission_cash": 8.75,
+          "funding_cash_paid": -2.89,
+          "peak_lock": false,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "closed": 2,
+              "net_cash": 457.56
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "closed": 2,
+              "net_cash": 74.61
+            }
+          }
+        }
+      }
+    }
+  }
+}

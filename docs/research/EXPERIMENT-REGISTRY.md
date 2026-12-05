@@ -227,3 +227,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### Personal Crypto public intraday playbooks and one full TP
 
 [Protocol, public sources and receipt](personal-crypto-intraday-playbook-20261205/RESULTS.md). Reject exact M15 VWAP band rejection (76 November stressed entries, −17.06%) and high-volume impulse first retest (two historical stressed trades, no November passes). On preserved swing entries, 0.29R net TP hit on 94/135 historical trades with −13.20% modeled return. 0.75R gain in both aggregate scopes failed the monthly gate. Preserve original target baseline. No holdout or deployment.
+
+### Personal Crypto top-of-book execution-cost calibration
+
+[Protocol and receipts](personal-crypto-cost-calibration-20261205/RESULTS.md). Twelve public quote files, 34,124 eligible one-second directions, BTC/ETH p99 2.30–2.40 bps/side before fees. Calibrated BTC/ETH tails at 3 bps/side plus taker fee, retain legacy on other symbols. Under matched 1% account model the swing pair is +14.60%/+15.14% in May–July and +16.81%/+16.94% in November. Combined scalp and higher-risk cases fail progression. No maker fill assumption, holdout use, configuration promotion or live execution.
