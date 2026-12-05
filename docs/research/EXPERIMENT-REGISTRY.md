@@ -194,3 +194,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 - **CRYPTO-VIP-OCT-2024-TRANSFER:** [Exact three-release scanner and native 5m paper receipts](crypto-vip-202410/RESULTS.md). Three/ten-pair 15/46 admissions; ten-pair 1.48/day, 6/37 closed wins and -16.858R at 15m and 15 bps/side, funding not included. Bull and sideways cohorts both negative, no bearish days by the frozen condition. BELOW REQUIREMENTS for paid delivery; retain the diagnostic and do not expand or change gates based on it. Reused period, not a holdout.
 
 - **CRYPTO-VIP-BULLISH-OI-UNWIND:** [Frozen 21-archive feasibility screen and exact matches](crypto-vip-open-interest/RESULTS.md). REJECT shrinking quantity during bullish-market price drops: 9 cost-scored triplets, -11.36/-17.31 bps mean under 15 bps/side at 0/15 minutes; delayed loses to both controls. No independent qualification, promotion, retune, or threshold expansion.
+
+### BTC fixed-UTC session momentum feasibility — reject proxy
+
+[Protocol](btc-session-momentum/FREEZE.md), [screen](btc-session-momentum/screen.py) and [receipt](btc-session-momentum/receipt.csv). 92 existing May–July 2025 development dates; fixed UTC first/last half-hour, not the paper's volume clock. At 16 bps ordinary round trip, 0m: 13 wins, −14.05 bps/event; 15m: 9 wins, −13.78 bps/event. Each month negative in both arms. Do not add this proxy to scanner eligibility; no volume-clock replication or holdout use.
