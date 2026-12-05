@@ -27,6 +27,7 @@ import {classifyMarketContext,arbitrationScore,arbitrationNoTradeReason,strategy
 import {measuredRuntimeConfiguration} from "../_shared/measured-strategy-runtime.ts";
 import {drainProductionAccountAuthorizations} from '../_shared/production-account-authorization.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { runVipBatch } from '../_shared/vip-engine/runtime.ts';
 import { withScannerLease } from "../_shared/scanner-lease.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
@@ -2963,7 +2964,38 @@ Deno.serve(async (req: Request) => {
     const existingRunId = typeof body.scanner_run_id === "string" ? body.scanner_run_id : null;
     const runSource = typeof body.source === "string" && body.source ? body.source : undefined;
     try {
-      const result = await withScannerLease(supabase, () => runScanPipeline(supabase, config, runType, existingRunId, runSource));
+      const result = await withScannerLease(supabase, async () => {
+        const vipMode = Deno.env.get('VIP_ARBITRATION_MODE');
+        if ((vipMode !== 'SHADOW' && vipMode !== 'PUBLISH') || Deno.env.get('CONDITIONAL_SIGNALS_ENABLED') === 'FALSE') {
+          return runScanPipeline(supabase, config, runType, existingRunId, runSource);
+        }
+        const started = Date.now();
+        const { data: run, error: runError } = existingRunId
+          ? await supabase.from('scanner_runs').update({ status: 'running' }).eq('id', existingRunId).select('id').single()
+          : await supabase.from('scanner_runs').insert({ status: 'running', started_at: new Date(started).toISOString(),
+              run_type: runType, source: runSource ?? 'admin_manual', is_automatic: runType === 'scheduled' }).select('id').single();
+        if (runError || !run) throw Error('VIP_SCANNER_RUN_UNAVAILABLE');
+        try {
+          const batch = await runVipBatch(supabase, { mode: vipMode,
+            crypto: config.signal_enable_crypto, forex: config.signal_enable_forex,
+            feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') });
+          const finished = new Date().toISOString();
+          const status = batch.errors.length ? (batch.symbols ? 'Partial' : 'Failed') :
+            batch.confirmed ? 'Completed' : 'CompletedNoTrade';
+          const { error: finishError } = await supabase.from('scanner_runs').update({ status, finished_at: finished,
+            symbols_scanned: batch.symbols, candles_fetched: batch.candles, signals_created: batch.confirmed,
+            candidates_found: batch.events, errors: batch.errors.slice(0, 20),
+            error_message: batch.errors.slice(0, 5).join(' | ') || null }).eq('id', run.id);
+          if (finishError) throw Error('VIP_SCANNER_RUN_UPDATE_FAILED');
+          await updateHeartbeat(supabase, runType, config.scan_interval_minutes, config.schedule_enabled, finished, status === 'Failed');
+          return { success: status !== 'Failed', run_id: run.id, status, mode: vipMode, symbols_scanned: batch.symbols,
+            candles_fetched: batch.candles, signals_created: batch.confirmed, vip_batch: batch };
+        } catch (failure) {
+          await supabase.from('scanner_runs').update({ status: 'Failed', finished_at: new Date().toISOString(),
+            error_message: failure instanceof Error ? failure.message : 'VIP_BATCH_FAILED' }).eq('id', run.id);
+          throw failure;
+        }
+      });
       return new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     } catch (scanError) {
       const message = scanError instanceof Error ? scanError.message : "Unknown scan pipeline error";

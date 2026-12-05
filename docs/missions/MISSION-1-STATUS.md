@@ -9,6 +9,11 @@ Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and 
 - **Crypto Personal:** Preserve the BTC/ETH/SOL 4h pullback and continuation demo candidates. Keep owner access gated and default off; local scanner/adapter fixtures are not connected Binance or Bybit order receipts. Verify the remaining account-scoped demo path without enabling live trading.
 - The owner still wants all intended modes ready for coordinated testing before any activation request. No production merge, paid signals, real-money orders, credentials or service activation.
 
+## December 5 — Twelve-module VIP arbitration
+
+- Added six Forex/metal and six Crypto evaluators, close-confirmation lifecycle hooks, rolling edge and retirement, and a bounded historical optimizer. The existing market scanner and canonical reporting worker provide the opt-in runtime. Both VIP routes remain at the branch-testing stage.
+- Ran the five core Crypto pairs through the new engine on the retained November 1–27 exclusive sample. No tuning change passed validation. Preserve the strongest CR-5 hypothesis for an independent sample and preserve the legacy evidence separately. Forex/metals need sourced D1, DXY and calendar evidence. See [receipts and reproduction](../research/vip-arbitration-20261205/RESULTS.md).
+
 ## Branch and completed worker
 
 - Consolidated branch: `codex/gold-turbo-step1-inspection` (reuse; no per-worker branch).

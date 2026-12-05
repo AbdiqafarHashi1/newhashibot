@@ -367,10 +367,10 @@ export async function generateForexIntelligence(supabase: SupabaseClient,kind:Co
   const snapshots=symbols.map((symbol,i)=>snapshotFromCandles(symbol,observations[i].error?[]:observations[i].candles as Candle[],now));
   const fresh=snapshots.filter(s=>s.dataSource!=='unavailable');
   let headlines:Array<{title:string;url:string;source:string;published_at:string}>=[],newsSource='unavailable',calendar:ReturnType<typeof verifiedCalendarEvents>=[];
-  let newsFailure:string|null='FOREX_NEWS_API_URL_NOT_CONFIGURED';
+  let newsFailure:string|null='FOREX_NEWS_API_URL_NOT_CONFIGURED',calendarAvailable=false;
   const configured=Deno.env.get('FOREX_NEWS_API_URL');
   if(configured){
-    try{const raw=await fetchJson(configured) as Record<string,unknown>;headlines=normalizeNewsHeadlines(raw,now);calendar=verifiedCalendarEvents(raw.high_impact_events);if(headlines.length){newsSource='configured_forex_news_provider';newsFailure=null;}else newsFailure='NO_HEADLINES_RETURNED';}catch(e){newsFailure=e instanceof Error?e.message:'FOREX_NEWS_FETCH_FAILED';}
+    try{const raw=await fetchJson(configured) as Record<string,unknown>;headlines=normalizeNewsHeadlines(raw,now);calendar=verifiedCalendarEvents(raw.high_impact_events);calendarAvailable=Array.isArray(raw.high_impact_events)&&calendar.length===raw.high_impact_events.length;if(headlines.length){newsSource='configured_forex_news_provider';newsFailure=null;}else newsFailure='NO_HEADLINES_RETURNED';}catch(e){newsFailure=e instanceof Error?e.message:'FOREX_NEWS_FETCH_FAILED';}
   }
   const state=fresh.length>=2&&(kind!=='news_digest'||headlines.length>0)?'generated':'partial';
   const label=kind==='news_digest'?'Forex & Gold News Digest':kind==='market_wrap'?'Forex & Gold Session Wrap':kind==='watchlist_pattern_update'?'Forex & Gold Watchlist':'Forex & Gold Session Brief';
@@ -380,7 +380,7 @@ export async function generateForexIntelligence(supabase: SupabaseClient,kind:Co
     market:'forex',symbols:fresh.map(s=>s.symbol),sentiment:{},regime:'neutral',confidence:Math.round(fresh.length/symbols.length*100),
     data_sources:{candles:fresh.length?'dedicated_mt5_hashibridge_feed':'unavailable',news:newsSource},freshness:{generated_at:generated},
     output_channel:['admin','free','vip'],status:state,metadata:{snapshots,feed_health:newsFailure?[unavailable('news',configured?'configured_forex_news_provider':'FOREX_NEWS_API_URL',newsFailure)]:[],confidence_meaning:'data coverage only; not a forecast',
-      high_impact_events:calendar,news_available:headlines.length>0,tracked_setups:tracked, gold_evidence_present:fresh.some(s=>s.symbol==='XAUUSD'),missing_symbols:snapshots.filter(s=>s.dataSource==='unavailable').map(s=>s.symbol),
+      high_impact_events:calendar,calendar_available:calendarAvailable,news_available:headlines.length>0,tracked_setups:tracked, gold_evidence_present:fresh.some(s=>s.symbol==='XAUUSD'),missing_symbols:snapshots.filter(s=>s.dataSource==='unavailable').map(s=>s.symbol),
       feed_failures:observations.map((r,i)=>({symbol:symbols[i],reason:r.error??null}))}};
 }
 

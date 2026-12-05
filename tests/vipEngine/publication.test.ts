@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { PGlite } from '@electric-sql/pglite';
+import { renderCanonicalTruth } from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
+import { audienceAllows, type PublicationClaim } from '../../supabase/functions/_shared/canonical-publication-worker.ts';
+import type { LifecycleEvent } from '../../supabase/functions/_shared/vip-engine/types.ts';
+
+test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancellation and rollback', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
+      create function auth.role() returns text language sql as $$select 'service_role'::text$$;
+      create table conditional_free_samples (setup_id text, market text);
+      create table conditional_signal_setups (id text, market text, state jsonb, version int);
+      create table mt5_market_candles (account_id uuid, open_time timestamptz, timeframe text);
+      create table canonical_lifecycle_events(id uuid primary key default gen_random_uuid(), event_key text, event_type text,
+        event_version int, signal_id uuid, execution_id uuid, customer_id uuid, account_id uuid, occurred_at timestamptz,
+        payload jsonb, content_hash text, unique(event_key,event_version));
+      create table signal_publication_work(id uuid default gen_random_uuid(), signal_id uuid, entity_type text, entity_id uuid,
+        event_type text, event_version int, destination text, customer_id uuid, event_key text unique, status text);`);
+    const prior = readFileSync('supabase/migrations/20261104224012_mission1_entry_lifecycle.sql', 'utf-8');
+    await db.exec(prior.slice(prior.indexOf('CREATE OR REPLACE FUNCTION public.enqueue_canonical_lifecycle_event'),
+      prior.indexOf('-- A worker crash after send')));
+    await db.exec(readFileSync('supabase/migrations/20261205090000_vip_signal_arbitration.sql', 'utf-8'));
+
+    const at = Math.floor(Date.now() / 900_000) * 900_000;
+    const id = `vip-v1:CR-1:BTCUSDT:LONG:${at}`;
+    const arms: LifecycleEvent = { signal_status: 'CONDITIONAL', conditional_id: id, channel: 'vip_crypto',
+      strategy_id: 'CR-1', symbol: 'BTCUSDT', direction: 'LONG', trigger_condition: '15m close above 100',
+      projected_entry: 100, sl: 90, tp1: 108.5, tp2: 116, quality_score: 82, expiry_candles: 12,
+      timestamp_utc: new Date(at).toISOString() };
+    const cancel: LifecycleEvent = { signal_status: 'CANCELLED', parent_conditional_id: id,
+      symbol: 'BTCUSDT', strategy_id: 'CR-1', cancel_reason: 'FRONT_RUN_TP1', timestamp_utc: new Date(at + 15_000).toISOString() };
+    const commit = async (v: number, cursor: number, events: LifecycleEvent[]) =>
+      (await db.query<{ ok: boolean }>('select commit_vip_engine_batch($1,$2::jsonb,$3::jsonb) as ok',
+        [v, JSON.stringify({ at: cursor }), JSON.stringify(events)])).rows[0].ok;
+    assert.equal(await commit(0, at, [arms]), true);
+    assert.equal(await commit(0, at, [arms]), false);
+
+    await db.exec(`create function reject_publication() returns trigger language plpgsql as
+      $$begin raise exception 'OUTBOX_FAILURE';end$$;
+      create trigger reject_publication before insert on signal_publication_work
+      for each row execute function reject_publication();`);
+    await assert.rejects(commit(1, at, [cancel]), /OUTBOX_FAILURE/);
+    assert.equal((await db.query<{ version: number }>('select version from vip_engine_state')).rows[0].version, 1);
+    await db.exec('drop trigger reject_publication on signal_publication_work');
+    assert.equal(await commit(1, at, [cancel]), true);
+
+    const events = await db.query<{ id: string; payload: Record<string, unknown>; destination: string }>(`
+      select e.id,e.payload,w.destination from canonical_lifecycle_events e join signal_publication_work w on w.entity_id=e.id
+      order by occurred_at
+    `);
+    assert.deepEqual(events.rows.map(row => row.payload.lifecycle), [arms, cancel]);
+    assert.deepEqual(events.rows.map(row => row.destination), ['vip_crypto', 'vip_crypto']);
+    const claim: PublicationClaim = { id: 'fixture', entityType: 'lifecycle_event', entityId: events.rows[0].id,
+      eventType: 'VIP_CONDITIONAL', eventVersion: 1, customerId: null, attemptCount: 1, leaseToken: 'fixture', destination: 'vip_crypto' };
+    const truth = { entityType: 'lifecycle_event', entityId: claim.entityId, eventType: claim.eventType,
+      eventVersion: 1, occurredAt: arms.timestamp_utc, payload: events.rows[0].payload };
+    assert.equal(audienceAllows(claim, truth), true);
+    assert.equal(audienceAllows({ ...claim, destination: 'vip_forex_gold' }, truth), false);
+    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Projected entry 100/);
+    assert.throws(() => renderCanonicalTruth(truth, 'vip_forex_gold'), /SCOPE/);
+  } finally {
+    await db.close();
+  }
+});

@@ -1,3 +1,5 @@
+import { renderVipLifecycle } from './vip-engine/narration.ts';
+import { WIDTH, type LifecycleEvent } from './vip-engine/types.ts';
 import {loadProductEntryQuality,productEntryQuality} from './strategy-deployment-policy.ts';
 import {VIP_CONFIG_IDS,CRYPTO_VIP_SOURCE_POLICY,assertVipStrategy,VIP_RISK_FOOTER,removeRawWinRates,vipSetupTag} from './vip-signal-policy.ts';
 import {subscriberCopySafe} from './subscriber-copy.ts';
@@ -19,6 +21,20 @@ export class SupabasePublicationStore implements PublicationStore{
   const table=c.entityType==="lifecycle_event"?"canonical_lifecycle_events":c.entityType==="account_event"?"execution_event_logs":c.entityType==="certification"?"customer_certification_events":null;if(!table)return null;let query=this.db.from(table).select("*");query=c.entityType==="lifecycle_event"?query.eq("event_type",c.eventType).eq("event_version",c.eventVersion).or(`execution_id.eq.${c.entityId},signal_id.eq.${c.entityId},id.eq.${c.entityId}`):query.eq("id",c.entityId);const {data,error}=await query.maybeSingle();if(error)throw error;if(!data)return null;if(c.entityType==="lifecycle_event"&&data.signal_id&&["free","vip","vip_crypto","vip_forex_gold"].includes(c.destination)){
    const {data:parent,error:parentError}=await this.db.from("signal_publication_work").select("id").eq("entity_type","signal").eq("entity_id",data.signal_id).eq("destination",c.destination).eq("status","sent").limit(1).maybeSingle();
    if(parentError||!parent)data.payload={...(data.payload??{}),_publication_hold:"QUALIFIED_INITIAL_PUBLICATION_REQUIRED"};
+  }
+  if(c.entityType==='lifecycle_event'&&data.event_type==='VIP_CONDITIONAL'){
+   const event=data.payload?.lifecycle;
+   if(event?.signal_status==='CONDITIONAL'){
+    const terminal=await this.db.from('canonical_lifecycle_events').select('id').eq('event_type','VIP_CONDITIONAL')
+      .in('event_key',[event.conditional_id+':CONFIRMED',event.conditional_id+':CANCELLED']).limit(1).maybeSingle();
+    if(terminal.error) throw terminal.error;
+    if(terminal.data)data.payload._publication_hold='CONDITIONAL_STATE_SUPERSEDED';
+   }
+   if(event?.signal_status==='CANCELLED'){
+    const parent=await this.db.from('signal_publication_work').select('id').eq('event_key',event.parent_conditional_id+':CONDITIONAL:'+c.destination).eq('status','sent').limit(1).maybeSingle();
+    if(parent.error) throw parent.error;
+    if(!parent.data)data.payload._publication_hold='CONDITIONAL_PARENT_UNDELIVERED';
+   }
   }
   if(c.entityType==="lifecycle_event"&&data.event_type==="CONDITIONAL_SETUP"){
    const {data:latest,error:setupError}=await this.db.from("conditional_signal_setups").select("state").eq("id",data.payload?.setup_id).maybeSingle();
@@ -50,6 +66,16 @@ export class TelegramCanonicalTransport implements PublicationTransport{
 export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
  if(p._publication_hold)throw Error(p._publication_hold);
+ if(t.eventType==='VIP_CONDITIONAL'){
+  const event=p.lifecycle as LifecycleEvent | undefined;
+  if(!event||p.channel!==audience||!['vip_crypto','vip_forex_gold'].includes(audience)||
+     (event.signal_status!=='CANCELLED'&&event.channel!==audience))throw Error('CONDITIONAL_PUBLICATION_SCOPE_INVALID');
+  if(event.signal_status==='CONFIRMED'&&Date.now()-Date.parse(event.timestamp_utc)>=WIDTH['15m'])throw Error('VIP_ENTRY_REFERENCE_STALE');
+  const copy=renderVipLifecycle(event)+'\n\n'+VIP_RISK_FOOTER;
+  if(!subscriberCopySafe(copy))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
+  return splitMessageSafely(copy.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),4000)
+   .map(text=>({text,parseMode:'HTML' as const}));
+ }
  if(t.eventType==="CONDITIONAL_SETUP"){
   const gap=p.state?.status==='DATA_GAP';
   if((gap?audience!=='admin':audience!==(p.market_type==="crypto"?"vip_crypto":"vip_forex_gold")&&!(audience==='free'&&p.free_sample===true))||!["crypto","forex"].includes(p.market_type)||p.policy!=="conditional-signals/v1"||typeof p.message!=="string"||!p.message.trim())throw Error("CONDITIONAL_PUBLICATION_SCOPE_INVALID");
