@@ -263,3 +263,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Crypto Prop iteration 3 confirmed breakout ablation
 
 [Protocol, outcomes and receipt](crypto-prop-iteration3-20261205/RESULTS.md). D reproduced exactly. D1 and D2 hit one July monthly Funded lock each. D2 exceeded 1.40 PF in both windows, with nine and three entries, including three short entries in November. The November universe expansion failed. The May–July D3 result shares the same three-pair universe and outcomes as D2. No Phase 1 passes. Freeze D2 for independent research rather than fitting these windows.
+
+### Crypto Prop iteration 4 Fast-Pass E/F/G
+
+[Protocol, dated locks and receipt](crypto-prop-iteration4-20261205/RESULTS.md). The Fast-Pass wrapper removed cooldown and drawdown sizing reductions, used a 2.5% daily trigger and 6% static lock, and retained stressed execution and the two-slot exposure rules. E performed in November and G hit the May target but lost through the following funded months. F missed both goals in both samples. Continue E and G on independent approved source windows with a matched universe and the exact D2 comparator.

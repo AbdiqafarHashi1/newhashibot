@@ -46,9 +46,9 @@ def trend_states(higher):
     return states
 
 
-def prepare_universe(data):
+def prepare_universe(data, requested=REQUESTED):
     eligible = []
-    for symbol in REQUESTED:
+    for symbol in requested:
         fs = data['frames'].get(symbol)
         if not fs or not fs.get('4h') or not data['funding'].get(symbol) or symbol not in data['specs']:
             continue
@@ -57,7 +57,7 @@ def prepare_universe(data):
         entries = [b['t'] for b in fs.get('15m', []) if data['start'] <= b['t'] < data['end']]
         if entries == list(range(data['start'], data['end'], Q)):
             eligible.append(symbol)
-    if tuple(eligible[:3]) != BASE:
+    if not set(BASE) <= set(eligible):
         raise ValueError('Matched baseline requires BTC, ETH and SOL')
     return tuple(eligible)
 

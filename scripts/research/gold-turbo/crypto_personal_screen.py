@@ -65,8 +65,7 @@ class Account:
         stop_hit=b['l']<=p['stop'] if sign==1 else b['h']>=p['stop']
         target_hit=b['h']>=p['target'] if sign==1 else b['l']<=p['target']
         if stop_hit:self.exit(symbol,p['stop'],at,'STOP_FIRST_OHLC');return
-        tp1_hit=b['h']>=p['tp1'] if sign==1 else b['l']<=p['tp1']
-        if p['partial_fraction'] and not p['partial_taken'] and tp1_hit:
+        if p['partial_fraction'] and not p['partial_taken'] and (b['h']>=p['tp1'] if sign==1 else b['l']<=p['tp1']):
             qty=floor_step(p['qty']*p['partial_fraction'],p['step'])
             if qty>=p['minimum_qty'] and p['qty']-qty>=p['minimum_qty']-1e-12:
                 self.exit(symbol,p['tp1'],at,'TP1_PARTIAL',quantity=qty)
@@ -114,9 +113,12 @@ class Account:
             fee_rate,slip=self.entry_costs(s)
             sign=s['side'];entry=self.entry_price(s,opening[sym]['o'],slip);tick=float(filters['PRICE_FILTER']['tickSize'])
             stop=(math.floor(s['stop']/tick) if sign==1 else math.ceil(s['stop']/tick))*tick
-            target=(math.floor(s['target']/tick) if sign==1 else math.ceil(s['target']/tick))*tick
+            fixed_target=not s.get('trailing_only',False)
+            target=((math.floor(s['target']/tick) if sign==1 else math.ceil(s['target']/tick))*tick
+                    if fixed_target else (float('inf') if sign==1 else 0.))
             distance=sign*(entry-stop);reward=sign*(target-entry)
-            if min(entry,stop,target)<=0 or distance<=0 or reward<=0:self.blocked['GAP_INVALIDATES_GEOMETRY']+=1;continue
+            if min(entry,stop)<=0 or distance<=0 or (fixed_target and (target<=0 or reward<=0)):
+                self.blocked['GAP_INVALIDATES_GEOMETRY']+=1;continue
             if abs(entry-s['reference'])>.5*distance:self.blocked['ENTRY_CHASE_RESERVE']+=1;continue
             liquidation_fee=float(spec.get('liquidationFee',.0125));cushion=1/self.leverage-.005-liquidation_fee
             if distance/entry+slip+fee_rate>=cushion:self.blocked['LIQUIDATION_BEFORE_PLANNED_STOP']+=1;continue
@@ -124,7 +126,7 @@ class Account:
             risk=eq*self.risk/100
             if openrisk+risk>eq*self.limits['correlated_open_risk_pct']/100+1e-9:self.blocked['CORRELATED_CRYPTO_RISK_CAP']+=1;continue
             unit=distance+(entry+stop)*fee_rate+stop*slip
-            if reward-(entry+target)*fee_rate-target*slip<=0:self.blocked['COST_EXCEEDS_REWARD']+=1;continue
+            if fixed_target and reward-(entry+target)*fee_rate-target*slip<=0:self.blocked['COST_EXCEEDS_REWARD']+=1;continue
             margin_room=max(0,eq*self.limits['entry_margin_pct']/100-self.margin())
             qty=floor_step(min(risk/unit,maximum,margin_room/(entry/self.leverage+entry*fee_rate)),step)
             if qty<minimum or qty*entry<min_notional:self.blocked['MINIMUM_EXECUTABLE_VOLUME']+=1;continue

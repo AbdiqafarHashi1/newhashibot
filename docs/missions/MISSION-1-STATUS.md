@@ -310,3 +310,7 @@ C tested a trend-aligned sweep with a passive midpoint retest. D tested ATR comp
 ### Dec 5 — Crypto Prop iteration 3
 
 D2 returned +5.52% / 3.202 PF in May–July Phase 1 and +2.06% / 3.100 PF in November Phase 1. It missed both Phase 1 targets. D2 locked July Funded at +5.31% from month start and missed November Funded. D3 expanded to eight retained pairs in November and returned −2.32%. Keep D2 on BTC/ETH/SOL fixed for independent research validation with longer EMA warmup. [Full ablation and continuation](../research/crypto-prop-iteration3-20261205/RESULTS.md).
+
+### Dec 5 — Crypto Prop iteration 4
+
+Fast-Pass E, F, G and their combined account were replayed on three May–July and ten November pairs. May G and the combined account locked Phase 1 in roughly eight elapsed days, while their Funded accounts ended the full window negative despite May locks. November E reached both equity locks; the combined account reached Funded only. Only May E+F+G logged five active trading days by its Phase 1 trigger. Freeze E and G as separate independent research hypotheses with the exact D2 comparator. [Metrics and dated locks](../research/crypto-prop-iteration4-20261205/RESULTS.md).

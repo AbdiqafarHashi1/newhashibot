@@ -129,10 +129,14 @@ class Cycle:
 
 
 class IdeaAccount(Account):
+    daily_loss_pct = 2.0
+    cooldown_after_losses = 2
+    min_challenge_days = 5
+
     def __init__(self,lineup,phase,stress,data,trailing,strategy_ids=None):
         # Baseline Account's peak limit is replaced by the explicit static loss threshold.
         super().__init__(lineup,strategy_ids if strategy_ids is not None else IDS[lineup],CAPITAL,1,5,stress,data['specs'],data['start'],data['end'],
-                         limits=dict(daily_loss_pct=2,peak_loss_pct=99,correlated_open_risk_pct=2,
+                         limits=dict(daily_loss_pct=self.daily_loss_pct,peak_loss_pct=99,correlated_open_risk_pct=2,
                                      entry_margin_pct=30,max_positions=2))
         self.phase=phase
         self.losses=0
@@ -156,7 +160,7 @@ class IdeaAccount(Account):
         if len(self.decisions)>n:
             closed=self.decisions[-1]
             self.losses=self.losses+1 if closed['net']<0 else 0
-            if self.losses>=2:
+            if self.cooldown_after_losses and self.losses>=self.cooldown_after_losses:
                 self.paused_until=max(self.paused_until,closed['closed']+D)
                 self.losses=0
                 self.events['TWO_LOSS_COOLDOWN']+=1
@@ -229,7 +233,7 @@ class IdeaAccount(Account):
             self.static_locked=True
             self.flatten(marks,at,'STATIC_CAPITAL_LOCK')
             return
-        if (daily_loss>=2 and previous_day==at//D) or self.daily_lock:
+        if (daily_loss>=self.daily_loss_pct and previous_day==at//D) or self.daily_lock:
             self.daily_lock=True
             self.flatten(marks,at,'INTERNAL_DAILY_LOCK')
         if self.phase=='FUNDED' and month(at)!=self.cycle.key:
@@ -237,7 +241,7 @@ class IdeaAccount(Account):
             self.cycle=Cycle(month(at),self.equity(marks))
         target=(self.cycle.reference if self.phase=='FUNDED' else CAPITAL)*(1+(.082 if self.phase=='PHASE_1' else .052))
         if self.cycle.target_at is None and set(self.positions)<=set(opening) and self.equity_after_close(marks)>=target:
-            if self.phase=='FUNDED' or len(self.entry_days)>=5:
+            if self.phase=='FUNDED' or len(self.entry_days)>=self.min_challenge_days:
                 self.flatten(marks,at,'FUNDED_MONTH_LOCK' if self.phase=='FUNDED' else 'CHALLENGE_TARGET')
                 if self.balance+1e-7>=target:
                     self.cycle.target_at=at
@@ -257,7 +261,8 @@ class IdeaAccount(Account):
             if s['strategy_id']==A and key in self.fired_a:
                 continue
             eq=self.equity(marks)
-            dollars=min(self.trade_risk_dollars(eq),eq-self.day_equity*.98,eq-CAPITAL*.94)
+            daily_floor=self.day_equity*(1-self.daily_loss_pct/100)
+            dollars=min(self.trade_risk_dollars(eq),eq-daily_floor,eq-CAPITAL*.94)
             if dollars<=0:
                 self.blocked['INSUFFICIENT_LOSS_BUFFER']+=1
                 continue
@@ -275,7 +280,8 @@ class IdeaAccount(Account):
 
 
 def run(data, generate=None, lineups=IDS, account_type=IdeaAccount, stress_modes=(False,True),
-        *, symbols=('BTCUSDT','ETHUSDT','SOLUSDT'), directional=False):
+        *, symbols=('BTCUSDT','ETHUSDT','SOLUSDT'), directional=False, payoff=False,
+        phases=('PHASE_1','PHASE_2','FUNDED')):
     start,end=data['start'],data['end']
     events=defaultdict(list)
     opens,closes,funding=defaultdict(dict),defaultdict(dict),defaultdict(lambda:defaultdict(list))
@@ -299,7 +305,7 @@ def run(data, generate=None, lineups=IDS, account_type=IdeaAccount, stress_modes
         for f in data['funding'][symbol]:
             funding[int(f['fundingTime'])][symbol].append(f)
     accounts={(l,p,t):account_type(l,p,t,data,trailing,lineups[l]) for l in lineups
-              for p in ('PHASE_1','PHASE_2','FUNDED') for t in stress_modes}
+              for p in phases for t in stress_modes}
     marks={}
     for at in sorted(set(opens)|set(closes)|set(funding)):
         if not start<=at<=end:
@@ -332,6 +338,17 @@ def run(data, generate=None, lineups=IDS, account_type=IdeaAccount, stress_modes
             'funded_months':month_cycles,'funded_locked_months':sum(x['target_at'] is not None for x in month_cycles),
             'events':dict(a.events),'blocked':dict(a.blocked),
         }
+        if payoff:
+            marks_r=[d['net']/(abs(d['entry']-d['initial_stop'])*d['quantity']) for d in a.decisions]
+            winners=[value for value in marks_r if value>0]
+            losers=[value for value in marks_r if value<0]
+            case=result[f'{lineup}:{phase}:{"stress" if stress else "base"}']
+            case.update(win_rate_pct=report['win_rate_pct'],
+                        average_win_r=mean(winners) if winners else None,
+                        average_loss_r=mean(losers) if losers else None,
+                        terminal_closes=report['open_before_terminal_close'],
+                        static_loss_locked=a.static_locked,
+                        phase_target_at=a.challenge_at)
         if directional:
             sides={f['position_id']:f['side'] for f in a.fills}
             breakdown={}
