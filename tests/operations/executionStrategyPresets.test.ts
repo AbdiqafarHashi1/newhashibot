@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {executionStrategyPresets,executionStrategyEvidence,executionStrategyDisplayName} from '../../supabase/functions/_shared/execution-strategy-presets';
+import {executionCandidatePresets,executionStrategyPresets,executionStrategyEvidence,executionStrategyDisplayName} from '../../supabase/functions/_shared/execution-strategy-presets';
 import {validateExecutionStrategySelection} from '../../supabase/functions/_shared/execution-strategy-selection';
 test('presets select reviewed exact configurations compatible with each account',()=>{
  for(const provider of ['MT5_PERSONAL','MT5_PROP','BINANCE','BYBIT'])for(const environment of ['demo','testnet','live']){
@@ -30,4 +30,15 @@ test('higher target names remain exact to the reviewed configuration',()=>{
  assert.match(executionStrategyDisplayName('gold.native-momentum-15-48-2-5','fallback'),/15m · 5R/);
  assert.equal(executionStrategyEvidence('gold.frontier-unreviewed'),null);
  assert.equal(executionStrategyDisplayName('unknown','fallback'),'fallback');
+});
+test('Crypto Standard swing demo preset adds released continuation to the existing pullback',()=>{
+ const continuation='crypto.m1-swing-continuation-4h-v1';
+ const ids=['crypto.launch-trend-pullback-48-1.5-5',continuation];
+ for(const [provider,environment] of [['BINANCE','testnet'],['BYBIT','demo']]){
+  assert.deepEqual(executionCandidatePresets(provider,'PERSONAL',[],environment),[]);
+  assert.deepEqual(executionCandidatePresets(provider,'PERSONAL',[continuation],environment)
+   .find(p=>p.id==='crypto-standard-swing-demo')?.ids,ids);
+  assert.deepEqual(validateExecutionStrategySelection(provider,environment,ids),[...ids].sort());
+  assert.deepEqual(executionCandidatePresets(provider,'PERSONAL',[continuation],'live'),[]);
+ }
 });

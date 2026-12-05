@@ -215,3 +215,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### Personal and Prop execution lineup source screen
 
 [Mode mapping and reproducible receipt](execution-lineup-20261205/RESULTS.md). Eight exact entry evaluators. November BTC/ETH raw setups: daily channel 5 in 52 warm windows, VWAP 1 in 4,980, five-minute retest 1 in 14,776. February–March broker diagnostic: USDJPY trend 2 in 693, GBPUSD London failed breakout 1 in 1,143. EURUSD, XAUUSD and DXY coverage remains open. Candidate frequency only, no outcomes or promotion. Twelve checksum-verified Binance archives fill gaps in the retained sources. No December holdout use.
+
+### Personal Crypto paired ten-symbol lineup and fast-entry attribution
+
+[Protocol and receipts](personal-crypto-selection-20261205/RESULTS.md). Actual conditional batch ranking on retained proposal geometry and uniform replay scores, followed by the frozen Standard account model. Keep 4h pullback plus 4h continuation as the paired demo candidate. Ten-pair November stress 13→26 entries and +7.35%→+9.06%, with lower drawdown. Continuation standalone was negative in longer three-pair history. Reject the frozen 15m six-bar exhaustion and 5m shock-fade candidates for negative stressed component cash. No holdout use, standalone continuation approval, or provider qualification.

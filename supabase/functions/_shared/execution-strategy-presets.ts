@@ -1,4 +1,4 @@
-import {PERSONAL_GROWTH_STRATEGIES} from './strategy-deployment-policy.ts';
+import {PERSONAL_CRYPTO_DEFAULT_STRATEGIES,PERSONAL_GROWTH_STRATEGIES} from './strategy-deployment-policy.ts';
 import {accountTierPreset,defaultTierStrategies} from './execution-tier-presets.ts';
 import {COST_POSITIVE_CONFIG_IDS} from './cost-positive-configs.ts';
 import {GOLD_RSI_TRAILING} from './atr-trailing-policy.ts';
@@ -33,15 +33,18 @@ export function executionStrategyPresets(provider:string,environment:string,mode
  return definitions.map(p=>mode.startsWith('PROP')&&p.id!=='all-reviewed-comparison'?{...p,ids:p.ids.filter(id=>(PROP_CURATED_STRATEGIES as readonly string[]).includes(id))}:p).filter(p=>p.ids.length>0);
 }
 /** Released candidate lineups. Existing defaults remain independently selectable. */
-export function executionCandidatePresets(provider:string,mode:string,available:readonly string[]){
+export function executionCandidatePresets(provider:string,mode:string,available:readonly string[],environment?:string){
  const tier=accountTierPreset(provider,mode);
  const cryptoDaily='crypto.execution-daily-channel', cryptoVwap='crypto.execution-vwap-trend-pullback';
  const continuation='crypto.m1-swing-continuation-4h-v1';
+ const [primary]=PERSONAL_CRYPTO_DEFAULT_STRATEGIES;
+ const standardSwing=available.includes(continuation)&&['demo','testnet'].includes(environment??'')
+  ?[{id:'crypto-standard-swing-demo',label:'Crypto Standard demo · 4h pullback and continuation',ids:[primary,continuation]}]:[];
  const fxTrend='forex.execution-h1-trend-m15-pullback', fxRange='forex.execution-london-failed-breakout';
  const goldTrend='gold.execution-dollar-confirmed-pullback';
  const choices=tier==='CRYPTO_PERSONAL'?[
-  {id:'crypto-standard-candidates',label:'Crypto Standard · swing candidates',ids:[cryptoDaily,continuation]},
-  {id:'crypto-aggressive-candidates',label:'Crypto Aggressive · swing and intraday candidates',ids:[cryptoDaily,continuation,cryptoVwap]},
+  {id:'crypto-standard-candidates',label:'Crypto · daily breakout candidate',ids:[cryptoDaily]},
+  {id:'crypto-aggressive-candidates',label:'Crypto Aggressive · VWAP intraday candidate',ids:[cryptoVwap]},
   {id:'crypto-turbo-candidates',label:'Crypto Turbo · five-minute scalp candidate',ids:['crypto.execution-first-retest-scalp']},
  ]:tier==='FOREX_PERSONAL'?[
   {id:'forex-standard-candidates',label:'Forex & Gold Standard · trend candidates',ids:[fxTrend,goldTrend]},
@@ -51,7 +54,10 @@ export function executionCandidatePresets(provider:string,mode:string,available:
  ]:tier==='PROP_CHALLENGE_PASS'||tier==='PROP_FUNDED_INCOME'?[
   {id:'prop-session-candidates',label:tier==='PROP_CHALLENGE_PASS'?'Prop Challenge · session candidates':'Prop Funded · session candidates',ids:[fxTrend,fxRange,goldTrend]},
  ]:[];
- return choices.map(p=>({...p,ids:p.ids.filter(id=>available.includes(id))})).filter(p=>p.ids.length);
+ return [
+  ...(tier==='CRYPTO_PERSONAL'?standardSwing:[]),
+  ...choices.map(p=>({...p,ids:p.ids.filter(id=>available.includes(id))})).filter(p=>p.ids.length),
+ ];
 }
 
 const friendlyNames:Record<string,string>={

@@ -30,7 +30,7 @@ export function AccountStrategySelection({account,onSaved}:{account:Account;onSa
  const other=choices.filter(c=>!executionStrategyEvidence(c.id));
  const isUnreleased=(id:string)=>isExecutionCandidateSelection(id)&&!release?.releasedIds.includes(id);
  const presets=[...executionStrategyPresets(account.provider,account.environment,mode),
-  ...executionCandidatePresets(account.provider,mode,choices.filter(c=>release?.releasedIds.includes(c.id)).map(c=>c.id))];
+  ...executionCandidatePresets(account.provider,mode,choices.filter(c=>release?.releasedIds.includes(c.id)).map(c=>c.id),account.environment)];
  const save=async()=>{setPending(true);setNotice('');try{
   const{data,error}=await supabase.functions.invoke('phase-h-authority',{body:{action:'admin_account_strategies',customer_id:account.customer_id,execution_account_id:account.id,expected_strategies:initial,strategies:selected}});
   if(error||data?.state!=='SAVED')throw Error(await adminRequestError(data,error));
