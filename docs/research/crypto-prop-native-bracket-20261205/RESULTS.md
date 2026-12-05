@@ -40,7 +40,7 @@ A connected test needs demo or testnet API credentials in the service environmen
 TESTNET_SMOKE_TEST=1 DRY_RUN=false node --import tsx scripts/execution/TESTNET_SMOKE_TEST.ts
 ```
 
-It checks submitted entry, active venue bracket, restart readback, tightened stop, unchanged 6R TP, and reduce-only cleanup. It uses an explicitly tighter diagnostic stop for the smoke step. BYBIT_SMOKE_RESUME=1 cleans up an existing journal without entering again. After a host crash, remove a stale .lock file only after verifying the prior worker is stopped, then use resume. Telegram credentials are optional for critical alert forwarding. The connected verification stopped before network access because the workspace has no demo or testnet credentials. The transport-mocked end-to-end test verified the combined request, asynchronous lookup, stop update, unchanged TP and durable state.
+It checks submitted entry, active venue bracket, restart readback, tightened stop, unchanged 6R TP, and reduce-only cleanup. It uses an explicitly tighter diagnostic stop for the smoke step. BYBIT_SMOKE_RESUME=1 cleans up an existing journal without entering again. On an Ubuntu host, the kernel lock is released when the worker exits. Leave the lock file in place and use resume. Telegram credentials are optional for critical alert forwarding. The connected verification stopped before network access because the workspace has no demo or testnet credentials. The transport-mocked end-to-end test verified the combined request, asynchronous lookup, stop update, unchanged TP and durable state.
 
 ## Continuation
 

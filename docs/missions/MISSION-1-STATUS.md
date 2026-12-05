@@ -330,3 +330,7 @@ Added H with low ADX and the G anti-chop block, plus the recovery-adjusted payou
 ### Dec 5 — Crypto Prop finite G target and native reconciliation
 
 Active paper mode is E/G with G’s 6R target, a −1.5% monthly floor and guarded payout reference reset. Both standalone phases reached five days and their targets in both replays. Native Bybit lifecycle and smoke script passed mock verification; a connected test stopped before orders because demo credentials are absent. Binance entries remain blocked by the atomic bracket requirement. [Replay and operator instructions](../research/crypto-prop-native-bracket-20261205/RESULTS.md).
+
+### Dec 5 — Bybit E/G production scheduler integration
+
+The authenticated scheduled scanner can wake a dedicated opt-in worker. The service evaluates verified 15m and hourly closes, reconciles positions at startup and during risk checks, and routes Demo/Live with separate account state. Local scheduler, restart, Telegram emergency and private-host routing tests passed. No deployment or connected Bybit Demo confirmation yet. [Service setup and operating evidence](../../v2/deploy/bybit-prop.md).

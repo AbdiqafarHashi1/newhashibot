@@ -1,8 +1,10 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { BybitMarketBracket } from '../adapters/bybit/provider.js';
 
-export type Intent = BybitMarketBracket & {strategy: 'E' | 'G'; tick: number};
-export type Position = {side: 'long' | 'short'; quantity: number; mark: number; stop: number; target: number};
+export type Intent = BybitMarketBracket & {
+  strategy:'E'|'G';tick:number;initialStopLoss?:number;maxInitialRisk?:number;
+};
+export type Position = {side: 'long' | 'short'; quantity: number; mark: number; stop: number; target: number; entry?:number};
 export type Evidence = {
   order: null | {terminal: boolean; filled: number};
   position: Position | null;
@@ -41,9 +43,19 @@ const ownedPosition = (intent: Intent, seen: Evidence): Position | null => {
   return {...seen.position, quantity:Math.min(seen.position.quantity, filled, intent.quantity)};
 };
 
+function filledRiskApproved(intent:Intent, position:Position|null) {
+  if (intent.maxInitialRisk===undefined || !position) return true;
+  const entry=position.entry;
+  const stop=intent.initialStopLoss??intent.stopLoss;
+  if (entry===undefined || !Number.isFinite(entry) || entry<=0) return false;
+  const distance=(intent.side==='long'?1:-1)*(entry-stop);
+  const cost=position.quantity*(distance+.0005*(entry+stop)+.001*stop);
+  return distance>0 && cost<=intent.maxInitialRisk+1e-7;
+}
+
 export const verified = (intent: Intent, seen: Evidence) =>
   seen.order?.terminal === true && same(seen.order.filled, intent.quantity) &&
-  matchesPosition(intent, seen.position) && same(seen.position!.stop, intent.stopLoss) &&
+  matchesPosition(intent, seen.position) && filledRiskApproved(intent,seen.position) && same(seen.position!.stop, intent.stopLoss) &&
   same(seen.position!.target, intent.takeProfit) && seen.stopActive && seen.targetActive;
 
 export function roundTrigger(price: number, tick: number, roundUp: boolean) {
@@ -110,8 +122,9 @@ export class NativeReconciler {
         }
         if (seen.position && seen.order && seen.order.filled > 0) {
           if (seen.position.side !== intent.side || seen.position.quantity > intent.quantity * (1+1e-9) ||
+              !filledRiskApproved(intent,seen.position) ||
               (seen.order.terminal && (!same(seen.order.filled, intent.quantity) || !matchesPosition(intent, seen.position)))) {
-            return this.recover(state, 'Unexpected fill quantity or position');
+            return this.recover(state, 'Unexpected fill quantity, position or risk after slippage');
           }
           if (!seen.stopActive || !seen.targetActive || !same(seen.position.stop,intent.stopLoss) ||
               !same(seen.position.target,intent.takeProfit)) {
@@ -129,6 +142,33 @@ export class NativeReconciler {
       await this.clock.sleep(Math.max(0, Math.min(deadline-this.clock.now(), pollStart+2_000-this.clock.now())));
     }
     return this.recover(state, 'Fill or protection could not be confirmed within 15 seconds');
+  }
+
+  async audit(state: Journal): Promise<Journal> {
+    await this.resume(state);
+    if (state.status !== 'protected') return state;
+    let seen: Evidence;
+    try {
+      seen = await this.venue.inspect(state.intent, AbortSignal.timeout(4_000));
+    } catch {
+      return this.recover(state, 'Could not verify owned open position on reconciliation');
+    }
+    if (verified(state.intent,seen)) return state;
+    if (seen.order?.terminal && !seen.position && seen.workingConditions === 0) {
+      await this.clock.sleep(2_000);
+      try {
+        const second = await this.venue.inspect(state.intent, AbortSignal.timeout(4_000));
+        if (second.order?.terminal && !second.position && second.workingConditions === 0) {
+          state.status='closed';
+          await this.save(state);
+          return state;
+        }
+        if (verified(state.intent,second)) return state;
+      } catch {
+        // Remain fail-closed if the position cannot be confirmed.
+      }
+    }
+    return this.recover(state, 'Owned position or native bracket failed reconciliation');
   }
 
   async trail(state: Journal, closedAt: number, line: number): Promise<Journal> {

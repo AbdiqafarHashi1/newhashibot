@@ -61,7 +61,7 @@ export class BybitNativeVenue implements NativeVenue {
     if (raw) {
       if (raw.side!=='Buy' && raw.side!=='Sell') throw new Error('Unrecognized position side');
       position = {side:raw.side==='Buy'?'long':'short', quantity:number(raw.size), mark:number(raw.markPrice),
-                  stop:number(raw.stopLoss), target:number(raw.takeProfit)};
+                  stop:number(raw.stopLoss), target:number(raw.takeProfit), entry:number(raw.avgPrice)};
       if (!Number.isFinite(position.quantity) || position.quantity<=0 || !Number.isFinite(position.mark) ||
           position.mark<=0) throw new Error('Invalid authoritative position quantities or mark');
     }

@@ -139,12 +139,15 @@ def announce(state, kind, at, **fields):
     state['alert_sequence'] += 1
 
 
-def advance(path, data, account_id, phase, cutoff, *, dry_run=DRY_RUN, historical=False):
+def advance(path, data, account_id, phase, cutoff, *, dry_run=DRY_RUN, historical=False, requested=None):
     if dry_run is not True:
         raise ValueError('live/demo submission requires an authoritative account and verified venue brackets')
     if not data['start'] <= cutoff < data['end']:
         raise ValueError('cutoff outside normalized snapshot')
-    symbols = prepare_universe(data, tuple(data['frames']))
+    eligible = prepare_universe(data, tuple(data['frames']))
+    symbols = eligible if requested is None else tuple(s for s in eligible if s in requested)
+    if not symbols or (requested is not None and set(symbols) != set(requested)):
+        raise ValueError('requested contracts lack complete paper data')
     identity = dict(schema=2, model='EGH_RESEARCH' if historical else 'EG_6R',
                     account_id=account_id, phase=phase, start=data['start'],
                     symbols=list(symbols), dry_run=True)
@@ -254,6 +257,40 @@ def relay_alerts(path, token, chat_id, *, transport=urlopen):
             save_atomic(path, state)
 
 
+def schedule_paper_reset(path):
+    with exclusive(path):
+        state = read_state(path)
+        if not state or state['model'] != 'EG_6R' or state['phase'] != 'FUNDED_MONTHLY':
+            raise ValueError('requires an E/G Funded paper account')
+        account = state['account']
+        if account['static_locked'] or account['positions'] or account['cycle']['target_at'] is None:
+            raise ValueError('requires a flat payout lock')
+        if state['reset_from_month'] is None:
+            state['reset_from_month'] = account['cycle']['key']
+            account['pending_payout_month'] = state['reset_from_month']
+            announce(state, 'NEXT_MONTH_RESET_SCHEDULED', state['watermark'], month=state['reset_from_month'])
+            save_atomic(path, state)
+
+
+def lock_paper(path, data):
+    with exclusive(path):
+        state = read_state(path)
+        if not state:
+            return
+        if state['model'] != 'EG_6R':
+            raise ValueError('requires an active E/G paper account')
+        account = PaperBracketAccount(state['account_id'], PHASES[state['phase']], True, data, {}, (E,G))
+        restore(account, state['account'])
+        at = state['watermark']
+        prior = len(account.decisions)
+        account.flatten(state['marks'], at, 'PAPER_EMERGENCY_LOCK')
+        for decision in account.decisions[prior:]:
+            announce(state, 'CLOSE', at, symbol=decision['symbol'], net=decision['net'], reason=decision['reason'])
+        account.static_locked = True
+        state['account'] = checkpoint(account)
+        save_atomic(path, state)
+
+
 def serve_telegram(path, *, port, expected_secret, owner_id, chat_id):
     """Receive Telegram webhook updates through a local TLS-terminating proxy."""
     if not expected_secret:
@@ -300,6 +337,10 @@ def main():
     execute.add_argument('--account', required=True)
     execute.add_argument('--phase', choices=PHASES, required=True)
     execute.add_argument('--as-of-ms', type=int, required=True)
+    execute.add_argument('--symbols')
+    paper_lock = actions.add_parser('lock-paper')
+    paper_lock.add_argument('snapshot', type=Path)
+    actions.add_parser('schedule-paper-reset')
     webhook = actions.add_parser('telegram-update')
     webhook.add_argument('json_update', type=Path)
     webhook.add_argument('--owner-id', type=int, required=True)
@@ -313,9 +354,14 @@ def main():
     args = parser.parse_args()
     if args.action == 'advance':
         state = advance(args.state, json.loads(args.snapshot.read_bytes()), args.account, args.phase,
-                        args.as_of_ms, dry_run=os.environ.get('DRY_RUN','true').lower() == 'true')
+                        args.as_of_ms, dry_run=os.environ.get('DRY_RUN','true').lower() == 'true',
+                        requested=args.symbols.split(',') if args.symbols else None)
         print(json.dumps(dict(dry_run=state['dry_run'], watermark=state['watermark'],
                               balance=state['account']['balance'], alerts=len(state['outbox']))))
+    elif args.action == 'lock-paper':
+        lock_paper(args.state, json.loads(args.snapshot.read_bytes()))
+    elif args.action == 'schedule-paper-reset':
+        schedule_paper_reset(args.state)
     elif args.action == 'telegram-update':
         print(json.dumps(dict(accepted=telegram_update(
             args.state, json.loads(args.json_update.read_bytes()),

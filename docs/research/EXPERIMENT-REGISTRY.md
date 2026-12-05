@@ -283,3 +283,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Crypto Prop E/G finite 6R bracket and tighter monthly floor
 
 [Protocol and execution verification](crypto-prop-native-bracket-20261205/RESULTS.md). The May–July Funded run finished +2.67%, with June and July missing payout and stopping near the −1.5% floor. November Funded locked +6.98%. All standalone challenge runs met the modeled five-day rule. Mock venue evidence covers protection and recovery. Account-bound demo verification and scheduler integration are pending.
+
+### Crypto Prop scheduled execution candidate
+
+[Scheduler and deployment evidence](../../v2/deploy/bybit-prop.md). The E/G definitions are shared with the prior replay. The isolated worker adds confirmed-bar dispatch, authoritative account gating, hourly protection updates and environment-bound persistence. Verified with mocked transport and a local dry-run service. A venue-bound Demo smoke remains required.

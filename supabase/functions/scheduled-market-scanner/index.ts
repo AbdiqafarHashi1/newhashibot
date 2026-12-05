@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { internalHeaders } from "../_shared/operator-invocation.ts";
+import { wakePropScheduler } from "../_shared/prop-scheduler-wakeup.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -134,6 +135,13 @@ Deno.serve(async (req: Request) => {
     if (!auth.ok) {
       errors.push(auth.error);
       return jsonResponse({ success: false, wrapper: "scheduled-market-scanner", run_type: "scheduled", market_scanner_called: false, outcome_called: false, warnings, errors }, auth.status);
+    }
+    const isCronWake = ["scanner_cron_secret", "hashibot_cron_token_env", "cron_pg_token_header", "service_role"].includes(auth.method);
+    const propWake = isCronWake ? wakePropScheduler(Deno.env.get("BYBIT_PROP_WAKE_URL"), Deno.env.get("BYBIT_PROP_WAKE_SECRET")) : undefined;
+    if (propWake) {
+      const isolatedTask = propWake.catch(() => console.warn("Isolated Bybit Prop wake-up unavailable"));
+      const runtime = (globalThis as typeof globalThis & { EdgeRuntime?: {waitUntil(task:Promise<unknown>):void} }).EdgeRuntime;
+      runtime?.waitUntil(isolatedTask);
     }
     supabaseForCatch = supabase;
     runId = await createScheduledRun(supabase, source);

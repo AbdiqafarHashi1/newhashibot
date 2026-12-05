@@ -52,6 +52,17 @@ export class NativePropWorker {
     });
   }
 
+  async audit() {
+    if (this.dryRun) return null;
+    return this.journal.exclusive(async () => {
+      const existing = await this.journal.load();
+      if (!existing) return null;
+      const state = await new NativeReconciler(this.venue,s => this.journal.save(s)).audit(existing);
+      await this.settleAlerts(state);
+      return state;
+    });
+  }
+
   async hourly(bar: {closedAt:number; direction:'long'|'short'; supertrend:number}) {
     if (this.dryRun) return null;
     return this.journal.exclusive(async () => {
