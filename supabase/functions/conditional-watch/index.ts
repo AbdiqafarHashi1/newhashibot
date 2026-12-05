@@ -1,9 +1,12 @@
+import {GOLD_DOLLAR_EXECUTION_ID} from '../_shared/execution-entry-strategies.ts';
+import {loadMT5Candles} from '../_shared/mt5-market-data-provider.ts';
 import {watchedHistoryBars,watchedCryptoInstrument} from '../_shared/strategy-runtime-parameters.ts';
 import {frozenStrategyConfirmation,currentWatchQualification} from '../_shared/frozen-strategy-confirmation.ts';
 import {loadPaperLearning} from '../_shared/paper-learning.ts';
 import {watchedStrategyCatalog} from '../_shared/watched-strategy-catalog.ts';
 import {discoverWatchedStrategies} from '../_shared/watched-strategy-discovery.ts';
 import {watchedMarketContext} from '../_shared/watched-market-context.ts';
+import {CONDITIONAL_ASSETS} from '../_shared/conditional-market.ts';
 import {WATCH_TIMEFRAMES,type WatchTimeframe} from '../_shared/conditional-contract.ts';
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import {createClient} from 'npm:@supabase/supabase-js@2';
@@ -31,11 +34,14 @@ Deno.serve(async(req:Request)=>{
   const definitions=watchedStrategyCatalog(configs.data??[],releases.data??[]),evidence=(sources.error?[]:sources.data??[]).map((r:any)=>({...r,id:r.event_id}));
   const frames=new Set<WatchTimeframe>(['5m','15m','1h']);
   for(const d of definitions.filter(d=>d.lifecycle==='ENABLED'&&d.config.enabled))for(const tf of d.config.allowed_timeframes)if(WATCH_TIMEFRAMES.includes(tf as WatchTimeframe))frames.add(tf as WatchTimeframe);
+  const dollarEnabled=definitions.some(d=>d.id===GOLD_DOLLAR_EXECUTION_ID&&d.config.enabled);
   const enabled=Deno.env.get('CONDITIONAL_SIGNALS_ENABLED')!=='FALSE';
-  const result=await runConditionalWatch({store:new ConditionalSignalStore(db),timeframes:[...frames],additionalTasks:(open.data??[]).map((r:any)=>({symbol:r.symbol,tf:r.timeframe})),
+  const result=await runConditionalWatch({store:new ConditionalSignalStore(db),
+   streams:CONDITIONAL_ASSETS.flatMap(symbol=>[...frames].filter(tf=>tf!=='1d'||definitions.some(d=>d.lifecycle==='ENABLED'&&d.config.enabled&&d.config.allowed_timeframes.includes(tf)&&(!d.config.allowed_symbols.length||d.config.allowed_symbols.includes(symbol)))).map(tf=>({symbol,tf}))),
+   additionalTasks:(open.data??[]).map((r:any)=>({symbol:r.symbol,tf:r.timeframe})),
    assess:async({symbol,tf,rows,now,feed,load})=>{
     const higherTf:WatchTimeframe=tf==='5m'?'15m':tf==='15m'?'1h':tf==='1h'?'4h':'1d';
-    const [higher,anchor]=await Promise.all([load(symbol,higherTf).catch(()=>({candles:[]})),symbol.endsWith('USDT')&&symbol!=='BTCUSDT'?load('BTCUSDT',tf).catch(()=>({candles:[]})):Promise.resolve(undefined)]);
+    const [higher,anchor]=await Promise.all([load(symbol,higherTf).catch(()=>({candles:[]})),(symbol.endsWith('USDT')&&symbol!=='BTCUSDT'?load('BTCUSDT',tf):symbol==='XAUUSD'&&tf==='1h'&&dollarEnabled?load('DXY','1h'):Promise.resolve(undefined)).catch(()=>undefined)]);
     const options={higher:higher.candles,anchor:anchor?.candles,spreadPrice:feed.spreadPrice,spreadObservedAt:feed.spreadObservedAt,sources:evidence};
     const assessment=discoverWatchedStrategies({definitions,symbol,tf,rows,now,learning,...options});
     const saved=await db.rpc('record_watched_strategy_observations',{p_rows:assessment.observations});if(saved.error)throw Error('STRATEGY_OBSERVATIONS_WRITE_FAILED');
@@ -43,6 +49,10 @@ Deno.serve(async(req:Request)=>{
    },
    discovery:{crypto:enabled&&cfg.data.signal_enable_crypto===true,forex:enabled&&cfg.data.signal_enable_forex===true},
    feed:async(symbol,tf,now)=>{
+    if(symbol==='DXY'){
+     const data=await loadMT5Candles(db,symbol,tf,240,{now,feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID'),vipAnalysis:true});
+     return {candles:data.error?[]:data.candles,error:data.error};
+    }
     const instrument=watchedCryptoInstrument(definitions,symbol);
     const feed=await conditionalWatchFeed(db,symbol,tf,now,Deno.env.get('MT5_MARKET_DATA_FEED_ID'),fetch,watchedHistoryBars(definitions,symbol,tf),instrument);
     if(!feed.error&&feed.candles.length){

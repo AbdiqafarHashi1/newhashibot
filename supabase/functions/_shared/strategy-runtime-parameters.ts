@@ -7,5 +7,5 @@ export function watchedHistoryBars(definitions:readonly StrategyDefinition[],sym
 
 /** Keep the asset's lower and higher context on the native perpetual venue selected by its release. */
 export function watchedCryptoInstrument(definitions:readonly StrategyDefinition[],symbol:string,timeframe?:string):'SPOT'|'USDT_PERPETUAL'{
- return definitions.some(d=>(!timeframe||d.config.allowed_timeframes.includes(timeframe))&&d.market==='crypto'&&/^crypto\.(?:launch-|native-|m1-swing-continuation-)/.test(d.id)&&d.config.enabled&&d.lifecycle==='ENABLED'&&(!d.config.allowed_symbols.length||d.config.allowed_symbols.includes(symbol)))?'USDT_PERPETUAL':'SPOT';
+ return definitions.some(d=>(!timeframe||d.config.allowed_timeframes.includes(timeframe))&&d.market==='crypto'&&/^crypto\.(?:launch-|native-|execution-|m1-swing-continuation-)/.test(d.id)&&d.config.enabled&&d.lifecycle==='ENABLED'&&(!d.config.allowed_symbols.length||d.config.allowed_symbols.includes(symbol)))?'USDT_PERPETUAL':'SPOT';
 }

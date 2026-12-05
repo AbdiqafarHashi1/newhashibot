@@ -6,7 +6,7 @@ import {configurePropDraftStage} from '../_shared/prop-draft-stage.ts';
 import {installReviewedDemoBundle} from '../_shared/canonical-demo-activation.ts';
 import {buildCanonicalDemoBundle} from '../_shared/canonical-demo-release.ts';
 import {EXECUTION_CANONICAL_REVIEWS} from '../_shared/execution-canonical-reviews.ts';
-import {validateExecutionStrategySelection} from '../_shared/execution-strategy-selection.ts';
+import {executionCandidateModeAllowed,executionStrategyChoices,isExecutionCandidateSelection,selectableEntryReleases,validateExecutionStrategySelection} from '../_shared/execution-strategy-selection.ts';
 import {validateAdminAccountControls} from '../_shared/admin-account-controls.ts';
 import {loadAccountOperationsDetail} from '../_shared/account-operations-detail.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -83,14 +83,36 @@ Deno.serve(async req=>{
    if(propPhase)await configurePropDraftStage(service,subjectId,String(data.execution_account_id),propPhase);
    return reply({state:"DRAFT",data},201);
   }
-  if(action==='admin_apply_tier_preset'||action==='admin_account_strategies'||action==='admin_account_policy'||action==='admin_assign_brain'||action==='admin_account_detail'||action==='admin_account_controls'){
+  if(action==='admin_apply_tier_preset'||action==='admin_account_strategies'||action==='admin_account_policy'||action==='admin_assign_brain'||action==='admin_account_detail'||action==='admin_account_controls'||action==='admin_strategy_choices'){
    const {data:profile,error:roleError}=await service.from('profiles').select('role').eq('id',user.id).maybeSingle();
    if(roleError||profile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);
    const customer=String(body.customer_id??''),account=String(body.execution_account_id??'');
    const {data:a,error:accountError}=await service.from('connected_execution_accounts').select('*').eq('id',account).eq('customer_id',customer).maybeSingle();
    if(accountError||!a)return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);
    if(action==='admin_apply_tier_preset'){const strategies=validateExecutionStrategySelection(String(a.provider),String(a.environment),defaultTierStrategies(String(a.provider),String(a.environment),String(a.account_mode)));const {data,error}=await service.rpc('admin_set_account_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies});if(error)throw error;return reply({state:'SAVED',data});}
-   if(action==='admin_account_strategies'){const strategies=validateExecutionStrategySelection(String(a.provider),String(a.environment),body.strategies);const {data,error}=await service.rpc('admin_set_account_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies});if(error)throw error;return reply({state:'SAVED',data});}
+   if(action==='admin_strategy_choices'||action==='admin_account_strategies'){
+    const provider=String(a.provider),environment=String(a.environment),mode=String(a.account_mode);
+    const rawIds=action==='admin_account_strategies'&&Array.isArray(body.strategies)?body.strategies:[];
+    const needsRelease=action==='admin_strategy_choices'||environment==='live'||rawIds.some((id:unknown)=>typeof id==='string'&&isExecutionCandidateSelection(id));
+    let releasedIds:string[]=[];
+    if(needsRelease){
+     const {data,error}=await service.from('strategy_release_candidates')
+      .select('strategy_id,state,release_kind,immutable_configuration').eq('state','PROMOTED');
+     if(error)return reply({state:'BLOCKED',reason:'CURRENT_MEASURED_EXECUTION_RELEASE_REQUIRED'},409);
+     releasedIds=selectableEntryReleases(data??[],environment).filter(id=>executionCandidateModeAllowed(id,mode));
+    }
+    if(action==='admin_strategy_choices')return reply({state:'LOADED',
+     data:executionStrategyChoices(provider,environment,releasedIds).filter(c=>executionCandidateModeAllowed(c.id,mode)),
+     released_ids:releasedIds});
+    const strategies=validateExecutionStrategySelection(provider,environment,body.strategies,releasedIds);
+    if(strategies.some(id=>!executionCandidateModeAllowed(id,mode)))
+     return reply({state:'BLOCKED',reason:'STRATEGY_ACCOUNT_MODE_MISMATCH'},409);
+    if(strategies.some(id=>isExecutionCandidateSelection(id)&&!releasedIds.includes(id)))
+     return reply({state:'BLOCKED',reason:'CURRENT_MEASURED_EXECUTION_RELEASE_REQUIRED'},409);
+    const {data,error}=await service.rpc('admin_set_account_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies});
+    if(error)throw error;
+    return reply({state:'SAVED',data});
+   }
    if(action==='admin_account_controls'){const now=new Date().toISOString(),selected=personalRiskProfile(body.limits?.personalRiskProfile??a.policy_overrides?.policy_configuration?.personalRiskProfile),history=selected==='SMART_GROWTH'?await loadSmartGrowthHistory(service,customer,account,String(a.provider),now):undefined;const checked=validateAdminAccountControls(a,body,{actorRole:profile.role,forwardHistory:history,evaluatedAt:now});const {data,error}=await service.rpc('admin_set_account_controls',{p_actor:user.id,p_customer:customer,p_account:account,p_configuration:checked.configuration,p_prop_rules:checked.propRules});if(error)throw error;return reply({state:'SAVED',data});}
    if(action==='admin_account_detail')return reply({state:'LOADED',data:await loadAccountOperationsDetail(service,customer,account)});
    if(action==='admin_account_policy'){
@@ -110,5 +132,5 @@ Deno.serve(async req=>{
   if(action==="create_support_request"){const account=String(body.execution_account_id??""),authorized=account?await owns(account):null;if(!authorized)return reply({state:"BLOCKED",reason:"VERIFIED_EXECUTION_ENTITLEMENT_REQUIRED"},403);const {data:binding}=await service.from("execution_entitlement_bindings").select("id").eq("execution_account_id",account).eq("customer_id",subjectId).eq("state","ACTIVE").maybeSingle();if(!binding)return reply({state:"BLOCKED",reason:"VERIFIED_EXECUTION_ENTITLEMENT_REQUIRED"},403);const {data,error}=await service.from("assisted_setup_requests").insert({customer_id:subjectId,execution_account_id:account,provider:String(body.provider),setup_stage:safeText(body.setup_stage,80),issue_category:String(body.issue_category),customer_message:safeText(body.customer_message),preferred_contact_time:safeText(body.preferred_contact_time,100),authorized_support_access:Boolean(body.authorized_support_access)}).select("id,support_state").single();if(error)throw error;await audit("ASSISTED_SETUP_REQUESTED",account,{issue_category:body.issue_category});return reply({state:"OPEN",data},201)}
   if(action==="request_additional_account"){const provider=String(body.provider);if(!allowedProviders.includes(provider))return reply({state:"BLOCKED",reason:"INVALID_PROVIDER"},422);const {data,error}=await service.from("additional_account_requests").insert({customer_id:subjectId,provider}).select("id,state").single();if(error)throw error;return reply({state:"AWAITING_ENTITLEMENT",data},201)}
   return reply({state:"BLOCKED",reason:"UNSUPPORTED_ACTION"},400);
- }catch(error){console.error("phase_h_authority_safe_failure",action);const code=error instanceof Error?error.message:"";const safe=["SENSITIVE_CONTENT_REJECTED","WITHDRAWAL_PERMISSION_REJECTED","TRADING_PERMISSION_REQUIRED","PROVIDER_VERIFICATION_FAILED","UNSAFE_PREFERENCE","INVALID_ONBOARDING_PREFERENCES","UNSUPPORTED_PROVIDER_MODE","provider_environment_mismatch","PROP_ACCOUNT_REQUIRED","PROP_SETUP_PHASE_REQUIRED","CUSTOMER_PROVIDER_IDENTITY_UNVERIFIED","EMPTY_DEDICATED_DEMO_ACCOUNT_REQUIRED","DEMO_WRITE_PERMISSION_CONFIRMATION_REQUIRED","PROVIDER_IDENTITY_CHANGED_CREATE_SEPARATE_ACCOUNT","ACCOUNT_MUST_BE_CONFIRMED_FLAT"].includes(code)?code:"SAFE_AUTHORITY_ERROR";return reply({state:"BLOCKED",reason:safe},400)}
+ }catch(error){console.error("phase_h_authority_safe_failure",action);const code=error instanceof Error?error.message:"";const safe=["SENSITIVE_CONTENT_REJECTED","WITHDRAWAL_PERMISSION_REJECTED","TRADING_PERMISSION_REQUIRED","PROVIDER_VERIFICATION_FAILED","UNSAFE_PREFERENCE","INVALID_ONBOARDING_PREFERENCES","UNSUPPORTED_PROVIDER_MODE","INVALID_ACCOUNT_STRATEGY_SELECTION","provider_environment_mismatch","PROP_ACCOUNT_REQUIRED","PROP_SETUP_PHASE_REQUIRED","CUSTOMER_PROVIDER_IDENTITY_UNVERIFIED","EMPTY_DEDICATED_DEMO_ACCOUNT_REQUIRED","DEMO_WRITE_PERMISSION_CONFIRMATION_REQUIRED","PROVIDER_IDENTITY_CHANGED_CREATE_SEPARATE_ACCOUNT","ACCOUNT_MUST_BE_CONFIRMED_FLAT"].includes(code)?code:"SAFE_AUTHORITY_ERROR";return reply({state:"BLOCKED",reason:safe},400)}
 });

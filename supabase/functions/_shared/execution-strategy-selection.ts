@@ -1,9 +1,50 @@
+import {executionEntryDefinitions} from './execution-entry-strategies.ts';
+export {executionCandidateModeAllowed} from './execution-entry-strategies.ts';
 import {COST_POSITIVE_CONFIG_IDS} from './cost-positive-configs.ts';
 import {complementaryDefinitions} from './complementary-strategies.ts';
 import {goldFrontierDefinitions} from './gold-frontier-strategies.ts';
 import {cryptoShortDefinitions} from './crypto-short-families.ts';
 import {brokerStrategyDefinitions} from './broker-strategy-families.ts';
 import {launchStrategyDefinitions} from './launch-strategy-families.ts';
-export const EXECUTION_STRATEGY_CHOICES=[...['crypto.micro-scalper','crypto.quick-scalp','crypto.compression-breakout','crypto.swing-continuation'].map(id=>({id,label:id.replace('crypto.','').replaceAll('-',' '),market:'CRYPTO',demoOnly:false})),...['forex.micro-scalper','forex.swing-continuation','forex.london-breakout','forex.new-york-continuation','forex.trend-pullback','gold.volatility-breakout'].map(id=>({id,label:id.replaceAll('-',' '),market:'FOREX',demoOnly:false})),...complementaryDefinitions().filter(d=>COST_POSITIVE_CONFIG_IDS.includes(d.id)).map(d=>({id:d.id,label:d.id,market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),...goldFrontierDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'FOREX',demoOnly:true})),...brokerStrategyDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'FOREX',demoOnly:true})),...cryptoShortDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'CRYPTO',demoOnly:true})),...launchStrategyDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('_',' '),market:'CRYPTO',demoOnly:true}))];
-export function executionStrategyChoices(provider:string,environment:string){const market=provider.toUpperCase().startsWith('MT5')?'FOREX':'CRYPTO';return EXECUTION_STRATEGY_CHOICES.filter(c=>COST_POSITIVE_CONFIG_IDS.includes(c.id)&&c.market===market&&(!c.demoOnly||['demo','testnet'].includes(environment)));}
-export function validateExecutionStrategySelection(provider:string,environment:string,value:unknown){if(!['MT5','MT5_PERSONAL','MT5_PROP','BINANCE','BYBIT'].includes(provider.toUpperCase())||!['demo','testnet','live'].includes(environment))throw Error('UNSUPPORTED_ACCOUNT');const choices=executionStrategyChoices(provider,environment);if(!Array.isArray(value)||!value.length||value.length>choices.length||value.some(s=>typeof s!=='string'||!choices.some(c=>c.id===s)))throw Error('INVALID_ACCOUNT_STRATEGY_SELECTION');return [...new Set(value as string[])].sort();}
+const newDemoSelections=[
+ ...executionEntryDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),
+ {id:'crypto.m1-swing-continuation-4h-v1',label:'Crypto 4h swing continuation',market:'CRYPTO',demoOnly:true},
+];
+export const isExecutionCandidateSelection=(id:string)=>newDemoSelections.some(d=>d.id===id);
+export const EXECUTION_STRATEGY_CHOICES=[...newDemoSelections,...['crypto.micro-scalper','crypto.quick-scalp','crypto.compression-breakout','crypto.swing-continuation'].map(id=>({id,label:id.replace('crypto.','').replaceAll('-',' '),market:'CRYPTO',demoOnly:false})),...['forex.micro-scalper','forex.swing-continuation','forex.london-breakout','forex.new-york-continuation','forex.trend-pullback','gold.volatility-breakout'].map(id=>({id,label:id.replaceAll('-',' '),market:'FOREX',demoOnly:false})),...complementaryDefinitions().filter(d=>COST_POSITIVE_CONFIG_IDS.includes(d.id)).map(d=>({id:d.id,label:d.id,market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),...goldFrontierDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'FOREX',demoOnly:true})),...brokerStrategyDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'FOREX',demoOnly:true})),...cryptoShortDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'CRYPTO',demoOnly:true})),...launchStrategyDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('_',' '),market:'CRYPTO',demoOnly:true}))];
+type EntryRelease = {
+ strategy_id: string;
+ state: string;
+ release_kind: string;
+ immutable_configuration?: {
+  minSignalGrade?: string;
+  strategies?: {id:string;version?:string;enabled:boolean;symbols?:string[];timeframes?:string[];
+    minScore?:number;minRiskReward?:number;maxBarsInTrade?:number;parameters?:{entry_engine_version?:number}}[];
+ };
+};
+export function selectableEntryReleases(releases:readonly EntryRelease[],environment:string){
+ return releases.filter(r=>{
+  const config=r.immutable_configuration;
+  const frozen=Array.isArray(config?.strategies)?config.strategies.find(s=>s.id===r.strategy_id&&s.enabled===true):undefined;
+  return r.state==='PROMOTED'&&(r.release_kind==='HISTORICAL'||environment!=='live'&&r.release_kind==='FORWARD_DEMO')&&
+   config?.minSignalGrade==='A'&&frozen?.version==='1.0.0'&&frozen.parameters?.entry_engine_version===1&&
+   Number.isFinite(frozen.minScore)&&Number(frozen.minScore)>=0&&Number(frozen.minScore)<=100&&
+   Number.isFinite(frozen.minRiskReward)&&Number(frozen.minRiskReward)>0&&Number.isInteger(frozen.maxBarsInTrade)&&Number(frozen.maxBarsInTrade)>0&&
+   Array.isArray(frozen.symbols)&&frozen.symbols.length>0&&Array.isArray(frozen.timeframes)&&frozen.timeframes.length>0;
+ }).map(r=>r.strategy_id);
+}
+export const selectableLiveReleases=(releases:readonly EntryRelease[])=>selectableEntryReleases(releases,'live');
+
+export function executionStrategyChoices(provider:string,environment:string,liveReleasedIds:readonly string[]=[]){
+ const market=provider.toUpperCase().startsWith('MT5')?'FOREX':'CRYPTO';
+ const sandbox=['demo','testnet'].includes(environment);
+ return EXECUTION_STRATEGY_CHOICES.filter(c=>(COST_POSITIVE_CONFIG_IDS.includes(c.id)||isExecutionCandidateSelection(c.id))&&
+  c.market===market&&(environment==='live'?isExecutionCandidateSelection(c.id)&&liveReleasedIds.includes(c.id):sandbox));
+}
+
+export function validateExecutionStrategySelection(provider:string,environment:string,value:unknown,liveReleasedIds:readonly string[]=[]){
+ if(!['MT5','MT5_PERSONAL','MT5_PROP','BINANCE','BYBIT'].includes(provider.toUpperCase())||!['demo','testnet','live'].includes(environment))throw Error('UNSUPPORTED_ACCOUNT');
+ const choices=executionStrategyChoices(provider,environment,liveReleasedIds);
+ if(!Array.isArray(value)||!value.length||value.length>choices.length||value.length>30||value.some(s=>typeof s!=='string'||!choices.some(c=>c.id===s)))throw Error('INVALID_ACCOUNT_STRATEGY_SELECTION');
+ return [...new Set(value as string[])].sort();
+}

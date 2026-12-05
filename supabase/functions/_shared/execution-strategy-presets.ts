@@ -32,6 +32,28 @@ export function executionStrategyPresets(provider:string,environment:string,mode
  ];
  return definitions.map(p=>mode.startsWith('PROP')&&p.id!=='all-reviewed-comparison'?{...p,ids:p.ids.filter(id=>(PROP_CURATED_STRATEGIES as readonly string[]).includes(id))}:p).filter(p=>p.ids.length>0);
 }
+/** Released candidate lineups. Existing defaults remain independently selectable. */
+export function executionCandidatePresets(provider:string,mode:string,available:readonly string[]){
+ const tier=accountTierPreset(provider,mode);
+ const cryptoDaily='crypto.execution-daily-channel', cryptoVwap='crypto.execution-vwap-trend-pullback';
+ const continuation='crypto.m1-swing-continuation-4h-v1';
+ const fxTrend='forex.execution-h1-trend-m15-pullback', fxRange='forex.execution-london-failed-breakout';
+ const goldTrend='gold.execution-dollar-confirmed-pullback';
+ const choices=tier==='CRYPTO_PERSONAL'?[
+  {id:'crypto-standard-candidates',label:'Crypto Standard · swing candidates',ids:[cryptoDaily,continuation]},
+  {id:'crypto-aggressive-candidates',label:'Crypto Aggressive · swing and intraday candidates',ids:[cryptoDaily,continuation,cryptoVwap]},
+  {id:'crypto-turbo-candidates',label:'Crypto Turbo · five-minute scalp candidate',ids:['crypto.execution-first-retest-scalp']},
+ ]:tier==='FOREX_PERSONAL'?[
+  {id:'forex-standard-candidates',label:'Forex & Gold Standard · trend candidates',ids:[fxTrend,goldTrend]},
+  {id:'forex-aggressive-candidates',label:'Forex & Gold Aggressive · session and trend candidates',ids:[fxTrend,fxRange,goldTrend]},
+  {id:'forex-turbo-candidates',label:'Forex Turbo · five-minute scalp candidate',ids:['forex.execution-session-first-pullback-scalp']},
+  {id:'gold-scalp-candidates',label:'Gold · scanner-based five-minute scalp candidate',ids:['gold.execution-session-first-pullback-scalp']},
+ ]:tier==='PROP_CHALLENGE_PASS'||tier==='PROP_FUNDED_INCOME'?[
+  {id:'prop-session-candidates',label:tier==='PROP_CHALLENGE_PASS'?'Prop Challenge · session candidates':'Prop Funded · session candidates',ids:[fxTrend,fxRange,goldTrend]},
+ ]:[];
+ return choices.map(p=>({...p,ids:p.ids.filter(id=>available.includes(id))})).filter(p=>p.ids.length);
+}
+
 const friendlyNames:Record<string,string>={
  [GOLD_RSI_TRAILING]:'Gold RSI trailing · 15m · one ATR after 2R',
  'gold.frontier-compression-15-24-1.5-5-h96':'Gold compression · 15m · 5R · up to 24h',

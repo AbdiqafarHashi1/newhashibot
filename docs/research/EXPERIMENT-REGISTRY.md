@@ -211,3 +211,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### VIP pullback prior-day top-one filter — reject
 
 [Protocol and results](vip-pullback-rank/RESULTS.md): no win-rate or monthly consistency improvement on matched retained development receipts. No strategy admission change.
+
+### Personal and Prop execution lineup source screen
+
+[Mode mapping and reproducible receipt](execution-lineup-20261205/RESULTS.md). Eight exact entry evaluators. November BTC/ETH raw setups: daily channel 5 in 52 warm windows, VWAP 1 in 4,980, five-minute retest 1 in 14,776. February–March broker diagnostic: USDJPY trend 2 in 693, GBPUSD London failed breakout 1 in 1,143. EURUSD, XAUUSD and DXY coverage remains open. Candidate frequency only, no outcomes or promotion. Twelve checksum-verified Binance archives fill gaps in the retained sources. No December holdout use.

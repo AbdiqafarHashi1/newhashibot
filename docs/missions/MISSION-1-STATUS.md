@@ -254,3 +254,9 @@ The distinct [bullish-market open-interest experiment](../research/crypto-vip-op
 ### Signal lineup reset: first new screen
 
 Rejected the fixed-UTC BTC session proxy on existing development data, even under ordinary costs; see the experiment registry. Do not resurrect the already rejected London fix, hourly crypto shock fade, or frozen Gold BLS continuation variants. Next distinct work: compare a causal 4H relative-strength filter with the unchanged Crypto pullback under the same dates, universe and arbitration; for Forex/Gold prioritize independent broker data and distinct rules. Existing publication gates remain in place. No paid/live readiness change.
+
+### Dec 5 — Execution candidate wiring
+
+Eight closed-candle execution entry engines are wired into the canonical watcher, measured releases, account selection and authority. Dedicated candidates cover Crypto, Forex and Gold Personal modes. Prop Challenge and Funded can select the released Forex/Gold non-scalp candidates with their existing policies. Prop Instant needs an actual firm/program rules contract and a supported persisted account mode. The separately controlled Gold Turbo runtime remains a distinct provider check. [Mode mapping, source receipt and connected checks](../research/execution-lineup-20261205/RESULTS.md).
+
+No promotion resulted from the source screen. Start connected sandbox checks on the existing reviewed lineup after Supabase restore and deployment. Continue with frozen costed replays where native inputs exist, obtain broker EURUSD/XAUUSD and DXY history for the uncovered candidates, and keep the reserved December period untouched.
