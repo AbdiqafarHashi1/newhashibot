@@ -239,3 +239,7 @@ Shared Crypto/Forex evaluator uses `commit_reference_signal_outcome` for status,
 ### Prop resumed with exact current-versus-historical lineup comparison
 
 Existing [named program account campaign](prop-20261113/RESULTS.md), [service-sized replay](prop-solution-20261113/RESULTS.md) and [30-day/funded study](prop-objectives-20261113/RESULTS.md) are benchmarks. Current runtime selects the two curated Forex IDs, so results from the historical seven-engine bundle do not transfer to the current preset. The next experiment needs a matched new bid/ask interval and separate funded calendar-month results for the 5% objective, rather than rerunning prior searches. Twenty focused current rule, payout and database checks passed. No replay, retuning or deployment in this checkpoint.
+
+### Prop confirmed M5 expansion and Gold overlap diagnostic
+
+[Protocol and receipts](prop-expansion-20261205/RESULTS.md). Ten Sep–Oct quote datasets with source hashes. The current FX preset had zero confirmed setups, the seven-engine lineup produced 260 confirmed Gold signals after correcting research bar assembly. Reject the new Gold rejection, Silver follow, and Dow retest for promotion on this evidence. Standalone Gold H1 momentum had positive Funded returns in both separate stressed scopes, with no objective hits. No pass, release or policy change. Retain Gold H1 as the next independent fixed comparison.
