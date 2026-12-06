@@ -4,10 +4,19 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {join} from 'node:path';
 import {runVipPaperSubscriber} from '../../../supabase/functions/_shared/vip-paper-subscriber.ts';
 const dir='docs/research/crypto-vip-canonical-smoke/',root='docs/research/personal-edge-20261127/';
 const archive=root+'crypto-source-data.tar.gz',start=Date.UTC(2026,10,1),end=Date.UTC(2026,10,27),iso=t=>new Date(t).toISOString();
 assert.equal(createHash('sha256').update(readFileSync(archive)).digest('hex'),JSON.parse(readFileSync(root+'crypto-source-data.json')).sha256);
+const nativeDir=process.argv[2];
+let native=null;
+if(nativeDir){
+ const raw=gunzipSync(readFileSync(join(nativeDir,'candles.json.gz')));
+ const manifest=JSON.parse(readFileSync(join(nativeDir,'manifest.json')));
+ assert.equal(createHash('sha256').update(raw).digest('hex'),manifest.candles_sha256);
+ native=JSON.parse(raw);
+}
 const names=execFileSync('tar',['tzf',archive],{encoding:'utf8'}).split('\n'),cache=new Map();
 function load(prefix){
  const matches=names.filter(n=>n.startsWith(prefix)&&n.endsWith('-'+end+'.json.gz'));assert.equal(matches.length,1);
@@ -15,25 +24,38 @@ function load(prefix){
 }
 function market(symbol){
  if(cache.has(symbol))return cache.get(symbol);
- const m=symbol==='DOGEUSDT'?5:15,w=m*60000,tf=m+'m';
- const bars=load('klines-'+symbol+'-'+tf+'-').filter(r=>r[0]>=start).map(([t,o,h,l,c],i)=>{
-  assert.equal(t,start+i*w);return {open_time:iso(t),open:+o,high:+h,low:+l,close:+c};
- });
- assert.equal(bars.length,(end-start)/w);
- const result={tf,w,bars,rates:load('funding-'+symbol+'-rates-')};cache.set(symbol,result);return result;
+ const existing=symbol==='DOGEUSDT',m=existing||native?5:15,w=m*60000,tf=m+'m';
+ const rows=native&&!existing?native[symbol]:load('klines-'+symbol+'-'+tf+'-').filter(r=>r[0]>=start);
+ assert(rows?.length,'missing native market: '+symbol);
+ const bars=new Map();
+ for(const [t,o,h,l,c] of rows){
+  assert(t>=start&&t<end&&t%w===0&&!bars.has(t),'noncanonical timeframe or duplicate: '+symbol);
+  bars.set(t,{open_time:iso(t),open:+o,high:+h,low:+l,close:+c});
+ }
+ if(!native||existing)assert.equal(bars.size,(end-start)/w);
+ const slice=(from,to)=>{
+  const out=[];
+  for(let t=from;t+w<=to;t+=w){
+   const bar=bars.get(t);
+   assert(bar,'missing '+tf+' candle for '+symbol+' at '+iso(t));
+   out.push(bar);
+  }
+  return out;
+ };
+ const result={tf,w,slice,rates:load('funding-'+symbol+'-rates-')};cache.set(symbol,result);return result;
 }
 function score(s,delay,cost){
- const {w,tf,bars,rates}=market(s.symbol),at=Date.parse(s.event.at),arr=at+delay*60000;
+ const {w,tf,slice,rates}=market(s.symbol),at=Date.parse(s.event.at),arr=at+delay*60000;
  const {entry_plan:entry,risk_proposal:r,identity}=s.plan,deadline=Date.parse(s.entryDeadline),exp=Date.parse(entry.expires_at);
  assert(s.event.confirmedSignalId&&s.event.status==='ACTIVE'&&identity.strategy_id===s.strategy&&at>=start&&at<end);
  const base={id:s.event.setupId,at:s.event.at,delay,cost};
  if(at%w||arr%w)return {...base,status:'TIMING_UNAVAILABLE'};
  if(arr>=Math.min(deadline,exp))return {...base,status:'ENTRY_EXPIRED'};
  const buy=s.side==='buy';assert(buy||s.side==='sell');
- const waiting=bars.slice((at-start)/w,(arr-start)/w);
+ const waiting=slice(at,arr);
  if(waiting.some(b=>buy?b.low<=r.initial_stop||b.high>=r.tp1:b.high>=r.initial_stop||b.low<=r.tp1))return {...base,status:'MISSED'};
  const plan={signal_id:s.event.confirmedSignalId,strategy_id:s.strategy,strategy_version:identity.strategy_version,market:'crypto',provider:'binance_usdm',symbol:s.symbol,timeframe:tf,side:s.side,entry_low:entry.zone.low,entry_high:entry.zone.high,stop_loss:r.initial_stop,tp1:r.tp1,tp2:r.tp2,risk_reward:r.proposed_risk_reward,expires_at:entry.expires_at};
- const policy={mode:'offline_paper',admitted_at:iso(arr),fee_bps_per_side:cost},feed={provider:plan.provider,symbol:s.symbol,timeframe:tf,candles:bars.slice((arr-start)/w,(Math.min(exp,end)-start)/w)};
+ const policy={mode:'offline_paper',admitted_at:iso(arr),fee_bps_per_side:cost},feed={provider:plan.provider,symbol:s.symbol,timeframe:tf,candles:slice(arr,Math.min(exp,end))};
  const state=t=>runVipPaperSubscriber(plan,policy,feed,iso(t)).trade;
  const lastEntry=state(Math.min(deadline,exp,end));
  if(lastEntry.effective_entry===null)return {...base,status:Math.min(deadline,exp)<=end?'NO_FILL':'PENDING_CENSORED'};
