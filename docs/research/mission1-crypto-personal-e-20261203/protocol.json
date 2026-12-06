@@ -1,0 +1,8 @@
+{
+  "account": "SWING:5000:PRODUCTION_POLICY_SMART_GROWTH:0:10",
+  "development": "HISTORY",
+  "known_check": "NOVEMBER",
+  "hypothesis": "Exit after the first complete four hours if no 15-minute close has yet shown favorable movement from fill.",
+  "gate": "Require at least eight affected distinct base-cost historical positions and positive aggregate remaining gross loss avoided at that landmark before comparing accounts. Evaluate November only as a reused check. No alternate thresholds.",
+  "price_path": "Exclude the closing interval from excursions because the stop or target can trigger before extrema. Include opened-through-last-surviving complete bars only. Timestamps identify bar ends, not intrabar touch times."
+}

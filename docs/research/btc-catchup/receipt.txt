@@ -1,0 +1,9 @@
+2025-05 ETHUSDT BTC shocks 4 lagging 0 confirmed 0
+2025-06 ETHUSDT BTC shocks 6 lagging 0 confirmed 0
+2025-07 ETHUSDT BTC shocks 3 lagging 0 confirmed 0
+2025-05 SOLUSDT BTC shocks 4 lagging 0 confirmed 0
+2025-06 SOLUSDT BTC shocks 6 lagging 0 confirmed 0
+2025-07 SOLUSDT BTC shocks 3 lagging 0 confirmed 0
+proposal dates (E=ETH,S=SOL; repeated letters are separate events)
+period delay_min cost closed closes/day win_pct avg_win_R avg_loss_R net_R mean_R PF
+All months, both delays and costs: zero closes, zero closes/day, zero total net R; win rate, payoff, expectancy and PF undefined.

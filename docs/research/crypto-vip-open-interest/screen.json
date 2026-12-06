@@ -1,0 +1,251 @@
+{
+  "manifest": [
+    {
+      "file": "BTCUSDT-metrics-2025-05-06.zip",
+      "sha256": "f18a282e66589c2c8e7431bb40e931419cff3ba993e5972f40f7e479f47c6b3d",
+      "rows": 288
+    },
+    {
+      "file": "ETHUSDT-metrics-2025-05-06.zip",
+      "sha256": "abeba305bb02a9810911338e9b63debc480897edf05d27ccbef494e63f774175",
+      "rows": 288
+    },
+    {
+      "file": "SOLUSDT-metrics-2025-05-06.zip",
+      "sha256": "e9d2bb73bea5f897b4ade2a0b98b8deb65f5e934c36a6ec836a8556758108b8c",
+      "rows": 288
+    },
+    {
+      "file": "BTCUSDT-metrics-2025-05-07.zip",
+      "sha256": "d9d9a95904bbf4afd6b72add6b878f781d7271256b784e5bf5e16119695dba6c",
+      "rows": 288
+    },
+    {
+      "file": "ETHUSDT-metrics-2025-05-07.zip",
+      "sha256": "069902976b7ad09634e897d17d71f3887b1ac6f15c127643da8789bfb99c1ba6",
+      "rows": 288
+    },
+    {
+      "file": "SOLUSDT-metrics-2025-05-07.zip",
+      "sha256": "877a52d3b28aabc11eabf6f8505733bb6eb8f529463509730891a21ac1650d37",
+      "rows": 288
+    },
+    {
+      "file": "BTCUSDT-metrics-2025-05-08.zip",
+      "sha256": "7ce7b9e50b00639a0065d586e3ad141b57556f89db1f2deb283b7527345c2455",
+      "rows": 288
+    },
+    {
+      "file": "ETHUSDT-metrics-2025-05-08.zip",
+      "sha256": "c8ee698b7491462d84a61b3a6c9cae4acc3d5425930b6ee6517264c9945aef25",
+      "rows": 288
+    },
+    {
+      "file": "SOLUSDT-metrics-2025-05-08.zip",
+      "sha256": "986d99c40d578bf1a724ccb573ee563737ae2f142bce68a52348f68ba0930eca",
+      "rows": 288
+    },
+    {
+      "file": "BTCUSDT-metrics-2025-05-09.zip",
+      "sha256": "3a2ea9ebdfefd060b500f6e5330fa7b06ba05ebdf57fa5307fccacd5f8f00971",
+      "rows": 288
+    },
+    {
+      "file": "ETHUSDT-metrics-2025-05-09.zip",
+      "sha256": "a6339391fe4d896f8edd42a21bcf058f1c69bafe27aba064c8dd090669a3a425",
+      "rows": 288
+    },
+    {
+      "file": "SOLUSDT-metrics-2025-05-09.zip",
+      "sha256": "d194d1ad851b6c5409ab5b4da82f6fad29eed3f1b637deaa41e1032890794b27",
+      "rows": 288
+    },
+    {
+      "file": "BTCUSDT-metrics-2025-05-10.zip",
+      "sha256": "3af752d2a67cdcde21fb2a810b62db3e2db74740c8d353463085d56119a5ca66",
+      "rows": 288
+    },
+    {
+      "file": "ETHUSDT-metrics-2025-05-10.zip",
+      "sha256": "6b9b971ba28b03a23543505cffd41b9d9ae922bbe2d5ae67a565172583cb5930",
+      "rows": 288
+    },
+    {
+      "file": "SOLUSDT-metrics-2025-05-10.zip",
+      "sha256": "2f3dd999c149641ee15c62e5ea7adbebf4aed0f92a25ed254a4a80bea0cbe6ad",
+      "rows": 288
+    },
+    {
+      "file": "BTCUSDT-metrics-2025-05-11.zip",
+      "sha256": "4d41f073ce949cf85e30f9b1676d95a70950a585bb683ab5237952b28b9fbd0c",
+      "rows": 288
+    },
+    {
+      "file": "ETHUSDT-metrics-2025-05-11.zip",
+      "sha256": "1a92504a9a74758a234b1d745ff4d204af953598692c4925ca35915f88484255",
+      "rows": 288
+    },
+    {
+      "file": "SOLUSDT-metrics-2025-05-11.zip",
+      "sha256": "bdaae790fef7acc9c939df3117c34673fb8bc3d3f6ade6c6dbf06616418ccf16",
+      "rows": 288
+    },
+    {
+      "file": "BTCUSDT-metrics-2025-05-12.zip",
+      "sha256": "4217385ea3736fd16fea6f1f3fad1f83ee293b07dc70f3bc06e3cdaaa230e08e",
+      "rows": 288
+    },
+    {
+      "file": "ETHUSDT-metrics-2025-05-12.zip",
+      "sha256": "c8bacd83dc3bc055d6f9e3b582a3d41fab8ad4c65a38b628d25fdec7d3d88363",
+      "rows": 288
+    },
+    {
+      "file": "SOLUSDT-metrics-2025-05-12.zip",
+      "sha256": "2c6c69e88ef1ad552a7d3baef54dd0d03d618f9fb7f451b1ae803940074083da",
+      "rows": 288
+    }
+  ],
+  "counts": {
+    "missing_lag": 1,
+    "eligible_neutral": 67,
+    "nonoverlap_neutral": 37,
+    "eligible_shrink": 101,
+    "nonoverlap_shrink": 62,
+    "eligible_accumulation": 59,
+    "nonoverlap_accumulation": 35,
+    "matched": 16
+  },
+  "eligible_days": 7,
+  "nonoverlap_event_days": 7,
+  "funding_safe_triplets": [
+    [
+      "BTCUSDT",
+      1746726300000,
+      1746646200000,
+      1746549000000
+    ],
+    [
+      "SOLUSDT",
+      1746740700000,
+      1746646200000,
+      1746726300000
+    ],
+    [
+      "SOLUSDT",
+      1746850500000,
+      1746495900000,
+      1746837000000
+    ],
+    [
+      "ETHUSDT",
+      1746881100000,
+      1746800100000,
+      1746708300000
+    ],
+    [
+      "ETHUSDT",
+      1746928800000,
+      1746846900000,
+      1746761400000
+    ],
+    [
+      "SOLUSDT",
+      1746941400000,
+      1746936000000,
+      1746756900000
+    ],
+    [
+      "ETHUSDT",
+      1746970200000,
+      1746886500000,
+      1746874800000
+    ],
+    [
+      "SOLUSDT",
+      1746987300000,
+      1746825300000,
+      1746981900000
+    ],
+    [
+      "ETHUSDT",
+      1746993600000,
+      1746915300000,
+      1746987300000
+    ]
+  ],
+  "results": [
+    {
+      "delay_minutes": 0,
+      "cost_bps_side": 8,
+      "mean_bps_shrink_neutral_accumulation": [
+        2.6571100234494405,
+        -6.242817376475535,
+        2.2938751298646674
+      ],
+      "wins_shrink_neutral_accumulation": [
+        5,
+        5,
+        5
+      ],
+      "excess_bps": [
+        8.899927399924975,
+        0.3632348935847731
+      ]
+    },
+    {
+      "delay_minutes": 0,
+      "cost_bps_side": 15,
+      "mean_bps_shrink_neutral_accumulation": [
+        -11.355960409913664,
+        -20.249652872708992,
+        -11.718940835498527
+      ],
+      "wins_shrink_neutral_accumulation": [
+        4,
+        4,
+        4
+      ],
+      "excess_bps": [
+        8.893692462795329,
+        0.36298042558486365
+      ]
+    },
+    {
+      "delay_minutes": 15,
+      "cost_bps_side": 8,
+      "mean_bps_shrink_neutral_accumulation": [
+        -3.3037307032393723,
+        0.6740524999794518,
+        31.17074652691108
+      ],
+      "wins_shrink_neutral_accumulation": [
+        4,
+        3,
+        5
+      ],
+      "excess_bps": [
+        -3.977783203218824,
+        -34.474477230150455
+      ]
+    },
+    {
+      "delay_minutes": 15,
+      "cost_bps_side": 15,
+      "mean_bps_shrink_neutral_accumulation": [
+        -17.312625207350393,
+        -13.337628681715891,
+        17.137700567574772
+      ],
+      "wins_shrink_neutral_accumulation": [
+        3,
+        3,
+        4
+      ],
+      "excess_bps": [
+        -3.974996525634502,
+        -34.45032577492516
+      ]
+    }
+  ]
+}

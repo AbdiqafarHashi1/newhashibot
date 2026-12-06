@@ -1,0 +1,781 @@
+{
+  "schema": "personal-crypto-lineup-screen/v1",
+  "engine_sha256": {
+    "scripts/research/mission1/personal_crypto_lineup.py": "a4ca4fb58d2ad7e6e7c19a7fda96e0074b7b0df3ff1aaf1ef40825e112fbf062",
+    "scripts/research/mission1/personal-crypto-lineup-offers.ts": "fe91a0ea09057973d8f1960d950f2de61a1e94939b2d55486e932e5335e4eb7c",
+    "supabase/functions/_shared/conditional-signal-runtime.ts": "89c4ca47203f4aed36664a182f854b8d2f576b8444ab7f03ef783027771eda3b",
+    "scripts/research/gold-turbo/crypto_personal_screen.py": "cb4e11980b0fbef3793ddac5d7baf061f56dcaed5695e1d6193c32a221cbafc8"
+  },
+  "scopes": {
+    "HISTORY": {
+      "start": 1746057600000,
+      "end_exclusive": 1754006400000,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "normalized_input_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "native_m5_hashes": {},
+      "raw_offers": {
+        "crypto.launch-trend-pullback-48-1.5-5": 113,
+        "crypto.m1-swing-continuation-4h-v1": 91,
+        "crypto.research-personal-six-bar-exhaustion": 233,
+        "crypto.research-personal-shock-fade": 0
+      },
+      "lineups": {
+        "primary:base": {
+          "ranked_offers": 113,
+          "entered": 28,
+          "natural_closes": 27,
+          "active_dates": 23,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": 6.8286,
+          "close_sampled_dd_pct": 8.2654,
+          "profit_factor": 1.5874064481692511,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 28,
+              "natural": 27,
+              "net_cash": 341.43
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 70,
+            "CORRELATED_CRYPTO_RISK_CAP": 12,
+            "PRODUCTION_HOUSE_MONEY_HALT": 3
+          },
+          "longest_inactive_days": 11
+        },
+        "primary:stress": {
+          "ranked_offers": 113,
+          "entered": 32,
+          "natural_closes": 31,
+          "active_dates": 25,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": 5.6759,
+          "close_sampled_dd_pct": 6.7584,
+          "profit_factor": 1.4290369160328864,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 32,
+              "natural": 31,
+              "net_cash": 283.79
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 73,
+            "CORRELATED_CRYPTO_RISK_CAP": 5,
+            "PRODUCTION_HOUSE_MONEY_HALT": 3
+          },
+          "longest_inactive_days": 9
+        },
+        "continuation:base": {
+          "ranked_offers": 91,
+          "entered": 35,
+          "natural_closes": 35,
+          "active_dates": 25,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": -1.2437,
+          "close_sampled_dd_pct": 9.0661,
+          "profit_factor": 0.902568629647194,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 35,
+              "natural": 35,
+              "net_cash": -62.18
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 56
+          },
+          "longest_inactive_days": 8
+        },
+        "continuation:stress": {
+          "ranked_offers": 91,
+          "entered": 35,
+          "natural_closes": 35,
+          "active_dates": 25,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": -0.5217,
+          "close_sampled_dd_pct": 9.2447,
+          "profit_factor": 0.9540587448887986,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 35,
+              "natural": 35,
+              "net_cash": -26.09
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 56
+          },
+          "longest_inactive_days": 8
+        },
+        "swings:base": {
+          "ranked_offers": 202,
+          "entered": 49,
+          "natural_closes": 48,
+          "active_dates": 36,
+          "new_entry_keys_vs_control": 29,
+          "displaced_control_entry_keys": 8,
+          "return_pct": 7.87,
+          "close_sampled_dd_pct": 6.1268,
+          "profit_factor": 1.4578647958921325,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 29,
+              "natural": 28,
+              "net_cash": 31.51
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 20,
+              "natural": 20,
+              "net_cash": 361.99
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 148,
+            "CORRELATED_CRYPTO_RISK_CAP": 5
+          },
+          "longest_inactive_days": 9
+        },
+        "swings:stress": {
+          "ranked_offers": 202,
+          "entered": 46,
+          "natural_closes": 45,
+          "active_dates": 36,
+          "new_entry_keys_vs_control": 24,
+          "displaced_control_entry_keys": 10,
+          "return_pct": 6.9157,
+          "close_sampled_dd_pct": 5.5347,
+          "profit_factor": 1.418324828157319,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 26,
+              "natural": 25,
+              "net_cash": 20.35
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 20,
+              "natural": 20,
+              "net_cash": 325.43
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 148,
+            "CORRELATED_CRYPTO_RISK_CAP": 8
+          },
+          "longest_inactive_days": 9
+        },
+        "aggressive:base": {
+          "ranked_offers": 431,
+          "entered": 122,
+          "natural_closes": 121,
+          "active_dates": 65,
+          "new_entry_keys_vs_control": 81,
+          "displaced_control_entry_keys": 8,
+          "return_pct": 10.0752,
+          "close_sampled_dd_pct": 7.0413,
+          "profit_factor": 1.2704693044757356,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 27,
+              "natural": 26,
+              "net_cash": 281.71
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 20,
+              "natural": 20,
+              "net_cash": 499.08
+            },
+            "crypto.research-personal-six-bar-exhaustion": {
+              "count": 75,
+              "natural": 75,
+              "net_cash": -277.03
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 306,
+            "CORRELATED_CRYPTO_RISK_CAP": 3
+          },
+          "longest_inactive_days": 6
+        },
+        "aggressive:stress": {
+          "ranked_offers": 431,
+          "entered": 122,
+          "natural_closes": 121,
+          "active_dates": 67,
+          "new_entry_keys_vs_control": 84,
+          "displaced_control_entry_keys": 8,
+          "return_pct": 1.4443,
+          "close_sampled_dd_pct": 7.9554,
+          "profit_factor": 1.0452020716687482,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 26,
+              "natural": 25,
+              "net_cash": 352.63
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 20,
+              "natural": 20,
+              "net_cash": 140.94
+            },
+            "crypto.research-personal-six-bar-exhaustion": {
+              "count": 76,
+              "natural": 76,
+              "net_cash": -421.35
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 309
+          },
+          "longest_inactive_days": 6
+        },
+        "turbo:base": {
+          "ranked_offers": 202,
+          "entered": 49,
+          "natural_closes": 48,
+          "active_dates": 36,
+          "new_entry_keys_vs_control": 0,
+          "displaced_control_entry_keys": 0,
+          "return_pct": 7.87,
+          "close_sampled_dd_pct": 6.1268,
+          "profit_factor": 1.4578647958921325,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 29,
+              "natural": 28,
+              "net_cash": 31.51
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 20,
+              "natural": 20,
+              "net_cash": 361.99
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 148,
+            "CORRELATED_CRYPTO_RISK_CAP": 5
+          },
+          "longest_inactive_days": 9
+        },
+        "turbo:stress": {
+          "ranked_offers": 202,
+          "entered": 46,
+          "natural_closes": 45,
+          "active_dates": 36,
+          "new_entry_keys_vs_control": 0,
+          "displaced_control_entry_keys": 0,
+          "return_pct": 6.9157,
+          "close_sampled_dd_pct": 5.5347,
+          "profit_factor": 1.418324828157319,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 26,
+              "natural": 25,
+              "net_cash": 20.35
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 20,
+              "natural": 20,
+              "net_cash": 325.43
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 148,
+            "CORRELATED_CRYPTO_RISK_CAP": 8
+          },
+          "longest_inactive_days": 9
+        },
+        "exhaustion:base": {
+          "ranked_offers": 233,
+          "entered": 227,
+          "natural_closes": 227,
+          "active_dates": 81,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": -13.405,
+          "close_sampled_dd_pct": 16.8165,
+          "profit_factor": 0.734145254415936,
+          "components": {
+            "crypto.research-personal-six-bar-exhaustion": {
+              "count": 227,
+              "natural": 227,
+              "net_cash": -670.25
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 6
+          },
+          "longest_inactive_days": 2
+        },
+        "exhaustion:stress": {
+          "ranked_offers": 233,
+          "entered": 157,
+          "natural_closes": 157,
+          "active_dates": 54,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": -16.9215,
+          "close_sampled_dd_pct": 18.1543,
+          "profit_factor": 0.508353048207775,
+          "components": {
+            "crypto.research-personal-six-bar-exhaustion": {
+              "count": 157,
+              "natural": 157,
+              "net_cash": -846.08
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 4,
+            "PRODUCTION_HOUSE_MONEY_HALT": 72
+          },
+          "longest_inactive_days": 29
+        },
+        "shock:base": {
+          "ranked_offers": 0,
+          "entered": 0,
+          "natural_closes": 0,
+          "active_dates": 0,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": 0.0,
+          "close_sampled_dd_pct": 0.0,
+          "profit_factor": null,
+          "components": {},
+          "blocked": {},
+          "longest_inactive_days": 92
+        },
+        "shock:stress": {
+          "ranked_offers": 0,
+          "entered": 0,
+          "natural_closes": 0,
+          "active_dates": 0,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": 0.0,
+          "close_sampled_dd_pct": 0.0,
+          "profit_factor": null,
+          "components": {},
+          "blocked": {},
+          "longest_inactive_days": 92
+        }
+      }
+    },
+    "NOVEMBER": {
+      "start": 1793491200000,
+      "end_exclusive": 1795737600000,
+      "symbols": [
+        "ADAUSDT",
+        "AVAXUSDT",
+        "BNBUSDT",
+        "BTCUSDT",
+        "DOGEUSDT",
+        "ETHUSDT",
+        "LINKUSDT",
+        "LTCUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "normalized_input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "native_m5_hashes": {
+        "BTCUSDT-5m-2026-11.zip": "31f7e716ad098363e4ee8a16a62925e5832cc97d9e856a59149b79d96fccfca8",
+        "ETHUSDT-5m-2026-11.zip": "2802f233c1be3ccdb5535d72637dfb0bbe70d307d4f36d521829652ca07bed6d"
+      },
+      "raw_offers": {
+        "crypto.launch-trend-pullback-48-1.5-5": 46,
+        "crypto.m1-swing-continuation-4h-v1": 107,
+        "crypto.research-personal-six-bar-exhaustion": 223,
+        "crypto.research-personal-shock-fade": 47
+      },
+      "lineups": {
+        "primary:base": {
+          "ranked_offers": 46,
+          "entered": 13,
+          "natural_closes": 11,
+          "active_dates": 8,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": 7.8997,
+          "close_sampled_dd_pct": 5.6974,
+          "profit_factor": 5.176666889735933,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 13,
+              "natural": 11,
+              "net_cash": 394.99
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 17,
+            "POSITION_CAP": 4,
+            "CORRELATED_CRYPTO_RISK_CAP": 12
+          },
+          "longest_inactive_days": 10
+        },
+        "primary:stress": {
+          "ranked_offers": 46,
+          "entered": 13,
+          "natural_closes": 11,
+          "active_dates": 8,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": 7.3513,
+          "close_sampled_dd_pct": 5.5375,
+          "profit_factor": 4.760205478260435,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 13,
+              "natural": 11,
+              "net_cash": 367.56
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 17,
+            "POSITION_CAP": 4,
+            "CORRELATED_CRYPTO_RISK_CAP": 12
+          },
+          "longest_inactive_days": 10
+        },
+        "continuation:base": {
+          "ranked_offers": 107,
+          "entered": 25,
+          "natural_closes": 25,
+          "active_dates": 12,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": 8.2177,
+          "close_sampled_dd_pct": 5.3701,
+          "profit_factor": 2.4669682364281424,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 25,
+              "natural": 25,
+              "net_cash": 410.89
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 44,
+            "POSITION_CAP": 15,
+            "CORRELATED_CRYPTO_RISK_CAP": 23
+          },
+          "longest_inactive_days": 3
+        },
+        "continuation:stress": {
+          "ranked_offers": 107,
+          "entered": 25,
+          "natural_closes": 25,
+          "active_dates": 12,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": 7.4565,
+          "close_sampled_dd_pct": 5.298,
+          "profit_factor": 2.3370800534302663,
+          "components": {
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 25,
+              "natural": 25,
+              "net_cash": 372.82
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 44,
+            "POSITION_CAP": 15,
+            "CORRELATED_CRYPTO_RISK_CAP": 23
+          },
+          "longest_inactive_days": 3
+        },
+        "swings:base": {
+          "ranked_offers": 149,
+          "entered": 26,
+          "natural_closes": 21,
+          "active_dates": 12,
+          "new_entry_keys_vs_control": 14,
+          "displaced_control_entry_keys": 1,
+          "return_pct": 9.7759,
+          "close_sampled_dd_pct": 4.8255,
+          "profit_factor": 2.6900596820169564,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 17,
+              "natural": 12,
+              "net_cash": 388.8
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 9,
+              "natural": 9,
+              "net_cash": 100.0
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 57,
+            "CORRELATED_CRYPTO_RISK_CAP": 36,
+            "POSITION_CAP": 30
+          },
+          "longest_inactive_days": 4
+        },
+        "swings:stress": {
+          "ranked_offers": 149,
+          "entered": 26,
+          "natural_closes": 21,
+          "active_dates": 12,
+          "new_entry_keys_vs_control": 14,
+          "displaced_control_entry_keys": 1,
+          "return_pct": 9.064,
+          "close_sampled_dd_pct": 4.7742,
+          "profit_factor": 2.566758247306746,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 17,
+              "natural": 12,
+              "net_cash": 364.11
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 9,
+              "natural": 9,
+              "net_cash": 89.09
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 57,
+            "CORRELATED_CRYPTO_RISK_CAP": 36,
+            "POSITION_CAP": 30
+          },
+          "longest_inactive_days": 4
+        },
+        "aggressive:base": {
+          "ranked_offers": 372,
+          "entered": 75,
+          "natural_closes": 69,
+          "active_dates": 19,
+          "new_entry_keys_vs_control": 58,
+          "displaced_control_entry_keys": 9,
+          "return_pct": -0.29,
+          "close_sampled_dd_pct": 7.4337,
+          "profit_factor": 0.9847477008210189,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 18,
+              "natural": 13,
+              "net_cash": 504.39
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 12,
+              "natural": 12,
+              "net_cash": -17.79
+            },
+            "crypto.research-personal-six-bar-exhaustion": {
+              "count": 45,
+              "natural": 44,
+              "net_cash": -501.1
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 164,
+            "POSITION_CAP": 100,
+            "PRODUCTION_HOUSE_MONEY_HALT": 7,
+            "CORRELATED_CRYPTO_RISK_CAP": 26
+          },
+          "longest_inactive_days": 3
+        },
+        "aggressive:stress": {
+          "ranked_offers": 372,
+          "entered": 79,
+          "natural_closes": 73,
+          "active_dates": 19,
+          "new_entry_keys_vs_control": 58,
+          "displaced_control_entry_keys": 5,
+          "return_pct": -5.4062,
+          "close_sampled_dd_pct": 7.0312,
+          "profit_factor": 0.689520034301732,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 21,
+              "natural": 16,
+              "net_cash": 234.75
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 15,
+              "natural": 15,
+              "net_cash": -16.0
+            },
+            "crypto.research-personal-six-bar-exhaustion": {
+              "count": 43,
+              "natural": 42,
+              "net_cash": -489.06
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 176,
+            "POSITION_CAP": 116,
+            "PRODUCTION_HOUSE_MONEY_HALT": 1
+          },
+          "longest_inactive_days": 3
+        },
+        "turbo:base": {
+          "ranked_offers": 196,
+          "entered": 39,
+          "natural_closes": 36,
+          "active_dates": 14,
+          "new_entry_keys_vs_control": 24,
+          "displaced_control_entry_keys": 11,
+          "return_pct": 19.2892,
+          "close_sampled_dd_pct": 6.1586,
+          "profit_factor": 2.967281797674323,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 12,
+              "natural": 9,
+              "net_cash": 510.01
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 8,
+              "natural": 8,
+              "net_cash": 221.56
+            },
+            "crypto.research-personal-shock-fade": {
+              "count": 19,
+              "natural": 19,
+              "net_cash": 232.89
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 43,
+            "CORRELATED_CRYPTO_RISK_CAP": 112,
+            "POSITION_CAP": 1,
+            "MINIMUM_EXECUTABLE_VOLUME": 1
+          },
+          "longest_inactive_days": 4
+        },
+        "turbo:stress": {
+          "ranked_offers": 196,
+          "entered": 40,
+          "natural_closes": 37,
+          "active_dates": 12,
+          "new_entry_keys_vs_control": 25,
+          "displaced_control_entry_keys": 11,
+          "return_pct": 14.7996,
+          "close_sampled_dd_pct": 6.6725,
+          "profit_factor": 2.4835359571092908,
+          "components": {
+            "crypto.launch-trend-pullback-48-1.5-5": {
+              "count": 13,
+              "natural": 10,
+              "net_cash": 620.88
+            },
+            "crypto.m1-swing-continuation-4h-v1": {
+              "count": 8,
+              "natural": 8,
+              "net_cash": 216.34
+            },
+            "crypto.research-personal-shock-fade": {
+              "count": 19,
+              "natural": 19,
+              "net_cash": -97.24
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 54,
+            "CORRELATED_CRYPTO_RISK_CAP": 98,
+            "POSITION_CAP": 4
+          },
+          "longest_inactive_days": 4
+        },
+        "exhaustion:base": {
+          "ranked_offers": 223,
+          "entered": 174,
+          "natural_closes": 174,
+          "active_dates": 22,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": -18.0024,
+          "close_sampled_dd_pct": 18.0864,
+          "profit_factor": 0.47284174406785684,
+          "components": {
+            "crypto.research-personal-six-bar-exhaustion": {
+              "count": 174,
+              "natural": 174,
+              "net_cash": -900.12
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 4,
+            "POSITION_CAP": 7,
+            "PRODUCTION_HOUSE_MONEY_HALT": 38
+          },
+          "longest_inactive_days": 4
+        },
+        "exhaustion:stress": {
+          "ranked_offers": 223,
+          "entered": 144,
+          "natural_closes": 144,
+          "active_dates": 19,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": -18.1014,
+          "close_sampled_dd_pct": 18.1014,
+          "profit_factor": 0.3623958837354463,
+          "components": {
+            "crypto.research-personal-six-bar-exhaustion": {
+              "count": 144,
+              "natural": 144,
+              "net_cash": -905.07
+            }
+          },
+          "blocked": {
+            "SYMBOL_LOCK": 4,
+            "POSITION_CAP": 2,
+            "PRODUCTION_HOUSE_MONEY_HALT": 73
+          },
+          "longest_inactive_days": 7
+        },
+        "shock:base": {
+          "ranked_offers": 47,
+          "entered": 47,
+          "natural_closes": 47,
+          "active_dates": 18,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": -1.0514,
+          "close_sampled_dd_pct": 5.2775,
+          "profit_factor": 0.920586035102935,
+          "components": {
+            "crypto.research-personal-shock-fade": {
+              "count": 47,
+              "natural": 47,
+              "net_cash": -52.57
+            }
+          },
+          "blocked": {},
+          "longest_inactive_days": 2
+        },
+        "shock:stress": {
+          "ranked_offers": 47,
+          "entered": 47,
+          "natural_closes": 47,
+          "active_dates": 18,
+          "new_entry_keys_vs_control": null,
+          "displaced_control_entry_keys": null,
+          "return_pct": -4.9316,
+          "close_sampled_dd_pct": 7.1981,
+          "profit_factor": 0.6025475262827215,
+          "components": {
+            "crypto.research-personal-shock-fade": {
+              "count": 47,
+              "natural": 47,
+              "net_cash": -246.58
+            }
+          },
+          "blocked": {},
+          "longest_inactive_days": 2
+        }
+      }
+    }
+  }
+}

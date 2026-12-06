@@ -57,38 +57,28 @@ const evidence = (values: number[]): HistoricalTradeEvidence[] =>
     netPnl,
     provenance: "HISTORICAL_SIMULATION",
   }));
-assert.equal(
-  simulateChallenge(
-    profile,
-    config,
-    "PHASE_1",
-    evidence([2500, 2500, 2500, 2500]),
-  ).status,
-  "PASSED",
-);
-assert.equal(
-  simulateChallenge(
-    profile,
-    config,
-    "VERIFICATION",
-    evidence([1250, 1250, 1250, 1250]),
-  ).state,
-  "PHASE_2_PASSED",
-);
-assert.equal(
-  simulateChallenge(profile, config, "PHASE_1", evidence([-5100])).state,
-  "FAILED_DAILY_LOSS",
-);
-assert.equal(
-  simulateChallenge(profile, config, "PHASE_1", evidence([-4000, -4000, -2500]))
-    .state,
-  "FAILED_MAX_LOSS",
-);
-assert.equal(
-  simulateChallenge(profile, config, "PHASE_1", evidence([10000]))
-    .reasonCodes[0],
-  "MINIMUM_TRADING_DAYS_NOT_MET",
-);
+for (const phase of ["PHASE_1", "VERIFICATION"] as const) {
+  const closes = evidence([3000, 3000, 3000, 3000]).map((trade, index) => ({
+    ...trade,
+    // Different UTC opening dates, one Prague date (winter midnight is 23:00 UTC).
+    openedAt: index % 2 ? "2026-01-01T00:00:00Z" : "2025-12-31T23:01:00Z",
+  }));
+  const partial = simulateChallenge(profile, config, phase, closes);
+  assert.equal(partial.tradingDays, 1);
+  assert.equal(partial.status, "INCOMPLETE");
+  assert(partial.reasonCodes.includes("CONTINUOUS_ACCOUNT_EQUITY_AND_RESET_EVIDENCE_REQUIRED"));
+  const fourOpenDays = closes.map(trade => ({...trade, openedAt: trade.closedAt}));
+  assert.equal(simulateChallenge(profile, config, phase, fourOpenDays).status, "INCOMPLETE");
+  const marked = fourOpenDays.map((trade, index) => ({
+    ...trade, observedAccountEquity: index === 0 ? 94999 : 112000,
+    resetBalance: {at: "2025-12-31T23:00:00Z", balance: 100000},
+  }));
+  assert.equal(simulateChallenge(profile, config, phase, marked).state, "FAILED_DAILY_LOSS");
+  assert.equal(simulateFullChallenge(profile, config, marked).timeline[0].timestamp, marked[0].closedAt);
+  assert.equal(simulateChallenge(profile, config, phase, [{...marked[0], resetBalance:{at:marked[0].closedAt,balance:100000}}]).status, "INCOMPLETE");
+  assert.equal(simulateChallenge(profile, config, phase, [{...marked[0], observedAccountEquity:89999, resetBalance:undefined}]).state, "FAILED_MAX_LOSS");
+  assert.equal(simulateChallenge(profile, config, phase, [{...marked[0], observedAccountEquity:95000}]).status, "INCOMPLETE");
+}
 assert.equal(
   simulateChallenge(
     PROP_PROFILES.FUNDEDNEXT_STELLAR_TWO_STEP,
@@ -188,7 +178,7 @@ const multi = simulateMultipleChallenges(
   Array.from({ length: 10 }, () => evidence([2500, 2500, 2500, 2500])),
 );
 assert.equal(multi.attemptCount, 10);
-assert.equal(multi.historicalPassRate, 100);
+assert.equal(multi.incompleteCount, 10);
 assert.equal(
   simulateFundedSurvival(
     config,
@@ -243,10 +233,9 @@ const fullEvidence = evidence([
 ]);
 assert.equal(fundedSnapshotsFromTrades(config, fullEvidence, 90).length, 90);
 const fullChallenge = simulateFullChallenge(profile, config, fullEvidence);
-assert.equal(fullChallenge.status, "FUNDED");
-assert.equal(fullChallenge.phase1.state, "PHASE_1_PASSED");
-assert.equal(fullChallenge.verification?.state, "PHASE_2_PASSED");
-assert.equal(fullChallenge.remainingTrades.length, 1);
+assert.equal(fullChallenge.status, "INCOMPLETE");
+assert.equal(fullChallenge.phase1.tradingDays, 0);
+assert.equal(fullChallenge.verification, null);
 const randomA = buildChallengeWindows(
   fullEvidence,
   100,
@@ -349,6 +338,7 @@ assert.deepEqual(
   [
     {
       id: "canonical-1",
+      openedAt: canonicalTrade.openedAt,
       closedAt: "2026-01-02T00:00:00Z",
       netPnl: 90,
       provenance: "HISTORICAL_SIMULATION",

@@ -1,0 +1,81 @@
+{
+  "method": "Production causal classifyEntryRegime on all eligible closed4h observations, not hindsight month labels",
+  "counts": {
+    "BTCUSDT": {
+      "2025-05": {
+        "TRANSITION": 71,
+        "UPTREND": 38,
+        "RANGE": 20,
+        "VOLATILITY_EXPANSION": 13,
+        "COMPRESSION": 40,
+        "DOWNTREND": 4
+      },
+      "2025-06": {
+        "TRANSITION": 59,
+        "DOWNTREND": 13,
+        "COMPRESSION": 35,
+        "VOLATILITY_EXPANSION": 13,
+        "RANGE": 41,
+        "UPTREND": 19
+      },
+      "2025-07": {
+        "COMPRESSION": 50,
+        "VOLATILITY_EXPANSION": 17,
+        "RANGE": 43,
+        "TRANSITION": 52,
+        "UPTREND": 24
+      }
+    },
+    "ETHUSDT": {
+      "2025-05": {
+        "TRANSITION": 54,
+        "UPTREND": 20,
+        "COMPRESSION": 43,
+        "VOLATILITY_EXPANSION": 12,
+        "RANGE": 43,
+        "ABNORMAL": 14
+      },
+      "2025-06": {
+        "TRANSITION": 72,
+        "DOWNTREND": 21,
+        "COMPRESSION": 46,
+        "VOLATILITY_EXPANSION": 17,
+        "RANGE": 11,
+        "UPTREND": 11,
+        "ABNORMAL": 2
+      },
+      "2025-07": {
+        "COMPRESSION": 59,
+        "RANGE": 4,
+        "TRANSITION": 47,
+        "UPTREND": 62,
+        "VOLATILITY_EXPANSION": 14
+      }
+    },
+    "SOLUSDT": {
+      "2025-05": {
+        "RANGE": 74,
+        "TRANSITION": 34,
+        "COMPRESSION": 41,
+        "UPTREND": 23,
+        "VOLATILITY_EXPANSION": 6,
+        "DOWNTREND": 8
+      },
+      "2025-06": {
+        "DOWNTREND": 47,
+        "TRANSITION": 60,
+        "COMPRESSION": 36,
+        "VOLATILITY_EXPANSION": 8,
+        "RANGE": 20,
+        "UPTREND": 9
+      },
+      "2025-07": {
+        "UPTREND": 54,
+        "TRANSITION": 79,
+        "RANGE": 26,
+        "COMPRESSION": 22,
+        "VOLATILITY_EXPANSION": 5
+      }
+    }
+  }
+}

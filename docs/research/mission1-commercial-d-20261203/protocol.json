@@ -1,0 +1,17 @@
+{
+ "id":"M1.2D-ALLOCATION-20261203","frozen_before_results":true,
+ "risks":[0.25,0.5,1,1.5,2,3],"capital":[100,500,1000,5000],"leverage":[1,10],
+ "scopes":{"HISTORY":"2025-05-01 through 2025-08-01 exclusive, BTC/ETH/SOL","NOVEMBER":"2026-11-01 through 2026-11-27 exclusive, same three symbols"},
+ "lineups":["PRIMARY","SWING"],"costs":"Unchanged inherited Account taker 5bps/side plus adverse spread/slippage proxy 3bps base or 10bps stress, actual retained funding",
+ "risk_budgets":"Existing STANDARD_RESEARCH(3% aggregate/4% daily/18% peak/30% margin/3 positions) and AGGRESSIVE_RESEARCH(6% aggregate/6% daily/25% peak/40% margin/6 positions). Fixed3% does not expand these budgets.",
+ "production_limits":{
+  "STANDARD":{"max_positions":6,"correlated_open_risk_pct":3,"daily_loss_pct":4,"peak_loss_pct":18,"entry_margin_pct":30},
+  "SMART_GROWTH":{"max_positions":6,"correlated_open_risk_pct":4.5,"daily_loss_pct":6,"peak_loss_pct":14,"entry_margin_pct":30},
+  "GROWTH_2PCT":{"max_positions":6,"correlated_open_risk_pct":6,"daily_loss_pct":8,"peak_loss_pct":40,"entry_margin_pct":30}
+ },
+ "production_comparison":"Actual houseMoneyRisk formula checked by TS on every encountered state. Correlated caps from PERSONAL_RISK_PROFILES, concurrent .5 multiplier, weekend .75. Six positions and30% entry margin are documented research execution assumptions, not certified continuous Brain parity. Smart Growth history eligibility remains unverified; hypothetical profile diagnostic only. AGGRESSIVE_5PCT not activated or tested as a default.",
+ "fees":"29 VIP,50 fixed founding,100 fixed regular and50-then100 sensitivities; calendar months and strict30days; fees external to collateral. VIP costs must be interpreted on signal lifecycle replay, not automated full-target exits.",
+ "holdout":"Both existing embargoes enforced by reject_holdout. No new entries generated or tuned.",
+ "limitations":["Historical volume filters use retained2026 snapshots; not historical certified specs.","Approximate isolated liquidation/maintenance scenario; sampled equity and adverse OHLC envelope are not synchronous bid/ask/mark path.","Production risk formula parity is not release/account/SQL/provider/Telegram qualification.","Risk increases are allocation comparisons, not new edge or future survival proof."],
+ "granular_predeclared":{"symbol":"SOLUSDT","date":"2025-06-05","hypotheses":["10second aggressive-flow continuation/acceleration","10second heavy-flow low-response absorption"],"horizons_seconds":[30,60,180],"independent_sessions":"UTC00-08,08-16,16-24,all same calibration day; require separate later dates before promotion","execution":"Only genuine bid/ask can certify executable markouts. Trade-only diagnostics remain reference markouts. No full account strategy absent positive cost-resilient evidence.","data_budget":"At most one calibration day aggTrades, bookTicker if available and <=64MB each; preserve source/hash/checksum. No holdout."}
+}

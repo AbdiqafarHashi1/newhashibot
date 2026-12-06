@@ -1,0 +1,358 @@
+{
+  "cases": {
+    "binance-futures/2025-08-01/BTCUSDT": {
+      "sha256": "8a1cd1a44520fcd433f428b57fac7d779dcc2fb74e4f0619923d1b7fa2db7f56",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 5,
+        "net_payout_gate": 2,
+        "parked": 3,
+        "unfilled": 2,
+        "busy": 4,
+        "trade_through": 1,
+        "uncertain_exit": 1
+      },
+      "ledger": []
+    },
+    "binance-futures/2025-08-01/ETHUSDT": {
+      "sha256": "766b11ebcbf26bf397f82520ce507cde1983f0712f765203b3ce60133d1f9206",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 88,
+        "parked": 47,
+        "unfilled": 28,
+        "busy": 113,
+        "net_payout_gate": 41,
+        "trade_through": 19,
+        "STOP": 9,
+        "TIMEOUT": 2,
+        "TP1": 7,
+        "uncertain_exit": 1
+      },
+      "ledger": [
+        {
+          "at_us": 1754013060000000,
+          "fill_us": 1754013106750000,
+          "exit_us": 1754013217750000,
+          "side": -1,
+          "price": 3679.9644,
+          "exit": 3686.74,
+          "exit_reason": "STOP",
+          "net_bps": -25.421340706447978
+        },
+        {
+          "at_us": 1754036700000000,
+          "fill_us": 1754036756500000,
+          "exit_us": 1754037236750000,
+          "side": -1,
+          "price": 3607.311,
+          "exit": 3604.1,
+          "exit_reason": "TIMEOUT",
+          "net_bps": 1.9058179347448565
+        },
+        {
+          "at_us": 1754037360000000,
+          "fill_us": 1754037363250000,
+          "exit_us": 1754037483000000,
+          "side": -1,
+          "price": 3596.0058,
+          "exit": 3603.0,
+          "exit_reason": "STOP",
+          "net_bps": -26.459637968326113
+        },
+        {
+          "at_us": 1754051460000000,
+          "fill_us": 1754051524750000,
+          "exit_us": 1754051585000000,
+          "side": 1,
+          "price": 3652.5428,
+          "exit": 3663.01,
+          "exit_reason": "TP1",
+          "net_bps": 21.642967304859635
+        },
+        {
+          "at_us": 1754051640000000,
+          "fill_us": 1754051708000000,
+          "exit_us": 1754052188250000,
+          "side": 1,
+          "price": 3656.5445999999997,
+          "exit": 3661.59,
+          "exit_reason": "TIMEOUT",
+          "net_bps": 6.791373691983482
+        },
+        {
+          "at_us": 1754056800000000,
+          "fill_us": 1754056830000000,
+          "exit_us": 1754056937750000,
+          "side": 1,
+          "price": 3591.613,
+          "exit": 3586.0,
+          "exit_reason": "STOP",
+          "net_bps": -22.620261704141924
+        },
+        {
+          "at_us": 1754057040000000,
+          "fill_us": 1754057089000000,
+          "exit_us": 1754057124500000,
+          "side": -1,
+          "price": 3580.3812000000003,
+          "exit": 3588.46,
+          "exit_reason": "STOP",
+          "net_bps": -29.575359852743542
+        },
+        {
+          "at_us": 1754057580000000,
+          "fill_us": 1754057653000000,
+          "exit_us": 1754057825000000,
+          "side": 1,
+          "price": 3614.3728,
+          "exit": 3625.03,
+          "exit_reason": "TP1",
+          "net_bps": 22.470870852060703
+        },
+        {
+          "at_us": 1754061540000000,
+          "fill_us": 1754061603500000,
+          "exit_us": 1754061662000000,
+          "side": -1,
+          "price": 3598.7968,
+          "exit": 3590.31,
+          "exit_reason": "TP1",
+          "net_bps": 16.594117344997443
+        },
+        {
+          "at_us": 1754065980000000,
+          "fill_us": 1754066015500000,
+          "exit_us": 1754066255750000,
+          "side": -1,
+          "price": 3613.4006,
+          "exit": 3605.33,
+          "exit_reason": "TP1",
+          "net_bps": 15.346360655389311
+        },
+        {
+          "at_us": 1754066460000000,
+          "fill_us": 1754066574500000,
+          "exit_us": 1754066661750000,
+          "side": -1,
+          "price": 3600.0816,
+          "exit": 3606.7,
+          "exit_reason": "STOP",
+          "net_bps": -25.39321975368513
+        },
+        {
+          "at_us": 1754066760000000,
+          "fill_us": 1754066798000000,
+          "exit_us": 1754066888500000,
+          "side": 1,
+          "price": 3605.7044,
+          "exit": 3598.96,
+          "exit_reason": "STOP",
+          "net_bps": -25.695453237930547
+        },
+        {
+          "at_us": 1754067900000000,
+          "fill_us": 1754067937250000,
+          "exit_us": 1754067978500000,
+          "side": -1,
+          "price": 3574.0508,
+          "exit": 3566.12,
+          "exit_reason": "TP1",
+          "net_bps": 15.20104258171174
+        },
+        {
+          "at_us": 1754069880000000,
+          "fill_us": 1754069947750000,
+          "exit_us": 1754070022500000,
+          "side": -1,
+          "price": 3573.3736000000004,
+          "exit": 3579.3,
+          "exit_reason": "STOP",
+          "net_bps": -23.59318018132733
+        },
+        {
+          "at_us": 1754070180000000,
+          "fill_us": 1754070261750000,
+          "exit_us": 1754070298750000,
+          "side": 1,
+          "price": 3576.8308,
+          "exit": 3569.99,
+          "exit_reason": "STOP",
+          "net_bps": -26.11574794088778
+        },
+        {
+          "at_us": 1754071500000000,
+          "fill_us": 1754071558250000,
+          "exit_us": 1754071716000000,
+          "side": -1,
+          "price": 3556.5916,
+          "exit": 3564.0,
+          "exit_reason": "STOP",
+          "net_bps": -27.840470409927867
+        },
+        {
+          "at_us": 1754072880000000,
+          "fill_us": 1754072988250000,
+          "exit_us": 1754073072000000,
+          "side": 1,
+          "price": 3568.7388,
+          "exit": 3577.95,
+          "exit_reason": "TP1",
+          "net_bps": 18.797893642425542
+        },
+        {
+          "at_us": 1754078880000000,
+          "fill_us": 1754078923750000,
+          "exit_us": 1754079261250000,
+          "side": -1,
+          "price": 3511.8695,
+          "exit": 3503.55,
+          "exit_reason": "TP1",
+          "net_bps": 16.70150641987012
+        }
+      ]
+    },
+    "binance-futures/2025-09-01/BTCUSDT": {
+      "sha256": "2904386a77f564a37aa2b05cad634b5a497c0ec33bc2ee9e3cedd78c6794aff6",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 17,
+        "net_payout_gate": 16,
+        "parked": 1,
+        "unfilled": 1,
+        "busy": 2
+      },
+      "ledger": []
+    },
+    "binance-futures/2025-09-01/ETHUSDT": {
+      "sha256": "15a82d6d141b7db5e57bf846998e0b1a68a0848c8b1622a9d8967afe9a913d1e",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 45,
+        "net_payout_gate": 29,
+        "parked": 16,
+        "unfilled": 12,
+        "busy": 34,
+        "trade_through": 4,
+        "STOP": 1,
+        "TP1": 2,
+        "uncertain_exit": 1
+      },
+      "ledger": [
+        {
+          "at_us": 1756687620000000,
+          "fill_us": 1756687701750000,
+          "exit_us": 1756687841750000,
+          "side": 1,
+          "price": 4396.1376,
+          "exit": 4388.12,
+          "exit_reason": "STOP",
+          "net_bps": -25.228708764712298
+        },
+        {
+          "at_us": 1756689060000000,
+          "fill_us": 1756689120500000,
+          "exit_us": 1756689403000000,
+          "side": -1,
+          "price": 4389.1192,
+          "exit": 4381.35,
+          "exit_reason": "TP1",
+          "net_bps": 10.709896327262486
+        },
+        {
+          "at_us": 1756723200000000,
+          "fill_us": 1756723260500000,
+          "exit_us": 1756723354250000,
+          "side": -1,
+          "price": 4400.9204,
+          "exit": 4392.11,
+          "exit_reason": "TP1",
+          "net_bps": 13.02945838329705
+        }
+      ]
+    },
+    "binance-futures/2025-10-01/BTCUSDT": {
+      "sha256": "b6e743898e4bf23c429e269b595a172506552acf2d90c8d06c4f1ad455db9deb",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 5,
+        "net_payout_gate": 4,
+        "parked": 1,
+        "unfilled": 1,
+        "busy": 2
+      },
+      "ledger": []
+    },
+    "binance-futures/2025-10-01/ETHUSDT": {
+      "sha256": "6f3dd6cb48446f21649bad089ec79230e2dd5a3d9d829844d5f7ee22879ecc90",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 19,
+        "net_payout_gate": 10,
+        "parked": 9,
+        "unfilled": 6,
+        "busy": 19,
+        "trade_through": 3,
+        "TP1": 2,
+        "STOP": 1
+      },
+      "ledger": [
+        {
+          "at_us": 1759307820000000,
+          "fill_us": 1759307885750000,
+          "exit_us": 1759307959750000,
+          "side": 1,
+          "price": 4208.9476,
+          "exit": 4220.99,
+          "exit_reason": "TP1",
+          "net_bps": 21.597121997905987
+        },
+        {
+          "at_us": 1759308660000000,
+          "fill_us": 1759308739250000,
+          "exit_us": 1759308745500000,
+          "side": 1,
+          "price": 4297.7416,
+          "exit": 4288.0,
+          "exit_reason": "STOP",
+          "net_bps": -29.655455134855686
+        },
+        {
+          "at_us": 1759308960000000,
+          "fill_us": 1759309051750000,
+          "exit_us": 1759309216500000,
+          "side": -1,
+          "price": 4293.049,
+          "exit": 4282.0,
+          "exit_reason": "TP1",
+          "net_bps": 18.74982139733317
+        }
+      ]
+    }
+  },
+  "venue_summary": {
+    "binance-futures": {
+      "funnel": {
+        "missing_signal_quote": 6,
+        "signal": 179,
+        "net_payout_gate": 102,
+        "parked": 77,
+        "unfilled": 50,
+        "busy": 174,
+        "trade_through": 27,
+        "uncertain_exit": 3,
+        "STOP": 11,
+        "TIMEOUT": 2,
+        "TP1": 11
+      },
+      "resolved": 24,
+      "win_count": 13,
+      "mean_net_bps": -3.6691911300476945,
+      "sum_net_bps_by_date": {
+        "2025-08-01": -97.26272132737537,
+        "2025-09-01": -1.4893540541527628,
+        "2025-10-01": 10.691488260383473
+      }
+    }
+  }
+}

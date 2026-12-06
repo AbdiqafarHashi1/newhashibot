@@ -1,0 +1,792 @@
+[
+  {
+    "file": "BTCUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/4h/BTCUSDT-4h-2024-08.zip",
+    "sha256": "3bc8467576e2f0257754aa8e0517ca82ebaae59000490027878852a79808e255",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "BTCUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/4h/BTCUSDT-4h-2024-09.zip",
+    "sha256": "66b9440bc484f8c31dd9c1b6cfe29715dc8303b9bc4c57f37a08a0c2d9cbc929",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "BTCUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2024-10.zip",
+    "sha256": "024d574aec22d830443dfe557c12137d24423c18b228e2c10045851cd056434d",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "BTCUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2024-10.zip",
+    "sha256": "26db65ac8020d80ece35df79c254c5f7e24427529bcceeb2972748c4fe2d2707",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "ETHUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/4h/ETHUSDT-4h-2024-08.zip",
+    "sha256": "e7380be84b77f2454a01d919fdeba559e657be29b36c93a18eb224fb82baf979",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "ETHUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/4h/ETHUSDT-4h-2024-09.zip",
+    "sha256": "9e9f99beda02120c5ddd7f1e04fdee44ee44b132946fd16147bfaa0dcc1d8c17",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "ETHUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2024-10.zip",
+    "sha256": "62b30d2d48ce556936a33c7b524dfe2ccf257c514bfd548986da837c4b641e8c",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "ETHUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ETHUSDT/ETHUSDT-fundingRate-2024-10.zip",
+    "sha256": "2124978c335473a5d9c0f0e9f238193d56c21ac7e250e065a36e9d1201beb049",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "SOLUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/4h/SOLUSDT-4h-2024-08.zip",
+    "sha256": "a64e10bfad9cf50ed8311bfa78b04c85e70ce342c280a9ea8e9df3b920393725",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "SOLUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/4h/SOLUSDT-4h-2024-09.zip",
+    "sha256": "ec66dd60be9db4fc44cea41d1290b3b66ab61d613d4d7f2c884385029826b099",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "SOLUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2024-10.zip",
+    "sha256": "b25c0a13911e8bdcc29773048c7a2c4449609489597347623d96eedccbeaf421",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "SOLUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/SOLUSDT/SOLUSDT-fundingRate-2024-10.zip",
+    "sha256": "dbece64e8c5bc69c487cc03c00f6a4d4da2cad9152c73860386fcdc7d2ec9d05",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "BNBUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BNBUSDT/4h/BNBUSDT-4h-2024-08.zip",
+    "sha256": "feb2dc8dd78e65be6c99cd3abf9ac3cce0acc29e7614a4a7c0bb4d1e11fa5b33",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "BNBUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BNBUSDT/4h/BNBUSDT-4h-2024-09.zip",
+    "sha256": "c1f6e14712d02fc8157c0d4837154810bbd06b9dbedf2b269d65394b314c6922",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "BNBUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BNBUSDT/5m/BNBUSDT-5m-2024-10.zip",
+    "sha256": "d019b4b304ea4ae96cd6ae80caef349d332cb0af5941c12fbf2ef0f795033aaa",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "BNBUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BNBUSDT/BNBUSDT-fundingRate-2024-10.zip",
+    "sha256": "ac53012800835002672b559455766f73eb30cce3b4b75a30e8d834f03cc3ba1c",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "XRPUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/4h/XRPUSDT-4h-2024-08.zip",
+    "sha256": "40485925f18b866fd619243c625120531caa8ea846f215a5c633a8245494a5ea",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "XRPUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/4h/XRPUSDT-4h-2024-09.zip",
+    "sha256": "b30a972ad845f039865aa6b23d982e2e4656f5573d03f1d98adf5c7d3dd80ff2",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "XRPUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2024-10.zip",
+    "sha256": "cb55e0ab53f248d1c44ecf831154605f08fa30d89af29d276d9e2202180750b7",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "XRPUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/XRPUSDT/XRPUSDT-fundingRate-2024-10.zip",
+    "sha256": "f9d62565da4bf7d1caddc9cb09b1a73a4a312a7419c5c0439c662fc3f58dd993",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "ADAUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ADAUSDT/4h/ADAUSDT-4h-2024-08.zip",
+    "sha256": "5b1ab0051bf895f7bcaa3b9ca1379d1b62917dfce01a19b9d3e4bbb2b8cdb110",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "ADAUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ADAUSDT/4h/ADAUSDT-4h-2024-09.zip",
+    "sha256": "8dcb1ceaa37f7594625f27d120cc19fb3a289fd6bdbdad73edd0aafb1583d21a",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "ADAUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ADAUSDT/5m/ADAUSDT-5m-2024-10.zip",
+    "sha256": "a4ee556fcf5fcd059398fdb7ab6f3c747ccff800a997b62059bf44a543da8bce",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "ADAUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ADAUSDT/ADAUSDT-fundingRate-2024-10.zip",
+    "sha256": "a95896349b3447f08bb67b3167223cae41abcfebd1b106826bb89989c1dd2e18",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "DOGEUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/DOGEUSDT/4h/DOGEUSDT-4h-2024-08.zip",
+    "sha256": "ba77c1642bf624a17e74a9498d977554ab345d6904b4bd61faeff3a88631dab8",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "DOGEUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/DOGEUSDT/4h/DOGEUSDT-4h-2024-09.zip",
+    "sha256": "5c9c722a9722dd0d91760a58380366190a6dccb44110af63175ab6473192fa1b",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "DOGEUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/DOGEUSDT/5m/DOGEUSDT-5m-2024-10.zip",
+    "sha256": "e400116e1d7809cc18c5c58657a1ccfa8ad55f379387b7cbc2452c019c529096",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "DOGEUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/DOGEUSDT/DOGEUSDT-fundingRate-2024-10.zip",
+    "sha256": "c038f18bf93552ca8432d04482839ab50d5b6e903c1b63083c335d479236ba22",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "LINKUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/LINKUSDT/4h/LINKUSDT-4h-2024-08.zip",
+    "sha256": "48266e2d29dc02aec2303be5b44bc43974e4091b0c39ff3bbb3a65bd27fbad37",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "LINKUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/LINKUSDT/4h/LINKUSDT-4h-2024-09.zip",
+    "sha256": "eff78660e8db878bcca220b49407004377c5bbe88307dca1602eded452978e7f",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "LINKUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/LINKUSDT/5m/LINKUSDT-5m-2024-10.zip",
+    "sha256": "923f8aa72aee57316694dd1b595a8de8cf0c73cac116c97b7fe93bc12a2ba4f8",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "LINKUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/LINKUSDT/LINKUSDT-fundingRate-2024-10.zip",
+    "sha256": "a79184eb05334084cc4a294881ee74f03556ee1a48115443bd29d77d97a598c1",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "AVAXUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/AVAXUSDT/4h/AVAXUSDT-4h-2024-08.zip",
+    "sha256": "78598436733c550d787a974136dff3c7eab54e16b4cfe33570418ee7bb658c22",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "AVAXUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/AVAXUSDT/4h/AVAXUSDT-4h-2024-09.zip",
+    "sha256": "00cd250c411d362fd0bdf29230622f80a1b3cf67a04306f96f105217b97c2975",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "AVAXUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/AVAXUSDT/5m/AVAXUSDT-5m-2024-10.zip",
+    "sha256": "83255494c06d5c7ecdf49197dc415dc29e5fd8fc08222837b087a9e72df7ed0f",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "AVAXUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/AVAXUSDT/AVAXUSDT-fundingRate-2024-10.zip",
+    "sha256": "e000acd59ff7e1d89349e760ba9f3dd0051593d5671f038a5f14db69371566e0",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  },
+  {
+    "file": "LTCUSDT-4h-2024-08.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/LTCUSDT/4h/LTCUSDT-4h-2024-08.zip",
+    "sha256": "21edece4beb677077b54e8002413915f43191641121be73f3cb15753e17f86b0",
+    "rows": 186,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1722470400000,
+    "last": 1725134400000
+  },
+  {
+    "file": "LTCUSDT-4h-2024-09.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/LTCUSDT/4h/LTCUSDT-4h-2024-09.zip",
+    "sha256": "dee0c50f438e9fc663ddb7975aba4855f305999db71e1927c31b96e4308cf8db",
+    "rows": 180,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1725148800000,
+    "last": 1727726400000
+  },
+  {
+    "file": "LTCUSDT-5m-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/LTCUSDT/5m/LTCUSDT-5m-2024-10.zip",
+    "sha256": "f669c6dcfa6b8040947d0a6fb594ac5b9620ed48421aeb556004ffa474c2cc4e",
+    "rows": 8928,
+    "header": [
+      "open_time",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "close_time",
+      "quote_volume",
+      "count",
+      "taker_buy_volume",
+      "taker_buy_quote_volume",
+      "ignore"
+    ],
+    "first": 1727740800000,
+    "last": 1730418900000
+  },
+  {
+    "file": "LTCUSDT-fundingRate-2024-10.zip",
+    "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/LTCUSDT/LTCUSDT-fundingRate-2024-10.zip",
+    "sha256": "59cfe0decf8b9b1e1a8904c847302e0d86e8b56cef938ac47514a1c232f889dd",
+    "rows": 93,
+    "header": [
+      "calc_time",
+      "funding_interval_hours",
+      "last_funding_rate"
+    ],
+    "first": 1727740800000,
+    "last": 1730390400000
+  }
+]

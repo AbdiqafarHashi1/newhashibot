@@ -30,8 +30,8 @@ assert.match(providerMigration, /with check \(public\.is_admin\(\) and live_trad
 assert.match(executionFunction, /if \(envBool\("LIVE_TRADING_ENABLED", false\)\) throw new Error\("Live trading guard blocked execution/, 'invalid live env value is rejected');
 assert.match(executionFunction, /if \(mode !== "testnet"\) throw new Error\("Execution disabled: EXECUTION_MODE is not testnet"\)/, 'invalid execution mode is rejected');
 assert.match(executionFunction, /if \(exchange !== "binance_usdm_testnet"\) throw new Error\("Execution disabled: EXCHANGE must be binance_usdm_testnet"\)/, 'invalid exchange env is rejected');
-assert.match(executionFunction, /BINANCE_TESTNET_BASE_URL must be https:\/\/demo-fapi\.binance\.com/, 'live Binance URL is rejected');
-assert.match(executionFunction, /api-demo\.bybit\.com/, 'Bybit Demo Trading base URL is supported');
+assert.match(executionFunction, /cryptoSandboxOrigin\('BINANCE'/, 'Binance uses the validated sandbox origin');
+assert.match(executionFunction, /cryptoSandboxOrigin\('BYBIT'/, 'Bybit uses the validated sandbox origin');
 assert.match(executionFunction, /BYBIT_ENVIRONMENT/, 'Bybit environment secret is read');
 assert.match(executionFunction, /BYBIT_API_KEY/, 'Bybit Demo Trading API key secret is read');
 assert.match(executionFunction, /balances: balancesPayload, positions: positionsPayload, open_orders: openOrdersPayload/, 'Bybit debug response can display real account, capital, positions and orders data');

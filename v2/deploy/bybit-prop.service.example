@@ -1,0 +1,19 @@
+[Unit]
+Description=HashiBot isolated Bybit Crypto Prop
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=hashibot-prop
+WorkingDirectory=/opt/hashibot
+EnvironmentFile=/etc/hashibot/bybit-prop.env
+ExecStart=/usr/bin/node --import tsx scripts/execution/bybit-prop-service.ts
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

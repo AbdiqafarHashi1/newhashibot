@@ -1,0 +1,18 @@
+{
+  "kind": "klines",
+  "symbol": "SOLUSDT",
+  "timeframe": "4h",
+  "start_ms": 1740787200000,
+  "end_exclusive_ms": 1746057600000,
+  "rows": 366,
+  "rows_sha256": "b07781dcba8044bb7079a5e9e0ba827ab818f71e29082259b809cc0ee9cee502",
+  "source_urls": [
+    "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1740787200000&endTime=1746057599999&limit=1000&interval=4h"
+  ],
+  "path": "docs/research/mission1-qualification-b-20261202/data/klines-SOLUSDT-4h-1740787200000-1746057600000.json.gz",
+  "source": "BINANCE_USDM_PUBLIC_API",
+  "limitations": [
+    "OHLC/funding records, not historical bid/ask ticks or fills",
+    "API retrieval hash is local provenance, not a vendor-signed checksum"
+  ]
+}

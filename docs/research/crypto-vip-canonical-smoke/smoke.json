@@ -1,0 +1,116 @@
+{
+  "start": "2026-11-01T00:00:00.000Z",
+  "endExclusive": "2026-11-03T00:00:00.000Z",
+  "archiveSha": "2719f4ba0e0f296b6b327671643eb65b0eaaebb13aa68466b01fcb23ffc7ca25",
+  "coverage": {
+    "BTCUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    },
+    "ETHUSDT": {
+      "warmFour": 252,
+      "novemberFour": 12
+    },
+    "BNBUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    },
+    "SOLUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    },
+    "XRPUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    },
+    "ADAUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    },
+    "DOGEUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    },
+    "LINKUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    },
+    "AVAXUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    },
+    "LTCUSDT": {
+      "warmFour": 186,
+      "novemberFour": 12
+    }
+  },
+  "arms": {
+    "core": {
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "raw": 14,
+      "proposed": 14,
+      "admitted": 2,
+      "activated": 2,
+      "states": {
+        "ACTIVE": 2
+      },
+      "admittedBySymbol": {
+        "BTCUSDT": 1,
+        "ETHUSDT": 1
+      },
+      "decisions": {
+        "FROZEN_FAMILY_CONDITION_ABSENT": 94,
+        "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 14,
+        "NATIVE_CLOSED_4H_PERPETUAL_HISTORY_REQUIRED": 36
+      },
+      "warnings": {},
+      "rejected": {
+        "OPEN_WATCH_SAME_SYMBOL_TIMEFRAME": 10,
+        "LOWER_ARBITRATION_RANK": 2
+      }
+    },
+    "ten": {
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "raw": 26,
+      "proposed": 26,
+      "admitted": 6,
+      "activated": 6,
+      "states": {
+        "ACTIVE": 6
+      },
+      "admittedBySymbol": {
+        "AVAXUSDT": 1,
+        "BNBUSDT": 1,
+        "BTCUSDT": 1,
+        "ETHUSDT": 1,
+        "LTCUSDT": 1,
+        "LINKUSDT": 1
+      },
+      "decisions": {
+        "FROZEN_FAMILY_CONDITION_ABSENT": 334,
+        "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 26,
+        "NATIVE_CLOSED_4H_PERPETUAL_HISTORY_REQUIRED": 60
+      },
+      "warnings": {},
+      "rejected": {
+        "LOWER_ARBITRATION_RANK": 6,
+        "OPEN_WATCH_SAME_SYMBOL_TIMEFRAME": 14
+      }
+    }
+  }
+}

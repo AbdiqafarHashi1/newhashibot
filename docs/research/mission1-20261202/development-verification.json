@@ -1,0 +1,31 @@
+{
+  "worker": "Expanded Mission1.1 + first Mission1.2 development subsection",
+  "base_commit": "34cf6aa203af44c7b91e739cf179ddbf9cbb5345",
+  "tests": {
+    "typescript_causal_scope_geometry": 6,
+    "mission1_python": 11,
+    "existing_crypto_accounting": 9,
+    "failed": 0
+  },
+  "new_cases_cash_audited": 112,
+  "maximum_position_caps_audited": 112,
+  "new_configs": [
+    "crypto.m1-volume-ignition-15m-v1",
+    "crypto.m1-relative-momentum-4h-v1",
+    "crypto.m1-swing-continuation-4h-v1"
+  ],
+  "compilation": "esbuild0.25.12 Node ESM generator + targeted tests; not full repository typecheck",
+  "market_downloads": 0,
+  "holdout_accessed": false,
+  "paid_live_activated": false,
+  "production_runtime_parity": false,
+  "broader_multi_month_validation": false,
+  "source_hashes_match_executed_receipts": true,
+  "existing_default_research_limits_unchanged": true,
+  "commands": [
+    "npm exec --yes --package=esbuild@0.25.12 -- esbuild scripts/research/mission1/test_crypto_candidates.ts --bundle --platform=node --format=esm --outfile=.tmp/test-m1-crypto.mjs",
+    "node --test .tmp/test-m1-crypto.mjs",
+    "python -m unittest discover -s scripts/research/mission1 -p 'test_*.py'",
+    "python -m unittest discover -s scripts/research/gold-turbo -p test_crypto_personal_screen.py"
+  ]
+}

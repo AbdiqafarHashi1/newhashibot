@@ -1,0 +1,112 @@
+{
+  "purpose": "Retained-source evaluator coverage before account/price/portfolio qualification",
+  "periods": {
+    "crypto": "2026-11-01 to 2026-11-27 UTC exclusive",
+    "forex": "2026-02-01 to 2026-04-01 UTC exclusive"
+  },
+  "archives": {
+    "BTCUSDT-1d-2026-07.zip": "c8aa635aee3c6fdc48347adc975b60c2342ef4253f4269494f9e08e85be61480",
+    "BTCUSDT-1d-2026-08.zip": "0c7a739c1eae50cb60a31cedb4cb59b14b3a806523f044e9e8abbdf5e2a4512b",
+    "BTCUSDT-1d-2026-09.zip": "34ec2bc722aea637ded6df5b2f9a71c17396ca8e010019f4711defb81c14a589",
+    "BTCUSDT-1d-2026-10.zip": "d5741a859c443e2f549f15b5f9608c0ce9b9ac44c707f299eb3ccf9aa276aadc",
+    "BTCUSDT-1d-2026-11.zip": "b439b8e7c55002dfcf0f7a30073bffa8253aef6ec6f8cabe97e1471b4252e1f9",
+    "BTCUSDT-5m-2026-11.zip": "31f7e716ad098363e4ee8a16a62925e5832cc97d9e856a59149b79d96fccfca8",
+    "ETHUSDT-1d-2026-07.zip": "f3c34fd95aefc44250c04af7808a2949f7a7520a20cc4a79a8b07491176b2bda",
+    "ETHUSDT-1d-2026-08.zip": "aee0f70d0b75739b4412150a731a0d19020d75e0472384fba9c541eecc889915",
+    "ETHUSDT-1d-2026-09.zip": "eb0edbe8f19c6b27c7ab98e6ad6041297e1c3f50b47b4f200b3e421d190b537a",
+    "ETHUSDT-1d-2026-10.zip": "2828cc6192ac80b2df198df6ef103bd16f3b1ecaee62f59ad84c625705979abe",
+    "ETHUSDT-1d-2026-11.zip": "f1bef161a8a7bdbdea0144299bb6a4f7dd9b3dc4682a1472586910e9e2b5ed0c",
+    "ETHUSDT-5m-2026-11.zip": "2802f233c1be3ccdb5535d72637dfb0bbe70d307d4f36d521829652ca07bed6d"
+  },
+  "results": [
+    {
+      "strategy": "crypto.execution-daily-channel",
+      "symbol": "BTCUSDT",
+      "checked": 26,
+      "warm": 26,
+      "candidates": 2,
+      "status": "COVERED"
+    },
+    {
+      "strategy": "crypto.execution-daily-channel",
+      "symbol": "ETHUSDT",
+      "checked": 26,
+      "warm": 26,
+      "candidates": 3,
+      "status": "COVERED"
+    },
+    {
+      "strategy": "crypto.execution-vwap-trend-pullback",
+      "symbol": "BTCUSDT",
+      "checked": 2496,
+      "warm": 2484,
+      "candidates": 1,
+      "status": "COVERED"
+    },
+    {
+      "strategy": "crypto.execution-vwap-trend-pullback",
+      "symbol": "ETHUSDT",
+      "checked": 2496,
+      "warm": 2496,
+      "candidates": 0,
+      "status": "COVERED"
+    },
+    {
+      "strategy": "crypto.execution-first-retest-scalp",
+      "symbol": "BTCUSDT",
+      "checked": 7487,
+      "warm": 7388,
+      "candidates": 1,
+      "status": "COVERED"
+    },
+    {
+      "strategy": "crypto.execution-first-retest-scalp",
+      "symbol": "ETHUSDT",
+      "checked": 7487,
+      "warm": 7388,
+      "candidates": 0,
+      "status": "COVERED"
+    },
+    {
+      "strategy": "forex.execution-h1-trend-m15-pullback",
+      "symbol": "EURUSD",
+      "status": "SOURCE_MISSING"
+    },
+    {
+      "strategy": "forex.execution-h1-trend-m15-pullback",
+      "symbol": "USDJPY",
+      "checked": 4016,
+      "warm": 693,
+      "candidates": 2,
+      "status": "COVERED"
+    },
+    {
+      "strategy": "forex.execution-london-failed-breakout",
+      "symbol": "EURUSD",
+      "status": "SOURCE_MISSING"
+    },
+    {
+      "strategy": "forex.execution-london-failed-breakout",
+      "symbol": "GBPUSD",
+      "checked": 4020,
+      "warm": 1143,
+      "candidates": 1,
+      "status": "COVERED"
+    },
+    {
+      "strategy": "gold.execution-dollar-confirmed-pullback",
+      "symbol": "XAUUSD",
+      "status": "SOURCE_MISSING"
+    },
+    {
+      "strategy": "forex.execution-session-first-pullback-scalp",
+      "symbol": "EURUSD",
+      "status": "SOURCE_MISSING"
+    },
+    {
+      "strategy": "gold.execution-session-first-pullback-scalp",
+      "symbol": "XAUUSD",
+      "status": "SOURCE_MISSING"
+    }
+  ]
+}

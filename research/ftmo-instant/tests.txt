@@ -1,0 +1,10 @@
+test_daily_exact_then_below_and_recover (test_instant.Instant.test_daily_exact_then_below_and_recover) ... ok
+test_evidence_quality (test_instant.Instant.test_evidence_quality) ... ok
+test_intraday_realized_peak_and_withdrawal (test_instant.Instant.test_intraday_realized_peak_and_withdrawal) ... ok
+test_midnight_and_dst (test_instant.Instant.test_midnight_and_dst) ... ok
+test_net_consistency_and_reward_reset (test_instant.Instant.test_net_consistency_and_reward_reset) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+OK

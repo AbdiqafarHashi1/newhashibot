@@ -1,0 +1,1184 @@
+{
+  "scope": "Named strategy configurations in watchedStrategyCatalog plus explicit named Mission 1 and native short evaluator variants. Excludes portfolio wrappers, transient grid cells and archive-only research screens; these are not additional live strategy configs.",
+  "configurations": 50,
+  "runtime_catalogue": 39,
+  "families": 17,
+  "counts": {
+    "EXPERIMENTAL": 9,
+    "RETIRE": 30,
+    "BLOCKED": 9,
+    "RETAIN": 2
+  },
+  "rows": [
+    {
+      "id": "crypto.alt-relative-strength-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT",
+        "BCHUSDT",
+        "NEARUSDT",
+        "TRXUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Cross-sectional relative momentum",
+      "decision": "EXPERIMENTAL",
+      "evidence": "crypto-team-causal/README.md",
+      "limitation": "Prior conditional upside on small or selective scope, no independent coverage."
+    },
+    {
+      "id": "crypto.alt-relative-weakness-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Cross-sectional relative momentum",
+      "decision": "RETIRE",
+      "evidence": "ten-asset-regimes/README.md",
+      "limitation": "Bearish extension failed cost and stress validation."
+    },
+    {
+      "id": "crypto.complementary-band-reclaim",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Band and range mean reversion",
+      "decision": "RETIRE",
+      "evidence": "complementary/summary.json",
+      "limitation": "125 validation signals; pooled net PF 0.323 and stress PF 0.231."
+    },
+    {
+      "id": "crypto.complementary-donchian-breakout",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "1h",
+        "4h"
+      ],
+      "max_bars_in_trade": 168,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Channel and range breakout",
+      "decision": "RETIRE",
+      "evidence": "complementary/summary.json",
+      "limitation": "405 validation signals, net PF 0.872 and stressed PF 0.762 across the frozen pooled scope."
+    },
+    {
+      "id": "crypto.complementary-ema-pullback",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m",
+        "1h"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": true,
+      "personal_selectable": true,
+      "family": "Trend pullback",
+      "decision": "EXPERIMENTAL",
+      "evidence": "mission1-commercial-d-20261203/RESULTS.md",
+      "limitation": "Positive known November contribution; correlated geometry and limited out-of-time evidence."
+    },
+    {
+      "id": "crypto.complementary-fvg-sweep",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m",
+        "1h"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Sweep and failed-breakout reclaim",
+      "decision": "BLOCKED",
+      "evidence": "complementary/summary.json",
+      "limitation": "Only two development and two validation signals, both costed samples negative."
+    },
+    {
+      "id": "crypto.complementary-level-divergence",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m",
+        "1h"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Exhaustion and divergence reversal",
+      "decision": "BLOCKED",
+      "evidence": "complementary/summary.json",
+      "limitation": "Only three development and one validation signal for divergence; no useful performance sample."
+    },
+    {
+      "id": "crypto.compression-breakout",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [],
+      "timeframes": [
+        "15m",
+        "1h"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Volatility compression breakout",
+      "decision": "RETIRE",
+      "evidence": "scanner-regression/README.md",
+      "limitation": "Legacy implementation has no successful commercial confirmation."
+    },
+    {
+      "id": "crypto.cost-aware-15m",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 32,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Cost-aware supervised selection",
+      "decision": "RETIRE",
+      "evidence": "cost-aware/README.md",
+      "limitation": "Frozen cost-aware learning rules failed or abstained."
+    },
+    {
+      "id": "crypto.daily-ema-trend",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframes": [
+        "1d"
+      ],
+      "max_bars_in_trade": 3650,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "EMA trend and crossover",
+      "decision": "EXPERIMENTAL",
+      "evidence": "daily-connected/README.md",
+      "limitation": "23 closes, 1.151 R PF, BTC lagged ETH; target-free spot execution path remains gated."
+    },
+    {
+      "id": "crypto.failed-auction-15m",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Sweep and failed-breakout reclaim",
+      "decision": "RETIRE",
+      "evidence": "intraday15",
+      "limitation": "Failed frozen intraday evidence."
+    },
+    {
+      "id": "crypto.launch-donchian-48-1.5-3",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 192,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Channel and range breakout",
+      "decision": "BLOCKED",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "No matched independent execution evidence for this exact configuration."
+    },
+    {
+      "id": "crypto.launch-donchian-48-1.5-5-h24",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 24,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Channel and range breakout",
+      "decision": "BLOCKED",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "No matched independent execution evidence for this exact configuration."
+    },
+    {
+      "id": "crypto.launch-ema-cross-24-1.5-3",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "EMA trend and crossover",
+      "decision": "BLOCKED",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "No exact commercial confirmation identified for this crossover configuration."
+    },
+    {
+      "id": "crypto.launch-rsi2-48-3-3-h72",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 72,
+      "vip_allowlisted": true,
+      "personal_selectable": true,
+      "family": "RSI2 exhaustion pullback",
+      "decision": "EXPERIMENTAL",
+      "evidence": "mission1-commercial-d-20261203/RESULTS.md",
+      "limitation": "Known November costed evidence, insufficient independent confirmation."
+    },
+    {
+      "id": "crypto.launch-squeeze-24-1.5-3",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Volatility compression breakout",
+      "decision": "BLOCKED",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "No matched equal-cost evaluation recovered for each exact parameter configuration."
+    },
+    {
+      "id": "crypto.launch-squeeze-24-3-1.5",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Volatility compression breakout",
+      "decision": "BLOCKED",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "No matched equal-cost evaluation recovered for each exact parameter configuration."
+    },
+    {
+      "id": "crypto.launch-trend-pullback-48-1.5-5",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 192,
+      "vip_allowlisted": true,
+      "personal_selectable": true,
+      "family": "Trend pullback",
+      "decision": "RETAIN",
+      "evidence": "mission1-commercial-d-20261203/RESULTS.md",
+      "limitation": "Preserved swing core. No connected demo or independent commercial qualification."
+    },
+    {
+      "id": "crypto.launch-trend-pullback-48-2-3-h72",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 72,
+      "vip_allowlisted": true,
+      "personal_selectable": true,
+      "family": "Trend pullback",
+      "decision": "EXPERIMENTAL",
+      "evidence": "mission1-commercial-d-20261203/RESULTS.md",
+      "limitation": "Positive known November contribution; correlated geometry and limited out-of-time evidence."
+    },
+    {
+      "id": "crypto.m1-auction-reclaim-15m-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": false,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 8,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Sweep and failed-breakout reclaim",
+      "decision": "RETIRE",
+      "evidence": "mission1-commercial-c-20261202/RESULTS.md",
+      "limitation": "Three-month gross negative; November base signal faded under stress."
+    },
+    {
+      "id": "crypto.m1-compression-acceptance-15m-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": false,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 12,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Volatility compression breakout",
+      "decision": "RETIRE",
+      "evidence": "mission1-commercial-c-20261202/RESULTS.md",
+      "limitation": "Negative execution-priced gross cash and stressed net payoff."
+    },
+    {
+      "id": "crypto.m1-funding-continuation-15m-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": false,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 8,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Funding-aligned continuation",
+      "decision": "RETIRE",
+      "evidence": "mission1-commercial-c-20261202/RESULTS.md",
+      "limitation": "Negative gross continuation and net under both costs."
+    },
+    {
+      "id": "crypto.m1-funding-unwind-15m-v1",
+      "version": null,
+      "runtime_catalogued": false,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 6,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Funding pressure unwind",
+      "decision": "RETIRE",
+      "evidence": "mission1-qualification-b-20261202/RESULTS.md",
+      "limitation": "Negative gross reversal and net under both costs."
+    },
+    {
+      "id": "crypto.m1-market-expansion-15m-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": false,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 16,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Breadth and market expansion",
+      "decision": "RETIRE",
+      "evidence": "mission1-commercial-c-20261202/RESULTS.md",
+      "limitation": "Negative gross follow-through before commission."
+    },
+    {
+      "id": "crypto.m1-relative-momentum-4h-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": false,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 36,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Cross-sectional relative momentum",
+      "decision": "EXPERIMENTAL",
+      "evidence": "mission1-20261202/CRYPTO-DEVELOPMENT.md",
+      "limitation": "Lower than preserved swing; long-side cash negative in development."
+    },
+    {
+      "id": "crypto.m1-swing-continuation-4h-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 36,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Trend continuation and reclaim",
+      "decision": "RETAIN",
+      "evidence": "mission1-qualification-b-20261202/RESULTS.md",
+      "limitation": "Preserved continuation companion in qualified-research lane only."
+    },
+    {
+      "id": "crypto.m1-volume-ignition-15m-v1",
+      "version": "1.0.0",
+      "runtime_catalogued": false,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 24,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Volume ignition",
+      "decision": "RETIRE",
+      "evidence": "mission1-20261202/CRYPTO-DEVELOPMENT.md",
+      "limitation": "Negative standalone base and stressed return."
+    },
+    {
+      "id": "crypto.micro-scalper",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [],
+      "timeframes": [
+        "5m",
+        "15m"
+      ],
+      "max_bars_in_trade": 24,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Fast directional scalp",
+      "decision": "RETIRE",
+      "evidence": "scanner-regression/README.md",
+      "limitation": "Original-four costed signal replay negative; remains outside curated commercial roster."
+    },
+    {
+      "id": "crypto.native-bollinger-15-24-2-1.5-xrpusdt-h24-v0.006",
+      "version": null,
+      "runtime_catalogued": false,
+      "symbols": [
+        "XRPUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 24,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Band and range mean reversion",
+      "decision": "RETIRE",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "Exact configurations excluded after canonical research."
+    },
+    {
+      "id": "crypto.native-bollinger-5-24-3-5-adausdt-h24-v0.006",
+      "version": null,
+      "runtime_catalogued": false,
+      "symbols": [
+        "ADAUSDT"
+      ],
+      "timeframes": [
+        "5m"
+      ],
+      "max_bars_in_trade": 24,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Band and range mean reversion",
+      "decision": "RETIRE",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "Exact configurations excluded after canonical research."
+    },
+    {
+      "id": "crypto.native-donchian-15-48-3-1.5-ethusdt-h24-v0.006",
+      "version": null,
+      "runtime_catalogued": false,
+      "symbols": [
+        "ETHUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 24,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Channel and range breakout",
+      "decision": "RETIRE",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "Excluded from frozen canonical shortlist; exact rule remains archived outside runtime."
+    },
+    {
+      "id": "crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "LTCUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 24,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Sweep and failed-breakout reclaim",
+      "decision": "RETIRE",
+      "evidence": "personal-edge-20261127/RESULTS.md",
+      "limitation": "LTC excluded by commercial overlay; negative fresh screen."
+    },
+    {
+      "id": "crypto.native-rsi2-15-12-1.5-5-solusdt-h24-v0.006",
+      "version": null,
+      "runtime_catalogued": false,
+      "symbols": [
+        "SOLUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 24,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "RSI2 exhaustion pullback",
+      "decision": "RETIRE",
+      "evidence": "launch-20261113/completed-canonical-replays.json",
+      "limitation": "Excluded from canonical shortlist; no positive commercial evidence."
+    },
+    {
+      "id": "crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "DOGEUSDT"
+      ],
+      "timeframes": [
+        "5m"
+      ],
+      "max_bars_in_trade": 12,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "VWAP reclaim",
+      "decision": "EXPERIMENTAL",
+      "evidence": "personal-edge-20261127/RESULTS.md",
+      "limitation": "Two fresh DOGE decisions, insufficient for customer use."
+    },
+    {
+      "id": "crypto.quick-scalp",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [],
+      "timeframes": [
+        "5m",
+        "15m"
+      ],
+      "max_bars_in_trade": 12,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Fast directional scalp",
+      "decision": "RETIRE",
+      "evidence": "scanner-regression/README.md",
+      "limitation": "Original-four costed signal replay negative; remains outside curated commercial roster."
+    },
+    {
+      "id": "crypto.regime-channel-breakout",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Channel and range breakout",
+      "decision": "RETIRE",
+      "evidence": "ten-asset/README.md",
+      "limitation": "Exact cross-asset channel sleeve missed frozen stress gate."
+    },
+    {
+      "id": "crypto.regime-continuation",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframes": [
+        "1h"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Trend continuation and reclaim",
+      "decision": "RETIRE",
+      "evidence": "ten-asset-regimes/README.md",
+      "limitation": "Regime-specific continuation failed preserved gates, no repeat without new evidence."
+    },
+    {
+      "id": "crypto.regime-range-rejection",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframes": [
+        "1h"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Band and range mean reversion",
+      "decision": "RETIRE",
+      "evidence": "ten-asset-regimes/README.md",
+      "limitation": "Preserve failed frozen suite; no release."
+    },
+    {
+      "id": "crypto.reversal-exhaustion",
+      "version": "0.1.0-research",
+      "runtime_catalogued": true,
+      "symbols": [],
+      "timeframes": [
+        "15m",
+        "1h"
+      ],
+      "max_bars_in_trade": 8,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Exhaustion and divergence reversal",
+      "decision": "BLOCKED",
+      "evidence": "scanner-regression/README.md",
+      "limitation": "No matched continuous evidence recovered for the generic reversal implementation."
+    },
+    {
+      "id": "crypto.sleeve-breakout",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Volatility compression breakout",
+      "decision": "RETIRE",
+      "evidence": "signal-ensemble/README.md",
+      "limitation": "Exact sleeve rejected on net payoff."
+    },
+    {
+      "id": "crypto.sleeve-relative",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Cross-sectional relative momentum",
+      "decision": "RETIRE",
+      "evidence": "signal-ensemble/README.md",
+      "limitation": "Best development scope failed later PF."
+    },
+    {
+      "id": "crypto.sleeve-reversal",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Exhaustion and divergence reversal",
+      "decision": "RETIRE",
+      "evidence": "signal-ensemble/README.md",
+      "limitation": "Exact sleeve failed costed development."
+    },
+    {
+      "id": "crypto.sleeve-trend",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Trend pullback",
+      "decision": "RETIRE",
+      "evidence": "signal-ensemble/README.md",
+      "limitation": "Exact sleeve rejected on net payoff."
+    },
+    {
+      "id": "crypto.swing-continuation",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [],
+      "timeframes": [
+        "15m",
+        "1h"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Trend continuation and reclaim",
+      "decision": "RETIRE",
+      "evidence": "scanner-regression/README.md",
+      "limitation": "Original legacy replay failed net payoff."
+    },
+    {
+      "id": "crypto.team-alt",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT",
+        "BCHUSDT",
+        "NEARUSDT",
+        "TRXUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Cross-sectional relative momentum",
+      "decision": "EXPERIMENTAL",
+      "evidence": "crypto-team-causal/README.md",
+      "limitation": "Prior conditional upside on small or selective scope, no independent coverage."
+    },
+    {
+      "id": "crypto.team-breakout",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT",
+        "BCHUSDT",
+        "NEARUSDT",
+        "TRXUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Channel and range breakout",
+      "decision": "RETIRE",
+      "evidence": "crypto-team-causal/README.md",
+      "limitation": "Exact role missed PF and stress gates."
+    },
+    {
+      "id": "crypto.team-range",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT",
+        "BCHUSDT",
+        "NEARUSDT",
+        "TRXUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Band and range mean reversion",
+      "decision": "EXPERIMENTAL",
+      "evidence": "crypto-team-causal/README.md",
+      "limitation": "Positive PF on six resolves only; no promotion."
+    },
+    {
+      "id": "crypto.team-trend",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT",
+        "BCHUSDT",
+        "NEARUSDT",
+        "TRXUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 96,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Trend pullback",
+      "decision": "RETIRE",
+      "evidence": "crypto-team-causal/README.md",
+      "limitation": "Exact role failed net payoff."
+    },
+    {
+      "id": "crypto.trend-pullback",
+      "version": "0.1.0-research",
+      "runtime_catalogued": true,
+      "symbols": [],
+      "timeframes": [
+        "15m",
+        "1h"
+      ],
+      "max_bars_in_trade": 8,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "Trend pullback",
+      "decision": "BLOCKED",
+      "evidence": "scanner-regression/README.md",
+      "limitation": "No matched continuous commercial result located for this exact generic evaluator."
+    },
+    {
+      "id": "crypto.vwap-reclaim-15m",
+      "version": "1.0.0",
+      "runtime_catalogued": true,
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframes": [
+        "15m"
+      ],
+      "max_bars_in_trade": 48,
+      "vip_allowlisted": false,
+      "personal_selectable": false,
+      "family": "VWAP reclaim",
+      "decision": "RETIRE",
+      "evidence": "intraday15",
+      "limitation": "Frozen intraday hypothesis did not establish profitable coverage."
+    }
+  ]
+}

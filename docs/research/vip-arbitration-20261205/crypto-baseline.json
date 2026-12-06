@@ -1,0 +1,110 @@
+{
+  "from": "2026-11-01T00:00:00.000Z",
+  "until": "2026-11-27T00:00:00.000Z",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "XRPUSDT"
+  ],
+  "mode": "baseline",
+  "result": [
+    {
+      "strategy": "FX-1",
+      "count": 0,
+      "winRate": null,
+      "expectancy": null,
+      "profitFactor": 0,
+      "unresolved": 0
+    },
+    {
+      "strategy": "FX-2",
+      "count": 0,
+      "winRate": null,
+      "expectancy": null,
+      "profitFactor": 0,
+      "unresolved": 0
+    },
+    {
+      "strategy": "FX-3",
+      "count": 0,
+      "winRate": null,
+      "expectancy": null,
+      "profitFactor": 0,
+      "unresolved": 0
+    },
+    {
+      "strategy": "FX-4",
+      "count": 0,
+      "winRate": null,
+      "expectancy": null,
+      "profitFactor": 0,
+      "unresolved": 0
+    },
+    {
+      "strategy": "FX-5",
+      "count": 0,
+      "winRate": null,
+      "expectancy": null,
+      "profitFactor": 0,
+      "unresolved": 0
+    },
+    {
+      "strategy": "FX-6",
+      "count": 0,
+      "winRate": null,
+      "expectancy": null,
+      "profitFactor": 0,
+      "unresolved": 0
+    },
+    {
+      "strategy": "CR-1",
+      "count": 11,
+      "winRate": 0.45454545454545453,
+      "expectancy": -0.339838076830991,
+      "profitFactor": 0.4904340410409463,
+      "unresolved": 0
+    },
+    {
+      "strategy": "CR-2",
+      "count": 0,
+      "winRate": null,
+      "expectancy": null,
+      "profitFactor": 0,
+      "unresolved": 0
+    },
+    {
+      "strategy": "CR-3",
+      "count": 56,
+      "winRate": 0.5,
+      "expectancy": -0.19342443778819743,
+      "profitFactor": 0.6552196394046629,
+      "unresolved": 2
+    },
+    {
+      "strategy": "CR-4",
+      "count": 0,
+      "winRate": null,
+      "expectancy": null,
+      "profitFactor": 0,
+      "unresolved": 0
+    },
+    {
+      "strategy": "CR-5",
+      "count": 31,
+      "winRate": 0.7741935483870968,
+      "expectancy": 0.3934307595911328,
+      "profitFactor": 2.692364016981029,
+      "unresolved": 0
+    },
+    {
+      "strategy": "CR-6",
+      "count": 1,
+      "winRate": 0,
+      "expectancy": -1.5182174726129918,
+      "profitFactor": 0,
+      "unresolved": 0
+    }
+  ]
+}

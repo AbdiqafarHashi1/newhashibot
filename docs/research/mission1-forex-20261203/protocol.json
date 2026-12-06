@@ -1,0 +1,22 @@
+{
+  "id": "M1.3-FOREX-CORE-20261203",
+  "scope": "Preliminary chronological development check of unchanged Forex core strategy definitions using Exness Raw Spread reference bid/ask, after failing to locate restorable quote bytes",
+  "acquisition": ["GBPUSD 2026-02", "GBPUSD 2026-03", "USDJPY 2026-02", "USDJPY 2026-03"],
+  "warmup": "2026-02-01 to 2026-02-09 exclusive; no scored entries",
+  "windows_utc": [
+    ["2026-02-09", "2026-03-01"],
+    ["2026-03-01", "2026-04-01"],
+    ["2026-02-09", "2026-04-01"]
+  ],
+  "strategies": [
+    "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+    "forex.native-band-reentry-60-12-2-5"
+  ],
+  "lineups": "Each strategy separately on its designated symbol and both together under the shared canonical replay and account ledger",
+  "account": "MT5_PERSONAL research; USD 500 and 5000, 0.5% decision risk, 30x instrument leverage scenario, existing static ledger stopouts",
+  "base": {"commission_usd_per_lot_per_side": 3.5, "slippage_bps_per_side": 0.5, "daily_carry_reserve": 0.0001},
+  "stress": {"commission_usd_per_lot_per_side": 5, "slippage_bps_per_side": 1.5, "daily_carry_reserve": 0.0002},
+  "comparison": "Same costs per lot and same rate assumptions for both symbols with observed native spread and USDJPY quote conversion. Report completed trades, frequency, cash, equity, rejections and drawdown for every run. Independent windows reset for diagnostics; the combined interval does not reset in March.",
+  "decision": "A core candidate can advance to more validation if both chronological windows at 5000 are net positive and PF exceeds 1 under base and stress, with at least 20 completed trades across the continuous study. No parameters or strategies are promoted from this experiment.",
+  "limitations": "5m bid/ask bar replay is not broker fills or ordered bid/ask drawdown. Slippage, contract/volume and fixed UTC carry reset are scenario assumptions; historical swap/triple rollover, news restrictions, firm rule variants and provider order behavior require independent verification. Existing holdout embargoes remain untouched. No paid/live activation."
+}

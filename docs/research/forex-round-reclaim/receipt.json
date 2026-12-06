@@ -1,0 +1,2921 @@
+{
+  "summary": {
+    "GBPUSD": {
+      "2026-02": {
+        "complete_days": 15,
+        "round": {
+          "0": {
+            "base": {
+              "n": 9,
+              "mean_bps": -3.945969763623979,
+              "pf": 0.38765466217000216,
+              "win_rate": 0.5555555555555556
+            },
+            "stress": {
+              "n": 9,
+              "mean_bps": -6.245969763623979,
+              "pf": 0.19450379992858485,
+              "win_rate": 0.3333333333333333
+            }
+          },
+          "5": {
+            "base": {
+              "n": 9,
+              "mean_bps": -2.8732564567690044,
+              "pf": 0.48693946164242363,
+              "win_rate": 0.5555555555555556
+            },
+            "stress": {
+              "n": 9,
+              "mean_bps": -5.173256456769005,
+              "pf": 0.2450861183685201,
+              "win_rate": 0.3333333333333333
+            }
+          },
+          "15": {
+            "base": {
+              "n": 9,
+              "mean_bps": -4.153842442044468,
+              "pf": 0.3223239248641898,
+              "win_rate": 0.3333333333333333
+            },
+            "stress": {
+              "n": 9,
+              "mean_bps": -6.453842442044468,
+              "pf": 0.16317281657139274,
+              "win_rate": 0.2222222222222222
+            }
+          }
+        },
+        "shifted": {
+          "0": {
+            "base": {
+              "n": 6,
+              "mean_bps": -2.4661444238608503,
+              "pf": 0.44132466466880665,
+              "win_rate": 0.5
+            },
+            "stress": {
+              "n": 6,
+              "mean_bps": -4.76614442386085,
+              "pf": 0.20944170942042523,
+              "win_rate": 0.16666666666666666
+            }
+          },
+          "5": {
+            "base": {
+              "n": 6,
+              "mean_bps": -0.9219112926221205,
+              "pf": 0.6947626807527496,
+              "win_rate": 0.5
+            },
+            "stress": {
+              "n": 6,
+              "mean_bps": -3.2219112926221207,
+              "pf": 0.28156113799795984,
+              "win_rate": 0.16666666666666666
+            }
+          },
+          "15": {
+            "base": {
+              "n": 6,
+              "mean_bps": -1.5722827705994888,
+              "pf": 0.5448668339426587,
+              "win_rate": 0.5
+            },
+            "stress": {
+              "n": 6,
+              "mean_bps": -3.872282770599489,
+              "pf": 0.18938023493350065,
+              "win_rate": 0.3333333333333333
+            }
+          }
+        }
+      },
+      "2026-03": {
+        "complete_days": 22,
+        "round": {
+          "0": {
+            "base": {
+              "n": 16,
+              "mean_bps": -0.09627143702271992,
+              "pf": 0.98089157123427,
+              "win_rate": 0.5625
+            },
+            "stress": {
+              "n": 16,
+              "mean_bps": -2.3962714370227203,
+              "pf": 0.6103470603777583,
+              "win_rate": 0.4375
+            }
+          },
+          "5": {
+            "base": {
+              "n": 16,
+              "mean_bps": -0.08641808767320408,
+              "pf": 0.9787949397501848,
+              "win_rate": 0.4375
+            },
+            "stress": {
+              "n": 16,
+              "mean_bps": -2.3864180876732046,
+              "pf": 0.5684346908768336,
+              "win_rate": 0.3125
+            }
+          },
+          "15": {
+            "base": {
+              "n": 16,
+              "mean_bps": -0.7416964969273774,
+              "pf": 0.8393729866305355,
+              "win_rate": 0.5
+            },
+            "stress": {
+              "n": 16,
+              "mean_bps": -3.0416964969273774,
+              "pf": 0.48490188457297456,
+              "win_rate": 0.4375
+            }
+          }
+        },
+        "shifted": {
+          "0": {
+            "base": {
+              "n": 9,
+              "mean_bps": 6.419325233877986,
+              "pf": 3.4367846653192298,
+              "win_rate": 0.7777777777777778
+            },
+            "stress": {
+              "n": 9,
+              "mean_bps": 4.119325233877985,
+              "pf": 2.215193069722568,
+              "win_rate": 0.6666666666666666
+            }
+          },
+          "5": {
+            "base": {
+              "n": 9,
+              "mean_bps": 7.668674208994446,
+              "pf": 11.68110980544298,
+              "win_rate": 0.6666666666666666
+            },
+            "stress": {
+              "n": 9,
+              "mean_bps": 5.368674208994447,
+              "pf": 4.5304964075316,
+              "win_rate": 0.5555555555555556
+            }
+          },
+          "15": {
+            "base": {
+              "n": 9,
+              "mean_bps": 7.98826557649234,
+              "pf": 10.391255487718091,
+              "win_rate": 0.6666666666666666
+            },
+            "stress": {
+              "n": 9,
+              "mean_bps": 5.68826557649234,
+              "pf": 4.517194691773903,
+              "win_rate": 0.6666666666666666
+            }
+          }
+        }
+      }
+    },
+    "USDJPY": {
+      "2026-02": {
+        "complete_days": 15,
+        "round": {
+          "0": {
+            "base": {
+              "n": 7,
+              "mean_bps": -1.4324277215930017,
+              "pf": 0.6927695085156635,
+              "win_rate": 0.5714285714285714
+            },
+            "stress": {
+              "n": 7,
+              "mean_bps": -3.732427721593002,
+              "pf": 0.3553384299352538,
+              "win_rate": 0.42857142857142855
+            }
+          },
+          "5": {
+            "base": {
+              "n": 7,
+              "mean_bps": -1.777325046469946,
+              "pf": 0.5991265680325448,
+              "win_rate": 0.42857142857142855
+            },
+            "stress": {
+              "n": 7,
+              "mean_bps": -4.077325046469946,
+              "pf": 0.29659599269957826,
+              "win_rate": 0.2857142857142857
+            }
+          },
+          "15": {
+            "base": {
+              "n": 7,
+              "mean_bps": -0.7564497036378526,
+              "pf": 0.7766954318663075,
+              "win_rate": 0.5714285714285714
+            },
+            "stress": {
+              "n": 7,
+              "mean_bps": -3.0564497036378526,
+              "pf": 0.31308096548103387,
+              "win_rate": 0.42857142857142855
+            }
+          }
+        },
+        "shifted": {
+          "0": {
+            "base": {
+              "n": 7,
+              "mean_bps": -0.4442603351766903,
+              "pf": 0.8101910941138256,
+              "win_rate": 0.42857142857142855
+            },
+            "stress": {
+              "n": 7,
+              "mean_bps": -2.7442603351766905,
+              "pf": 0.26011580577121524,
+              "win_rate": 0.2857142857142857
+            }
+          },
+          "5": {
+            "base": {
+              "n": 7,
+              "mean_bps": -0.9157642667510271,
+              "pf": 0.6804708814029022,
+              "win_rate": 0.42857142857142855
+            },
+            "stress": {
+              "n": 7,
+              "mean_bps": -3.215764266751027,
+              "pf": 0.23072742338128877,
+              "win_rate": 0.42857142857142855
+            }
+          },
+          "15": {
+            "base": {
+              "n": 7,
+              "mean_bps": -2.4700014493632816,
+              "pf": 0.3266321571467145,
+              "win_rate": 0.42857142857142855
+            },
+            "stress": {
+              "n": 7,
+              "mean_bps": -4.770001449363282,
+              "pf": 0.07586091660467344,
+              "win_rate": 0.14285714285714285
+            }
+          }
+        }
+      },
+      "2026-03": {
+        "complete_days": 22,
+        "round": {
+          "0": {
+            "base": {
+              "n": 10,
+              "mean_bps": -3.1820708982841355,
+              "pf": 0.40895883768867414,
+              "win_rate": 0.3
+            },
+            "stress": {
+              "n": 10,
+              "mean_bps": -5.482070898284135,
+              "pf": 0.2435951367355384,
+              "win_rate": 0.1
+            }
+          },
+          "5": {
+            "base": {
+              "n": 10,
+              "mean_bps": -2.0482200062095997,
+              "pf": 0.5411545868114823,
+              "win_rate": 0.2
+            },
+            "stress": {
+              "n": 10,
+              "mean_bps": -4.3482200062095995,
+              "pf": 0.310228569230185,
+              "win_rate": 0.2
+            }
+          },
+          "15": {
+            "base": {
+              "n": 10,
+              "mean_bps": -1.2660541906183327,
+              "pf": 0.6003383494507265,
+              "win_rate": 0.5
+            },
+            "stress": {
+              "n": 10,
+              "mean_bps": -3.5660541906183325,
+              "pf": 0.2675601803715307,
+              "win_rate": 0.1
+            }
+          }
+        },
+        "shifted": {
+          "0": {
+            "base": {
+              "n": 13,
+              "mean_bps": -2.6332681250027266,
+              "pf": 0.4452273399353548,
+              "win_rate": 0.38461538461538464
+            },
+            "stress": {
+              "n": 13,
+              "mean_bps": -4.933268125002726,
+              "pf": 0.20223415211243362,
+              "win_rate": 0.3076923076923077
+            }
+          },
+          "5": {
+            "base": {
+              "n": 13,
+              "mean_bps": -1.9805763319586243,
+              "pf": 0.4827337253691458,
+              "win_rate": 0.46153846153846156
+            },
+            "stress": {
+              "n": 13,
+              "mean_bps": -4.280576331958624,
+              "pf": 0.21034453288962074,
+              "win_rate": 0.15384615384615385
+            }
+          },
+          "15": {
+            "base": {
+              "n": 13,
+              "mean_bps": 0.22715323582251937,
+              "pf": 1.0725953279559417,
+              "win_rate": 0.3076923076923077
+            },
+            "stress": {
+              "n": 13,
+              "mean_bps": -2.072846764177481,
+              "pf": 0.5609623320082409,
+              "win_rate": 0.3076923076923077
+            }
+          }
+        }
+      }
+    }
+  },
+  "inputs": {
+    "GBPUSD-5m-2026-02.json.gz": "1c52f330c424168836b07d0079a47a45c90bde3573aeed99d31f22a2fae21241",
+    "GBPUSD-5m-2026-03.json.gz": "676319e199102b1148109dac3d3787b60bce2340c49c3741f69d310f34ccec43",
+    "USDJPY-5m-2026-02.json.gz": "649e95215f254e40d20f3607a972dbfabfa30f709ff6b79f5c83d609c347c678",
+    "USDJPY-5m-2026-03.json.gz": "987d78f375bfe09d888f01e8804b03ae7590370fdae351890dc7c835b9bfdaec"
+  },
+  "receipts": [
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-09",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 590,
+      "confirmation": 600,
+      "level_pips": 13600,
+      "side": 1,
+      "gross_bps": 5.8084818540090914
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-09",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 590,
+      "confirmation": 600,
+      "level_pips": 13600,
+      "side": 1,
+      "gross_bps": 6.323482915567407
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-09",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 590,
+      "confirmation": 600,
+      "level_pips": 13600,
+      "side": 1,
+      "gross_bps": 0.4409138674756136
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-10",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 525,
+      "confirmation": 535,
+      "level_pips": 13675,
+      "side": -1,
+      "gross_bps": 3.364442233988948
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-10",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 525,
+      "confirmation": 535,
+      "level_pips": 13675,
+      "side": -1,
+      "gross_bps": 2.1213251698881654
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-10",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 525,
+      "confirmation": 535,
+      "level_pips": 13675,
+      "side": -1,
+      "gross_bps": 8.99116234530334
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-11",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13700,
+      "side": 1,
+      "gross_bps": -12.770926074583231
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-11",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13700,
+      "side": 1,
+      "gross_bps": -11.458850319680549
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-11",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13700,
+      "side": 1,
+      "gross_bps": -8.250102213656294
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-11",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 485,
+      "confirmation": 500,
+      "level_pips": 13675,
+      "side": -1,
+      "gross_bps": -11.848601206801643
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-11",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 485,
+      "confirmation": 500,
+      "level_pips": 13675,
+      "side": -1,
+      "gross_bps": -6.505943069343539
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-11",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 485,
+      "confirmation": 500,
+      "level_pips": 13675,
+      "side": -1,
+      "gross_bps": -6.286503753628138
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-12",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 13650,
+      "side": -1,
+      "gross_bps": 5.5680511088471345
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-12",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 13650,
+      "side": -1,
+      "gross_bps": 6.080586080585248
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-12",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 13650,
+      "side": -1,
+      "gross_bps": 5.20192251333442
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-13",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 540,
+      "confirmation": 555,
+      "level_pips": 13625,
+      "side": 1,
+      "gross_bps": -3.449288125641938
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-13",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 540,
+      "confirmation": 555,
+      "level_pips": 13625,
+      "side": 1,
+      "gross_bps": -1.4680730806777944
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-13",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 540,
+      "confirmation": 555,
+      "level_pips": 13625,
+      "side": 1,
+      "gross_bps": -1.3212851700409376
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-16",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 13650,
+      "side": -1,
+      "gross_bps": -8.060320507652753
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-16",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 13650,
+      "side": -1,
+      "gross_bps": -5.201084169657816
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-16",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 13650,
+      "side": -1,
+      "gross_bps": -8.793721283002967
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-17",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 640,
+      "confirmation": 650,
+      "level_pips": 13600,
+      "side": -1,
+      "gross_bps": 14.197440047079501
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-17",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 640,
+      "confirmation": 650,
+      "level_pips": 13600,
+      "side": -1,
+      "gross_bps": 14.711615556062302
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-17",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 640,
+      "confirmation": 650,
+      "level_pips": 13600,
+      "side": -1,
+      "gross_bps": 14.123982080198793
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-19",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 580,
+      "confirmation": 595,
+      "level_pips": 13500,
+      "side": 1,
+      "gross_bps": -11.181126850253614
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-19",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 580,
+      "confirmation": 595,
+      "level_pips": 13500,
+      "side": 1,
+      "gross_bps": -10.737320705256483
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-19",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 580,
+      "confirmation": 595,
+      "level_pips": 13500,
+      "side": 1,
+      "gross_bps": -10.293475121633348
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-20",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 510,
+      "confirmation": 515,
+      "level_pips": 13450,
+      "side": -1,
+      "gross_bps": -19.183867705669105
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-20",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 510,
+      "confirmation": 515,
+      "level_pips": 13450,
+      "side": -1,
+      "gross_bps": -16.204804947669412
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-20",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 510,
+      "confirmation": 515,
+      "level_pips": 13450,
+      "side": -1,
+      "gross_bps": -18.66240380683306
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-20",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 585,
+      "confirmation": 590,
+      "level_pips": 13475,
+      "side": -1,
+      "gross_bps": -6.087737663051463
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-20",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 585,
+      "confirmation": 590,
+      "level_pips": 13475,
+      "side": -1,
+      "gross_bps": -5.047843160543786
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-20",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 585,
+      "confirmation": 590,
+      "level_pips": 13475,
+      "side": -1,
+      "gross_bps": -8.019543925566527
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-24",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 575,
+      "confirmation": 590,
+      "level_pips": 13500,
+      "side": -1,
+      "gross_bps": 2.444589308995655
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-24",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 575,
+      "confirmation": 590,
+      "level_pips": 13500,
+      "side": -1,
+      "gross_bps": 2.2224033069358757
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-24",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 575,
+      "confirmation": 590,
+      "level_pips": 13500,
+      "side": -1,
+      "gross_bps": 3.5553712029749267
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-24",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 13475,
+      "side": 1,
+      "gross_bps": 11.576135351736465
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-24",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 13475,
+      "side": 1,
+      "gross_bps": 11.576135351736465
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-24",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 13475,
+      "side": 1,
+      "gross_bps": 2.9656870013935466
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-26",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 520,
+      "confirmation": 530,
+      "level_pips": 13525,
+      "side": 1,
+      "gross_bps": 1.848182866604529
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-26",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 520,
+      "confirmation": 530,
+      "level_pips": 13525,
+      "side": 1,
+      "gross_bps": 3.992931033207765
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-26",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 520,
+      "confirmation": 530,
+      "level_pips": 13525,
+      "side": 1,
+      "gross_bps": 4.436786878941781
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-27",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 490,
+      "confirmation": 495,
+      "level_pips": 13500,
+      "side": -1,
+      "gross_bps": 2.963950946611507
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-27",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 490,
+      "confirmation": 495,
+      "level_pips": 13500,
+      "side": -1,
+      "gross_bps": 3.7046641721923828
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-02-27",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 490,
+      "confirmation": 495,
+      "level_pips": 13500,
+      "side": -1,
+      "gross_bps": 0.5929307827416969
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-02",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 645,
+      "confirmation": 650,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": -20.52667721613494
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-02",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 645,
+      "confirmation": 650,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": -14.023676142594708
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-02",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 645,
+      "confirmation": 650,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": -16.638810959230838
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-03",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 605,
+      "confirmation": 615,
+      "level_pips": 13300,
+      "side": -1,
+      "gross_bps": 18.19918329284959
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-03",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 605,
+      "confirmation": 615,
+      "level_pips": 13300,
+      "side": -1,
+      "gross_bps": 16.24707590242683
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-03",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 605,
+      "confirmation": 615,
+      "level_pips": 13300,
+      "side": -1,
+      "gross_bps": 22.101108814132253
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-03",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 675,
+      "confirmation": 685,
+      "level_pips": 13275,
+      "side": 1,
+      "gross_bps": 32.54016676835378
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-03",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 675,
+      "confirmation": 685,
+      "level_pips": 13275,
+      "side": 1,
+      "gross_bps": 36.39569581336385
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-03",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 675,
+      "confirmation": 685,
+      "level_pips": 13275,
+      "side": 1,
+      "gross_bps": 26.724683067842616
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-04",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 685,
+      "confirmation": 690,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": 22.693849518874952
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-04",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 685,
+      "confirmation": 690,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": 16.806346076279038
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-04",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 685,
+      "confirmation": 690,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": 10.68791294209126
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-04",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 635,
+      "confirmation": 640,
+      "level_pips": 13375,
+      "side": 1,
+      "gross_bps": 7.849821696907136
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-04",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 635,
+      "confirmation": 640,
+      "level_pips": 13375,
+      "side": 1,
+      "gross_bps": 6.129283023381293
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-04",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 635,
+      "confirmation": 640,
+      "level_pips": 13375,
+      "side": 1,
+      "gross_bps": 8.074283407347373
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-05",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 580,
+      "confirmation": 590,
+      "level_pips": 13350,
+      "side": 1,
+      "gross_bps": -14.074384619992392
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-05",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 580,
+      "confirmation": 590,
+      "level_pips": 13350,
+      "side": 1,
+      "gross_bps": -5.769302813471228
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-05",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 580,
+      "confirmation": 590,
+      "level_pips": 13350,
+      "side": 1,
+      "gross_bps": -13.924865617560101
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-06",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 13325,
+      "side": 1,
+      "gross_bps": 1.8004095931825839
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-06",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 13325,
+      "side": 1,
+      "gross_bps": 0.9751413955020739
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-06",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 13325,
+      "side": 1,
+      "gross_bps": -0.8249711260109983
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-09",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 575,
+      "confirmation": 580,
+      "level_pips": 13350,
+      "side": -1,
+      "gross_bps": 3.5969875229481354
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-09",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 575,
+      "confirmation": 580,
+      "level_pips": 13350,
+      "side": -1,
+      "gross_bps": 2.023623935723651
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-09",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 575,
+      "confirmation": 580,
+      "level_pips": 13350,
+      "side": -1,
+      "gross_bps": 1.7988172776384224
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-10",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 615,
+      "confirmation": 620,
+      "level_pips": 13450,
+      "side": 1,
+      "gross_bps": -1.4125658887635026
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-10",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 615,
+      "confirmation": 620,
+      "level_pips": 13450,
+      "side": 1,
+      "gross_bps": -5.127938345830075
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-10",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 615,
+      "confirmation": 620,
+      "level_pips": 13450,
+      "side": 1,
+      "gross_bps": -0.5948132286451491
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-11",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 540,
+      "confirmation": 545,
+      "level_pips": 13425,
+      "side": -1,
+      "gross_bps": -11.562418410355171
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-11",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 540,
+      "confirmation": 545,
+      "level_pips": 13425,
+      "side": -1,
+      "gross_bps": 0.07450954094555191
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-11",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 540,
+      "confirmation": 545,
+      "level_pips": 13425,
+      "side": -1,
+      "gross_bps": -0.22353528504455422
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-12",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13375,
+      "side": 1,
+      "gross_bps": 10.31444096477347
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-12",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13375,
+      "side": 1,
+      "gross_bps": 9.940357852883103
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-12",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13375,
+      "side": 1,
+      "gross_bps": 13.158386602369884
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-13",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13250,
+      "side": 1,
+      "gross_bps": -0.15086824676109276
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-13",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13250,
+      "side": 1,
+      "gross_bps": 0.377190534025479
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-13",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13250,
+      "side": 1,
+      "gross_bps": -3.921095493756982
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-13",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 555,
+      "confirmation": 560,
+      "level_pips": 13275,
+      "side": -1,
+      "gross_bps": 9.04016091486329
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-13",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 555,
+      "confirmation": 560,
+      "level_pips": 13275,
+      "side": -1,
+      "gross_bps": 5.124765428933762
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-13",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 555,
+      "confirmation": 560,
+      "level_pips": 13275,
+      "side": -1,
+      "gross_bps": 12.576437629905099
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-16",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 505,
+      "confirmation": 515,
+      "level_pips": 13250,
+      "side": -1,
+      "gross_bps": 2.717534893902274
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-16",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 505,
+      "confirmation": 515,
+      "level_pips": 13250,
+      "side": -1,
+      "gross_bps": 0.9815024537558587
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-16",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 505,
+      "confirmation": 515,
+      "level_pips": 13250,
+      "side": -1,
+      "gross_bps": 1.4344386060270011
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-17",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13325,
+      "side": 1,
+      "gross_bps": 5.026746794510705
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-17",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13325,
+      "side": 1,
+      "gross_bps": 3.675781103483586
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-17",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13325,
+      "side": 1,
+      "gross_bps": 5.176876617772873
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-18",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 535,
+      "confirmation": 545,
+      "level_pips": 13350,
+      "side": -1,
+      "gross_bps": -7.341703874621534
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-18",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 535,
+      "confirmation": 545,
+      "level_pips": 13350,
+      "side": -1,
+      "gross_bps": -6.292229097064764
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-18",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 535,
+      "confirmation": 545,
+      "level_pips": 13350,
+      "side": -1,
+      "gross_bps": -6.9668661837312245
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-19",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 525,
+      "confirmation": 530,
+      "level_pips": 13250,
+      "side": 1,
+      "gross_bps": 24.148574102164254
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-19",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 525,
+      "confirmation": 530,
+      "level_pips": 13250,
+      "side": 1,
+      "gross_bps": 24.905096488382007
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-19",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 525,
+      "confirmation": 530,
+      "level_pips": 13250,
+      "side": 1,
+      "gross_bps": 14.324163355774619
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-19",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 13275,
+      "side": -1,
+      "gross_bps": -8.746663449503476
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-19",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 13275,
+      "side": -1,
+      "gross_bps": -2.4113453800136995
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-19",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 13275,
+      "side": -1,
+      "gross_bps": -1.506954595457873
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-23",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 670,
+      "confirmation": 675,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": 5.760713430693077
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-23",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 670,
+      "confirmation": 675,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": -1.1978648059828703
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-23",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 670,
+      "confirmation": 675,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": 4.190268102333201
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-23",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 505,
+      "confirmation": 520,
+      "level_pips": 13325,
+      "side": -1,
+      "gross_bps": 26.811262232169554
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-23",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 505,
+      "confirmation": 520,
+      "level_pips": 13325,
+      "side": -1,
+      "gross_bps": 24.4138791024705
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-23",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 505,
+      "confirmation": 520,
+      "level_pips": 13325,
+      "side": -1,
+      "gross_bps": 24.039183869706644
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-24",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 630,
+      "confirmation": 640,
+      "level_pips": 13400,
+      "side": 1,
+      "gross_bps": 4.253223495701703
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-24",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 630,
+      "confirmation": 640,
+      "level_pips": 13400,
+      "side": 1,
+      "gross_bps": 4.029279430528395
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-24",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 630,
+      "confirmation": 640,
+      "level_pips": 13400,
+      "side": 1,
+      "gross_bps": 8.21122250173465
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-25",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 610,
+      "confirmation": 615,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": -10.374218201901709
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-25",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 610,
+      "confirmation": 615,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": -6.042791919071181
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-25",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 610,
+      "confirmation": 615,
+      "level_pips": 13400,
+      "side": -1,
+      "gross_bps": -9.85126088676265
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-26",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13350,
+      "side": 1,
+      "gross_bps": -14.83023870692372
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-26",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13350,
+      "side": 1,
+      "gross_bps": -12.810524107758985
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-26",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 675,
+      "confirmation": 680,
+      "level_pips": 13350,
+      "side": 1,
+      "gross_bps": -9.816852012830433
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-30",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13250,
+      "side": -1,
+      "gross_bps": 8.07809326800491
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-30",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13250,
+      "side": -1,
+      "gross_bps": 8.304393779254877
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-30",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13250,
+      "side": -1,
+      "gross_bps": 5.663583160279618
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-31",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13200,
+      "side": 1,
+      "gross_bps": 4.92215423759647
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-31",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13200,
+      "side": 1,
+      "gross_bps": 3.4071292286264083
+    },
+    {
+      "symbol": "GBPUSD",
+      "date": "2026-03-31",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 535,
+      "confirmation": 540,
+      "level_pips": 13200,
+      "side": 1,
+      "gross_bps": 8.635905671668311
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-09",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15650,
+      "side": 1,
+      "gross_bps": 8.240599966781483
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-09",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15650,
+      "side": 1,
+      "gross_bps": 7.537383505905029
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-09",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15650,
+      "side": 1,
+      "gross_bps": 4.533844189016472
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-09",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 510,
+      "confirmation": 525,
+      "level_pips": 15675,
+      "side": -1,
+      "gross_bps": 6.637055189665658
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-09",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 510,
+      "confirmation": 525,
+      "level_pips": 15675,
+      "side": -1,
+      "gross_bps": 5.871690791656107
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-09",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 510,
+      "confirmation": 525,
+      "level_pips": 15675,
+      "side": -1,
+      "gross_bps": 0.3192909187273991
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-11",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 510,
+      "confirmation": 520,
+      "level_pips": 15325,
+      "side": -1,
+      "gross_bps": -1.5010997187067134
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-11",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 510,
+      "confirmation": 520,
+      "level_pips": 15325,
+      "side": -1,
+      "gross_bps": -4.24340151065079
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-11",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 510,
+      "confirmation": 520,
+      "level_pips": 15325,
+      "side": -1,
+      "gross_bps": -4.700598020526123
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-12",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 520,
+      "confirmation": 530,
+      "level_pips": 15300,
+      "side": -1,
+      "gross_bps": 3.008482612933904
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-12",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 520,
+      "confirmation": 530,
+      "level_pips": 15300,
+      "side": -1,
+      "gross_bps": 1.046634090181889
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-12",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 520,
+      "confirmation": 530,
+      "level_pips": 15300,
+      "side": -1,
+      "gross_bps": 3.466136500379135
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-13",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 15350,
+      "side": -1,
+      "gross_bps": -7.496300738549179
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-13",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 15350,
+      "side": -1,
+      "gross_bps": -3.8445248102171505
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-13",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 15350,
+      "side": -1,
+      "gross_bps": -0.26055237102596907
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-17",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 660,
+      "confirmation": 675,
+      "level_pips": 15300,
+      "side": 1,
+      "gross_bps": 4.4440087573121625
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-17",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 660,
+      "confirmation": 675,
+      "level_pips": 15300,
+      "side": 1,
+      "gross_bps": 3.6594849274972128
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-17",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 660,
+      "confirmation": 675,
+      "level_pips": 15300,
+      "side": 1,
+      "gross_bps": 5.490231962300616
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-17",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 540,
+      "confirmation": 545,
+      "level_pips": 15275,
+      "side": 1,
+      "gross_bps": 8.116404956244962
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-17",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 540,
+      "confirmation": 545,
+      "level_pips": 15275,
+      "side": 1,
+      "gross_bps": 6.609947643978997
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-17",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 540,
+      "confirmation": 545,
+      "level_pips": 15275,
+      "side": 1,
+      "gross_bps": 6.740925928350413
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-18",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 525,
+      "confirmation": 540,
+      "level_pips": 15375,
+      "side": -1,
+      "gross_bps": -0.7155728160389583
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-18",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 525,
+      "confirmation": 540,
+      "level_pips": 15375,
+      "side": -1,
+      "gross_bps": -2.3422555921353148
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-18",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 525,
+      "confirmation": 540,
+      "level_pips": 15375,
+      "side": -1,
+      "gross_bps": -1.9518034664030302
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-19",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 645,
+      "confirmation": 655,
+      "level_pips": 15475,
+      "side": -1,
+      "gross_bps": 3.620681851979517
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-19",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 645,
+      "confirmation": 655,
+      "level_pips": 15475,
+      "side": -1,
+      "gross_bps": 6.269876153787032
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-19",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 645,
+      "confirmation": 655,
+      "level_pips": 15475,
+      "side": -1,
+      "gross_bps": 3.620681851979517
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-20",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 555,
+      "confirmation": 560,
+      "level_pips": 15550,
+      "side": 1,
+      "gross_bps": -6.172561677392043
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-20",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 555,
+      "confirmation": 560,
+      "level_pips": 15550,
+      "side": 1,
+      "gross_bps": -3.2801224579043056
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-20",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 555,
+      "confirmation": 560,
+      "level_pips": 15550,
+      "side": 1,
+      "gross_bps": -0.579001544003225
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-23",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 530,
+      "confirmation": 535,
+      "level_pips": 15475,
+      "side": -1,
+      "gross_bps": -7.367291809381298
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-23",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 530,
+      "confirmation": 535,
+      "level_pips": 15475,
+      "side": -1,
+      "gross_bps": -8.143427736773702
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-23",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 530,
+      "confirmation": 535,
+      "level_pips": 15475,
+      "side": -1,
+      "gross_bps": -12.5438063339767
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-25",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15650,
+      "side": -1,
+      "gross_bps": -13.867852783475177
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-25",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15650,
+      "side": -1,
+      "gross_bps": -18.157406815420487
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-25",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15650,
+      "side": -1,
+      "gross_bps": -17.773117839606662
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-25",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 660,
+      "confirmation": 665,
+      "level_pips": 15675,
+      "side": -1,
+      "gross_bps": 0.0
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-25",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 660,
+      "confirmation": 665,
+      "level_pips": 15675,
+      "side": -1,
+      "gross_bps": 1.4672203828804813
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-25",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 660,
+      "confirmation": 665,
+      "level_pips": 15675,
+      "side": -1,
+      "gross_bps": 3.125298976305552
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-27",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 490,
+      "confirmation": 495,
+      "level_pips": 15600,
+      "side": 1,
+      "gross_bps": 13.716629811237835
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-27",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 490,
+      "confirmation": 495,
+      "level_pips": 15600,
+      "side": 1,
+      "gross_bps": 12.497276234668188
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-02-27",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 490,
+      "confirmation": 495,
+      "level_pips": 15600,
+      "side": 1,
+      "gross_bps": 11.727311177474665
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-02",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 15700,
+      "side": -1,
+      "gross_bps": -0.6372673974011807
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-02",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 15700,
+      "side": -1,
+      "gross_bps": 1.2742911755324506
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-02",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 15700,
+      "side": -1,
+      "gross_bps": -6.057321388720557
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-03",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 485,
+      "confirmation": 490,
+      "level_pips": 15750,
+      "side": -1,
+      "gross_bps": -6.543380068737804
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-03",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 485,
+      "confirmation": 490,
+      "level_pips": 15750,
+      "side": -1,
+      "gross_bps": -5.145045829020427
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-03",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 485,
+      "confirmation": 490,
+      "level_pips": 15750,
+      "side": -1,
+      "gross_bps": 1.3965061954087548
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-03",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 575,
+      "confirmation": 585,
+      "level_pips": 15775,
+      "side": -1,
+      "gross_bps": -4.057386662608833
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-03",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 575,
+      "confirmation": 585,
+      "level_pips": 15775,
+      "side": -1,
+      "gross_bps": -6.023867195921453
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-03",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 575,
+      "confirmation": 585,
+      "level_pips": 15775,
+      "side": -1,
+      "gross_bps": -8.181541427773523
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-04",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 520,
+      "confirmation": 525,
+      "level_pips": 15750,
+      "side": -1,
+      "gross_bps": 21.654643365170198
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-04",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 520,
+      "confirmation": 525,
+      "level_pips": 15750,
+      "side": -1,
+      "gross_bps": 22.22490332167019
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-04",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 520,
+      "confirmation": 525,
+      "level_pips": 15750,
+      "side": -1,
+      "gross_bps": 17.02679178393768
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-05",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 560,
+      "confirmation": 565,
+      "level_pips": 15700,
+      "side": -1,
+      "gross_bps": -15.8024187895869
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-05",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 560,
+      "confirmation": 565,
+      "level_pips": 15700,
+      "side": -1,
+      "gross_bps": -10.954437183945192
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-05",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 560,
+      "confirmation": 565,
+      "level_pips": 15700,
+      "side": -1,
+      "gross_bps": -7.703816891096636
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-05",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 525,
+      "confirmation": 535,
+      "level_pips": 15725,
+      "side": 1,
+      "gross_bps": -7.818956201130916
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-05",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 525,
+      "confirmation": 535,
+      "level_pips": 15725,
+      "side": 1,
+      "gross_bps": -5.976564238528118
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-05",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 525,
+      "confirmation": 535,
+      "level_pips": 15725,
+      "side": 1,
+      "gross_bps": 12.102142079147864
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-09",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 650,
+      "confirmation": 660,
+      "level_pips": 15850,
+      "side": -1,
+      "gross_bps": -0.37863728441341055
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-09",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 650,
+      "confirmation": 660,
+      "level_pips": 15850,
+      "side": -1,
+      "gross_bps": -4.229744573932607
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-09",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 650,
+      "confirmation": 660,
+      "level_pips": 15850,
+      "side": -1,
+      "gross_bps": -4.229744573932607
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-10",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 615,
+      "confirmation": 630,
+      "level_pips": 15775,
+      "side": -1,
+      "gross_bps": -3.4871040551854393
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-10",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 615,
+      "confirmation": 630,
+      "level_pips": 15775,
+      "side": -1,
+      "gross_bps": 2.851277372263782
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-10",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 615,
+      "confirmation": 630,
+      "level_pips": 15775,
+      "side": -1,
+      "gross_bps": 0.5070126182771569
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-11",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 15825,
+      "side": -1,
+      "gross_bps": -11.691545432713719
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-11",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 15825,
+      "side": -1,
+      "gross_bps": -7.896698548270939
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-11",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 485,
+      "confirmation": 495,
+      "level_pips": 15825,
+      "side": -1,
+      "gross_bps": -5.747562023142349
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-12",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 490,
+      "confirmation": 505,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 6.171245773012336
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-12",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 490,
+      "confirmation": 505,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 3.210616438355391
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-12",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 490,
+      "confirmation": 505,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 0.9440849928258843
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-13",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 510,
+      "confirmation": 515,
+      "level_pips": 15950,
+      "side": -1,
+      "gross_bps": 3.3877038895860756
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-13",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 510,
+      "confirmation": 515,
+      "level_pips": 15950,
+      "side": -1,
+      "gross_bps": 5.331460004642005
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-13",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 510,
+      "confirmation": 515,
+      "level_pips": 15950,
+      "side": -1,
+      "gross_bps": 2.509630707840842
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-16",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 505,
+      "confirmation": 510,
+      "level_pips": 15925,
+      "side": 1,
+      "gross_bps": 5.022790913772022
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-16",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 505,
+      "confirmation": 510,
+      "level_pips": 15925,
+      "side": 1,
+      "gross_bps": 2.57355018109164
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-16",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 505,
+      "confirmation": 510,
+      "level_pips": 15925,
+      "side": 1,
+      "gross_bps": 0.12550830865063192
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-17",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 685,
+      "confirmation": 690,
+      "level_pips": 15900,
+      "side": 1,
+      "gross_bps": 2.0753411735120726
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-17",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 685,
+      "confirmation": 690,
+      "level_pips": 15900,
+      "side": 1,
+      "gross_bps": 0.5030339233508208
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-17",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 685,
+      "confirmation": 690,
+      "level_pips": 15900,
+      "side": 1,
+      "gross_bps": 2.2640512681832474
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-18",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 645,
+      "confirmation": 660,
+      "level_pips": 15900,
+      "side": 1,
+      "gross_bps": -2.4525988114320834
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-18",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 645,
+      "confirmation": 660,
+      "level_pips": 15900,
+      "side": 1,
+      "gross_bps": -0.7547739452034402
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-18",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 645,
+      "confirmation": 660,
+      "level_pips": 15900,
+      "side": 1,
+      "gross_bps": 3.1461183192184645
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-19",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 570,
+      "confirmation": 575,
+      "level_pips": 15925,
+      "side": -1,
+      "gross_bps": -3.5191795284306724
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-19",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 570,
+      "confirmation": 575,
+      "level_pips": 15925,
+      "side": -1,
+      "gross_bps": -1.2565655550256487
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-19",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 570,
+      "confirmation": 575,
+      "level_pips": 15925,
+      "side": -1,
+      "gross_bps": -4.4622375293029455
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-20",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 640,
+      "confirmation": 650,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": -10.455573261445819
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-20",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 640,
+      "confirmation": 650,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": -7.875206330405857
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-20",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 640,
+      "confirmation": 650,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": -3.5926332110569876
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-23",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 525,
+      "confirmation": 530,
+      "level_pips": 15950,
+      "side": -1,
+      "gross_bps": -13.993034857088116
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-23",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 525,
+      "confirmation": 530,
+      "level_pips": 15950,
+      "side": -1,
+      "gross_bps": -11.982659648550632
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-23",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 525,
+      "confirmation": 530,
+      "level_pips": 15950,
+      "side": -1,
+      "gross_bps": -6.583773819152497
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-23",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 670,
+      "confirmation": 685,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 3.7153184468707887
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-23",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 670,
+      "confirmation": 685,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 5.794582065767532
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-23",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 670,
+      "confirmation": 685,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 14.057161588017042
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-24",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15875,
+      "side": -1,
+      "gross_bps": -0.5039846284676571
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-24",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15875,
+      "side": -1,
+      "gross_bps": -3.213772590930086
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-24",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 565,
+      "confirmation": 575,
+      "level_pips": 15875,
+      "side": -1,
+      "gross_bps": -3.6550398588393813
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-25",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 515,
+      "confirmation": 520,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 4.722594782476568
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-25",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 515,
+      "confirmation": 520,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 2.7700482240202664
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-25",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 515,
+      "confirmation": 520,
+      "level_pips": 15875,
+      "side": 1,
+      "gross_bps": 7.180107323709743
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-26",
+      "arm": "round",
+      "delay": 0,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 15950,
+      "side": 1,
+      "gross_bps": -2.1310602024502066
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-26",
+      "arm": "round",
+      "delay": 5,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 15950,
+      "side": 1,
+      "gross_bps": 0.2507726933608354
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-26",
+      "arm": "round",
+      "delay": 15,
+      "cross_close": 600,
+      "confirmation": 605,
+      "level_pips": 15950,
+      "side": 1,
+      "gross_bps": 2.571016492129982
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-30",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 15975,
+      "side": 1,
+      "gross_bps": -6.571700380533884
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-30",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 15975,
+      "side": 1,
+      "gross_bps": -5.633414913527295
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-30",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 565,
+      "confirmation": 570,
+      "level_pips": 15975,
+      "side": 1,
+      "gross_bps": -1.315031435514303
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-31",
+      "arm": "shifted",
+      "delay": 0,
+      "cross_close": 710,
+      "confirmation": 715,
+      "level_pips": 15975,
+      "side": -1,
+      "gross_bps": 16.34099460934978
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-31",
+      "arm": "shifted",
+      "delay": 5,
+      "cross_close": 710,
+      "confirmation": 715,
+      "level_pips": 15975,
+      "side": -1,
+      "gross_bps": 17.02852277564867
+    },
+    {
+      "symbol": "USDJPY",
+      "date": "2026-03-31",
+      "arm": "shifted",
+      "delay": 15,
+      "cross_close": 710,
+      "confirmation": 715,
+      "level_pips": 15975,
+      "side": -1,
+      "gross_bps": 17.091020640693916
+    }
+  ]
+}

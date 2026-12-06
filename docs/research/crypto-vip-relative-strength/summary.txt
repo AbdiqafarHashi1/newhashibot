@@ -1,0 +1,30 @@
+baseline core launches 7 active days 6 inactive 20
+bullish days 0 activeDays 0 launches {} closed 0 wins 0 netR 0
+sideways days 2 activeDays 0 launches {} closed 0 wins 0 netR 0
+bearish days 24 activeDays 6 launches {'sell': 7} closed 4 wins 2 netR 3.776
+buy {} wins 0 sumR 0 meanR None avgWin None avgLoss None
+sell {'COMPLETED': 4, 'OPEN_CENSORED': 3} wins 2 sumR 3.776 meanR 0.944 avgWin 2.951 avgLoss -1.063
+combined {'COMPLETED': 4, 'OPEN_CENSORED': 3} wins 2 sumR 3.776 meanR 0.944 avgWin 2.951 avgLoss -1.063
+baseline ten launches 25 active days 10 inactive 16
+bullish days 0 activeDays 0 launches {} closed 0 wins 0 netR 0
+sideways days 2 activeDays 1 launches {'sell': 1} closed 1 wins 1 netR 4.943
+bearish days 24 activeDays 9 launches {'sell': 24} closed 15 wins 10 netR 27.03
+buy {} wins 0 sumR 0 meanR None avgWin None avgLoss None
+sell {'COMPLETED': 16, 'OPEN_CENSORED': 9} wins 11 sumR 31.973 meanR 1.998 avgWin 3.391 avgLoss -1.066
+combined {'COMPLETED': 16, 'OPEN_CENSORED': 9} wins 11 sumR 31.973 meanR 1.998 avgWin 3.391 avgLoss -1.066
+gate core launches 7 active days 6 inactive 20
+bullish days 0 activeDays 0 launches {} closed 0 wins 0 netR 0
+sideways days 2 activeDays 0 launches {} closed 0 wins 0 netR 0
+bearish days 24 activeDays 6 launches {'sell': 7} closed 4 wins 2 netR 3.776
+buy {} wins 0 sumR 0 meanR None avgWin None avgLoss None
+sell {'COMPLETED': 4, 'OPEN_CENSORED': 3} wins 2 sumR 3.776 meanR 0.944 avgWin 2.951 avgLoss -1.063
+combined {'COMPLETED': 4, 'OPEN_CENSORED': 3} wins 2 sumR 3.776 meanR 0.944 avgWin 2.951 avgLoss -1.063
+gate ten launches 25 active days 10 inactive 16
+bullish days 0 activeDays 0 launches {} closed 0 wins 0 netR 0
+sideways days 2 activeDays 1 launches {'sell': 1} closed 1 wins 1 netR 2.947
+bearish days 24 activeDays 9 launches {'sell': 24} closed 15 wins 10 netR 23.066
+buy {} wins 0 sumR 0 meanR None avgWin None avgLoss None
+sell {'COMPLETED': 16, 'OPEN_CENSORED': 9} wins 11 sumR 26.014 meanR 1.626 avgWin 2.848 avgLoss -1.062
+combined {'COMPLETED': 16, 'OPEN_CENSORED': 9} wins 11 sumR 26.014 meanR 1.626 avgWin 2.848 avgLoss -1.062
+core unchanged IDs 7 lost 0 newly admitted 0
+ten unchanged IDs 21 lost 4 newly admitted 4

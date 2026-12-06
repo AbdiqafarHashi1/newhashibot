@@ -3,7 +3,7 @@ import concurrent.futures,hashlib,json,pathlib,time,urllib.request,zipfile
 import numpy as np
 import pandas as pd
 ROOT=pathlib.Path(__file__).resolve().parents[3];out=ROOT/'.tmp/execution-frontier/data';out.mkdir(parents=True,exist_ok=True)
-def acquire(item):
+def acquire(item, *, ordered_input=None):
  symbol,month=item
  year,mo=month.split('-');url=f'https://ticks.ex2archive.com/ticks/{symbol}_Raw_Spread/{year}/{mo}/Exness_{symbol}_Raw_Spread_{year}_{mo}.zip';archive=out/f'{symbol}-{month}.zip';result=out/f'{symbol}-1m-{month}.json';mp=result.with_suffix('.manifest.json')
  if result.exists() and mp.exists():
@@ -21,7 +21,7 @@ def acquire(item):
  with archive.open('rb') as f:
   while chunk:=f.read(1<<20):digest.update(chunk)
  bars={};last=-1;ticks=0;first=None;start=pd.Timestamp(month+'-01',tz='UTC');end=start+pd.offsets.MonthBegin(1)
- with zipfile.ZipFile(archive) as z:
+ with zipfile.ZipFile(ordered_input or archive) as z:
   members=[n for n in z.namelist() if n.lower().endswith('.csv')]
   if len(members)!=1:raise ValueError('EXPECTED_ONE_ORIGINAL_TICK_CSV')
   for chunk in pd.read_csv(z.open(members[0]),chunksize=200000,usecols=['Symbol','Timestamp','Bid','Ask'],dtype={'Bid':'float64','Ask':'float64'}):

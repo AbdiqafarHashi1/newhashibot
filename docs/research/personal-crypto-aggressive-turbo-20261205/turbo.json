@@ -1,0 +1,297 @@
+{
+  "cases": {
+    "binance-futures/2025-05-01/BTCUSDT": {
+      "sha256": "94552e1b43b7cf850d757c6cfb16e6f1a2325729d571e59679b85890fa6fc5fa",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 12,
+        "net_payout_gate": 10,
+        "parked": 2,
+        "unfilled": 2,
+        "busy": 4
+      },
+      "ledger": []
+    },
+    "binance-futures/2025-05-01/ETHUSDT": {
+      "sha256": "4d0b65bcb427414cdc73ea8fdee756692a150e0ca789b62bfbb5e3d64e26ac0e",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 30,
+        "net_payout_gate": 21,
+        "parked": 9,
+        "unfilled": 8,
+        "busy": 19,
+        "trade_through": 1,
+        "STOP": 1
+      },
+      "ledger": [
+        {
+          "at_us": 1746097320000000,
+          "fill_us": 1746097337750000,
+          "exit_us": 1746097520500000,
+          "side": 1,
+          "price": 1853.1202,
+          "exit": 1848.2,
+          "exit_reason": "STOP",
+          "net_bps": -33.5376196320132
+        }
+      ]
+    },
+    "binance-futures/2025-06-01/BTCUSDT": {
+      "sha256": "36d554d8a4abcf0d72c69d2229c0dd2155702ecdeb32c990c132b074e7f38513",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 1,
+        "net_payout_gate": 1
+      },
+      "ledger": []
+    },
+    "binance-futures/2025-06-01/ETHUSDT": {
+      "sha256": "9c75ea9e7e12a00da7eafc315c5d25174112cb319941c2df9ec3a9011ca7aef6",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 15,
+        "net_payout_gate": 9,
+        "parked": 6,
+        "unfilled": 4,
+        "busy": 22,
+        "trade_through": 2,
+        "TIMEOUT": 1,
+        "TP1": 1
+      },
+      "ledger": [
+        {
+          "at_us": 1748801040000000,
+          "fill_us": 1748801073750000,
+          "exit_us": 1748801554000000,
+          "side": -1,
+          "price": 2529.8084,
+          "exit": 2528.23,
+          "exit_reason": "TIMEOUT",
+          "net_bps": -0.7576727154519922
+        },
+        {
+          "at_us": 1748804160000000,
+          "fill_us": 1748804247500000,
+          "exit_us": 1748804536000000,
+          "side": 1,
+          "price": 2516.1714,
+          "exit": 2521.31,
+          "exit_reason": "TP1",
+          "net_bps": 13.412085997002306
+        }
+      ]
+    },
+    "binance-futures/2025-07-01/BTCUSDT": {
+      "sha256": "897e3a3f0c2b52628bfaab8cb68b2eeaf7575df8a3dc421e62f2b97de1ad8287",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 6,
+        "net_payout_gate": 6
+      },
+      "ledger": []
+    },
+    "binance-futures/2025-07-01/ETHUSDT": {
+      "sha256": "19fd361d8ae1165161fab04d7e99118d6480c832232e89779e58333a2440bd17",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 25,
+        "net_payout_gate": 18,
+        "parked": 7,
+        "unfilled": 4,
+        "busy": 12,
+        "trade_through": 3,
+        "TP1": 3
+      },
+      "ledger": [
+        {
+          "at_us": 1751380980000000,
+          "fill_us": 1751381000250000,
+          "exit_us": 1751381104500000,
+          "side": -1,
+          "price": 2417.9902,
+          "exit": 2413.45,
+          "exit_reason": "TP1",
+          "net_bps": 11.786139414462342
+        },
+        {
+          "at_us": 1751400000000000,
+          "fill_us": 1751400009750000,
+          "exit_us": 1751400053250000,
+          "side": -1,
+          "price": 2405.5984,
+          "exit": 2400.0,
+          "exit_reason": "TP1",
+          "net_bps": 16.284016151656306
+        },
+        {
+          "at_us": 1751400060000000,
+          "fill_us": 1751400153000000,
+          "exit_us": 1751400227750000,
+          "side": -1,
+          "price": 2403.1926,
+          "exit": 2397.51,
+          "exit_reason": "TP1",
+          "net_bps": 16.657867871262745
+        }
+      ]
+    },
+    "bybit/2025-05-01/BTCUSDT": {
+      "sha256": "6a410a789c8d8f63f54bf27c4644eec5219cb435c73ebc0444173cd966250d32",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 11,
+        "net_payout_gate": 10,
+        "parked": 1,
+        "unfilled": 1,
+        "busy": 2
+      },
+      "ledger": []
+    },
+    "bybit/2025-05-01/ETHUSDT": {
+      "sha256": "761625de12717070623129706d9ff30d8cadc872e79a3f04512f1de2572e5e30",
+      "funnel": {
+        "missing_signal_quote": 13,
+        "signal": 31,
+        "net_payout_gate": 23,
+        "parked": 8,
+        "unfilled": 6,
+        "busy": 19,
+        "trade_through": 2,
+        "STOP": 2
+      },
+      "ledger": [
+        {
+          "at_us": 1746095460000000,
+          "fill_us": 1746095512250000,
+          "exit_us": 1746095701000000,
+          "side": 1,
+          "price": 1841.0454,
+          "exit": 1837.71,
+          "exit_reason": "STOP",
+          "net_bps": -25.606916483428034
+        },
+        {
+          "at_us": 1746097320000000,
+          "fill_us": 1746097337750000,
+          "exit_us": 1746097520000000,
+          "side": 1,
+          "price": 1853.2346,
+          "exit": 1848.85,
+          "exit_reason": "STOP",
+          "net_bps": -31.146161527526473
+        }
+      ]
+    },
+    "bybit/2025-06-01/BTCUSDT": {
+      "sha256": "81a516714b143f47cf5f6eef6e63ae6c368f24d84052de750c045de02dd465bc",
+      "funnel": {
+        "missing_signal_quote": 7
+      },
+      "ledger": []
+    },
+    "bybit/2025-06-01/ETHUSDT": {
+      "sha256": "c22eb17202943ab223d211b62500c69dd49080d67a68748907ed64dea4b81299",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 16,
+        "net_payout_gate": 10,
+        "parked": 6,
+        "unfilled": 4,
+        "busy": 21,
+        "trade_through": 2,
+        "TIMEOUT": 1,
+        "TP1": 1
+      },
+      "ledger": [
+        {
+          "at_us": 1748801040000000,
+          "fill_us": 1748801075000000,
+          "exit_us": 1748801555250000,
+          "side": -1,
+          "price": 2529.9199999999996,
+          "exit": 2528.37,
+          "exit_reason": "TIMEOUT",
+          "net_bps": -1.3699543859105139
+        },
+        {
+          "at_us": 1748804160000000,
+          "fill_us": 1748804247500000,
+          "exit_us": 1748804508250000,
+          "side": 1,
+          "price": 2515.9806,
+          "exit": 2520.91,
+          "exit_reason": "TP1",
+          "net_bps": 12.081585128279555
+        }
+      ]
+    },
+    "bybit/2025-07-01/BTCUSDT": {
+      "sha256": "14e405c01561b7e625c47466798365b6bcaaca5e474f6649031213a8a8d491e6",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 5,
+        "net_payout_gate": 5
+      },
+      "ledger": []
+    },
+    "bybit/2025-07-01/ETHUSDT": {
+      "sha256": "5dfff9bc742fd646fcc2598a9bef83dbf14fd56b49ad8cac2e3256f19a9bfbed",
+      "funnel": {
+        "missing_signal_quote": 1,
+        "signal": 31,
+        "net_payout_gate": 26,
+        "parked": 5,
+        "unfilled": 5,
+        "busy": 10
+      },
+      "ledger": []
+    }
+  },
+  "venue_summary": {
+    "binance-futures": {
+      "funnel": {
+        "missing_signal_quote": 6,
+        "signal": 89,
+        "net_payout_gate": 65,
+        "parked": 24,
+        "unfilled": 18,
+        "busy": 57,
+        "trade_through": 6,
+        "STOP": 1,
+        "TIMEOUT": 1,
+        "TP1": 4
+      },
+      "resolved": 6,
+      "win_count": 4,
+      "mean_net_bps": 3.974136181153085,
+      "sum_net_bps_by_date": {
+        "2025-05-01": -33.5376196320132,
+        "2025-06-01": 12.654413281550314,
+        "2025-07-01": 44.728023437381395
+      }
+    },
+    "bybit": {
+      "funnel": {
+        "missing_signal_quote": 24,
+        "signal": 94,
+        "net_payout_gate": 74,
+        "parked": 20,
+        "unfilled": 16,
+        "busy": 52,
+        "trade_through": 4,
+        "STOP": 2,
+        "TIMEOUT": 1,
+        "TP1": 1
+      },
+      "resolved": 4,
+      "win_count": 1,
+      "mean_net_bps": -11.510361817146366,
+      "sum_net_bps_by_date": {
+        "2025-05-01": -56.75307801095451,
+        "2025-06-01": 10.71163074236904,
+        "2025-07-01": 0
+      }
+    }
+  }
+}

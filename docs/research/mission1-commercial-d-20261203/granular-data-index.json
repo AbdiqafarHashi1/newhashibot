@@ -1,0 +1,28 @@
+{
+  "predeclared_day": "2025-06-05",
+  "inventory": "Repository has retained klines/funding/specs and Gold quote ticks, no retained Crypto granular trades/bid-ask/LOB. This acquisition is one non-holdout calibration day. bookDepth percent-volume aggregates are not executable prices.",
+  "sources": [
+    {
+      "kind": "aggTrades",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/SOLUSDT/SOLUSDT-aggTrades-2025-06-05.zip",
+      "path": "data/SOLUSDT-aggTrades-2025-06-05.zip",
+      "bytes": 7245959,
+      "sha256": "48ce58f669a08ce49db8150defff50933c48925df1862817308accbd9ae3cb87",
+      "status": "ACQUIRED_CHECKSUM_VERIFIED"
+    },
+    {
+      "kind": "bookTicker",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookTicker/SOLUSDT/SOLUSDT-bookTicker-2025-06-05.zip",
+      "status": "UNAVAILABLE",
+      "http_status": 404
+    },
+    {
+      "kind": "bookDepth",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/SOLUSDT/SOLUSDT-bookDepth-2025-06-05.zip",
+      "path": "data/SOLUSDT-bookDepth-2025-06-05.zip",
+      "bytes": 466898,
+      "sha256": "659db2c94de5c7648dedc06437ee63e9cac7450ceefde3f4ed63e6da9d8aebca",
+      "status": "ACQUIRED_CHECKSUM_VERIFIED"
+    }
+  ]
+}

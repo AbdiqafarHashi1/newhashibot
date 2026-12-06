@@ -61,7 +61,15 @@ test('measured runtime recognizes the four role identities but configuration alo
  assert.equal(measuredRuntimeConfiguration(definition.legacyName,current,[],'A').enabled,false);
  const releases=[{id:'release',strategy_id:definition.id,state:'PROMOTED',immutable_configuration:{...config,researchOnly:false,strategies:config.strategies.map(s=>({...s,symbols:s.id==='crypto.team-alt'?['BNBUSDT','SOLUSDT']:['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT']}))}}],runtime=measuredRuntimeConfiguration(definition.legacyName,current,releases,'A');assert.equal(runtime.enabled,true);
  assert.equal(coordinatedCryptoDefinitions(()=>({...current,config_source:'db'}))[0].lifecycle,'DISABLED');assert.equal(coordinatedCryptoDefinitions(()=>runtime)[0].lifecycle,'ENABLED');
- const {renderCanonicalVipSignal}=await import('../../supabase/functions/_shared/telegram-product.ts'),message=renderCanonicalVipSignal({signal_id:'paper',market:'crypto',symbol:'SOLUSDT',direction:'buy',occurred_at:at,targets:[110,110],strategy:definition.legacyName});assert.match(message,/virtual outcomes are not provider fills/);assert.equal((message.match(/\*TP/g)??[]).length,1);assert.match(message,/no partial exits/);
+ const {renderCanonicalVipSignal}=await import('../../supabase/functions/_shared/telegram-product.ts');
+ const {CRYPTO_VIP_SOURCE_POLICY}=await import('../../supabase/functions/_shared/vip-signal-policy.ts');
+ const preview={signal_id:'paper',market:'crypto',symbol:'SOLUSDT',direction:'buy',occurred_at:at,entry_low:100,entry_high:100,stop_loss:95,targets:[110,110],paper_policy:CRYPTO_VIP_SOURCE_POLICY};
+ // A synthetic measured release enables the evaluator, not the subscriber product.
+ for(const role of coordinatedCryptoDefinitions()){
+  for(const strategy of [role.id,role.legacyName])assert.throws(()=>renderCanonicalVipSignal({...preview,strategy}),/VIP_STRATEGY_NOT_ADMITTED/);
+ }
+ const message=renderCanonicalVipSignal({...preview,strategy:'crypto.launch-trend-pullback-48-1.5-5'});
+ assert.match(message,/PAPER PREVIEW/);assert.match(message,/Full target:/);assert.doesNotMatch(message,/TP1|TP2|breakeven/);
 });
 test('virtual reference outcomes never turn expiry or invalid/missing levels into zero or a verified fill',async()=>{
  const {signalReferenceR}=await import('../../supabase/functions/_shared/signal-level-outcomes.ts'),levels={entry:100,stop:98,tp1:106,tp2:106,direction:'buy'};
