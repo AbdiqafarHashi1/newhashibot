@@ -325,3 +325,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Crypto Prop 2-Step C1–C3 campaign
 
 [Protocol, baseline, outcomes and receipt](crypto-prop-2step-campaign-20261207/RESULTS.md). Seven Phase 1 and five sequential full passes across 20 equal 90-day starts. Median 27.29 days and 15.73% worst marked drawdown. Two standalone Funded locks in 23 months, zero Challenge-origin withdrawals within observation. C3 lost most and exceeded the anticipated cost drag. Preserve the archived comparator and independent holdouts.
+
+### Crypto Prop 4H C1+C2+C4 upgrade
+
+[Protocol, monthly outcomes and receipt](crypto-prop-4h-upgrade-20261207/RESULTS.md). Identical Binance inputs and paired starts. The new main lineup completed 2/20 full passes with five standalone Funded locks and continuous survival. The C1+C2 control at the same sizing and lock completed 7/20 with seven standalone locks. E’s macro gate improved the reused May–July diagnostic sample while its continuous result stayed negative. Preserve the reference receipt and these diagnostics.

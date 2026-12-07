@@ -3,7 +3,13 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the completed Crypto Prop 2-Step C1–C3 replay for the current 1H/4H research decision. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the pure 4H C1+C2+C4 replay and matched C1+C2 control for the current Crypto Prop research decision. This development order grants no deployment or trading activation.
+
+## December 7 — Crypto Prop pure 4H upgrade
+
+- [Matched replay and E/G diagnostics](../research/crypto-prop-4h-upgrade-20261207/RESULTS.md). The requested C1+C2+C4 lineup passed 2/20, with 43.17-day full-pass median and 15.01% worst drawdown. Removing only C4 at the same new sizing and lock passed 7/20 and produced one Challenge-origin modeled withdrawal.
+- The requested lineup triggered five standalone Funded locks and survived the continuous run. The matched C1+C2 control triggered seven standalone locks and also survived. E’s macro filter improved the May–July diagnostic ending marked equity by 1.05 percentage points with a remaining loss.
+- Continue from the matched evidence. Preserve the byte-identical C1–C3 baseline and the frozen Forex draft. Future qualification needs unused dates and a frozen portfolio. No trading or release activation followed from this replay.
 
 ## December 7 — Crypto Prop 2-Step C1–C3 campaign
 

@@ -50,6 +50,13 @@ class Tape:
 
 
 class Campaign:
+    risk=RISK
+    daily_breaker=.025
+    funded_profit=.0505
+
+    def runner_policy(self, engine):
+        return (1.5,2.2) if engine==DONCHIAN else None
+
     def __init__(self,tape,signals,trail,start,end,initial):
         self.tape,self.signals,self.trail=tape,signals,trail
         self.start,self.end,self.initial=start,end,initial
@@ -106,7 +113,7 @@ class Campaign:
             self.failure='DAILY_LOSS'
         if self.failure:
             self.failure_at,self.failure_equity=at,value
-        if not self.paused and value<=self.day_open-CAPITAL*.025+1e-7:
+        if not self.paused and value<=self.day_open-CAPITAL*self.daily_breaker+1e-7:
             self.paused=True
             self.counters['daily_breaker_dates']+=1
 
@@ -140,15 +147,15 @@ class Campaign:
         risk_per_unit=side*(fill-exit_at_stop)+TAKER*(fill+exit_at_stop)
         equity=self.equity(marks,'o')
         gross=sum(marks[s]['o']*p.quantity for s,p in self.positions.items())
-        quantity=min(equity*RISK[self.stage]/risk_per_unit,(10*equity-gross)/fill)
+        quantity=min(equity*self.risk[self.stage]/risk_per_unit,(10*equity-gross)/fill)
         if quantity<=0:
             self.counters['margin_rejected']+=1
             return
-        if quantity<equity*RISK[self.stage]/risk_per_unit-1e-9:
+        if quantity<equity*self.risk[self.stage]/risk_per_unit-1e-9:
             self.counters['ten_x_clipped']+=1
         fee=fill*quantity*TAKER
         p=Position(signal,self.at,fill,quantity,stop,distance,
-                   None if signal.engine==DONCHIAN else fill+side*2.5*distance,
+                   None if self.runner_policy(signal.engine) else fill+side*2.5*distance,
                    fee,abs(fill-opening)*quantity,fill)
         self.positions[symbol]=p
         self.book(-fee,'fees')
@@ -213,26 +220,26 @@ class Campaign:
                 self.exit(s,p.target,when,'TARGET')
                 continue
             p.favorable=side*max(side*p.favorable,side*favorable)
-            is_runner=p.signal.engine==DONCHIAN
-            if not p.protected and side*(p.favorable-p.entry)>=(1.5 if is_runner else 1.35)*p.distance:
+            runner=self.runner_policy(p.signal.engine)
+            if not p.protected and side*(p.favorable-p.entry)>=(runner[0] if runner else 1.35)*p.distance:
                 p.stop=p.entry
                 p.protected=True
                 self.counters['stop_to_entry']+=1
-            if is_runner and p.protected:
+            if runner and p.protected:
                 atr=self.trail[s].get(when//(4*HOUR)*(4*HOUR))
                 if atr:
-                    tightened=p.favorable-side*2.2*atr
+                    tightened=p.favorable-side*runner[1]*atr
                     if side*(tightened-p.stop)>0:
                         p.stop=tightened
                         self.counters['runner_updates']+=1
 
     def funded_lock(self,quotes,field,at):
-        if self.stage!='FUNDED' or self.locked or self.month_net<CAPITAL*.0505-1e-7:
+        if self.stage!='FUNDED' or self.locked or self.month_net<CAPITAL*self.funded_profit-1e-7:
             return
         self.locked=True
         self.monthly['target_locks']+=1
         self.flatten(quotes,field,at,'FUNDED_LOCK')
-        if self.month_net<CAPITAL*.0505-1e-7 or self.balance-self.month_net<CAPITAL*.90-1e-7:
+        if self.month_net<CAPITAL*self.funded_profit-1e-7 or self.balance-self.month_net<CAPITAL*.90-1e-7:
             self.counters['lock_without_withdrawal']+=1
             return
         gross=self.month_net
