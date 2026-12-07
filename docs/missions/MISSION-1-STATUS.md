@@ -5,6 +5,12 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — MT5 Forex Prop dispatch continuation
+
+- Fixed a canonical MT5 Prop dispatch blocker affecting Challenge and Funded. Adoption now evaluates current news and Friday/weekend eligibility using the same rule as the entry Brain and checks that the observed permissions match the approved firm contract. The old dispatch check required an overnight field the terminal evidence never supplied. Session eligibility and the existing floating-equity loss checks both still apply. [FTMO Swing terms](https://ftmo.com/en/faq/what-is-the-swing-account-type-and-how-does-it-work/).
+- Verified 54 focused runtime tests, the 12-case MT5 Prop Brain suite and six Crypto research unit tests. Supabase project metadata still reports INACTIVE. Connected provider receipts, independent strategy qualification and real-money activation remain pending.
+- Next connected check: use the sandbox 2% one-slot Personal Crypto pullback on a scoped Binance Testnet or Bybit Demo account and record fill, native SL/TP, restart and exit. For MT5 Forex Prop, run the same lifecycle on separately approved and certified Challenge and Funded demo accounts under the exact FTMO 2-Step Swing rules. Compare the existing Forex preset and historical portfolio on an unused bid/ask interval before claiming performance or moving to Instant.
+
 ## December 7 — Personal Crypto Aggressive 30% qualification decision
 
 - [90-day sizing, quote scalp and Demo readiness](../research/personal-crypto-30pct-20261207/RESULTS.md). The existing fixed 5R 2% one-slot pullback is the first Demo choice. The best sizing sensitivity reached +63.06% marked over 90 days and 16.92% compounded monthly across May–July. No case met 30% or doubled capital. The BTC quote scalp lost on both venues across six verified files. The two-slot 2% + 2% comparison stays research-only.

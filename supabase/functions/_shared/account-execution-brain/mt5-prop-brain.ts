@@ -23,6 +23,27 @@ import {
   createMt5PositionPlan,
 } from "./contracts.ts";
 
+/** Shared entry restrictions for authorization and the fresh dispatch check. */
+export function propEntryMarketPermissions(context: AccountExecutionContext, policy: AccountPolicy) {
+  const swing = isFtmoSwingRules(context.prop_rules);
+  const restrictWeekend = (!swing && policy.weekend_restriction.mode !== "ALLOW") ||
+    context.prop_rules?.weekend_holding_allowed === false;
+  const now = new Date(context.session_state.current_time_utc);
+  const day = now.getUTCDay();
+  const cutoff = policy.weekend_restriction.close_cutoff_utc;
+  const [hours, minutes] = cutoff?.split(":").map(Number) ?? [0, 0];
+  const pastFridayCutoff = day === 5 && now.getUTCHours() * 60 + now.getUTCMinutes() >=
+    (hours || 0) * 60 + (minutes || 0);
+  const restrictNews = (!swing && policy.news_restriction.mode !== "ALLOW") ||
+    context.prop_rules?.news_trading_allowed === false;
+
+  return {
+    session_allowed: context.session_state.is_session_open,
+    news_allowed: !restrictNews || !context.news_state.in_high_impact_news_window,
+    holding_allowed: !restrictWeekend || (!pastFridayCutoff && day !== 6 && day !== 0),
+  };
+}
+
 export class Mt5PropBrain implements AccountExecutionBrain {
   readonly provider = "MT5_PROP" as const;
   readonly brain_version = "1.1.3";
@@ -230,59 +251,34 @@ export class Mt5PropBrain implements AccountExecutionBrain {
     }
 
     // 4. Weekend Holding Restriction Check
-    const propWeekendAllowed = context.prop_rules?.weekend_holding_allowed ?? true;
-    if (
-      (!isFtmoSwingRules(context.prop_rules) && policy.weekend_restriction.mode !== "ALLOW") ||
-      !propWeekendAllowed
-    ) {
-      const nowUtc = new Date(context.session_state.current_time_utc);
-      const dayOfWeek = nowUtc.getUTCDay(); // 0 = Sun, 5 = Fri, 6 = Sat
-      const isFridayOrWeekend = dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0;
+    const permissions = propEntryMarketPermissions(context, policy);
+    if (!permissions.holding_allowed) {
+      const weekendViolation = createRuleViolation({
+        rule_id: "rule_prop_weekend_restriction",
+        rule_category: "WEEKEND_RESTRICTION",
+        severity: "CRITICAL_BLOCK",
+        message: "Prop policy prohibits opening new positions near or during the weekend window",
+        evidence: {
+          weekend_restriction: policy.weekend_restriction,
+          weekend_holding_allowed: context.prop_rules?.weekend_holding_allowed ?? true,
+          current_time_utc: context.session_state.current_time_utc,
+        },
+        recommended_action: "SKIP_SIGNAL",
+      });
 
-      if (isFridayOrWeekend) {
-        let isPastCutoff = true;
-        if (dayOfWeek === 5 && policy.weekend_restriction.close_cutoff_utc) {
-          const [cutoffH, cutoffM] = policy.weekend_restriction.close_cutoff_utc.split(":").map(Number);
-          const currentH = nowUtc.getUTCHours();
-          const currentM = nowUtc.getUTCMinutes();
-          const currentMins = currentH * 60 + currentM;
-          const cutoffMins = (cutoffH || 0) * 60 + (cutoffM || 0);
-          isPastCutoff = currentMins >= cutoffMins;
-        }
-
-        if (isPastCutoff) {
-          const weekendViolation = createRuleViolation({
-            rule_id: "rule_prop_weekend_restriction",
-            rule_category: "WEEKEND_RESTRICTION",
-            severity: "CRITICAL_BLOCK",
-            message: "Prop policy prohibits opening new positions near or during the weekend window",
-            evidence: {
-              weekend_restriction: policy.weekend_restriction,
-              weekend_holding_allowed: propWeekendAllowed,
-              current_time_utc: context.session_state.current_time_utc,
-            },
-            recommended_action: "SKIP_SIGNAL",
-          });
-
-          return createExecutionDecision({
-            decision: "SKIP",
-            decision_code: "SKIPPED_WEEKEND_RESTRICTION",
-            reason: "Execution skipped: Weekend position entry restriction in effect for prop account",
-            account_id: context.account_id,
-            signal_id: signal.signal_id,
-            authorized_risk_pct: 0,
-            rule_violations: [weekendViolation],
-          });
-        }
-      }
+      return createExecutionDecision({
+        decision: "SKIP",
+        decision_code: "SKIPPED_WEEKEND_RESTRICTION",
+        reason: "Execution skipped: Weekend position entry restriction in effect for prop account",
+        account_id: context.account_id,
+        signal_id: signal.signal_id,
+        authorized_risk_pct: 0,
+        rule_violations: [weekendViolation],
+      });
     }
 
     // 5. High-Impact News Window Restriction Check
-    const propNewsAllowed = context.prop_rules?.news_trading_allowed ?? true;
-    if (
-      ((!isFtmoSwingRules(context.prop_rules) && policy.news_restriction.mode !== "ALLOW") || !propNewsAllowed) &&
-      context.news_state.in_high_impact_news_window
-    ) {
+    if (!permissions.news_allowed) {
       const newsViolation = createRuleViolation({
         rule_id: "rule_prop_news_restriction",
         rule_category: "NEWS_RESTRICTION",
@@ -291,7 +287,7 @@ export class Mt5PropBrain implements AccountExecutionBrain {
         evidence: {
           news_state: context.news_state,
           policy_restriction: policy.news_restriction,
-          news_trading_allowed: propNewsAllowed,
+          news_trading_allowed: context.prop_rules?.news_trading_allowed ?? true,
         },
         recommended_action: "SKIP_SIGNAL",
       });

@@ -1,9 +1,10 @@
+import { propEntryMarketPermissions } from './account-execution-brain/mt5-prop-brain.ts';
 import { approvedPropAccountProfile } from './prop-account-profile.ts';
 import { isSourceBoundFtmoStaticRules } from './prop-program.ts';
 import type { AccountExecutionContext, AccountPolicy } from './account-execution-brain/types.ts';
 
 /** Re-check current floating equity, independent of previously computed breach flags. */
-export function assertCurrentPropDispatchLoss(account: any, context: AccountExecutionContext, policy: AccountPolicy) {
+export function revalidateCurrentPropDispatch(account: any, context: AccountExecutionContext, policy: AccountPolicy) {
   if (!['PROP_EVALUATION', 'PROP_FUNDED'].includes(account.account_mode) ||
       context.account_type !== account.account_mode ||
       policy?.provider !== 'MT5_PROP' || policy.policy_id !== account.policy_profile_id ||
@@ -16,6 +17,9 @@ export function assertCurrentPropDispatchLoss(account: any, context: AccountExec
       context.prop_rules?.drawdown_model !== approved.drawdown_model ||
       context.prop_rules?.reset_timezone !== approved.reset_timezone ||
       context.prop_rules?.source_reference !== approved.source_reference ||
+      context.prop_rules?.program_id !== approved.program_id ||
+      context.prop_rules?.news_trading_allowed !== approved.news_trading_allowed ||
+      context.prop_rules?.weekend_holding_allowed !== approved.weekend_holding_allowed ||
       context.total_drawdown.initial_balance !== approved.initial_balance) {
     throw Error('CURRENT_PROP_LOSS_BASIS_REQUIRED');
   }
@@ -31,4 +35,5 @@ export function assertCurrentPropDispatchLoss(account: any, context: AccountExec
       Math.max(total.current_drawdown_amount, totalBase - context.equity) * 100 >= totalLimit * approved.initial_balance) {
     throw Error('CURRENT_PROP_ACCOUNT_LOSS_LOCK');
   }
+  return propEntryMarketPermissions(context, policy);
 }

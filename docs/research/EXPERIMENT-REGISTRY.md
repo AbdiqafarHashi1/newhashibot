@@ -301,3 +301,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 ### Binance Personal certified-entry reconciliation
 
 Reused the existing Standard lineup and account-scoped Binance monitor. Added deterministic lookup for uncertain entry acknowledgements, partial remainder cancellation, position ownership checks and strict working native protection evidence for live accounts. Local tests cover adoption, monitor isolation, entry identity and quantity, and incomplete SL/TP evidence. No strategy research or live verification was performed. The next evidence is an account-bound Testnet fill, native protection, restart and exit.
+
+### MT5 Forex Prop dispatch permissions
+
+Local runtime verification only. Shared authorization and dispatch entry checks now consume the approved firm news and weekend permissions for Challenge/Funded and preserve the Friday cutoff for restrictive firms. No new P&L replay, release, account configuration change, or holdout use. Connected demo evidence is pending on the inactive project. See the [worker checkpoint](../missions/MISSION-1-STATUS.md#december-7--mt5-forex-prop-dispatch-continuation).
