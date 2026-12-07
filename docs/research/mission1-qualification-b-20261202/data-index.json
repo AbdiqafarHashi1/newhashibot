@@ -1,0 +1,197 @@
+{
+  "start": 1746057600000,
+  "end": 1754006400000,
+  "source": "First-party public Binance API, missing local/durable history only",
+  "manifests": [
+    {
+      "kind": "klines",
+      "symbol": "BTCUSDT",
+      "timeframe": "4h",
+      "start_ms": 1740787200000,
+      "end_exclusive_ms": 1746057600000,
+      "rows": 366,
+      "rows_sha256": "6e877a4779dae74cfcc6c23f738f8d326fcf9c61dc972a1642cb3b939e98e252",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1740787200000&endTime=1746057599999&limit=1000&interval=4h"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-BTCUSDT-4h-1740787200000-1746057600000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    },
+    {
+      "kind": "klines",
+      "symbol": "BTCUSDT",
+      "timeframe": "15m",
+      "start_ms": 1746057600000,
+      "end_exclusive_ms": 1754006400000,
+      "rows": 8832,
+      "rows_sha256": "b01fd880bd7c512afd008ba07fb061c42beda8b37022e61020b8393598ac74ae",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1746957600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1747857600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1748757600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1749657600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1750557600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1751457600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1752357600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&startTime=1753257600000&endTime=1754006399999&limit=1000&interval=15m"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-BTCUSDT-15m-1746057600000-1754006400000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    },
+    {
+      "kind": "funding",
+      "symbol": "BTCUSDT",
+      "timeframe": "rates",
+      "start_ms": 1746057600000,
+      "end_exclusive_ms": 1754006400000,
+      "rows": 276,
+      "rows_sha256": "942daad5deca8299f55f3d0e471c57a903ab083a56a029d495123ff244337603",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/funding-BTCUSDT-rates-1746057600000-1754006400000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    },
+    {
+      "kind": "klines",
+      "symbol": "ETHUSDT",
+      "timeframe": "4h",
+      "start_ms": 1740787200000,
+      "end_exclusive_ms": 1746057600000,
+      "rows": 366,
+      "rows_sha256": "8e21280209991c87c1def1c3739e63952626b8677d9defecd69109a416869660",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1740787200000&endTime=1746057599999&limit=1000&interval=4h"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-ETHUSDT-4h-1740787200000-1746057600000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    },
+    {
+      "kind": "klines",
+      "symbol": "ETHUSDT",
+      "timeframe": "15m",
+      "start_ms": 1746057600000,
+      "end_exclusive_ms": 1754006400000,
+      "rows": 8832,
+      "rows_sha256": "70c4de9d5320bbef09a8cf679ce36095257ce24787eccebdc695b7863b9d4eb7",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1746957600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1747857600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1748757600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1749657600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1750557600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1751457600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1752357600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&startTime=1753257600000&endTime=1754006399999&limit=1000&interval=15m"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-ETHUSDT-15m-1746057600000-1754006400000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    },
+    {
+      "kind": "funding",
+      "symbol": "ETHUSDT",
+      "timeframe": "rates",
+      "start_ms": 1746057600000,
+      "end_exclusive_ms": 1754006400000,
+      "rows": 276,
+      "rows_sha256": "e7eec4008b50e9a81b1c5d467f9ea929e6422c32fea1c5949466744099caf7ca",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/funding-ETHUSDT-rates-1746057600000-1754006400000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    },
+    {
+      "kind": "klines",
+      "symbol": "SOLUSDT",
+      "timeframe": "4h",
+      "start_ms": 1740787200000,
+      "end_exclusive_ms": 1746057600000,
+      "rows": 366,
+      "rows_sha256": "b07781dcba8044bb7079a5e9e0ba827ab818f71e29082259b809cc0ee9cee502",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1740787200000&endTime=1746057599999&limit=1000&interval=4h"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-SOLUSDT-4h-1740787200000-1746057600000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    },
+    {
+      "kind": "klines",
+      "symbol": "SOLUSDT",
+      "timeframe": "15m",
+      "start_ms": 1746057600000,
+      "end_exclusive_ms": 1754006400000,
+      "rows": 8832,
+      "rows_sha256": "a3a4fba30f9e8205837c6c729866ae4fd1398af707a13850599c7d6d9b3c8be7",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1746957600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1747857600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1748757600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1749657600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1750557600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1751457600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1752357600000&endTime=1754006399999&limit=1000&interval=15m",
+        "https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&startTime=1753257600000&endTime=1754006399999&limit=1000&interval=15m"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-SOLUSDT-15m-1746057600000-1754006400000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    },
+    {
+      "kind": "funding",
+      "symbol": "SOLUSDT",
+      "timeframe": "rates",
+      "start_ms": 1746057600000,
+      "end_exclusive_ms": 1754006400000,
+      "rows": 276,
+      "rows_sha256": "ab662603df396fbf76a4f6e047187b21d56884b9789ea1188bb5b2ab5c613042",
+      "source_urls": [
+        "https://fapi.binance.com/fapi/v1/fundingRate?symbol=SOLUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000"
+      ],
+      "path": "docs/research/mission1-qualification-b-20261202/data/funding-SOLUSDT-rates-1746057600000-1754006400000.json.gz",
+      "source": "BINANCE_USDM_PUBLIC_API",
+      "limitations": [
+        "OHLC/funding records, not historical bid/ask ticks or fills",
+        "API retrieval hash is local provenance, not a vendor-signed checksum"
+      ]
+    }
+  ],
+  "specs_source": "docs/research/personal-edge-20261127/data-index.json",
+  "specs_limitation": "Retained2026 volume/notional filters used as explicit historical scenario; not2025 verified rules",
+  "recovery": "Local original files absent; two durable title searches found no matching Crypto datasets. Cached files never downloaded again.",
+  "holdout_accessed": false
+}

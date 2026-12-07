@@ -1,0 +1,1026 @@
+{
+  "protocol": {
+    "id": "M1.2E-STAGNATION-EXIT-20261203",
+    "baseline": "Saved Mission 1.2D SWING, including both original entries, geometry and account settings",
+    "development_scopes": [
+      "HISTORY",
+      "NOVEMBER"
+    ],
+    "profile": [
+      "STANDARD",
+      "SMART_GROWTH"
+    ],
+    "capital": 5000,
+    "leverage": 10,
+    "stress": [
+      false,
+      true
+    ],
+    "hypothesis": "Close a still-open swing on its first completed native bar at or after half its original maximum hold if no completed bar has traveled 0.5 initial price R in its favor and the current close has not advanced past the entry. Existing stops, targets and protective behavior retain priority.",
+    "control": "Use saved 1.2D outcomes; no baseline rerun. OHLC excursions are observed envelopes and not achieved fills.",
+    "gate": "Development advancement requires positive net improvement in both scopes under base and stress within the same profile, with no increase in sampled drawdown. No parameters change if it fails. Even a pass requires independent validation.",
+    "restrictions": "No entry regeneration, new downloads, provider activity, final validation, or use of either reserved window.",
+    "second_hypothesis": {
+      "basis": "Observed 12\u201316 eventual losses reached at least 1 price R in retained 92-day controls (OHLC envelope).",
+      "rule": "Arm a static entry-price stop only after a surviving, fully closed native bar first reaches +1 initial price R. Activate for following bars/open gaps, keep full size, original target and maximum hold. No partial, trailing or within-bar ordering inference.",
+      "gate": "Development advancement requires positive net improvement in both scopes under base and stress within the same profile, with no increase in sampled drawdown. No parameters change if it fails. Even a pass requires independent validation.",
+      "output": "Separate from first hypothesis; do not repeat its eight completed cases."
+    },
+    "coverage_hypothesis": {
+      "rule": "Compare same four known November categories without changing rule parameters: Smart Growth and Standard each, base/stress, original swing lineup on all ten available assets versus saved three-asset control. Keep each policy budget and correlation limits.",
+      "gate": "Advance for independent broader-history testing only if participation increases and base/stress net return and sampled drawdown are no worse within the same profile. November is known development.",
+      "capital_extension": "Separate new $250, $2,000 and $10,000 Smart Growth scenario sizes at original three-symbol scope, same base/stress and Windows. Preserve historical cases at old sizes. External strict30day fees."
+    },
+    "vip_hypothesis": {
+      "rule": "Close the full subscriber position at the advertised +1.5R reference level, capped at the original TP2 if lower. Preserve signal geometry, expiry and safety policy. Compare with archived 1.2D 50%-at-1.5R-and-breakeven sensitivity.",
+      "cohorts": [
+        "HISTORY primary",
+        "NOVEMBER four-source combination"
+      ],
+      "capital": 500,
+      "delay_minutes": [
+        0,
+        15
+      ],
+      "gate": "Advance to independent review only if frequency and net profit factor improve or stay equal and net cash increases in both scopes under base and stress for both delays. Must remain positive after subscription under stress. No 5-minute fills on 15-minute source candles."
+    },
+    "vip_five_minute_sensitivity": {
+      "scope": "November, actual 5m assets only, all allowlisted source IDs present on those assets",
+      "capital": 500,
+      "delay_minutes": [
+        0,
+        5,
+        15
+      ],
+      "strategy": "Unchanged 1.2D partial-at-1.5R sensitivity, identical cohort across all delays. Compare delay only, no broader property inferred."
+    },
+    "ranking_hypothesis": {
+      "rule": "Within each existing simultaneous account decision batch, rank by expected net reward over stop risk including the inherited taker fee and adverse-price assumptions. Reference the observed entry open. Keep actual execution sizing, filtering, protective controls and per-symbol locks. No cross-time deferral or profit prediction.",
+      "comparator": "Ten-asset coverage results saved in this round, same windows and controls.",
+      "gate": "At least the same participation, higher net return and no higher sampled drawdown under both cost settings in a profile. Independently validate before any change."
+    }
+  },
+  "cases": {
+    "NOVEMBER:SWING:5000:PRODUCTION_POLICY_STANDARD:0:10:False": {
+      "control": {
+        "lineup": "SWING",
+        "capital": 5000,
+        "risk_pct": 0,
+        "leverage": 10,
+        "stress": false,
+        "return_pct": 8.139825777867781,
+        "ending_balance": 5406.991288893389,
+        "net_after_full_100_subscription": 306.9912888933886,
+        "close_sampled_drawdown_pct": 6.98183989212288,
+        "maximum_margin_pct": 8.90262170726898,
+        "closed_decisions": 26,
+        "individual_exit_fills": 26,
+        "win_rate_pct": 53.84615384615385,
+        "average_win_money": 53.25906871672566,
+        "average_loss_money": -28.219639428397755,
+        "profit_factor": 2.2018559211988196,
+        "expectancy_money": 15.653511111284178,
+        "average_hold_minutes": 6514.038461538462,
+        "decisions_per_calendar_day": 1.0,
+        "commission_money": 16.188438527163502,
+        "funding_net_paid": -5.9739189595489615,
+        "open_before_terminal_close": 5,
+        "account_equity_positive": true,
+        "total_lock": false,
+        "blocked": {
+          "SYMBOL_LOCK": 64,
+          "CORRELATED_CRYPTO_RISK_CAP": 26,
+          "POSITION_CAP": 37
+        },
+        "events": {
+          "STOP_FIRST_OHLC": 10,
+          "TARGET": 7,
+          "TIMEOUT": 4,
+          "TERMINAL_CLOSE": 5
+        },
+        "production_profile": "STANDARD",
+        "profile": "PRODUCTION_POLICY_STANDARD",
+        "limits": {
+          "daily_loss_pct": 4,
+          "peak_loss_pct": 18,
+          "correlated_open_risk_pct": 3,
+          "entry_margin_pct": 30,
+          "max_positions": 6
+        },
+        "worst_observed_daily_loss_pct": 3.5690924861557054,
+        "minimum_sampled_equity": 4875.670180670257,
+        "max_losing_streak": 6,
+        "peak_reserved_risk_pct": 3.041885195761518,
+        "peak_notional_equity_multiple": 0.893930067862206,
+        "adverse_ohlc_envelope_dd_pct": 7.0502125165339775,
+        "peak_positions": 6,
+        "liquidations": 0,
+        "survival_scenario_only": true,
+        "production_full_parity": false,
+        "months": [
+          {
+            "month": "2026-11",
+            "equity": 5406.991288893389,
+            "return_pct": 8.139825777867781
+          }
+        ],
+        "fees": {
+          "29": {
+            "calendar_net": 377.9912888933886,
+            "strict30day_net": 377.9912888933886,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "50": {
+            "calendar_net": 356.9912888933886,
+            "strict30day_net": 356.9912888933886,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "100": {
+            "calendar_net": 306.9912888933886,
+            "strict30day_net": 306.9912888933886,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "intro50_then100": {
+            "calendar_net": 356.9912888933886,
+            "strict30day_net": 356.9912888933886
+          },
+          "fees_withdrawn_from_collateral": false
+        }
+      },
+      "control_diagnostics": {
+        "trades": 26,
+        "trades_per_day": 1.0,
+        "trades_per_week": 7.0,
+        "inactive_days": 16,
+        "longest_inactive_days": 5,
+        "median_mfe_price_r": 1.741867696443927,
+        "median_mae_price_r": 0.7970407980922671,
+        "losses_with_mfe_at_least_1r": 8,
+        "expectancy_net_r": 1.0775107887078161,
+        "maximum_hold_minutes": 19350.0,
+        "exits": {
+          "STOP_FIRST_OHLC": 10,
+          "TARGET": 7,
+          "TIMEOUT": 4,
+          "TERMINAL_CLOSE": 5
+        },
+        "side": {
+          "LONG": {
+            "trades": 0,
+            "net_cash": 0
+          },
+          "SHORT": {
+            "trades": 26,
+            "net_cash": 406.9912888933862
+          }
+        }
+      },
+      "variant": {
+        "lineup": "SWING",
+        "capital": 5000,
+        "risk_pct": 0,
+        "leverage": 10,
+        "stress": false,
+        "return_pct": 9.97690474285391,
+        "ending_balance": 5498.845237142696,
+        "net_after_full_100_subscription": 398.8452371426956,
+        "close_sampled_drawdown_pct": 4.8390787791379575,
+        "maximum_margin_pct": 8.90262170726898,
+        "closed_decisions": 27,
+        "individual_exit_fills": 27,
+        "win_rate_pct": 51.851851851851855,
+        "average_win_money": 59.16142975609506,
+        "average_loss_money": -25.339598418664067,
+        "profit_factor": 2.5143377537180935,
+        "expectancy_money": 18.475749523803543,
+        "average_hold_minutes": 6231.111111111111,
+        "decisions_per_calendar_day": 1.0384615384615385,
+        "commission_money": 15.774139056852505,
+        "funding_net_paid": -3.096256522550106,
+        "open_before_terminal_close": 5,
+        "account_equity_positive": true,
+        "total_lock": false,
+        "blocked": {
+          "SYMBOL_LOCK": 59,
+          "CORRELATED_CRYPTO_RISK_CAP": 35,
+          "POSITION_CAP": 32
+        },
+        "events": {
+          "STOP_FIRST_OHLC": 11,
+          "TARGET": 7,
+          "TIMEOUT": 4,
+          "TERMINAL_CLOSE": 5
+        },
+        "production_profile": "STANDARD",
+        "profile": "PRODUCTION_POLICY_STANDARD",
+        "limits": {
+          "daily_loss_pct": 4,
+          "peak_loss_pct": 18,
+          "correlated_open_risk_pct": 3,
+          "entry_margin_pct": 30,
+          "max_positions": 6
+        },
+        "worst_observed_daily_loss_pct": 3.5690706667179777,
+        "minimum_sampled_equity": 4875.670883919918,
+        "max_losing_streak": 6,
+        "peak_reserved_risk_pct": 2.980387578917454,
+        "peak_notional_equity_multiple": 0.893930067862206,
+        "adverse_ohlc_envelope_dd_pct": 5.254922374537767,
+        "peak_positions": 6,
+        "liquidations": 0,
+        "survival_scenario_only": true,
+        "production_full_parity": false,
+        "months": [
+          {
+            "month": "2026-11",
+            "equity": 5498.845237142696,
+            "return_pct": 9.97690474285391
+          }
+        ],
+        "fees": {
+          "29": {
+            "calendar_net": 469.8452371426956,
+            "strict30day_net": 469.8452371426956,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "50": {
+            "calendar_net": 448.8452371426956,
+            "strict30day_net": 448.8452371426956,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "100": {
+            "calendar_net": 398.8452371426956,
+            "strict30day_net": 398.8452371426956,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "intro50_then100": {
+            "calendar_net": 448.8452371426956,
+            "strict30day_net": 448.8452371426956
+          },
+          "fees_withdrawn_from_collateral": false
+        }
+      },
+      "variant_diagnostics": {
+        "trades": 27,
+        "trades_per_day": 1.0384615384615385,
+        "trades_per_week": 7.269230769230769,
+        "inactive_days": 15,
+        "longest_inactive_days": 5,
+        "median_mfe_price_r": 1.8332255830945712,
+        "median_mae_price_r": 0.7970781343321777,
+        "losses_with_mfe_at_least_1r": 7,
+        "expectancy_net_r": 0.9907930734959862,
+        "maximum_hold_minutes": 19350.0,
+        "exits": {
+          "STOP_FIRST_OHLC": 11,
+          "TARGET": 7,
+          "TIMEOUT": 4,
+          "TERMINAL_CLOSE": 5
+        },
+        "side": {
+          "LONG": {
+            "trades": 0,
+            "net_cash": 0
+          },
+          "SHORT": {
+            "trades": 27,
+            "net_cash": 498.845237142698
+          }
+        }
+      },
+      "input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "period_ms": [
+        1793491200000,
+        1795737600000
+      ]
+    },
+    "NOVEMBER:SWING:5000:PRODUCTION_POLICY_STANDARD:0:10:True": {
+      "control": {
+        "lineup": "SWING",
+        "capital": 5000,
+        "risk_pct": 0,
+        "leverage": 10,
+        "stress": true,
+        "return_pct": 7.472183640840235,
+        "ending_balance": 5373.6091820420115,
+        "net_after_full_100_subscription": 273.6091820420115,
+        "close_sampled_drawdown_pct": 6.821176179645411,
+        "maximum_margin_pct": 8.456677476752525,
+        "closed_decisions": 26,
+        "individual_exit_fills": 26,
+        "win_rate_pct": 53.84615384615385,
+        "average_win_money": 50.79029683633582,
+        "average_loss_money": -28.121247805556933,
+        "profit_factor": 2.107137873780595,
+        "expectancy_money": 14.369583924692751,
+        "average_hold_minutes": 6514.038461538462,
+        "decisions_per_calendar_day": 1.0,
+        "commission_money": 15.550484779989999,
+        "funding_net_paid": -5.741030902007141,
+        "open_before_terminal_close": 5,
+        "account_equity_positive": true,
+        "total_lock": false,
+        "blocked": {
+          "SYMBOL_LOCK": 64,
+          "CORRELATED_CRYPTO_RISK_CAP": 26,
+          "POSITION_CAP": 37
+        },
+        "events": {
+          "STOP_FIRST_OHLC": 10,
+          "TARGET": 7,
+          "TIMEOUT": 4,
+          "TERMINAL_CLOSE": 5
+        },
+        "production_profile": "STANDARD",
+        "profile": "PRODUCTION_POLICY_STANDARD",
+        "limits": {
+          "daily_loss_pct": 4,
+          "peak_loss_pct": 18,
+          "correlated_open_risk_pct": 3,
+          "entry_margin_pct": 30,
+          "max_positions": 6
+        },
+        "worst_observed_daily_loss_pct": 3.500005076641457,
+        "minimum_sampled_equity": 4875.17849286934,
+        "max_losing_streak": 6,
+        "peak_reserved_risk_pct": 3.0257434575122732,
+        "peak_notional_equity_multiple": 0.8495937315979727,
+        "adverse_ohlc_envelope_dd_pct": 6.864575917394482,
+        "peak_positions": 6,
+        "liquidations": 0,
+        "survival_scenario_only": true,
+        "production_full_parity": false,
+        "months": [
+          {
+            "month": "2026-11",
+            "equity": 5373.6091820420115,
+            "return_pct": 7.472183640840235
+          }
+        ],
+        "fees": {
+          "29": {
+            "calendar_net": 344.6091820420115,
+            "strict30day_net": 344.6091820420115,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "50": {
+            "calendar_net": 323.6091820420115,
+            "strict30day_net": 323.6091820420115,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "100": {
+            "calendar_net": 273.6091820420115,
+            "strict30day_net": 273.6091820420115,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "intro50_then100": {
+            "calendar_net": 323.6091820420115,
+            "strict30day_net": 323.6091820420115
+          },
+          "fees_withdrawn_from_collateral": false
+        }
+      },
+      "control_diagnostics": {
+        "trades": 26,
+        "trades_per_day": 1.0,
+        "trades_per_week": 7.0,
+        "inactive_days": 16,
+        "longest_inactive_days": 5,
+        "median_mfe_price_r": 1.6938172992302152,
+        "median_mae_price_r": 0.8008493550140611,
+        "losses_with_mfe_at_least_1r": 8,
+        "expectancy_net_r": 0.9998288707377061,
+        "maximum_hold_minutes": 19350.0,
+        "exits": {
+          "STOP_FIRST_OHLC": 10,
+          "TARGET": 7,
+          "TIMEOUT": 4,
+          "TERMINAL_CLOSE": 5
+        },
+        "side": {
+          "LONG": {
+            "trades": 0,
+            "net_cash": 0
+          },
+          "SHORT": {
+            "trades": 26,
+            "net_cash": 373.60918204201823
+          }
+        }
+      },
+      "variant": {
+        "lineup": "SWING",
+        "capital": 5000,
+        "risk_pct": 0,
+        "leverage": 10,
+        "stress": true,
+        "return_pct": 8.678159236070071,
+        "ending_balance": 5433.907961803504,
+        "net_after_full_100_subscription": 333.9079618035039,
+        "close_sampled_drawdown_pct": 6.065912917582992,
+        "maximum_margin_pct": 8.456677476752525,
+        "closed_decisions": 24,
+        "individual_exit_fills": 24,
+        "win_rate_pct": 58.333333333333336,
+        "average_win_money": 47.681308408081044,
+        "average_loss_money": -23.363035590962987,
+        "profit_factor": 2.8572413679468256,
+        "expectancy_money": 18.079498408479328,
+        "average_hold_minutes": 7131.25,
+        "decisions_per_calendar_day": 0.9230769230769231,
+        "commission_money": 13.139725324280002,
+        "funding_net_paid": -2.7361683677838826,
+        "open_before_terminal_close": 5,
+        "account_equity_positive": true,
+        "total_lock": false,
+        "blocked": {
+          "SYMBOL_LOCK": 62,
+          "CORRELATED_CRYPTO_RISK_CAP": 35,
+          "POSITION_CAP": 32
+        },
+        "events": {
+          "STOP_FIRST_OHLC": 8,
+          "TARGET": 6,
+          "TIMEOUT": 5,
+          "TERMINAL_CLOSE": 5
+        },
+        "production_profile": "STANDARD",
+        "profile": "PRODUCTION_POLICY_STANDARD",
+        "limits": {
+          "daily_loss_pct": 4,
+          "peak_loss_pct": 18,
+          "correlated_open_risk_pct": 3,
+          "entry_margin_pct": 30,
+          "max_positions": 6
+        },
+        "worst_observed_daily_loss_pct": 3.4999824710302834,
+        "minimum_sampled_equity": 4875.179235012544,
+        "max_losing_streak": 6,
+        "peak_reserved_risk_pct": 3.0194100242899915,
+        "peak_notional_equity_multiple": 0.8495937315979727,
+        "adverse_ohlc_envelope_dd_pct": 6.4531241147502865,
+        "peak_positions": 6,
+        "liquidations": 0,
+        "survival_scenario_only": true,
+        "production_full_parity": false,
+        "months": [
+          {
+            "month": "2026-11",
+            "equity": 5433.907961803504,
+            "return_pct": 8.678159236070071
+          }
+        ],
+        "fees": {
+          "29": {
+            "calendar_net": 404.9079618035039,
+            "strict30day_net": 404.9079618035039,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "50": {
+            "calendar_net": 383.9079618035039,
+            "strict30day_net": 383.9079618035039,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "100": {
+            "calendar_net": 333.9079618035039,
+            "strict30day_net": 333.9079618035039,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "intro50_then100": {
+            "calendar_net": 383.9079618035039,
+            "strict30day_net": 383.9079618035039
+          },
+          "fees_withdrawn_from_collateral": false
+        }
+      },
+      "variant_diagnostics": {
+        "trades": 24,
+        "trades_per_day": 0.9230769230769231,
+        "trades_per_week": 6.461538461538462,
+        "inactive_days": 15,
+        "longest_inactive_days": 4,
+        "median_mfe_price_r": 1.900429377805136,
+        "median_mae_price_r": 0.7804809226983412,
+        "losses_with_mfe_at_least_1r": 6,
+        "expectancy_net_r": 1.0772570293604729,
+        "maximum_hold_minutes": 19350.0,
+        "exits": {
+          "STOP_FIRST_OHLC": 8,
+          "TARGET": 6,
+          "TIMEOUT": 5,
+          "TERMINAL_CLOSE": 5
+        },
+        "side": {
+          "LONG": {
+            "trades": 0,
+            "net_cash": 0
+          },
+          "SHORT": {
+            "trades": 24,
+            "net_cash": 433.9079618035047
+          }
+        }
+      },
+      "input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "period_ms": [
+        1793491200000,
+        1795737600000
+      ]
+    },
+    "NOVEMBER:SWING:5000:PRODUCTION_POLICY_SMART_GROWTH:0:10:False": {
+      "control": {
+        "lineup": "SWING",
+        "capital": 5000,
+        "risk_pct": 0,
+        "leverage": 10,
+        "stress": false,
+        "return_pct": 18.21789026933669,
+        "ending_balance": 5910.894513466835,
+        "net_after_full_100_subscription": 810.8945134668347,
+        "close_sampled_drawdown_pct": 8.965489250083506,
+        "maximum_margin_pct": 14.247836286809221,
+        "closed_decisions": 35,
+        "individual_exit_fills": 35,
+        "win_rate_pct": 42.857142857142854,
+        "average_win_money": 103.62480538190079,
+        "average_loss_money": -32.17387836308387,
+        "profit_factor": 2.415580837329188,
+        "expectancy_money": 26.02555752762385,
+        "average_hold_minutes": 4849.428571428572,
+        "decisions_per_calendar_day": 1.3461538461538463,
+        "commission_money": 36.599685481126,
+        "funding_net_paid": -9.99493658795954,
+        "open_before_terminal_close": 4,
+        "account_equity_positive": true,
+        "total_lock": false,
+        "blocked": {
+          "SYMBOL_LOCK": 76,
+          "CORRELATED_CRYPTO_RISK_CAP": 12,
+          "POSITION_CAP": 30
+        },
+        "events": {
+          "STOP_FIRST_OHLC": 14,
+          "DAILY_OR_PEAK_LOCK": 4,
+          "TARGET": 7,
+          "TIMEOUT": 6,
+          "TERMINAL_CLOSE": 4
+        },
+        "production_profile": "SMART_GROWTH",
+        "profile": "PRODUCTION_POLICY_SMART_GROWTH",
+        "limits": {
+          "daily_loss_pct": 6,
+          "peak_loss_pct": 14,
+          "correlated_open_risk_pct": 4.5,
+          "entry_margin_pct": 30,
+          "max_positions": 6
+        },
+        "worst_observed_daily_loss_pct": 6.092134902810783,
+        "minimum_sampled_equity": 4747.814038362438,
+        "max_losing_streak": 9,
+        "peak_reserved_risk_pct": 4.520231441449042,
+        "peak_notional_equity_multiple": 1.403272814018725,
+        "adverse_ohlc_envelope_dd_pct": 9.072191094230435,
+        "peak_positions": 6,
+        "liquidations": 0,
+        "survival_scenario_only": true,
+        "production_full_parity": false,
+        "months": [
+          {
+            "month": "2026-11",
+            "equity": 5910.894513466835,
+            "return_pct": 18.21789026933669
+          }
+        ],
+        "fees": {
+          "29": {
+            "calendar_net": 881.8945134668347,
+            "strict30day_net": 881.8945134668347,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "50": {
+            "calendar_net": 860.8945134668347,
+            "strict30day_net": 860.8945134668347,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "100": {
+            "calendar_net": 810.8945134668347,
+            "strict30day_net": 810.8945134668347,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "intro50_then100": {
+            "calendar_net": 860.8945134668347,
+            "strict30day_net": 860.8945134668347
+          },
+          "fees_withdrawn_from_collateral": false
+        }
+      },
+      "control_diagnostics": {
+        "trades": 35,
+        "trades_per_day": 1.3461538461538463,
+        "trades_per_week": 9.423076923076923,
+        "inactive_days": 13,
+        "longest_inactive_days": 4,
+        "median_mfe_price_r": 1.65685832335392,
+        "median_mae_price_r": 0.8371987048274911,
+        "losses_with_mfe_at_least_1r": 10,
+        "expectancy_net_r": 0.6007765015873401,
+        "maximum_hold_minutes": 13010.0,
+        "exits": {
+          "STOP_FIRST_OHLC": 14,
+          "DAILY_OR_PEAK_LOCK": 4,
+          "TARGET": 7,
+          "TIMEOUT": 6,
+          "TERMINAL_CLOSE": 4
+        },
+        "side": {
+          "LONG": {
+            "trades": 0,
+            "net_cash": 0
+          },
+          "SHORT": {
+            "trades": 35,
+            "net_cash": 910.8945134668344
+          }
+        }
+      },
+      "variant": {
+        "lineup": "SWING",
+        "capital": 5000,
+        "risk_pct": 0,
+        "leverage": 10,
+        "stress": false,
+        "return_pct": 23.261565024070595,
+        "ending_balance": 6163.078251203529,
+        "net_after_full_100_subscription": 1063.0782512035294,
+        "close_sampled_drawdown_pct": 8.336990604460576,
+        "maximum_margin_pct": 13.446736965131796,
+        "closed_decisions": 31,
+        "individual_exit_fills": 31,
+        "win_rate_pct": 45.16129032258065,
+        "average_win_money": 117.24420233474744,
+        "average_loss_money": -28.137681263701996,
+        "profit_factor": 3.431485632261845,
+        "expectancy_money": 37.51865326462998,
+        "average_hold_minutes": 5483.225806451613,
+        "decisions_per_calendar_day": 1.1923076923076923,
+        "commission_money": 31.499127501363,
+        "funding_net_paid": -6.819383804892878,
+        "open_before_terminal_close": 5,
+        "account_equity_positive": true,
+        "total_lock": false,
+        "blocked": {
+          "SYMBOL_LOCK": 65,
+          "CORRELATED_CRYPTO_RISK_CAP": 17,
+          "POSITION_CAP": 40
+        },
+        "events": {
+          "STOP_FIRST_OHLC": 10,
+          "DAILY_OR_PEAK_LOCK": 4,
+          "TARGET": 8,
+          "TIMEOUT": 4,
+          "TERMINAL_CLOSE": 5
+        },
+        "production_profile": "SMART_GROWTH",
+        "profile": "PRODUCTION_POLICY_SMART_GROWTH",
+        "limits": {
+          "daily_loss_pct": 6,
+          "peak_loss_pct": 14,
+          "correlated_open_risk_pct": 4.5,
+          "entry_margin_pct": 30,
+          "max_positions": 6
+        },
+        "worst_observed_daily_loss_pct": 6.0922564805440516,
+        "minimum_sampled_equity": 4747.8078466815505,
+        "max_losing_streak": 8,
+        "peak_reserved_risk_pct": 4.520615888350976,
+        "peak_notional_equity_multiple": 1.3503189122080106,
+        "adverse_ohlc_envelope_dd_pct": 8.469988434093741,
+        "peak_positions": 6,
+        "liquidations": 0,
+        "survival_scenario_only": true,
+        "production_full_parity": false,
+        "months": [
+          {
+            "month": "2026-11",
+            "equity": 6163.078251203529,
+            "return_pct": 23.261565024070595
+          }
+        ],
+        "fees": {
+          "29": {
+            "calendar_net": 1134.0782512035294,
+            "strict30day_net": 1134.0782512035294,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "50": {
+            "calendar_net": 1113.0782512035294,
+            "strict30day_net": 1113.0782512035294,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "100": {
+            "calendar_net": 1063.0782512035294,
+            "strict30day_net": 1063.0782512035294,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "intro50_then100": {
+            "calendar_net": 1113.0782512035294,
+            "strict30day_net": 1113.0782512035294
+          },
+          "fees_withdrawn_from_collateral": false
+        }
+      },
+      "variant_diagnostics": {
+        "trades": 31,
+        "trades_per_day": 1.1923076923076923,
+        "trades_per_week": 8.346153846153847,
+        "inactive_days": 14,
+        "longest_inactive_days": 4,
+        "median_mfe_price_r": 1.6891821573571038,
+        "median_mae_price_r": 0.7568828913570431,
+        "losses_with_mfe_at_least_1r": 7,
+        "expectancy_net_r": 0.8309267351920923,
+        "maximum_hold_minutes": 21600.0,
+        "exits": {
+          "STOP_FIRST_OHLC": 10,
+          "DAILY_OR_PEAK_LOCK": 4,
+          "TARGET": 8,
+          "TIMEOUT": 4,
+          "TERMINAL_CLOSE": 5
+        },
+        "side": {
+          "LONG": {
+            "trades": 0,
+            "net_cash": 0
+          },
+          "SHORT": {
+            "trades": 31,
+            "net_cash": 1163.0782512035303
+          }
+        }
+      },
+      "input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "period_ms": [
+        1793491200000,
+        1795737600000
+      ]
+    },
+    "NOVEMBER:SWING:5000:PRODUCTION_POLICY_SMART_GROWTH:0:10:True": {
+      "control": {
+        "lineup": "SWING",
+        "capital": 5000,
+        "risk_pct": 0,
+        "leverage": 10,
+        "stress": true,
+        "return_pct": 20.11537393308387,
+        "ending_balance": 6005.768696654193,
+        "net_after_full_100_subscription": 905.7686966541933,
+        "close_sampled_drawdown_pct": 8.72482156977208,
+        "maximum_margin_pct": 13.323133240934473,
+        "closed_decisions": 29,
+        "individual_exit_fills": 29,
+        "win_rate_pct": 51.724137931034484,
+        "average_win_money": 103.21258525316506,
+        "average_loss_money": -38.7442915816634,
+        "profit_factor": 2.854224667862686,
+        "expectancy_money": 34.68167919497218,
+        "average_hold_minutes": 6238.9655172413795,
+        "decisions_per_calendar_day": 1.1153846153846154,
+        "commission_money": 27.964882933420007,
+        "funding_net_paid": -12.391262727606088,
+        "open_before_terminal_close": 4,
+        "account_equity_positive": true,
+        "total_lock": false,
+        "blocked": {
+          "SYMBOL_LOCK": 71,
+          "CORRELATED_CRYPTO_RISK_CAP": 20,
+          "POSITION_CAP": 33
+        },
+        "events": {
+          "STOP_FIRST_OHLC": 12,
+          "TARGET": 8,
+          "TIMEOUT": 5,
+          "TERMINAL_CLOSE": 4
+        },
+        "production_profile": "SMART_GROWTH",
+        "profile": "PRODUCTION_POLICY_SMART_GROWTH",
+        "limits": {
+          "daily_loss_pct": 6,
+          "peak_loss_pct": 14,
+          "correlated_open_risk_pct": 4.5,
+          "entry_margin_pct": 30,
+          "max_positions": 6
+        },
+        "worst_observed_daily_loss_pct": 5.916875277852242,
+        "minimum_sampled_equity": 4774.33428145222,
+        "max_losing_streak": 9,
+        "peak_reserved_risk_pct": 4.694852494420784,
+        "peak_notional_equity_multiple": 1.2949714840231215,
+        "adverse_ohlc_envelope_dd_pct": 8.829315366872695,
+        "peak_positions": 6,
+        "liquidations": 0,
+        "survival_scenario_only": true,
+        "production_full_parity": false,
+        "months": [
+          {
+            "month": "2026-11",
+            "equity": 6005.768696654193,
+            "return_pct": 20.11537393308387
+          }
+        ],
+        "fees": {
+          "29": {
+            "calendar_net": 976.7686966541933,
+            "strict30day_net": 976.7686966541933,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "50": {
+            "calendar_net": 955.7686966541933,
+            "strict30day_net": 955.7686966541933,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "100": {
+            "calendar_net": 905.7686966541933,
+            "strict30day_net": 905.7686966541933,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "intro50_then100": {
+            "calendar_net": 955.7686966541933,
+            "strict30day_net": 955.7686966541933
+          },
+          "fees_withdrawn_from_collateral": false
+        }
+      },
+      "control_diagnostics": {
+        "trades": 29,
+        "trades_per_day": 1.1153846153846154,
+        "trades_per_week": 7.8076923076923075,
+        "inactive_days": 15,
+        "longest_inactive_days": 4,
+        "median_mfe_price_r": 1.6677794377237436,
+        "median_mae_price_r": 0.8707375714174901,
+        "losses_with_mfe_at_least_1r": 8,
+        "expectancy_net_r": 0.9747892834504692,
+        "maximum_hold_minutes": 19350.0,
+        "exits": {
+          "STOP_FIRST_OHLC": 12,
+          "TARGET": 8,
+          "TIMEOUT": 5,
+          "TERMINAL_CLOSE": 4
+        },
+        "side": {
+          "LONG": {
+            "trades": 0,
+            "net_cash": 0
+          },
+          "SHORT": {
+            "trades": 29,
+            "net_cash": 1005.7686966541881
+          }
+        }
+      },
+      "variant": {
+        "lineup": "SWING",
+        "capital": 5000,
+        "risk_pct": 0,
+        "leverage": 10,
+        "stress": true,
+        "return_pct": 23.021551728469426,
+        "ending_balance": 6151.077586423471,
+        "net_after_full_100_subscription": 1051.077586423471,
+        "close_sampled_drawdown_pct": 7.647886357683349,
+        "maximum_margin_pct": 13.323575772013259,
+        "closed_decisions": 28,
+        "individual_exit_fills": 28,
+        "win_rate_pct": 57.142857142857146,
+        "average_win_money": 97.741087658713,
+        "average_loss_money": -34.398318009661246,
+        "profit_factor": 3.788599494167556,
+        "expectancy_money": 41.10991380083825,
+        "average_hold_minutes": 6289.821428571428,
+        "decisions_per_calendar_day": 1.0769230769230769,
+        "commission_money": 26.09000853565499,
+        "funding_net_paid": -8.630142749125655,
+        "open_before_terminal_close": 5,
+        "account_equity_positive": true,
+        "total_lock": false,
+        "blocked": {
+          "SYMBOL_LOCK": 68,
+          "CORRELATED_CRYPTO_RISK_CAP": 15,
+          "POSITION_CAP": 42
+        },
+        "events": {
+          "STOP_FIRST_OHLC": 10,
+          "TARGET": 8,
+          "TIMEOUT": 5,
+          "TERMINAL_CLOSE": 5
+        },
+        "production_profile": "SMART_GROWTH",
+        "profile": "PRODUCTION_POLICY_SMART_GROWTH",
+        "limits": {
+          "daily_loss_pct": 6,
+          "peak_loss_pct": 14,
+          "correlated_open_risk_pct": 4.5,
+          "entry_margin_pct": 30,
+          "max_positions": 6
+        },
+        "worst_observed_daily_loss_pct": 5.917064301891872,
+        "minimum_sampled_equity": 4774.323877201918,
+        "max_losing_streak": 4,
+        "peak_reserved_risk_pct": 4.695036203685051,
+        "peak_notional_equity_multiple": 1.2950127845874406,
+        "adverse_ohlc_envelope_dd_pct": 7.841911291834265,
+        "peak_positions": 6,
+        "liquidations": 0,
+        "survival_scenario_only": true,
+        "production_full_parity": false,
+        "months": [
+          {
+            "month": "2026-11",
+            "equity": 6151.077586423471,
+            "return_pct": 23.021551728469426
+          }
+        ],
+        "fees": {
+          "29": {
+            "calendar_net": 1122.077586423471,
+            "strict30day_net": 1122.077586423471,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "50": {
+            "calendar_net": 1101.077586423471,
+            "strict30day_net": 1101.077586423471,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "100": {
+            "calendar_net": 1051.077586423471,
+            "strict30day_net": 1051.077586423471,
+            "calendar_charges": 1,
+            "strict30day_charges": 1
+          },
+          "intro50_then100": {
+            "calendar_net": 1101.077586423471,
+            "strict30day_net": 1101.077586423471
+          },
+          "fees_withdrawn_from_collateral": false
+        }
+      },
+      "variant_diagnostics": {
+        "trades": 28,
+        "trades_per_day": 1.0769230769230769,
+        "trades_per_week": 7.538461538461538,
+        "inactive_days": 15,
+        "longest_inactive_days": 3,
+        "median_mfe_price_r": 1.8098506165535482,
+        "median_mae_price_r": 0.6945764125956503,
+        "losses_with_mfe_at_least_1r": 4,
+        "expectancy_net_r": 1.067256666589011,
+        "maximum_hold_minutes": 19350.0,
+        "exits": {
+          "STOP_FIRST_OHLC": 10,
+          "TARGET": 8,
+          "TIMEOUT": 5,
+          "TERMINAL_CLOSE": 5
+        },
+        "side": {
+          "LONG": {
+            "trades": 0,
+            "net_cash": 0
+          },
+          "SHORT": {
+            "trades": 28,
+            "net_cash": 1151.0775864234731
+          }
+        }
+      },
+      "input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "period_ms": [
+        1793491200000,
+        1795737600000
+      ]
+    }
+  },
+  "control_receipts_sha256": "93f55d8ee8a2c659d81caf0d174ad8ced9a751b845ffd1e4ae1acff09aa0759b"
+}

@@ -1,0 +1,1147 @@
+{
+  "protocol_sha256": "21f087f6d4f2b16d2fbe92b768a058894a8a08ef43818b137614d12b1740c174",
+  "script_sha256": "52e5d855659f64f60c46fdcb8fb68d01615f69f0685299dadc613845f6e09100",
+  "trades_sha256": "3d3f0cf1bd191c16e021afdea55402ed6e03ce8674253d729c95e94ff45d6473",
+  "scopes": {
+    "DEVELOPMENT": {
+      "start": 1746057600000,
+      "end": 1754006400000,
+      "raw_swing": 113,
+      "raw_reversal": 48,
+      "cases": {
+        "PULLBACK_2:10": {
+          "months": {
+            "2025-05": 13.2503,
+            "2025-06": 7.7373,
+            "2025-07": 13.0835
+          },
+          "net_pct": 37.97642237301755,
+          "max_dd_pct": 8.561156293218927,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.9305413056046574,
+          "fees": 64.22906553127001,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 572.4954726007843,
+          "day_60_pct": 22.01287202063935,
+          "day_90_pct": 39.83808245961231,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 14,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_2:20": {
+          "months": {
+            "2025-05": 11.2298,
+            "2025-06": 6.4303,
+            "2025-07": 11.2095
+          },
+          "net_pct": 31.65217052780449,
+          "max_dd_pct": 8.545292242084113,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.656983940816299,
+          "fees": 57.95588867131,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 512.5547827398259,
+          "day_60_pct": 18.382141783433692,
+          "day_90_pct": 33.41141629793691,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 14,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_3:10": {
+          "months": {
+            "2025-05": 20.1925,
+            "2025-06": 11.1746,
+            "2025-07": 19.6179
+          },
+          "net_pct": 59.83767388395971,
+          "max_dd_pct": 12.615091866387548,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.847317249057618,
+          "fees": 104.395750025175,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 963.3313864775427,
+          "day_60_pct": 33.62355415466318,
+          "day_90_pct": 63.06211782479379,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 14,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_3:20": {
+          "months": {
+            "2025-05": 16.9565,
+            "2025-06": 9.2414,
+            "2025-07": 16.7819
+          },
+          "net_pct": 49.20639152815656,
+          "max_dd_pct": 12.599963393964352,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.5828521611485344,
+          "fees": 93.11704163471002,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 846.7356996362369,
+          "day_60_pct": 27.764943700550383,
+          "day_90_pct": 52.1910139816667,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 14,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "REVERSAL:10": {
+          "months": {
+            "2025-05": -1.7323,
+            "2025-06": -3.3968,
+            "2025-07": -0.9817
+          },
+          "net_pct": -6.002205125241289,
+          "max_dd_pct": 6.757746629356757,
+          "entries": 45,
+          "natural_exits": 45,
+          "profit_factor": 0.35539593451061,
+          "fees": 106.08202604208,
+          "events": {
+            "TARGET": 6,
+            "STOP_FIRST_OHLC": 12,
+            "TIMEOUT": 27
+          },
+          "best_trade_cash": 24.353972507700387,
+          "day_60_pct": -4.593395904069098,
+          "day_90_pct": -5.724517755378889,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 42,
+          "sleeve_entries": 45,
+          "sleeve_net_cash": -300.1102562620661,
+          "quiet_sleeve_days": 35,
+          "quiet_sleeve_net_cash": -267.9914658818585,
+          "displaced_control_swings": null
+        },
+        "REVERSAL:20": {
+          "months": {
+            "2025-05": -1.9044,
+            "2025-06": -4.2456,
+            "2025-07": -1.9123
+          },
+          "net_pct": -7.865451878033147,
+          "max_dd_pct": 8.244470031436363,
+          "entries": 44,
+          "natural_exits": 44,
+          "profit_factor": 0.18512530179389455,
+          "fees": 84.65916476164998,
+          "events": {
+            "TARGET": 6,
+            "STOP_FIRST_OHLC": 11,
+            "TIMEOUT": 27
+          },
+          "best_trade_cash": 16.79773982159991,
+          "day_60_pct": -5.597218765663314,
+          "day_90_pct": -7.494751161705137,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 41,
+          "sleeve_entries": 44,
+          "sleeve_net_cash": -393.272593901652,
+          "quiet_sleeve_days": 34,
+          "quiet_sleeve_net_cash": -341.450199285102,
+          "displaced_control_swings": null
+        },
+        "COMBINED_2:10": {
+          "months": {
+            "2025-05": 11.8504,
+            "2025-06": 5.3657,
+            "2025-07": 12.7999
+          },
+          "net_pct": 32.93680579299914,
+          "max_dd_pct": 9.421737387584251,
+          "entries": 28,
+          "natural_exits": 27,
+          "profit_factor": 2.3962921944457833,
+          "fees": 94.04499601865999,
+          "events": {
+            "STOP_FIRST_OHLC": 13,
+            "TARGET": 6,
+            "TIMEOUT": 8,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 552.2840203566901,
+          "day_60_pct": 18.443907697791182,
+          "day_90_pct": 34.73154345818035,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 23,
+          "sleeve_entries": 13,
+          "sleeve_net_cash": -206.36666591969683,
+          "quiet_sleeve_days": 9,
+          "quiet_sleeve_net_cash": -160.39093008554823,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_2:20": {
+          "months": {
+            "2025-05": 9.9651,
+            "2025-06": 4.0546,
+            "2025-07": 10.6598
+          },
+          "net_pct": 26.621147332297635,
+          "max_dd_pct": 9.413795885803607,
+          "entries": 28,
+          "natural_exits": 27,
+          "profit_factor": 2.143827388938038,
+          "fees": 82.78575610064,
+          "events": {
+            "STOP_FIRST_OHLC": 13,
+            "TARGET": 6,
+            "TIMEOUT": 8,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 493.82912791373377,
+          "day_60_pct": 14.998563781476214,
+          "day_90_pct": 28.31313400488613,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 23,
+          "sleeve_entries": 13,
+          "sleeve_net_cash": -225.2214144928106,
+          "quiet_sleeve_days": 9,
+          "quiet_sleeve_net_cash": -169.49624256560077,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_3:10": {
+          "months": {
+            "2025-05": 18.7654,
+            "2025-06": 8.7312,
+            "2025-07": 19.4037
+          },
+          "net_pct": 54.19202880300169,
+          "max_dd_pct": 13.374802355366247,
+          "entries": 28,
+          "natural_exits": 27,
+          "profit_factor": 2.4922332314805904,
+          "fees": 136.28364707170002,
+          "events": {
+            "STOP_FIRST_OHLC": 13,
+            "TARGET": 6,
+            "TIMEOUT": 8,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 930.4573376467871,
+          "day_60_pct": 29.78394305859686,
+          "day_90_pct": 57.30290742264916,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 23,
+          "sleeve_entries": 13,
+          "sleeve_net_cash": -222.45339765712154,
+          "quiet_sleeve_days": 9,
+          "quiet_sleeve_net_cash": -173.92185735794806,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_3:20": {
+          "months": {
+            "2025-05": 15.6693,
+            "2025-06": 6.7974,
+            "2025-07": 16.1007
+          },
+          "net_pct": 43.421173332432225,
+          "max_dd_pct": 13.37574755272611,
+          "entries": 28,
+          "natural_exits": 27,
+          "profit_factor": 2.2298294411310846,
+          "fees": 119.12937215004001,
+          "events": {
+            "STOP_FIRST_OHLC": 13,
+            "TARGET": 6,
+            "TIMEOUT": 8,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 815.5262749260834,
+          "day_60_pct": 24.15232772678959,
+          "day_90_pct": 46.29019421203884,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 23,
+          "sleeve_entries": 13,
+          "sleeve_net_cash": -240.5936635485206,
+          "quiet_sleeve_days": 9,
+          "quiet_sleeve_net_cash": -181.6519773133008,
+          "displaced_control_swings": 0
+        }
+      },
+      "input_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "archives": []
+    },
+    "TRANSFER_2025": {
+      "start": 1754006400000,
+      "end": 1761782400000,
+      "raw_swing": 120,
+      "raw_reversal": 49,
+      "cases": {
+        "PULLBACK_2:10": {
+          "months": {
+            "2025-08": 12.6843,
+            "2025-09": 3.978,
+            "2025-10": -6.0606
+          },
+          "net_pct": 10.065751625300546,
+          "max_dd_pct": 16.640887982285363,
+          "entries": 13,
+          "natural_exits": 12,
+          "profit_factor": 1.4826856010376896,
+          "fees": 45.62228209523,
+          "events": {
+            "FUNDING_MARK_PROXY": 181,
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 9,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 501.42868968656035,
+          "day_60_pct": 16.645699196993547,
+          "day_90_pct": 10.126734885680321,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 13,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_2:20": {
+          "months": {
+            "2025-08": 11.4421,
+            "2025-09": 3.4062,
+            "2025-10": -6.1773
+          },
+          "net_pct": 8.119347975370395,
+          "max_dd_pct": 16.41210267678434,
+          "entries": 13,
+          "natural_exits": 12,
+          "profit_factor": 1.3941445898645066,
+          "fees": 42.353750912760006,
+          "events": {
+            "FUNDING_MARK_PROXY": 181,
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 9,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 467.3747753655181,
+          "day_60_pct": 14.817962264872374,
+          "day_90_pct": 8.215335703109595,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 13,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_3:10": {
+          "months": {
+            "2025-08": 18.9725,
+            "2025-09": 5.6983,
+            "2025-10": -9.7568
+          },
+          "net_pct": 13.48256160139194,
+          "max_dd_pct": 20.203540978576402,
+          "entries": 12,
+          "natural_exits": 12,
+          "profit_factor": 1.4406796848497,
+          "fees": 69.36290134622499,
+          "events": {
+            "FUNDING_MARK_PROXY": 130,
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 7,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 789.7501862563327,
+          "day_60_pct": 24.914827274413298,
+          "day_90_pct": 13.48256160139194,
+          "first_double": null,
+          "peak_lock": true,
+          "active_days": 12,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_3:20": {
+          "months": {
+            "2025-08": 17.0856,
+            "2025-09": 4.8592,
+            "2025-10": -10.518
+          },
+          "net_pct": 9.861509332504848,
+          "max_dd_pct": 20.6266506463857,
+          "entries": 12,
+          "natural_exits": 12,
+          "profit_factor": 1.3176559430691395,
+          "fees": 63.78612326249,
+          "events": {
+            "FUNDING_MARK_PROXY": 131,
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 7,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 732.5726214030061,
+          "day_60_pct": 22.104725543797386,
+          "day_90_pct": 9.861509332504848,
+          "first_double": null,
+          "peak_lock": true,
+          "active_days": 12,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "REVERSAL:10": {
+          "months": {
+            "2025-08": -1.6308,
+            "2025-09": -2.344,
+            "2025-10": -0.4285
+          },
+          "net_pct": -4.3482167374785945,
+          "max_dd_pct": 4.532325079804996,
+          "entries": 43,
+          "natural_exits": 43,
+          "profit_factor": 0.5014692206441532,
+          "fees": 104.38762037394,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TIMEOUT": 23,
+            "TARGET": 6
+          },
+          "best_trade_cash": 27.151189912500136,
+          "day_60_pct": -3.6309156929224096,
+          "day_90_pct": -4.3482167374785945,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 33,
+          "sleeve_entries": 43,
+          "sleeve_net_cash": -217.4108368739301,
+          "quiet_sleeve_days": 26,
+          "quiet_sleeve_net_cash": -145.04612013957708,
+          "displaced_control_swings": null
+        },
+        "REVERSAL:20": {
+          "months": {
+            "2025-08": -3.1786,
+            "2025-09": -2.9969,
+            "2025-10": -0.4774
+          },
+          "net_pct": -6.528671519575269,
+          "max_dd_pct": 6.528671519575273,
+          "entries": 42,
+          "natural_exits": 42,
+          "profit_factor": 0.25802421352534277,
+          "fees": 82.82089305876002,
+          "events": {
+            "STOP_FIRST_OHLC": 13,
+            "TIMEOUT": 23,
+            "TARGET": 6
+          },
+          "best_trade_cash": 19.78237653749999,
+          "day_60_pct": -5.699353573318455,
+          "day_90_pct": -6.528671519575269,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 32,
+          "sleeve_entries": 42,
+          "sleeve_net_cash": -326.43357597876127,
+          "quiet_sleeve_days": 25,
+          "quiet_sleeve_net_cash": -229.8665239871109,
+          "displaced_control_swings": null
+        },
+        "COMBINED_2:10": {
+          "months": {
+            "2025-08": 12.2536,
+            "2025-09": 3.6698,
+            "2025-10": -5.674
+          },
+          "net_pct": 9.770094880469493,
+          "max_dd_pct": 16.54299573014248,
+          "entries": 25,
+          "natural_exits": 24,
+          "profit_factor": 1.4364580954694968,
+          "fees": 76.300316268705,
+          "events": {
+            "STOP_FIRST_OHLC": 11,
+            "FUNDING_MARK_PROXY": 181,
+            "TARGET": 4,
+            "TIMEOUT": 9,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 499.5852018568304,
+          "day_60_pct": 15.855507484576759,
+          "day_90_pct": 9.830844040041686,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 21,
+          "sleeve_entries": 12,
+          "sleeve_net_cash": -11.616819715932458,
+          "quiet_sleeve_days": 8,
+          "quiet_sleeve_net_cash": -40.103609740048036,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_2:20": {
+          "months": {
+            "2025-08": 10.521,
+            "2025-09": 2.9152,
+            "2025-10": -6.019
+          },
+          "net_pct": 6.896694620750665,
+          "max_dd_pct": 16.663000156012767,
+          "entries": 25,
+          "natural_exits": 24,
+          "profit_factor": 1.3106554359175158,
+          "fees": 67.27791708447,
+          "events": {
+            "STOP_FIRST_OHLC": 11,
+            "FUNDING_MARK_PROXY": 181,
+            "TARGET": 4,
+            "TIMEOUT": 9,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 463.3676650545121,
+          "day_60_pct": 13.328194348933863,
+          "day_90_pct": 6.991511766444258,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 21,
+          "sleeve_entries": 12,
+          "sleeve_net_cash": -63.650427854429935,
+          "quiet_sleeve_days": 8,
+          "quiet_sleeve_net_cash": -73.25480897071,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_3:10": {
+          "months": {
+            "2025-08": 18.5193,
+            "2025-09": 5.3854,
+            "2025-10": -9.8534
+          },
+          "net_pct": 12.594984911213935,
+          "max_dd_pct": 20.526496378181832,
+          "entries": 23,
+          "natural_exits": 23,
+          "profit_factor": 1.3852032386427857,
+          "fees": 99.29131913377499,
+          "events": {
+            "STOP_FIRST_OHLC": 9,
+            "FUNDING_MARK_PROXY": 131,
+            "TARGET": 4,
+            "TIMEOUT": 8,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 786.8006057287645,
+          "day_60_pct": 24.070728312554103,
+          "day_90_pct": 12.594984911213935,
+          "first_double": null,
+          "peak_lock": true,
+          "active_days": 20,
+          "sleeve_entries": 11,
+          "sleeve_net_cash": -12.810590399367474,
+          "quiet_sleeve_days": 8,
+          "quiet_sleeve_net_cash": -41.00172041843792,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_3:20": {
+          "months": {
+            "2025-08": 16.1218,
+            "2025-09": 4.3606,
+            "2025-10": -9.8089
+          },
+          "net_pct": 9.298429119052898,
+          "max_dd_pct": 20.377838713689812,
+          "entries": 23,
+          "natural_exits": 23,
+          "profit_factor": 1.2911883696342892,
+          "fees": 87.97669450484,
+          "events": {
+            "STOP_FIRST_OHLC": 9,
+            "FUNDING_MARK_PROXY": 130,
+            "TARGET": 4,
+            "TIMEOUT": 8,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 726.3798145587241,
+          "day_60_pct": 20.523756361385903,
+          "day_90_pct": 9.298429119052898,
+          "first_double": null,
+          "peak_lock": true,
+          "active_days": 20,
+          "sleeve_entries": 11,
+          "sleeve_net_cash": -63.61964176595015,
+          "quiet_sleeve_days": 8,
+          "quiet_sleeve_net_cash": -75.95206378612,
+          "displaced_control_swings": 0
+        }
+      },
+      "input_sha256": "669d788180b2027fd023e02d7b6dfa6d829f5a2733d3ab5933af1e3dfed66dec",
+      "archives": [
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/15m/BTCUSDT-15m-2025-08.zip",
+          "sha256": "b8965932ae4008e4f1f8ec1ed344f11fbd1f743b44679dacfab665f05414aced",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/15m/BTCUSDT-15m-2025-09.zip",
+          "sha256": "fcfe6d1c17890b82788b13707bbdc99694361f701a49f15347c8f0e85e55fd1f",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/15m/BTCUSDT-15m-2025-10.zip",
+          "sha256": "14f11249137327f5ecadfaceab1eea9ba87f819298af645998fc9bd2cde02b77",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2025-08.zip",
+          "sha256": "1180129860b6e196e8d70bb9719e81573aa6b4acb423ba5ee7f82f10c836f7ab",
+          "rows": 93
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2025-09.zip",
+          "sha256": "21dc6570fc6bffad0e7b5f9e99211b82ad07c95ab4f18c3a2daa3b95ec98344c",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2025-10.zip",
+          "sha256": "9ecdedab6344fc4cdb154763266b8e09627a71c3cc5574cf868158b541c259c2",
+          "rows": 93
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/15m/ETHUSDT-15m-2025-08.zip",
+          "sha256": "22be96c56c387830ba231b125faef3d5dca790d5bba400be1c7943e76828859f",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/15m/ETHUSDT-15m-2025-09.zip",
+          "sha256": "a13d3ec67f1d3a3a0f64958c0ebf44408f586c0763b98ad61d5a053b38e4140b",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/15m/ETHUSDT-15m-2025-10.zip",
+          "sha256": "791ea1d15568f9654251e133166b5811ed9dd2a870d0430a1f770ae1d4be9634",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ETHUSDT/ETHUSDT-fundingRate-2025-08.zip",
+          "sha256": "c3fca21c71afb4962e89f8e3d84afe5832019ed8f570ee7c7c299f2436a28b62",
+          "rows": 93
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ETHUSDT/ETHUSDT-fundingRate-2025-09.zip",
+          "sha256": "2fa09df245aadc73cf43f837a72c3009fcd7d10c8c4e3db48b2d1021c331841a",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ETHUSDT/ETHUSDT-fundingRate-2025-10.zip",
+          "sha256": "1ae86c5fb1f15d8792906b746cc7598ebe7e6e7194b74501db79c874e37d7e14",
+          "rows": 93
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/15m/SOLUSDT-15m-2025-08.zip",
+          "sha256": "3af93f5bcf67fa6dc6d2644b6fa71227c89a823c34d064aa9388b0f7b80e659c",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/15m/SOLUSDT-15m-2025-09.zip",
+          "sha256": "e6707deab30b895d3b4f3961bc97320cdc846cc864fe8390c231f62b17ba2754",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/15m/SOLUSDT-15m-2025-10.zip",
+          "sha256": "40ee1f37bd08566f21dd2d1e1d4d25f5b44681935c10f3f6f2b2096f6f4ad739",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/SOLUSDT/SOLUSDT-fundingRate-2025-08.zip",
+          "sha256": "fe9efc3abe1e4be2a2fa9a4008e6957856387f6783a06b97cac3ee271746915f",
+          "rows": 93
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/SOLUSDT/SOLUSDT-fundingRate-2025-09.zip",
+          "sha256": "f953315124d20dab98ba710d108103fb4cf054d1535787fd76d35d6b9c18e534",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/SOLUSDT/SOLUSDT-fundingRate-2025-10.zip",
+          "sha256": "d80c5be7660a950ad673a0e82488877c6ca0eb81f084d4c844320f892ad2c020",
+          "rows": 93
+        }
+      ]
+    },
+    "TRANSFER_2026": {
+      "start": 1775001600000,
+      "end": 1782777600000,
+      "raw_swing": 95,
+      "raw_reversal": 50,
+      "cases": {
+        "PULLBACK_2:10": {
+          "months": {
+            "2026-04": -5.8806,
+            "2026-05": 5.8406,
+            "2026-06": 5.3138
+          },
+          "net_pct": 4.909953352322094,
+          "max_dd_pct": 9.05669931656561,
+          "entries": 11,
+          "natural_exits": 10,
+          "profit_factor": 1.3104996008286904,
+          "fees": 42.60218515956999,
+          "events": {
+            "FUNDING_MARK_PROXY": 169,
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 406.7659511789613,
+          "day_60_pct": -0.6593902498481685,
+          "day_90_pct": 5.022008633636088,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 9,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_2:20": {
+          "months": {
+            "2026-04": -6.1128,
+            "2026-05": 4.8294,
+            "2026-06": 4.3603
+          },
+          "net_pct": 2.712890049562655,
+          "max_dd_pct": 8.954584200554022,
+          "entries": 11,
+          "natural_exits": 10,
+          "profit_factor": 1.172450461160934,
+          "fees": 39.132421296569994,
+          "events": {
+            "FUNDING_MARK_PROXY": 169,
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 365.78947048368076,
+          "day_60_pct": -1.8313551420254592,
+          "day_90_pct": 2.881586661226665,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 9,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_3:10": {
+          "months": {
+            "2026-04": -8.7482,
+            "2026-05": 8.6026,
+            "2026-06": 7.6658
+          },
+          "net_pct": 6.698804200559905,
+          "max_dd_pct": 13.332053002479752,
+          "entries": 11,
+          "natural_exits": 10,
+          "profit_factor": 1.283677488221115,
+          "fees": 63.31122687330499,
+          "events": {
+            "FUNDING_MARK_PROXY": 169,
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 596.1581934332665,
+          "day_60_pct": -1.3025595722238714,
+          "day_90_pct": 6.865079779283878,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 9,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "PULLBACK_3:20": {
+          "months": {
+            "2026-04": -9.0758,
+            "2026-05": 7.1387,
+            "2026-06": 6.3872
+          },
+          "net_pct": 3.637101202567017,
+          "max_dd_pct": 13.188892933054847,
+          "entries": 11,
+          "natural_exits": 10,
+          "profit_factor": 1.155404769688316,
+          "fees": 58.031923348530015,
+          "events": {
+            "FUNDING_MARK_PROXY": 169,
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 534.2416608271677,
+          "day_60_pct": -2.9541706841540005,
+          "day_90_pct": 3.8901461200630427,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 9,
+          "sleeve_entries": 0,
+          "sleeve_net_cash": 0,
+          "quiet_sleeve_days": 0,
+          "quiet_sleeve_net_cash": 0,
+          "displaced_control_swings": null
+        },
+        "REVERSAL:10": {
+          "months": {
+            "2026-04": -1.8579,
+            "2026-05": -1.2935,
+            "2026-06": -1.7669
+          },
+          "net_pct": -4.839059960708769,
+          "max_dd_pct": 6.141322056873796,
+          "entries": 37,
+          "natural_exits": 37,
+          "profit_factor": 0.3278489547605101,
+          "fees": 85.74069425544998,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 3,
+            "TIMEOUT": 24
+          },
+          "best_trade_cash": 22.70938333950046,
+          "day_60_pct": -3.127455204515295,
+          "day_90_pct": -4.839059960708769,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 32,
+          "sleeve_entries": 37,
+          "sleeve_net_cash": -241.95299803544,
+          "quiet_sleeve_days": 26,
+          "quiet_sleeve_net_cash": -169.60417675721112,
+          "displaced_control_swings": null
+        },
+        "REVERSAL:20": {
+          "months": {
+            "2026-04": -2.6502,
+            "2026-05": -1.5004,
+            "2026-06": -2.9061
+          },
+          "net_pct": -6.897411835443579,
+          "max_dd_pct": 7.742553772603569,
+          "entries": 37,
+          "natural_exits": 37,
+          "profit_factor": 0.14130587802366357,
+          "fees": 70.88967469218001,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 3,
+            "TIMEOUT": 24
+          },
+          "best_trade_cash": 14.820904352000051,
+          "day_60_pct": -4.110821948884402,
+          "day_90_pct": -6.897411835443579,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 32,
+          "sleeve_entries": 37,
+          "sleeve_net_cash": -344.8705917721809,
+          "quiet_sleeve_days": 26,
+          "quiet_sleeve_net_cash": -257.06434085802044,
+          "displaced_control_swings": null
+        },
+        "COMBINED_2:10": {
+          "months": {
+            "2026-04": -6.7832,
+            "2026-05": 5.352,
+            "2026-06": 3.0539
+          },
+          "net_pct": 1.2048409163234908,
+          "max_dd_pct": 9.953453791405943,
+          "entries": 29,
+          "natural_exits": 28,
+          "profit_factor": 1.0610608692515187,
+          "fees": 83.70188935363997,
+          "events": {
+            "FUNDING_MARK_PROXY": 169,
+            "STOP_FIRST_OHLC": 15,
+            "TIMEOUT": 11,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 401.00770723393737,
+          "day_60_pct": -2.0663546720013026,
+          "day_90_pct": 1.3132815111434937,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 22,
+          "sleeve_entries": 18,
+          "sleeve_net_cash": -180.9735952734845,
+          "quiet_sleeve_days": 13,
+          "quiet_sleeve_net_cash": -142.5567845386149,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_2:20": {
+          "months": {
+            "2026-04": -7.4819,
+            "2026-05": 4.3985,
+            "2026-06": 1.8261
+          },
+          "net_pct": -1.6487691616552724,
+          "max_dd_pct": 10.31629476581788,
+          "entries": 29,
+          "natural_exits": 28,
+          "profit_factor": 0.9171004944351604,
+          "fees": 72.73245322881,
+          "events": {
+            "FUNDING_MARK_PROXY": 169,
+            "STOP_FIRST_OHLC": 15,
+            "TIMEOUT": 11,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 358.9877826722238,
+          "day_60_pct": -3.6606388867793993,
+          "day_90_pct": -1.4860974289792606,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 22,
+          "sleeve_entries": 18,
+          "sleeve_net_cash": -218.13901874408057,
+          "quiet_sleeve_days": 13,
+          "quiet_sleeve_net_cash": -175.07488725922013,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_3:10": {
+          "months": {
+            "2026-04": -9.6378,
+            "2026-05": 8.0415,
+            "2026-06": 5.3831
+          },
+          "net_pct": 2.8840916457436805,
+          "max_dd_pct": 14.167450188698357,
+          "entries": 29,
+          "natural_exits": 28,
+          "profit_factor": 1.105404646583305,
+          "fees": 103.69406912667503,
+          "events": {
+            "FUNDING_MARK_PROXY": 169,
+            "STOP_FIRST_OHLC": 15,
+            "TIMEOUT": 11,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 587.2509098308074,
+          "day_60_pct": -2.7697418123089346,
+          "day_90_pct": 3.0449451947266892,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 22,
+          "sleeve_entries": 18,
+          "sleeve_net_cash": -180.26708510402455,
+          "quiet_sleeve_days": 13,
+          "quiet_sleeve_net_cash": -143.0820273022449,
+          "displaced_control_swings": 0
+        },
+        "COMBINED_3:20": {
+          "months": {
+            "2026-04": -10.4308,
+            "2026-05": 6.6088,
+            "2026-06": 3.7861
+          },
+          "net_pct": -0.8960092428532351,
+          "max_dd_pct": 14.48727486804742,
+          "entries": 29,
+          "natural_exits": 28,
+          "profit_factor": 0.9672658153968655,
+          "fees": 90.81443997061001,
+          "events": {
+            "FUNDING_MARK_PROXY": 169,
+            "STOP_FIRST_OHLC": 15,
+            "TIMEOUT": 11,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 523.7299614821887,
+          "day_60_pct": -4.873237958321274,
+          "day_90_pct": -0.6550140833332274,
+          "first_double": null,
+          "peak_lock": false,
+          "active_days": 22,
+          "sleeve_entries": 18,
+          "sleeve_net_cash": -217.61440909448055,
+          "quiet_sleeve_days": 13,
+          "quiet_sleeve_net_cash": -174.9622311535801,
+          "displaced_control_swings": 0
+        }
+      },
+      "input_sha256": "1c9892c3d1fc57e5926b94d827874b787e41f0550f0ea1a816c4c2fa39efe2b0",
+      "archives": [
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/15m/BTCUSDT-15m-2026-04.zip",
+          "sha256": "0bc151133aa47be76f535539e25c04970bd6d0afd54e532951638dc8330fcc58",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/15m/BTCUSDT-15m-2026-05.zip",
+          "sha256": "1c0a865f62ddca9890f5d7bbe901b7261a3818785594d960f5fce36ee7ce81f5",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/15m/BTCUSDT-15m-2026-06.zip",
+          "sha256": "54369ae74f8122e0d3c8152807f78ec3ced435a8b0ab59c5efcea2cbad878857",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2026-04.zip",
+          "sha256": "51cdeb4de7d5ef1d4eece80b6115e391bdf7a2d0803bf9ad8371ab23340b22d3",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2026-05.zip",
+          "sha256": "445b65fd6b17bfcfb5e4d035db29fad34f729fa078f0449024db42621be84e6e",
+          "rows": 93
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2026-06.zip",
+          "sha256": "cff97ce688329592bccbbf5873b5c7021649e093f5f5806e332c5b4fb7fd6a00",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/4h/BTCUSDT-4h-2026-02.zip",
+          "sha256": "e53365a8190cdece74c5f4e680209d1b84edb95c2f1ca76b1876a97d5c1fbde9",
+          "rows": 168
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/4h/BTCUSDT-4h-2026-03.zip",
+          "sha256": "3bf4f515d5a0e445ef94b0a73892edae438ebac84311853992cd46aa1e3768e2",
+          "rows": 186
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/15m/ETHUSDT-15m-2026-04.zip",
+          "sha256": "d9974b77eb5b1b37c1b6b82f064a4edbb8c0b2a0531fbee487e3a34e519da6be",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/15m/ETHUSDT-15m-2026-05.zip",
+          "sha256": "3db40bf90a856aa0977bcac53c46750c174b58c9e0a438ea9803948e81d42260",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/15m/ETHUSDT-15m-2026-06.zip",
+          "sha256": "d4d7c7087b6813c219c39c1cfcb7b3f5c493551b94d33a8d7c6ee0b7201f010a",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ETHUSDT/ETHUSDT-fundingRate-2026-04.zip",
+          "sha256": "86160f455478a8b262d96d1516f583355e6e0cec7beeb5784e69dda76f599e98",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ETHUSDT/ETHUSDT-fundingRate-2026-05.zip",
+          "sha256": "ff926ad3fc48493c26c85af16620b19c695cc1854faa1e7f0ea2ab9fdafc2084",
+          "rows": 93
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/ETHUSDT/ETHUSDT-fundingRate-2026-06.zip",
+          "sha256": "cc6fb028a811bc423b711f6b89de067bf92a2eda61303e1ce0b219b5d3210e47",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/4h/ETHUSDT-4h-2026-02.zip",
+          "sha256": "61688074c0178c2b6ae1944fb88b9e3634ccf2c6a4c6f4df2ddb93af7da741bd",
+          "rows": 168
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/4h/ETHUSDT-4h-2026-03.zip",
+          "sha256": "2634303332cdc0fc0546b44d1d5d2875654cbf8bb5f4b63322cc609d103ce6de",
+          "rows": 186
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/15m/SOLUSDT-15m-2026-04.zip",
+          "sha256": "d53aca5418e2bf2b375a66a57607984a3fca1fb190d6c7544645e394cdbd7868",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/15m/SOLUSDT-15m-2026-05.zip",
+          "sha256": "b047cecfb3b3c2448c252740a91b9135c5e152d911887d29231af8e0d54f8174",
+          "rows": 2976
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/15m/SOLUSDT-15m-2026-06.zip",
+          "sha256": "141d6d45369c1a423fb844fc9ebc8f1c8753c892b9fa6a2810b1f68440ff8679",
+          "rows": 2880
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/SOLUSDT/SOLUSDT-fundingRate-2026-04.zip",
+          "sha256": "951a280e98b6d20fe4be25bf2b71f3cda1c07c7583a88cb874151e2b1fe941f1",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/SOLUSDT/SOLUSDT-fundingRate-2026-05.zip",
+          "sha256": "c13066e5f7c5d161dbebd488cbeaab1205688c6dc7f9fafcc8f94296f2c1e47b",
+          "rows": 93
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/SOLUSDT/SOLUSDT-fundingRate-2026-06.zip",
+          "sha256": "8d32fa3153d54c58667650e8b2c65e489b3a433b775052a93208bf60541a40d3",
+          "rows": 90
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/4h/SOLUSDT-4h-2026-02.zip",
+          "sha256": "1425a20874178322a0ba789de9accc56f26fb5bb59003566b14a64d260b1e7aa",
+          "rows": 168
+        },
+        {
+          "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/4h/SOLUSDT-4h-2026-03.zip",
+          "sha256": "a4338f8a8b3e1a4956ec986e5558371190460b7bbf334ff689e93be163f9fad6",
+          "rows": 186
+        }
+      ]
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import {admitCertifiedBinanceEntry, binanceLifecycleLabel, certifiedBinanceProtectionErrors} from "../_shared/binance-certified-entry-monitor.ts";
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
 function binanceEnvironment(): 'testnet'|'live' {try{return currentEdgeProviderCredential('binance').ownership.environment==='live'?'live':'testnet'}catch{return 'testnet'}}
 import {mergeMonitorStatistics} from '../_shared/monitor-statistics.ts';
@@ -21,9 +22,9 @@ const corsHeaders = {
 };
 
 const MONITOR_VERSION = "crypto-fix-4-execution-hardening-binance-truth";
-const ACTIVE_STATUSES = ["pending", "entry_submitted", "entry_filled", "protected", "protected_native", "pending_protection", "protection_pending", "protection_failed", "protection_recovered", "protected_managed", "pending_managed_protection", "partially_closed"];
+const ACTIVE_STATUSES = ["pending_submit", "pending", "entry_submitted", "entry_filled", "protected", "protected_native", "pending_protection", "protection_pending", "protection_failed", "protection_recovered", "protected_managed", "pending_managed_protection", "partially_closed"];
 const ENTRY_OPEN_STATUSES = ["NEW", "PARTIALLY_FILLED"];
-const TERMINAL_ORDER_STATUSES = ["CANCELED", "EXPIRED"];
+const TERMINAL_ORDER_STATUSES = ["CANCELED", "EXPIRED", "EXPIRED_IN_MATCH"];
 
 type SupabaseClient = ReturnType<typeof createClient>;
 type Row = Record<string, unknown> & { id: string; symbol: string; direction: string; status: string; signal_id?: string | null };
@@ -358,7 +359,7 @@ async function sendAdminMonitorAlert(supabase: SupabaseClient, stats: MonitorSta
 
 
 function profitLockMode(settings: MonitorSettings): ProfitLockMode {
-  if (settings.live_trading_enabled === true) return "disabled";
+  if (binanceEnvironment() === "live" || settings.live_trading_enabled === true) return "disabled";
   if (settings.enable_profit_lock_engine !== true) return "study_only";
   if (settings.enable_testnet_profit_lock_engine === true && boolEnv(Deno.env.get("TESTNET_ENABLED"))) return "testnet_action";
   return "study_only";
@@ -472,7 +473,7 @@ async function verifyCronOrService(req: Request, supabase: SupabaseClient, servi
 }
 
 async function logEvent(supabase: SupabaseClient, row: Row, type: string, message: string, metadata: Record<string, unknown>, stats: MonitorStats) {
-  const fullMessage = `BINANCE TESTNET — NOT LIVE\n${message}`;
+  const fullMessage = `${binanceLifecycleLabel(binanceEnvironment())}\n${message}`;
   const {data:event,error}=await supabase.from("execution_event_logs").insert({ execution_order_id: row.id, signal_id: row.signal_id ?? null, symbol: row.symbol, event_type: type, message: fullMessage, metadata, telegram_sent: false }).select("id,created_at").single();if(error)throw error;
   const customerId=String(row.customer_id??"")||null,accountId=String(row.account_id??"")||null;await enqueueCanonicalLifecycle(supabase,{eventKey:`binance:${row.id}:${type}`,eventType:canonicalLifecycleType(type),signalId:row.signal_id??null,executionId:row.id,customerId,accountId,occurredAt:event.created_at,payload:{...metadata,details:fullMessage,symbol:row.symbol,provider:"binance"},destinations:lifecycleAudience({customerId,accountId})});
   stats.events += 1;
@@ -528,6 +529,10 @@ async function verifyOpenProtectionSet(row: Row, expected: Array<{ label: string
   for (const item of expected) {
     const order = openOrders.find((o) => String(o.algoId ?? o.orderId ?? "") === String(item.algoId));
     if (!order) { errors.push(`${item.label}:missing`); continue; }
+    if (binanceEnvironment() === "live") {
+      errors.push(...certifiedBinanceProtectionErrors(order, item).map((reason) => `${item.label}:${reason}`));
+      continue;
+    }
     if (String(order.side ?? item.side).toUpperCase() !== item.side) errors.push(`${item.label}:wrong_side`);
     if (String(order.type ?? item.type).toUpperCase() !== item.type) errors.push(`${item.label}:wrong_type`);
     
@@ -628,6 +633,10 @@ function checkNativeProtection(openOrders: BinanceOrder[], expected: ProtectionE
   const live = activeConditionalOrders(openOrders);
   return expected.map((item) => {
     const stored = item.storedId ? live.find((order) => openOrderIdentity(order) === item.storedId) : undefined;
+    if (binanceEnvironment() === "live") {
+      const errors = stored ? certifiedBinanceProtectionErrors(stored, item) : ["missing_owned_order"];
+      return { ...item, liveOrder: stored, liveId: stored ? openOrderIdentity(stored) : undefined, errors, matchedByStoredId: Boolean(stored) };
+    }
     const matched = stored && orderMatchesProtectionIntent(stored, item) ? stored : live.find((order) => orderMatchesProtectionIntent(order, item));
     const order = matched ?? stored;
     const errors: string[] = [];
@@ -668,6 +677,7 @@ async function cancelDuplicateProtectionOrders(row: Row, openOrders: BinanceOrde
   for (const order of live) {
     const id = openOrderIdentity(order);
     if (!id || keep.has(id)) continue;
+    if (binanceEnvironment() === "live" && !expected.some((item) => item.storedId === id)) continue;
     const conflictsWithManagedSet = expected.some((item) => {
       const sameSide = String(order.side ?? "").toUpperCase() === item.side;
       const sameType = String(order.type ?? (order as Record<string, unknown>).orderType ?? "").toUpperCase() === item.type;
@@ -1139,10 +1149,10 @@ async function cancelOpenConditionalsForRow(row: Row, openOrders: BinanceOrder[]
   return cancelled;
 }
 
-async function fetchEntryOrder(symbol: string, orderId: string): Promise<{ order: BinanceOrder | null; warning?: string }> {
-  if (!orderId) return { order: null };
+async function fetchEntryOrder(symbol: string, orderId: string, clientId?: string): Promise<{ order: BinanceOrder | null; warning?: string }> {
+  if (!orderId && !clientId) return { order: null };
   try {
-    return { order: await binanceRequest("/fapi/v1/order", { symbol, orderId }) as BinanceOrder };
+    return { order: await binanceRequest("/fapi/v1/order", orderId ? { symbol, orderId } : { symbol, origClientOrderId: clientId! }) as BinanceOrder };
   } catch (err) {
     if (isBinanceOrderNotFound(err)) return { order: null, warning: `stale_order_lookup_missing: ${errorMessage(err)}` };
     throw err;
@@ -1199,6 +1209,37 @@ async function monitorRow(supabase: SupabaseClient, row: Row, stats: MonitorStat
   const hasPosition = Math.abs(positionAmt) > 0;
   const hasOpenOrders = openOrders.length > 0;
   const now = new Date().toISOString();
+  const metadata = row.raw_exchange_response as Record<string, unknown> | null;
+  if (metadata?.certified_execution_plan_id) {
+    const clientId = String(metadata.certified_entry_client_id ?? "");
+    const knownId = String(row.binance_entry_order_id || row.entry_order_id || "");
+    const lookup = await fetchEntryOrder(row.symbol, knownId, clientId);
+    const matchingPositions = Array.isArray(positionBody) ? positionBody.filter((p: BinancePosition) =>
+      p.symbol === row.symbol && Number(p.positionAmt) !== 0) : null;
+    if (!matchingPositions || matchingPositions.length > 1) throw Error("CERTIFIED_BINANCE_POSITION_SNAPSHOT_AMBIGUOUS");
+    const admitted = admitCertifiedBinanceEntry({
+      symbol: row.symbol, direction: row.direction, clientId, orderId: knownId,
+      approved: n(row.volume), position: matchingPositions.length ? Number(matchingPositions[0].positionAmt) : 0,
+      order: lookup.order,
+    });
+    if (!knownId) {
+      const {error} = await supabase.from("execution_orders").update({entry_order_id: admitted.id})
+        .eq("id", row.id).eq("execution_scope_key", row.execution_scope_key);
+      if (error) throw error;
+      row = {...row, entry_order_id: admitted.id};
+    }
+    if (admitted.action === "cancel_remainder") {
+      await cancelEntryOrder(row.symbol, admitted.id);
+      throw Error("CERTIFIED_BINANCE_PARTIAL_FILL_AWAITING_TERMINAL_CANCELLATION");
+    }
+    if (admitted.action === "wait" && row.status === "pending_submit") {
+      // Persist the recovered native binding so the regular unfilled-order timeout can manage it.
+      const {error} = await supabase.from("execution_orders").update({status: "entry_submitted"})
+        .eq("id", row.id).eq("execution_scope_key", row.execution_scope_key);
+      if (error) throw error;
+      row = {...row, status:"entry_submitted"};
+    }
+  }
   let access:ExecutionAccessBoundary|undefined;
   try{access=await executionAccessBoundary(supabase,currentEdgeProviderCredential('binance').ownership,'BINANCE')}catch{addMonitorWarning(stats,{id:row.id,symbol:row.symbol,warning:'EXECUTION_ACCESS_READ_UNAVAILABLE',action:'retain_protection_retry_access_read',source:'row'});}
   const deadline = timeStopDeadline(row);
@@ -1249,10 +1290,10 @@ async function monitorRow(supabase: SupabaseClient, row: Row, stats: MonitorStat
   if (entryLookup.warning) addMonitorWarning(stats, { id: row.id, symbol: row.symbol, status: row.status, warning: entryLookup.warning, action: "entry_order_lookup_missing_continue", source: "order_lookup" });
   const entry = entryLookup.order;
   const entryStatus = String(entry?.status ?? "").toUpperCase();
-  const isEntryPendingRow = ["pending", "entry_submitted"].includes(row.status);
+  const isEntryPendingRow = ["pending_submit", "pending", "entry_submitted"].includes(row.status);
 
   if (isEntryPendingRow) {
-    const entryFilled = entryStatus === "FILLED" || hasPosition;
+    const entryFilled = hasPosition || (!metadata?.certified_execution_plan_id && entryStatus === "FILLED");
     if (entryFilled) {
       const avg = n(entry?.avgPrice) || markPrice || n(row.entry_price);
       const qty = Math.abs(positionAmt) || n(entry?.executedQty) || n(row.quantity) || n(row.volume);
@@ -1273,6 +1314,13 @@ async function monitorRow(supabase: SupabaseClient, row: Row, stats: MonitorStat
           stats.cancelled_orders += 1;
         } catch (err) {
           await logEvent(supabase, row, "entry_cancel_failed", `${row.symbol} entry timeout cancel failed: ${err instanceof Error ? err.message : "unknown error"}`, { entryId, entry }, stats);
+        }
+      }
+      if (metadata?.certified_execution_plan_id) {
+        const final = await fetchEntryOrder(row.symbol, entryId);
+        if (!final.order || !TERMINAL_ORDER_STATUSES.includes(String(final.order.status)) ||
+            final.order.executedQty == null || final.order.executedQty === "" || Number(final.order.executedQty) !== 0) {
+          throw Error("CERTIFIED_BINANCE_TIMEOUT_CANCELLATION_UNCONFIRMED");
         }
       }
       Object.assign(update, { status: "entry_timeout_cancelled", protection_status: "unprotected", native_protection_verified: false, managed_fallback_active: false, remaining_quantity: 0, stale_cleanup_reason: "entry_submitted_timeout_no_fill", stale_checked_at: now, last_monitor_action: "entry_timeout_cancelled" });
@@ -1492,7 +1540,7 @@ async function reconcileBinanceTruthGaps(supabase: SupabaseClient, stats: Monito
     const active = symbolRows.find((row) => ACTIVE_STATUSES.includes(row.status));
     const protectedActive = active && ["protected", "protected_native", "protected_managed"].includes(String(active.protection_status ?? ""));
     if (protectedActive) continue;
-    const target = active ?? symbolRows[0];
+    const target = active ?? (binanceEnvironment() === "testnet" ? symbolRows[0] : undefined);
     if (!target) {
       addCriticalMonitorError(stats, `unsafe_untracked_position: ${symbol} open on Binance with no execution row`);
       stats.unsafe_positions += 1;
@@ -1812,13 +1860,19 @@ Deno.serve(async (req: Request) => {
       return globalErrorResponse(reason, `execution_settings query failed: ${errorMessage(settingsError)}`, stats);
     }
     // Entry switches do not disable account observation or protection of existing scoped positions.
-    const { data: rows, error } = await supabase.from("execution_orders").select("*").eq("execution_provider", "binance").not("execution_scope_key", "is", null).in("status", ACTIVE_STATUSES).order("created_at", { ascending: true }).limit(100);
+    const requested = parsedPayload.payload;
+    if (Boolean(requested.customer_id) !== Boolean(requested.account_id)) throw Error('EXPLICIT_ACCOUNT_SCOPE_REQUIRED');
+    let ordersQuery = supabase.from("execution_orders").select("*").eq("execution_provider", "binance")
+      .not("execution_scope_key", "is", null).in("status", ACTIVE_STATUSES);
+    if (requested.customer_id && requested.account_id) {
+      ordersQuery = ordersQuery.eq("customer_id", requested.customer_id).eq("account_id", requested.account_id);
+    }
+    const { data: rows, error } = await ordersQuery.order("created_at", { ascending: true }).limit(100);
     if (error) {
       const reason = isMissingTableOrColumn(error) ? "missing_table_or_column" : "db_query_failed";
       return globalErrorResponse(reason, `execution_orders query failed: ${errorMessage(error)}`, stats);
     }
-    if(Boolean(parsedPayload.payload.customer_id)!==Boolean(parsedPayload.payload.account_id))throw Error('EXPLICIT_ACCOUNT_SCOPE_REQUIRED');
-    for (const row of ((rows??[]) as Row[]).filter(r=>!parsedPayload.payload.customer_id||(r.customer_id===parsedPayload.payload.customer_id&&r.account_id===parsedPayload.payload.account_id))) {
+    for (const row of (rows??[]) as Row[]) {
       let ownership;let scopedStats=stats;
       try {
         ownership = ownershipFromRow(row as unknown as Record<string, unknown>, "binance");
@@ -1839,7 +1893,6 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
-    const requested=parsedPayload.payload;if(Boolean(requested.customer_id)!==Boolean(requested.account_id))throw Error('EXPLICIT_ACCOUNT_SCOPE_REQUIRED');
     const accounts = (await enumerateExecutionAccounts(supabase, "binance")).filter((account) => ['testnet','live'].includes(account.environment)&&(!requested.customer_id||(account.customer_id===requested.customer_id&&account.account_id===requested.account_id)));
     const accountSync = await settleExecutionAccounts(accounts, async (ownership) => {
       const scopedStats=accountStatistics.get(ownership.execution_scope_key)??freshMonitorStats();accountStatistics.set(ownership.execution_scope_key,scopedStats);

@@ -1,0 +1,45 @@
+const upgrade = 'Unlock full signals in VIP · $29/month or KES 3,500/30 days → https://hashibot.app/vip';
+
+function symbolName(symbol: unknown): string {
+  if (typeof symbol !== 'string' || !/^[A-Z0-9]{3,20}$/.test(symbol)) throw Error('FREE_SIGNAL_SYMBOL_INVALID');
+  return symbol;
+}
+
+export function renderFreeVipSample(input: Record<string, unknown>, occurredAt: string, now = Date.now()) {
+  const symbol = symbolName(input.symbol);
+  if (typeof input.reference !== 'string' || !/^[a-f0-9-]{12}$/.test(input.reference))
+    throw Error('FREE_SIGNAL_REFERENCE_INVALID');
+  const footer = `Ref ${input.reference}\n${upgrade}`;
+  if (input.kind === 'PREVIEW' && (input.direction === 'LONG' || input.direction === 'SHORT')) {
+    const time = Date.parse(occurredAt);
+    if (!Number.isFinite(time) || now - time >= 900_000) throw Error('FREE_SIGNAL_PREVIEW_STALE');
+    return `HASHIBOT FREE · CONFIRMED SIGNAL PREVIEW\n${symbol} · ${input.direction}\n🔒 Entry, stop, and targets are locked.\n${footer}`;
+  }
+  if (input.kind === 'RESULT' && (input.outcome === 'TP1' || input.outcome === 'STOP')) {
+    const result = input.outcome === 'TP1' ? 'TP1 reached' : 'Stopped out';
+    return `HASHIBOT FREE · SAMPLE RESULT\n${symbol} · ${result}\nTracked signal result from market prices.\n${footer}`;
+  }
+  throw Error('FREE_SIGNAL_SAMPLE_INVALID');
+}
+
+export function renderFreeConditionalSample(state: Record<string, unknown>) {
+  const symbol = symbolName(state.symbol);
+  const direction = state.side === 'buy' ? 'LONG' : state.side === 'sell' ? 'SHORT' : undefined;
+  if (!direction) throw Error('FREE_SIGNAL_DIRECTION_INVALID');
+  switch (state.status) {
+    case 'WAITING':
+    case 'ARMED':
+    case 'ACTIVE':
+      return `HASHIBOT FREE · SETUP PREVIEW\nToday’s Free selection\n${symbol} · ${direction}\n🔒 Entry, stop, and targets are locked.\n${upgrade}`;
+    case 'EXPIRED':
+    case 'INVALIDATED':
+      return `HASHIBOT FREE · SAMPLE RESULT\n${symbol} · Closed without entry.\n${upgrade}`;
+    case 'CLOSED': {
+      if (typeof state.netR !== 'number' || !Number.isFinite(state.netR)) throw Error('FREE_SIGNAL_OUTCOME_UNAVAILABLE');
+      const result = state.netR > 0 ? 'Positive result' : state.netR < 0 ? 'Negative result' : 'Break-even';
+      return `HASHIBOT FREE · SAMPLE RESULT\n${symbol} · ${result}\nTracked signal result from market prices.\n${upgrade}`;
+    }
+    default:
+      throw Error('FREE_SIGNAL_STATUS_INVALID');
+  }
+}

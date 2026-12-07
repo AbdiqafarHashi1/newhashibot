@@ -1,0 +1,1060 @@
+{
+  "schema": "crypto-prop-iteration4/v1",
+  "sha256": {
+    "scripts/research/mission1/crypto_prop_iteration4.py": "b0a18f103e7c493d402e09ba050598777f0e442014c3f10946f527382d3cbbfc",
+    "scripts/research/mission1/crypto_prop_idea.py": "0a24faf14c47e2bf92e765de31d10172747c8c33215207b5565e2e460ee8f645",
+    "scripts/research/mission1/crypto_prop_iteration3.py": "6ee3978b6540a3e64967280e5baf2eb09c908a1a4d7e88a4ee0c75b4e0988401",
+    "scripts/research/mission1/commercial_d.py": "2271670e9166789c2932eb7b1b05164acc86d7e3415f1ad2b1c31670ec430658",
+    "scripts/research/gold-turbo/prepare_crypto_validation.py": "dccaff11457adb21016deaf6e74282e51ce2ed8ba90f0c3c0fb6d59c28e9c4e9",
+    "scripts/research/gold-turbo/crypto_personal_screen.py": "f2590d4e8a714cc897263c77daa52edc6f26e24f9f086666ee6026f7c31614d2",
+    "docs/research/crypto-prop-iteration4-20261205/PROTOCOL.md": "19eab585d41d6e41a3f6689f10541432a57eca216cf1cd5ca64c424e9b1b7ffb"
+  },
+  "scopes": {
+    "HISTORY": {
+      "start": 1746057600000,
+      "end_exclusive": 1754006400000,
+      "input_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "raw_signals": {
+        "E_CAPITULATION": 70,
+        "G_SUPERTREND": 80,
+        "F_NY_RANGE": 145
+      },
+      "candidate_funnel": {
+        "E_CAPITULATION": 70,
+        "F_NY_RANGE": 145,
+        "G_SUPERTREND": 80
+      },
+      "cases": {
+        "E:PHASE_1:stress": {
+          "entries": 7,
+          "entry_days": 4,
+          "closed_before_cutoff": 7,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 0.0,
+          "profit_factor_including_terminal_exit": 0.0,
+          "booked_pct_before_terminal_exit": -5.756077300644813,
+          "marked_pct_before_terminal_exit": -5.756077300644813,
+          "net_pct_if_closed_at_terminal_quote": -5.756077300644813,
+          "max_daily_drawdown_pct": 2.431512666737425,
+          "max_static_drawdown_pct": 6.059278986343823,
+          "peak_equity_drawdown_pct": 5.756077300644815,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 5,
+            "STATIC_CAPITAL_LOCK": 2
+          },
+          "blocked": {
+            "INSUFFICIENT_LOSS_BUFFER": 1
+          },
+          "win_rate_pct": 0.0,
+          "average_win_r": null,
+          "average_loss_r": -1.0192038518038657,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 0,
+              "closed": 0,
+              "wins": 0,
+              "win_rate": null
+            },
+            "short": {
+              "entries": 7,
+              "closed": 7,
+              "wins": 0,
+              "win_rate": 0.0
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 3,
+            "BTCUSDT": 2,
+            "SOLUSDT": 2
+          }
+        },
+        "E:FUNDED:stress": {
+          "entries": 7,
+          "entry_days": 4,
+          "closed_before_cutoff": 7,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 0.0,
+          "profit_factor_including_terminal_exit": 0.0,
+          "booked_pct_before_terminal_exit": -5.756077300644813,
+          "marked_pct_before_terminal_exit": -5.756077300644813,
+          "net_pct_if_closed_at_terminal_quote": -5.756077300644813,
+          "max_daily_drawdown_pct": 2.431512666737425,
+          "max_static_drawdown_pct": 6.059278986343823,
+          "peak_equity_drawdown_pct": 5.756077300644815,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23560.980674838796
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 5,
+            "STATIC_CAPITAL_LOCK": 2
+          },
+          "blocked": {
+            "INSUFFICIENT_LOSS_BUFFER": 1
+          },
+          "win_rate_pct": 0.0,
+          "average_win_r": null,
+          "average_loss_r": -1.0192038518038657,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 0,
+              "closed": 0,
+              "wins": 0,
+              "win_rate": null
+            },
+            "short": {
+              "entries": 7,
+              "closed": 7,
+              "wins": 0,
+              "win_rate": 0.0
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 3,
+            "BTCUSDT": 2,
+            "SOLUSDT": 2
+          }
+        },
+        "F:PHASE_1:stress": {
+          "entries": 24,
+          "entry_days": 12,
+          "closed_before_cutoff": 24,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 33.333333333333336,
+          "profit_factor_including_terminal_exit": 0.5486159504069631,
+          "booked_pct_before_terminal_exit": -5.339638280215153,
+          "marked_pct_before_terminal_exit": -5.339638280215153,
+          "net_pct_if_closed_at_terminal_quote": -5.339638280215153,
+          "max_daily_drawdown_pct": 2.395120395879805,
+          "max_static_drawdown_pct": 6.022144239224552,
+          "peak_equity_drawdown_pct": 9.029136223220654,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 15,
+            "TARGET": 3,
+            "TIMEOUT": 4,
+            "STATIC_CAPITAL_LOCK": 2
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 1,
+            "POSITION_CAP": 2
+          },
+          "win_rate_pct": 33.333333333333336,
+          "average_win_r": 1.289481322280583,
+          "average_loss_r": -1.31033970294402,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 13,
+              "closed": 13,
+              "wins": 7,
+              "win_rate": 53.84615384615385
+            },
+            "short": {
+              "entries": 11,
+              "closed": 11,
+              "wins": 1,
+              "win_rate": 9.090909090909092
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 6,
+            "SOLUSDT": 12,
+            "BTCUSDT": 6
+          }
+        },
+        "F:FUNDED:stress": {
+          "entries": 24,
+          "entry_days": 12,
+          "closed_before_cutoff": 24,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 33.333333333333336,
+          "profit_factor_including_terminal_exit": 0.5486159504069631,
+          "booked_pct_before_terminal_exit": -5.339638280215153,
+          "marked_pct_before_terminal_exit": -5.339638280215153,
+          "net_pct_if_closed_at_terminal_quote": -5.339638280215153,
+          "max_daily_drawdown_pct": 2.395120395879805,
+          "max_static_drawdown_pct": 6.022144239224552,
+          "peak_equity_drawdown_pct": 9.029136223220654,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23665.090429946213
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 15,
+            "TARGET": 3,
+            "TIMEOUT": 4,
+            "STATIC_CAPITAL_LOCK": 2
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 1,
+            "POSITION_CAP": 2
+          },
+          "win_rate_pct": 33.333333333333336,
+          "average_win_r": 1.289481322280583,
+          "average_loss_r": -1.31033970294402,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 13,
+              "closed": 13,
+              "wins": 7,
+              "win_rate": 53.84615384615385
+            },
+            "short": {
+              "entries": 11,
+              "closed": 11,
+              "wins": 1,
+              "win_rate": 9.090909090909092
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 6,
+            "SOLUSDT": 12,
+            "BTCUSDT": 6
+          }
+        },
+        "G:PHASE_1:stress": {
+          "entries": 4,
+          "entry_days": 3,
+          "closed_before_cutoff": 4,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 50.0,
+          "profit_factor_including_terminal_exit": 5.5855758087294385,
+          "booked_pct_before_terminal_exit": 8.39264007316698,
+          "marked_pct_before_terminal_exit": 8.39264007316698,
+          "net_pct_if_closed_at_terminal_quote": 8.39264007316698,
+          "max_daily_drawdown_pct": 1.963776255562873,
+          "max_static_drawdown_pct": 1.705716159526477,
+          "peak_equity_drawdown_pct": 3.446272679804029,
+          "days_to_phase_goal": 7.854166666666667,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 2,
+            "CHALLENGE_TARGET": 2
+          },
+          "blocked": {},
+          "win_rate_pct": 50.0,
+          "average_win_r": 5.658936432862814,
+          "average_loss_r": -0.8315860053076963,
+          "terminal_closes": 0,
+          "static_loss_locked": false,
+          "phase_target_at": 1746736200000,
+          "directional": {
+            "long": {
+              "entries": 3,
+              "closed": 3,
+              "wins": 2,
+              "win_rate": 66.66666666666667
+            },
+            "short": {
+              "entries": 1,
+              "closed": 1,
+              "wins": 0,
+              "win_rate": 0.0
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 3,
+            "SOLUSDT": 1
+          }
+        },
+        "G:FUNDED:stress": {
+          "entries": 35,
+          "entry_days": 22,
+          "closed_before_cutoff": 35,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 28.571428571428573,
+          "profit_factor_including_terminal_exit": 0.7224482330082029,
+          "booked_pct_before_terminal_exit": -6.129683655340312,
+          "marked_pct_before_terminal_exit": -6.129683655340312,
+          "net_pct_if_closed_at_terminal_quote": -6.129683655340312,
+          "max_daily_drawdown_pct": 2.7374423159880736,
+          "max_static_drawdown_pct": 6.129683655340312,
+          "peak_equity_drawdown_pct": 13.987314027392825,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": 1746719100000,
+              "booked_pct": 6.606005441381546,
+              "endMarkedEquity": 26651.501360345384
+            },
+            {
+              "key": "2025-06",
+              "reference": 26651.501360345384,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 24925.233980830293
+            },
+            {
+              "key": "2025-07",
+              "reference": 24925.233980830293,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23467.579086164922
+            }
+          ],
+          "funded_locked_months": 1,
+          "events": {
+            "STOP_FIRST_OHLC": 28,
+            "FUNDED_MONTH_LOCK": 2,
+            "INTERNAL_DAILY_LOCK": 5
+          },
+          "blocked": {
+            "POSITION_CAP": 4,
+            "MINIMUM_EXECUTABLE_VOLUME": 1
+          },
+          "win_rate_pct": 28.571428571428573,
+          "average_win_r": 2.328263118208563,
+          "average_loss_r": -1.1386984346522715,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 20,
+              "closed": 20,
+              "wins": 7,
+              "win_rate": 35.0
+            },
+            "short": {
+              "entries": 15,
+              "closed": 15,
+              "wins": 3,
+              "win_rate": 20.0
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 13,
+            "SOLUSDT": 9,
+            "BTCUSDT": 13
+          }
+        },
+        "EFG:PHASE_1:stress": {
+          "entries": 12,
+          "entry_days": 6,
+          "closed_before_cutoff": 12,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 41.666666666666664,
+          "profit_factor_including_terminal_exit": 2.84437466850576,
+          "booked_pct_before_terminal_exit": 9.051280100165894,
+          "marked_pct_before_terminal_exit": 9.051280100165894,
+          "net_pct_if_closed_at_terminal_quote": 9.051280100165894,
+          "max_daily_drawdown_pct": 2.271827833658055,
+          "max_static_drawdown_pct": 3.310438302496841,
+          "peak_equity_drawdown_pct": 3.453141010595214,
+          "days_to_phase_goal": 7.864583333333333,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 7,
+            "TARGET": 1,
+            "TIMEOUT": 2,
+            "CHALLENGE_TARGET": 2
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 1,
+            "POSITION_CAP": 4,
+            "SYMBOL_LOCK": 4
+          },
+          "win_rate_pct": 41.666666666666664,
+          "average_win_r": 3.2554044205469626,
+          "average_loss_r": -1.2599472130212421,
+          "terminal_closes": 0,
+          "static_loss_locked": false,
+          "phase_target_at": 1746737100000,
+          "directional": {
+            "long": {
+              "entries": 9,
+              "closed": 9,
+              "wins": 4,
+              "win_rate": 44.44444444444444
+            },
+            "short": {
+              "entries": 3,
+              "closed": 3,
+              "wins": 1,
+              "win_rate": 33.333333333333336
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 5,
+            "SOLUSDT": 6,
+            "BTCUSDT": 1
+          }
+        },
+        "EFG:FUNDED:stress": {
+          "entries": 66,
+          "entry_days": 27,
+          "closed_before_cutoff": 66,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 33.333333333333336,
+          "profit_factor_including_terminal_exit": 0.8183590358002778,
+          "booked_pct_before_terminal_exit": -6.232270944152729,
+          "marked_pct_before_terminal_exit": -6.232270944152729,
+          "net_pct_if_closed_at_terminal_quote": -6.232270944152729,
+          "max_daily_drawdown_pct": 2.6037693657775343,
+          "max_static_drawdown_pct": 6.2322709441527255,
+          "peak_equity_drawdown_pct": 14.466312543385584,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2025-05",
+              "reference": 25000,
+              "target_at": 1746719100000,
+              "booked_pct": 6.247268588278776,
+              "endMarkedEquity": 26561.817147069694
+            },
+            {
+              "key": "2025-06",
+              "reference": 26561.817147069694,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23441.93226396182
+            }
+          ],
+          "funded_locked_months": 1,
+          "events": {
+            "STOP_FIRST_OHLC": 46,
+            "TARGET": 12,
+            "TIMEOUT": 2,
+            "FUNDED_MONTH_LOCK": 2,
+            "INTERNAL_DAILY_LOCK": 4
+          },
+          "blocked": {
+            "ENTRY_CHASE_RESERVE": 2,
+            "POSITION_CAP": 11,
+            "SYMBOL_LOCK": 18,
+            "INSUFFICIENT_LOSS_BUFFER": 2
+          },
+          "win_rate_pct": 33.333333333333336,
+          "average_win_r": 2.3369351938721183,
+          "average_loss_r": -1.2835329078625604,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 40,
+              "closed": 40,
+              "wins": 12,
+              "win_rate": 30.0
+            },
+            "short": {
+              "entries": 26,
+              "closed": 26,
+              "wins": 10,
+              "win_rate": 38.46153846153846
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 25,
+            "SOLUSDT": 21,
+            "BTCUSDT": 20
+          }
+        }
+      }
+    },
+    "NOVEMBER": {
+      "start": 1793491200000,
+      "end_exclusive": 1795737600000,
+      "input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "BNBUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "raw_signals": {
+        "E_CAPITULATION": 100,
+        "F_NY_RANGE": 116,
+        "G_SUPERTREND": 35
+      },
+      "candidate_funnel": {
+        "E_CAPITULATION": 100,
+        "F_NY_RANGE": 116,
+        "G_SUPERTREND": 35
+      },
+      "cases": {
+        "E:PHASE_1:stress": {
+          "entries": 10,
+          "entry_days": 4,
+          "closed_before_cutoff": 10,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 70.0,
+          "profit_factor_including_terminal_exit": 3.738657379873892,
+          "booked_pct_before_terminal_exit": 8.428872788029862,
+          "marked_pct_before_terminal_exit": 8.428872788029862,
+          "net_pct_if_closed_at_terminal_quote": 8.428872788029862,
+          "max_daily_drawdown_pct": 1.0920079051956306,
+          "max_static_drawdown_pct": 0.23008723332201772,
+          "peak_equity_drawdown_pct": 2.0504668027258997,
+          "days_to_phase_goal": 7.0,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TARGET": 5,
+            "STOP_FIRST_OHLC": 3,
+            "CHALLENGE_TARGET": 2
+          },
+          "blocked": {
+            "INSUFFICIENT_LOSS_BUFFER": 8,
+            "POSITION_CAP": 1
+          },
+          "win_rate_pct": 70.0,
+          "average_win_r": 1.850210848155418,
+          "average_loss_r": -1.248077724963122,
+          "terminal_closes": 0,
+          "static_loss_locked": false,
+          "phase_target_at": 1794096000000,
+          "directional": {
+            "long": {
+              "entries": 6,
+              "closed": 6,
+              "wins": 4,
+              "win_rate": 66.66666666666667
+            },
+            "short": {
+              "entries": 4,
+              "closed": 4,
+              "wins": 3,
+              "win_rate": 75.0
+            }
+          },
+          "entries_by_symbol": {
+            "AVAXUSDT": 3,
+            "BNBUSDT": 2,
+            "ADAUSDT": 2,
+            "SOLUSDT": 1,
+            "DOGEUSDT": 2
+          }
+        },
+        "E:FUNDED:stress": {
+          "entries": 8,
+          "entry_days": 3,
+          "closed_before_cutoff": 8,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 62.5,
+          "profit_factor_including_terminal_exit": 2.852204490085058,
+          "booked_pct_before_terminal_exit": 5.700602104913011,
+          "marked_pct_before_terminal_exit": 5.700602104913011,
+          "net_pct_if_closed_at_terminal_quote": 5.700602104913011,
+          "max_daily_drawdown_pct": 1.0920079051956306,
+          "max_static_drawdown_pct": 0.23008723332201772,
+          "peak_equity_drawdown_pct": 2.0504668027258997,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": 1793925900000,
+              "booked_pct": 5.700602104913011,
+              "endMarkedEquity": 26425.150526228255
+            }
+          ],
+          "funded_locked_months": 1,
+          "events": {
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 3,
+            "FUNDED_MONTH_LOCK": 2
+          },
+          "blocked": {
+            "INSUFFICIENT_LOSS_BUFFER": 8,
+            "POSITION_CAP": 1
+          },
+          "win_rate_pct": 62.5,
+          "average_win_r": 1.9322217989267008,
+          "average_loss_r": -1.248077724963122,
+          "terminal_closes": 0,
+          "static_loss_locked": false,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 4,
+              "closed": 4,
+              "wins": 2,
+              "win_rate": 50.0
+            },
+            "short": {
+              "entries": 4,
+              "closed": 4,
+              "wins": 3,
+              "win_rate": 75.0
+            }
+          },
+          "entries_by_symbol": {
+            "AVAXUSDT": 3,
+            "BNBUSDT": 2,
+            "ADAUSDT": 1,
+            "SOLUSDT": 1,
+            "DOGEUSDT": 1
+          }
+        },
+        "F:PHASE_1:stress": {
+          "entries": 33,
+          "entry_days": 16,
+          "closed_before_cutoff": 33,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 27.272727272727273,
+          "profit_factor_including_terminal_exit": 0.6288272805512967,
+          "booked_pct_before_terminal_exit": -5.99996302290341,
+          "marked_pct_before_terminal_exit": -5.99996302290341,
+          "net_pct_if_closed_at_terminal_quote": -5.99996302290341,
+          "max_daily_drawdown_pct": 3.2162703205819883,
+          "max_static_drawdown_pct": 5.999963022903409,
+          "peak_equity_drawdown_pct": 9.106316485848534,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 23,
+            "TARGET": 7,
+            "TIMEOUT": 3
+          },
+          "blocked": {
+            "POSITION_CAP": 29,
+            "MINIMUM_EXECUTABLE_VOLUME": 46,
+            "INSUFFICIENT_LOSS_BUFFER": 8
+          },
+          "win_rate_pct": 27.272727272727273,
+          "average_win_r": 1.9797545821555864,
+          "average_loss_r": -1.3186519816801228,
+          "terminal_closes": 0,
+          "static_loss_locked": false,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 10,
+              "closed": 10,
+              "wins": 1,
+              "win_rate": 10.0
+            },
+            "short": {
+              "entries": 23,
+              "closed": 23,
+              "wins": 8,
+              "win_rate": 34.78260869565217
+            }
+          },
+          "entries_by_symbol": {
+            "BNBUSDT": 5,
+            "LTCUSDT": 3,
+            "ETHUSDT": 2,
+            "BTCUSDT": 4,
+            "ADAUSDT": 8,
+            "DOGEUSDT": 2,
+            "XRPUSDT": 2,
+            "AVAXUSDT": 3,
+            "SOLUSDT": 2,
+            "LINKUSDT": 2
+          }
+        },
+        "F:FUNDED:stress": {
+          "entries": 33,
+          "entry_days": 16,
+          "closed_before_cutoff": 33,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 27.272727272727273,
+          "profit_factor_including_terminal_exit": 0.6288272805512967,
+          "booked_pct_before_terminal_exit": -5.99996302290341,
+          "marked_pct_before_terminal_exit": -5.99996302290341,
+          "net_pct_if_closed_at_terminal_quote": -5.99996302290341,
+          "max_daily_drawdown_pct": 3.2162703205819883,
+          "max_static_drawdown_pct": 5.999963022903409,
+          "peak_equity_drawdown_pct": 9.106316485848534,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23500.009244274148
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 23,
+            "TARGET": 7,
+            "TIMEOUT": 3
+          },
+          "blocked": {
+            "POSITION_CAP": 29,
+            "MINIMUM_EXECUTABLE_VOLUME": 46,
+            "INSUFFICIENT_LOSS_BUFFER": 8
+          },
+          "win_rate_pct": 27.272727272727273,
+          "average_win_r": 1.9797545821555864,
+          "average_loss_r": -1.3186519816801228,
+          "terminal_closes": 0,
+          "static_loss_locked": false,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 10,
+              "closed": 10,
+              "wins": 1,
+              "win_rate": 10.0
+            },
+            "short": {
+              "entries": 23,
+              "closed": 23,
+              "wins": 8,
+              "win_rate": 34.78260869565217
+            }
+          },
+          "entries_by_symbol": {
+            "BNBUSDT": 5,
+            "LTCUSDT": 3,
+            "ETHUSDT": 2,
+            "BTCUSDT": 4,
+            "ADAUSDT": 8,
+            "DOGEUSDT": 2,
+            "XRPUSDT": 2,
+            "AVAXUSDT": 3,
+            "SOLUSDT": 2,
+            "LINKUSDT": 2
+          }
+        },
+        "G:PHASE_1:stress": {
+          "entries": 15,
+          "entry_days": 9,
+          "closed_before_cutoff": 15,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 33.333333333333336,
+          "profit_factor_including_terminal_exit": 0.3022082129452795,
+          "booked_pct_before_terminal_exit": -6.019471406222598,
+          "marked_pct_before_terminal_exit": -6.019471406222598,
+          "net_pct_if_closed_at_terminal_quote": -6.019471406222598,
+          "max_daily_drawdown_pct": 2.520050754929228,
+          "max_static_drawdown_pct": 6.053820720644027,
+          "peak_equity_drawdown_pct": 7.332670385197695,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 9,
+            "INTERNAL_DAILY_LOCK": 4,
+            "STATIC_CAPITAL_LOCK": 2
+          },
+          "blocked": {
+            "INSUFFICIENT_LOSS_BUFFER": 7,
+            "POSITION_CAP": 1
+          },
+          "win_rate_pct": 33.333333333333336,
+          "average_win_r": 1.0099667754103296,
+          "average_loss_r": -0.9806732598730787,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 5,
+              "closed": 5,
+              "wins": 2,
+              "win_rate": 40.0
+            },
+            "short": {
+              "entries": 10,
+              "closed": 10,
+              "wins": 3,
+              "win_rate": 30.0
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 4,
+            "BTCUSDT": 2,
+            "ADAUSDT": 2,
+            "AVAXUSDT": 3,
+            "BNBUSDT": 2,
+            "LINKUSDT": 1,
+            "LTCUSDT": 1
+          }
+        },
+        "G:FUNDED:stress": {
+          "entries": 15,
+          "entry_days": 9,
+          "closed_before_cutoff": 15,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 33.333333333333336,
+          "profit_factor_including_terminal_exit": 0.3022082129452795,
+          "booked_pct_before_terminal_exit": -6.019471406222598,
+          "marked_pct_before_terminal_exit": -6.019471406222598,
+          "net_pct_if_closed_at_terminal_quote": -6.019471406222598,
+          "max_daily_drawdown_pct": 2.520050754929228,
+          "max_static_drawdown_pct": 6.053820720644027,
+          "peak_equity_drawdown_pct": 7.332670385197695,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": null,
+              "booked_pct": null,
+              "endMarkedEquity": 23495.13214844435
+            }
+          ],
+          "funded_locked_months": 0,
+          "events": {
+            "STOP_FIRST_OHLC": 9,
+            "INTERNAL_DAILY_LOCK": 4,
+            "STATIC_CAPITAL_LOCK": 2
+          },
+          "blocked": {
+            "INSUFFICIENT_LOSS_BUFFER": 7,
+            "POSITION_CAP": 1
+          },
+          "win_rate_pct": 33.333333333333336,
+          "average_win_r": 1.0099667754103296,
+          "average_loss_r": -0.9806732598730787,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 5,
+              "closed": 5,
+              "wins": 2,
+              "win_rate": 40.0
+            },
+            "short": {
+              "entries": 10,
+              "closed": 10,
+              "wins": 3,
+              "win_rate": 30.0
+            }
+          },
+          "entries_by_symbol": {
+            "ETHUSDT": 4,
+            "BTCUSDT": 2,
+            "ADAUSDT": 2,
+            "AVAXUSDT": 3,
+            "BNBUSDT": 2,
+            "LINKUSDT": 1,
+            "LTCUSDT": 1
+          }
+        },
+        "EFG:PHASE_1:stress": {
+          "entries": 46,
+          "entry_days": 13,
+          "closed_before_cutoff": 46,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 34.78260869565217,
+          "profit_factor_including_terminal_exit": 0.738894237474074,
+          "booked_pct_before_terminal_exit": -6.102127611807373,
+          "marked_pct_before_terminal_exit": -6.102127611807373,
+          "net_pct_if_closed_at_terminal_quote": -6.102127611807373,
+          "max_daily_drawdown_pct": 2.8096734836759447,
+          "max_static_drawdown_pct": 6.102127611807373,
+          "peak_equity_drawdown_pct": 12.272997622545093,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [],
+          "funded_locked_months": 0,
+          "events": {
+            "TARGET": 11,
+            "STOP_FIRST_OHLC": 30,
+            "TIMEOUT": 2,
+            "INTERNAL_DAILY_LOCK": 1,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "blocked": {
+            "POSITION_CAP": 46,
+            "SYMBOL_LOCK": 11,
+            "INSUFFICIENT_LOSS_BUFFER": 9,
+            "MINIMUM_EXECUTABLE_VOLUME": 11
+          },
+          "win_rate_pct": 34.78260869565217,
+          "average_win_r": 1.8957117409236737,
+          "average_loss_r": -1.2265869743896074,
+          "terminal_closes": 0,
+          "static_loss_locked": true,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 26,
+              "closed": 26,
+              "wins": 5,
+              "win_rate": 19.23076923076923
+            },
+            "short": {
+              "entries": 20,
+              "closed": 20,
+              "wins": 11,
+              "win_rate": 55.0
+            }
+          },
+          "entries_by_symbol": {
+            "AVAXUSDT": 7,
+            "BNBUSDT": 8,
+            "LTCUSDT": 4,
+            "ETHUSDT": 7,
+            "BTCUSDT": 6,
+            "ADAUSDT": 8,
+            "DOGEUSDT": 4,
+            "SOLUSDT": 1,
+            "XRPUSDT": 1
+          }
+        },
+        "EFG:FUNDED:stress": {
+          "entries": 27,
+          "entry_days": 9,
+          "closed_before_cutoff": 27,
+          "open_at_cutoff": 0,
+          "closed_win_rate": 48.148148148148145,
+          "profit_factor_including_terminal_exit": 1.468564313726046,
+          "booked_pct_before_terminal_exit": 5.367346809956408,
+          "marked_pct_before_terminal_exit": 5.367346809956408,
+          "net_pct_if_closed_at_terminal_quote": 5.367346809956408,
+          "max_daily_drawdown_pct": 2.4999080311334785,
+          "max_static_drawdown_pct": 3.8296594718486303,
+          "peak_equity_drawdown_pct": 5.85671395807815,
+          "days_to_phase_goal": null,
+          "target_observations_with_too_few_active_days": 0,
+          "hard_daily_breach_observations": 0,
+          "hard_static_breach_observations": 0,
+          "funded_months": [
+            {
+              "key": "2026-11",
+              "reference": 25000,
+              "target_at": 1794232800000,
+              "booked_pct": 5.367346809956408,
+              "endMarkedEquity": 26341.8367024891
+            }
+          ],
+          "funded_locked_months": 1,
+          "events": {
+            "TARGET": 8,
+            "STOP_FIRST_OHLC": 16,
+            "TIMEOUT": 2,
+            "FUNDED_MONTH_LOCK": 1
+          },
+          "blocked": {
+            "POSITION_CAP": 27,
+            "SYMBOL_LOCK": 9,
+            "INSUFFICIENT_LOSS_BUFFER": 1,
+            "MINIMUM_EXECUTABLE_VOLUME": 11
+          },
+          "win_rate_pct": 48.148148148148145,
+          "average_win_r": 1.8488367105005148,
+          "average_loss_r": -1.3030812736462472,
+          "terminal_closes": 0,
+          "static_loss_locked": false,
+          "phase_target_at": null,
+          "directional": {
+            "long": {
+              "entries": 13,
+              "closed": 13,
+              "wins": 6,
+              "win_rate": 46.15384615384615
+            },
+            "short": {
+              "entries": 14,
+              "closed": 14,
+              "wins": 7,
+              "win_rate": 50.0
+            }
+          },
+          "entries_by_symbol": {
+            "AVAXUSDT": 3,
+            "BNBUSDT": 6,
+            "LTCUSDT": 1,
+            "ETHUSDT": 6,
+            "BTCUSDT": 3,
+            "ADAUSDT": 3,
+            "DOGEUSDT": 3,
+            "SOLUSDT": 1,
+            "XRPUSDT": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -19,6 +19,7 @@ from config import Config
 from cloud_client import CloudClient
 from mt5_client import MT5Client
 from command_processor import CommandProcessor
+from weekend_guard import weekend_entry_allowed
 from state_sync import StateSyncManager
 from symbol_sync import SymbolSyncManager
 from market_data import MarketDataPublisher, REQUIRED_SYMBOLS, SCANNER_TIMEFRAMES
@@ -115,7 +116,9 @@ class TestCommandProcessor(unittest.TestCase):
         }
         return command
 
-    def test_process_place_order(self):
+    @patch("command_processor.weekend_entry_allowed", side_effect=lambda symbol, certified:
+           weekend_entry_allowed(symbol, certified, datetime(2026, 11, 30, 12, tzinfo=timezone.utc)))
+    def test_process_place_order(self, entry_clock):
         self.cloud_client.poll_commands.return_value = [self.executable_command({
             "id": "cmd-1",
             "operation": "place_order",
@@ -132,12 +135,30 @@ class TestCommandProcessor(unittest.TestCase):
 
         count = self.processor.process_pending_commands()
         self.assertEqual(count, 1)
+        entry_clock.assert_called_once_with("EURUSD", False)
+        self.mt5_client.place_order.assert_called_once()
         self.cloud_client.ack_command.assert_called_once_with(
             command_id="cmd-1",
             success=True,
             error_code=None,
             error_message=None,
             result_data=self.mt5_client.place_order.return_value
+        )
+
+    @patch("command_processor.weekend_entry_allowed", side_effect=lambda symbol, certified:
+           weekend_entry_allowed(symbol, certified, datetime(2026, 12, 5, 12, tzinfo=timezone.utc)))
+    def test_process_place_order_blocks_fx_on_weekend(self, entry_clock):
+        self.cloud_client.poll_commands.return_value = [self.executable_command({
+            "id": "weekend-fx",
+            "operation": "place_order",
+            "payload": {"symbol": "EURUSD", "side": "buy", "volume": 0.1, "certified": True}
+        })]
+        self.assertEqual(self.processor.process_pending_commands(), 1)
+        entry_clock.assert_called_once_with("EURUSD", True)
+        self.mt5_client.place_order.assert_not_called()
+        self.cloud_client.ack_command.assert_called_once_with(
+            "weekend-fx", False, "WEEKEND_FX_METALS_ENTRY_BLOCKED",
+            "UTC rotation blocks new FX/Metals entries", {},
         )
 
     def test_process_modify_position(self):

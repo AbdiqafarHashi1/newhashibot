@@ -1,0 +1,129 @@
+{
+  "start": "2024-10-01T00:00:00.000Z",
+  "endExclusive": "2024-11-01T00:00:00.000Z",
+  "archiveSha": "57106c259d83dad43e3f12bef3cb4cb98e0d069ddac39af703cc0897e11c6362",
+  "coverage": {
+    "BTCUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "ETHUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "BNBUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "SOLUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "XRPUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "ADAUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "DOGEUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "LINKUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "AVAXUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    },
+    "LTCUSDT": {
+      "warmFour": 366,
+      "octoberFour": 186
+    }
+  },
+  "arms": {
+    "core": {
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "raw": 100,
+      "proposed": 99,
+      "admitted": 15,
+      "activated": 15,
+      "states": {
+        "CLOSED": 13,
+        "ACTIVE": 2
+      },
+      "admittedBySymbol": {
+        "BTCUSDT": 4,
+        "ETHUSDT": 5,
+        "SOLUSDT": 6
+      },
+      "decisions": {
+        "FROZEN_FAMILY_CONDITION_ABSENT": 1574,
+        "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 99,
+        "NATIVE_CLOSED_4H_PERPETUAL_HISTORY_REQUIRED": 225,
+        "CONTEXT_COST_OR_GEOMETRY_REJECTED": 1
+      },
+      "warnings": {},
+      "rejected": {
+        "LOWER_ARBITRATION_RANK": 24,
+        "OPEN_WATCH_SAME_SYMBOL_TIMEFRAME": 57,
+        "SYMBOL_TIMEFRAME_COOLDOWN": 3
+      }
+    },
+    "ten": {
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "BNBUSDT",
+        "SOLUSDT",
+        "XRPUSDT",
+        "ADAUSDT",
+        "DOGEUSDT",
+        "LINKUSDT",
+        "AVAXUSDT",
+        "LTCUSDT"
+      ],
+      "raw": 323,
+      "proposed": 320,
+      "admitted": 46,
+      "activated": 46,
+      "states": {
+        "CLOSED": 39,
+        "ACTIVE": 7
+      },
+      "admittedBySymbol": {
+        "ADAUSDT": 5,
+        "AVAXUSDT": 5,
+        "BNBUSDT": 5,
+        "BTCUSDT": 4,
+        "DOGEUSDT": 4,
+        "ETHUSDT": 5,
+        "LINKUSDT": 4,
+        "LTCUSDT": 4,
+        "SOLUSDT": 6,
+        "XRPUSDT": 4
+      },
+      "decisions": {
+        "FROZEN_FAMILY_CONDITION_ABSENT": 5257,
+        "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 320,
+        "NATIVE_CLOSED_4H_PERPETUAL_HISTORY_REQUIRED": 708,
+        "CONTEXT_COST_OR_GEOMETRY_REJECTED": 2,
+        "ABNORMAL_MARKET": 1
+      },
+      "warnings": {},
+      "rejected": {
+        "HOURLY_ADMISSION_CAP": 1,
+        "LOWER_ARBITRATION_RANK": 84,
+        "OPEN_WATCH_SAME_SYMBOL_TIMEFRAME": 183,
+        "SYMBOL_TIMEFRAME_COOLDOWN": 6
+      }
+    }
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "core": {
+    "confirmed": 7,
+    "daysWithoutSignals": 20,
+    "arms": [
+      {
+        "delay": 0,
+        "cost": 8,
+        "counts": {
+          "COMPLETED": 4,
+          "OPEN_CENSORED": 3
+        },
+        "wins": 2,
+        "winPct": 50,
+        "pf": 2.9213145726933547,
+        "sumNetR": 3.932716474454702,
+        "pairedCompleted": 4,
+        "pairedR": {
+          "earlier": 3.932716474454702,
+          "native": 3.932716474454702
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 0,
+        "cost": 15,
+        "counts": {
+          "COMPLETED": 4,
+          "OPEN_CENSORED": 3
+        },
+        "wins": 2,
+        "winPct": 50,
+        "pf": 2.7759782749800466,
+        "sumNetR": 3.7759243544547014,
+        "pairedCompleted": 4,
+        "pairedR": {
+          "earlier": 3.7759243544547014,
+          "native": 3.7759243544547014
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 5,
+        "cost": 8,
+        "counts": {
+          "COMPLETED": 4,
+          "OPEN_CENSORED": 3
+        },
+        "wins": 2,
+        "winPct": 50,
+        "pf": 2.9213145726933547,
+        "sumNetR": 3.932716474454702,
+        "pairedCompleted": 0,
+        "pairedR": {
+          "earlier": 0,
+          "native": 0
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 5,
+        "cost": 15,
+        "counts": {
+          "COMPLETED": 4,
+          "OPEN_CENSORED": 3
+        },
+        "wins": 2,
+        "winPct": 50,
+        "pf": 2.7759782749800466,
+        "sumNetR": 3.7759243544547014,
+        "pairedCompleted": 0,
+        "pairedR": {
+          "earlier": 0,
+          "native": 0
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 15,
+        "cost": 8,
+        "counts": {
+          "COMPLETED": 4,
+          "OPEN_CENSORED": 3
+        },
+        "wins": 2,
+        "winPct": 50,
+        "pf": 2.9213145726933547,
+        "sumNetR": 3.932716474454702,
+        "pairedCompleted": 4,
+        "pairedR": {
+          "earlier": 3.932716474454702,
+          "native": 3.932716474454702
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 15,
+        "cost": 15,
+        "counts": {
+          "COMPLETED": 4,
+          "OPEN_CENSORED": 3
+        },
+        "wins": 2,
+        "winPct": 50,
+        "pf": 2.7759782749800466,
+        "sumNetR": 3.7759243544547014,
+        "pairedCompleted": 4,
+        "pairedR": {
+          "earlier": 3.7759243544547014,
+          "native": 3.7759243544547014
+        },
+        "changedCompletion": 0
+      }
+    ]
+  },
+  "ten": {
+    "confirmed": 25,
+    "daysWithoutSignals": 16,
+    "arms": [
+      {
+        "delay": 0,
+        "cost": 8,
+        "counts": {
+          "COMPLETED": 16,
+          "OPEN_CENSORED": 9
+        },
+        "wins": 11,
+        "winPct": 68.75,
+        "pf": 7.317567195293758,
+        "sumNetR": 32.52182204565966,
+        "pairedCompleted": 16,
+        "pairedR": {
+          "earlier": 32.51975909497575,
+          "native": 32.52182204565966
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 0,
+        "cost": 15,
+        "counts": {
+          "COMPLETED": 16,
+          "OPEN_CENSORED": 9
+        },
+        "wins": 11,
+        "winPct": 68.75,
+        "pf": 7.011241896485693,
+        "sumNetR": 31.996408405659665,
+        "pairedCompleted": 16,
+        "pairedR": {
+          "earlier": 31.994345454975754,
+          "native": 31.996408405659665
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 5,
+        "cost": 8,
+        "counts": {
+          "COMPLETED": 16,
+          "OPEN_CENSORED": 9
+        },
+        "wins": 11,
+        "winPct": 68.75,
+        "pf": 7.315664433367866,
+        "sumNetR": 32.51202693263019,
+        "pairedCompleted": 1,
+        "pairedR": {
+          "earlier": 2.996678348513622,
+          "native": 2.996678348513622
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 5,
+        "cost": 15,
+        "counts": {
+          "COMPLETED": 16,
+          "OPEN_CENSORED": 9
+        },
+        "wins": 11,
+        "winPct": 68.75,
+        "pf": 7.009401665136066,
+        "sumNetR": 31.986613292630196,
+        "pairedCompleted": 1,
+        "pairedR": {
+          "earlier": 2.967376618513622,
+          "native": 2.967376618513622
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 15,
+        "cost": 8,
+        "counts": {
+          "COMPLETED": 16,
+          "OPEN_CENSORED": 9
+        },
+        "wins": 11,
+        "winPct": 68.75,
+        "pf": 7.306528039077252,
+        "sumNetR": 32.500378693362464,
+        "pairedCompleted": 16,
+        "pairedR": {
+          "earlier": 32.49831574267855,
+          "native": 32.500378693362464
+        },
+        "changedCompletion": 0
+      },
+      {
+        "delay": 15,
+        "cost": 15,
+        "counts": {
+          "COMPLETED": 16,
+          "OPEN_CENSORED": 9
+        },
+        "wins": 11,
+        "winPct": 68.75,
+        "pf": 7.000887698640108,
+        "sumNetR": 31.974965053362467,
+        "pairedCompleted": 16,
+        "pairedR": {
+          "earlier": 31.972902102678557,
+          "native": 31.974965053362467
+        },
+        "changedCompletion": 0
+      }
+    ]
+  }
+}

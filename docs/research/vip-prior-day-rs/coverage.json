@@ -1,0 +1,43 @@
+{
+  "baseline_receipt_sha256": "ecc248a1f504059d44dceb5fadeedd522f269ee32fddba39dd07ceaf15bdbd31",
+  "eligible_days": 91,
+  "candidate_days": 65,
+  "primary_proposals": 112,
+  "primary_proposal_days": 49,
+  "primary_paper_activated": 111,
+  "primary_activated_proposal_days": 48,
+  "union_proposal_days": 78,
+  "union_activated_proposal_days": 77,
+  "by_month": {
+    "all": {
+      "no_primary_proposal_candidates": 29,
+      "no_primary_proposal_mean_net_bps": 139.741,
+      "same_day_primary_proposal_candidates": 36,
+      "same_day_primary_proposal_mean_net_bps": -18.248
+    },
+    "2025-05": {
+      "no_primary_proposal_candidates": 6,
+      "no_primary_proposal_mean_net_bps": 262.408,
+      "same_day_primary_proposal_candidates": 15,
+      "same_day_primary_proposal_mean_net_bps": 28.307
+    },
+    "2025-06": {
+      "no_primary_proposal_candidates": 11,
+      "no_primary_proposal_mean_net_bps": 23.26,
+      "same_day_primary_proposal_candidates": 9,
+      "same_day_primary_proposal_mean_net_bps": -67.379
+    },
+    "2025-07": {
+      "no_primary_proposal_candidates": 12,
+      "no_primary_proposal_mean_net_bps": 185.181,
+      "same_day_primary_proposal_candidates": 12,
+      "same_day_primary_proposal_mean_net_bps": -39.594
+    }
+  },
+  "limitations": [
+    "Primary VIP family only, not November four-source lineup",
+    "Grouped by UTC proposal date; paper activation may occur later",
+    "A quiet day is determined retrospectively and is not an entry filter",
+    "No arbitration, simultaneous position checks or portfolio outcome claim"
+  ]
+}

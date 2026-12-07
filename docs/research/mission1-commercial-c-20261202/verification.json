@@ -1,0 +1,24 @@
+{
+  "new_account_scenarios": 72,
+  "reused_prior_swing_scenarios": 8,
+  "paired_fixed_notional_screens": 8,
+  "stage1_passers": [],
+  "tests": {
+    "typescript": 6,
+    "python": 5,
+    "failed": 0
+  },
+  "new_market_downloads": 0,
+  "failed_candidates_promoted": 0,
+  "paid_live_activation": false,
+  "objectives_lowered": false,
+  "holdouts_accessed": false,
+  "production_parity_claimed": false,
+  "numpy_version": "2.3.5",
+  "source_hashes": {
+    "supabase/functions/_shared/crypto-commercial-intraday.ts": "88ba999053b6e169237f64fdcdb47ccd5ae95a86a75a91600b3a498e53af4c8e",
+    "scripts/research/mission1/commercial_c_signals.ts": "1d9457b4e05fc0cf81e6e6c9433133363773b0e0beaf9250faf14fa24f24c742",
+    "scripts/research/mission1/commercial_c_screen.py": "c161295cca0f496962c0b8510305b082a19b60822cfc6722ae9e6ee64d54e078",
+    "scripts/research/mission1/commercial_c_pairs.py": "033ee3d8e9c415c4337eda406322306c426e3f7d0512a24bfa785c5907d8f3da"
+  }
+}

@@ -1,3 +1,5 @@
+import {cryptoAdoptionReceipt} from '../_shared/crypto-adoption-receipt.ts';
+import {cryptoSandboxOrigin} from '../_shared/crypto-sandbox-origin.ts';
 import {loadHouseMoneyFacts} from '../_shared/house-money-authority.ts';
 import {houseMoneyRisk,equityMode,topHourlyConfig} from '../_shared/house-money-risk.ts';
 import {rotationEntry} from '../_shared/conditional-market.ts';
@@ -32,7 +34,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey, x-scanner-cron-secret, x-hashibot-cron-token, x-hashibot-internal-secret, x-hashibot-correlation-id, x-hashibot-action-id, Idempotency-Key",
 };
 
-const TESTNET_BASE_URL = "https://demo-fapi.binance.com";
 const ACTIVE_STATUSES = ["pending", "pending_submit", "entry_submitted", "entry_filled", "protected", "protected_native", "partially_closed", "pending_protection", "protection_pending", "protection_failed", "protection_recovered", "protected_managed", "pending_managed_protection"];
 const RETRYABLE_STATUSES = ["skipped", "failed", "cancelled", "stale_closed", "closed_tp", "closed_tp2", "closed_profit_lock", "closed_sl", "closed_breakeven", "closed_timeout", "closed_expired", "closed_expired_after_tp1", "closed_manual"];
 const TERMINAL_STATUSES = ["closed_tp", "closed_tp2", "closed_profit_lock", "closed_sl", "closed_breakeven", "closed_timeout", "closed_expired", "closed_expired_after_tp1", "closed_manual", "cancelled", "failed", "skipped", "stale_closed"];
@@ -550,9 +551,7 @@ function envBool(name: string, fallback = false): boolean {
 function safeBaseUrl(): string {
   let scoped:ReturnType<typeof currentEdgeProviderCredential>|null=null;try{scoped=currentEdgeProviderCredential('binance')}catch{/* Legacy operator paths retain the sandbox default. */}
   if(scoped?.ownership.environment==='live'){if(scoped.canonicalLiveAuthorized!==true)throw Error('CANONICAL_LIVE_PERMISSION_REQUIRED');return 'https://fapi.binance.com';}
-  const base = Deno.env.get("BINANCE_TESTNET_BASE_URL") || TESTNET_BASE_URL;
-  if (base !== TESTNET_BASE_URL) throw new Error("BINANCE_TESTNET_BASE_URL must be https://demo-fapi.binance.com");
-  return base;
+  return cryptoSandboxOrigin('BINANCE',scoped?.ownership.environment??'testnet',Deno.env.get("BINANCE_TESTNET_BASE_URL"));
 }
 
 function assertLiveTradingImpossible(): void {
@@ -622,15 +621,10 @@ function bybitEnvironment(): BybitEnvironment {
 
 function bybitBaseUrl(): string {
   let scoped:ReturnType<typeof currentEdgeProviderCredential>|null=null;try{scoped=currentEdgeProviderCredential('bybit')}catch{/* Unscoped operator diagnostics retain their configured sandbox. */}
-  if(scoped){if(scoped.ownership.environment==='live'){if(scoped.canonicalLiveAuthorized!==true)throw Error('CANONICAL_LIVE_PERMISSION_REQUIRED');return 'https://api.bybit.com';}return scoped.ownership.environment==='demo'?'https://api-demo.bybit.com':'https://api-testnet.bybit.com';}
+  if(scoped){if(scoped.ownership.environment==='live'){if(scoped.canonicalLiveAuthorized!==true)throw Error('CANONICAL_LIVE_PERMISSION_REQUIRED');return 'https://api.bybit.com';}return cryptoSandboxOrigin('BYBIT',scoped.ownership.environment);}
   const environment = bybitEnvironment();
   const explicit = Deno.env.get("BYBIT_BASE_URL") || Deno.env.get("BYBIT_TESTNET_BASE_URL") || "";
-  const fallback = environment === "demo" ? "https://api-demo.bybit.com" : environment === "live" ? "https://api.bybit.com" : "https://api-testnet.bybit.com";
-  const base = (explicit || fallback).replace(/\/$/, "");
-  if (environment === "demo" && !base.includes("api-demo.bybit.com")) throw new Error("Bybit Demo Trading requires BYBIT_BASE_URL=https://api-demo.bybit.com or no override");
-  if (environment === "testnet" && !base.includes("testnet")) throw new Error("Bybit testnet requires a testnet base URL");
-  if (environment === "live" && (base.includes("testnet") || base.includes("api-demo"))) throw new Error("Bybit live requires the mainnet base URL");
-  return base;
+  return cryptoSandboxOrigin('BYBIT',environment,explicit);
 }
 
 
@@ -670,7 +664,7 @@ async function bybitRequest<T>(method: "GET" | "POST", path: string, params: Rec
   const signature = await hmacSha256Hex(apiSecret, preSign);
   logBybitAuthDebug({ endpoint: path, method, timestamp, recvWindow, preSign, signature, apiKey, query });
   const res = await fetch(`${bybitBaseUrl()}${path}${query ? `?${query}` : ""}`, {
-    method,
+    method, redirect: "error",
     headers: { "Content-Type": "application/json", "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": timestamp, "X-BAPI-RECV-WINDOW": String(recvWindow), "X-BAPI-SIGN": signature, "X-BAPI-SIGN-TYPE": "2" },
     body: method === "POST" ? body : undefined,
     signal: AbortSignal.timeout(10000),
@@ -738,7 +732,7 @@ async function binanceRequest<T>(method: "GET" | "POST" | "DELETE", path: string
   let qs = stringifyParams(allParams);
   if (signed) qs += `&signature=${await hmacSha256Hex(apiSecret, qs)}`;
   const url = `${baseUrl}${path}${qs ? `?${qs}` : ""}`;
-  const res = await fetch(url, { method, headers: apiKey ? { "X-MBX-APIKEY": apiKey } : undefined, signal: AbortSignal.timeout(10000) });
+  const res = await fetch(url, { method, redirect: "error", headers: apiKey ? { "X-MBX-APIKEY": apiKey } : undefined, signal: AbortSignal.timeout(10000) });
   const data = await res.json().catch(() => ({})) as T & { msg?: string; code?: number };
   if (!res.ok) throw new BinanceApiError(path, res.status, data.msg ?? res.statusText, data.code);
   return data as T;
@@ -3103,7 +3097,7 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           const requestedPrice = Number(payload.price ?? payload.stopPrice ?? payload.triggerPrice ?? plan.capital_allocation_plan.allocation?.entry_reference);
           const envelope = createCryptoSubmissionEnvelope({
             lineage:{ decisionId:String(decision.id),intentId:String(decision.intent_id??""),signalId:String(decision.signal_id),customerId:String(decision.customer_id),executionAccountId:String(decision.execution_account_id),immutableAccountIdentity:String(account.immutable_identity??""),provider:plan.provider,decision:decision.decision,policyProfileId:String(decision.policy_profile_id),policyVersion:String(decision.policy_version),brainVersion:String(decision.brain_version),authorizedRiskPct:Number(decision.authorized_risk_pct),approvedQuantity:Number(decision.approved_quantity),evaluatedAt:String(decision.created_at) } satisfies CryptoPhaseDLineage,
-            route:{ liveAuthorized:liveVerified,provider:plan.provider,executionAccountId:String(decision.execution_account_id),customerId:String(decision.customer_id),immutableAccountIdentity:String(account.immutable_identity??""),environment:String(account.environment).toUpperCase() as "TESTNET"|"DEMO"|"LIVE",executionEnabled:account.enabled===true&&account.execution_enabled===true,operational:account.enabled===true&&account.execution_enabled===true,providerHealth:String(account.provider_health).toUpperCase() as "HEALTHY"|"DEGRADED"|"UNHEALTHY",symbol,symbolStatus:String(rules.status),symbolObservedAt:String(rules.last_synced_at),tickSize:Number(rules.tick_size),stepSize:Number(rules.step_size),minimumQuantity:Number(rules.min_qty),minimumNotional:Number(rules.min_notional??0),permissions:{trading:connection.capabilities.trading===true,withdrawal:connection.capabilities.withdrawal,verified:connection.capabilities.verified===true}},
+            route:{ liveAuthorized:liveVerified,provider:plan.provider,executionAccountId:String(decision.execution_account_id),customerId:String(decision.customer_id),immutableAccountIdentity:String(account.immutable_identity??""),environment:String(account.environment).toUpperCase() as "TESTNET"|"DEMO"|"LIVE",executionEnabled:account.enabled===true&&account.execution_enabled===true,operational:account.is_operational===true,providerHealth:String(account.provider_health).toUpperCase() as "HEALTHY"|"DEGRADED"|"UNHEALTHY",symbol,symbolStatus:String(rules.status),symbolObservedAt:String(rules.last_synced_at),tickSize:Number(rules.tick_size),stepSize:Number(rules.step_size),minimumQuantity:Number(rules.min_qty),minimumNotional:Number(rules.min_notional??0),permissions:{trading:connection.capabilities.trading===true,withdrawal:connection.capabilities.withdrawal,verified:connection.capabilities.verified===true}},
             deterministicClientOrderId:identity,requestedPrice,now:new Date().toISOString(),maximumIntentAgeMs:120_000,maximumSymbolAgeMs:300_000,
           });
           const payloadQuantity = Number(payload.quantity ?? payload.qty);
@@ -3117,12 +3111,14 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           const native = clean(payload), endpoint = String(native.endpoint ?? "/fapi/v1/order"), method = String(native.method ?? "POST") as "POST"; delete native.endpoint; delete native.method;
           externalOrderAttempted=true;
           const result = await binanceRequest<Json>(method, endpoint, native, true);
-          return { outcome:"ACKNOWLEDGED", provider_order_id:String(result.orderId ?? identity), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:String(result.status ?? "ACKNOWLEDGED"), redacted_evidence:{ orderId:result.orderId ?? null, status:result.status ?? null }, error:null };
+          if (!result.orderId) throw Error("NATIVE_ORDER_ID_UNCONFIRMED");
+          return { outcome:"ACKNOWLEDGED", provider_order_id:String(result.orderId), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:String(result.status ?? "ACKNOWLEDGED"), redacted_evidence:{ orderId:result.orderId ?? null, status:result.status ?? null }, error:null };
         }
         if (plan.provider === "BYBIT") {
           externalOrderAttempted=true;
           const result = await bybitRequest<Json>("POST", "/v5/order/create", clean(payload));
-          return { outcome:"ACKNOWLEDGED", provider_order_id:String(result.orderId ?? identity), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:"ACKNOWLEDGED", redacted_evidence:{ orderId:result.orderId ?? null }, error:null };
+          if (!result.orderId) throw Error("NATIVE_ORDER_ID_UNCONFIRMED");
+          return { outcome:"ACKNOWLEDGED", provider_order_id:String(result.orderId), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:"ACKNOWLEDGED", redacted_evidence:{ orderId:result.orderId ?? null }, error:null };
         }
         const { data: decision, error: decisionError } = await db.from("execution_account_policy_decisions").select("id,customer_id,execution_account_id,signal_id,decision,authorized_risk_pct,brain_version,policy_profile_id,policy_version,intent_id,approved_quantity,created_at,connected_execution_accounts!inner(immutable_identity,provider,environment,account_mode,enabled,is_operational,execution_enabled,provider_health,account_id,customer_id,provider_account_identity,policy_overrides)").eq("execution_account_id",plan.routing!.account_id).eq("id",plan.risk_decision.decision_id).maybeSingle();
         if (decisionError || !decision) throw new Error("phase_d_execution_decision_missing");
@@ -3160,6 +3156,7 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
        if(!Array.isArray(rows)||rows.length>1)throw Error('NATIVE_ORDER_LOOKUP_UNCONFIRMED');native=rows[0]??null;
        if(native&&(native.orderLinkId!==identity||native.symbol!==symbol))throw Error('NATIVE_ORDER_LOOKUP_SCOPE_MISMATCH');
       }
+      if(native && !native.orderId)throw Error('NATIVE_ORDER_ID_UNCONFIRMED');
       if(native)return {found:true,result:{outcome:'ACKNOWLEDGED',provider_order_id:String(native.orderId),provider_position_id:null,provider_timestamp:new Date().toISOString(),raw_status:String(native.status??native.orderStatus??'OBSERVED'),redacted_evidence:{orderId:native.orderId,clientOrderId:identity},error:null}};
       if(plan.provider==='BINANCE'||plan.provider==='BYBIT'){
        const unresolved=await db.from('crypto_account_execution_truth').select('lifecycle_state').eq('execution_account_id',plan.routing!.account_id).eq('deterministic_client_order_id',identity).maybeSingle();
@@ -3231,16 +3228,20 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   const port = plan.routing.environment==='LIVE'?new ApprovedLiveAdoptionAdapter(plan,transport,(truth as AdoptionTruth).live_permission_verified===true):plan.provider === "BINANCE" ? new BinanceTestnetAdoptionAdapter(plan,transport) : plan.provider === "BYBIT" ? new BybitDemoAdoptionAdapter(plan,transport) : plan.provider === "MT5_PERSONAL" ? new Mt5PersonalDemoAdoptionAdapter(plan,transport) : new Mt5PropDemoAdoptionAdapter(plan,transport);
   const runAdoption = () => adoptExecutionPlan({ plan, policy, truth, now:new Date().toISOString(), executor_identity:"active-root-executor", attempt_number:1, lease_ms:30_000, claim_store:new SupabaseCertifiedClaims(db,plan), event_store:new SupabaseCertifiedEvents(db), port });
   const adopted = plan.provider === "BINANCE" || plan.provider === "BYBIT"
-    ? await (async () => { const resolved = await resolveOperatorProviderCredential(db, plan.provider.toLowerCase() as "binance"|"bybit", plan.routing!.environment.toLowerCase() as "testnet"|"demo", { customerId:truth.customer_id ?? undefined, accountId:credentialAccount.account_id }); return withEdgeProviderCredential({...resolved.credential,canonicalLiveAuthorized:truth.live_permission_verified===true}, runAdoption); })()
+    ? await (async () => { const resolved = await resolveOperatorProviderCredential(db, plan.provider.toLowerCase() as "binance"|"bybit", plan.routing!.environment.toLowerCase() as "testnet"|"demo"|"live", { customerId:truth.customer_id ?? undefined, accountId:credentialAccount.account_id }); return withEdgeProviderCredential({...resolved.credential,canonicalLiveAuthorized:truth.live_permission_verified===true}, runAdoption); })()
     : await runAdoption();
   if (adopted.attempt) { const { error } = await db.from("certified_runtime_artifacts").update({ execution_attempt:adopted.attempt }).eq("evaluation_id",plan.evaluation_id).eq("account_id",plan.routing.account_id); if (error) throw new Error(`certified_attempt_persistence_failed:${error.message}`); }
-  if ((adopted.submitted || adopted.projection.canonical_state==='RECONCILING') && plan.routing) {
+  const crypto = plan.provider === 'BINANCE' || plan.provider === 'BYBIT';
+  const receipt = crypto ? cryptoAdoptionReceipt(adopted) : {
+    success:adopted.submitted || adopted.shadow_only, uncertain:adopted.projection.state==='RECONCILING', canonical_state:adopted.projection.state
+  };
+  if ((crypto ? adopted.submitted && (receipt.success || receipt.uncertain) : adopted.submitted || receipt.uncertain) && plan.routing) {
     const entry = plan.orders.find((order) => order.role === "ENTRY" || order.role.startsWith("ENTRY_TP"));
     const events = adopted.events.filter((event) => event.provider_order_id);
-    const { error: monitorBindingError } = await db.from("execution_orders").insert({ exchange:plan.provider === "BINANCE" ? (plan.routing.environment==='LIVE'?'binance_usdm_live':'binance_usdm_testnet') : plan.provider === "BYBIT" ? (plan.routing.environment==='LIVE'?'bybit_usdt_live':'bybit_usdt_demo') : (plan.routing.environment==='LIVE'?'mt5_live':'mt5_demo'), symbol:plan.routing.provider_symbol, direction:plan.strategy_plan.decision.action.toLowerCase(), entry_price:entry?.price ?? plan.capital_allocation_plan.allocation?.entry_reference, stop_loss:plan.strategy_plan.risk_proposal.initial_stop, tp1:plan.strategy_plan.risk_proposal.tp1, tp2:plan.strategy_plan.risk_proposal.tp2, volume:plan.capital_allocation_plan.allocation?.quantity, execution_mode:plan.routing.execution_mode, status:"entry_submitted", execution_provider:plan.provider.toLowerCase().replace("_personal","").replace("_prop",""), environment:plan.routing.environment.toLowerCase(), customer_id:plan.risk_decision.account.customer_id, account_id:credentialAccount.account_id, execution_scope_key:String((truth as unknown as Json).execution_scope_key ?? ""), execution_instance_id:(truth as unknown as Json).execution_instance_id ?? null, credential_ref:(truth as unknown as Json).credential_ref ?? null, entry_order_id:events.find((event) => event.event_type === "ENTRY_ACKNOWLEDGED")?.provider_order_id ?? "", raw_exchange_response:{ certified_execution_plan_id:plan.execution_plan_id, certified_attempt_number:adopted.attempt?.attempt_number, canonical_side:plan.strategy_plan.decision.action } });
+    const { error: monitorBindingError } = await db.from("execution_orders").insert({ exchange:plan.provider === "BINANCE" ? (plan.routing.environment==='LIVE'?'binance_usdm_live':'binance_usdm_testnet') : plan.provider === "BYBIT" ? (plan.routing.environment==='LIVE'?'bybit_usdt_live':'bybit_usdt_demo') : (plan.routing.environment==='LIVE'?'mt5_live':'mt5_demo'), symbol:plan.routing.provider_symbol, direction:plan.strategy_plan.decision.action.toLowerCase(), entry_price:entry?.price ?? plan.capital_allocation_plan.allocation?.entry_reference, stop_loss:plan.strategy_plan.risk_proposal.initial_stop, tp1:plan.strategy_plan.risk_proposal.tp1, tp2:plan.strategy_plan.risk_proposal.tp2, volume:plan.capital_allocation_plan.allocation?.quantity, execution_mode:plan.routing.execution_mode, status:crypto && receipt.uncertain ? "pending_submit" : "entry_submitted", execution_provider:plan.provider.toLowerCase().replace("_personal","").replace("_prop",""), environment:plan.routing.environment.toLowerCase(), customer_id:plan.risk_decision.account.customer_id, account_id:credentialAccount.account_id, execution_scope_key:String((truth as unknown as Json).execution_scope_key ?? ""), execution_instance_id:(truth as unknown as Json).execution_instance_id ?? null, credential_ref:(truth as unknown as Json).credential_ref ?? null, entry_order_id:events.find((event) => event.event_type === "ENTRY_ACKNOWLEDGED")?.provider_order_id ?? "", raw_exchange_response:{ certified_execution_plan_id:plan.execution_plan_id, certified_entry_client_id:entry?.client_order_id ?? null, certified_attempt_number:adopted.attempt?.attempt_number, canonical_side:plan.strategy_plan.decision.action } });
     if (monitorBindingError) throw new Error(`certified_monitor_binding_failed:${monitorBindingError.message}`);
   }
-  return { uncertain:adopted.projection.canonical_state==='RECONCILING', success:adopted.submitted || adopted.shadow_only, shadow_only:adopted.shadow_only, execution_plan_id:plan.execution_plan_id, canonical_state:adopted.projection.canonical_state, errors:adopted.projection.errors };
+  return { ...receipt, shadow_only:adopted.shadow_only, execution_plan_id:plan.execution_plan_id, errors:adopted.projection.errors };
 }
 
 Deno.serve(async (req: Request) => {

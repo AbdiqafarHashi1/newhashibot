@@ -16,3 +16,84 @@ test('source-bound static program uses original capital and midnight balance wit
  value.proof.equity=9100;value.proof.free_margin=9100;const breached=assemblePropMt5Context(value,now).account_context;assert.equal(breached.total_drawdown.current_drawdown_pct,9);assert(new Mt5PropBrain().checkAccountLock(breached,policy));
 });
 test('static basis cannot be selected by an unrelated program, wrong source or wrong reset clock',()=>{for(const change of [{program_id:undefined},{source_reference:'https://untrusted.invalid'},{reset_timezone:'UTC'},{daily_loss_cap_pct:9}]){const{value,now}=fixture();Object.assign(value.account.policy_overrides.approved_prop_rules,{...ftmoSwingAccountRules(10000),drawdown_model:'FTMO_2STEP_STATIC_INITIAL',...change});value.tracking.reset_timezone='Europe/Prague';assert.throws(()=>assemblePropMt5Context(value,now),/STATIC_PROP_PROGRAM_TERMS_REQUIRED/);}});
+
+import {revalidateCurrentPropDispatch} from '../../supabase/functions/_shared/prop-dispatch-loss';
+import {DEFAULT_MT5_PROP_FUNDED_POLICY} from '../../supabase/functions/_shared/account-execution-brain/contracts';
+
+test('dispatch re-checks both Prop stages at the exact floating loss limits despite stale flags',()=>{
+ for(const assigned of [policy,DEFAULT_MT5_PROP_FUNDED_POLICY]){
+  const {value,now}=fixture();
+  const funded=assigned===DEFAULT_MT5_PROP_FUNDED_POLICY;
+  Object.assign(value.account,{account_mode:funded?'PROP_FUNDED':'PROP_EVALUATION',policy_profile_id:assigned.policy_id,policy_version:assigned.policy_version});
+  Object.assign(value.account.policy_overrides.approved_prop_rules,ftmoSwingAccountRules(10000,funded?'FUNDED':'CHALLENGE'),{policy_version:assigned.policy_version});
+  Object.assign(value.tracking,{reset_timezone:'Europe/Prague',daily_starting_balance:10000,daily_peak_equity:11000,total_peak_equity:11000});
+  value.proof.balance=10000;value.proof.equity=10000;
+  const c=assemblePropMt5Context({...value,policy:assigned},now).account_context;
+  assert.doesNotThrow(()=>revalidateCurrentPropDispatch(value.account,c,assigned));
+  const dailyFloor=10000-100*Math.min(5,assigned.max_daily_drawdown_pct);
+  const totalFloor=10000-100*Math.min(10,assigned.max_total_drawdown_pct);
+  assert.doesNotThrow(()=>revalidateCurrentPropDispatch(value.account,{...c,equity:dailyFloor+.01},assigned));
+  assert.throws(()=>revalidateCurrentPropDispatch(value.account,{...c,equity:dailyFloor},assigned),/CURRENT_PROP_ACCOUNT_LOSS_LOCK/);
+  const afterReset={...c,equity:totalFloor,daily_drawdown:{...c.daily_drawdown,starting_balance:totalFloor}};
+  assert.throws(()=>revalidateCurrentPropDispatch(value.account,afterReset,assigned),/CURRENT_PROP_ACCOUNT_LOSS_LOCK/);
+  const wrongAccount={...value.account,account_mode:funded?'PROP_EVALUATION':'PROP_FUNDED'};
+  assert.throws(()=>revalidateCurrentPropDispatch(wrongAccount,c,assigned),/CURRENT_PROP_STAGE_POLICY_REQUIRED/);
+ }
+});
+
+test('dispatch requires current owner-scoped program rules without substituting another source or stage',()=>{
+ const{value,now}=fixture();
+ const c=assemblePropMt5Context(value,now).account_context;
+ assert.doesNotThrow(()=>revalidateCurrentPropDispatch(value.account,c,policy));
+ const changed={...c,prop_rules:{...c.prop_rules!,source_reference:'wrong firm terms'}};
+ assert.throws(()=>revalidateCurrentPropDispatch(value.account,changed,policy),/CURRENT_PROP_LOSS_BASIS_REQUIRED/);
+ assert.throws(()=>revalidateCurrentPropDispatch({...value.account,account_mode:'PROP_INSTANT'},c,policy),/CURRENT_PROP_STAGE_POLICY_REQUIRED/);
+ assert.throws(()=>revalidateCurrentPropDispatch({...value.account,customer_id:'other'},c,policy),/PROP_RULE_APPROVAL_SCOPE_REQUIRED/);
+});
+
+test('approved Challenge and Funded Swing dispatch honor current session and firm permissions', () => {
+  for (const [stage, assigned] of [
+    ['CHALLENGE', policy],
+    ['FUNDED', DEFAULT_MT5_PROP_FUNDED_POLICY],
+  ] as const) {
+    const {value, now} = fixture();
+    Object.assign(value.account, {
+      account_mode: assigned.account_type,
+      policy_profile_id: assigned.policy_id,
+      policy_version: assigned.policy_version,
+    });
+    Object.assign(value.account.policy_overrides.approved_prop_rules, ftmoSwingAccountRules(10000, stage), {
+      policy_version: assigned.policy_version,
+    });
+    value.tracking.reset_timezone = 'Europe/Prague';
+    const context = assemblePropMt5Context({...value, policy: assigned}, now).account_context;
+    assert.equal(context.news_state.in_high_impact_news_window, true);
+    assert.deepEqual(revalidateCurrentPropDispatch(value.account, context, assigned), {
+      session_allowed: true,
+      news_allowed: true,
+      holding_allowed: true,
+    });
+    assert.equal(revalidateCurrentPropDispatch(value.account, {
+      ...context, session_state: {...context.session_state, is_session_open: false},
+    }, assigned).session_allowed, false);
+  }
+});
+
+test('restricted firm dispatch honors the Friday cutoff and rejects permission drift', () => {
+  const {value, now} = fixture();
+  const context = assemblePropMt5Context(value, now).account_context;
+  const restricted = {...policy, weekend_restriction: {...policy.weekend_restriction, close_cutoff_utc: '20:00'}};
+  const onFriday = (time: string) => ({
+    ...context,
+    session_state: {...context.session_state, current_time_utc: `2026-10-16T${time}:00Z`},
+  });
+  assert.deepEqual(revalidateCurrentPropDispatch(value.account, onFriday('19:59'), restricted), {
+    session_allowed: true,
+    news_allowed: false,
+    holding_allowed: true,
+  });
+  assert.equal(revalidateCurrentPropDispatch(value.account, onFriday('20:00'), restricted).holding_allowed, false);
+  assert.throws(() => revalidateCurrentPropDispatch(value.account, {
+    ...context, prop_rules: {...context.prop_rules!, news_trading_allowed: true},
+  }, restricted), /CURRENT_PROP_LOSS_BASIS_REQUIRED/);
+});

@@ -1,0 +1,191 @@
+{
+  "protocol": {
+    "id": "M1.2C-PAIR-FOLLOWUP",
+    "declared_after": "Four distinct single-asset intraday mechanisms failed before fees as well as after costs; no threshold retuning",
+    "frozen_before_pair_results": true,
+    "pairs": [
+      [
+        "ETHUSDT",
+        "BTCUSDT"
+      ],
+      [
+        "SOLUSDT",
+        "BTCUSDT"
+      ]
+    ],
+    "mechanism": "Two-leg relative-value convergence after a deviation from a causally fitted log-price relationship; a market-neutral family, not a reversed breakout",
+    "fit": {
+      "lookback_bars": 672,
+      "fit_uses": "Only prior7days closed15m log prices, current bar excluded",
+      "beta_bounds": [
+        0.25,
+        3
+      ],
+      "minimum_correlation": 0.8,
+      "residual_ar1_slope_bounds": [
+        -0.2,
+        -0.002
+      ],
+      "entry_absolute_z": 2.5,
+      "stop_absolute_z": 4,
+      "exit_absolute_z": 0.5,
+      "cost_hurdle": "Projected spread convergence must exceed3 times both-leg round-trip costs"
+    },
+    "execution": {
+      "entry": "next observed aligned native15m opens",
+      "exit": "first aligned completed15m closes meeting frozen entry-model stop/target or24h timeout",
+      "notional_basis": "$100 first leg and beta*$100 hedge, each pair independent; NOT an account-return simulation",
+      "costs": "5bps taker fee/side/leg and3bps adverse spread/slippage base or10bps stress, actual observed per-leg funding",
+      "hold_minutes_max": 1440,
+      "position_limit": "One basket per pair; overlapping separate pairs are not combined or counted as independent portfolio exposure"
+    },
+    "periods": "Same retained May-July2025 and November1-26,2026; first7days of each source used for fitting, no fabricated warmup",
+    "limitations": "Close-monitored two-leg diagnostic; no intrabar simultaneous-path or broker-stop guarantee, no volume/margin/partial-fill qualification. Positive normalized cash is not promoted as account return. Neither funding-neutral nor risk-free is assumed.",
+    "next_if_positive": "Only then implement coordinated fixed-basket risk sizing, actual broker volume/margin and leg-risk reconciliation before combining with swing",
+    "holdouts": "Same embargoes as qualification-b-protocol, not loaded"
+  },
+  "script_sha256": "033ee3d8e9c415c4337eda406322306c426e3f7d0512a24bfa785c5907d8f3da",
+  "cases": [
+    {
+      "scope": "HISTORY",
+      "pair": [
+        "ETHUSDT",
+        "BTCUSDT"
+      ],
+      "stress": false,
+      "baskets": 29,
+      "net_fixed_notional_money": -28.466519193984738,
+      "gross_money": -20.16828644234293,
+      "profit_factor": 0.23006762810791379,
+      "win_pct": 13.793103448275861,
+      "rejections": {
+        "RELATIONSHIP_NOT_STATIONARY_ENOUGH": 4201,
+        "NO_EXECUTABLE_DEVIATION": 2876,
+        "TWO_LEG_COST_HURDLE": 2
+      }
+    },
+    {
+      "scope": "HISTORY",
+      "pair": [
+        "ETHUSDT",
+        "BTCUSDT"
+      ],
+      "stress": true,
+      "baskets": 19,
+      "net_fixed_notional_money": -22.742999005502895,
+      "gross_money": -17.363314386430343,
+      "profit_factor": 0.2300478022278293,
+      "win_pct": 21.05263157894737,
+      "rejections": {
+        "RELATIONSHIP_NOT_STATIONARY_ENOUGH": 4219,
+        "NO_EXECUTABLE_DEVIATION": 3005,
+        "TWO_LEG_COST_HURDLE": 93
+      }
+    },
+    {
+      "scope": "HISTORY",
+      "pair": [
+        "SOLUSDT",
+        "BTCUSDT"
+      ],
+      "stress": false,
+      "baskets": 29,
+      "net_fixed_notional_money": -10.121763759535412,
+      "gross_money": -1.976148916323818,
+      "profit_factor": 0.6899132426344324,
+      "win_pct": 34.48275862068966,
+      "rejections": {
+        "RELATIONSHIP_NOT_STATIONARY_ENOUGH": 3482,
+        "NO_EXECUTABLE_DEVIATION": 2990
+      }
+    },
+    {
+      "scope": "HISTORY",
+      "pair": [
+        "SOLUSDT",
+        "BTCUSDT"
+      ],
+      "stress": true,
+      "baskets": 21,
+      "net_fixed_notional_money": -16.46334905822081,
+      "gross_money": -10.943596103275924,
+      "profit_factor": 0.4031333175502357,
+      "win_pct": 28.571428571428573,
+      "rejections": {
+        "RELATIONSHIP_NOT_STATIONARY_ENOUGH": 3482,
+        "NO_EXECUTABLE_DEVIATION": 3426,
+        "TWO_LEG_COST_HURDLE": 74
+      }
+    },
+    {
+      "scope": "NOVEMBER",
+      "pair": [
+        "ETHUSDT",
+        "BTCUSDT"
+      ],
+      "stress": false,
+      "baskets": 14,
+      "net_fixed_notional_money": -14.019510293319732,
+      "gross_money": -10.006708576160364,
+      "profit_factor": 0.08574842123292038,
+      "win_pct": 7.142857142857143,
+      "rejections": {
+        "NO_EXECUTABLE_DEVIATION": 1500,
+        "RELATIONSHIP_NOT_STATIONARY_ENOUGH": 44
+      }
+    },
+    {
+      "scope": "NOVEMBER",
+      "pair": [
+        "ETHUSDT",
+        "BTCUSDT"
+      ],
+      "stress": true,
+      "baskets": 10,
+      "net_fixed_notional_money": -9.636738013831682,
+      "gross_money": -6.766029449207869,
+      "profit_factor": 0.1585408530830818,
+      "win_pct": 20.0,
+      "rejections": {
+        "NO_EXECUTABLE_DEVIATION": 1504,
+        "TWO_LEG_COST_HURDLE": 24,
+        "RELATIONSHIP_NOT_STATIONARY_ENOUGH": 44
+      }
+    },
+    {
+      "scope": "NOVEMBER",
+      "pair": [
+        "SOLUSDT",
+        "BTCUSDT"
+      ],
+      "stress": false,
+      "baskets": 15,
+      "net_fixed_notional_money": -8.984331891971285,
+      "gross_money": -4.852598712875542,
+      "profit_factor": 0.34063751064006575,
+      "win_pct": 20.0,
+      "rejections": {
+        "NO_EXECUTABLE_DEVIATION": 922,
+        "RELATIONSHIP_NOT_STATIONARY_ENOUGH": 321
+      }
+    },
+    {
+      "scope": "NOVEMBER",
+      "pair": [
+        "SOLUSDT",
+        "BTCUSDT"
+      ],
+      "stress": true,
+      "baskets": 11,
+      "net_fixed_notional_money": -9.962187888976842,
+      "gross_money": -6.9269963960909955,
+      "profit_factor": 0.2596132918534558,
+      "win_pct": 18.181818181818183,
+      "rejections": {
+        "NO_EXECUTABLE_DEVIATION": 1085,
+        "TWO_LEG_COST_HURDLE": 27,
+        "RELATIONSHIP_NOT_STATIONARY_ENOUGH": 321
+      }
+    }
+  ]
+}

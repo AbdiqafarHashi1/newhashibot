@@ -83,8 +83,9 @@ const router = readFileSync('supabase/functions/_shared/telegram-router.ts', 'ut
 const preparedMigration = readFileSync('supabase/migrations/prepared/20260721000000_phase3_paper_intent_idempotency.sql', 'utf8');
 assert.match(scanner, /paper_execution_intents[\s\S]*\.eq\("signal_id", signalId\)[\s\S]*if \(existing\?\.id\) return/, 'paper intent creation suppresses duplicate signal intents');
 assert.match(scanner, /if \(!evaluation\.publishable\) continue;/, 'research strategies remain publication blocked');
-assert.match(outcomes, /truthTimestamp[\s\S]*from\("signals"\)\.update[\s\S]*from\("signal_updates"\)\.insert[\s\S]*await sendOutcomeNotification/, 'signal truth persists before Telegram delivery');
-assert.match(outcomes,/enqueueCanonicalLifecycle/);assert.match(outcomes,/eventKey:`signal-outcome:\$\{sig\.id\}`/);assert.match(outcomes,/eventType:"SIGNAL_OUTCOME"/);
+assert.match(outcomes, /rpc\("commit_reference_signal_outcome"/, 'reference truth and publication use the atomic SQL path');
+const referenceOutcomeMigration = readFileSync('supabase/migrations/20261204040000_commit_reference_signal_outcome.sql', 'utf8');
+assert.match(referenceOutcomeMigration, /enqueue_canonical_lifecycle_event\(\s*'signal-outcome:' \|\| p_signal_id, 'SIGNAL_OUTCOME'/);
 assert.match(router, /\.eq\("event_id", event\.event_id\)/); assert.match(router, /\.eq\("entity_id", signal\.id\)/);
 assert.match(preparedMigration, /duplicate paper intents exist for signal_id \+ mode_slug/); assert.match(preparedMigration, /unique index[\s\S]*\(signal_id, mode_slug\)/);
 assert.match(readFileSync('src/pages/admin/Performance.tsx', 'utf8'), /signal_analytics_view/);

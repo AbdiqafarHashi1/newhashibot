@@ -1,0 +1,5 @@
+# Fixed Crypto VIP subscriber delay comparison
+
+Use the unchanged, previously recorded core and ten-pair canonical admissions. Obtain Binance USD-M native 5-minute trades only on UTC dates from an admission to its source expiry or November 27 exclusive, whichever comes first. Retain the existing DOGE 5-minute input and funding series. Do not read November 27 or later candles. No re-ranking or candidate or position exclusions after outcomes. Verify full UTC days and exchange-published hashes. Refuse missing candles over any scored horizon rather than infer them.
+
+Score the same paper lifecycle at 0, 5 and 15 minutes at 8 and 15 bps per side with modeled funding, matching the earlier delayed-entry rules. Report coverage, missed/expired/no-fill/open versus completed, realized R, win rate and profit factor. Check 0 and 15 minutes against the earlier mixed-resolution benchmark because candle resolution alone can change entry and exit sequencing. This is a reused development sample, not independent or executable bid/ask evidence. It cannot support customer release or make the sample more balanced.

@@ -1,0 +1,31 @@
+{
+  "worker": "1.1 evidence consolidation and receipt concentration",
+  "source_commit": "e31f6ffc350eeb9da1c7ef3dd1a5d8bfc7b7c2aa",
+  "commands": [
+    {
+      "command": "python -m unittest discover -s scripts/research/mission1 -p 'test_*.py'",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "command": "python scripts/research/mission1/receipt_qualification.py",
+      "audited_retained_cases": 576,
+      "reported_cases": 18,
+      "new_market_replays": 0
+    }
+  ],
+  "source_bundle": {
+    "path": "docs/research/personal-edge-20261127/crypto-source-data.tar.gz",
+    "sha256": "2719f4ba0e0f296b6b327671643eb65b0eaaebb13aa68466b01fcb23ffc7ca25",
+    "safe_regular_members": 65
+  },
+  "saved_ledger": {
+    "unique_decisions": 1159,
+    "configurations": 16,
+    "regenerated": false
+  },
+  "new_market_downloads": 0,
+  "full_repository_suites": 0,
+  "paid_live_activation": false,
+  "independent_holdout_qualification": false
+}

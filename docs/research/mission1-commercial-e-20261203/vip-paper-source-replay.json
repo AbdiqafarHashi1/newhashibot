@@ -1,0 +1,1147 @@
+{
+  "hashes": {
+    "docs/research/mission1-qualification-b-20261202/signals.json.gz": "c4f83eb2fc0a44933b9ae918cf87939ebd20310facd10e2cc36adad2e17729aa",
+    "docs/research/mission1-qualification-b-20261202/data/klines-BTCUSDT-15m-1746057600000-1754006400000.json.gz": "a91ee426f9b20efc42638d9d45564b26deac2ac121f916d29251ca0a39afafa6",
+    "docs/research/mission1-qualification-b-20261202/data/klines-ETHUSDT-15m-1746057600000-1754006400000.json.gz": "61b67ca98c5d8791488cdf1790633ed64d37f1e947311f57b9cbc17095e3ea75",
+    "docs/research/mission1-qualification-b-20261202/data/klines-SOLUSDT-15m-1746057600000-1754006400000.json.gz": "6d0b72469bc53b0f1223ebf25d1bcdab2ac84f857f93be1d658cd26b00427240"
+  },
+  "proposals": 113,
+  "activated": 112,
+  "completed": 109,
+  "positive": 24,
+  "gross_r": 30.23123084184521,
+  "fee_r": 4.4287892104936,
+  "net_r": 25.80244167,
+  "receipts": [
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1746561600000",
+      "status": "CLOSED",
+      "entry": 94910.8,
+      "closed_at": "2025-05-08T17:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5.000000000000011,
+      "fee_r": 0.07271074673504124,
+      "net_r": 4.92728925
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1746576000000",
+      "status": "CLOSED",
+      "entry": 96798.9,
+      "closed_at": "2025-05-10T23:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.9999999999999805,
+      "fee_r": 0.06614570076477394,
+      "net_r": 4.9338543
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1747310400000",
+      "status": "CLOSED",
+      "entry": 102335.3,
+      "closed_at": "2025-05-22T03:45:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5.000000000000008,
+      "fee_r": 0.05979098538937412,
+      "net_r": 4.94020901
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1747324800000",
+      "status": "CLOSED",
+      "entry": 103211.2,
+      "closed_at": "2025-06-05T20:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.054697612167652385,
+      "net_r": -1.05469761
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1747670400000",
+      "status": "CLOSED",
+      "entry": 104740.4,
+      "closed_at": "2025-06-05T18:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.04792533526432412,
+      "net_r": -1.04792534
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1748059200000",
+      "status": "CLOSED",
+      "entry": 108306.8,
+      "closed_at": "2025-05-29T19:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.04308360831703267,
+      "net_r": -1.04308361
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1748145600000",
+      "status": "CLOSED",
+      "entry": 108045.4,
+      "closed_at": "2025-05-29T19:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.04836483587062338,
+      "net_r": -1.04836484
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1748203200000",
+      "status": "CLOSED",
+      "entry": 107656.3,
+      "closed_at": "2025-05-29T19:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.051552070977384234,
+      "net_r": -1.05155207
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1748217600000",
+      "status": "CLOSED",
+      "entry": 108955.9,
+      "closed_at": "2025-05-28T20:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.050115614960891924,
+      "net_r": -1.05011561
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1748433600000",
+      "status": "CLOSED",
+      "entry": 108821.4,
+      "closed_at": "2025-05-28T16:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.05974148387771024,
+      "net_r": -1.05974148
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1748520000000",
+      "status": "CLOSED",
+      "entry": 108740,
+      "closed_at": "2025-05-29T14:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.058726547916927545,
+      "net_r": -1.05872655
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1748966400000",
+      "status": "CLOSED",
+      "entry": 106556.1,
+      "closed_at": "2025-06-04T12:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.06541030619859664,
+      "net_r": -1.06541031
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1750060800000",
+      "status": "CLOSED",
+      "entry": 107023.8,
+      "closed_at": "2025-06-17T11:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.06940395615975474,
+      "net_r": -1.06940396
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1750132800000",
+      "status": "CLOSED",
+      "entry": 107553.3,
+      "closed_at": "2025-06-17T10:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.060099201886064,
+      "net_r": -1.0600992
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1751443200000",
+      "status": "PENDING_ENTRY",
+      "entry": null,
+      "closed_at": null,
+      "reason": null,
+      "gross_r": 0,
+      "fee_r": 0,
+      "net_r": null
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1751673600000",
+      "status": "CLOSED",
+      "entry": 107935.4,
+      "closed_at": "2025-07-10T21:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.999999999999979,
+      "fee_r": 0.08196578772188921,
+      "net_r": 4.91803421
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1751803200000",
+      "status": "CLOSED",
+      "entry": 108017.3,
+      "closed_at": "2025-07-10T17:15:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5,
+      "fee_r": 0.1180530962826132,
+      "net_r": 4.8819469
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1751932800000",
+      "status": "CLOSED",
+      "entry": 108203.9,
+      "closed_at": "2025-07-10T17:45:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5.000000000000013,
+      "fee_r": 0.10276900264128597,
+      "net_r": 4.897231
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1751961600000",
+      "status": "CLOSED",
+      "entry": 108440.7,
+      "closed_at": "2025-07-10T21:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.999999999999974,
+      "fee_r": 0.09952014220041185,
+      "net_r": 4.90047986
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1752004800000",
+      "status": "CLOSED",
+      "entry": 108723.6,
+      "closed_at": "2025-07-10T21:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5,
+      "fee_r": 0.09420862266545109,
+      "net_r": 4.90579138
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1752883200000",
+      "status": "CLOSED",
+      "entry": 117896.4,
+      "closed_at": "2025-07-25T03:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.051122347491265686,
+      "net_r": -1.05112235
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753070400000",
+      "status": "CLOSED",
+      "entry": 118374.8,
+      "closed_at": "2025-07-21T20:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.06593466068978737,
+      "net_r": -1.06593466
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753171200000",
+      "status": "CLOSED",
+      "entry": 117959.5,
+      "closed_at": "2025-07-25T03:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.05644966580214421,
+      "net_r": -1.05644967
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753185600000",
+      "status": "CLOSED",
+      "entry": 119142.2,
+      "closed_at": "2025-07-25T02:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.055918854185047315,
+      "net_r": -1.05591885
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753272000000",
+      "status": "CLOSED",
+      "entry": 118484.8,
+      "closed_at": "2025-07-25T03:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.05698148406924293,
+      "net_r": -1.05698148
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753286400000",
+      "status": "CLOSED",
+      "entry": 118531,
+      "closed_at": "2025-07-25T03:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.05684525971111138,
+      "net_r": -1.05684526
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753315200000",
+      "status": "CLOSED",
+      "entry": 118713.5,
+      "closed_at": "2025-07-25T02:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.05711793308908736,
+      "net_r": -1.05711793
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753358400000",
+      "status": "CLOSED",
+      "entry": 118558,
+      "closed_at": "2025-07-25T02:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.05972652153772108,
+      "net_r": -1.05972652
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753372800000",
+      "status": "CLOSED",
+      "entry": 119074.1,
+      "closed_at": "2025-07-25T02:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.05874894852163684,
+      "net_r": -1.05874895
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753531200000",
+      "status": "CLOSED",
+      "entry": 117758,
+      "closed_at": "2025-07-30T19:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.060868104789310054,
+      "net_r": -1.0608681
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753761600000",
+      "status": "CLOSED",
+      "entry": 118745.6,
+      "closed_at": "2025-07-29T15:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.08030562322718321,
+      "net_r": -1.08030562
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753848000000",
+      "status": "CLOSED",
+      "entry": 118106.5,
+      "closed_at": "2025-07-30T19:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.07728700488304886,
+      "net_r": -1.077287
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/BTCUSDT/1753934400000",
+      "status": "CLOSED",
+      "entry": 118429,
+      "closed_at": "2025-07-31T20:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.07096581972479116,
+      "net_r": -1.07096582
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1746432000000",
+      "status": "CLOSED",
+      "entry": 1825.74,
+      "closed_at": "2025-05-06T11:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.04433972837741685,
+      "net_r": -1.04433973
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1746475200000",
+      "status": "CLOSED",
+      "entry": 1815.65,
+      "closed_at": "2025-05-06T11:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.043917957213977454,
+      "net_r": -1.04391796
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1746489600000",
+      "status": "CLOSED",
+      "entry": 1819.43,
+      "closed_at": "2025-05-06T11:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.04310308435156686,
+      "net_r": -1.04310308
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1746576000000",
+      "status": "CLOSED",
+      "entry": 1816.22,
+      "closed_at": "2025-05-08T15:45:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.99999999999999,
+      "fee_r": 0.04178215229621167,
+      "net_r": 4.95821785
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1746662400000",
+      "status": "CLOSED",
+      "entry": 1810.14,
+      "closed_at": "2025-05-08T15:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.999999999999995,
+      "fee_r": 0.0435533382135751,
+      "net_r": 4.95644666
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1746676800000",
+      "status": "CLOSED",
+      "entry": 1900.5,
+      "closed_at": "2025-05-08T20:45:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5,
+      "fee_r": 0.03931120964129903,
+      "net_r": 4.96068879
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1747526400000",
+      "status": "CLOSED",
+      "entry": 2474.09,
+      "closed_at": "2025-05-18T20:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.026203588579044514,
+      "net_r": -1.02620359
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1747612800000",
+      "status": "CLOSED",
+      "entry": 2496.98,
+      "closed_at": "2025-05-19T03:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.021180905414569882,
+      "net_r": -1.02118091
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1747670400000",
+      "status": "CLOSED",
+      "entry": 2465.59,
+      "closed_at": "2025-06-20T16:00:00.000Z",
+      "reason": "EXPIRED",
+      "gross_r": 0.2312308418452661,
+      "fee_r": 0.02133334714199714,
+      "net_r": 0.20989749
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1747684800000",
+      "status": "CLOSED",
+      "entry": 2517.67,
+      "closed_at": "2025-06-05T21:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02077976824185733,
+      "net_r": -1.02077977
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1747771200000",
+      "status": "CLOSED",
+      "entry": 2500.25,
+      "closed_at": "2025-06-05T21:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02276723127585823,
+      "net_r": -1.02276723
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1747872000000",
+      "status": "CLOSED",
+      "entry": 2550.26,
+      "closed_at": "2025-06-05T20:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.021384058616453407,
+      "net_r": -1.02138406
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1748016000000",
+      "status": "CLOSED",
+      "entry": 2567.38,
+      "closed_at": "2025-06-05T20:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.021337447617096397,
+      "net_r": -1.02133745
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1748059200000",
+      "status": "CLOSED",
+      "entry": 2548.98,
+      "closed_at": "2025-06-05T20:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02305249257343132,
+      "net_r": -1.02305249
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1748217600000",
+      "status": "CLOSED",
+      "entry": 2550.03,
+      "closed_at": "2025-06-01T12:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.030766657366872688,
+      "net_r": -1.03076666
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1748232000000",
+      "status": "CLOSED",
+      "entry": 2559.33,
+      "closed_at": "2025-05-31T01:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.03144179208883217,
+      "net_r": -1.03144179
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1748304000000",
+      "status": "CLOSED",
+      "entry": 2562.43,
+      "closed_at": "2025-05-31T01:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.03368136495439087,
+      "net_r": -1.03368136
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1748577600000",
+      "status": "CLOSED",
+      "entry": 2630.39,
+      "closed_at": "2025-05-30T16:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.028468719383617586,
+      "net_r": -1.02846872
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1748606400000",
+      "status": "CLOSED",
+      "entry": 2620.69,
+      "closed_at": "2025-05-30T16:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02966670896570912,
+      "net_r": -1.02966671
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1748908800000",
+      "status": "CLOSED",
+      "entry": 2606.48,
+      "closed_at": "2025-06-05T19:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.03378391823108488,
+      "net_r": -1.03378392
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1749124800000",
+      "status": "CLOSED",
+      "entry": 2606.64,
+      "closed_at": "2025-06-05T19:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.038740582152241534,
+      "net_r": -1.03874058
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1749470400000",
+      "status": "CLOSED",
+      "entry": 2540.74,
+      "closed_at": "2025-06-11T00:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.999999999999992,
+      "fee_r": 0.04653012363208511,
+      "net_r": 4.95346988
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1749499200000",
+      "status": "CLOSED",
+      "entry": 2579.45,
+      "closed_at": "2025-06-11T15:45:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5,
+      "fee_r": 0.045630384258381784,
+      "net_r": 4.95436962
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1750060800000",
+      "status": "CLOSED",
+      "entry": 2627.71,
+      "closed_at": "2025-06-16T23:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.03353033952124444,
+      "net_r": -1.03353034
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1750132800000",
+      "status": "CLOSED",
+      "entry": 2606.39,
+      "closed_at": "2025-06-17T15:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.028532598303308458,
+      "net_r": -1.0285326
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1750737600000",
+      "status": "CLOSED",
+      "entry": 2397.66,
+      "closed_at": "2025-06-26T03:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.023472757417445242,
+      "net_r": -1.02347276
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1750752000000",
+      "status": "CLOSED",
+      "entry": 2391.79,
+      "closed_at": "2025-06-26T03:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02403203822272428,
+      "net_r": -1.02403204
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1750867200000",
+      "status": "CLOSED",
+      "entry": 2404.48,
+      "closed_at": "2025-06-26T03:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.0281894131926841,
+      "net_r": -1.02818941
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1750982400000",
+      "status": "CLOSED",
+      "entry": 2414.54,
+      "closed_at": "2025-06-29T23:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.029327621611298295,
+      "net_r": -1.02932762
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1751054400000",
+      "status": "CLOSED",
+      "entry": 2411.72,
+      "closed_at": "2025-06-29T22:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.030894882694806565,
+      "net_r": -1.03089488
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1751169600000",
+      "status": "CLOSED",
+      "entry": 2426.85,
+      "closed_at": "2025-06-29T22:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.0439819603211206,
+      "net_r": -1.04398196
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1751385600000",
+      "status": "CLOSED",
+      "entry": 2422.49,
+      "closed_at": "2025-07-02T15:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.0408799240686255,
+      "net_r": -1.04087992
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1751918400000",
+      "status": "CLOSED",
+      "entry": 2542.86,
+      "closed_at": "2025-07-10T07:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5.000000000000008,
+      "fee_r": 0.04840023469206918,
+      "net_r": 4.95159977
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1753315200000",
+      "status": "PROTECTED",
+      "entry": 3627.49,
+      "closed_at": null,
+      "reason": null,
+      "gross_r": 0,
+      "fee_r": 0.014225789385582126,
+      "net_r": null
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1753430400000",
+      "status": "PROTECTED",
+      "entry": 3630.68,
+      "closed_at": null,
+      "reason": null,
+      "gross_r": 0,
+      "fee_r": 0.013104893058277597,
+      "net_r": null
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1753819200000",
+      "status": "PROTECTED",
+      "entry": 3763.78,
+      "closed_at": null,
+      "reason": null,
+      "gross_r": 0,
+      "fee_r": 0.015834662521501282,
+      "net_r": null
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/ETHUSDT/1753920000000",
+      "status": "CLOSED",
+      "entry": 3808.67,
+      "closed_at": "2025-07-31T23:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.030816370423736562,
+      "net_r": -1.03081637
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1746057600000",
+      "status": "CLOSED",
+      "entry": 147.47,
+      "closed_at": "2025-05-06T11:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.028171230321812277,
+      "net_r": -1.02817123
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1746244800000",
+      "status": "CLOSED",
+      "entry": 148.22,
+      "closed_at": "2025-05-04T23:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.03544595338358131,
+      "net_r": -1.03544595
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1746288000000",
+      "status": "CLOSED",
+      "entry": 148.37,
+      "closed_at": "2025-05-04T09:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.038572849645783516,
+      "net_r": -1.03857285
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1746576000000",
+      "status": "CLOSED",
+      "entry": 146.83,
+      "closed_at": "2025-05-09T08:15:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5,
+      "fee_r": 0.038759172107477285,
+      "net_r": 4.96124083
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1746604800000",
+      "status": "CLOSED",
+      "entry": 147.18,
+      "closed_at": "2025-05-09T08:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.999999999999993,
+      "fee_r": 0.038344328519764395,
+      "net_r": 4.96165567
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1746662400000",
+      "status": "CLOSED",
+      "entry": 147.27,
+      "closed_at": "2025-05-09T08:15:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5.000000000000014,
+      "fee_r": 0.03964925492930564,
+      "net_r": 4.96035075
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747310400000",
+      "status": "CLOSED",
+      "entry": 170.99,
+      "closed_at": "2025-05-19T04:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02239319534935339,
+      "net_r": -1.0223932
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747324800000",
+      "status": "CLOSED",
+      "entry": 172.14,
+      "closed_at": "2025-05-17T02:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02223066585850499,
+      "net_r": -1.02223067
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747368000000",
+      "status": "CLOSED",
+      "entry": 172.54,
+      "closed_at": "2025-05-17T01:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02210858937893124,
+      "net_r": -1.02210859
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747396800000",
+      "status": "CLOSED",
+      "entry": 172.75,
+      "closed_at": "2025-05-17T01:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.023006133422401542,
+      "net_r": -1.02300613
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747555200000",
+      "status": "CLOSED",
+      "entry": 170.6,
+      "closed_at": "2025-05-18T20:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.027912466148281093,
+      "net_r": -1.02791247
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747612800000",
+      "status": "CLOSED",
+      "entry": 173.24,
+      "closed_at": "2025-05-19T02:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02329743315753527,
+      "net_r": -1.02329743
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747713600000",
+      "status": "CLOSED",
+      "entry": 169.13,
+      "closed_at": "2025-05-30T01:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02216158872635903,
+      "net_r": -1.02216159
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747785600000",
+      "status": "CLOSED",
+      "entry": 168.51,
+      "closed_at": "2025-05-30T01:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.024433397619603264,
+      "net_r": -1.0244334
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747800000000",
+      "status": "CLOSED",
+      "entry": 169.91,
+      "closed_at": "2025-05-30T01:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02477904961485067,
+      "net_r": -1.02477905
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747828800000",
+      "status": "CLOSED",
+      "entry": 169.26,
+      "closed_at": "2025-05-30T01:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.025983028186677262,
+      "net_r": -1.02598303
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1747843200000",
+      "status": "CLOSED",
+      "entry": 172.12,
+      "closed_at": "2025-05-21T17:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.025886799534873193,
+      "net_r": -1.0258868
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1748059200000",
+      "status": "CLOSED",
+      "entry": 175.03,
+      "closed_at": "2025-05-29T19:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.022065202477324276,
+      "net_r": -1.0220652
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1748088000000",
+      "status": "CLOSED",
+      "entry": 176.8,
+      "closed_at": "2025-05-25T15:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02298863012882876,
+      "net_r": -1.02298863
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1748217600000",
+      "status": "CLOSED",
+      "entry": 175.65,
+      "closed_at": "2025-05-28T15:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.0268102636167567,
+      "net_r": -1.02681026
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1748304000000",
+      "status": "CLOSED",
+      "entry": 174.8,
+      "closed_at": "2025-05-28T15:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.030230330011998797,
+      "net_r": -1.03023033
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1748332800000",
+      "status": "CLOSED",
+      "entry": 175.4,
+      "closed_at": "2025-05-28T15:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.030067154168997048,
+      "net_r": -1.03006715
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1748980800000",
+      "status": "CLOSED",
+      "entry": 160.49,
+      "closed_at": "2025-06-11T00:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.03114711996686851,
+      "net_r": -1.03114712
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1749427200000",
+      "status": "CLOSED",
+      "entry": 152.37,
+      "closed_at": "2025-06-09T11:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.03756564400063638,
+      "net_r": -1.03756564
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1749729600000",
+      "status": "CLOSED",
+      "entry": 157.66,
+      "closed_at": "2025-06-21T21:45:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5.000000000000005,
+      "fee_r": 0.02736538723595575,
+      "net_r": 4.97263461
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1749744000000",
+      "status": "CLOSED",
+      "entry": 156.94,
+      "closed_at": "2025-06-22T13:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5,
+      "fee_r": 0.02681803364931007,
+      "net_r": 4.97318197
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1749758400000",
+      "status": "CLOSED",
+      "entry": 154.75,
+      "closed_at": "2025-06-22T14:30:00.000Z",
+      "reason": "TP2",
+      "gross_r": 5.000000000000003,
+      "fee_r": 0.02506212259183862,
+      "net_r": 4.97493788
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1750118400000",
+      "status": "CLOSED",
+      "entry": 150.67,
+      "closed_at": "2025-06-30T15:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02715590583660544,
+      "net_r": -1.02715591
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1750147200000",
+      "status": "CLOSED",
+      "entry": 152.61,
+      "closed_at": "2025-06-30T16:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.027116879987558126,
+      "net_r": -1.02711688
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1750161600000",
+      "status": "CLOSED",
+      "entry": 150.49,
+      "closed_at": "2025-06-30T15:30:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02728897432451778,
+      "net_r": -1.02728897
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1750953600000",
+      "status": "CLOSED",
+      "entry": 142.92,
+      "closed_at": "2025-06-28T16:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.028633346199968903,
+      "net_r": -1.02863335
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1750968000000",
+      "status": "CLOSED",
+      "entry": 142.21,
+      "closed_at": "2025-06-28T08:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.029094694843717923,
+      "net_r": -1.02909469
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1750982400000",
+      "status": "CLOSED",
+      "entry": 138.98,
+      "closed_at": "2025-06-27T16:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02727182403023714,
+      "net_r": -1.02727182
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1751054400000",
+      "status": "CLOSED",
+      "entry": 141.72,
+      "closed_at": "2025-06-28T08:15:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02801667954716644,
+      "net_r": -1.02801668
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1752566400000",
+      "status": "CLOSED",
+      "entry": 159.46,
+      "closed_at": "2025-07-18T05:15:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.999999999999995,
+      "fee_r": 0.03439841989910032,
+      "net_r": 4.96560158
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1752580800000",
+      "status": "CLOSED",
+      "entry": 159.79,
+      "closed_at": "2025-07-18T05:15:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.999999999999994,
+      "fee_r": 0.03556476358043231,
+      "net_r": 4.96443524
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1752595200000",
+      "status": "CLOSED",
+      "entry": 160.4,
+      "closed_at": "2025-07-21T03:15:00.000Z",
+      "reason": "TP2",
+      "gross_r": 4.9999999999999885,
+      "fee_r": 0.03441845565775815,
+      "net_r": 4.96558154
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1753315200000",
+      "status": "CLOSED",
+      "entry": 189.4,
+      "closed_at": "2025-07-24T07:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.021329364070608106,
+      "net_r": -1.02132936
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1753358400000",
+      "status": "CLOSED",
+      "entry": 186.38,
+      "closed_at": "2025-07-25T03:45:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02073216938346452,
+      "net_r": -1.02073217
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1753372800000",
+      "status": "CLOSED",
+      "entry": 188.47,
+      "closed_at": "2025-07-25T03:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.020332573466902197,
+      "net_r": -1.02033257
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1753488000000",
+      "status": "CLOSED",
+      "entry": 186.69,
+      "closed_at": "2025-07-30T11:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.020824894415523446,
+      "net_r": -1.02082489
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1753588800000",
+      "status": "CLOSED",
+      "entry": 187.14,
+      "closed_at": "2025-07-29T15:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.02694071527595757,
+      "net_r": -1.02694072
+    },
+    {
+      "signal_id": "crypto.launch-trend-pullback-48-1.5-5/SOLUSDT/1753776000000",
+      "status": "CLOSED",
+      "entry": 185.96,
+      "closed_at": "2025-07-29T15:00:00.000Z",
+      "reason": "STOP_LOSS",
+      "gross_r": -1,
+      "fee_r": 0.029042939444658394,
+      "net_r": -1.02904294
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "funding",
+  "symbol": "SOLUSDT",
+  "timeframe": "rates",
+  "start_ms": 1746057600000,
+  "end_exclusive_ms": 1754006400000,
+  "rows": 276,
+  "rows_sha256": "ab662603df396fbf76a4f6e047187b21d56884b9789ea1188bb5b2ab5c613042",
+  "source_urls": [
+    "https://fapi.binance.com/fapi/v1/fundingRate?symbol=SOLUSDT&startTime=1746057600000&endTime=1754006399999&limit=1000"
+  ],
+  "path": "docs/research/mission1-qualification-b-20261202/data/funding-SOLUSDT-rates-1746057600000-1754006400000.json.gz",
+  "source": "BINANCE_USDM_PUBLIC_API",
+  "limitations": [
+    "OHLC/funding records, not historical bid/ask ticks or fills",
+    "API retrieval hash is local provenance, not a vendor-signed checksum"
+  ]
+}

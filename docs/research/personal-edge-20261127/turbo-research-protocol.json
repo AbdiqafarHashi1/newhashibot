@@ -1,0 +1,19 @@
+{
+  "purpose": "PERSONAL_FAKE_TERMINAL_RESEARCH_ONLY",
+  "production_runtime_sha256": "315dc96f4b2ef961cda8bccecf9a797d66145d119320999bcff08b1fde5546a3",
+  "research_runtime_sha256": "e3a7219b3611b773a8f7403ff5e499ab07581c814b3cf82543f30188397e7722",
+  "risk_pct": [
+    1,
+    2,
+    3,
+    5
+  ],
+  "daily": 15,
+  "peak": 60,
+  "open": 15,
+  "margin": 50,
+  "basket_target": 0.2,
+  "session_profit_lock": 20,
+  "session_trailing": 5,
+  "limitations": "Source copy accepts only ScenarioTerminal; no bridge authorization or live/account defaults are modified. Higher loss allowances are experimental, not recommended customer defaults."
+}

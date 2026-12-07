@@ -11,10 +11,53 @@ export function signBybitV5(secret:string,payload:string){return createHmac('sha
 export function createBybitOrderLinkId(source:unknown,purpose:'entry'|'close'|'sl'|'tp1'|'tp2',timestamp=Date.now()){const id=(String(source??'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16)||'na');return `hb_${id}_${purpose}_${Math.floor(timestamp).toString(36)}`.slice(0,45);}
 export function roundBybitQuantity(q:number,r:Pick<Rules,'qtyStep'>){return floorStep(q,r.qtyStep);} export function roundBybitPrice(p:number,r:Pick<Rules,'tickSize'>){return floorStep(p,r.tickSize);} export function validateBybitMinimums(q:number,r:Pick<Rules,'minQty'>){return q>=r.minQty?{ok:true}:{ok:false,reason:`quantity ${q} below minQty ${r.minQty}`};}
 export function classifyBybitError(status:number,retCode?:number,retMsg=''){ if([408,429,500,502,503,504].includes(status)||[10000,10002,10006].includes(retCode??0)) return {retryable:true,code:String(retCode??status),reason:retMsg||'transient bybit failure'}; if([10003,10004,10005,110007,110017,110043].includes(retCode??0)) return {retryable:false,code:String(retCode),reason:retMsg||'permanent bybit failure'}; return {retryable:status>=500,code:String(retCode??status),reason:retMsg||'unclassified bybit failure'}; }
+export type BybitMarketBracket = {
+  symbol: string;
+  side: 'long' | 'short';
+  quantity: number;
+  reference: number;
+  stopLoss: number;
+  takeProfit: number;
+  clientOrderId: string;
+  limitPrice?: number;
+};
+
+export function buildBybitMarketBracket(bracket: BybitMarketBracket) {
+  const {symbol, side, quantity, reference, stopLoss, takeProfit, clientOrderId, limitPrice} = bracket;
+  if (!/^[A-Z0-9]+USDT$/.test(symbol) || !/^[a-zA-Z0-9_-]{1,36}$/.test(clientOrderId)) {
+    throw new Error('Invalid USDT contract or client order ID');
+  }
+  if (![quantity, reference, stopLoss, takeProfit].every(value => Number.isFinite(value) && value > 0)) {
+    throw new Error('A native bracket requires positive quantity, reference, stop and take profit');
+  }
+  const ordered = side === 'long' ? stopLoss < reference && reference < takeProfit :
+    side === 'short' && takeProfit < reference && reference < stopLoss;
+  if (!ordered || (limitPrice !== undefined && limitPrice !== reference)) {
+    throw new Error('Bracket prices do not protect the requested side and entry');
+  }
+  return {
+    category: 'linear', symbol, side: side === 'long' ? 'Buy' : 'Sell',
+    orderType: limitPrice === undefined ? 'Market' : 'Limit',
+    ...(limitPrice === undefined ? {} : {price: String(limitPrice)}),
+    positionIdx: 0, timeInForce: limitPrice === undefined ? 'IOC' : 'GTC', qty: String(quantity), orderLinkId: clientOrderId,
+    tpslMode: 'Full', takeProfit: String(takeProfit), stopLoss: String(stopLoss),
+    tpTriggerBy: 'MarkPrice', slTriggerBy: 'MarkPrice', tpOrderType: 'Market', slOrderType: 'Market',
+  };
+}
+
 export class BybitExchangeProvider implements ExchangeProvider { readonly metadata:ExchangeProviderMetadata; private baseUrl:string; private category:BybitCategory; private fetchImpl:typeof fetch; private now:()=>number; private recvWindow:number; private rules=new Map<string,Rules>();
  constructor(private readonly config:BybitProviderConfig={}){const env=config.environment??'testnet'; this.metadata={id:provider,label:'Bybit USDT Perpetual',environment:env,supportsNativeProtection:true,supportsProfitLock:true}; this.baseUrl=(config.baseUrl??URLS[env]).replace(/\/$/,''); if(env==='demo'&&!this.baseUrl.includes('api-demo.bybit.com')) throw new Error('Bybit demo provider must use https://api-demo.bybit.com'); if(env==='testnet'&&!this.baseUrl.includes('testnet')) throw new Error('Bybit testnet provider must use a testnet domain'); if(env==='live'&&(this.baseUrl.includes('testnet')||this.baseUrl.includes('api-demo'))) throw new Error('Bybit live provider must use the mainnet domain'); this.category=config.category??'linear'; this.fetchImpl=config.fetchImpl??fetch; this.now=config.now??Date.now; this.recvWindow=config.recvWindow??5000; }
  private keys(){if(!this.config.apiKey||!this.config.apiSecret) throw new Error('BYBIT_API_KEY and BYBIT_API_SECRET are required'); return {key:this.config.apiKey,secret:this.config.apiSecret};}
- async request<T>(method:'GET'|'POST',path:string,params:Record<string,unknown>={}):Promise<T>{const {key,secret}=this.keys(); const timestamp=String(this.now()); const body=method==='POST'?JSON.stringify(params):''; const query=method==='GET'?bybitV5QueryString(params):''; const sig=signBybitV5(secret,`${timestamp}${key}${this.recvWindow}${method==='GET'?query:body}`); const res=await this.fetchImpl(`${this.baseUrl}${path}${query?`?${query}`:''}`,{method,headers:{'Content-Type':'application/json','X-BAPI-API-KEY':key,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':String(this.recvWindow),'X-BAPI-SIGN':sig,'X-BAPI-SIGN-TYPE':'2'},body:method==='POST'?body:undefined}); const data=await res.json() as BybitResponse<T>; if(!res.ok||data.retCode!==0){const cls=classifyBybitError(res.status,data.retCode,data.retMsg); throw Object.assign(new Error(`Bybit ${path} failed: ${cls.code} ${cls.reason}`),{classification:cls});} return data.result;}
+ async request<T>(method:'GET'|'POST',path:string,params:Record<string,unknown>={},signal?:AbortSignal):Promise<T>{const {key,secret}=this.keys(); const timestamp=String(this.now()); const body=method==='POST'?JSON.stringify(params):''; const query=method==='GET'?bybitV5QueryString(params):''; const sig=signBybitV5(secret,`${timestamp}${key}${this.recvWindow}${method==='GET'?query:body}`); const res=await this.fetchImpl(`${this.baseUrl}${path}${query?`?${query}`:''}`,{method,headers:{'Content-Type':'application/json','X-BAPI-API-KEY':key,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':String(this.recvWindow),'X-BAPI-SIGN':sig,'X-BAPI-SIGN-TYPE':'2'},body:method==='POST'?body:undefined,signal}); const data=await res.json() as BybitResponse<T>; if(!res.ok||data.retCode!==0){const cls=classifyBybitError(res.status,data.retCode,data.retMsg); throw Object.assign(new Error(`Bybit ${path} failed: ${cls.code} ${cls.reason}`),{classification:cls});} return data.result;}
+ async placeMarketWithNativeBracket(bracket: BybitMarketBracket, dryRun = true, signal?: AbortSignal) {
+   if (this.category !== 'linear') throw new Error('Native prop bracket requires Bybit linear perpetuals');
+   const payload = buildBybitMarketBracket(bracket);
+   if (dryRun) return { provider, status: 'dry_run', payload };
+   if (!Object.values(URLS).includes(this.baseUrl)) throw new Error('Unrecognized Bybit API origin');
+   // Caller must reserve the account and reconcile fills/protection before rewarding a submission.
+   const result = await this.request<{orderId:string;orderLinkId?:string}>('POST','/v5/order/create',payload,signal);
+   return { provider, status: 'awaiting_fill_and_protection_confirmation', result };
+ }
  async loadSymbolRules(symbol:string){const s=normalizeBybitSymbol(symbol); if(this.rules.has(s)) return this.rules.get(s)!; const result=await this.request<{list?:Array<Record<string,unknown>>}>('GET','/v5/market/instruments-info',{category:this.category,symbol:s}); for(const row of result.list??[]){const lot=(row.lotSizeFilter??{}) as Record<string,unknown>; const price=(row.priceFilter??{}) as Record<string,unknown>; this.rules.set(String(row.symbol),{symbol:String(row.symbol),qtyStep:n(lot.qtyStep)||0.001,tickSize:n(price.tickSize)||0.01,minQty:n(lot.minOrderQty)});} return this.rules.get(s)??{symbol:s,qtyStep:0.001,tickSize:0.01,minQty:0};}
  private async norm(symbol:string,qty:number,price?:number){const r=await this.loadSymbolRules(symbol); const q=roundBybitQuantity(qty,r); const p=price?roundBybitPrice(price,r):undefined; const min=validateBybitMinimums(q,r); if(!min.ok) throw Object.assign(new Error(min.reason),{classification:{retryable:false,code:'MINIMUM_NOT_MET',reason:min.reason}}); return {symbol:r.symbol,quantity:q,price:p};}
  async getAccountState():Promise<ExchangeAccountState>{const [balances,positions,openOrders]=await Promise.all([this.getBalances(),this.getPositions(),this.getOpenOrders()]);return{provider,balances,positions,openOrders};}

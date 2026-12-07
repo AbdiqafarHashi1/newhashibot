@@ -1,5 +1,8 @@
+import { renderFreeConditionalSample, renderFreeVipSample } from './vip-engine/free-preview.ts';
+import { renderVipLifecycle } from './vip-engine/narration.ts';
+import { WIDTH, type LifecycleEvent } from './vip-engine/types.ts';
 import {loadProductEntryQuality,productEntryQuality} from './strategy-deployment-policy.ts';
-import {VIP_CONFIG_IDS,assertVipStrategy,VIP_RISK_FOOTER,removeRawWinRates,vipSetupTag} from './vip-signal-policy.ts';
+import {VIP_CONFIG_IDS,CRYPTO_VIP_SOURCE_POLICY,assertVipStrategy,VIP_RISK_FOOTER,removeRawWinRates,vipSetupTag} from './vip-signal-policy.ts';
 import {subscriberCopySafe} from './subscriber-copy.ts';
 import {resolveHubChat} from './telegram-hub.ts';
 import {validateEditorialPublication,renderEditorialPublication,renderCanonicalVipSignal} from "./telegram-product.ts";
@@ -19,6 +22,20 @@ export class SupabasePublicationStore implements PublicationStore{
   const table=c.entityType==="lifecycle_event"?"canonical_lifecycle_events":c.entityType==="account_event"?"execution_event_logs":c.entityType==="certification"?"customer_certification_events":null;if(!table)return null;let query=this.db.from(table).select("*");query=c.entityType==="lifecycle_event"?query.eq("event_type",c.eventType).eq("event_version",c.eventVersion).or(`execution_id.eq.${c.entityId},signal_id.eq.${c.entityId},id.eq.${c.entityId}`):query.eq("id",c.entityId);const {data,error}=await query.maybeSingle();if(error)throw error;if(!data)return null;if(c.entityType==="lifecycle_event"&&data.signal_id&&["free","vip","vip_crypto","vip_forex_gold"].includes(c.destination)){
    const {data:parent,error:parentError}=await this.db.from("signal_publication_work").select("id").eq("entity_type","signal").eq("entity_id",data.signal_id).eq("destination",c.destination).eq("status","sent").limit(1).maybeSingle();
    if(parentError||!parent)data.payload={...(data.payload??{}),_publication_hold:"QUALIFIED_INITIAL_PUBLICATION_REQUIRED"};
+  }
+  if(c.entityType==='lifecycle_event'&&data.event_type==='VIP_CONDITIONAL'){
+   const event=data.payload?.lifecycle;
+   if(event?.signal_status==='CONDITIONAL'){
+    const terminal=await this.db.from('canonical_lifecycle_events').select('id').eq('event_type','VIP_CONDITIONAL')
+      .in('event_key',[event.conditional_id+':CONFIRMED',event.conditional_id+':CANCELLED']).limit(1).maybeSingle();
+    if(terminal.error) throw terminal.error;
+    if(terminal.data)data.payload._publication_hold='CONDITIONAL_STATE_SUPERSEDED';
+   }
+   if(event?.signal_status==='CANCELLED'){
+    const parent=await this.db.from('signal_publication_work').select('id').eq('event_key',event.parent_conditional_id+':CONDITIONAL:'+c.destination).eq('status','sent').limit(1).maybeSingle();
+    if(parent.error) throw parent.error;
+    if(!parent.data)data.payload._publication_hold='CONDITIONAL_PARENT_UNDELIVERED';
+   }
   }
   if(c.entityType==="lifecycle_event"&&data.event_type==="CONDITIONAL_SETUP"){
    const {data:latest,error:setupError}=await this.db.from("conditional_signal_setups").select("state").eq("id",data.payload?.setup_id).maybeSingle();
@@ -42,20 +59,35 @@ export class SupabasePublicationStore implements PublicationStore{
 }
 export class TelegramCanonicalTransport implements PublicationTransport{
  constructor(private db:any,private fetcher:typeof fetch=fetch){}
- async send(i:{destination:any;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string}):Promise<SendResult>{const token=getBotToken();let chatId=channelRegistry.getDestination(i.destination)?.chatId??"";if(i.destination==="free"||i.destination==="admin"){try{chatId=await resolveHubChat(this.db,i.destination==="free"?"FREE":"ADMIN",chatId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="vip_forex_gold"||i.destination==="vip_crypto"){const audience=i.destination==="vip_forex_gold"?"VIP_FOREX_GOLD":"VIP_CRYPTO",{data}=await this.db.from("telegram_audience_configuration").select("chat_id,enabled,bot_permission_verified_at").eq("audience",audience).maybeSingle();chatId=data?.enabled&&data?.bot_permission_verified_at?String(data.chat_id??""):""}if(i.destination==="customer"){const {data,error}=await this.db.from("telegram_links").select("telegram_user_id,access_state").eq("user_id",i.customerId).eq("access_state","ACTIVE").maybeSingle();if(error)return{kind:"retry",retryAfterMs:5000,reason:`DESTINATION_LOOKUP:${error.message}`};chatId=String(data?.telegram_user_id??"")}if(!token||!chatId)return{kind:"permanent",reason:!token?"TELEGRAM_BOT_TOKEN_MISSING":"TELEGRAM_DESTINATION_MISSING"};
+ async send(i:{destination:any;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string}):Promise<SendResult>{const token=getBotToken();let chatId=channelRegistry.getDestination(i.destination)?.chatId??"";if(i.destination==="free"||i.destination==="admin"){try{chatId=await resolveHubChat(this.db,i.destination==="free"?"FREE":"ADMIN",chatId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="vip_forex_gold"||i.destination==="vip_crypto"){const audience=i.destination==="vip_forex_gold"?"VIP_FOREX_GOLD":"VIP_CRYPTO";try{chatId=await resolveHubChat(this.db,audience);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="customer"){const {data,error}=await this.db.from("telegram_links").select("telegram_user_id,access_state").eq("user_id",i.customerId).eq("access_state","ACTIVE").maybeSingle();if(error)return{kind:"retry",retryAfterMs:5000,reason:`DESTINATION_LOOKUP:${error.message}`};chatId=String(data?.telegram_user_id??"")}if(!token||!chatId)return{kind:"permanent",reason:!token?"TELEGRAM_BOT_TOKEN_MISSING":"TELEGRAM_DESTINATION_MISSING"};
   try{const response=await this.fetcher(`https://api.telegram.org/bot${token}/sendMessage`,{method:"POST",headers:{"Content-Type":"application/json","X-HashiBot-Message-Identity":i.identity},body:JSON.stringify({chat_id:chatId,text:i.text,parse_mode:i.parseMode??"HTML",disable_web_page_preview:true}),signal:AbortSignal.timeout(8000)}),body=await response.json().catch(()=>({})) as any;if(response.ok&&body.ok===true&&body.result?.message_id)return{kind:"accepted",messageId:String(body.result.message_id)};const classified=classifyDeliveryError(response.status,String(body.description??response.statusText));return classified.permanent?{kind:"permanent",reason:String(body.description??response.statusText)}:{kind:"retry",retryAfterMs:classified.retryAfterSeconds*1000,reason:String(body.description??response.statusText)}}catch(e){return{kind:"uncertain",reason:`NETWORK_RESULT_UNKNOWN:${safeTransportError(e)}`}}
  }
- async edit(i:{destination:any;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string;messageId:string}):Promise<SendResult>{const token=getBotToken();let chatId=channelRegistry.getDestination(i.destination)?.chatId??"";if(i.destination==="free"||i.destination==="admin"){try{chatId=await resolveHubChat(this.db,i.destination==="free"?"FREE":"ADMIN",chatId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="vip_forex_gold"||i.destination==="vip_crypto"){const audience=i.destination==="vip_forex_gold"?"VIP_FOREX_GOLD":"VIP_CRYPTO",{data}=await this.db.from("telegram_audience_configuration").select("chat_id,enabled,bot_permission_verified_at").eq("audience",audience).maybeSingle();chatId=data?.enabled&&data?.bot_permission_verified_at?String(data.chat_id??""):""}if(i.destination==="customer"){const {data}=await this.db.from("telegram_links").select("telegram_user_id,access_state").eq("user_id",i.customerId).eq("access_state","ACTIVE").maybeSingle();chatId=String(data?.telegram_user_id??"")}if(!token||!chatId)return{kind:"permanent",reason:"TELEGRAM_DESTINATION_MISSING"};try{const response=await this.fetcher(`https://api.telegram.org/bot${token}/editMessageText`,{method:"POST",headers:{"Content-Type":"application/json","X-HashiBot-Message-Identity":i.identity},body:JSON.stringify({chat_id:chatId,message_id:i.messageId,text:i.text,parse_mode:i.parseMode??"HTML",disable_web_page_preview:true}),signal:AbortSignal.timeout(8000)}),body=await response.json().catch(()=>({})) as any;if(response.ok&&body.ok===true)return{kind:"accepted",messageId:i.messageId};const description=String(body.description??response.statusText);if(response.status===400&&/message to edit not found|message can't be edited/i.test(description))return{kind:"missing_original",reason:description};const classified=classifyDeliveryError(response.status,description);return classified.permanent?{kind:"permanent",reason:description}:{kind:"retry",retryAfterMs:classified.retryAfterSeconds*1000,reason:description}}catch(e){return{kind:"uncertain",reason:`EDIT_RESULT_UNKNOWN:${safeTransportError(e)}`}}}
+ async edit(i:{destination:any;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string;messageId:string}):Promise<SendResult>{const token=getBotToken();let chatId=channelRegistry.getDestination(i.destination)?.chatId??"";if(i.destination==="free"||i.destination==="admin"){try{chatId=await resolveHubChat(this.db,i.destination==="free"?"FREE":"ADMIN",chatId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="vip_forex_gold"||i.destination==="vip_crypto"){const audience=i.destination==="vip_forex_gold"?"VIP_FOREX_GOLD":"VIP_CRYPTO";try{chatId=await resolveHubChat(this.db,audience);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="customer"){const {data}=await this.db.from("telegram_links").select("telegram_user_id,access_state").eq("user_id",i.customerId).eq("access_state","ACTIVE").maybeSingle();chatId=String(data?.telegram_user_id??"")}if(!token||!chatId)return{kind:"permanent",reason:"TELEGRAM_DESTINATION_MISSING"};try{const response=await this.fetcher(`https://api.telegram.org/bot${token}/editMessageText`,{method:"POST",headers:{"Content-Type":"application/json","X-HashiBot-Message-Identity":i.identity},body:JSON.stringify({chat_id:chatId,message_id:i.messageId,text:i.text,parse_mode:i.parseMode??"HTML",disable_web_page_preview:true}),signal:AbortSignal.timeout(8000)}),body=await response.json().catch(()=>({})) as any;if(response.ok&&body.ok===true)return{kind:"accepted",messageId:i.messageId};const description=String(body.description??response.statusText);if(response.status===400&&/message to edit not found|message can't be edited/i.test(description))return{kind:"missing_original",reason:description};const classified=classifyDeliveryError(response.status,description);return classified.permanent?{kind:"permanent",reason:description}:{kind:"retry",retryAfterMs:classified.retryAfterSeconds*1000,reason:description}}catch(e){return{kind:"uncertain",reason:`EDIT_RESULT_UNKNOWN:${safeTransportError(e)}`}}}
 }
 export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
  if(p._publication_hold)throw Error(p._publication_hold);
+ if(t.eventType==='VIP_FREE_SAMPLE'){
+  if(audience!=='free')throw Error('FREE_SIGNAL_PUBLICATION_SCOPE_INVALID');
+  return [{text:renderFreeVipSample(p,t.occurredAt),parseMode:'HTML' as const}];
+ }
+ if(t.eventType==='VIP_CONDITIONAL'){
+  const event=p.lifecycle as LifecycleEvent | undefined;
+  if(!event||p.channel!==audience||!['vip_crypto','vip_forex_gold'].includes(audience)||
+     (event.signal_status!=='CANCELLED'&&event.channel!==audience))throw Error('CONDITIONAL_PUBLICATION_SCOPE_INVALID');
+  if(event.signal_status==='CONFIRMED'&&Date.now()-Date.parse(event.timestamp_utc)>=WIDTH['15m'])throw Error('VIP_ENTRY_REFERENCE_STALE');
+  const copy=renderVipLifecycle(event)+'\n\n'+VIP_RISK_FOOTER;
+  if(!subscriberCopySafe(copy))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
+  return splitMessageSafely(copy.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),4000)
+   .map(text=>({text,parseMode:'HTML' as const}));
+ }
  if(t.eventType==="CONDITIONAL_SETUP"){
   const gap=p.state?.status==='DATA_GAP';
   if((gap?audience!=='admin':audience!==(p.market_type==="crypto"?"vip_crypto":"vip_forex_gold")&&!(audience==='free'&&p.free_sample===true))||!["crypto","forex"].includes(p.market_type)||p.policy!=="conditional-signals/v1"||typeof p.message!=="string"||!p.message.trim())throw Error("CONDITIONAL_PUBLICATION_SCOPE_INVALID");
+  if(audience==='free')return [{text:renderFreeConditionalSample(p.state),parseMode:'HTML' as const}];
   const conditionalVip=audience==='vip_crypto'||audience==='vip_forex_gold';
   if(conditionalVip&&!p._prior_product_delivery){assertVipStrategy(p.state?.strategy??p.strategy_id);if(!productEntryQuality(p.state?.strategy??p.strategy_id,p.state,t.occurredAt))throw Error('PRODUCT_ENTRY_QUALITY_REQUIRED');}
-  const text=(conditionalVip?vipSetupTag(p.state?.strategy??p.strategy_id)+'\n'+removeRawWinRates(p.message):p.message)+(conditionalVip?'\n\n'+VIP_RISK_FOOTER:'')+(audience==='free'?'\n\nToday’s Free selection. Get the full Scalp, Intraday & Swing stream with VIP — $29/month or KES 3,500/30 days.\nhttps://hashibot.app/vip':gap?`\nAdmin review: ${p.state.result??'Outcome unknown'}`:'');
+  const text=(conditionalVip?vipSetupTag(p.state?.strategy??p.strategy_id)+'\n'+removeRawWinRates(p.message):p.message)+(conditionalVip?'\n\n'+VIP_RISK_FOOTER:'')+(gap?`\nAdmin review: ${p.state.result??'Outcome unknown'}`:'');
   if(audience!=='admin'&&!subscriberCopySafe(text))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
   const escaped=text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   return splitMessageSafely(escaped,4000).map(text=>({text,parseMode:"HTML" as const}));
@@ -67,8 +99,11 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
   return splitMessageSafely(copy,4000).map(text=>({text,parseMode:"Markdown" as const}));
  }
  const vip=audience==='vip'||audience==='vip_crypto'||audience==='vip_forex_gold';
- if(vip&&t.entityType==='signal')assertVipStrategy(p.strategy_id??p.strategy_name);
- let text=t.entityType==="signal"&&vip?renderCanonicalVipSignal({signal_id:t.entityId,market:p.market_type,symbol:p.symbol,direction:p.direction,occurred_at:t.occurredAt,entry_low:p.entry_low,entry_high:p.entry_high,stop_loss:p.stop_loss,targets:[p.tp1,p.tp2].filter((v):v is number=>typeof v==="number"&&Number.isFinite(v)),risk_reward:p.risk_reward,strategy:p.strategy_id??p.strategy_name,grade:p.grade,confidence:p.confidence_score}):renderTelegramTemplate({eventType:t.eventType,market:p.market_type,symbol:p.symbol,direction:p.direction,grade:p.grade,confidence:p.confidence_score,entryLow:p.entry_low,entryHigh:p.entry_high,stopLoss:p.stop_loss,tp1:p.tp1,tp2:p.tp2,strategyName:p.strategy_name,reason:p.reason,details:p.details,timestamp:t.occurredAt,publicationMode:"preview"},audience);
+ if(vip&&t.entityType==='signal'){
+  if((audience==='vip_crypto'&&p.market_type!=='crypto')||(audience==='vip_forex_gold'&&p.market_type!=='forex'))throw Error('VIP_SIGNAL_MARKET_DESTINATION_MISMATCH');
+  assertVipStrategy(p.strategy_id??p.strategy_name);
+ }
+ let text=t.entityType==="signal"&&vip?renderCanonicalVipSignal({signal_id:t.entityId,market:p.market_type,symbol:p.symbol,direction:p.direction,occurred_at:t.occurredAt,expires_at:p.expires_at,...(p.market_type==='crypto'?{management_policy:CRYPTO_VIP_SOURCE_POLICY}:{}),entry_low:p.entry_low,entry_high:p.entry_high,stop_loss:p.stop_loss,targets:[p.tp1,p.tp2].filter((v):v is number=>typeof v==="number"&&Number.isFinite(v)),risk_reward:p.risk_reward,strategy:p.strategy_id??p.strategy_name,grade:p.grade,confidence:p.confidence_score}):renderTelegramTemplate({eventType:t.eventType,market:p.market_type,symbol:p.symbol,direction:p.direction,grade:p.grade,confidence:p.confidence_score,entryLow:p.entry_low,entryHigh:p.entry_high,stopLoss:p.stop_loss,tp1:p.tp1,tp2:p.tp2,strategyName:p.strategy_name,reason:p.reason,details:p.details,timestamp:t.occurredAt,publicationMode:"preview"},audience);
  if(vip)text=removeRawWinRates(text);
  if(vip&&!text.includes(VIP_RISK_FOOTER))text+='\n\n'+VIP_RISK_FOOTER;
  if(audience!=='admin'&&!subscriberCopySafe(text))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');

@@ -1,3 +1,5 @@
+import {vipPaperPreviewRequest} from "../_shared/vip-paper-subscriber.ts";
+import { observedCryptoOutcome, outcomeExpiry, referencePriceField as numberField } from "../_shared/signal-outcome-observation.ts";
 import {signalReferenceR} from '../_shared/signal-level-outcomes.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -5,7 +7,6 @@ import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { publicSignalReference, renderProfessionalTelegramMessage, telegramTypeForSignalStatus } from "../_shared/professional-telegram.ts";
 import { paperIntentStatusForSignalStatus } from "../_shared/paper-trade-lifecycle.ts";
 import { loadMT5Candles } from "../_shared/mt5-market-data-provider.ts";
-import {enqueueCanonicalLifecycle} from "../_shared/canonical-lifecycle-publication.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +16,6 @@ const corsHeaders = {
 
 const TERMINAL = new Set(["tp2_hit", "sl_hit", "expired", "cancelled"]);
 const EVALUATED_STATUSES = ["waiting", "active", "new", "approved", "tp1_hit"];
-const LEGACY_GLOBAL_EXPIRY_MINS = 360;
 
 type SupabaseClient = ReturnType<typeof createClient>;
 
@@ -31,13 +31,6 @@ type SignalRow = Record<string, unknown> & {
   updated_at?: string | null;
 };
 
-type TelegramResult = {
-  sent: boolean;
-  skipped: boolean;
-  failed: boolean;
-  reason?: string;
-  delivery_id?: string;
-};
 
 
 interface OutcomeCandle {
@@ -117,14 +110,6 @@ function parseBooleanEnv(name: string, fallback: boolean): boolean {
   const raw = Deno.env.get(name);
   if (raw === undefined || raw === null || raw === "") return fallback;
   return !["false", "0", "off", "no"].includes(raw.trim().toLowerCase());
-}
-
-function numberField(sig: Record<string, unknown>, ...keys: string[]): number | null {
-  for (const key of keys) {
-    const value = Number(sig[key]);
-    if (Number.isFinite(value)) return value;
-  }
-  return null;
 }
 
 function hasFiniteNumber(sig: Record<string, unknown>, ...keys: string[]) {
@@ -274,32 +259,6 @@ function getForexOutcomeFromCandles(sig: SignalRow, candles: OutcomeCandle[]): C
   return { next_status: currentStatus, reason: "no_change", price: lastPrice, source: "twelvedata_forex_candles" };
 }
 
-function getOutcomeForSignal(sig: SignalRow, price: number): { next_status: string; reason: string } {
-  const direction = String(sig.direction ?? "").toLowerCase();
-  const status = String(sig.status ?? "waiting");
-  const sl = numberField(sig, "stop_loss", "sl");
-  const tp1 = numberField(sig, "tp1");
-  const tp2 = numberField(sig, "tp2");
-  const entryLow = numberField(sig, "entry_low", "entry");
-  const entryHigh = numberField(sig, "entry_high", "entry");
-
-  // Latest-price evaluation is deterministic but cannot know intrabar ordering.
-  if (direction === "buy") {
-    if (sl !== null && price <= sl) return { next_status: "sl_hit", reason: "price_trigger_sl" };
-    if (tp2 !== null && price >= tp2) return { next_status: "tp2_hit", reason: "price_trigger_tp2" };
-    if (tp1 !== null && price >= tp1 && status !== "tp1_hit") return { next_status: "tp1_hit", reason: "price_trigger_tp1" };
-    if (["waiting", "new", "approved"].includes(status) && entryLow !== null && price >= entryLow) return { next_status: "active", reason: "entry_trigger" };
-    return { next_status: status, reason: "no_change" };
-  }
-
-  if (sl !== null && price >= sl) return { next_status: "sl_hit", reason: "price_trigger_sl" };
-  if (tp2 !== null && price <= tp2) return { next_status: "tp2_hit", reason: "price_trigger_tp2" };
-  if (tp1 !== null && price <= tp1 && status !== "tp1_hit") return { next_status: "tp1_hit", reason: "price_trigger_tp1" };
-  if (["waiting", "new", "approved"].includes(status) && entryHigh !== null && price <= entryHigh) return { next_status: "active", reason: "entry_trigger" };
-  return { next_status: status, reason: "no_change" };
-}
-
-
 function classifyExpiryCause(sig: SignalRow, price: number | null, candidate: Record<string, unknown> | null): { cause: string; evidence: Record<string, unknown> } {
   const direction = String(sig.direction ?? "").toLowerCase();
   const entry = entryMidpoint(sig);
@@ -349,18 +308,6 @@ function classifyExpiryCause(sig: SignalRow, price: number | null, candidate: Re
   };
 }
 
-function expiryStatus(sig: SignalRow): { expired: boolean; reason: string } {
-  const now = Date.now();
-  const expiresAt = sig.expires_at ? new Date(String(sig.expires_at)).getTime() : NaN;
-  if (Number.isFinite(expiresAt) && now > expiresAt) return { expired: true, reason: "expires_at_passed" };
-
-  const createdAt = sig.created_at ? new Date(sig.created_at).getTime() : NaN;
-  if (Number.isFinite(createdAt) && (now - createdAt) / 60000 > LEGACY_GLOBAL_EXPIRY_MINS) {
-    return { expired: true, reason: "legacy_global_max_age_expired" };
-  }
-  return { expired: false, reason: "not_expired" };
-}
-
 function eventLabel(status: string): string {
   const labels: Record<string, string> = {
     tp1_hit: "TP1 HIT",
@@ -397,17 +344,6 @@ function formatOutcomeMessage(sig: SignalRow, newStatus: string, price: number |
   });
 }
 
-async function sendOutcomeNotification(
-  supabase: SupabaseClient,
-  sig: SignalRow,
-  newStatus: string,
-  price: number | null,
-): Promise<TelegramResult> {
-  const eventId=await enqueueCanonicalLifecycle(supabase,{eventKey:`signal-outcome:${sig.id}`,eventType:"SIGNAL_OUTCOME",eventVersion:["active","tp1_hit","tp2_hit","sl_hit","expired","cancelled"].indexOf(newStatus)+1,signalId:sig.id,payload:{...sig,status:newStatus,event_price:price,details:formatOutcomeMessage(sig,newStatus,price)},destinations:["vip"]});
-  return { sent: false, skipped: true, failed: false, reason: "canonical_publication_queued", delivery_id:eventId };
-}
-
-
 // ─── Main handler ─────────────────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
@@ -423,6 +359,11 @@ Deno.serve(async (req: Request) => {
     const source = typeof body.source === "string" && body.source ? body.source : "manual_button";
     const auth = await authorizeInternalOrAdmin(req, supabase);
     if (!auth.ok) return jsonResponse({ success: false, error: auth.error }, auth.status);
+
+    if (body.mode === "crypto_vip_paper_preview") {
+      const result = vipPaperPreviewRequest(body, Deno.env.get("CRYPTO_VIP_PAPER_PREVIEW") === "true");
+      return jsonResponse(result.body, result.status);
+    }
 
     const { data: cfgRow } = await supabase.from("scanner_config").select("scan_forex_enabled,signal_enable_forex,scan_crypto_enabled,signal_enable_crypto").eq("id", 1).maybeSingle();
     const dbForexEnabled = cfgRow ? (cfgRow.scan_forex_enabled !== false && cfgRow.signal_enable_forex !== false) : true;
@@ -508,11 +449,10 @@ Deno.serve(async (req: Request) => {
       let price: number | null = null;
       let reason = "no_change";
 
-      const expiry = expiryStatus(sig);
-      if (["waiting", "active", "new", "approved"].includes(currentStatus) && expiry.expired) {
+      const expiry = outcomeExpiry(sig, currentStatus, Date.now());
+      if (expiry) {
         next = "expired";
-        reason = expiry.reason;
-        out.expired++;
+        reason = expiry;
       } else if (marketType === "forex") {
         const sinceForOutcome = ["active", "tp1_hit"].includes(currentStatus)
           ? String(sig.updated_at ?? sig.created_at ?? new Date().toISOString())
@@ -535,20 +475,12 @@ Deno.serve(async (req: Request) => {
           out.skipped_reasons.push(priceResult.reason ?? `${marketType}_price_unavailable`);
           continue;
         }
-        const outcome = getOutcomeForSignal(sig, price);
+        const outcome = observedCryptoOutcome(sig, price);
         next = outcome.next_status;
         reason = outcome.reason;
       }
 
       if (next === currentStatus) continue;
-
-      const { data: existing } = await supabase
-        .from("signal_updates")
-        .select("id")
-        .eq("signal_id", sig.id)
-        .eq("new_status", next)
-        .maybeSingle();
-      if (existing) { out.duplicate_events_suppressed++; continue; }
 
       let finalReason = reason;
       let expiryCause: string | null = null;
@@ -573,32 +505,36 @@ Deno.serve(async (req: Request) => {
         finalReason = `${reason}; expiry_cause=${expiryCause}`;
       }
 
-      const truthTimestamp = new Date().toISOString();
-      await supabase.from("signals").update({ status: next, updated_at: truthTimestamp }).eq("id", sig.id);
-      const { data: updateRow } = await supabase.from("signal_updates").insert({
-        signal_id: sig.id, update_type: "outcome_status_change", previous_status: currentStatus, old_status: currentStatus, new_status: next,
-        message: `${eventLabel(next)} via ${finalReason} (source: ${source})`, price, reason: finalReason, telegram_sent: false, created_at: truthTimestamp,
-      }).select("id").maybeSingle();
       const paperStatus = paperIntentStatusForSignalStatus(next);
-      if (paperStatus && sig.paper_execution_intent_id) { await supabase.from("paper_execution_intents").update({ ...paperStatus, updated_at: truthTimestamp }).eq("id", String(sig.paper_execution_intent_id)); out.paper_intents_updated++; }
+      const message = `${eventLabel(next)} via ${finalReason} (source: ${source})`;
+      const details = ["tp1_hit", "tp2_hit", "sl_hit", "expired"].includes(next)
+        ? formatOutcomeMessage(sig, next, price) : null;
+      const { data: committed, error: commitError } = await supabase.rpc("commit_reference_signal_outcome", {
+        p_signal_id: sig.id,
+        p_previous_status: currentStatus,
+        p_expected_updated_at: sig.updated_at ?? null,
+        p_next_status: next,
+        p_price: price,
+        p_reason: finalReason,
+        p_message: message,
+        p_paper_status: paperStatus?.status ?? null,
+        p_paper_block_reason: paperStatus?.block_reason ?? null,
+        p_details: details,
+      });
+      if (commitError) throw new Error(commitError.message);
+      if (!committed.applied) {
+        out.duplicate_events_suppressed++;
+        continue;
+      }
+      if (committed.paper_updated) out.paper_intents_updated++;
+      if (next === "expired") out.expired++;
       out.lifecycle_events++;
 
-      const telegramResult = ["tp1_hit", "tp2_hit", "sl_hit", "expired"].includes(next)
-        ? await sendOutcomeNotification(supabase, sig, next, price)
-        : { sent: false, skipped: false, failed: false } as TelegramResult;
-
-      if (telegramResult.sent) out.telegram_sent++;
-      if (telegramResult.skipped) {
+      const telegramReason = committed.publication_id ? "canonical_publication_queued" : undefined;
+      if (telegramReason) {
         out.telegram_skipped++;
-        if (telegramResult.reason?.includes("already_sent")) out.telegram_duplicates_suppressed++;
-        if (telegramResult.reason) out.telegram_skip_reasons.push(telegramResult.reason);
+        out.telegram_skip_reasons.push(telegramReason);
       }
-      if (telegramResult.failed) {
-        out.telegram_failed++;
-        if (telegramResult.reason) out.telegram_skip_reasons.push(telegramResult.reason);
-      }
-
-      if (updateRow?.id && telegramResult.sent) await supabase.from("signal_updates").update({ telegram_sent: true }).eq("id", String(updateRow.id));
 
       out.signals_updated++;
       out.updates.push({
@@ -609,8 +545,8 @@ Deno.serve(async (req: Request) => {
         price,
         reason: finalReason,
         ...(expiryCause ? { expiry_cause: expiryCause, expiry_evidence: expiryEvidence } : {}),
-        telegram_status: telegramResult.sent ? "sent" : telegramResult.failed ? "failed" : telegramResult.skipped ? "skipped" : "not_required",
-        telegram_reason: telegramResult.reason,
+        telegram_status: telegramReason ? "skipped" : "not_required",
+        telegram_reason: telegramReason,
       });
     }
 

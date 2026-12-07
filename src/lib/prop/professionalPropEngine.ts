@@ -169,7 +169,12 @@ export interface PropAuditEvent {
 }
 export interface HistoricalTradeEvidence {
   id: string;
+  openedAt?: string;
   closedAt: string;
+  /** Account equity observed at closedAt. Sparse observations can establish a breach only. */
+  observedAccountEquity?: number;
+  /** Observed opening balance at midnight Prague for the observation day. */
+  resetBalance?: { at: string; balance: number };
   netPnl: number;
   intradayEquityLow?: number;
   provenance: "HISTORICAL_SIMULATION" | "DEMO_BROKER" | "LIVE_BROKER";
@@ -193,6 +198,7 @@ export function canonicalRunEvidence(
     .sort((a, b) => a.closedAt.localeCompare(b.closedAt))
     .map((trade) => ({
       id: trade.tradeId,
+      openedAt: trade.openedAt,
       closedAt: trade.closedAt,
       netPnl: trade.netPnl ?? 0,
       provenance: "HISTORICAL_SIMULATION" as const,
@@ -396,6 +402,7 @@ export function assertRealPropActivation(
     throw new Error("REAL_PROP_AUTOMATION_OR_PLATFORM_UNVERIFIED");
 }
 export interface ChallengeResult {
+  breachAt?: string;
   status: "PASSED" | "FAILED" | "INCOMPLETE";
   state: ChallengeState;
   phase: PropPhase["id"];
@@ -432,6 +439,45 @@ export function* simulateChallengeSteps(
       reasonCodes: ["PROFILE_RULES_PENDING_VERIFICATION"],
       audit: [],
     };
+  if (profile.programId === "FTMO_TWO_STEP") {
+    // These inputs contain fills and, sometimes, sampled account marks. Neither
+    // establishes continuous equity coverage or that all positions were flat.
+    const openingDays = new Set<string>();
+    const timestamped = (at: string) => /(?:Z|[+-]\d{2}:?\d{2})$/i.test(at) && Number.isFinite(Date.parse(at));
+    const localDay = (at: string) => propResetDay(at, "Europe/Prague", "00:00");
+    const result: ChallengeResult = {
+      status: "INCOMPLETE", state: phase === "PHASE_1" ? "PHASE_1_ACTIVE" : "PHASE_2_ACTIVE",
+      phase, endingBalance: config.accountSize, profitPct: 0, tradingDays: 0,
+      maxDrawdownPct: 0, maxDailyLossPct: 0, audit: [],
+      reasonCodes: ["CONTINUOUS_ACCOUNT_EQUITY_AND_RESET_EVIDENCE_REQUIRED"],
+    };
+    for (const trade of [...trades].sort((a,b) => Date.parse(a.closedAt) - Date.parse(b.closedAt))) {
+      if (trade.openedAt && timestamped(trade.openedAt) && timestamped(trade.closedAt) && Date.parse(trade.openedAt) <= Date.parse(trade.closedAt)) {
+        openingDays.add(localDay(trade.openedAt));
+      } else if (!result.reasonCodes.includes("OPENING_TIME_REQUIRED")) {
+        result.reasonCodes.push("OPENING_TIME_REQUIRED");
+      }
+      result.tradingDays = openingDays.size;
+      result.endingBalance += trade.netPnl;
+      result.profitPct = 100 * (result.endingBalance - config.accountSize) / config.accountSize;
+      const equity = trade.observedAccountEquity;
+      if (typeof equity === "number" && Number.isFinite(equity) && timestamped(trade.closedAt)) {
+        result.maxDrawdownPct = Math.max(result.maxDrawdownPct, 100 * (config.accountSize - equity) / config.accountSize);
+        const reset = trade.resetBalance;
+        if (reset && Number.isFinite(reset.balance) && timestamped(reset.at) && localDay(reset.at) === localDay(trade.closedAt) &&
+            localDay(new Date(Date.parse(reset.at) - 1).toISOString()) !== localDay(reset.at)) {
+          result.maxDailyLossPct = Math.max(result.maxDailyLossPct, 100 * (reset.balance - equity) / config.accountSize);
+        }
+        if (result.maxDailyLossPct > profile.rules.dailyLossPct || result.maxDrawdownPct > profile.rules.maxLossPct) {
+          const daily = result.maxDailyLossPct > profile.rules.dailyLossPct;
+          return {...result, breachAt: trade.closedAt, status: "FAILED", state: daily ? "FAILED_DAILY_LOSS" : "FAILED_MAX_LOSS",
+            reasonCodes: [daily ? "DAILY_LOSS_LIMIT_BREACHED" : "MAX_LOSS_LIMIT_BREACHED"]};
+        }
+      }
+      yield {...result, reasonCodes: [...result.reasonCodes]};
+    }
+    return result;
+  }
   const phaseRules=p,profitTargetPct=p.profitTargetPct;
   let balance = config.accountSize,
     peak = balance,
@@ -764,12 +810,13 @@ export function simulateMultipleChallenges(
     passCount: passed,
     failCount: failed,
     incompleteCount: results.length - passed - failed,
+    equityCoverageMissing: profile.programId === "FTMO_TWO_STEP",
     historicalPassRate: results.length ? (passed / results.length) * 100 : 0,
     dailyLossFailures: results.filter((r) => r.state === "FAILED_DAILY_LOSS")
       .length,
     maxLossFailures: results.filter((r) => r.state === "FAILED_MAX_LOSS")
       .length,
-    targetFailures: results.filter((r) => r.status === "INCOMPLETE").length,
+    targetFailures: results.filter((r) => r.status === "INCOMPLETE" && !r.reasonCodes.includes("CONTINUOUS_ACCOUNT_EQUITY_AND_RESET_EVIDENCE_REQUIRED")).length,
     worstDrawdown: Math.max(0, ...results.map((r) => r.maxDrawdownPct)),
     profileVersion: profile.profileVersion,
     results,
@@ -940,7 +987,7 @@ export function* simulateFullChallengeSteps(
       timeline: [
         {
           state: phase1.state,
-          timestamp: ordered.at(-1)?.closedAt ?? profile.effectiveDate,
+          timestamp: phase1.breachAt ?? ordered.at(-1)?.closedAt ?? profile.effectiveDate,
           reasonCodes: phase1.reasonCodes,
         },
       ],
@@ -1106,6 +1153,7 @@ export function summarizeFullChallengeWindows(results:readonly {window:Challenge
     passCount: passes.length,
     failCount: failures.length,
     incompleteCount: results.length - passes.length - failures.length,
+    equityCoverageMissing: results.some(({result}) => result.phase1.reasonCodes.includes("CONTINUOUS_ACCOUNT_EQUITY_AND_RESET_EVIDENCE_REQUIRED")),
     historicalPassRate: results.length
       ? (passes.length / results.length) * 100
       : 0,
@@ -1126,7 +1174,7 @@ export function summarizeFullChallengeWindows(results:readonly {window:Challenge
         result.verification?.state === "FAILED_MAX_LOSS",
     ).length,
     targetFailures: results.filter(
-      ({ result }) => result.status === "INCOMPLETE",
+      ({ result }) => result.status === "INCOMPLETE" && !result.phase1.reasonCodes.includes("CONTINUOUS_ACCOUNT_EQUITY_AND_RESET_EVIDENCE_REQUIRED"),
     ).length,
     worstDrawdown: Math.max(
       0,

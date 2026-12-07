@@ -1,0 +1,167 @@
+{
+  "labels": {
+    "2024-10-01": "bullish",
+    "2024-10-02": "bullish",
+    "2024-10-03": "sideways",
+    "2024-10-04": "sideways",
+    "2024-10-05": "sideways",
+    "2024-10-06": "sideways",
+    "2024-10-07": "bullish",
+    "2024-10-08": "sideways",
+    "2024-10-09": "sideways",
+    "2024-10-10": "sideways",
+    "2024-10-11": "sideways",
+    "2024-10-12": "sideways",
+    "2024-10-13": "sideways",
+    "2024-10-14": "sideways",
+    "2024-10-15": "sideways",
+    "2024-10-16": "bullish",
+    "2024-10-17": "sideways",
+    "2024-10-18": "sideways",
+    "2024-10-19": "sideways",
+    "2024-10-20": "sideways",
+    "2024-10-21": "bullish",
+    "2024-10-22": "bullish",
+    "2024-10-23": "bullish",
+    "2024-10-24": "bullish",
+    "2024-10-25": "bullish",
+    "2024-10-26": "bullish",
+    "2024-10-27": "bullish",
+    "2024-10-28": "bullish",
+    "2024-10-29": "bullish",
+    "2024-10-30": "bullish",
+    "2024-10-31": "bullish"
+  },
+  "arms": {
+    "core": {
+      "bullish": {
+        "stress15": {
+          "counts": {
+            "COMPLETED": 7,
+            "OPEN_CENSORED": 2
+          },
+          "wins": 0,
+          "meanR": -1.0918703942857142,
+          "sumR": -7.64309276,
+          "pf": -0.0
+        },
+        "days": 15,
+        "activeDays": 6,
+        "admitted": 9,
+        "directions": {
+          "buy": 8,
+          "sell": 1
+        },
+        "strategyAndDirection": {
+          "crypto.launch-rsi2-48-3-3-h72/buy": 5,
+          "crypto.launch-trend-pullback-48-1.5-5/buy": 3,
+          "crypto.launch-trend-pullback-48-1.5-5/sell": 1
+        }
+      },
+      "bearish": {
+        "stress15": {
+          "counts": {},
+          "wins": 0,
+          "meanR": null,
+          "sumR": 0,
+          "pf": null
+        },
+        "days": 0,
+        "activeDays": 0,
+        "admitted": 0,
+        "directions": {},
+        "strategyAndDirection": {}
+      },
+      "sideways": {
+        "stress15": {
+          "counts": {
+            "COMPLETED": 5,
+            "NO_FILL": 1
+          },
+          "wins": 2,
+          "meanR": 0.21598395999999997,
+          "sumR": 1.0799197999999999,
+          "pf": 1.3414639449142844
+        },
+        "days": 16,
+        "activeDays": 4,
+        "admitted": 6,
+        "directions": {
+          "sell": 4,
+          "buy": 2
+        },
+        "strategyAndDirection": {
+          "crypto.launch-rsi2-48-3-3-h72/sell": 4,
+          "crypto.launch-rsi2-48-3-3-h72/buy": 2
+        }
+      }
+    },
+    "ten": {
+      "bullish": {
+        "stress15": {
+          "counts": {
+            "COMPLETED": 19,
+            "OPEN_CENSORED": 6,
+            "PENDING_CENSORED": 1
+          },
+          "wins": 1,
+          "meanR": -0.7834970557894737,
+          "sumR": -14.88644406,
+          "pf": 0.24580218869245152
+        },
+        "days": 15,
+        "activeDays": 11,
+        "admitted": 26,
+        "directions": {
+          "buy": 21,
+          "sell": 5
+        },
+        "strategyAndDirection": {
+          "crypto.launch-rsi2-48-3-3-h72/buy": 12,
+          "crypto.launch-trend-pullback-48-1.5-5/buy": 9,
+          "crypto.launch-trend-pullback-48-1.5-5/sell": 2,
+          "crypto.launch-rsi2-48-3-3-h72/sell": 3
+        }
+      },
+      "bearish": {
+        "stress15": {
+          "counts": {},
+          "wins": 0,
+          "meanR": null,
+          "sumR": 0,
+          "pf": null
+        },
+        "days": 0,
+        "activeDays": 0,
+        "admitted": 0,
+        "directions": {},
+        "strategyAndDirection": {}
+      },
+      "sideways": {
+        "stress15": {
+          "counts": {
+            "NO_FILL": 2,
+            "COMPLETED": 18
+          },
+          "wins": 5,
+          "meanR": -0.1095275561111111,
+          "sumR": -1.9714960099999999,
+          "pf": 0.827596376992487
+        },
+        "days": 16,
+        "activeDays": 8,
+        "admitted": 20,
+        "directions": {
+          "sell": 13,
+          "buy": 7
+        },
+        "strategyAndDirection": {
+          "crypto.launch-rsi2-48-3-3-h72/sell": 11,
+          "crypto.launch-rsi2-48-3-3-h72/buy": 6,
+          "crypto.launch-trend-pullback-48-1.5-5/buy": 1,
+          "crypto.launch-trend-pullback-48-1.5-5/sell": 2
+        }
+      }
+    }
+  }
+}

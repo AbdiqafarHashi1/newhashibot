@@ -1,0 +1,20 @@
+{
+  "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2026/02/Exness_GBPUSD_Raw_Spread_2026_02.zip",
+  "source": "EXNESS_BROKER_BID_ASK",
+  "variant": "GBPUSD_Raw_Spread",
+  "symbol": "GBPUSD",
+  "month": "2026-02",
+  "archiveSha256": "94b3807ce5ca5aacc1113d7b66327a14d95e4df2f4d34f12f8e2cd299479926a",
+  "rowsSha256": "9bcfabdf78fbede6ba78328610c1dc827a491a2583b8872c17f5c3ceb60d05b5",
+  "rows": 5749,
+  "ticks": 1335651,
+  "firstTick": 1769983726492,
+  "lastTick": 1772229536750,
+  "vendorChecksum": false,
+  "volumeMeaning": "Observed quote tick count; not traded volume",
+  "limitations": [
+    "Exness reference prices, not a JustMarkets account execution record",
+    "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+    "No synthetic quotes or weekend candles"
+  ]
+}
