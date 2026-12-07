@@ -3,7 +3,13 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled 10% monthly Instant cash objective. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+
+## December 7 — Multi-month Forex Prop redesign
+
+- [Campaign results](../research/forex-prop-redesign-20261207/RESULTS.md). April–October 2026, 28 native broker quote archives. Four intraday families, two new multi-session strategies and two cost-aware forecasts. Includes Challenge, separate Funded starts, existing risk controls, profit locks, partials, FTMO Instant, and an IF Micro Pro static-floor comparison. No redesigned arm established a Challenge-to-reward path or 10% monthly Instant cash. Preserve every dated miss and result.
+- Retain the older 2025 seven-engine benchmark and its 8/12 overlapping strict 10/5 pass/request results. Do not translate that sample into a forecast. The quote-gap regression is confined to historical Prop research; already observed closes now remain actionable in a replay when the next open is missing.
+- FTMO Instant needs the exact recurring withdrawal contract and historical restricted-news calendar. Its modeled 90% share and non-resetting 10% trailing gap cap one full-debit cash claim below 10% before any safety buffer. IF Micro Pro has a separate static floor and a stricter 15% consistency condition. Do not merge program rules.
 
 ## December 7 — Forex Prop after the Crypto merge
 

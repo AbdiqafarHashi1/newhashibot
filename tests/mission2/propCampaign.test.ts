@@ -78,3 +78,16 @@ test('profit banking uses only genuine subsequent setups at lower risk and still
  assert(r.bankingAudit.bankEvents>=1);assert(r.bankingAudit.reducedEntries>=1);assert.equal(r.phaseResults.length,2);assert(r.state.fundedAt>=start+7*86400000);
  for(const phase of r.phaseResults){const trades=phase.trace.trades;assert(trades.length>=4);assert(new Set(trades.map((t:any)=>new Date(t.openedAt).toISOString().slice(0,10))).size>=4);assert(trades.some((t:any)=>t.quantity<trades[0].quantity/5));assert(trades.every((t:any)=>data.signals.some(s=>s.setup.id===t.signalId)));}
 });
+
+test('a real final bar can close a Prop position even when the next opening quote is missing',()=>{
+  const data=fixture(false,1);
+  data.bars.delete(start+300000);
+  const result=replayPropCohort({...data,end:start+600000,includeLedgerTrace:true});
+  assert.equal(result.currentAccount.authorizedEntries,1);
+  assert.equal(result.currentAccount.openPositions,0);
+  assert.equal(result.currentAccount.closedTrades,1);
+  assert.equal(result.trace?.trades[0]?.reason,'TARGET');
+  const atCutoff=replayPropCohort({...data,end:start+300000,includeLedgerTrace:true});
+  assert.equal(atCutoff.currentAccount.closedTrades,1);
+  assert.equal(atCutoff.trace?.trades[0]?.closedAt,start+300000-1);
+});

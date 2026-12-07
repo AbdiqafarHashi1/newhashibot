@@ -52,15 +52,28 @@ export function replayPropCohort(i:PropCampaignInput){
   const banking=!phaseBanked&&i.historicalStudy?.phaseBanking===true&&phase.profitTargetPct!==null&&state.tradingDays<phase.minimumTradingDays&&s.equity>=i.capital*(1+(phase.profitTargetPct+.25)/100);
   if(phase.profitTargetPct!==null&&(banking||state.tradingDays>=phase.minimumTradingDays&&s.equity>=i.capital*(1+phase.profitTargetPct/100))&&s.openPositions>0&&ledger.openPositionSnapshot().every(p=>quotes.some(q=>q.symbol===p.symbol))){ledger.closeResearchPhase(quotes,at);feed();if(banking&&ledger.summary().balance>=i.capital*(1+(phase.profitTargetPct+.1)/100)) {phaseBanked=true;bankingAudit.bankEvents++;}}
  };
- for(let at=i.start;at<i.end;at+=300000){
+ for(let at=i.start;at<=i.end;at+=300000){
   if(at<phaseStart)continue;if(terminal())break;
-  const opening=i.bars.get(at)??[],closed=i.bars.get(at-300000)??[];
-  if(!opening.length)continue;
+  const opening=at<i.end?(i.bars.get(at)??[]):[],closed=i.bars.get(at-300000)??[];
   const conversion=(b:StrategyCandle,price:number)=>['USDJPY','USDCAD'].includes(b.symbol)?1/price:1;
+  const active=ledger.summary().openPositions>0,hasSignals=signals.has(at);
+  if(!opening.length){
+   // An observed bar can close immediately before a provider outage or market break.
+   // Preserve its lifecycle without inventing an opening quote for the next bar.
+   if(active&&closed.length){
+    ledger.observeClosedBars(closed,at,Object.fromEntries(closed.map(b=>[b.symbol,conversion(b,b.close)])));
+    lastObserved=at;lastQuotes=[];
+    feed();if(terminal())break;if(resetIfPassed(at))continue;
+    if(observer.progress().status==='FUNDED'){
+     const summary=ledger.summary();
+     fundedDaily[new Date(at-1).toISOString().slice(0,10)]={balance:summary.balance,equity:summary.equity,entries:summary.entries};
+    }
+   }
+   continue;
+  }
   const quotes=opening.map(b=>({symbol:b.symbol,at,bid:b.open,ask:b.ask_open!,conversion:conversion(b,b.open)}));
   if(quotes.some(q=>!Number.isFinite(q.ask)||q.ask<q.bid))throw Error('OBSERVED_NATIVE_QUOTES_REQUIRED');
   lastQuotes=quotes;lastObserved=at;
-  const active=ledger.summary().openPositions>0,hasSignals=signals.has(at);
   // Flat unchanged accounts need no duplicate 5-minute equity observations.
   if(!active&&!hasSignals)continue;
   if(active&&closed.length)ledger.observeClosedBars(closed,at,Object.fromEntries(closed.map(b=>[b.symbol,conversion(b,b.close)])));
@@ -76,7 +89,7 @@ export function replayPropCohort(i:PropCampaignInput){
   if(terminal())break;if(closeFundedTarget(at,quotes))break;closeTarget(at,quotes);if(terminal())break;if(resetIfPassed(at))continue;
   if(observer.progress().status==='FUNDED'){const summary=ledger.summary();fundedDaily[new Date(at).toISOString().slice(0,10)]={balance:summary.balance,equity:summary.equity,entries:summary.entries};}
  }
- // Censor at the last genuinely available opening quote, never at a fabricated future mark.
+ // Censor at the last observed evidence and never reuse an older quote after a bar-close-only event.
  if(!terminal()&&lastObserved>=phaseStart&&lastQuotes.length){ledger.observeQuotes(lastQuotes,lastObserved);feed();}
  const state=observer.snapshot(),metrics=historicalAccountMetrics(ledger.snapshot(),i.capital,phaseStart,Math.max(phaseStart+1,lastObserved+1));
  return {...(i.includeLedgerTrace?{trace:ledger.snapshot()}:{}),...(i.historicalStudy?.phaseBanking?{bankingAudit}:{}),historicalStudy:i.historicalStudy??null,bundleId:i.bundleId??'ALL_TESTED',maximumPositions:i.maximumPositions??2,initialPhase:i.initialPhase??'CHALLENGE',capital:i.capital,riskPct:i.riskPct,fundedRiskPct:i.fundedRiskPct,costScale:i.costScale,start:i.start,end:i.end,phaseDelayHours:i.phaseDelayHours,state,...(i.fundedProfitTargetPct?{fundedObjective:{targetPct:i.fundedProfitTargetPct,reachedAt:fundedTargetAt,positionsFlat:ledger.summary().openPositions===0}}:{}),...(i.inspectPayout?{payoutAnalysis:payout}:{}),survival:observer.survival(),phaseResults:phases,currentPhase:profile.phases[state.phase].id,currentAccount:metrics,fundedDaily,limitations:['Frozen canonical scanner/arbitration stream; account admission is recomputed per cohort','Overlapping start dates are correlated scenarios, not independent success probabilities','Exness reference bid/ask with scenario contracts/commission/slippage/carry, not FTMO fills','Conservative simultaneous OHLC adverse equity bound; no observed tick path','No real payout, account activation or firm approval; no profit-shuffle resampling']};

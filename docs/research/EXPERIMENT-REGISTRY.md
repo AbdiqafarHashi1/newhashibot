@@ -321,3 +321,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Forex Prop spring transfer after PR #281
 
 [Protocol and evidence](forex-prop-apr-may-20261207/RESULTS.md). Twelve matched FTMO Swing research scenarios from six genuine broker archives. The current Forex-only preset lost less than the larger historical Forex/Gold bundle and failed the pass and funded targets. Strict USDJPY history rejections persist. No paid or live activation and no position sizing changes.
+
+### Multi-month Forex Prop redesign and Instant cash objective
+
+[Campaign and dated records](forex-prop-redesign-20261207/RESULTS.md). 144 intraday, 160 multi-session and 96 forecasting account cases. Zero redesigned Challenge passes. Separate already-funded requests do not qualify a Challenge-to-cash path or 5% recurring result. FTMO Instant and IF Micro Pro showed no simulated receipt. Preserve both firm-rule models and reserved holdouts. Historical swing replay now observes true pre-gap and cutoff closes.
