@@ -1,0 +1,700 @@
+{
+  "scopes": {
+    "HISTORY": {
+      "source_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "days": 92.0,
+      "cases": {
+        "2:0:10": {
+          "months": {
+            "2025-05": 13.2503,
+            "2025-06": 7.7373,
+            "2025-07": 13.0835
+          },
+          "net_pct": 37.97642237301755,
+          "max_dd_pct": 8.561156293218927,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.9305413056046574,
+          "fees": 64.22906553127001,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 572.4954726007843,
+          "geometric_monthly_pct": 11.327287252906281,
+          "ninety_day_return_pct": 39.83808245961231,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 1.9999595143639182
+        },
+        "2:0:20": {
+          "months": {
+            "2025-05": 11.2298,
+            "2025-06": 6.4303,
+            "2025-07": 11.2095
+          },
+          "net_pct": 31.65217052780449,
+          "max_dd_pct": 8.545292242084113,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.656983940816299,
+          "fees": 57.95588867131,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 512.5547827398259,
+          "geometric_monthly_pct": 9.599693900381979,
+          "ninety_day_return_pct": 33.41141629793691,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 1.9997214887880008
+        },
+        "2:2:10": {
+          "months": {
+            "2025-05": 8.8437,
+            "2025-06": 5.3623,
+            "2025-07": 19.5724
+          },
+          "net_pct": 37.12588120369396,
+          "max_dd_pct": 12.73084623149375,
+          "entries": 21,
+          "natural_exits": 20,
+          "profit_factor": 2.2755551662911064,
+          "fees": 85.17609770003502,
+          "events": {
+            "STOP_FIRST_OHLC": 12,
+            "TARGET": 7,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 580.2878397310374,
+          "geometric_monthly_pct": 11.098060466257476,
+          "ninety_day_return_pct": 39.21467193266193,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 3.978702688631988
+        },
+        "2:2:20": {
+          "months": {
+            "2025-05": 16.9121,
+            "2025-06": -2.4721,
+            "2025-07": 16.788
+          },
+          "net_pct": 33.16395343580256,
+          "max_dd_pct": 10.827363684448924,
+          "entries": 20,
+          "natural_exits": 19,
+          "profit_factor": 2.249760631735783,
+          "fees": 76.90018849501,
+          "events": {
+            "STOP_FIRST_OHLC": 11,
+            "TARGET": 7,
+            "TIMEOUT": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 529.1197850859842,
+          "geometric_monthly_pct": 10.017615205373499,
+          "ninety_day_return_pct": 35.164911587733314,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 3.999957379058914
+        },
+        "3:0:10": {
+          "months": {
+            "2025-05": 20.1925,
+            "2025-06": 11.1746,
+            "2025-07": 19.6179
+          },
+          "net_pct": 59.83767388395971,
+          "max_dd_pct": 12.615091866387548,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.847317249057618,
+          "fees": 104.395750025175,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 963.3313864775427,
+          "geometric_monthly_pct": 16.92114244116576,
+          "ninety_day_return_pct": 63.06211782479379,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 2.999948104587145
+        },
+        "3:0:20": {
+          "months": {
+            "2025-05": 16.9565,
+            "2025-06": 9.2414,
+            "2025-07": 16.7819
+          },
+          "net_pct": 49.20639152815656,
+          "max_dd_pct": 12.599963393964352,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.5828521611485344,
+          "fees": 93.11704163471002,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 846.7356996362369,
+          "geometric_monthly_pct": 14.269188305477787,
+          "ninety_day_return_pct": 52.1910139816667,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 2.999979215505203
+        },
+        "4:0:10": {
+          "months": {
+            "2025-05": 2.8382,
+            "2025-06": -6.1991,
+            "2025-07": 0.0
+          },
+          "net_pct": -3.5368928265306354,
+          "max_dd_pct": 20.52832701386532,
+          "entries": 7,
+          "natural_exits": 7,
+          "profit_factor": 0.8156019878414245,
+          "fees": 50.72800828236501,
+          "events": {
+            "STOP_FIRST_OHLC": 4,
+            "TARGET": 1,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 754.5340582784272,
+          "geometric_monthly_pct": -1.1931435730646145,
+          "ninety_day_return_pct": -3.5368928265306354,
+          "doubled_at": null,
+          "peak_lock": true,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 3.9998042060069827
+        },
+        "4:0:20": {
+          "months": {
+            "2025-05": 0.1411,
+            "2025-06": -6.3019,
+            "2025-07": 0.0
+          },
+          "net_pct": -6.169775163366609,
+          "max_dd_pct": 20.300210446084158,
+          "entries": 7,
+          "natural_exits": 7,
+          "profit_factor": 0.6803205792736202,
+          "fees": 46.331340891930004,
+          "events": {
+            "STOP_FIRST_OHLC": 4,
+            "TARGET": 1,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 656.5053520792989,
+          "geometric_monthly_pct": -2.100399630948291,
+          "ninety_day_return_pct": -6.169775163366609,
+          "doubled_at": null,
+          "peak_lock": true,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 3.999514564566721
+        },
+        "5:0:10": {
+          "months": {
+            "2025-05": 6.6913,
+            "2025-06": -5.0744,
+            "2025-07": 0.0
+          },
+          "net_pct": 1.2773004469217364,
+          "max_dd_pct": 21.320707002568394,
+          "entries": 6,
+          "natural_exits": 6,
+          "profit_factor": 1.0645447545153208,
+          "fees": 56.21283686750499,
+          "events": {
+            "STOP_FIRST_OHLC": 3,
+            "TARGET": 1,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 935.1063115416405,
+          "geometric_monthly_pct": 0.42396679695411166,
+          "ninety_day_return_pct": 1.2773004469217364,
+          "doubled_at": null,
+          "peak_lock": true,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 4.999794195838712
+        },
+        "5:0:20": {
+          "months": {
+            "2025-05": 2.9805,
+            "2025-06": -5.0707,
+            "2025-07": 0.0
+          },
+          "net_pct": -2.2412522014595537,
+          "max_dd_pct": 21.00620068719353,
+          "entries": 6,
+          "natural_exits": 6,
+          "profit_factor": 0.884300808190304,
+          "fees": 51.08055114639001,
+          "events": {
+            "STOP_FIRST_OHLC": 3,
+            "TARGET": 1,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 812.8161501934178,
+          "geometric_monthly_pct": -0.7527359645158382,
+          "ninety_day_return_pct": -2.2412522014595537,
+          "doubled_at": null,
+          "peak_lock": true,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 4.999303721970002
+        },
+        "3:1.5:10": {
+          "months": {
+            "2025-05": 10.2426,
+            "2025-06": 10.464,
+            "2025-07": 22.146
+          },
+          "net_pct": 48.74751447731314,
+          "max_dd_pct": 16.840407508729527,
+          "entries": 23,
+          "natural_exits": 22,
+          "profit_factor": 2.2260838635493485,
+          "fees": 119.91155595757499,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TARGET": 7,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 928.2657343914036,
+          "geometric_monthly_pct": 14.151924887296484,
+          "ninety_day_return_pct": 53.73685506645749,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 4.492161208903921
+        },
+        "3:1.5:20": {
+          "months": {
+            "2025-05": 7.3879,
+            "2025-06": 8.5562,
+            "2025-07": 18.7912
+          },
+          "net_pct": 38.48222259157339,
+          "max_dd_pct": 16.497344959268744,
+          "entries": 23,
+          "natural_exits": 22,
+          "profit_factor": 2.011086445048942,
+          "fees": 106.40734583887001,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TARGET": 7,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 812.8854774506091,
+          "geometric_monthly_pct": 11.463157565395221,
+          "ninety_day_return_pct": 43.084299055927985,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 4.492476688742529
+        },
+        "4:2:10": {
+          "months": {
+            "2025-05": 14.8803,
+            "2025-06": -7.5829,
+            "2025-07": 0.0
+          },
+          "net_pct": 6.169017453345105,
+          "max_dd_pct": 20.3925191081421,
+          "entries": 9,
+          "natural_exits": 9,
+          "profit_factor": 1.306664876521515,
+          "fees": 55.95933840468001,
+          "events": {
+            "STOP_FIRST_OHLC": 5,
+            "TARGET": 2,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 754.5340582784272,
+          "geometric_monthly_pct": 2.0154460311522238,
+          "ninety_day_return_pct": 6.169017453345105,
+          "doubled_at": null,
+          "peak_lock": true,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 5.9878916510997175
+        },
+        "4:2:20": {
+          "months": {
+            "2025-05": 6.6447,
+            "2025-06": -8.5855,
+            "2025-07": 0.0
+          },
+          "net_pct": -2.511266238970944,
+          "max_dd_pct": 20.87949513597864,
+          "entries": 12,
+          "natural_exits": 12,
+          "profit_factor": 0.90113078332493,
+          "fees": 62.32024879334001,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 2,
+            "DAILY_OR_PEAK_LOCK": 2
+          },
+          "best_trade_cash": 656.5053520792989,
+          "geometric_monthly_pct": -0.8441953499068622,
+          "ninety_day_return_pct": -2.511266238970944,
+          "doubled_at": null,
+          "peak_lock": true,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 5.98659429055773
+        }
+      }
+    },
+    "NOVEMBER": {
+      "source_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "days": 26.0,
+      "cases": {
+        "2:0:10": {
+          "months": {
+            "2026-11": 7.3594
+          },
+          "net_pct": 7.359414694448851,
+          "max_dd_pct": 5.2489506535318435,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 4.76747209698172,
+          "fees": 9.78568980429,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 442.5261747232095,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 1.9999667772981704
+        },
+        "2:0:20": {
+          "months": {
+            "2026-11": 6.6378
+          },
+          "net_pct": 6.637807939730722,
+          "max_dd_pct": 4.997986438717462,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 4.390765352459182,
+          "fees": 9.07663769216,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 413.1397962191539,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 1.9996682041595695
+        },
+        "2:2:10": {
+          "months": {
+            "2026-11": 17.2793
+          },
+          "net_pct": 17.279293330389645,
+          "max_dd_pct": 5.2489506535318435,
+          "entries": 5,
+          "natural_exits": 3,
+          "profit_factor": 9.845710994776477,
+          "fees": 16.02905783397,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 2
+          },
+          "best_trade_cash": 442.5261747232095,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 3.968600006356253
+        },
+        "2:2:20": {
+          "months": {
+            "2026-11": 15.5464
+          },
+          "net_pct": 15.546373535200985,
+          "max_dd_pct": 4.997986438717462,
+          "entries": 5,
+          "natural_exits": 3,
+          "profit_factor": 8.941492917266627,
+          "fees": 14.89020814528,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 2
+          },
+          "best_trade_cash": 413.1397962191539,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 3.9578397307532582
+        },
+        "3:0:10": {
+          "months": {
+            "2026-11": 10.9207
+          },
+          "net_pct": 10.920705011259457,
+          "max_dd_pct": 7.780086111499884,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 4.725806347054423,
+          "fees": 14.733032494394998,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 657.1113017016673,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 2.9999147549280276
+        },
+        "3:0:20": {
+          "months": {
+            "2026-11": 9.8599
+          },
+          "net_pct": 9.859931440768221,
+          "max_dd_pct": 7.414841188795917,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 4.357806694673763,
+          "fees": 13.76152756799,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 613.6233253038481,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 2.999993679861379
+        },
+        "4:0:10": {
+          "months": {
+            "2026-11": 11.7115
+          },
+          "net_pct": 11.711516069312001,
+          "max_dd_pct": 10.791685176322996,
+          "entries": 4,
+          "natural_exits": 3,
+          "profit_factor": 2.9420800837344148,
+          "fees": 25.389101687064997,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 839.2529921437105,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 3.9998530125480993
+        },
+        "4:0:20": {
+          "months": {
+            "2026-11": 10.1662
+          },
+          "net_pct": 10.16622983857114,
+          "max_dd_pct": 10.494740050899889,
+          "entries": 4,
+          "natural_exits": 3,
+          "profit_factor": 2.6581943907567216,
+          "fees": 23.699608981520004,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 779.9309919357393,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 3.9996943263577824
+        },
+        "5:0:10": {
+          "months": {
+            "2026-11": 16.4426
+          },
+          "net_pct": 16.44263306507967,
+          "max_dd_pct": 11.739816682219201,
+          "entries": 4,
+          "natural_exits": 3,
+          "profit_factor": 3.8201328645728223,
+          "fees": 31.926275826235,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 1051.2971658549566,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 4.999824916467592
+        },
+        "5:0:20": {
+          "months": {
+            "2026-11": 14.3779
+          },
+          "net_pct": 14.377907984710191,
+          "max_dd_pct": 11.46226836745906,
+          "entries": 4,
+          "natural_exits": 3,
+          "profit_factor": 3.3779469819586465,
+          "fees": 29.767414561350005,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 975.892849844988,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 1,
+          "maximum_admitted_risk_pct": 4.999710766294
+        },
+        "3:1.5:10": {
+          "months": {
+            "2026-11": 18.4316
+          },
+          "net_pct": 18.431639011338664,
+          "max_dd_pct": 7.780086111499884,
+          "entries": 5,
+          "natural_exits": 3,
+          "profit_factor": 7.288304422128304,
+          "fees": 19.557082899004996,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 2
+          },
+          "best_trade_cash": 657.1113017016673,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 4.465805712329601
+        },
+        "3:1.5:20": {
+          "months": {
+            "2026-11": 16.5977
+          },
+          "net_pct": 16.597727521478166,
+          "max_dd_pct": 7.414841188795917,
+          "entries": 5,
+          "natural_exits": 3,
+          "profit_factor": 6.652367962474202,
+          "fees": 18.20063004817,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 2
+          },
+          "best_trade_cash": 613.6233253038481,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 4.477984689964686
+        },
+        "4:2:10": {
+          "months": {
+            "2026-11": 21.7102
+          },
+          "net_pct": 21.71015394307485,
+          "max_dd_pct": 10.791685176322996,
+          "entries": 6,
+          "natural_exits": 4,
+          "profit_factor": 4.600119518098465,
+          "fees": 31.958100572785003,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 2
+          },
+          "best_trade_cash": 839.2529921437105,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 5.977889744576999
+        },
+        "4:2:20": {
+          "months": {
+            "2026-11": 19.1248
+          },
+          "net_pct": 19.124772388613298,
+          "max_dd_pct": 10.494740050899889,
+          "entries": 6,
+          "natural_exits": 4,
+          "profit_factor": 4.119405207521336,
+          "fees": 29.759110726760007,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 2
+          },
+          "best_trade_cash": 779.9309919357393,
+          "geometric_monthly_pct": null,
+          "ninety_day_return_pct": null,
+          "doubled_at": null,
+          "peak_lock": false,
+          "peak_positions": 2,
+          "maximum_admitted_risk_pct": 5.992103213232459
+        }
+      }
+    }
+  },
+  "protocol_sha256": "d968a040af53c2187a30ff52edf6e18d45ea9ee9b55c8891ec8e77f7fbb7c2ed",
+  "script_sha256": "346f3eaeda24c99cd043723ca526019f1ee1601fbde6c5e384d2d922369571a1"
+}

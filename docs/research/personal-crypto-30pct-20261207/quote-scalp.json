@@ -1,0 +1,428 @@
+{
+  "samples": {
+    "binance-futures/2025-05-01": {
+      "sha256": "94552e1b43b7cf850d757c6cfb16e6f1a2325729d571e59679b85890fa6fc5fa",
+      "fresh_seconds": 86391,
+      "scenarios": {
+        "1": {
+          "counts": {
+            "triggers": 5,
+            "entries": 5,
+            "stop": 1,
+            "timeout": 4
+          },
+          "trades": [
+            {
+              "at": 1746105815000000,
+              "exit_at": 1746105869000000,
+              "side": 1,
+              "reason": "STOP",
+              "gross_bps": -14.159707601716427,
+              "net_bps": -24.15262774791557
+            },
+            {
+              "at": 1746106915000000,
+              "exit_at": 1746107037000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": 4.749800114984227,
+              "net_bps": -5.247824984958281
+            },
+            {
+              "at": 1746108065000000,
+              "exit_at": 1746108187000000,
+              "side": 1,
+              "reason": "TIMEOUT",
+              "gross_bps": -1.4473241090154132,
+              "net_bps": -11.446600446960906
+            },
+            {
+              "at": 1746109945000000,
+              "exit_at": 1746110067000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -8.123525659456686,
+              "net_bps": -18.12758742228641
+            },
+            {
+              "at": 1746112670000000,
+              "exit_at": 1746112792000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": 3.397083243436641,
+              "net_bps": -6.60121821494164
+            }
+          ],
+          "mean_net_bps": -13.115171763412562,
+          "net_cash_at_1000_notional": -6.557585881706281
+        },
+        "3": {
+          "counts": {
+            "triggers": 5,
+            "entries": 5,
+            "stop": 1,
+            "timeout": 4
+          },
+          "trades": [
+            {
+              "at": 1746105815000000,
+              "exit_at": 1746105869000000,
+              "side": 1,
+              "reason": "STOP",
+              "gross_bps": -18.153245130975293,
+              "net_bps": -28.144168508409802
+            },
+            {
+              "at": 1746106915000000,
+              "exit_at": 1746107037000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": 0.750900135067592,
+              "net_bps": -9.248724414864876
+            },
+            {
+              "at": 1746108065000000,
+              "exit_at": 1746108187000000,
+              "side": 1,
+              "reason": "TIMEOUT",
+              "gross_bps": -5.445945575037172,
+              "net_bps": -15.443222602249651
+            },
+            {
+              "at": 1746109945000000,
+              "exit_at": 1746110067000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -12.12757599990804,
+              "net_bps": -22.133639787907992
+            },
+            {
+              "at": 1746112670000000,
+              "exit_at": 1746112792000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -0.6023579314831137,
+              "net_bps": -10.602659110448855
+            }
+          ],
+          "mean_net_bps": -17.114482884776237,
+          "net_cash_at_1000_notional": -8.557241442388117
+        }
+      }
+    },
+    "binance-futures/2025-06-01": {
+      "sha256": "36d554d8a4abcf0d72c69d2229c0dd2155702ecdeb32c990c132b074e7f38513",
+      "fresh_seconds": 86383,
+      "scenarios": {
+        "1": {
+          "counts": {},
+          "trades": [],
+          "mean_net_bps": null,
+          "net_cash_at_1000_notional": 0.0
+        },
+        "3": {
+          "counts": {},
+          "trades": [],
+          "mean_net_bps": null,
+          "net_cash_at_1000_notional": 0.0
+        }
+      }
+    },
+    "binance-futures/2025-07-01": {
+      "sha256": "897e3a3f0c2b52628bfaab8cb68b2eeaf7575df8a3dc421e62f2b97de1ad8287",
+      "fresh_seconds": 86371,
+      "scenarios": {
+        "1": {
+          "counts": {
+            "triggers": 2,
+            "entries": 2,
+            "timeout": 2
+          },
+          "trades": [
+            {
+              "at": 1751380040000000,
+              "exit_at": 1751380162000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": 7.330006535005235,
+              "net_bps": -2.6663284617272613
+            },
+            {
+              "at": 1751381170000000,
+              "exit_at": 1751381292000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -2.529540415341375,
+              "net_bps": -12.530805185549047
+            }
+          ],
+          "mean_net_bps": -7.598566823638154,
+          "net_cash_at_1000_notional": -1.5197133647276309
+        },
+        "3": {
+          "counts": {
+            "triggers": 2,
+            "entries": 2,
+            "timeout": 2
+          },
+          "trades": [
+            {
+              "at": 1751380040000000,
+              "exit_at": 1751380162000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": 3.332138844145948,
+              "net_bps": -6.66619508643198
+            },
+            {
+              "at": 1751381170000000,
+              "exit_at": 1751381292000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -6.531352714020749,
+              "net_bps": -16.534618390377762
+            }
+          ],
+          "mean_net_bps": -11.600406738404871,
+          "net_cash_at_1000_notional": -2.3200813476809743
+        }
+      }
+    },
+    "bybit/2025-05-01": {
+      "sha256": "6a410a789c8d8f63f54bf27c4644eec5219cb435c73ebc0444173cd966250d32",
+      "fresh_seconds": 86306,
+      "scenarios": {
+        "1": {
+          "counts": {
+            "triggers": 4,
+            "entries": 4,
+            "target": 1,
+            "timeout": 2,
+            "stop": 1
+          },
+          "trades": [
+            {
+              "at": 1746094705000000,
+              "exit_at": 1746094815000000,
+              "side": 1,
+              "reason": "TARGET",
+              "gross_bps": 24.624784420203895,
+              "net_bps": 13.611240788772783
+            },
+            {
+              "at": 1746106925000000,
+              "exit_at": 1746107047000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -0.3130426215739197,
+              "net_bps": -11.313214795015787
+            },
+            {
+              "at": 1746108050000000,
+              "exit_at": 1746108079000000,
+              "side": 1,
+              "reason": "STOP",
+              "gross_bps": -12.397247654604486,
+              "net_bps": -23.390429168394455
+            },
+            {
+              "at": 1746111560000000,
+              "exit_at": 1746111682000000,
+              "side": 1,
+              "reason": "TIMEOUT",
+              "gross_bps": -5.769586393566663,
+              "net_bps": -16.766413121050203
+            }
+          ],
+          "mean_net_bps": -9.464704073921915,
+          "net_cash_at_1000_notional": -3.785881629568766
+        },
+        "3": {
+          "counts": {
+            "triggers": 4,
+            "entries": 4,
+            "target": 1,
+            "timeout": 2,
+            "stop": 1
+          },
+          "trades": [
+            {
+              "at": 1746094705000000,
+              "exit_at": 1746094815000000,
+              "side": 1,
+              "reason": "TARGET",
+              "gross_bps": 20.61573619581054,
+              "net_bps": 9.604397540902847
+            },
+            {
+              "at": 1746106925000000,
+              "exit_at": 1746107047000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -4.313968143755283,
+              "net_bps": -15.316340826234349
+            },
+            {
+              "at": 1746108050000000,
+              "exit_at": 1746108079000000,
+              "side": 1,
+              "reason": "STOP",
+              "gross_bps": -16.39149002689535,
+              "net_bps": -27.38247470738056
+            },
+            {
+              "at": 1746111560000000,
+              "exit_at": 1746111682000000,
+              "side": 1,
+              "reason": "TIMEOUT",
+              "gross_bps": -9.766479300334819,
+              "net_bps": -20.761107736719634
+            }
+          ],
+          "mean_net_bps": -13.463881432357924,
+          "net_cash_at_1000_notional": -5.38555257294317
+        }
+      }
+    },
+    "bybit/2025-06-01": {
+      "sha256": "81a516714b143f47cf5f6eef6e63ae6c368f24d84052de750c045de02dd465bc",
+      "fresh_seconds": 86354,
+      "scenarios": {
+        "1": {
+          "counts": {
+            "triggers": 3,
+            "entries": 3,
+            "stop": 1,
+            "timeout": 2
+          },
+          "trades": [
+            {
+              "at": 1748794240000000,
+              "exit_at": 1748794330000000,
+              "side": 1,
+              "reason": "STOP",
+              "gross_bps": -14.173129541403563,
+              "net_bps": -25.165334320155793
+            },
+            {
+              "at": 1748815805000000,
+              "exit_at": 1748815927000000,
+              "side": 1,
+              "reason": "TIMEOUT",
+              "gross_bps": -1.1104707757494832,
+              "net_bps": -12.109860016822822
+            },
+            {
+              "at": 1748816390000000,
+              "exit_at": 1748816512000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -2.312818477849712,
+              "net_bps": -13.31409052801253
+            }
+          ],
+          "mean_net_bps": -16.86309495499705,
+          "net_cash_at_1000_notional": -5.058928486499115
+        },
+        "3": {
+          "counts": {
+            "triggers": 3,
+            "entries": 3,
+            "stop": 1,
+            "timeout": 2
+          },
+          "trades": [
+            {
+              "at": 1748794240000000,
+              "exit_at": 1748794330000000,
+              "side": 1,
+              "reason": "STOP",
+              "gross_bps": -18.16666170295906,
+              "net_bps": -29.156670039022433
+            },
+            {
+              "at": 1748815805000000,
+              "exit_at": 1748815927000000,
+              "side": 1,
+              "reason": "TIMEOUT",
+              "gross_bps": -5.1092269561657515,
+              "net_bps": -16.106416881339857
+            },
+            {
+              "at": 1748816390000000,
+              "exit_at": 1748816512000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -6.314544070410909,
+              "net_bps": -17.318017069649635
+            }
+          ],
+          "mean_net_bps": -20.860367996670643,
+          "net_cash_at_1000_notional": -6.258110399001192
+        }
+      }
+    },
+    "bybit/2025-07-01": {
+      "sha256": "14e405c01561b7e625c47466798365b6bcaaca5e474f6649031213a8a8d491e6",
+      "fresh_seconds": 86391,
+      "scenarios": {
+        "1": {
+          "counts": {
+            "triggers": 2,
+            "entries": 2,
+            "timeout": 2
+          },
+          "trades": [
+            {
+              "at": 1751381170000000,
+              "exit_at": 1751381292000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -3.455778809469281,
+              "net_bps": -14.45767948781449
+            },
+            {
+              "at": 1751400335000000,
+              "exit_at": 1751400457000000,
+              "side": 1,
+              "reason": "TIMEOUT",
+              "gross_bps": -4.361978298408048,
+              "net_bps": -15.359579210343924
+            }
+          ],
+          "mean_net_bps": -14.908629349079206,
+          "net_cash_at_1000_notional": -2.981725869815841
+        },
+        "3": {
+          "counts": {
+            "triggers": 2,
+            "entries": 2,
+            "timeout": 2
+          },
+          "trades": [
+            {
+              "at": 1751381170000000,
+              "exit_at": 1751381292000000,
+              "side": -1,
+              "reason": "TIMEOUT",
+              "gross_bps": -7.45796167763157,
+              "net_bps": -18.462063556554266
+            },
+            {
+              "at": 1751400335000000,
+              "exit_at": 1751400457000000,
+              "side": 1,
+              "reason": "TIMEOUT",
+              "gross_bps": -8.35943413584523,
+              "net_bps": -19.354836447070515
+            }
+          ],
+          "mean_net_bps": -18.90845000181239,
+          "net_cash_at_1000_notional": -3.7816900003624783
+        }
+      }
+    }
+  },
+  "protocol_sha256": "d968a040af53c2187a30ff52edf6e18d45ea9ee9b55c8891ec8e77f7fbb7c2ed",
+  "script_sha256": "295d0f99b7adb19fae297a2264d259ccc543a04bf7fea53a6e0ae6faad7af9b6"
+}

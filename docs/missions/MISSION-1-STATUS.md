@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Personal Crypto Aggressive 30% qualification decision
+
+- [90-day sizing, quote scalp and Demo readiness](../research/personal-crypto-30pct-20261207/RESULTS.md). The existing fixed 5R 2% one-slot pullback is the first Demo choice. The best sizing sensitivity reached +63.06% marked over 90 days and 16.92% compounded monthly across May–July. No case met 30% or doubled capital. The BTC quote scalp lost on both venues across six verified files. The two-slot 2% + 2% comparison stays research-only.
+- The sandbox path was locally reverified. Connected fill and protection are outstanding. Preserve the live gates and both untouched holdouts. Crypto research has a selected Demo candidate. The next execution workstream is MT5 Forex Prop Challenge/Funded, then Instant, per the owner sequence.
+
 ## December 7 — Staggered swing exits and lead–lag scalp
 
 - [Execution research](../research/personal-crypto-managed-scalp-20261207/RESULTS.md). Quarter off at 1.5R with delayed break-even delivered +27.57%/+15.53% against fixed +37.13%/+17.28%, while raising historical win rate and drawdown. BTC-to-altcoin catch-up scalp lost −5.07%/−3.39% alone and reduced portfolio return. Keep fixed exits and current Demo scope.
