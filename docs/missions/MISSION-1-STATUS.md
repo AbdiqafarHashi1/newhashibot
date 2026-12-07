@@ -3,7 +3,13 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled 5% monthly gross Instant target under the owner’s latest direction. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled +4.60% Instant reward trigger with a +1.05% UTC profit cap. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+
+## December 7 — Multi-Regime Adaptive Prop Engine
+
+- [Adaptive protocol, results and receipt](../research/forex-prop-adaptive-20261207/RESULTS.md). Replaced the global Daily ATR shutdown in the latest research portfolio with the hourly ADX router, session breakout runner, trend pullback and range reversion. Used XAUUSD, GBPJPY, USDJPY and EURUSD with total-equity risk and the requested monthly and daily controls.
+- The paired 20-start Challenge test completed 2/20 in the numerical 8%/5% profile, median 22.01 days, on the same August path. Both later breached Funded without a first reward. The strict profile completed 0/20. Separate Funded and Instant runs paid $0 every month. Range reversion was the largest loss contribution in both monthly portfolios.
+- Reuse the dated receipt and frozen archive inputs. If continuing research, isolate range-reversion behavior on fresh dates before changing strategy thresholds and verify actual MT5 contract, restricted news and cash rules independently. No account or release activation.
 
 ## December 7 — Stage risk and Session Impulse Pullback
 

@@ -327,7 +327,14 @@ if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--stage-impulse', action='store_true',
                         help='Replay the stage-based campaign and Instant portfolio.')
-    if parser.parse_args().stage_impulse:
+    parser.add_argument('--adaptive', action='store_true',
+                        help='Replay the latest three-engine adaptive Prop portfolio.')
+    arguments = parser.parse_args()
+    if arguments.adaptive:
+        from forex_prop_adaptive_campaign import main as run_adaptive
+
+        run_adaptive()
+    elif arguments.stage_impulse:
         from forex_prop_stage_campaign import main as run_stage_impulse
 
         run_stage_impulse()

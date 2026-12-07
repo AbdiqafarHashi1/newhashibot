@@ -329,3 +329,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Stage risk, weighted portfolio and Session Impulse Pullback
 
 [Frozen rules, dated receipts and 1.5× results](forex-prop-stage-impulse-20261207/RESULTS.md). 165 April–October paths across paired 20-start Challenge profiles and separate Funded/Instant months. The two allocated-equity arms never passed Phase 1. The total-equity sensitivity passed Phase 1 in eight starts per profile around July 1–2. It completed no Verification. The +5.05% Funded lock and 5% Instant target were never met. September losses persisted. Keep the result and stricter pre-entry causality checks in research.
+
+### Multi-Regime Adaptive Prop Engine
+
+[Protocol, performance and trade receipt](forex-prop-adaptive-20261207/RESULTS.md). 56 account paths use four Exness symbols at 1.5× costs. The 8%/5% profile passed 2/20 on the same August path, 22.01 calendar days median. Both subsequently failed Funded before a request. Strict 10%/5% completed 0/20. No monthly payout and no payout lock. All engines had negative monthly-portfolio attribution. Preserve the evidence and use fresh dates for any follow-up. The prior staged receipt replays byte for byte.

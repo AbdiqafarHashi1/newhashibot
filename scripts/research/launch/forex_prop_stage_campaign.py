@@ -20,8 +20,8 @@ CARRY = .00015
 DAY_CAP = CAPITAL*.011
 STAGE_RULES = {'PHASE_1': (.0125, 2.2, 1.5), 'PHASE_2': (.01, 2.0, 1.3),
                        'FUNDED': (.005, 1.8, None), 'INSTANT': (.0045, 1.5, None)}
-CONTRACTS = {'XAUUSD':100, 'GBPJPY':100_000, 'USDJPY':100_000}
-TICKS = {'XAUUSD':.01, 'GBPJPY':.001, 'USDJPY':.001}
+CONTRACTS = {'XAUUSD':100, 'GBPJPY':100_000, 'USDJPY':100_000, 'EURUSD':100_000}
+TICKS = {'XAUUSD':.01, 'GBPJPY':.001, 'USDJPY':.001, 'EURUSD':.00001}
 
 
 def timestamp(day):
@@ -50,7 +50,7 @@ class Position:
     order: object
     entry: float
     stop: float
-    target: float
+    target: float | None
     break_even: float | None
     lots: float
     conversion: float
@@ -58,6 +58,8 @@ class Position:
     initial_risk: float
     margin: float
     carry: float = 0.
+    entry_distance: float = 0.
+    favorable: float | None = None
 
 
 class Tape:
@@ -83,6 +85,10 @@ class Tape:
 
 
 class Account:
+    profit_cap = DAY_CAP
+    instant_target = .05
+    trailing_reserve = .03
+
     def __init__(self, start, end, stage, first_target, tape, offers, gates, full_account_risk=False):
         self.start, self.end, self.stage, self.initial = start, end, stage, stage
         self.first_target = first_target
@@ -117,11 +123,11 @@ class Account:
         return self.summaries[month(self.current_day)]
 
     def net(self, p, price, conversion):
-        factor = p.conversion if p.order.symbol=='XAUUSD' else conversion
+        factor = conversion if p.order.symbol.endswith('JPY') else p.conversion
         return (p.order.side*(price-p.entry)*CONTRACTS[p.order.symbol]*factor-2*COMMISSION)*p.lots
 
     def target_net(self, p, conversion):
-        return self.net(p, p.target, conversion)
+        return self.net(p, p.target, conversion) if p.target is not None else 0.
 
     def mark(self, observed, index, conversion):
         equity = self.balance
@@ -160,7 +166,7 @@ class Account:
         self.trades.append(dict(symbol=symbol, stage=self.stage, source=p.order.source,
                                 side=p.order.side, opened=p.at, closed=self.at, entry=p.entry,
                                 exit=price, lots=p.lots, net=result-p.carry, reason=reason))
-        if self.only_instant and self.utc_net[self.current_day] > DAY_CAP+1e-7:
+        if self.only_instant and self.utc_net[self.current_day] > self.profit_cap+1e-7:
             self.counters['daily_cap_slippage_overrun'] += 1
 
     def flatten(self, quotes, conversion, index, reason):
@@ -172,6 +178,20 @@ class Account:
             else:
                 self.counters['flatten_awaited_native_quote'] += 1
         return not self.positions
+
+    def trade_rules(self, order):
+        return STAGE_RULES[self.stage]
+
+    def fill_stop(self, order, entry, tick):
+        return order.side*floor(order.side*order.stop/tick+1e-8)*tick
+
+    def sizing_limits(self, symbol, equity, risk, margin_per_lot):
+        risk_limit = max(0., equity)*risk
+        if not self.full_account_risk:
+            risk_limit *= WEIGHTS[symbol]
+        daily_room = equity-self.daily_start+CAPITAL*(.03 if self.only_instant else .04)
+        symbol_margin = .30*equity*WEIGHTS[symbol]/margin_per_lot if self.full_account_risk else float('inf')
+        return risk_limit, daily_room, symbol_margin
 
     def try_order(self, order, bar, conversion, equity, index=0):
         symbol, side = order.symbol, order.side
@@ -186,28 +206,24 @@ class Account:
             entry = entry_quotes[0] if index==0 else limit
         else:
             return False
-        stop = side*floor(side*order.stop/tick+1e-8)*tick
+        stop = self.fill_stop(order,entry,tick)
         distance = side*(entry-stop)
         if distance < tick-1e-8:
             self.counters['invalid_stop_at_fill'] += 1
             return True
-        risk, target_r, be_r = STAGE_RULES[self.stage]
-        qty_factor = CONTRACTS[symbol]*(1. if symbol=='XAUUSD' else conversion)
+        risk, target_r, be_r = self.trade_rules(order)
+        qty_factor = CONTRACTS[symbol]*(conversion if symbol.endswith('JPY') else 1.)
         risk_per_lot = side*(entry-executable(stop,side,symbol))*qty_factor+2*COMMISSION
-        target = side*ceil(side*(entry+side*distance*target_r)/tick-1e-8)*tick
+        target = (side*ceil(side*(entry+side*distance*target_r)/tick-1e-8)*tick
+                  if target_r is not None else None)
         margin_per_lot = (entry*qty_factor if symbol!='USDJPY' else CONTRACTS[symbol])/30
-        risk_limit = max(0., equity)*risk
-        if not self.full_account_risk:
-            risk_limit *= WEIGHTS[symbol]
-        daily_room = equity-self.daily_start+CAPITAL*(.03 if self.only_instant else .04)
-        candidates = [risk_limit/risk_per_lot,
+        risk_limit, daily_room, symbol_margin = self.sizing_limits(symbol,equity,risk,margin_per_lot)
+        candidates = [risk_limit/risk_per_lot, symbol_margin,
                       (.30*equity-sum(p.margin for p in self.positions.values()))/margin_per_lot,
                       (daily_room-sum(p.initial_risk for p in self.positions.values()))/risk_per_lot]
-        if self.full_account_risk:
-            candidates.append(.30*equity*WEIGHTS[symbol]/margin_per_lot)
-        if self.only_instant:
+        if self.only_instant and target is not None:
             unit_profit = max(1e-6,side*(target-entry)*qty_factor-2*COMMISSION)
-            headroom = DAY_CAP-self.utc_net[self.current_day]-sum(
+            headroom = self.profit_cap-self.utc_net[self.current_day]-sum(
                 max(0.,self.target_net(p,conversion)) for p in self.positions.values())
             candidates.append(headroom/unit_profit)
         lots = lot_floor(min(candidates))
@@ -216,7 +232,7 @@ class Account:
             return True
         position = Position(order,entry,stop,target,
                             entry+side*distance*be_r if be_r else None,lots,1.,self.at,
-                            lots*risk_per_lot,lots*margin_per_lot)
+                            lots*risk_per_lot,lots*margin_per_lot,entry_distance=distance)
         self.positions[symbol] = position
         self.entry_days.add(self.firm_day)
         self.summary['entries'] += 1
@@ -229,6 +245,9 @@ class Account:
             self.counters['filled_impulse'] += 1
         return True
 
+    def stop_reason(self, position):
+        return 'BREAK_EVEN' if position.stop==position.entry else 'STOP'
+
     def process_position(self, symbol, bar, conversion, entered_intrabar=False):
         p = self.positions[symbol]
         side = p.order.side
@@ -236,11 +255,15 @@ class Account:
         low, high = (quotes[2], quotes[1]) if side>0 else (quotes[1],quotes[2])
         if side*(low-p.stop) <= 0:
             price = p.stop if entered_intrabar or side*(quotes[0]-p.stop)>0 else quotes[0]
-            self.exit(symbol,executable(price,side,symbol),conversion,'BREAK_EVEN' if p.stop==p.entry else 'STOP')
-        elif not entered_intrabar and side*(high-p.target) >= 0:
+            self.exit(symbol,executable(price,side,symbol),conversion,self.stop_reason(p))
+        elif not entered_intrabar and p.target is not None and side*(high-p.target) >= 0:
             self.exit(symbol,p.target,conversion,'TARGET')
-        elif not entered_intrabar and p.break_even is not None and side*(high-p.break_even)>=0:
-            p.stop, p.break_even = p.entry, None
+        elif not entered_intrabar:
+            self.adjust_stop(p,high)
+
+    def adjust_stop(self, position, favorable):
+        if position.break_even is not None and position.order.side*(favorable-position.break_even)>=0:
+            position.stop, position.break_even = position.entry, None
             self.counters['stop_moved_to_entry'] += 1
 
     def adverse_mark(self, quotes, conversion):
@@ -280,17 +303,26 @@ class Account:
         for summary in self.summaries.values():
             summary['funded_trading_net']=0.
 
+    def should_lock(self, monthly_profit):
+        return monthly_profit >= CAPITAL*(self.instant_target if self.only_instant else .0505)-1e-7
+
+    def pinned_cycle(self, key):
+        return self.lock_pending or self.month_locked == key
+
+    def reward_debited(self, gross):
+        pass
+
     def lock_and_request(self, quotes, conversion, index):
         instant = self.only_instant
         key = month(self.current_day)
         pnl = self.summary['funded_trading_net'] if self.initial=='PHASE_1' and not instant else self.summary['trading_net']
         observed_at = self.at+(5 if index==3 else 0)
-        if self.month_locked != key and pnl >= CAPITAL*(.05 if instant else .0505)-1e-7:
+        if not self.pinned_cycle(key) and self.should_lock(pnl):
             self.month_locked = key
             self.lock_pending = True
             self.summary['locked_on'] = iso(observed_at)
             self.pending.clear()
-        pinned = self.lock_pending or self.month_locked == key
+        pinned = self.pinned_cycle(key)
         awaiting_payment = self.settled_day is not None and self.current_day<self.settled_day
         if pinned:
             self.flatten(quotes,conversion,index,'MONTH_LOCK')
@@ -299,12 +331,12 @@ class Account:
         initial_wait = (14 if instant else self.wait)*1440
         boundary = (self.previous_claim if self.previous_claim is not None else self.first_reward_trade)+initial_wait
         profit = self.balance-CAPITAL
-        if observed_at < boundary or profit < (CAPITAL*.05 if instant else 20)-1e-7:
+        if observed_at < boundary or profit < (CAPITAL*self.instant_target if instant else 20)-1e-7:
             return True
         if instant and max(self.cycles.values(),default=0) > .30*profit+1e-7:
             self.counters['best_day_blocked_bars'] += 1
             return True
-        if instant and self.balance-profit < self.peak-CAPITAL*.10+CAPITAL*.03-1e-7:
+        if instant and self.balance-profit < self.peak-CAPITAL*.10+CAPITAL*self.trailing_reserve-1e-7:
             self.counters['trailing_cushion_blocked_bars'] += 1
             return True
         if instant and self.balance-profit < self.daily_start-CAPITAL*.03-1e-7:
@@ -323,8 +355,18 @@ class Account:
         self.previous_claim, self.settled_day = observed_at, paid
         self.lock_pending = False
         self.balance -= profit
+        self.reward_debited(profit)
         self.cycles.clear()
         return True
+
+    def opening_policy(self, quotes, conversion):
+        pass
+
+    def daily_policy(self, quotes, conversion, index, equity):
+        return False
+
+    def pause_for_profit(self):
+        return self.only_instant and self.utc_net[self.current_day]>=self.profit_cap-1e-7
 
     def step(self, at):
         self.at = at
@@ -334,6 +376,7 @@ class Account:
             self.firm_day, self.daily_start = firm_day, self.balance
         if at < self.ready_at:
             return
+        self.opening_policy(quotes,open_fx)
         if self.only_instant and at%1440>=1245:
             self.pending.clear()
             self.flatten(quotes,open_fx,0,'UTC_FLAT')
@@ -345,25 +388,27 @@ class Account:
             price = (bar.bid if side>0 else bar.ask)[0]
             self.last_mark[symbol] = executable(price,side,symbol)
             if side*(price-p.stop)<=0:
-                reason = 'BREAK_EVEN' if p.stop==p.entry else 'STOP'
+                reason = self.stop_reason(p)
                 self.exit(symbol,self.last_mark[symbol],open_fx,reason)
-            elif side*(price-p.target)>=0:
+            elif p.target is not None and side*(price-p.target)>=0:
                 self.exit(symbol,p.target,open_fx,'TARGET')
 
         equity = self.mark(quotes,0,open_fx)
         self.observe_equity(equity)
         if self.failure:
             return
+        risk_locked = self.daily_policy(quotes,open_fx,0,equity)
         locked = self.stage in ('FUNDED','INSTANT') and self.lock_and_request(quotes,open_fx,0)
-        daily_locked = self.only_instant and self.utc_net[self.current_day]>=DAY_CAP-1e-7
+        daily_locked = self.pause_for_profit()
         if daily_locked:
             self.pending.clear()
             self.flatten(quotes,open_fx,0,'UTC_PROFIT_CAP')
 
         intrabar_fills = set()
-        if not locked and not daily_locked and (not self.only_instant or at%1440<1185):
+        if not risk_locked and not locked and not daily_locked and (not self.only_instant or at%1440<1185):
             intrabar_fills = self.enter_orders(at,quotes,open_fx,equity)
-        self.observe_equity(self.adverse_mark(quotes,open_fx))
+        adverse_equity = self.adverse_mark(quotes,open_fx)
+        self.observe_equity(adverse_equity)
         if self.failure:
             return
         for symbol in tuple(self.positions):
@@ -374,7 +419,8 @@ class Account:
                 debit = p.margin*30*CARRY
                 p.carry += debit
                 self.book(-debit)
-        if self.only_instant and self.utc_net[self.current_day]>=DAY_CAP-1e-7:
+        self.daily_policy(quotes,close_fx,3,min(adverse_equity,self.mark(quotes,3,close_fx)))
+        if self.pause_for_profit():
             self.pending.clear()
             self.flatten(quotes,close_fx,3,'UTC_PROFIT_CAP')
         if self.stage in ('FUNDED','INSTANT'):

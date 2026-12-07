@@ -37,15 +37,17 @@ class Order:
     source: str
 
 
-def load_quotes():
+def load_quotes(symbols=WEIGHTS):
     output, manifests = {}, []
-    for symbol in WEIGHTS:
+    for symbol in symbols:
         quotes = {}
         for month in WARMUP + MONTHS:
             if symbol == 'GBPJPY':
                 folder = CACHE / symbol
             elif month in WARMUP:
                 folder = CACHE / 'stage-warmup'
+            elif symbol == 'EURUSD':
+                folder = CACHE / symbol
             elif month in MONTHS[:2]:
                 folder = ROOT / '.tmp/forex-prop-apr-may'
             else:
