@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Staggered swing exits and lead–lag scalp
+
+- [Execution research](../research/personal-crypto-managed-scalp-20261207/RESULTS.md). Quarter off at 1.5R with delayed break-even delivered +27.57%/+15.53% against fixed +37.13%/+17.28%, while raising historical win rate and drawdown. BTC-to-altcoin catch-up scalp lost −5.07%/−3.39% alone and reduced portfolio return. Keep fixed exits and current Demo scope.
+- Preserve the independent holdouts. When studying another scalp, require executable quote-level cost and markout evidence. Connect and qualify the existing swing Demo separately and retain the named MT5 Prop then Instant sequence.
+
 ## December 7 — Personal Crypto Aggressive exit ladder
 
 - [R-touch and management results](../research/personal-crypto-exits-20261207/RESULTS.md). On 26 two-position control trades, 19 reached 1R, 12 reached 2R, and nine reached 3R and 4R. All nine 3R trades hit the original signal-space target. Seven 1R touches and two 2R touches finished net negative. Earlier full exits, break-even, stepped floors, trailing and splits failed to outperform the static target across both stressed windows.
