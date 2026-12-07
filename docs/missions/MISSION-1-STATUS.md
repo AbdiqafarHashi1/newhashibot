@@ -3,7 +3,13 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled 10% monthly Instant cash objective. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled 5% monthly gross Instant target under the owner’s latest direction. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+
+## December 7 — Stage risk and Session Impulse Pullback
+
+- [New results and receipts](../research/forex-prop-stage-impulse-20261207/RESULTS.md). Tested exact stage targets, delayed break-even, the Funded +5.05% lock and Instant 5% gross with a +1.10% UTC daily guard on April–October broker quotes. The entrance gate uses closed Daily ATR(14) and H4 ADX(14). The lineup includes XAUUSD, GBPJPY and USDJPY with 65/20/15 allocations.
+- Across paired 20-start 8% and 10% profiles, allocation-based sizing had zero Phase 1 passes. Risk on total equity with weighted margin limits hit Phase 1 in eight starts per profile, all on July 1–2. Phase 2 and Challenge-origin rewards remained at zero. No Funded month triggered the lock. Instant peaked at +1.45% for a standalone month and produced zero eligible payouts. The gate did not remove September losses.
+- Preserve the stage receipt and original portfolio receipts. For a future study freeze a candidate before fresh dates, isolate why Verification remains negative, and verify exact MT5 account rules and news restrictions independently of the quote replay. No release or account activation.
 
 ## December 7 — Multi-month Forex Prop redesign
 

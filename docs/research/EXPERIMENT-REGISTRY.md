@@ -325,3 +325,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Multi-month Forex Prop redesign and Instant cash objective
 
 [Campaign and dated records](forex-prop-redesign-20261207/RESULTS.md). 144 intraday, 160 strict multi-session, 96 forecasting, 80 numerical 8%/5%, and 42 older portfolio transfer cases. The 8%/5% and strict older portfolio comparisons each reached Verification once, with no complete Challenge-to-reward paths. The older Funded 0.50% risk lock reached +5% in August and October, with modeled cash beyond the October boundary. Evaluation banking never triggered in the five matched cases. FTMO Instant and IF Micro Pro showed no simulated receipt. Preserve both firm-rule models and reserved holdouts. Historical swing replay now observes true pre-gap and cutoff closes.
+
+### Stage risk, weighted portfolio and Session Impulse Pullback
+
+[Frozen rules, dated receipts and 1.5× results](forex-prop-stage-impulse-20261207/RESULTS.md). 165 April–October paths across paired 20-start Challenge profiles and separate Funded/Instant months. The two allocated-equity arms never passed Phase 1. The total-equity sensitivity passed Phase 1 in eight starts per profile around July 1–2. It completed no Verification. The +5.05% Funded lock and 5% Instant target were never met. September losses persisted. Keep the result and stricter pre-entry causality checks in research.

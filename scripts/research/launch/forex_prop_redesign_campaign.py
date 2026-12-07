@@ -322,4 +322,14 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    from argparse import ArgumentParser
+
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('--stage-impulse', action='store_true',
+                        help='Replay the stage-based campaign and Instant portfolio.')
+    if parser.parse_args().stage_impulse:
+        from forex_prop_stage_campaign import main as run_stage_impulse
+
+        run_stage_impulse()
+    else:
+        main()
