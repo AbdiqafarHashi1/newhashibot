@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Forex Prop after the Crypto merge
+
+- PR #281 merged at `bd62f5a`. The new [Forex Prop comparison](../research/forex-prop-apr-may-20261207/RESULTS.md) ran the current two-engine Forex preset and older seven-engine Forex/Gold bundle on April–May 2026 broker bid/ask data. At stressed costs the current preset was −1.43% for the April-start Challenge and −0.62% booked for May Funded. The older bundle was −6.38% and −3.39%. Zero Challenge passes, Verification starts or 5% Funded hits. Keep both research-only.
+- Continue with documented broker rollover/session evidence or native H1 candles to resolve USDJPY data continuity. Preserve the named FTMO Swing and existing risk bounds. Connected MT5 lifecycle remains blocked while Supabase is inactive. Prop Instant follows separately.
+
 ## December 7 — Apply the selected Crypto Aggressive Demo preset
 
 - Account risk policies now apply the exact 4H fixed-5R pullback and its risk controls in one transaction for the selected Binance Testnet or Bybit Demo account. The action requires an enabled measured scanner release covering BTCUSDT, ETHUSDT and SOLUSDT. It applies a 2% stop-risk ceiling, one position, 10× leverage ceiling and 6% daily/20% peak account limits. Existing monitoring stays active during recertification.

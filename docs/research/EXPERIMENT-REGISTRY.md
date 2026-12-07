@@ -317,3 +317,7 @@ Local runtime verification only. Shared authorization and dispatch entry checks 
 ### Apply the selected Crypto Aggressive Demo preset
 
 Account-scoped wiring only. A single admin transaction applies the measured fixed 5R pullback and selected demo limits with conflict and authorization checks. No new backtest, release or provider trade. See the [checkpoint](../missions/MISSION-1-STATUS.md#december-7--apply-the-selected-crypto-aggressive-demo-preset).
+
+### Forex Prop spring transfer after PR #281
+
+[Protocol and evidence](forex-prop-apr-may-20261207/RESULTS.md). Twelve matched FTMO Swing research scenarios from six genuine broker archives. The current Forex-only preset lost less than the larger historical Forex/Gold bundle and failed the pass and funded targets. Strict USDJPY history rejections persist. No paid or live activation and no position sizing changes.
