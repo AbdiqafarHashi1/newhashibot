@@ -329,3 +329,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Crypto Prop 4H C1+C2+C4 upgrade
 
 [Protocol, monthly outcomes and receipt](crypto-prop-4h-upgrade-20261207/RESULTS.md). Identical Binance inputs and paired starts. The new main lineup completed 2/20 full passes with five standalone Funded locks and continuous survival. The C1+C2 control at the same sizing and lock completed 7/20 with seven standalone locks. E’s macro gate improved the reused May–July diagnostic sample while its continuous result stayed negative. Preserve the reference receipt and these diagnostics.
+
+### Crypto Prop C1+C2 macro gate and 1.10% Verification
+
+[Protocol, outcomes and sensitivity receipts](crypto-prop-c1-c2-macro-20261207/RESULTS.md). Same 395 inputs and 20 starts. The full profile passed 6/20 at 47.73 days median versus 7/20 for the saved ungated control. Seven independent monthly payout transactions matched. Gated continuous account breached October 28, 2026; ungated control survived. Keep receipt and compare fresh periods before promotion.

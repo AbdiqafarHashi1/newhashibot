@@ -3,7 +3,13 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the pure 4H C1+C2+C4 replay and matched C1+C2 control for the current Crypto Prop research decision. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the matched C1+C2 replay with the E macro gate and Verification sizing controls for the current Crypto Prop research decision. This development order grants no deployment or trading activation.
+
+## December 7 — Crypto Prop C1+C2 macro gate and Verification sizing
+
+- [Matched replay, monthly results and dated receipt](../research/crypto-prop-c1-c2-macro-20261207/RESULTS.md). The gated 1.10% profile passed both stages in 6/20 with a 47.73-day median and 14.58% marked drawdown. The saved ungated 0.90% control passed 7/20. The matched gated Phase 2 comparison shortened the median from 11.67 to 11.21 days across five shared successful starts.
+- The requested profile modeled one Challenge-origin payout on the same date as the control. All seven standalone monthly payout transactions matched. The gated continuous run breached on October 28, 2026, while the ungated control survived through the final month.
+- Preserve both candidates, the factorial sensitivity runs and old receipts. Do not promote the gate based on May–July evidence alone. Any subsequent qualification needs frozen rules and separate dates. No release or trading activation resulted from this replay.
 
 ## December 7 — Crypto Prop pure 4H upgrade
 

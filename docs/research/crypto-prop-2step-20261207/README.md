@@ -29,3 +29,5 @@ The [frozen campaign protocol](../crypto-prop-2step-campaign-20261207/PROTOCOL.m
 Preserve the [latest receipt](../crypto-prop-2step-campaign-20261207/receipt.json.gz) and [saved comparator](../crypto-prop-2step-campaign-20261207/BASELINE.md). Provider cash and execution remain outside the historical replay.
 
 [Latest pure 4H upgrade and matched C1+C2 control](../crypto-prop-4h-upgrade-20261207/RESULTS.md). Both sets of dated simulation receipts are retained.
+
+[Latest C1+C2 macro and Verification replay](../crypto-prop-c1-c2-macro-20261207/RESULTS.md) compares the requested combination and each change in isolation on the same start dates.
