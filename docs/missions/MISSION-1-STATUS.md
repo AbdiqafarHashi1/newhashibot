@@ -3,7 +3,12 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Prepare the Crypto Prop 2-Step workspace and await the owner’s baseline review and 1H/4H campaign configuration. This development order grants no deployment or trading activation.
+
+## December 7 — Crypto Prop 2-Step research handoff
+
+- [Benchmark intake and baseline references](../research/crypto-prop-2step-20261207/README.md). Prepared the Crypto branch from the merged PR #281 main commit. Record $25,000, 8%/5% targets, 5% daily loss, 10% static maximum loss, continuous 24/7 sessions, and stressed taker fees and slippage.
+- Forex/Gold draft PR #282 is frozen at `27a63c3867482585c4249f9721922fc52b24266d`. Await owner inputs before selecting a baseline, setting unspecified rule details or running campaigns. No provider activity.
 
 ## December 7 — Apply the selected Crypto Aggressive Demo preset
 

@@ -317,3 +317,7 @@ Local runtime verification only. Shared authorization and dispatch entry checks 
 ### Apply the selected Crypto Aggressive Demo preset
 
 Account-scoped wiring only. A single admin transaction applies the measured fixed 5R pullback and selected demo limits with conflict and authorization checks. No new backtest, release or provider trade. See the [checkpoint](../missions/MISSION-1-STATUS.md#december-7--apply-the-selected-crypto-aggressive-demo-preset).
+
+### Crypto Prop 2-Step workspace intake
+
+[Owner-specified benchmark and handoff](crypto-prop-2step-20261207/README.md). Preparation only. Baseline review and the exact 1H/4H campaign are pending. Keep prior Crypto receipts available and Forex/Gold draft PR #282 frozen.
