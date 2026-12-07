@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Personal Crypto doubling transfer
+
+- [Three-window matched comparison](../research/personal-crypto-doubling-20261207/RESULTS.md). The 2% fixed pullback marked +39.84% at day 90 in development and +10.13% and +5.02% on two other date windows at 10 bps adverse fills per side. The 3% variant made +13.48%/+6.87% on the added windows and hit the 20% peak breaker in the August-start window at both costs. No case doubled at any observed point through day 90.
+- Reject the fixed 15m taker-pressure reversal. It added nine, eight and thirteen quiet entry dates without displacing swing entries at 2% risk and reduced net return in each window. No owner trade log was located, so the tested hypothesis was market-data-derived. Keep 2% fixed 5R for first connected demo. Preserve both embargoes, confirm actual venue execution when available, and use timestamped owner examples for a separate complementary candidate. No release or account mode changes.
+
 ## December 7 — MT5 Forex Prop dispatch continuation
 
 - Fixed a canonical MT5 Prop dispatch blocker affecting Challenge and Funded. Adoption now evaluates current news and Friday/weekend eligibility using the same rule as the entry Brain and checks that the observed permissions match the approved firm contract. The old dispatch check required an overnight field the terminal evidence never supplied. Session eligibility and the existing floating-equity loss checks both still apply. [FTMO Swing terms](https://ftmo.com/en/faq/what-is-the-swing-account-type-and-how-does-it-work/).

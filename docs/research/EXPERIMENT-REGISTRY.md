@@ -305,3 +305,7 @@ Reused the existing Standard lineup and account-scoped Binance monitor. Added de
 ### MT5 Forex Prop dispatch permissions
 
 Local runtime verification only. Shared authorization and dispatch entry checks now consume the approved firm news and weekend permissions for Challenge/Funded and preserve the Friday cutoff for restrictive firms. No new P&L replay, release, account configuration change, or holdout use. Connected demo evidence is pending on the inactive project. See the [worker checkpoint](../missions/MISSION-1-STATUS.md#december-7--mt5-forex-prop-dispatch-continuation).
+
+### Personal Crypto doubling transfer and taker-pressure reversal
+
+[Frozen protocol and receipts](personal-crypto-doubling-20261207/RESULTS.md). 42 checksum-verified source archives for two date-transfer windows and one known development window. Reproduced both existing single-position control sizes at both costs. The 2% control earned +10.13% and +5.02% at day 90 in the 10 bps transfer arms. At 3%, the August-start phase hit the peak breaker. Reject the reversal sleeve for negative cash and reduced combined return in every scope and cost. No sampled double. No holdout use, runtime change, or promotion.
