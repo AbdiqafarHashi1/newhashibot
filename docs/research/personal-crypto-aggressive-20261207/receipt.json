@@ -1,0 +1,2085 @@
+{
+  "scopes": {
+    "HISTORY": {
+      "input_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "cases": {
+        "PRIMARY:1:10:3": {
+          "entries": 30,
+          "natural_closed": 29,
+          "longs": 24,
+          "active_days": 23,
+          "profit_factor": 1.7874343088904212,
+          "net_pct": 10.677958702906643,
+          "max_dd_pct": 5.503648219531827,
+          "months": {
+            "2025-05": 8.5238,
+            "2025-06": -1.9026,
+            "2025-07": 3.963
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 20,
+            "TARGET": 8,
+            "TIMEOUT": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "PRIMARY:2:5:3": {
+          "entries": 33,
+          "natural_closed": 32,
+          "longs": 27,
+          "active_days": 25,
+          "profit_factor": 1.3689627737932242,
+          "net_pct": 11.913977104308437,
+          "max_dd_pct": 11.877683519854987,
+          "months": {
+            "2025-05": 2.202,
+            "2025-06": 1.8098,
+            "2025-07": 7.5561
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 23,
+            "TARGET": 8,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "PRIMARY:2:10:3": {
+          "entries": 33,
+          "natural_closed": 32,
+          "longs": 27,
+          "active_days": 25,
+          "profit_factor": 1.4843197528276482,
+          "net_pct": 16.16956881756191,
+          "max_dd_pct": 11.843219584380034,
+          "months": {
+            "2025-05": 6.1163,
+            "2025-06": 1.8152,
+            "2025-07": 7.5222
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 23,
+            "TARGET": 8,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "PRIMARY:1:10:1": {
+          "entries": 15,
+          "natural_closed": 14,
+          "longs": 9,
+          "active_days": 14,
+          "profit_factor": 3.019464785165788,
+          "net_pct": 17.99491803212263,
+          "max_dd_pct": 4.3484682900314215,
+          "months": {
+            "2025-05": 6.5479,
+            "2025-06": 4.0048,
+            "2025-07": 6.4793
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "PRIMARY:2:5:1": {
+          "entries": 15,
+          "natural_closed": 14,
+          "longs": 9,
+          "active_days": 14,
+          "profit_factor": 2.9305413056046574,
+          "net_pct": 37.97642237301755,
+          "max_dd_pct": 8.561156293218927,
+          "months": {
+            "2025-05": 13.2503,
+            "2025-06": 7.7373,
+            "2025-07": 13.0835
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "PRIMARY:2:10:1": {
+          "entries": 15,
+          "natural_closed": 14,
+          "longs": 9,
+          "active_days": 14,
+          "profit_factor": 2.9305413056046574,
+          "net_pct": 37.97642237301755,
+          "max_dd_pct": 8.561156293218927,
+          "months": {
+            "2025-05": 13.2503,
+            "2025-06": 7.7373,
+            "2025-07": 13.0835
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:1:10:3": {
+          "entries": 47,
+          "natural_closed": 46,
+          "longs": 39,
+          "active_days": 34,
+          "profit_factor": 1.7884604092520875,
+          "net_pct": 13.076649665527441,
+          "max_dd_pct": 6.459511567181765,
+          "months": {
+            "2025-05": 9.5114,
+            "2025-06": -2.4717,
+            "2025-07": 5.8725
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 28,
+            "TARGET": 13,
+            "TIMEOUT": 5,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:2:5:3": {
+          "entries": 52,
+          "natural_closed": 51,
+          "longs": 44,
+          "active_days": 38,
+          "profit_factor": 1.292854808759251,
+          "net_pct": 11.44231373406457,
+          "max_dd_pct": 17.02252609047112,
+          "months": {
+            "2025-05": 4.5879,
+            "2025-06": -4.6125,
+            "2025-07": 11.7062
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 32,
+            "TARGET": 13,
+            "TIMEOUT": 5,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:2:10:3": {
+          "entries": 52,
+          "natural_closed": 51,
+          "longs": 44,
+          "active_days": 38,
+          "profit_factor": 1.383517030227908,
+          "net_pct": 15.487000305984733,
+          "max_dd_pct": 17.037291920926755,
+          "months": {
+            "2025-05": 8.3936,
+            "2025-06": -4.6149,
+            "2025-07": 11.6988
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 32,
+            "TARGET": 13,
+            "TIMEOUT": 5,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:1:10:1": {
+          "entries": 18,
+          "natural_closed": 17,
+          "longs": 15,
+          "active_days": 18,
+          "profit_factor": 1.5932124352980852,
+          "net_pct": 6.390073904225679,
+          "max_dd_pct": 8.616753793722602,
+          "months": {
+            "2025-05": 8.2507,
+            "2025-06": -4.5696,
+            "2025-07": 2.9873
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:2:5:1": {
+          "entries": 18,
+          "natural_closed": 17,
+          "longs": 15,
+          "active_days": 18,
+          "profit_factor": 1.542150837574397,
+          "net_pct": 12.346202629216885,
+          "max_dd_pct": 16.527804643156568,
+          "months": {
+            "2025-05": 16.6276,
+            "2025-06": -8.9656,
+            "2025-07": 5.8161
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:2:10:1": {
+          "entries": 18,
+          "natural_closed": 17,
+          "longs": 15,
+          "active_days": 18,
+          "profit_factor": 1.542150837574397,
+          "net_pct": 12.346202629216885,
+          "max_dd_pct": 16.527804643156568,
+          "months": {
+            "2025-05": 16.6276,
+            "2025-06": -8.9656,
+            "2025-07": 5.8161
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "E:1:10:3": {
+          "entries": 45,
+          "natural_closed": 45,
+          "longs": 26,
+          "active_days": 29,
+          "profit_factor": 0.3641515431103289,
+          "net_pct": -19.016848306373845,
+          "max_dd_pct": 19.01684830637384,
+          "months": {
+            "2025-05": -8.8155,
+            "2025-06": -3.9985,
+            "2025-07": -7.4885
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 37,
+            "TARGET": 8
+          }
+        },
+        "E:2:5:3": {
+          "entries": 30,
+          "natural_closed": 30,
+          "longs": 16,
+          "active_days": 20,
+          "profit_factor": 0.28861831500642476,
+          "net_pct": -19.480750304537576,
+          "max_dd_pct": 20.35515220959132,
+          "months": {
+            "2025-05": -10.7727,
+            "2025-06": -9.7594,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "STOP_FIRST_OHLC": 25,
+            "TARGET": 4,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "E:2:10:3": {
+          "entries": 21,
+          "natural_closed": 21,
+          "longs": 11,
+          "active_days": 12,
+          "profit_factor": 0.2261874011287874,
+          "net_pct": -20.23511552842947,
+          "max_dd_pct": 20.235115528429468,
+          "months": {
+            "2025-05": -17.6435,
+            "2025-06": -3.1468,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "STOP_FIRST_OHLC": 17,
+            "TARGET": 3,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "E:1:10:1": {
+          "entries": 35,
+          "natural_closed": 35,
+          "longs": 20,
+          "active_days": 28,
+          "profit_factor": 0.3497878092613878,
+          "net_pct": -17.247209636510508,
+          "max_dd_pct": 17.975005129460712,
+          "months": {
+            "2025-05": -7.9494,
+            "2025-06": -3.3206,
+            "2025-07": -7.013
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 29,
+            "TARGET": 6
+          }
+        },
+        "E:2:5:1": {
+          "entries": 31,
+          "natural_closed": 31,
+          "longs": 17,
+          "active_days": 24,
+          "profit_factor": 0.4045670852029042,
+          "net_pct": -19.213732260062244,
+          "max_dd_pct": 20.101228768526788,
+          "months": {
+            "2025-05": -9.8329,
+            "2025-06": -5.3089,
+            "2025-07": -5.3806
+          },
+          "peak_lock": true,
+          "exits": {
+            "STOP_FIRST_OHLC": 25,
+            "TARGET": 6
+          }
+        },
+        "E:2:10:1": {
+          "entries": 21,
+          "natural_closed": 21,
+          "longs": 12,
+          "active_days": 16,
+          "profit_factor": 0.37060561982922596,
+          "net_pct": -18.88050589710406,
+          "max_dd_pct": 20.275809892776756,
+          "months": {
+            "2025-05": -14.7112,
+            "2025-06": -4.8884,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "STOP_FIRST_OHLC": 17,
+            "TARGET": 4
+          }
+        },
+        "G:1:10:3": {
+          "entries": 41,
+          "natural_closed": 40,
+          "longs": 23,
+          "active_days": 28,
+          "profit_factor": 0.8491650761351178,
+          "net_pct": -3.621720250662386,
+          "max_dd_pct": 13.630302163490706,
+          "months": {
+            "2025-05": 1.5193,
+            "2025-06": 1.2153,
+            "2025-07": -6.204
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 37,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "G:2:5:3": {
+          "entries": 36,
+          "natural_closed": 36,
+          "longs": 22,
+          "active_days": 25,
+          "profit_factor": 0.7528878177807341,
+          "net_pct": -8.55520999453886,
+          "max_dd_pct": 20.279256832462284,
+          "months": {
+            "2025-05": 2.7694,
+            "2025-06": -3.9623,
+            "2025-07": -7.3483
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 2,
+            "STOP_FIRST_OHLC": 33,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "G:2:10:3": {
+          "entries": 38,
+          "natural_closed": 38,
+          "longs": 22,
+          "active_days": 26,
+          "profit_factor": 0.8674929450500576,
+          "net_pct": -5.789393004188426,
+          "max_dd_pct": 20.35786063174437,
+          "months": {
+            "2025-05": 2.597,
+            "2025-06": 2.2991,
+            "2025-07": -10.2379
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 34,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "G:1:10:1": {
+          "entries": 33,
+          "natural_closed": 32,
+          "longs": 19,
+          "active_days": 27,
+          "profit_factor": 0.6464967327021566,
+          "net_pct": -8.072992610195195,
+          "max_dd_pct": 15.485118906531609,
+          "months": {
+            "2025-05": 1.9565,
+            "2025-06": -3.8794,
+            "2025-07": -6.1981
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 1,
+            "STOP_FIRST_OHLC": 31,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "G:2:5:1": {
+          "entries": 29,
+          "natural_closed": 29,
+          "longs": 18,
+          "active_days": 24,
+          "profit_factor": 0.7154804171898551,
+          "net_pct": -10.059341306779768,
+          "max_dd_pct": 20.694748194474588,
+          "months": {
+            "2025-05": 3.5425,
+            "2025-06": -5.2654,
+            "2025-07": -8.3085
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 1,
+            "STOP_FIRST_OHLC": 27,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "G:2:10:1": {
+          "entries": 27,
+          "natural_closed": 27,
+          "longs": 16,
+          "active_days": 22,
+          "profit_factor": 0.7385124824166985,
+          "net_pct": -9.505206105991205,
+          "max_dd_pct": 20.20613901291702,
+          "months": {
+            "2025-05": 3.4846,
+            "2025-06": -7.4105,
+            "2025-07": -5.5535
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 1,
+            "STOP_FIRST_OHLC": 26
+          }
+        },
+        "EG:1:10:3": {
+          "entries": 68,
+          "natural_closed": 68,
+          "longs": 39,
+          "active_days": 38,
+          "profit_factor": 0.6306800409850747,
+          "net_pct": -14.437441352064672,
+          "max_dd_pct": 20.079128946445632,
+          "months": {
+            "2025-05": -5.5465,
+            "2025-06": -1.407,
+            "2025-07": -8.1203
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 9,
+            "STOP_FIRST_OHLC": 59
+          }
+        },
+        "EG:2:5:3": {
+          "entries": 21,
+          "natural_closed": 21,
+          "longs": 16,
+          "active_days": 12,
+          "profit_factor": 0.6371426353565224,
+          "net_pct": -7.98175253365131,
+          "max_dd_pct": 20.52553898489704,
+          "months": {
+            "2025-05": -7.9818,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 2,
+            "STOP_FIRST_OHLC": 19
+          }
+        },
+        "EG:2:10:3": {
+          "entries": 22,
+          "natural_closed": 22,
+          "longs": 15,
+          "active_days": 10,
+          "profit_factor": 0.6372679561373144,
+          "net_pct": -8.725780415740115,
+          "max_dd_pct": 20.019902922695824,
+          "months": {
+            "2025-05": -8.7258,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 19
+          }
+        },
+        "EG:1:10:1": {
+          "entries": 43,
+          "natural_closed": 43,
+          "longs": 26,
+          "active_days": 30,
+          "profit_factor": 0.5404662734701413,
+          "net_pct": -14.096794524576472,
+          "max_dd_pct": 20.090427943153657,
+          "months": {
+            "2025-05": -3.271,
+            "2025-06": -6.7791,
+            "2025-07": -4.7336
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 40
+          }
+        },
+        "EG:2:5:1": {
+          "entries": 18,
+          "natural_closed": 18,
+          "longs": 15,
+          "active_days": 12,
+          "profit_factor": 0.6135104963184463,
+          "net_pct": -8.829064524722273,
+          "max_dd_pct": 20.36359878004235,
+          "months": {
+            "2025-05": -8.8291,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 2,
+            "STOP_FIRST_OHLC": 15,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "EG:2:10:1": {
+          "entries": 16,
+          "natural_closed": 16,
+          "longs": 13,
+          "active_days": 12,
+          "profit_factor": 0.6468375249540815,
+          "net_pct": -8.113439947637746,
+          "max_dd_pct": 20.212773146281968,
+          "months": {
+            "2025-05": -8.1134,
+            "2025-06": 0.0,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "TARGET": 2,
+            "STOP_FIRST_OHLC": 13,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "AM_MOMENTUM:1:10:3": {
+          "entries": 39,
+          "natural_closed": 39,
+          "longs": 26,
+          "active_days": 29,
+          "profit_factor": 0.4859647033471173,
+          "net_pct": -11.013510996698383,
+          "max_dd_pct": 13.17118214523507,
+          "months": {
+            "2025-05": -6.2108,
+            "2025-06": -3.6811,
+            "2025-07": -1.4947
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 26,
+            "TARGET": 6,
+            "TIMEOUT": 7
+          }
+        },
+        "AM_MOMENTUM:2:5:3": {
+          "entries": 27,
+          "natural_closed": 27,
+          "longs": 17,
+          "active_days": 20,
+          "profit_factor": 0.22146959827551482,
+          "net_pct": -18.48072006207262,
+          "max_dd_pct": 20.304134191459855,
+          "months": {
+            "2025-05": -10.4914,
+            "2025-06": -7.3233,
+            "2025-07": -1.7291
+          },
+          "peak_lock": true,
+          "exits": {
+            "STOP_FIRST_OHLC": 20,
+            "TARGET": 4,
+            "TIMEOUT": 2,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "AM_MOMENTUM:2:10:3": {
+          "entries": 22,
+          "natural_closed": 22,
+          "longs": 14,
+          "active_days": 14,
+          "profit_factor": 0.21698253787578434,
+          "net_pct": -18.62656742751868,
+          "max_dd_pct": 20.446719259359977,
+          "months": {
+            "2025-05": -11.7523,
+            "2025-06": -7.7897,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "STOP_FIRST_OHLC": 17,
+            "TARGET": 3,
+            "TIMEOUT": 1,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "AM_MOMENTUM:1:10:1": {
+          "entries": 31,
+          "natural_closed": 31,
+          "longs": 21,
+          "active_days": 29,
+          "profit_factor": 0.4672074823963143,
+          "net_pct": -9.977870601228734,
+          "max_dd_pct": 12.590781477300279,
+          "months": {
+            "2025-05": -5.2676,
+            "2025-06": -4.0093,
+            "2025-07": -1.0031
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 20,
+            "TARGET": 4,
+            "TIMEOUT": 7
+          }
+        },
+        "AM_MOMENTUM:2:5:1": {
+          "entries": 21,
+          "natural_closed": 21,
+          "longs": 13,
+          "active_days": 20,
+          "profit_factor": 0.22089695908568252,
+          "net_pct": -18.444556472653606,
+          "max_dd_pct": 20.268779505161262,
+          "months": {
+            "2025-05": -10.4561,
+            "2025-06": -7.3201,
+            "2025-07": -1.7277
+          },
+          "peak_lock": true,
+          "exits": {
+            "STOP_FIRST_OHLC": 15,
+            "TARGET": 3,
+            "TIMEOUT": 2,
+            "DAILY_OR_PEAK_LOCK": 1
+          }
+        },
+        "AM_MOMENTUM:2:10:1": {
+          "entries": 16,
+          "natural_closed": 16,
+          "longs": 10,
+          "active_days": 15,
+          "profit_factor": 0.21523231430496853,
+          "net_pct": -18.474870439196167,
+          "max_dd_pct": 20.29841541229317,
+          "months": {
+            "2025-05": -10.3095,
+            "2025-06": -9.1039,
+            "2025-07": 0.0
+          },
+          "peak_lock": true,
+          "exits": {
+            "STOP_FIRST_OHLC": 13,
+            "TARGET": 2,
+            "TIMEOUT": 1
+          }
+        },
+        "AM_REVERSAL:1:10:3": {
+          "entries": 2,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 2,
+          "profit_factor": 0.5946265314630814,
+          "net_pct": -0.40521211909344546,
+          "max_dd_pct": 1.6734767080121193,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": -0.4052
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:2:5:3": {
+          "entries": 2,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 2,
+          "profit_factor": 0.3878660684371234,
+          "net_pct": -1.0541777872381086,
+          "max_dd_pct": 2.6790755186593223,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": -1.0542
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:2:10:3": {
+          "entries": 2,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 2,
+          "profit_factor": 0.5883639099000758,
+          "net_pct": -0.8232859666775227,
+          "max_dd_pct": 3.3298042022328187,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": -0.8233
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:1:10:1": {
+          "entries": 2,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 2,
+          "profit_factor": 0.5946265314630814,
+          "net_pct": -0.40521211909344546,
+          "max_dd_pct": 1.6734767080121193,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": -0.4052
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:2:5:1": {
+          "entries": 2,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 2,
+          "profit_factor": 0.3878660684371234,
+          "net_pct": -1.0541777872381086,
+          "max_dd_pct": 2.6790755186593223,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": -1.0542
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:2:10:1": {
+          "entries": 2,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 2,
+          "profit_factor": 0.5883639099000758,
+          "net_pct": -0.8232859666775227,
+          "max_dd_pct": 3.3298042022328187,
+          "months": {
+            "2025-05": 0.0,
+            "2025-06": 0.0,
+            "2025-07": -0.8233
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1
+          }
+        },
+        "SWINGS_MOMENTUM:1:10:3": {
+          "entries": 68,
+          "natural_closed": 67,
+          "longs": 52,
+          "active_days": 45,
+          "profit_factor": 1.2162548643215407,
+          "net_pct": 5.014196018785566,
+          "max_dd_pct": 9.890725725275308,
+          "months": {
+            "2025-05": 2.7159,
+            "2025-06": -5.001,
+            "2025-07": 7.6196
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 44,
+            "TARGET": 14,
+            "TIMEOUT": 9,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_MOMENTUM:2:5:3": {
+          "entries": 68,
+          "natural_closed": 67,
+          "longs": 52,
+          "active_days": 45,
+          "profit_factor": 1.1558536239662585,
+          "net_pct": 7.0492075211261,
+          "max_dd_pct": 17.994828121736752,
+          "months": {
+            "2025-05": 1.8223,
+            "2025-06": -9.3422,
+            "2025-07": 15.9672
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 44,
+            "TARGET": 14,
+            "TIMEOUT": 9,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_MOMENTUM:2:10:3": {
+          "entries": 68,
+          "natural_closed": 67,
+          "longs": 52,
+          "active_days": 45,
+          "profit_factor": 1.194766329491914,
+          "net_pct": 9.372739154146759,
+          "max_dd_pct": 18.87503169218684,
+          "months": {
+            "2025-05": 4.9689,
+            "2025-06": -9.8274,
+            "2025-07": 15.551
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 44,
+            "TARGET": 14,
+            "TIMEOUT": 9,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_MOMENTUM:1:10:1": {
+          "entries": 29,
+          "natural_closed": 28,
+          "longs": 20,
+          "active_days": 26,
+          "profit_factor": 1.6532607084543367,
+          "net_pct": 11.758700178529224,
+          "max_dd_pct": 6.7936502750688765,
+          "months": {
+            "2025-05": 1.8297,
+            "2025-06": 0.7375,
+            "2025-07": 8.9471
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 17,
+            "TARGET": 7,
+            "TIMEOUT": 4,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_MOMENTUM:2:5:1": {
+          "entries": 29,
+          "natural_closed": 28,
+          "longs": 20,
+          "active_days": 26,
+          "profit_factor": 1.6157421908222611,
+          "net_pct": 23.371833500538997,
+          "max_dd_pct": 13.215874357896762,
+          "months": {
+            "2025-05": 3.3607,
+            "2025-06": 1.0498,
+            "2025-07": 18.1204
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 17,
+            "TARGET": 7,
+            "TIMEOUT": 4,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_MOMENTUM:2:10:1": {
+          "entries": 29,
+          "natural_closed": 28,
+          "longs": 20,
+          "active_days": 26,
+          "profit_factor": 1.6197795281295468,
+          "net_pct": 23.526401511238483,
+          "max_dd_pct": 13.215874357896762,
+          "months": {
+            "2025-05": 3.3607,
+            "2025-06": 1.0498,
+            "2025-07": 18.2684
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 17,
+            "TARGET": 7,
+            "TIMEOUT": 4,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:1:10:3": {
+          "entries": 47,
+          "natural_closed": 46,
+          "longs": 39,
+          "active_days": 34,
+          "profit_factor": 1.7884604092520875,
+          "net_pct": 13.076649665527441,
+          "max_dd_pct": 6.459511567181765,
+          "months": {
+            "2025-05": 9.5114,
+            "2025-06": -2.4717,
+            "2025-07": 5.8725
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 28,
+            "TARGET": 13,
+            "TIMEOUT": 5,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:2:5:3": {
+          "entries": 52,
+          "natural_closed": 51,
+          "longs": 44,
+          "active_days": 38,
+          "profit_factor": 1.292854808759251,
+          "net_pct": 11.44231373406457,
+          "max_dd_pct": 17.02252609047112,
+          "months": {
+            "2025-05": 4.5879,
+            "2025-06": -4.6125,
+            "2025-07": 11.7062
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 32,
+            "TARGET": 13,
+            "TIMEOUT": 5,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:2:10:3": {
+          "entries": 52,
+          "natural_closed": 51,
+          "longs": 44,
+          "active_days": 38,
+          "profit_factor": 1.383517030227908,
+          "net_pct": 15.487000305984733,
+          "max_dd_pct": 17.037291920926755,
+          "months": {
+            "2025-05": 8.3936,
+            "2025-06": -4.6149,
+            "2025-07": 11.6988
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 32,
+            "TARGET": 13,
+            "TIMEOUT": 5,
+            "DAILY_OR_PEAK_LOCK": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:1:10:1": {
+          "entries": 18,
+          "natural_closed": 17,
+          "longs": 15,
+          "active_days": 18,
+          "profit_factor": 1.5932124352980852,
+          "net_pct": 6.390073904225679,
+          "max_dd_pct": 8.616753793722602,
+          "months": {
+            "2025-05": 8.2507,
+            "2025-06": -4.5696,
+            "2025-07": 2.9873
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:2:5:1": {
+          "entries": 18,
+          "natural_closed": 17,
+          "longs": 15,
+          "active_days": 18,
+          "profit_factor": 1.542150837574397,
+          "net_pct": 12.346202629216885,
+          "max_dd_pct": 16.527804643156568,
+          "months": {
+            "2025-05": 16.6276,
+            "2025-06": -8.9656,
+            "2025-07": 5.8161
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:2:10:1": {
+          "entries": 18,
+          "natural_closed": 17,
+          "longs": 15,
+          "active_days": 18,
+          "profit_factor": 1.542150837574397,
+          "net_pct": 12.346202629216885,
+          "max_dd_pct": 16.527804643156568,
+          "months": {
+            "2025-05": 16.6276,
+            "2025-06": -8.9656,
+            "2025-07": 5.8161
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        }
+      },
+      "raw_entry_count": {
+        "PRIMARY": 113,
+        "SWINGS": 202,
+        "E": 46,
+        "G": 41,
+        "EG": 87,
+        "AM_MOMENTUM": 45,
+        "AM_REVERSAL": 2,
+        "SWINGS_MOMENTUM": 247,
+        "SWINGS_REVERSAL": 204
+      }
+    },
+    "NOVEMBER": {
+      "input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "cases": {
+        "PRIMARY:1:10:3": {
+          "entries": 7,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 9.710819386710977,
+          "net_pct": 8.507897410389443,
+          "max_dd_pct": 2.7531639637656076,
+          "months": {
+            "2026-11": 8.5079
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "PRIMARY:2:5:3": {
+          "entries": 7,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 9.722479873086797,
+          "net_pct": 17.03857252226404,
+          "max_dd_pct": 5.396580359568518,
+          "months": {
+            "2026-11": 17.0386
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "PRIMARY:2:10:3": {
+          "entries": 7,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 9.722479873086797,
+          "net_pct": 17.03857252226404,
+          "max_dd_pct": 5.396580359568518,
+          "months": {
+            "2026-11": 17.0386
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "PRIMARY:1:10:1": {
+          "entries": 3,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 3,
+          "profit_factor": 4.793503503872224,
+          "net_pct": 3.7051323422151894,
+          "max_dd_pct": 2.6563110582962968,
+          "months": {
+            "2026-11": 3.7051
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "PRIMARY:2:5:1": {
+          "entries": 3,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 3,
+          "profit_factor": 4.76747209698172,
+          "net_pct": 7.359414694448851,
+          "max_dd_pct": 5.2489506535318435,
+          "months": {
+            "2026-11": 7.3594
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "PRIMARY:2:10:1": {
+          "entries": 3,
+          "natural_closed": 2,
+          "longs": 0,
+          "active_days": 3,
+          "profit_factor": 4.76747209698172,
+          "net_pct": 7.359414694448851,
+          "max_dd_pct": 5.2489506535318435,
+          "months": {
+            "2026-11": 7.3594
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:1:10:3": {
+          "entries": 14,
+          "natural_closed": 11,
+          "longs": 0,
+          "active_days": 8,
+          "profit_factor": 3.3050185232513933,
+          "net_pct": 8.548705567009108,
+          "max_dd_pct": 4.390223950864599,
+          "months": {
+            "2026-11": 8.5487
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 5,
+            "TARGET": 3,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS:2:5:3": {
+          "entries": 14,
+          "natural_closed": 11,
+          "longs": 0,
+          "active_days": 8,
+          "profit_factor": 3.1544436622305567,
+          "net_pct": 17.035485856304323,
+          "max_dd_pct": 8.591722949364987,
+          "months": {
+            "2026-11": 17.0355
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 5,
+            "TARGET": 3,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS:2:10:3": {
+          "entries": 14,
+          "natural_closed": 11,
+          "longs": 0,
+          "active_days": 8,
+          "profit_factor": 3.1544436622305567,
+          "net_pct": 17.035485856304323,
+          "max_dd_pct": 8.591722949364987,
+          "months": {
+            "2026-11": 17.0355
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 5,
+            "TARGET": 3,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS:1:10:1": {
+          "entries": 5,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 10.4111220139871,
+          "net_pct": 9.191886211509681,
+          "max_dd_pct": 2.6563110582962968,
+          "months": {
+            "2026-11": 9.1919
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:2:5:1": {
+          "entries": 5,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 10.715400835847404,
+          "net_pct": 18.978153476193583,
+          "max_dd_pct": 5.2489506535318435,
+          "months": {
+            "2026-11": 18.9782
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS:2:10:1": {
+          "entries": 5,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 10.715400835847404,
+          "net_pct": 18.978153476193583,
+          "max_dd_pct": 5.2489506535318435,
+          "months": {
+            "2026-11": 18.9782
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "E:1:10:3": {
+          "entries": 11,
+          "natural_closed": 11,
+          "longs": 2,
+          "active_days": 6,
+          "profit_factor": 1.6999482918362632,
+          "net_pct": 3.5411624306495915,
+          "max_dd_pct": 4.338635543816398,
+          "months": {
+            "2026-11": 3.5412
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 5,
+            "STOP_FIRST_OHLC": 6
+          }
+        },
+        "E:2:5:3": {
+          "entries": 10,
+          "natural_closed": 10,
+          "longs": 2,
+          "active_days": 6,
+          "profit_factor": 2.265454531364672,
+          "net_pct": 9.740043611450755,
+          "max_dd_pct": 6.461924121968104,
+          "months": {
+            "2026-11": 9.74
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 5,
+            "STOP_FIRST_OHLC": 5
+          }
+        },
+        "E:2:10:3": {
+          "entries": 11,
+          "natural_closed": 11,
+          "longs": 2,
+          "active_days": 6,
+          "profit_factor": 1.7605047524018043,
+          "net_pct": 7.452079560035441,
+          "max_dd_pct": 8.108458932741726,
+          "months": {
+            "2026-11": 7.4521
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 5,
+            "STOP_FIRST_OHLC": 6
+          }
+        },
+        "E:1:10:1": {
+          "entries": 7,
+          "natural_closed": 7,
+          "longs": 2,
+          "active_days": 6,
+          "profit_factor": 1.5877436533631593,
+          "net_pct": 2.3801305384614446,
+          "max_dd_pct": 3.3541935917412244,
+          "months": {
+            "2026-11": 2.3801
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 4
+          }
+        },
+        "E:2:5:1": {
+          "entries": 7,
+          "natural_closed": 7,
+          "longs": 2,
+          "active_days": 6,
+          "profit_factor": 1.6762218019872774,
+          "net_pct": 5.194642138999872,
+          "max_dd_pct": 6.4253553746998335,
+          "months": {
+            "2026-11": 5.1946
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 4
+          }
+        },
+        "E:2:10:1": {
+          "entries": 7,
+          "natural_closed": 7,
+          "longs": 2,
+          "active_days": 6,
+          "profit_factor": 1.5607183383826848,
+          "net_pct": 4.620689983395643,
+          "max_dd_pct": 6.63391391124437,
+          "months": {
+            "2026-11": 4.6207
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 3,
+            "STOP_FIRST_OHLC": 4
+          }
+        },
+        "G:1:10:3": {
+          "entries": 5,
+          "natural_closed": 5,
+          "longs": 0,
+          "active_days": 4,
+          "profit_factor": 4.24860665270292,
+          "net_pct": 8.31170517488733,
+          "max_dd_pct": 1.7229719279744964,
+          "months": {
+            "2026-11": 8.3117
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 3,
+            "TARGET": 2
+          }
+        },
+        "G:2:5:3": {
+          "entries": 5,
+          "natural_closed": 5,
+          "longs": 0,
+          "active_days": 4,
+          "profit_factor": 4.288806802917299,
+          "net_pct": 16.821451650650275,
+          "max_dd_pct": 3.421473585938045,
+          "months": {
+            "2026-11": 16.8215
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 3,
+            "TARGET": 2
+          }
+        },
+        "G:2:10:3": {
+          "entries": 5,
+          "natural_closed": 5,
+          "longs": 0,
+          "active_days": 4,
+          "profit_factor": 4.191869161051882,
+          "net_pct": 16.683156781423357,
+          "max_dd_pct": 3.4225804820902104,
+          "months": {
+            "2026-11": 16.6832
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 3,
+            "TARGET": 2
+          }
+        },
+        "G:1:10:1": {
+          "entries": 4,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 4,
+          "profit_factor": 5.349239489909647,
+          "net_pct": 8.858951667903693,
+          "max_dd_pct": 1.2241554107317552,
+          "months": {
+            "2026-11": 8.859
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 2,
+            "TARGET": 2
+          }
+        },
+        "G:2:5:1": {
+          "entries": 4,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 4,
+          "profit_factor": 5.4493361261838285,
+          "net_pct": 18.00478142833446,
+          "max_dd_pct": 2.443497281652821,
+          "months": {
+            "2026-11": 18.0048
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 2,
+            "TARGET": 2
+          }
+        },
+        "G:2:10:1": {
+          "entries": 4,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 4,
+          "profit_factor": 5.295216530303668,
+          "net_pct": 17.862220131496986,
+          "max_dd_pct": 2.4433575064598307,
+          "months": {
+            "2026-11": 17.8622
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 2,
+            "TARGET": 2
+          }
+        },
+        "EG:1:10:3": {
+          "entries": 15,
+          "natural_closed": 15,
+          "longs": 1,
+          "active_days": 8,
+          "profit_factor": 3.158553222266088,
+          "net_pct": 13.89984197675913,
+          "max_dd_pct": 4.331211062574241,
+          "months": {
+            "2026-11": 13.8998
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 7
+          }
+        },
+        "EG:2:5:3": {
+          "entries": 14,
+          "natural_closed": 14,
+          "longs": 1,
+          "active_days": 8,
+          "profit_factor": 3.83422458701172,
+          "net_pct": 31.702197955400035,
+          "max_dd_pct": 6.475440244474242,
+          "months": {
+            "2026-11": 31.7022
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 7,
+            "TARGET": 7
+          }
+        },
+        "EG:2:10:3": {
+          "entries": 15,
+          "natural_closed": 15,
+          "longs": 1,
+          "active_days": 8,
+          "profit_factor": 3.1852195751276207,
+          "net_pct": 29.27563526110264,
+          "max_dd_pct": 8.111331149912035,
+          "months": {
+            "2026-11": 29.2756
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 7
+          }
+        },
+        "EG:1:10:1": {
+          "entries": 9,
+          "natural_closed": 9,
+          "longs": 0,
+          "active_days": 7,
+          "profit_factor": 4.1611099936116585,
+          "net_pct": 13.682278976480378,
+          "max_dd_pct": 3.368089601011077,
+          "months": {
+            "2026-11": 13.6823
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 4,
+            "TARGET": 5
+          }
+        },
+        "EG:2:5:1": {
+          "entries": 9,
+          "natural_closed": 9,
+          "longs": 0,
+          "active_days": 7,
+          "profit_factor": 4.178661451643485,
+          "net_pct": 28.736245753796695,
+          "max_dd_pct": 6.4335589231132575,
+          "months": {
+            "2026-11": 28.7362
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 4,
+            "TARGET": 5
+          }
+        },
+        "EG:2:10:1": {
+          "entries": 9,
+          "natural_closed": 9,
+          "longs": 0,
+          "active_days": 7,
+          "profit_factor": 4.022772214640342,
+          "net_pct": 28.36023352548849,
+          "max_dd_pct": 6.615667832732872,
+          "months": {
+            "2026-11": 28.3602
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 4,
+            "TARGET": 5
+          }
+        },
+        "AM_MOMENTUM:1:10:3": {
+          "entries": 14,
+          "natural_closed": 14,
+          "longs": 6,
+          "active_days": 8,
+          "profit_factor": 0.9041546953662,
+          "net_pct": -0.6442139560172255,
+          "max_dd_pct": 3.691467215289216,
+          "months": {
+            "2026-11": -0.6442
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 3,
+            "TIMEOUT": 3
+          }
+        },
+        "AM_MOMENTUM:2:5:3": {
+          "entries": 12,
+          "natural_closed": 12,
+          "longs": 5,
+          "active_days": 8,
+          "profit_factor": 1.201487542265536,
+          "net_pct": 1.6353596997788822,
+          "max_dd_pct": 4.270236108182185,
+          "months": {
+            "2026-11": 1.6354
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 6,
+            "TARGET": 3,
+            "TIMEOUT": 3
+          }
+        },
+        "AM_MOMENTUM:2:10:3": {
+          "entries": 14,
+          "natural_closed": 14,
+          "longs": 6,
+          "active_days": 8,
+          "profit_factor": 0.891503608427705,
+          "net_pct": -1.4759883335821677,
+          "max_dd_pct": 7.3013201428097405,
+          "months": {
+            "2026-11": -1.476
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 3,
+            "TIMEOUT": 3
+          }
+        },
+        "AM_MOMENTUM:1:10:1": {
+          "entries": 8,
+          "natural_closed": 8,
+          "longs": 4,
+          "active_days": 8,
+          "profit_factor": 1.120229179141786,
+          "net_pct": 0.5378802921200299,
+          "max_dd_pct": 2.0168892432393024,
+          "months": {
+            "2026-11": 0.5379
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 4,
+            "TARGET": 2,
+            "TIMEOUT": 2
+          }
+        },
+        "AM_MOMENTUM:2:5:1": {
+          "entries": 8,
+          "natural_closed": 8,
+          "longs": 4,
+          "active_days": 8,
+          "profit_factor": 1.2392357307194173,
+          "net_pct": 1.8737587486195029,
+          "max_dd_pct": 4.016716715096607,
+          "months": {
+            "2026-11": 1.8738
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 4,
+            "TARGET": 2,
+            "TIMEOUT": 2
+          }
+        },
+        "AM_MOMENTUM:2:10:1": {
+          "entries": 8,
+          "natural_closed": 8,
+          "longs": 4,
+          "active_days": 8,
+          "profit_factor": 1.1069515116219109,
+          "net_pct": 0.9669681968930144,
+          "max_dd_pct": 4.0186534696609995,
+          "months": {
+            "2026-11": 0.967
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 4,
+            "TARGET": 2,
+            "TIMEOUT": 2
+          }
+        },
+        "AM_REVERSAL:1:10:3": {
+          "entries": 1,
+          "natural_closed": 1,
+          "longs": 1,
+          "active_days": 1,
+          "profit_factor": null,
+          "net_pct": 0.7728151582619969,
+          "max_dd_pct": 1.1487906004614783,
+          "months": {
+            "2026-11": 0.7728
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:2:5:3": {
+          "entries": 1,
+          "natural_closed": 1,
+          "longs": 1,
+          "active_days": 1,
+          "profit_factor": null,
+          "net_pct": 1.2283305196320038,
+          "max_dd_pct": 1.8205598522267,
+          "months": {
+            "2026-11": 1.2283
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:2:10:3": {
+          "entries": 1,
+          "natural_closed": 1,
+          "longs": 1,
+          "active_days": 1,
+          "profit_factor": null,
+          "net_pct": 1.5456303165239937,
+          "max_dd_pct": 2.2861728320495245,
+          "months": {
+            "2026-11": 1.5456
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:1:10:1": {
+          "entries": 1,
+          "natural_closed": 1,
+          "longs": 1,
+          "active_days": 1,
+          "profit_factor": null,
+          "net_pct": 0.7728151582619969,
+          "max_dd_pct": 1.1487906004614783,
+          "months": {
+            "2026-11": 0.7728
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:2:5:1": {
+          "entries": 1,
+          "natural_closed": 1,
+          "longs": 1,
+          "active_days": 1,
+          "profit_factor": null,
+          "net_pct": 1.2283305196320038,
+          "max_dd_pct": 1.8205598522267,
+          "months": {
+            "2026-11": 1.2283
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 1
+          }
+        },
+        "AM_REVERSAL:2:10:1": {
+          "entries": 1,
+          "natural_closed": 1,
+          "longs": 1,
+          "active_days": 1,
+          "profit_factor": null,
+          "net_pct": 1.5456303165239937,
+          "max_dd_pct": 2.2861728320495245,
+          "months": {
+            "2026-11": 1.5456
+          },
+          "peak_lock": false,
+          "exits": {
+            "TARGET": 1
+          }
+        },
+        "SWINGS_MOMENTUM:1:10:3": {
+          "entries": 16,
+          "natural_closed": 13,
+          "longs": 2,
+          "active_days": 9,
+          "profit_factor": 3.0592313084802423,
+          "net_pct": 9.692305231003417,
+          "max_dd_pct": 4.3730998682573645,
+          "months": {
+            "2026-11": 9.6923
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 6,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS_MOMENTUM:2:5:3": {
+          "entries": 16,
+          "natural_closed": 13,
+          "longs": 2,
+          "active_days": 9,
+          "profit_factor": 3.293880420779838,
+          "net_pct": 20.692299997868634,
+          "max_dd_pct": 8.555972253269443,
+          "months": {
+            "2026-11": 20.6923
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 6,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS_MOMENTUM:2:10:3": {
+          "entries": 16,
+          "natural_closed": 13,
+          "longs": 2,
+          "active_days": 9,
+          "profit_factor": 2.976565017322071,
+          "net_pct": 19.645100033145347,
+          "max_dd_pct": 8.587363158197519,
+          "months": {
+            "2026-11": 19.6451
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 6,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS_MOMENTUM:1:10:1": {
+          "entries": 10,
+          "natural_closed": 9,
+          "longs": 4,
+          "active_days": 9,
+          "profit_factor": 3.7557355691595142,
+          "net_pct": 9.731069946445125,
+          "max_dd_pct": 2.377144122029622,
+          "months": {
+            "2026-11": 9.7311
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 3,
+            "TARGET": 4,
+            "TIMEOUT": 2,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_MOMENTUM:2:5:1": {
+          "entries": 10,
+          "natural_closed": 9,
+          "longs": 4,
+          "active_days": 9,
+          "profit_factor": 4.357389718658894,
+          "net_pct": 21.290428230798277,
+          "max_dd_pct": 4.611969012261364,
+          "months": {
+            "2026-11": 21.2904
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 3,
+            "TARGET": 4,
+            "TIMEOUT": 2,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_MOMENTUM:2:10:1": {
+          "entries": 10,
+          "natural_closed": 9,
+          "longs": 4,
+          "active_days": 9,
+          "profit_factor": 3.778880006907477,
+          "net_pct": 20.177440283164106,
+          "max_dd_pct": 4.67926429102552,
+          "months": {
+            "2026-11": 20.1774
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 3,
+            "TARGET": 4,
+            "TIMEOUT": 2,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:1:10:3": {
+          "entries": 14,
+          "natural_closed": 11,
+          "longs": 0,
+          "active_days": 8,
+          "profit_factor": 3.3050185232513933,
+          "net_pct": 8.548705567009108,
+          "max_dd_pct": 4.390223950864599,
+          "months": {
+            "2026-11": 8.5487
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 5,
+            "TARGET": 3,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS_REVERSAL:2:5:3": {
+          "entries": 14,
+          "natural_closed": 11,
+          "longs": 0,
+          "active_days": 8,
+          "profit_factor": 3.1544436622305567,
+          "net_pct": 17.035485856304323,
+          "max_dd_pct": 8.591722949364987,
+          "months": {
+            "2026-11": 17.0355
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 5,
+            "TARGET": 3,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS_REVERSAL:2:10:3": {
+          "entries": 14,
+          "natural_closed": 11,
+          "longs": 0,
+          "active_days": 8,
+          "profit_factor": 3.1544436622305567,
+          "net_pct": 17.035485856304323,
+          "max_dd_pct": 8.591722949364987,
+          "months": {
+            "2026-11": 17.0355
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 5,
+            "TARGET": 3,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 3
+          }
+        },
+        "SWINGS_REVERSAL:1:10:1": {
+          "entries": 5,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 10.4111220139871,
+          "net_pct": 9.191886211509681,
+          "max_dd_pct": 2.6563110582962968,
+          "months": {
+            "2026-11": 9.1919
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:2:5:1": {
+          "entries": 5,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 10.715400835847404,
+          "net_pct": 18.978153476193583,
+          "max_dd_pct": 5.2489506535318435,
+          "months": {
+            "2026-11": 18.9782
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        },
+        "SWINGS_REVERSAL:2:10:1": {
+          "entries": 5,
+          "natural_closed": 4,
+          "longs": 0,
+          "active_days": 5,
+          "profit_factor": 10.715400835847404,
+          "net_pct": 18.978153476193583,
+          "max_dd_pct": 5.2489506535318435,
+          "months": {
+            "2026-11": 18.9782
+          },
+          "peak_lock": false,
+          "exits": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 1
+          }
+        }
+      },
+      "raw_entry_count": {
+        "PRIMARY": 12,
+        "SWINGS": 40,
+        "E": 11,
+        "G": 5,
+        "EG": 16,
+        "AM_MOMENTUM": 14,
+        "AM_REVERSAL": 1,
+        "SWINGS_MOMENTUM": 54,
+        "SWINGS_REVERSAL": 41
+      }
+    }
+  },
+  "protocol_sha256": "79041262ed4b9e30b9faecd944fb131ae12fbd6db57951d1a9218215911bb63c",
+  "script_sha256": "bc2d057343d4f5832cdf0684244b5408f8f17b15040a54ab33fe590fa533607e"
+}

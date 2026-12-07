@@ -1,9 +1,14 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
-Updated **2026-12-03**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
+Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence: Prop Challenge and Funded first.** Personal Forex remains open and is the next Personal execution priority. Preserve the Crypto work and keep Crypto Aggressive and Turbo outside rollout. Validate Prop using its own account rules and strategy evidence. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
+
+## December 7 — Personal Crypto Aggressive Demo
+
+- [Stressed replay and account wiring](../research/personal-crypto-aggressive-20261207/RESULTS.md). The one-position 4h pair returned +12.35% and +18.98% in the retained three-pair windows with 21 naturally closed trades. June lost 8.97%. The released 4h pullback path is the first Demo option and the pair requires the continuation's measured release. Both new intraday trials and the transferred E/G lineup failed the longer stressed window.
+- Next worker should check the scoped Binance Testnet or Bybit Demo account's measured release, save the Aggressive limits and strategy selection, recertify it, and capture connected execution evidence for fill, protection and exit. Use fresh qualification evidence before considering a continuation release or customer live activation. Proceed to MT5 Prop and then Instant per the owner sequence.
 
 - **Crypto VIP:** Preserve the four-source November replay as preliminary evidence only. Close the daily participation and executable subscriber-lifecycle gaps before calling it ready; scalp has no qualified lineup. Compare cost and 0/5/15-minute subscriber delays, without manufacturing frequency or treating candidates as admitted signals.
 - **Crypto Personal:** Preserve the BTC/ETH/SOL 4h pullback and continuation demo candidates. Keep owner access gated and default off; local scanner/adapter fixtures are not connected Binance or Bybit order receipts. Verify the remaining account-scoped demo path without enabling live trading.

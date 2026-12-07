@@ -1,3 +1,4 @@
+import {personalCryptoAggressiveDemoLineups} from './personal-crypto-aggressive-demo.ts';
 import {PERSONAL_CRYPTO_DEFAULT_STRATEGIES,PERSONAL_GROWTH_STRATEGIES} from './strategy-deployment-policy.ts';
 import {accountTierPreset,defaultTierStrategies} from './execution-tier-presets.ts';
 import {COST_POSITIVE_CONFIG_IDS} from './cost-positive-configs.ts';
@@ -56,6 +57,7 @@ export function executionCandidatePresets(provider:string,mode:string,available:
  ]:[];
  return [
   ...(tier==='CRYPTO_PERSONAL'?standardSwing:[]),
+  ...personalCryptoAggressiveDemoLineups(provider,environment??'',mode,available),
   ...choices.map(p=>({...p,ids:p.ids.filter(id=>available.includes(id))})).filter(p=>p.ids.length),
  ];
 }
