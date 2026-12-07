@@ -3,7 +3,13 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled +4.75% Instant reward trigger with a +1.35% UTC equity cap. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled +4.75% Instant reward trigger with a +1.25% UTC equity cap. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+
+## December 7 — M15 Dual-Session Prop Engine
+
+- [Replay report, frozen protocol and receipt](../research/forex-prop-m15-dual-session-20261207/RESULTS.md). Both M15 setups use XAUUSD and GBPJPY in London/New York, spread-aware stops, common 2.2R target, +1R break-even, and 18:30 UTC scheduled liquidation. The primary lineup avoided the prior H4/H1 and one-daily-entry filters.
+- On paired 20-start cohorts, each profile completed 1/20 from August 8. The 8%/5% path took 13.30 days with 12.57% worst cohort drawdown; 10%/5% took 16.76 days with 18.56% worst cohort drawdown. No Challenge-origin or monthly cash. Standalone monthly Funded and Instant yielded 504 and 495 entries. Continuous Funded and Instant each went through a modeled breach in April.
+- Keep the 16 isolated Funded diagnostics and combined results. The sweep drove most closed losses; isolated pullback frequency sat nearer the objective and still failed the continuous account. Preserve the June 19 native quote-gap evidence, the original reference receipts, and untouched qualification data. Any future trial needs a fresh, frozen rule and verified broker EOD schedule before operational claims.
 
 ## December 7 — Single-engine XAUUSD Session Breakout Runner
 

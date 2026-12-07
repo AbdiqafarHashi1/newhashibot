@@ -331,8 +331,14 @@ if __name__ == '__main__':
                         help='Replay the latest three-engine adaptive Prop portfolio.')
     parser.add_argument('--session-runner', action='store_true',
                         help='Replay the single-engine XAUUSD session runner.')
+    parser.add_argument('--m15-dual-session', action='store_true',
+                        help='Replay the M15 sweep and pullback dual-session portfolio.')
     arguments = parser.parse_args()
-    if arguments.session_runner:
+    if arguments.m15_dual_session:
+        from forex_prop_m15_dual_session import main as run_m15_dual_session
+
+        run_m15_dual_session()
+    elif arguments.session_runner:
         from forex_prop_xau_runner import main as run_session_runner
 
         run_session_runner()

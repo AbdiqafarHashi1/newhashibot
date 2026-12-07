@@ -17,3 +17,5 @@ The owner-directed monthly strategy replay is available from the repository root
 The adaptive follow-up is available through `python3 scripts/research/launch/forex_prop_redesign_campaign.py --adaptive`. It adds hourly ADX routing, a +1.05% UTC profit cap and +4.60% closed-cycle request threshold under separate Best Day and trailing-cushion checks. [Adaptive portfolio results](../../docs/research/forex-prop-adaptive-20261207/RESULTS.md).
 
 The latest XAUUSD-only runner and conditional GBPJPY comparison are available through `python3 scripts/research/launch/forex_prop_redesign_campaign.py --session-runner`. It models the +1.35% UTC equity flatten and +4.75% reward trigger as separate controls. [Runner results](../../docs/research/forex-prop-xau-runner-20261207/RESULTS.md).
+
+The M15 dual-session draft is reproduced by `python3 scripts/research/launch/forex_prop_redesign_campaign.py --m15-dual-session`. It uses executable M5 equity observations and the +1.25% UTC cap, with payout eligibility tested independently at +4.75% closed-cycle profit. [Dual-session results](../../docs/research/forex-prop-m15-dual-session-20261207/RESULTS.md).

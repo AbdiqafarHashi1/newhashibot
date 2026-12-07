@@ -21,6 +21,8 @@ class AdaptiveAccount(Account):
     instant_target = .046
     trailing_reserve = .050000001
     trail_atr_multiple = 1.5
+    liquidation_minute = 1080
+    liquidation_counter = 'breakout'
 
     def __init__(self, start, end, stage, first_target, tape, orders, atr15):
         super().__init__(start,end,stage,first_target,tape,orders,{})
@@ -79,22 +81,26 @@ class AdaptiveAccount(Account):
             return 'BREAKOUT_TRAIL'
         return super().stop_reason(position)
 
+    def timed_exit_reason(self, position):
+        return 'BREAKOUT_18_UTC' if position.order.source==BREAKOUT else None
+
     def opening_policy(self, quotes, conversion):
         if self.utc_guard_day!=self.current_day:
             self.utc_guard_day = self.current_day
             self.utc_open_equity = self.mark(quotes,0,conversion)
         for symbol, position in list(self.positions.items()):
-            due = position.at-position.at%1440+1080
-            if position.order.source!=BREAKOUT or self.at<due:
+            due = position.at-position.at%1440+self.liquidation_minute
+            reason = self.timed_exit_reason(position)
+            if reason is None or self.at<due:
                 continue
             bar = quotes.get(symbol)
             if bar is not None:
                 side = position.order.side
                 price = (bar.bid if side>0 else bar.ask)[0]
-                self.exit(symbol,executable(price,side,symbol),conversion,'BREAKOUT_18_UTC')
-                self.counters['breakout_delayed_time_exit'] += int(self.at>due)
+                self.exit(symbol,executable(price,side,symbol),conversion,reason)
+                self.counters[self.liquidation_counter+'_delayed_time_exit'] += int(self.at>due)
             else:
-                self.counters['breakout_time_exit_waiting_quotes'] += 1
+                self.counters[self.liquidation_counter+'_time_exit_waiting_quotes'] += 1
 
     def daily_policy(self, quotes, conversion, index, equity):
         if self.loss_pause_day!=self.current_day and equity<=self.utc_open_equity-UTC_LOSS+1e-7:

@@ -16,6 +16,15 @@ OUT = ROOT / 'docs/research/forex-prop-xau-runner-20261207'
 TRADED_SYMBOLS = frozenset(('XAUUSD','GBPJPY'))
 
 
+def equity_exit_price(position, favorable, conversion, required_net):
+    symbol,side=position.order.symbol,position.order.side
+    factor=conversion if symbol.endswith('JPY') else 1.
+    gain=(required_net/position.lots+2*COMMISSION)/(CONTRACTS[symbol]*factor)
+    tick=TICKS[symbol]
+    threshold=side*ceil((side*position.entry+gain)/tick-1e-8)*tick
+    return threshold if side*(executable(favorable,side,symbol)-threshold)>=-1e-8 else None
+
+
 class RunnerAccount(AdaptiveAccount):
     profit_cap = CAPITAL*.0135
     instant_target = .0475
@@ -64,22 +73,13 @@ class RunnerAccount(AdaptiveAccount):
         if self.pause_for_profit():
             self.flatten(quotes,conversion,0,'UTC_EQUITY_PROFIT_CAP')
 
-    def cap_fill_price(self, position, favorable, conversion):
-        symbol,side=position.order.symbol,position.order.side
-        factor=conversion if symbol.endswith('JPY') else 1.
-        remaining=self.utc_open_equity+self.profit_cap-self.balance
-        gain=(remaining/position.lots+2*COMMISSION)/(CONTRACTS[symbol]*factor)
-        tick=TICKS[symbol]
-        threshold=side*ceil((side*position.entry+gain)/tick-1e-8)*tick
-        return threshold if side*(executable(favorable,side,symbol)-threshold)>=-1e-8 else None
-
     def process_position(self, symbol, bar, conversion, entered_intrabar=False):
         p=self.positions[symbol]
         side=p.order.side
         values=bar.bid if side>0 else bar.ask
         adverse,favorable=(values[2],values[1]) if side>0 else (values[1],values[2])
         if self.only_instant and not entered_intrabar and side*(adverse-p.stop)>0:
-            capped=self.cap_fill_price(p,favorable,conversion)
+            capped=equity_exit_price(p,favorable,conversion,self.utc_open_equity+self.profit_cap-self.balance)
             if capped is not None:
                 self.latch_profit_day()
                 self.exit(symbol,capped,conversion,'UTC_EQUITY_PROFIT_CAP')

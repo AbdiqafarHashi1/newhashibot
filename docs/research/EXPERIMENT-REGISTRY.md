@@ -337,3 +337,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Single-engine XAUUSD Session Breakout Runner
 
 [Protocol, monetary results and dated receipt](forex-prop-xau-runner-20261207/RESULTS.md). Paired gold and causal GBPJPY fallback replays, 112 paths at 1.5× modeled costs, uncapped exits in all stages. Both profiles passed 0/20 in either lineup. Maximum Challenge drawdown 6.28% and 6.84%. Every monthly payout was $0. Preserve the prior adaptive receipt and the latest losses. Archived-only configuration.
+
+### M15 Dual-Session Prop Engine
+
+[Frozen protocol, results and receipt](forex-prop-m15-dual-session-20261207/RESULTS.md). 56 combined and 16 isolated Funded paths on reused bid/ask tape at 1.5× costs. Both strict and numerical profiles had 1/20 full completes from August 8, no funded rewards, and $0 standalone monthly payouts. The untouched-rule frequency diagnostic isolated the sweep’s dominant losses and the pullback’s 16–22 entries per month. Preserve the June 19 gap and all negative receipts. No release.
