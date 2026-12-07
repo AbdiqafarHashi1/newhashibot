@@ -19,3 +19,5 @@ The adaptive follow-up is available through `python3 scripts/research/launch/for
 The latest XAUUSD-only runner and conditional GBPJPY comparison are available through `python3 scripts/research/launch/forex_prop_redesign_campaign.py --session-runner`. It models the +1.35% UTC equity flatten and +4.75% reward trigger as separate controls. [Runner results](../../docs/research/forex-prop-xau-runner-20261207/RESULTS.md).
 
 The M15 dual-session draft is reproduced by `python3 scripts/research/launch/forex_prop_redesign_campaign.py --m15-dual-session`. It uses executable M5 equity observations and the +1.25% UTC cap, with payout eligibility tested independently at +4.75% closed-cycle profit. [Dual-session results](../../docs/research/forex-prop-m15-dual-session-20261207/RESULTS.md).
+
+The pure H1-aligned M15 pullback uses `python3 scripts/research/launch/forex_prop_redesign_campaign.py --trend-pullback`. It books a half exit before the uncapped runner and keeps the modeled UTC-day equity cap separate from provider Best Day eligibility. [Dated trend-pullback results](../../docs/research/forex-prop-trend-pullback-20261207/RESULTS.md).

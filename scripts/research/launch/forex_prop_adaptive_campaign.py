@@ -156,6 +156,32 @@ class AdaptiveAccount(Account):
         return result
 
 
+class EquityCappedAccount(AdaptiveAccount):
+    """Account controls for portfolios with an equity-based Instant cap."""
+
+    def profit_pause(self,quotes,conversion,index):
+        if not self.only_instant:
+            return False
+        if not self.pause_for_profit() and self.mark(quotes,index,conversion)>=self.utc_open_equity+self.profit_cap-1e-7:
+            self.latch_profit_day()
+        if self.pause_for_profit():
+            self.flatten(quotes,conversion,index,'UTC_EQUITY_PROFIT_CAP')
+            return True
+        return False
+
+    def latch_profit_day(self):
+        if self.profit_pause_day!=self.current_day:
+            self.profit_pause_day=self.current_day
+            self.counters['utc_profit_guard_days'] += 1
+
+    def pause_for_profit(self):
+        return self.only_instant and self.profit_pause_day==self.current_day
+
+    def daily_policy(self,quotes,conversion,index,equity):
+        locked=super().daily_policy(quotes,conversion,index,equity)
+        return self.profit_pause(quotes,conversion,index) or locked
+
+
 def profile_summary(results):
     summary = statistics(results)
     for target in (.08,.10):

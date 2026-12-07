@@ -333,8 +333,14 @@ if __name__ == '__main__':
                         help='Replay the single-engine XAUUSD session runner.')
     parser.add_argument('--m15-dual-session', action='store_true',
                         help='Replay the M15 sweep and pullback dual-session portfolio.')
+    parser.add_argument('--trend-pullback', action='store_true',
+                        help='Replay the H1-aligned M15 split trend pullback.')
     arguments = parser.parse_args()
-    if arguments.m15_dual_session:
+    if arguments.trend_pullback:
+        from forex_prop_trend_pullback import main as run_trend_pullback
+
+        run_trend_pullback()
+    elif arguments.m15_dual_session:
         from forex_prop_m15_dual_session import main as run_m15_dual_session
 
         run_m15_dual_session()

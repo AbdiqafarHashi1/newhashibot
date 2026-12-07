@@ -5,6 +5,12 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled +4.75% Instant reward trigger with a +1.25% UTC equity cap. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
 
+## December 7 — H1/M15 trend pullback and split runner
+
+- [Dated research report, rules and receipts](../research/forex-prop-trend-pullback-20261207/RESULTS.md). The single strategy enables only H1-aligned M15 EMA rejection across XAUUSD, GBPUSD, USDJPY and EURUSD. It uses the 50% +1.2R partial, −0.25R remaining stop and uncapped 1.5× ATR runner. Holiday entry blocking and 18:30 liquidation are included.
+- On paired 20-start profiles, Phase 1 passed 4/20 and 1/20. Both full-pass counts were zero. Worst Challenge marked drawdown was 16.62% and 18.22%. Standalone monthly Funded and Instant yielded 583 and 576 entries with no payouts. May Instant reached the booked profit threshold but failed the provider Best Day check. Both continuous accounts breached in June.
+- Preserve the dated receipts and all older controls. Further studies need a frozen candidate and fresh dates. Use joint native-tick sequencing to validate timing of the two-position Instant cutoff before claiming a hard cap. No account or release activation.
+
 ## December 7 — M15 Dual-Session Prop Engine
 
 - [Replay report, frozen protocol and receipt](../research/forex-prop-m15-dual-session-20261207/RESULTS.md). Both M15 setups use XAUUSD and GBPJPY in London/New York, spread-aware stops, common 2.2R target, +1R break-even, and 18:30 UTC scheduled liquidation. The primary lineup avoided the prior H4/H1 and one-daily-entry filters.

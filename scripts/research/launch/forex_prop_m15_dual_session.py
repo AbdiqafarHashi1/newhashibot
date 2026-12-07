@@ -4,7 +4,7 @@ from dataclasses import replace
 import gzip
 import json
 
-from forex_prop_adaptive_campaign import AdaptiveAccount, RISK, profile_summary
+from forex_prop_adaptive_campaign import EquityCappedAccount, RISK, profile_summary
 from forex_prop_m15_dual_entries import PULLBACK, SWEEP, SYMBOLS, build_orders, session
 from forex_prop_stage_campaign import CAPITAL, DEV, END, ROOT, Tape, cohorts, executable, month_starts, timestamp
 from forex_prop_stage_entries import load_quotes
@@ -13,7 +13,7 @@ from forex_prop_xau_runner import equity_exit_price
 OUT=ROOT/'docs/research/forex-prop-m15-dual-session-20261207'
 
 
-class DualSessionAccount(AdaptiveAccount):
+class DualSessionAccount(EquityCappedAccount):
     profit_cap=CAPITAL*.0125
     instant_target=.0475
     liquidation_minute=1110
@@ -56,28 +56,6 @@ class DualSessionAccount(AdaptiveAccount):
             if distance<minimum:
                 self.counters['spread_floor_widened_fills'] += 1
         return handled
-
-    def profit_pause(self,quotes,conversion,index):
-        if not self.only_instant:
-            return False
-        if not self.pause_for_profit() and self.mark(quotes,index,conversion)>=self.utc_open_equity+self.profit_cap-1e-7:
-            self.latch_profit_day()
-        if self.pause_for_profit():
-            self.flatten(quotes,conversion,index,'UTC_EQUITY_PROFIT_CAP')
-            return True
-        return False
-
-    def latch_profit_day(self):
-        if self.profit_pause_day!=self.current_day:
-            self.profit_pause_day=self.current_day
-            self.counters['utc_profit_guard_days'] += 1
-
-    def pause_for_profit(self):
-        return self.only_instant and self.profit_pause_day==self.current_day
-
-    def daily_policy(self,quotes,conversion,index,equity):
-        locked=super().daily_policy(quotes,conversion,index,equity)
-        return self.profit_pause(quotes,conversion,index) or locked
 
     def process_position(self,symbol,bar,conversion,entered_intrabar=False):
         if self.position_bar!=self.at:

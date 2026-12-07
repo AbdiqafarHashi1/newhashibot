@@ -341,3 +341,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### M15 Dual-Session Prop Engine
 
 [Frozen protocol, results and receipt](forex-prop-m15-dual-session-20261207/RESULTS.md). 56 combined and 16 isolated Funded paths on reused bid/ask tape at 1.5× costs. Both strict and numerical profiles had 1/20 full completes from August 8, no funded rewards, and $0 standalone monthly payouts. The untouched-rule frequency diagnostic isolated the sweep’s dominant losses and the pullback’s 16–22 entries per month. Preserve the June 19 gap and all negative receipts. No release.
+
+### H1/M15 trend pullback and split runner
+
+[Protocol, monthly outcomes and dated receipts](forex-prop-trend-pullback-20261207/RESULTS.md). On the same April–October tape and 1.5× costs, the pure four-symbol pullback reached Phase 1 in 4/20 and 1/20 across the two profiles and completed no Verification. Monthly payouts were $0. Standalone May Instant crossed +4.75% booked with a 32.22% Best Day and withheld the request. Keep split-leg evidence, holiday blocks and M5 cap resolution caveat. The preceding dual-session receipt is byte-identical.

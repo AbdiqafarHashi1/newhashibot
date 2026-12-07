@@ -20,8 +20,8 @@ CARRY = .00015
 DAY_CAP = CAPITAL*.011
 STAGE_RULES = {'PHASE_1': (.0125, 2.2, 1.5), 'PHASE_2': (.01, 2.0, 1.3),
                        'FUNDED': (.005, 1.8, None), 'INSTANT': (.0045, 1.5, None)}
-CONTRACTS = {'XAUUSD':100, 'GBPJPY':100_000, 'USDJPY':100_000, 'EURUSD':100_000}
-TICKS = {'XAUUSD':.01, 'GBPJPY':.001, 'USDJPY':.001, 'EURUSD':.00001}
+CONTRACTS = {'XAUUSD':100, 'GBPJPY':100_000, 'USDJPY':100_000, 'EURUSD':100_000, 'GBPUSD':100_000}
+TICKS = {'XAUUSD':.01, 'GBPJPY':.001, 'USDJPY':.001, 'EURUSD':.00001, 'GBPUSD':.00001}
 
 
 def timestamp(day):
@@ -193,6 +193,9 @@ class Account:
         symbol_margin = .30*equity*WEIGHTS[symbol]/margin_per_lot if self.full_account_risk else float('inf')
         return risk_limit, daily_room, symbol_margin
 
+    def size_lots(self, maximum):
+        return lot_floor(maximum)
+
     def try_order(self, order, bar, conversion, equity, index=0):
         symbol, side = order.symbol, order.side
         if len(self.positions)>=2 or symbol in self.positions:
@@ -226,7 +229,7 @@ class Account:
             headroom = self.profit_cap-self.utc_net[self.current_day]-sum(
                 max(0.,self.target_net(p,conversion)) for p in self.positions.values())
             candidates.append(headroom/unit_profit)
-        lots = lot_floor(min(candidates))
+        lots = self.size_lots(min(candidates))
         if lots < .01:
             self.counters['lot_or_daily_budget_rejection'] += 1
             return True
