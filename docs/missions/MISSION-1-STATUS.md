@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Personal Crypto Aggressive two-position comparison
+
+- [Slot and regime results](../research/personal-crypto-two-slots-20261207/RESULTS.md). At 2% + 1%, two different assets lifted the pullback’s November from +7.36% to +12.20% and traded more often, but June dropped to −2.89%. The full-risk two-slot challenger reached +37.13%/+17.28% across the windows with 12.73% worst drawdown and a losing June when costs increased. The range sleeve lost in both windows. Keep the one-slot Demo and strategy releases intact.
+- For subsequent independent validation, compare the full-risk two-slot pullback to the 2% + 1% and fixed one-slot controls. Preserve the embargoes and verify provider-scoped positions, reservations and protection before offering concurrent Demo execution.
+
 ## December 7 — Personal Crypto Aggressive monthly upside
 
 - [Stressed monthly comparison and trade ledger](../research/personal-crypto-monthly-upside-20261207/RESULTS.md). Retain the fixed 5R pullback for Demo. The runner raised July from +13.08% to +16.68% while June moved from +7.74% to −1.88%. Its gated variant and the weekly relative-strength reclaim also failed the monthly improvement screen. No account or strategy release changed.
