@@ -3,7 +3,48 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled +4.75% Instant reward trigger with a +1.25% UTC equity cap. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+
+## December 7 — H1/M15 trend pullback and split runner
+
+- [Dated research report, rules and receipts](../research/forex-prop-trend-pullback-20261207/RESULTS.md). The single strategy enables only H1-aligned M15 EMA rejection across XAUUSD, GBPUSD, USDJPY and EURUSD. It uses the 50% +1.2R partial, −0.25R remaining stop and uncapped 1.5× ATR runner. Holiday entry blocking and 18:30 liquidation are included.
+- On paired 20-start profiles, Phase 1 passed 4/20 and 1/20. Both full-pass counts were zero. Worst Challenge marked drawdown was 16.62% and 18.22%. Standalone monthly Funded and Instant yielded 583 and 576 entries with no payouts. May Instant reached the booked profit threshold but failed the provider Best Day check. Both continuous accounts breached in June.
+- Preserve the dated receipts and all older controls. Further studies need a frozen candidate and fresh dates. Use joint native-tick sequencing to validate timing of the two-position Instant cutoff before claiming a hard cap. No account or release activation.
+
+## December 7 — M15 Dual-Session Prop Engine
+
+- [Replay report, frozen protocol and receipt](../research/forex-prop-m15-dual-session-20261207/RESULTS.md). Both M15 setups use XAUUSD and GBPJPY in London/New York, spread-aware stops, common 2.2R target, +1R break-even, and 18:30 UTC scheduled liquidation. The primary lineup avoided the prior H4/H1 and one-daily-entry filters.
+- On paired 20-start cohorts, each profile completed 1/20 from August 8. The 8%/5% path took 13.30 days with 12.57% worst cohort drawdown; 10%/5% took 16.76 days with 18.56% worst cohort drawdown. No Challenge-origin or monthly cash. Standalone monthly Funded and Instant yielded 504 and 495 entries. Continuous Funded and Instant each went through a modeled breach in April.
+- Keep the 16 isolated Funded diagnostics and combined results. The sweep drove most closed losses; isolated pullback frequency sat nearer the objective and still failed the continuous account. Preserve the June 19 native quote-gap evidence, the original reference receipts, and untouched qualification data. Any future trial needs a fresh, frozen rule and verified broker EOD schedule before operational claims.
+
+## December 7 — Single-engine XAUUSD Session Breakout Runner
+
+- [Runner results, protocol and receipt](../research/forex-prop-xau-runner-20261207/RESULTS.md). Gold-only and GBPJPY-at-14:00-on-no-gold-day variants use one position, one UTC entry, no fixed target at any stage, 1.2× ATR trailing and the 18:00 UTC liquidation. The latest replay excludes H1 pullback and range reversion from both lineups.
+- Both 20-start profiles had zero Phase 1 and full passes in each variant; max Challenge drawdown was 6.28% gold and 6.84% with fallback. No standalone or continuous Funded or Instant payout. Continuous results were −0.17% and −0.12%, with 2.17% and 2.61% peak drawdown. All trades closed intraday.
+- Preserve the adaptive and runner receipts. For subsequent research, freeze any change against fresh dates and establish entry expectancy or provider-specific demo evidence independently. No account or release activation.
+
+## December 7 — Multi-Regime Adaptive Prop Engine
+
+- [Adaptive protocol, results and receipt](../research/forex-prop-adaptive-20261207/RESULTS.md). Replaced the global Daily ATR shutdown in the latest research portfolio with the hourly ADX router, session breakout runner, trend pullback and range reversion. Used XAUUSD, GBPJPY, USDJPY and EURUSD with total-equity risk and the requested monthly and daily controls.
+- The paired 20-start Challenge test completed 2/20 in the numerical 8%/5% profile, median 22.01 days, on the same August path. Both later breached Funded without a first reward. The strict profile completed 0/20. Separate Funded and Instant runs paid $0 every month. Range reversion was the largest loss contribution in both monthly portfolios.
+- Reuse the dated receipt and frozen archive inputs. If continuing research, isolate range-reversion behavior on fresh dates before changing strategy thresholds and verify actual MT5 contract, restricted news and cash rules independently. No account or release activation.
+
+## December 7 — Stage risk and Session Impulse Pullback
+
+- [New results and receipts](../research/forex-prop-stage-impulse-20261207/RESULTS.md). Tested exact stage targets, delayed break-even, the Funded +5.05% lock and Instant 5% gross with a +1.10% UTC daily guard on April–October broker quotes. The entrance gate uses closed Daily ATR(14) and H4 ADX(14). The lineup includes XAUUSD, GBPJPY and USDJPY with 65/20/15 allocations.
+- Across paired 20-start 8% and 10% profiles, allocation-based sizing had zero Phase 1 passes. Risk on total equity with weighted margin limits hit Phase 1 in eight starts per profile, all on July 1–2. Phase 2 and Challenge-origin rewards remained at zero. No Funded month triggered the lock. Instant peaked at +1.45% for a standalone month and produced zero eligible payouts. The gate did not remove September losses.
+- Preserve the stage receipt and original portfolio receipts. For a future study freeze a candidate before fresh dates, isolate why Verification remains negative, and verify exact MT5 account rules and news restrictions independently of the quote replay. No release or account activation.
+
+## December 7 — Multi-month Forex Prop redesign
+
+- [Campaign results](../research/forex-prop-redesign-20261207/RESULTS.md). April–October 2026, 28 native broker quote archives. Four intraday families, two new multi-session strategies and two cost-aware forecasts. Includes Challenge, separate Funded starts, existing risk controls, profit locks, partials, FTMO Instant, and an IF Micro Pro static-floor comparison. The 522 account scenarios include the easier 8%/5% sensitivity and the old seven-strategy benchmark on later data. One 8%/5% Phase 1 and one strict Phase 1 passed. No later start completed Verification. Both Instant models yielded zero rewards. Preserve every dated miss and result.
+- Retain the older 2025 seven-engine benchmark and its 8/12 overlapping strict 10/5 pass/request results. The June–October 2026 transfer had one Phase 1 completion in 20 starts, no Verification pass, and zero matched evaluation banking triggers. The 0.50% Funded +5% cutoff worked in August and October only. Preserve the profit lock as research and leave the modes unreleased. The quote-gap regression is confined to historical Prop research; already observed closes now remain actionable in a replay when the next open is missing.
+- FTMO Instant needs the exact recurring withdrawal contract and historical restricted-news calendar. Its modeled 90% share and non-resetting 10% trailing gap cap one full-debit cash claim below 10% before any safety buffer. IF Micro Pro has a separate static floor and a stricter 15% consistency condition. Do not merge program rules.
+
+## December 7 — Forex Prop after the Crypto merge
+
+- PR #281 merged at `bd62f5a`. The new [Forex Prop comparison](../research/forex-prop-apr-may-20261207/RESULTS.md) ran the current two-engine Forex preset and older seven-engine Forex/Gold bundle on April–May 2026 broker bid/ask data. At stressed costs the current preset was −1.43% for the April-start Challenge and −0.62% booked for May Funded. The older bundle was −6.38% and −3.39%. Zero Challenge passes, Verification starts or 5% Funded hits. Keep both research-only.
+- Continue with documented broker rollover/session evidence or native H1 candles to resolve USDJPY data continuity. Preserve the named FTMO Swing and existing risk bounds. Connected MT5 lifecycle remains blocked while Supabase is inactive. Prop Instant follows separately.
 
 ## December 7 — Apply the selected Crypto Aggressive Demo preset
 

@@ -7,7 +7,7 @@ import type {ConditionalSetup} from './conditional-signal-service.ts';
 import type {StrategyCandle} from './professional-strategies.ts';
 export interface PropCampaignInput {
  historicalStudy?:{staticBasis:boolean;openRiskPct:1.5|2|3;dailyCapPct:4|4.5;totalCapPct:8|9;adaptive?:boolean;phaseBanking?:boolean};includeLedgerTrace?:boolean;
- evaluationMinimumDays?:4|5;leverageCeiling?:5|10|30;challengeTargetPct?:8|10;fundedProfitTargetPct?:1|2|5;inspectPayout?:boolean;bundleId?:string;strategyIds?:readonly string[];maximumPositions?:1|2|3;initialPhase?:'CHALLENGE'|'FUNDED';capital:number;riskPct:number;fundedRiskPct:number;start:number;end:number;costScale:number;phaseDelayHours:number;
+ evaluationMinimumDays?:4|5;leverageCeiling?:5|10|30;challengeTargetPct?:8|10;fundedProfitTargetPct?:1|2|5;firstRewardWaitDays?:14|21;inspectPayout?:boolean;bundleId?:string;strategyIds?:readonly string[];maximumPositions?:1|2|3;initialPhase?:'CHALLENGE'|'FUNDED';capital:number;riskPct:number;fundedRiskPct:number;start:number;end:number;costScale:number;phaseDelayHours:number;
  signals:readonly {at:number;setup:ConditionalSetup}[];bars:ReadonlyMap<number,readonly StrategyCandle[]>;specs:readonly HistoricalExecutionSpec[];
 }
 /** Replays the frozen canonical arbitration stream through independent real account Brains.
@@ -20,6 +20,7 @@ export function replayPropCohort(i:PropCampaignInput){
  if(i.historicalStudy&&(![1.5,2,3].includes(i.historicalStudy.openRiskPct)||![4,4.5].includes(i.historicalStudy.dailyCapPct)||![8,9].includes(i.historicalStudy.totalCapPct)||typeof i.historicalStudy.staticBasis!=='boolean'))throw Error('BOUNDED_PROP_STUDY_REQUIRED');
  if(i.leverageCeiling!==undefined&&!(i.historicalStudy?[5,10,30]:[5,10]).includes(i.leverageCeiling))throw Error('PROP_LEVERAGE_VARIANT_REQUIRED');
  if(i.challengeTargetPct!==undefined&&![8,10].includes(i.challengeTargetPct)||i.fundedProfitTargetPct!==undefined&&![1,2,5].includes(i.fundedProfitTargetPct))throw Error('PROP_OBJECTIVE_REQUIRED');
+ if(i.firstRewardWaitDays!==undefined&&![14,21].includes(i.firstRewardWaitDays))throw Error('PROP_FIRST_REWARD_WAIT_REQUIRED');
  if(i.evaluationMinimumDays!==undefined&&![4,5].includes(i.evaluationMinimumDays))throw Error('MINIMUM_TRADING_DAY_PROFILE_REQUIRED');
  const profile=ftmoSwingProfile();if(i.evaluationMinimumDays===5){profile.phases[0].minimumTradingDays=5;profile.phases[1].minimumTradingDays=5;profile.profileVersion+='-five-entry-day-research';}if(i.challengeTargetPct===8){profile.firmId='GENERIC_8_5_RESEARCH';profile.profileVersion+='-8pct-research';profile.phases[0].profitTargetPct=8;}if(i.initialPhase==='FUNDED')profile.phases=[profile.phases[2]];const rules=ftmoSwingAccountRules(i.capital),specs=i.specs.map(s=>({...s,commissionPerQuantityPerSide:s.commissionPerQuantityPerSide===undefined?undefined:s.commissionPerQuantityPerSide*i.costScale,feeBpsPerSide:s.feeBpsPerSide*i.costScale,slippageBps:s.slippageBps*i.costScale}));
  const makeLedger=()=>new HistoricalAccountLedger({purpose:'HISTORICAL_RESEARCH',initialCapital:i.capital,timezone:'Europe/Prague',dailyLossPct:5,overallLossPct:10,drawdown:'STATIC',dailyBasis:'INITIAL_BALANCE',stopOutMarginRatio:50,propContextModel:i.historicalStudy?.staticBasis?'HISTORICAL_STATIC_INITIAL_BALANCE':'CONSERVATIVE_OBSERVED_HIGH_WATER'},specs);
@@ -30,7 +31,7 @@ export function replayPropCohort(i:PropCampaignInput){
  const phases:any[]=[],fundedDaily:Record<string,{balance:number;equity:number;entries:number}>={},phaseResetDelayMs=i.phaseDelayHours*3600000;
  const terminal=()=>['FAILED','EXPIRED','INSUFFICIENT_RULE_EVIDENCE'].includes(observer.progress().status);
  const payout={firstFundedEntryAt:null as number|null,firstRequestCandidate:null as null|{at:number;grossProfit:number;daysAfterFirstTrade:number},checkpoints:[] as {days:number;at:number;grossRealizedProfit:number;flat:boolean}[]};
- const feed=()=>{for(const point of ledger.observationsAfter(cursor)){observer.observe({...point,openPositions:point.openPositions!,newEntries:point.entries!-entries},false);entries=point.entries!;if(i.inspectPayout&&observer.progress().status==='FUNDED'){if(point.entries!>0&&payout.firstFundedEntryAt===null)payout.firstFundedEntryAt=point.at;if(payout.firstFundedEntryAt!==null){const days=(point.at-payout.firstFundedEntryAt)/86400000,profit=point.balance-i.capital;if(days>=14&&point.openPositions===0&&profit>=20&&payout.firstRequestCandidate===null)payout.firstRequestCandidate={at:point.at,grossProfit:profit,daysAfterFirstTrade:days};for(const d of [30,60,90,120,150,180])if(days>=d&&!payout.checkpoints.some(c=>c.days===d))payout.checkpoints.push({days:d,at:point.at,grossRealizedProfit:profit,flat:point.openPositions===0});}}}cursor=ledger.observationCount();};
+ const feed=()=>{for(const point of ledger.observationsAfter(cursor)){observer.observe({...point,openPositions:point.openPositions!,newEntries:point.entries!-entries},false);entries=point.entries!;if(i.inspectPayout&&observer.progress().status==='FUNDED'){if(point.entries!>0&&payout.firstFundedEntryAt===null)payout.firstFundedEntryAt=point.at;if(payout.firstFundedEntryAt!==null){const days=(point.at-payout.firstFundedEntryAt)/86400000,profit=point.balance-i.capital;if(days>=(i.firstRewardWaitDays??14)&&point.openPositions===0&&profit>=20&&payout.firstRequestCandidate===null)payout.firstRequestCandidate={at:point.at,grossProfit:profit,daysAfterFirstTrade:days};for(const d of [30,60,90,120,150,180])if(days>=d&&!payout.checkpoints.some(c=>c.days===d))payout.checkpoints.push({days:d,at:point.at,grossRealizedProfit:profit,flat:point.openPositions===0});}}}cursor=ledger.observationCount();};
  const template=(s:ConditionalSetup,q:HistoricalQuote,spec:HistoricalExecutionSpec)=>{
   const progress=observer.progress(),funded=progress.status==='FUNDED',phase=profile.phases[progress.phase];
   const requested=(funded?i.fundedRiskPct:i.riskPct)*(i.historicalStudy?.adaptive&&ledger.summary().equity<i.capital*.98?.5:1);
@@ -52,15 +53,28 @@ export function replayPropCohort(i:PropCampaignInput){
   const banking=!phaseBanked&&i.historicalStudy?.phaseBanking===true&&phase.profitTargetPct!==null&&state.tradingDays<phase.minimumTradingDays&&s.equity>=i.capital*(1+(phase.profitTargetPct+.25)/100);
   if(phase.profitTargetPct!==null&&(banking||state.tradingDays>=phase.minimumTradingDays&&s.equity>=i.capital*(1+phase.profitTargetPct/100))&&s.openPositions>0&&ledger.openPositionSnapshot().every(p=>quotes.some(q=>q.symbol===p.symbol))){ledger.closeResearchPhase(quotes,at);feed();if(banking&&ledger.summary().balance>=i.capital*(1+(phase.profitTargetPct+.1)/100)) {phaseBanked=true;bankingAudit.bankEvents++;}}
  };
- for(let at=i.start;at<i.end;at+=300000){
+ for(let at=i.start;at<=i.end;at+=300000){
   if(at<phaseStart)continue;if(terminal())break;
-  const opening=i.bars.get(at)??[],closed=i.bars.get(at-300000)??[];
-  if(!opening.length)continue;
+  const opening=at<i.end?(i.bars.get(at)??[]):[],closed=i.bars.get(at-300000)??[];
   const conversion=(b:StrategyCandle,price:number)=>['USDJPY','USDCAD'].includes(b.symbol)?1/price:1;
+  const active=ledger.summary().openPositions>0,hasSignals=signals.has(at);
+  if(!opening.length){
+   // An observed bar can close immediately before a provider outage or market break.
+   // Preserve its lifecycle without inventing an opening quote for the next bar.
+   if(active&&closed.length){
+    ledger.observeClosedBars(closed,at,Object.fromEntries(closed.map(b=>[b.symbol,conversion(b,b.close)])));
+    lastObserved=at;lastQuotes=[];
+    feed();if(terminal())break;if(resetIfPassed(at))continue;
+    if(observer.progress().status==='FUNDED'){
+     const summary=ledger.summary();
+     fundedDaily[new Date(at-1).toISOString().slice(0,10)]={balance:summary.balance,equity:summary.equity,entries:summary.entries};
+    }
+   }
+   continue;
+  }
   const quotes=opening.map(b=>({symbol:b.symbol,at,bid:b.open,ask:b.ask_open!,conversion:conversion(b,b.open)}));
   if(quotes.some(q=>!Number.isFinite(q.ask)||q.ask<q.bid))throw Error('OBSERVED_NATIVE_QUOTES_REQUIRED');
   lastQuotes=quotes;lastObserved=at;
-  const active=ledger.summary().openPositions>0,hasSignals=signals.has(at);
   // Flat unchanged accounts need no duplicate 5-minute equity observations.
   if(!active&&!hasSignals)continue;
   if(active&&closed.length)ledger.observeClosedBars(closed,at,Object.fromEntries(closed.map(b=>[b.symbol,conversion(b,b.close)])));
@@ -76,7 +90,7 @@ export function replayPropCohort(i:PropCampaignInput){
   if(terminal())break;if(closeFundedTarget(at,quotes))break;closeTarget(at,quotes);if(terminal())break;if(resetIfPassed(at))continue;
   if(observer.progress().status==='FUNDED'){const summary=ledger.summary();fundedDaily[new Date(at).toISOString().slice(0,10)]={balance:summary.balance,equity:summary.equity,entries:summary.entries};}
  }
- // Censor at the last genuinely available opening quote, never at a fabricated future mark.
+ // Censor at the last observed evidence and never reuse an older quote after a bar-close-only event.
  if(!terminal()&&lastObserved>=phaseStart&&lastQuotes.length){ledger.observeQuotes(lastQuotes,lastObserved);feed();}
  const state=observer.snapshot(),metrics=historicalAccountMetrics(ledger.snapshot(),i.capital,phaseStart,Math.max(phaseStart+1,lastObserved+1));
  return {...(i.includeLedgerTrace?{trace:ledger.snapshot()}:{}),...(i.historicalStudy?.phaseBanking?{bankingAudit}:{}),historicalStudy:i.historicalStudy??null,bundleId:i.bundleId??'ALL_TESTED',maximumPositions:i.maximumPositions??2,initialPhase:i.initialPhase??'CHALLENGE',capital:i.capital,riskPct:i.riskPct,fundedRiskPct:i.fundedRiskPct,costScale:i.costScale,start:i.start,end:i.end,phaseDelayHours:i.phaseDelayHours,state,...(i.fundedProfitTargetPct?{fundedObjective:{targetPct:i.fundedProfitTargetPct,reachedAt:fundedTargetAt,positionsFlat:ledger.summary().openPositions===0}}:{}),...(i.inspectPayout?{payoutAnalysis:payout}:{}),survival:observer.survival(),phaseResults:phases,currentPhase:profile.phases[state.phase].id,currentAccount:metrics,fundedDaily,limitations:['Frozen canonical scanner/arbitration stream; account admission is recomputed per cohort','Overlapping start dates are correlated scenarios, not independent success probabilities','Exness reference bid/ask with scenario contracts/commission/slippage/carry, not FTMO fills','Conservative simultaneous OHLC adverse equity bound; no observed tick path','No real payout, account activation or firm approval; no profit-shuffle resampling']};

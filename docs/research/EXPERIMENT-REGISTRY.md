@@ -317,3 +317,31 @@ Local runtime verification only. Shared authorization and dispatch entry checks 
 ### Apply the selected Crypto Aggressive Demo preset
 
 Account-scoped wiring only. A single admin transaction applies the measured fixed 5R pullback and selected demo limits with conflict and authorization checks. No new backtest, release or provider trade. See the [checkpoint](../missions/MISSION-1-STATUS.md#december-7--apply-the-selected-crypto-aggressive-demo-preset).
+
+### Forex Prop spring transfer after PR #281
+
+[Protocol and evidence](forex-prop-apr-may-20261207/RESULTS.md). Twelve matched FTMO Swing research scenarios from six genuine broker archives. The current Forex-only preset lost less than the larger historical Forex/Gold bundle and failed the pass and funded targets. Strict USDJPY history rejections persist. No paid or live activation and no position sizing changes.
+
+### Multi-month Forex Prop redesign and Instant cash objective
+
+[Campaign and dated records](forex-prop-redesign-20261207/RESULTS.md). 144 intraday, 160 strict multi-session, 96 forecasting, 80 numerical 8%/5%, and 42 older portfolio transfer cases. The 8%/5% and strict older portfolio comparisons each reached Verification once, with no complete Challenge-to-reward paths. The older Funded 0.50% risk lock reached +5% in August and October, with modeled cash beyond the October boundary. Evaluation banking never triggered in the five matched cases. FTMO Instant and IF Micro Pro showed no simulated receipt. Preserve both firm-rule models and reserved holdouts. Historical swing replay now observes true pre-gap and cutoff closes.
+
+### Stage risk, weighted portfolio and Session Impulse Pullback
+
+[Frozen rules, dated receipts and 1.5× results](forex-prop-stage-impulse-20261207/RESULTS.md). 165 April–October paths across paired 20-start Challenge profiles and separate Funded/Instant months. The two allocated-equity arms never passed Phase 1. The total-equity sensitivity passed Phase 1 in eight starts per profile around July 1–2. It completed no Verification. The +5.05% Funded lock and 5% Instant target were never met. September losses persisted. Keep the result and stricter pre-entry causality checks in research.
+
+### Multi-Regime Adaptive Prop Engine
+
+[Protocol, performance and trade receipt](forex-prop-adaptive-20261207/RESULTS.md). 56 account paths use four Exness symbols at 1.5× costs. The 8%/5% profile passed 2/20 on the same August path, 22.01 calendar days median. Both subsequently failed Funded before a request. Strict 10%/5% completed 0/20. No monthly payout and no payout lock. All engines had negative monthly-portfolio attribution. Preserve the evidence and use fresh dates for any follow-up. The prior staged receipt replays byte for byte.
+
+### Single-engine XAUUSD Session Breakout Runner
+
+[Protocol, monetary results and dated receipt](forex-prop-xau-runner-20261207/RESULTS.md). Paired gold and causal GBPJPY fallback replays, 112 paths at 1.5× modeled costs, uncapped exits in all stages. Both profiles passed 0/20 in either lineup. Maximum Challenge drawdown 6.28% and 6.84%. Every monthly payout was $0. Preserve the prior adaptive receipt and the latest losses. Archived-only configuration.
+
+### M15 Dual-Session Prop Engine
+
+[Frozen protocol, results and receipt](forex-prop-m15-dual-session-20261207/RESULTS.md). 56 combined and 16 isolated Funded paths on reused bid/ask tape at 1.5× costs. Both strict and numerical profiles had 1/20 full completes from August 8, no funded rewards, and $0 standalone monthly payouts. The untouched-rule frequency diagnostic isolated the sweep’s dominant losses and the pullback’s 16–22 entries per month. Preserve the June 19 gap and all negative receipts. No release.
+
+### H1/M15 trend pullback and split runner
+
+[Protocol, monthly outcomes and dated receipts](forex-prop-trend-pullback-20261207/RESULTS.md). On the same April–October tape and 1.5× costs, the pure four-symbol pullback reached Phase 1 in 4/20 and 1/20 across the two profiles and completed no Verification. Monthly payouts were $0. Standalone May Instant crossed +4.75% booked with a 32.22% Best Day and withheld the request. Keep split-leg evidence, holiday blocks and M5 cap resolution caveat. The preceding dual-session receipt is byte-identical.
