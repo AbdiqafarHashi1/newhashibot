@@ -1,0 +1,414 @@
+{
+  "DEVELOPMENT": {
+    "proposal_dates": 51,
+    "cases": {
+      "ALL:10": {
+        "months": {
+          "2025-05": -10.6791,
+          "2025-06": -9.1531,
+          "2025-07": -1.9864
+        },
+        "net_pct": -20.466656637996817,
+        "max_dd_pct": 20.46665663799682,
+        "entries": 50,
+        "natural_exits": 50,
+        "profit_factor": 0.3432639875556528,
+        "fees": 334.90820724814,
+        "events": {
+          "STOP_FIRST_OHLC": 33,
+          "TARGET": 9,
+          "TIMEOUT": 8
+        },
+        "best_trade_cash": 68.65654162380032,
+        "peak_lock": true,
+        "day_frequency": {
+          "0": 59,
+          "1": 19,
+          "2": 11,
+          "3": 3
+        },
+        "target_hits": 9,
+        "win_pct": 24.0
+      },
+      "ALL:20": {
+        "months": {
+          "2025-05": -11.1391,
+          "2025-06": -10.0989,
+          "2025-07": 0.0
+        },
+        "net_pct": -20.11304054922349,
+        "max_dd_pct": 20.1130405492235,
+        "entries": 40,
+        "natural_exits": 40,
+        "profit_factor": 0.21550170226183119,
+        "fees": 207.97522392766007,
+        "events": {
+          "STOP_FIRST_OHLC": 27,
+          "TARGET": 7,
+          "TIMEOUT": 6
+        },
+        "best_trade_cash": 44.431652182400526,
+        "peak_lock": true,
+        "day_frequency": {
+          "0": 67,
+          "1": 13,
+          "2": 9,
+          "3": 3
+        },
+        "target_hits": 7,
+        "win_pct": 25.0
+      },
+      "TREND:10": {
+        "months": {
+          "2025-05": -4.6149,
+          "2025-06": -1.3605,
+          "2025-07": -1.8914
+        },
+        "net_pct": -7.692230916081155,
+        "max_dd_pct": 9.88326634011728,
+        "entries": 33,
+        "natural_exits": 33,
+        "profit_factor": 0.5559411868530927,
+        "fees": 231.599406220645,
+        "events": {
+          "STOP_FIRST_OHLC": 17,
+          "TARGET": 8,
+          "TIMEOUT": 8
+        },
+        "best_trade_cash": 68.4741421961998,
+        "peak_lock": false,
+        "day_frequency": {
+          "0": 66,
+          "1": 20,
+          "2": 5,
+          "3": 1
+        },
+        "target_hits": 8,
+        "win_pct": 30.303030303030305
+      },
+      "TREND:20": {
+        "months": {
+          "2025-05": -4.6324,
+          "2025-06": -2.6832,
+          "2025-07": -4.1849
+        },
+        "net_pct": -11.075239100543898,
+        "max_dd_pct": 11.888596943462309,
+        "entries": 32,
+        "natural_exits": 32,
+        "profit_factor": 0.35633405306876853,
+        "fees": 171.07399464255008,
+        "events": {
+          "STOP_FIRST_OHLC": 16,
+          "TARGET": 8,
+          "TIMEOUT": 8
+        },
+        "best_trade_cash": 43.67149113499937,
+        "peak_lock": false,
+        "day_frequency": {
+          "0": 67,
+          "1": 19,
+          "2": 5,
+          "3": 1
+        },
+        "target_hits": 8,
+        "win_pct": 28.125
+      }
+    },
+    "input_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+    "swing_2pct": {
+      "entries": 15,
+      "planned_target_pct": [
+        6.292015901860504,
+        13.489580809425949,
+        22.896448741040288
+      ],
+      "holding_hours": [
+        11.75,
+        69.25,
+        316.5
+      ],
+      "within_24h": 3,
+      "target_hits": 6
+    }
+  },
+  "TRANSFER_2025": {
+    "proposal_dates": 31,
+    "cases": {
+      "ALL:10": {
+        "months": {
+          "2025-08": -6.1861,
+          "2025-09": -10.5521,
+          "2025-10": -4.5745
+        },
+        "net_pct": -19.92408158515576,
+        "max_dd_pct": 19.924081585155765,
+        "entries": 42,
+        "natural_exits": 42,
+        "profit_factor": 0.2800529830996837,
+        "fees": 274.60965852415984,
+        "events": {
+          "STOP_FIRST_OHLC": 30,
+          "TIMEOUT": 6,
+          "FUNDING_MARK_PROXY": 8,
+          "TARGET": 6
+        },
+        "best_trade_cash": 52.25156044123656,
+        "peak_lock": false,
+        "day_frequency": {
+          "0": 61,
+          "1": 18,
+          "2": 9,
+          "3": 2
+        },
+        "target_hits": 6,
+        "win_pct": 26.19047619047619
+      },
+      "ALL:20": {
+        "months": {
+          "2025-08": -6.5337,
+          "2025-09": -14.666,
+          "2025-10": 0.0
+        },
+        "net_pct": -20.241441098673018,
+        "max_dd_pct": 20.24144109867302,
+        "entries": 32,
+        "natural_exits": 32,
+        "profit_factor": 0.08725897048560488,
+        "fees": 163.25812987447995,
+        "events": {
+          "STOP_FIRST_OHLC": 23,
+          "TIMEOUT": 6,
+          "FUNDING_MARK_PROXY": 8,
+          "TARGET": 2,
+          "DAILY_OR_PEAK_LOCK": 1
+        },
+        "best_trade_cash": 32.62350889360052,
+        "peak_lock": true,
+        "day_frequency": {
+          "0": 67,
+          "1": 15,
+          "2": 7,
+          "3": 1
+        },
+        "target_hits": 2,
+        "win_pct": 18.75
+      },
+      "TREND:10": {
+        "months": {
+          "2025-08": -1.3871,
+          "2025-09": -5.6684,
+          "2025-10": 0.2502
+        },
+        "net_pct": -6.744122608878699,
+        "max_dd_pct": 8.124729633493699,
+        "entries": 17,
+        "natural_exits": 17,
+        "profit_factor": 0.365165230233923,
+        "fees": 118.99261166524002,
+        "events": {
+          "STOP_FIRST_OHLC": 11,
+          "TIMEOUT": 4,
+          "FUNDING_MARK_PROXY": 4,
+          "TARGET": 2
+        },
+        "best_trade_cash": 58.14121390350001,
+        "peak_lock": false,
+        "day_frequency": {
+          "0": 75,
+          "1": 13,
+          "2": 2,
+          "3": 0
+        },
+        "target_hits": 2,
+        "win_pct": 35.294117647058826
+      },
+      "TREND:20": {
+        "months": {
+          "2025-08": -1.7445,
+          "2025-09": -8.4684,
+          "2025-10": -0.1639
+        },
+        "net_pct": -10.212557463675386,
+        "max_dd_pct": 11.23239797666738,
+        "entries": 16,
+        "natural_exits": 16,
+        "profit_factor": 0.10287996965290988,
+        "fees": 85.99411659548002,
+        "events": {
+          "STOP_FIRST_OHLC": 12,
+          "TIMEOUT": 3,
+          "FUNDING_MARK_PROXY": 4,
+          "TARGET": 1
+        },
+        "best_trade_cash": 37.59090424320015,
+        "peak_lock": false,
+        "day_frequency": {
+          "0": 75,
+          "1": 14,
+          "2": 1,
+          "3": 0
+        },
+        "target_hits": 1,
+        "win_pct": 25.0
+      }
+    },
+    "input_sha256": "669d788180b2027fd023e02d7b6dfa6d829f5a2733d3ab5933af1e3dfed66dec",
+    "swing_2pct": {
+      "entries": 13,
+      "planned_target_pct": [
+        8.464194814153192,
+        15.872786037051867,
+        23.416997599199785
+      ],
+      "holding_hours": [
+        4.0,
+        65.0,
+        404.0
+      ],
+      "within_24h": 4,
+      "target_hits": 3
+    }
+  },
+  "TRANSFER_2026": {
+    "proposal_dates": 40,
+    "cases": {
+      "ALL:10": {
+        "months": {
+          "2026-04": -13.9815,
+          "2026-05": -7.2705,
+          "2026-06": 0.0
+        },
+        "net_pct": -20.23553454555983,
+        "max_dd_pct": 20.235534545559833,
+        "entries": 38,
+        "natural_exits": 38,
+        "profit_factor": 0.21729916119585274,
+        "fees": 251.95157047411,
+        "events": {
+          "FUNDING_MARK_PROXY": 9,
+          "STOP_FIRST_OHLC": 27,
+          "TIMEOUT": 4,
+          "TARGET": 6,
+          "DAILY_OR_PEAK_LOCK": 1
+        },
+        "best_trade_cash": 59.367003128731014,
+        "peak_lock": true,
+        "day_frequency": {
+          "0": 64,
+          "1": 17,
+          "2": 6,
+          "3": 3
+        },
+        "target_hits": 6,
+        "win_pct": 18.42105263157895
+      },
+      "ALL:20": {
+        "months": {
+          "2026-04": -14.6813,
+          "2026-05": -6.843,
+          "2026-06": 0.0
+        },
+        "net_pct": -20.519654990585668,
+        "max_dd_pct": 20.519654990585668,
+        "entries": 34,
+        "natural_exits": 34,
+        "profit_factor": 0.13603362629427473,
+        "fees": 175.26130425014006,
+        "events": {
+          "FUNDING_MARK_PROXY": 10,
+          "STOP_FIRST_OHLC": 24,
+          "TIMEOUT": 5,
+          "TARGET": 4,
+          "DAILY_OR_PEAK_LOCK": 1
+        },
+        "best_trade_cash": 37.21289114815913,
+        "peak_lock": true,
+        "day_frequency": {
+          "0": 65,
+          "1": 18,
+          "2": 5,
+          "3": 2
+        },
+        "target_hits": 4,
+        "win_pct": 14.705882352941176
+      },
+      "TREND:10": {
+        "months": {
+          "2026-04": -7.7145,
+          "2026-05": -12.2692,
+          "2026-06": -1.5653
+        },
+        "net_pct": -20.304519834539292,
+        "max_dd_pct": 20.304519834539295,
+        "entries": 38,
+        "natural_exits": 38,
+        "profit_factor": 0.20028951132911257,
+        "fees": 252.61059916380498,
+        "events": {
+          "FUNDING_MARK_PROXY": 13,
+          "STOP_FIRST_OHLC": 26,
+          "TIMEOUT": 6,
+          "TARGET": 5,
+          "DAILY_OR_PEAK_LOCK": 1
+        },
+        "best_trade_cash": 62.909364140161074,
+        "peak_lock": true,
+        "day_frequency": {
+          "0": 63,
+          "1": 19,
+          "2": 5,
+          "3": 3
+        },
+        "target_hits": 5,
+        "win_pct": 18.42105263157895
+      },
+      "TREND:20": {
+        "months": {
+          "2026-04": -8.4951,
+          "2026-05": -13.0212,
+          "2026-06": 0.0
+        },
+        "net_pct": -20.410152342751942,
+        "max_dd_pct": 20.410152342751946,
+        "entries": 34,
+        "natural_exits": 34,
+        "profit_factor": 0.1460936649148753,
+        "fees": 179.40801861157001,
+        "events": {
+          "FUNDING_MARK_PROXY": 13,
+          "STOP_FIRST_OHLC": 24,
+          "TIMEOUT": 5,
+          "TARGET": 4,
+          "DAILY_OR_PEAK_LOCK": 1
+        },
+        "best_trade_cash": 40.41277746687905,
+        "peak_lock": true,
+        "day_frequency": {
+          "0": 65,
+          "1": 19,
+          "2": 3,
+          "3": 3
+        },
+        "target_hits": 4,
+        "win_pct": 14.705882352941176
+      }
+    },
+    "input_sha256": "1c9892c3d1fc57e5926b94d827874b787e41f0550f0ea1a816c4c2fa39efe2b0",
+    "swing_2pct": {
+      "entries": 11,
+      "planned_target_pct": [
+        8.954049092041828,
+        10.96540171727234,
+        14.031863042178694
+      ],
+      "holding_hours": [
+        4.5,
+        65.75,
+        369.25
+      ],
+      "within_24h": 4,
+      "target_hits": 2
+    }
+  }
+}

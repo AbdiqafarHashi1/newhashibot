@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Personal Crypto level rejection and swing horizon
+
+- [Exact 1% price-target comparison](../research/personal-crypto-level-rejection-20261207/RESULTS.md). Repeated confirmed 4H pivot levels, 15m rejection, up to three daily entries. Both variants lost in each of the three retained windows at both costs. Reject the tested setup. No new download or release.
+- The 2% fixed-5R control had median planned price targets of 10.97%–15.87% by window and median holds of 65–69 hours. Keep that multi-day demo benchmark. For a shorter swing alternative, freeze a distinct structural target rule and compare against the existing 5R and earlier-exit evidence without using reserved data. Connected verification remains open.
+
 ## December 7 — Personal Crypto doubling transfer
 
 - [Three-window matched comparison](../research/personal-crypto-doubling-20261207/RESULTS.md). The 2% fixed pullback marked +39.84% at day 90 in development and +10.13% and +5.02% on two other date windows at 10 bps adverse fills per side. The 3% variant made +13.48%/+6.87% on the added windows and hit the 20% peak breaker in the August-start window at both costs. No case doubled at any observed point through day 90.

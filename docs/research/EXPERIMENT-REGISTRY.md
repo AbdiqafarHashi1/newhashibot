@@ -309,3 +309,7 @@ Local runtime verification only. Shared authorization and dispatch entry checks 
 ### Personal Crypto doubling transfer and taker-pressure reversal
 
 [Frozen protocol and receipts](personal-crypto-doubling-20261207/RESULTS.md). 42 checksum-verified source archives for two date-transfer windows and one known development window. Reproduced both existing single-position control sizes at both costs. The 2% control earned +10.13% and +5.02% at day 90 in the 10 bps transfer arms. At 3%, the August-start phase hit the peak breaker. Reject the reversal sleeve for negative cash and reduced combined return in every scope and cost. No sampled double. No holdout use, runtime change, or promotion.
+
+### Personal Crypto repeated support/resistance and swing horizon
+
+[Protocol and receipt](personal-crypto-level-rejection-20261207/RESULTS.md). Confirmed repeated 4H pivots plus 15m rejection, 1% price target and one-slot three-per-day cap. Unrestricted 10 bps arm made 130 trades over 272 dates, losing in each window. Trend alignment also lost at both costs. Keep the 2% 5R demo. Reused saved swing trades to measure target distance and holding time. No holdout or release change.
