@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Personal Crypto Aggressive exit ladder
+
+- [R-touch and management results](../research/personal-crypto-exits-20261207/RESULTS.md). On 26 two-position control trades, 19 reached 1R, 12 reached 2R, and nine reached 3R and 4R. All nine 3R trades hit the original signal-space target. Seven 1R touches and two 2R touches finished net negative. Earlier full exits, break-even, stepped floors, trailing and splits failed to outperform the static target across both stressed windows.
+- Keep the original full target and static stop in Demo. Preserve the same exit in the two-slot challenger for independent qualification and provider protection verification. A future exit variant must beat the frozen control after costs without reusing these periods as its qualification sample.
+
 ## December 7 — Personal Crypto Aggressive two-position comparison
 
 - [Slot and regime results](../research/personal-crypto-two-slots-20261207/RESULTS.md). At 2% + 1%, two different assets lifted the pullback’s November from +7.36% to +12.20% and traded more often, but June dropped to −2.89%. The full-risk two-slot challenger reached +37.13%/+17.28% across the windows with 12.73% worst drawdown and a losing June when costs increased. The range sleeve lost in both windows. Keep the one-slot Demo and strategy releases intact.
