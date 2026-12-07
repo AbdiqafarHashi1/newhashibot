@@ -321,3 +321,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Crypto Prop 2-Step workspace intake
 
 [Owner-specified benchmark and handoff](crypto-prop-2step-20261207/README.md). Preparation only. Baseline review and the exact 1H/4H campaign are pending. Keep prior Crypto receipts available and Forex/Gold draft PR #282 frozen.
+
+### Crypto Prop 2-Step C1–C3 campaign
+
+[Protocol, baseline, outcomes and receipt](crypto-prop-2step-campaign-20261207/RESULTS.md). Seven Phase 1 and five sequential full passes across 20 equal 90-day starts. Median 27.29 days and 15.73% worst marked drawdown. Two standalone Funded locks in 23 months, zero Challenge-origin withdrawals within observation. C3 lost most and exceeded the anticipated cost drag. Preserve the archived comparator and independent holdouts.

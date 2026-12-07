@@ -3,7 +3,13 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Prepare the Crypto Prop 2-Step workspace and await the owner’s baseline review and 1H/4H campaign configuration. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the completed Crypto Prop 2-Step C1–C3 replay for the current 1H/4H research decision. This development order grants no deployment or trading activation.
+
+## December 7 — Crypto Prop 2-Step C1–C3 campaign
+
+- [Rules, saved baseline, monthly outcomes and dated receipt](../research/crypto-prop-2step-campaign-20261207/RESULTS.md). Twenty paired 90-day starts on 2025–2026 Binance perpetual quote/funding archives. C1–C3 at 6 bps taker and 5 bps adverse slippage per fill on five symbols.
+- Phase 1 completed 7/20 and both stages completed 5/20, with a 27.29-day median for full passes and 15.73% worst marked drawdown. No Challenge-origin withdrawals. Two of 23 separate Funded months locked, with $2,275.67 or $2,560.13 modeled cash at 80% or 90%. The continuous control breached in October 2025.
+- Preserve the monthly paths and the antecedent E/G receipts. C3 supplied most of the closed losses and the highest observed median fee drag. Keep that attribution conditional on shared portfolio admission. For a subsequent change, freeze rules and use fresh dates for validation. No production release or account activation.
 
 ## December 7 — Crypto Prop 2-Step research handoff
 
