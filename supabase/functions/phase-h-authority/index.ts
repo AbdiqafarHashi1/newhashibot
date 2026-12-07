@@ -1,3 +1,5 @@
+import {CRYPTO_AGGRESSIVE_PULLBACK,personalCryptoAggressiveDemoLimits} from '../_shared/personal-crypto-aggressive-demo.ts';
+import {watchedStrategyCatalog} from '../_shared/watched-strategy-catalog.ts';
 import {saveGoldTurboConfig,loadGoldTurboStatus} from '../_shared/gold-turbo-admin.ts';
 import {personalRiskProfile,loadSmartGrowthHistory} from '../_shared/personal-growth-policy.ts';
 import {defaultTierStrategies} from '../_shared/execution-tier-presets.ts';
@@ -83,12 +85,37 @@ Deno.serve(async req=>{
    if(propPhase)await configurePropDraftStage(service,subjectId,String(data.execution_account_id),propPhase);
    return reply({state:"DRAFT",data},201);
   }
-  if(action==='admin_apply_tier_preset'||action==='admin_account_strategies'||action==='admin_account_policy'||action==='admin_assign_brain'||action==='admin_account_detail'||action==='admin_account_controls'||action==='admin_strategy_choices'){
+  if(action==='admin_apply_crypto_aggressive_demo'||action==='admin_apply_tier_preset'||action==='admin_account_strategies'||action==='admin_account_policy'||action==='admin_assign_brain'||action==='admin_account_detail'||action==='admin_account_controls'||action==='admin_strategy_choices'){
    const {data:profile,error:roleError}=await service.from('profiles').select('role').eq('id',user.id).maybeSingle();
    if(roleError||profile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);
    const customer=String(body.customer_id??''),account=String(body.execution_account_id??'');
    const {data:a,error:accountError}=await service.from('connected_execution_accounts').select('*').eq('id',account).eq('customer_id',customer).maybeSingle();
    if(accountError||!a)return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);
+   if(action==='admin_apply_crypto_aggressive_demo'){
+    const limits=personalCryptoAggressiveDemoLimits(String(a.provider),String(a.environment),String(a.account_mode));
+    if(!limits)return reply({state:'BLOCKED',reason:'CRYPTO_AGGRESSIVE_DEMO_ACCOUNT_REQUIRED'},409);
+    const definition=watchedStrategyCatalog().find(d=>d.id===CRYPTO_AGGRESSIVE_PULLBACK)!;
+    const [configs,releases]=await Promise.all([
+     service.from('strategy_configs').select('*').eq('strategy_name',definition.legacyName),
+     service.from('strategy_release_candidates').select('*').eq('strategy_id',definition.id).eq('state','PROMOTED'),
+    ]);
+    const watched=watchedStrategyCatalog(configs.data??[],releases.data??[]).find(d=>d.id===definition.id);
+    if(configs.error||releases.error||!watched?.config.enabled||
+       !watched.config.config_source?.startsWith('measured_release:')||
+       !watched.config.allowed_timeframes?.includes('4h')||
+       !limits.allowedSymbols.every(symbol=>watched.config.allowed_symbols?.includes(symbol)))
+     return reply({state:'BLOCKED',reason:'CURRENT_MEASURED_EXECUTION_RELEASE_REQUIRED'},409);
+    const current=a.policy_overrides?.policy_configuration;
+    // Explicit application restores this preset's 2% ceiling even after a manually lowered Growth setting.
+    const draft={...a,policy_overrides:{...a.policy_overrides,policy_configuration:{...current,personalRiskProfile:'STANDARD'}}};
+    const checked=validateAdminAccountControls(draft,{limits:{...limits,houseMoney:'house-money/v1'}},{actorRole:profile.role});
+    const {data,error}=await service.rpc('admin_apply_crypto_aggressive_demo',{
+     p_actor:user.id,p_customer:customer,p_account:account,p_policy_version:a.policy_version,
+     p_expected_configuration:current??null,p_configuration:checked.configuration,
+    });
+    if(error)throw error;
+    return reply({state:'SAVED',data});
+   }
    if(action==='admin_apply_tier_preset'){const strategies=validateExecutionStrategySelection(String(a.provider),String(a.environment),defaultTierStrategies(String(a.provider),String(a.environment),String(a.account_mode)));const {data,error}=await service.rpc('admin_set_account_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies});if(error)throw error;return reply({state:'SAVED',data});}
    if(action==='admin_strategy_choices'||action==='admin_account_strategies'){
     const provider=String(a.provider),environment=String(a.environment),mode=String(a.account_mode);

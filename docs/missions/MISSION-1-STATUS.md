@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Apply the selected Crypto Aggressive Demo preset
+
+- Account risk policies now apply the exact 4H fixed-5R pullback and its risk controls in one transaction for the selected Binance Testnet or Bybit Demo account. The action requires an enabled measured scanner release covering BTCUSDT, ETHUSDT and SOLUSDT. It applies a 2% stop-risk ceiling, one position, 10× leverage ceiling and 6% daily/20% peak account limits. Existing monitoring stays active during recertification.
+- Supabase metadata still reports INACTIVE. After restore and reviewed migration/function deployment, apply the preset to the scoped demo account and renew certification. Capture the real fill, native stop and target, restart and exit through the ordinary scanner route before claiming provider readiness. Preserve the independent holdouts and the exact baseline.
+
 ## December 7 — Personal Crypto level rejection and swing horizon
 
 - [Exact 1% price-target comparison](../research/personal-crypto-level-rejection-20261207/RESULTS.md). Repeated confirmed 4H pivot levels, 15m rejection, up to three daily entries. Both variants lost in each of the three retained windows at both costs. Reject the tested setup. No new download or release.

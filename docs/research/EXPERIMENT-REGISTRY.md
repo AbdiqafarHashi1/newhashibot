@@ -313,3 +313,7 @@ Local runtime verification only. Shared authorization and dispatch entry checks 
 ### Personal Crypto repeated support/resistance and swing horizon
 
 [Protocol and receipt](personal-crypto-level-rejection-20261207/RESULTS.md). Confirmed repeated 4H pivots plus 15m rejection, 1% price target and one-slot three-per-day cap. Unrestricted 10 bps arm made 130 trades over 272 dates, losing in each window. Trend alignment also lost at both costs. Keep the 2% 5R demo. Reused saved swing trades to measure target distance and holding time. No holdout or release change.
+
+### Apply the selected Crypto Aggressive Demo preset
+
+Account-scoped wiring only. A single admin transaction applies the measured fixed 5R pullback and selected demo limits with conflict and authorization checks. No new backtest, release or provider trade. See the [checkpoint](../missions/MISSION-1-STATUS.md#december-7--apply-the-selected-crypto-aggressive-demo-preset).
