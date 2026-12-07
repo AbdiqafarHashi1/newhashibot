@@ -333,3 +333,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Multi-Regime Adaptive Prop Engine
 
 [Protocol, performance and trade receipt](forex-prop-adaptive-20261207/RESULTS.md). 56 account paths use four Exness symbols at 1.5× costs. The 8%/5% profile passed 2/20 on the same August path, 22.01 calendar days median. Both subsequently failed Funded before a request. Strict 10%/5% completed 0/20. No monthly payout and no payout lock. All engines had negative monthly-portfolio attribution. Preserve the evidence and use fresh dates for any follow-up. The prior staged receipt replays byte for byte.
+
+### Single-engine XAUUSD Session Breakout Runner
+
+[Protocol, monetary results and dated receipt](forex-prop-xau-runner-20261207/RESULTS.md). Paired gold and causal GBPJPY fallback replays, 112 paths at 1.5× modeled costs, uncapped exits in all stages. Both profiles passed 0/20 in either lineup. Maximum Challenge drawdown 6.28% and 6.84%. Every monthly payout was $0. Preserve the prior adaptive receipt and the latest losses. Archived-only configuration.

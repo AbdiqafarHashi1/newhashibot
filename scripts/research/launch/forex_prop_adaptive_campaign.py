@@ -20,6 +20,7 @@ class AdaptiveAccount(Account):
     profit_cap = CAPITAL*.0105
     instant_target = .046
     trailing_reserve = .050000001
+    trail_atr_multiple = 1.5
 
     def __init__(self, start, end, stage, first_target, tape, orders, atr15):
         super().__init__(start,end,stage,first_target,tape,orders,{})
@@ -68,7 +69,7 @@ class AdaptiveAccount(Account):
         atr = self.atr15.get(symbol,{}).get(self.at+5) or self.atr15.get(symbol,{}).get(self.at)
         if not atr:
             return
-        trail = side*floor((side*position.favorable-1.5*atr)/TICKS[symbol]+1e-8)*TICKS[symbol]
+        trail = side*floor((side*position.favorable-self.trail_atr_multiple*atr)/TICKS[symbol]+1e-8)*TICKS[symbol]
         if side*(trail-position.stop)>0:
             position.stop = trail
             self.counters['breakout_trail_updates'] += 1

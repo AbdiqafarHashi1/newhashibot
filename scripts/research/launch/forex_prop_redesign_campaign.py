@@ -329,8 +329,14 @@ if __name__ == '__main__':
                         help='Replay the stage-based campaign and Instant portfolio.')
     parser.add_argument('--adaptive', action='store_true',
                         help='Replay the latest three-engine adaptive Prop portfolio.')
+    parser.add_argument('--session-runner', action='store_true',
+                        help='Replay the single-engine XAUUSD session runner.')
     arguments = parser.parse_args()
-    if arguments.adaptive:
+    if arguments.session_runner:
+        from forex_prop_xau_runner import main as run_session_runner
+
+        run_session_runner()
+    elif arguments.adaptive:
         from forex_prop_adaptive_campaign import main as run_adaptive
 
         run_adaptive()

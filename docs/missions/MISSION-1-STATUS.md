@@ -3,7 +3,13 @@
 Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled +4.60% Instant reward trigger with a +1.05% UTC profit cap. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+**Current owner-directed sequence.** After the Crypto preset merge, research MT5 Forex Prop Challenge through first reward, independent Funded months, and a separately modeled +4.75% Instant reward trigger with a +1.35% UTC equity cap. Connected Crypto and MT5 checks are pending on Supabase. Personal Forex remains open.
+
+## December 7 — Single-engine XAUUSD Session Breakout Runner
+
+- [Runner results, protocol and receipt](../research/forex-prop-xau-runner-20261207/RESULTS.md). Gold-only and GBPJPY-at-14:00-on-no-gold-day variants use one position, one UTC entry, no fixed target at any stage, 1.2× ATR trailing and the 18:00 UTC liquidation. The latest replay excludes H1 pullback and range reversion from both lineups.
+- Both 20-start profiles had zero Phase 1 and full passes in each variant; max Challenge drawdown was 6.28% gold and 6.84% with fallback. No standalone or continuous Funded or Instant payout. Continuous results were −0.17% and −0.12%, with 2.17% and 2.61% peak drawdown. All trades closed intraday.
+- Preserve the adaptive and runner receipts. For subsequent research, freeze any change against fresh dates and establish entry expectancy or provider-specific demo evidence independently. No account or release activation.
 
 ## December 7 — Multi-Regime Adaptive Prop Engine
 
