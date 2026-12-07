@@ -36,22 +36,29 @@ const END = Date.UTC(2026,10,1);
 const common = {bundleId:'LEGACY_7',strategyIds:ids,maximumPositions:2 as const,capital:25000,
   costScale:1.5,phaseDelayHours:24,signals:report.signalSnapshots,specs:report.executionAssumptions,bars,inspectPayout:true};
 const results = [];
+const bankingGuards = {staticBasis:false,openRiskPct:1.5,dailyCapPct:4,totalCapPct:8} as const;
 const configs = ([
   {name:'BASE',riskPct:.5,fundedRiskPct:.25},
   {name:'SIZING',riskPct:.8,fundedRiskPct:.5},
+  {name:'BANKING_CONTROL',riskPct:.5,fundedRiskPct:.25,historicalStudy:bankingGuards},
   {name:'BANKING',riskPct:.5,fundedRiskPct:.25,
-    historicalStudy:{staticBasis:false,openRiskPct:1.5,dailyCapPct:4,totalCapPct:8,phaseBanking:true}},
+    historicalStudy:{...bankingGuards,phaseBanking:true}},
 ] as const);
 
 function add(scope:string, name:string, r:ReturnType<typeof replayPropCohort>) {
   let day = r.payoutAnalysis?.firstRequestCandidate?.at;
+  let gross = r.payoutAnalysis?.firstRequestCandidate?.grossProfit;
   if (name.endsWith('_GOAL')) {
     day=undefined;
+    gross=undefined;
     const targetAt=r.fundedObjective?.reachedAt, firstTrade=r.payoutAnalysis?.firstFundedEntryAt;
     if (targetAt!=null && firstTrade!=null && r.fundedObjective?.positionsFlat) {
       const eligible=new Date(Math.max(targetAt,firstTrade+14*86400000));
       while (eligible.getUTCDay()===0||eligible.getUTCDay()===6) eligible.setUTCDate(eligible.getUTCDate()+1);
-      if (eligible.getTime()<r.end) day=eligible.getTime();
+      if (eligible.getTime()<r.end) {
+        day=eligible.getTime();
+        gross=r.currentAccount.endingBalance-r.capital;
+      }
     }
   }
   const eta = day===undefined ? null : new Date(day);
@@ -62,7 +69,8 @@ function add(scope:string, name:string, r:ReturnType<typeof replayPropCohort>) {
   const monthlyObservations = Object.fromEntries(Object.entries(r.fundedDaily).map(([d,summary])=>[d.slice(0,7),{day:d,...summary}]));
   const {fundedDaily:_daily,...rest} = r;
   results.push({scope,name,...rest,monthlyObservations,cashEstimateAt:eta?.toISOString()??null,
-    rewardRequestAt:day??null,daysToRequest:day===undefined?null:(day-r.start)/86400000,
+    rewardRequestAt:day??null,rewardGross:gross??null,rewardAtDefaultShare:gross===undefined?null:gross*.8,
+    daysToRequest:day===undefined?null:(day-r.start)/86400000,
     daysToEstimate:eta&&eta.getTime()<r.end?(eta.getTime()-r.start)/86400000:null});
 }
 
@@ -70,7 +78,7 @@ for (let month=5;month<=9;month++) {
   const start = Date.UTC(2026,month,1), monthEnd = Date.UTC(2026,month+1,1);
   for (const {name,...config} of configs) {
     add('CHALLENGE',name,replayPropCohort({...common,...config,start,end:END,initialPhase:'CHALLENGE'}));
-    if (name==='BANKING') continue;
+    if (name.startsWith('BANKING')) continue;
     for (const goal of [undefined,5] as const) {
       add('FUNDED_MONTH',name+(goal?'_GOAL':''),replayPropCohort({...common,...config,start,end:monthEnd,
         initialPhase:'FUNDED',fundedProfitTargetPct:goal}));

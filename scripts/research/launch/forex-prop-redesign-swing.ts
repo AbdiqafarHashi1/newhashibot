@@ -181,17 +181,19 @@ function main() {
       }
       phases.push(['DEVELOPMENT_CHALLENGE',Date.UTC(2026,3,1),Date.UTC(2026,6,1),'CHALLENGE'],
         ['TRANSFER_FUNDED_CONTINUOUS',Date.UTC(2026,6,1),END,'FUNDED']);
-      for(const [scope,start,end,initialPhase] of phases)for(const [riskPct,fundedRiskPct] of [[.5,.25],[.8,.5]]){
+      for(const [scope,start,end,initialPhase] of phases) for(const [riskPct,fundedRiskPct] of [[.5,.25],[.8,.5]]) for(
+        const sensitivity of initialPhase==='CHALLENGE'?[false,true]:[false]){
         const r=replayPropCohort({bundleId:arm,maximumPositions:2,initialPhase,capital:25000,
           riskPct,fundedRiskPct,start,end,costScale:1.5,phaseDelayHours:24,signals:ordered,
-          specs,bars:quotes,inspectPayout:true});
+          specs,bars:quotes,inspectPayout:true,
+          ...(sensitivity?{challengeTargetPct:8 as const,evaluationMinimumDays:5 as const,firstRewardWaitDays:21 as const}:{})});
         const reward = r.payoutAnalysis?.firstRequestCandidate;
         const estimated = reward?businessDaysAfter(reward.at,4):null;
         const monthly=Object.fromEntries(Object.entries(r.fundedDaily).map(([day, snapshot])=>[
           day.slice(0,7),{day,...snapshot}
         ]));
         const {fundedDaily:_fundedDaily,...record}=r;
-        results.push({scope,mode,...record,fundedMonthEndObservations:monthly,
+        results.push({scope,mode,program:sensitivity?'8_5_NUMERICAL':'FTMO_SWING',...record,fundedMonthEndObservations:monthly,
           estimatedFirstCashAt:estimated,firstCashDays:estimated!==null&&estimated<end?(estimated-start)/86400000:null});
       }
     }

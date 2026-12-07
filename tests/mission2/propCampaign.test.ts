@@ -91,3 +91,14 @@ test('a real final bar can close a Prop position even when the next opening quot
   assert.equal(atCutoff.currentAccount.closedTrades,1);
   assert.equal(atCutoff.trace?.trades[0]?.closedAt,start+300000-1);
 });
+
+test('first reward waiting sensitivity changes eligibility without changing trades',()=>{
+  const input={...fixture(false,52),inspectPayout:true};
+  const standard=replayPropCohort(input),extended=replayPropCohort({...input,firstRewardWaitDays:21});
+  assert.deepEqual(extended.currentAccount,standard.currentAccount);
+  assert.deepEqual(extended.phaseResults,standard.phaseResults);
+  assert(standard.payoutAnalysis?.firstRequestCandidate);
+  assert(extended.payoutAnalysis?.firstRequestCandidate);
+  assert(extended.payoutAnalysis.firstRequestCandidate.daysAfterFirstTrade>=21);
+  assert(extended.payoutAnalysis.firstRequestCandidate.at>=standard.payoutAnalysis.firstRequestCandidate.at);
+});
