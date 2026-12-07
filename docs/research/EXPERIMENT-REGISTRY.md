@@ -291,3 +291,7 @@ Existing [named program account campaign](prop-20261113/RESULTS.md), [service-si
 - **CRYPTO-VIP-4H-RELATIVE-STRENGTH:** [Exact frozen pre-arbitration comparison](crypto-vip-relative-strength/README.md). REJECT median 24h peer-relative gate on primary pullback: November ten-pair 25 confirmed, 11/16 wins in both, 15m stressed +31.973R unchanged vs +26.014R gated, all short; no bullish dates. October not run. All dates reused; no changes to strategy releases or paid routing.
 
 - **CRYPTO-VIP-NATIVE-5M-ARRIVAL:** [Frozen same-admission delay sensitivity](crypto-vip-native-5m/README.md), 201 checksum-verified new native daily files and the existing DOGE series/funding. Five-minute coverage 2/25 → 25/25; 11/16 wins, +31.987R, PF 7.009 stressed, nine open. November-only reused data, all shorts, no market coverage or executable quote proof. Retain as delay evidence only; no release.
+
+### Binance Personal certified-entry reconciliation
+
+Reused the existing Standard lineup and account-scoped Binance monitor. Added deterministic lookup for uncertain entry acknowledgements, partial remainder cancellation, position ownership checks and strict working native protection evidence for live accounts. Local tests cover adoption, monitor isolation, entry identity and quantity, and incomplete SL/TP evidence. No strategy research or live verification was performed. The next evidence is an account-bound Testnet fill, native protection, restart and exit.
