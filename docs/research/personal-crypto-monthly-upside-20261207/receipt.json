@@ -1,0 +1,533 @@
+{
+  "scopes": {
+    "HISTORY": {
+      "input_sha256": "2236f125444e85d7149c77274be5c68090072840d64157f53f5ea261e00e2e7a",
+      "start": 1746057600000,
+      "end_exclusive": 1754006400000,
+      "cases": {
+        "PULLBACK:10": {
+          "months": {
+            "2025-05": 13.2503,
+            "2025-06": 7.7373,
+            "2025-07": 13.0835
+          },
+          "net_pct": 37.97642237301755,
+          "max_dd_pct": 8.561156293218927,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.9305413056046574,
+          "fees": 64.22906553127001,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 572.4954726007843
+        },
+        "PULLBACK:20": {
+          "months": {
+            "2025-05": 11.2298,
+            "2025-06": 6.4303,
+            "2025-07": 11.2095
+          },
+          "net_pct": 31.65217052780449,
+          "max_dd_pct": 8.545292242084113,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.656983940816299,
+          "fees": 57.95588867131,
+          "events": {
+            "STOP_FIRST_OHLC": 8,
+            "TARGET": 6,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 512.5547827398259
+        },
+        "PAIR:10": {
+          "months": {
+            "2025-05": 16.6276,
+            "2025-06": -8.9656,
+            "2025-07": 5.8161
+          },
+          "net_pct": 12.346202629216885,
+          "max_dd_pct": 16.527804643156568,
+          "entries": 18,
+          "natural_exits": 17,
+          "profit_factor": 1.542150837574397,
+          "fees": 71.66556467012,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 450.24501961487437
+        },
+        "PAIR:20": {
+          "months": {
+            "2025-05": 14.0339,
+            "2025-06": -8.965,
+            "2025-07": 4.2318
+          },
+          "net_pct": 8.203833333761313,
+          "max_dd_pct": 16.394247857808388,
+          "entries": 18,
+          "natural_exits": 17,
+          "profit_factor": 1.3676522737230865,
+          "fees": 64.61003301648,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 4,
+            "TIMEOUT": 3,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 389.23481529970024
+        },
+        "RUNNER:10": {
+          "months": {
+            "2025-05": 7.34,
+            "2025-06": -1.8772,
+            "2025-07": 16.6771
+          },
+          "net_pct": 22.890184145963044,
+          "max_dd_pct": 11.469623383347024,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.1653350572466628,
+          "fees": 63.98760733202954,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TP1_PARTIAL": 5,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 556.4075092120019
+        },
+        "RUNNER:20": {
+          "months": {
+            "2025-05": 5.5656,
+            "2025-06": -2.4056,
+            "2025-07": 14.4131
+          },
+          "net_pct": 17.8754200010548,
+          "max_dd_pct": 11.156719281354611,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 1.9281590178608992,
+          "fees": 57.80734455489473,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TP1_PARTIAL": 5,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 501.8438467664555
+        },
+        "TREND_RUNNER:10": {
+          "months": {
+            "2025-05": 7.34,
+            "2025-06": -1.8772,
+            "2025-07": 16.6771
+          },
+          "net_pct": 22.890184145963044,
+          "max_dd_pct": 11.469623383347024,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 2.1653350572466628,
+          "fees": 63.98760733202954,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TP1_PARTIAL": 5,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 556.4075092120019
+        },
+        "TREND_RUNNER:20": {
+          "months": {
+            "2025-05": 5.5656,
+            "2025-06": -2.4056,
+            "2025-07": 14.4131
+          },
+          "net_pct": 17.8754200010548,
+          "max_dd_pct": 11.156719281354611,
+          "entries": 15,
+          "natural_exits": 14,
+          "profit_factor": 1.9281590178608992,
+          "fees": 57.80734455489473,
+          "events": {
+            "STOP_FIRST_OHLC": 14,
+            "TP1_PARTIAL": 5,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 501.8438467664555
+        },
+        "RELATIVE:10": {
+          "months": {
+            "2025-05": -3.1548,
+            "2025-06": -8.2357,
+            "2025-07": -2.2047
+          },
+          "net_pct": -13.089955368292106,
+          "max_dd_pct": 20.16943155319404,
+          "entries": 15,
+          "natural_exits": 15,
+          "profit_factor": 0.3758473995140784,
+          "fees": 38.942783308210004,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 1,
+            "TIMEOUT": 3,
+            "DAILY_OR_PEAK_LOCK": 1
+          },
+          "best_trade_cash": 369.0146066513746
+        },
+        "RELATIVE:20": {
+          "months": {
+            "2025-05": -3.4627,
+            "2025-06": -8.3955,
+            "2025-07": -2.2518
+          },
+          "net_pct": -13.558894279612154,
+          "max_dd_pct": 20.260117813884055,
+          "entries": 15,
+          "natural_exits": 15,
+          "profit_factor": 0.3568351561608838,
+          "fees": 36.67131605522,
+          "events": {
+            "STOP_FIRST_OHLC": 10,
+            "TARGET": 1,
+            "TIMEOUT": 3,
+            "DAILY_OR_PEAK_LOCK": 1
+          },
+          "best_trade_cash": 355.2940819187488
+        },
+        "PULLBACK_RELATIVE:10": {
+          "months": {
+            "2025-05": 0.6094,
+            "2025-06": 4.4596,
+            "2025-07": 9.3149
+          },
+          "net_pct": 14.88577561582054,
+          "max_dd_pct": 13.75203120046627,
+          "entries": 20,
+          "natural_exits": 19,
+          "profit_factor": 1.5318179981315299,
+          "fees": 68.222682220775,
+          "events": {
+            "STOP_FIRST_OHLC": 13,
+            "TARGET": 5,
+            "TIMEOUT": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 476.5519523095427
+        },
+        "PULLBACK_RELATIVE:20": {
+          "months": {
+            "2025-05": -0.4383,
+            "2025-06": 3.206,
+            "2025-07": 7.4745
+          },
+          "net_pct": 10.433870928887657,
+          "max_dd_pct": 13.68183600690178,
+          "entries": 20,
+          "natural_exits": 19,
+          "profit_factor": 1.3783727328773152,
+          "fees": 62.48404525645999,
+          "events": {
+            "STOP_FIRST_OHLC": 13,
+            "TARGET": 5,
+            "TIMEOUT": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 429.9698435068047
+        }
+      }
+    },
+    "NOVEMBER": {
+      "input_sha256": "5751ae93464bdb00e86a7655b1dc0d35e4171063bc9766e110e6a69dbbb9c695",
+      "start": 1793491200000,
+      "end_exclusive": 1795737600000,
+      "cases": {
+        "PULLBACK:10": {
+          "months": {
+            "2026-11": 7.3594
+          },
+          "net_pct": 7.359414694448851,
+          "max_dd_pct": 5.2489506535318435,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 4.76747209698172,
+          "fees": 9.78568980429,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 442.5261747232095
+        },
+        "PULLBACK:20": {
+          "months": {
+            "2026-11": 6.6378
+          },
+          "net_pct": 6.637807939730722,
+          "max_dd_pct": 4.997986438717462,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 4.390765352459182,
+          "fees": 9.07663769216,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 413.1397962191539
+        },
+        "PAIR:10": {
+          "months": {
+            "2026-11": 18.9782
+          },
+          "net_pct": 18.978153476193583,
+          "max_dd_pct": 5.2489506535318435,
+          "entries": 5,
+          "natural_exits": 4,
+          "profit_factor": 10.715400835847404,
+          "fees": 15.68342365964,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 442.5261747232095
+        },
+        "PAIR:20": {
+          "months": {
+            "2026-11": 17.2725
+          },
+          "net_pct": 17.27252409640716,
+          "max_dd_pct": 4.997986438717462,
+          "entries": 5,
+          "natural_exits": 4,
+          "profit_factor": 9.823255627066168,
+          "fees": 14.60105422576,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 3,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 413.1397962191539
+        },
+        "RUNNER:10": {
+          "months": {
+            "2026-11": 8.6542
+          },
+          "net_pct": 8.654182774045992,
+          "max_dd_pct": 5.2489506535318435,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 5.430296902278284,
+          "fees": 9.752971661982793,
+          "events": {
+            "STOP_FIRST_OHLC": 2,
+            "TP1_PARTIAL": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 507.2645787030651
+        },
+        "RUNNER:20": {
+          "months": {
+            "2026-11": 7.8709
+          },
+          "net_pct": 7.870919886529193,
+          "max_dd_pct": 4.997986438717462,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 5.02067108381983,
+          "fees": 9.10657591139457,
+          "events": {
+            "STOP_FIRST_OHLC": 2,
+            "TP1_PARTIAL": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 474.37961169791276
+        },
+        "TREND_RUNNER:10": {
+          "months": {
+            "2026-11": 7.3594
+          },
+          "net_pct": 7.359414694448851,
+          "max_dd_pct": 5.2489506535318435,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 4.76747209698172,
+          "fees": 9.78568980429,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 442.5261747232095
+        },
+        "TREND_RUNNER:20": {
+          "months": {
+            "2026-11": 6.6378
+          },
+          "net_pct": 6.637807939730722,
+          "max_dd_pct": 4.997986438717462,
+          "entries": 3,
+          "natural_exits": 2,
+          "profit_factor": 4.390765352459182,
+          "fees": 9.07663769216,
+          "events": {
+            "STOP_FIRST_OHLC": 1,
+            "TARGET": 1,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 413.1397962191539
+        },
+        "RELATIVE:10": {
+          "months": {
+            "2026-11": 10.1842
+          },
+          "net_pct": 10.184221348301858,
+          "max_dd_pct": 4.25556223180238,
+          "entries": 5,
+          "natural_exits": 4,
+          "profit_factor": 3.4068560918911563,
+          "fees": 16.214949925360003,
+          "events": {
+            "STOP_FIRST_OHLC": 2,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 354.5078802360215
+        },
+        "RELATIVE:20": {
+          "months": {
+            "2026-11": 8.9711
+          },
+          "net_pct": 8.971142023646284,
+          "max_dd_pct": 4.068018495982715,
+          "entries": 5,
+          "natural_exits": 4,
+          "profit_factor": 3.1308591834321193,
+          "fees": 15.162721028,
+          "events": {
+            "STOP_FIRST_OHLC": 2,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 324.53003770746164
+        },
+        "PULLBACK_RELATIVE:10": {
+          "months": {
+            "2026-11": 12.4153
+          },
+          "net_pct": 12.415254949069631,
+          "max_dd_pct": 5.2489506535318435,
+          "entries": 5,
+          "natural_exits": 4,
+          "profit_factor": 3.9295469514273824,
+          "fees": 16.792019526344998,
+          "events": {
+            "STOP_FIRST_OHLC": 2,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 442.5261747232095
+        },
+        "PULLBACK_RELATIVE:20": {
+          "months": {
+            "2026-11": 10.9992
+          },
+          "net_pct": 10.999167172313019,
+          "max_dd_pct": 4.997986438717462,
+          "entries": 5,
+          "natural_exits": 4,
+          "profit_factor": 3.6092861815870387,
+          "fees": 15.597321060350001,
+          "events": {
+            "STOP_FIRST_OHLC": 2,
+            "TARGET": 2,
+            "TERMINAL_CLOSE": 1
+          },
+          "best_trade_cash": 413.1397962191539
+        }
+      }
+    }
+  },
+  "full_month_comparison": {
+    "PULLBACK:10": {
+      "positive_full_months": 3,
+      "median_full_month_pct": 13.0835,
+      "best_full_month_pct": 13.2503,
+      "worst_full_month_pct": 7.7373
+    },
+    "PULLBACK:20": {
+      "positive_full_months": 3,
+      "median_full_month_pct": 11.2095,
+      "best_full_month_pct": 11.2298,
+      "worst_full_month_pct": 6.4303
+    },
+    "PAIR:10": {
+      "positive_full_months": 2,
+      "median_full_month_pct": 5.8161,
+      "best_full_month_pct": 16.6276,
+      "worst_full_month_pct": -8.9656
+    },
+    "PAIR:20": {
+      "positive_full_months": 2,
+      "median_full_month_pct": 4.2318,
+      "best_full_month_pct": 14.0339,
+      "worst_full_month_pct": -8.965
+    },
+    "RUNNER:10": {
+      "positive_full_months": 2,
+      "median_full_month_pct": 7.34,
+      "best_full_month_pct": 16.6771,
+      "worst_full_month_pct": -1.8772
+    },
+    "RUNNER:20": {
+      "positive_full_months": 2,
+      "median_full_month_pct": 5.5656,
+      "best_full_month_pct": 14.4131,
+      "worst_full_month_pct": -2.4056
+    },
+    "TREND_RUNNER:10": {
+      "positive_full_months": 2,
+      "median_full_month_pct": 7.34,
+      "best_full_month_pct": 16.6771,
+      "worst_full_month_pct": -1.8772
+    },
+    "TREND_RUNNER:20": {
+      "positive_full_months": 2,
+      "median_full_month_pct": 5.5656,
+      "best_full_month_pct": 14.4131,
+      "worst_full_month_pct": -2.4056
+    },
+    "RELATIVE:10": {
+      "positive_full_months": 0,
+      "median_full_month_pct": -3.1548,
+      "best_full_month_pct": -2.2047,
+      "worst_full_month_pct": -8.2357
+    },
+    "RELATIVE:20": {
+      "positive_full_months": 0,
+      "median_full_month_pct": -3.4627,
+      "best_full_month_pct": -2.2518,
+      "worst_full_month_pct": -8.3955
+    },
+    "PULLBACK_RELATIVE:10": {
+      "positive_full_months": 3,
+      "median_full_month_pct": 4.4596,
+      "best_full_month_pct": 9.3149,
+      "worst_full_month_pct": 0.6094
+    },
+    "PULLBACK_RELATIVE:20": {
+      "positive_full_months": 2,
+      "median_full_month_pct": 3.206,
+      "best_full_month_pct": 7.4745,
+      "worst_full_month_pct": -0.4383
+    }
+  },
+  "protocol_sha256": "fa2975eceb34710a87b79a39d0a5738ad7d34b9e0236701a435ca781e524d95e",
+  "script_sha256": "4afcc1bdcbcbc0d7d4ff2f67332356cad80b4eb868fe31f08301daf52b070fd6",
+  "trade_receipt_sha256": "04e009ca16c13a986d0d2df7aad54a3e6a92bc2da4a1b10f84e6173025efb8cc"
+}

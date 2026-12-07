@@ -5,6 +5,11 @@ Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
 
+## December 7 — Personal Crypto Aggressive monthly upside
+
+- [Stressed monthly comparison and trade ledger](../research/personal-crypto-monthly-upside-20261207/RESULTS.md). Retain the fixed 5R pullback for Demo. The runner raised July from +13.08% to +16.68% while June moved from +7.74% to −1.88%. Its gated variant and the weekly relative-strength reclaim also failed the monthly improvement screen. No account or strategy release changed.
+- Keep the fixed target in the first connected Demo and collect fill/protection/exit evidence. Preserve the embargoes and evaluate calendar-month robustness using an untouched window before changing Demo selection or customer eligibility. Continue with MT5 Prop Challenge/Funded, then Instant per the owner sequence.
+
 ## December 7 — Personal Crypto Aggressive Demo
 
 - [Stressed replay and account wiring](../research/personal-crypto-aggressive-20261207/RESULTS.md). The one-position 4h pair returned +12.35% and +18.98% in the retained three-pair windows with 21 naturally closed trades. June lost 8.97%. The released 4h pullback path is the first Demo option and the pair requires the continuation's measured release. Both new intraday trials and the transferred E/G lineup failed the longer stressed window.
