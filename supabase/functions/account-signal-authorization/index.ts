@@ -1,3 +1,5 @@
+import {publishCell47MarketBatch} from '../_shared/cell47-market.ts';
+import {drainCell47Accounts} from '../_shared/cell47-dispatch.ts';
 import {refreshConfirmedEntryProvider} from '../_shared/confirmed-entry-provider-refresh.ts';
 import {drainAccountDispatch} from '../_shared/account-dispatch.ts';
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
@@ -25,7 +27,17 @@ Deno.serve(async req=>{
     const response=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/binance-testnet-execution`,{method:'POST',headers:{'content-type':'application/json','x-hashibot-internal-secret':secret},body:JSON.stringify({action:'adopt_execution_plan',execution_plan:plan,expected_policy_version:version}),signal:AbortSignal.timeout(25000)});
     const receipt=await response.json().catch(()=>null);if(!receipt||typeof receipt.success!=='boolean')return {accepted:false,uncertain:true,receipt:{reason:'DISPATCH_RECEIPT_UNKNOWN'}};
     return {accepted:response.ok&&receipt.success===true,uncertain:receipt.uncertain===true,receipt:{success:receipt.success,reason:receipt.blocker??receipt.reason??null,execution_plan_id:receipt.execution_plan_id??plan.execution_plan_id,canonical_state:receipt.canonical_state??null}};
-   });result={authorizations,dispatches};
+   });
+   let cell47:unknown=null;
+   if(Deno.env.get('CELL47_NATIVE_ENABLED')==='true'){
+    try{
+     await publishCell47MarketBatch(db);
+     const queued=await db.rpc('enqueue_cell47_account_intents');
+     if(queued.error)throw Error('CELL47_QUEUE_UNAVAILABLE');
+     cell47=await drainCell47Accounts(db,{enableBybit:Deno.env.get('CELL47_BYBIT_EXECUTION_ENABLED')==='true',telegramToken:Deno.env.get('TELEGRAM_BOT_TOKEN')??''});
+    }catch{cell47={state:'CELL47_DRAIN_UNAVAILABLE'};}
+   }
+   result={authorizations,dispatches,cell47};
   }else{
    if(Object.keys(body).some(k=>!['customer_id','execution_account_id','signal_id','idempotency_key'].includes(k)))throw Error('CANONICAL_IDENTIFIERS_ONLY');
    result=await authorizeCanonicalAccountSignal(db,{customerId:body.customer_id,accountId:body.execution_account_id,signalId:body.signal_id,idempotencyKey:body.idempotency_key});

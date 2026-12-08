@@ -1,3 +1,4 @@
+import {CELL47_SYMBOLS} from './cell47-profile.ts';
 import {rotationEntry} from './conditional-market.ts';
 import {validateAtrTrailingPolicy,type AtrTrailingPolicy} from './atr-trailing-policy.ts';
 /**
@@ -80,9 +81,12 @@ export function createMt5EntryCommand(input: { authorizedRiskAmount?:number;
   nativeChildOrders?: readonly Record<string,unknown>[];
   maximumHoldingSeconds?:number;
   trailingPolicy?:AtrTrailingPolicy;
+  cell47RunnerSymbol?:typeof CELL47_SYMBOLS[number];
 }): Readonly<Mt5EntryCommand> {
   const { lineage, route } = input;
-  requireValue(rotationEntry(input.symbol,input.now,/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(input.symbol)).allowed,'WEEKEND_FX_METALS_ENTRY_BLOCKED');
+  const runner = input.cell47RunnerSymbol !== undefined;
+  if(runner) requireValue(route.provider==='MT5_PROP' && CELL47_SYMBOLS.includes(input.cell47RunnerSymbol!) && !input.trailingPolicy && input.maximumHoldingSeconds===undefined && input.takeProfit1>0 && Number.isFinite(input.takeProfit1) && input.takeProfit2===0 && input.nativeChildOrders?.length===1,'CELL47_RUNNER_CONTRACT_REQUIRED');
+  requireValue(rotationEntry(input.symbol,input.now,runner||/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(input.symbol)).allowed,'WEEKEND_FX_METALS_ENTRY_BLOCKED');
   requireValue(lineage.decision === "ALLOW" || lineage.decision === "REDUCE", "PHASE_D_DECISION_NOT_EXECUTABLE");
   requireValue(lineage.intentId.length > 0 && lineage.decisionId.length > 0, "PHASE_D_LINEAGE_MISSING");
   requireValue(lineage.customerId === route.customerId, "CUSTOMER_SCOPE_MISMATCH");
@@ -105,7 +109,7 @@ export function createMt5EntryCommand(input: { authorizedRiskAmount?:number;
     const c=input.nativeChildOrders;
     // The certified planner can conserve a minimum-lot single-target allocation
     // as one ENTRY_TP2 child. It must never collapse two different targets.
-    const single=c.length===1&&Number.isFinite(input.takeProfit1)&&input.takeProfit1>0&&input.takeProfit1===input.takeProfit2;
+    const single=c.length===1&&(runner||Number.isFinite(input.takeProfit1)&&input.takeProfit1>0&&input.takeProfit1===input.takeProfit2);
     requireValue((single||c.length===2)&&c.every((x,i)=>x.role===(single||i===1?'ENTRY_TP2':'ENTRY_TP1')&&(x.action===undefined||x.action==='market')&&x.symbol===input.symbol&&String(x.side).toUpperCase()===input.side&&Number(x.sl)===input.stopLoss&&Number(x.tp)===(single||i===1?input.takeProfit2:input.takeProfit1)&&Number.isFinite(Number(x.quantity))&&Number(x.quantity)>0)&&Math.abs(c.reduce((n,x)=>n+Number(x.quantity),0)-lineage.approvedQuantity)<1e-9,'MT5_CHILD_ALLOCATION_MISMATCH');
   }
   if(input.maximumHoldingSeconds!==undefined)requireValue(Number.isSafeInteger(input.maximumHoldingSeconds)&&input.maximumHoldingSeconds>=60&&input.maximumHoldingSeconds<=30*86400,'MT5_HOLDING_LIMIT_INVALID');
@@ -113,6 +117,7 @@ export function createMt5EntryCommand(input: { authorizedRiskAmount?:number;
   // Quantity and risk are copied from Phase D. MT5 is not permitted to resize.
   const payload = Object.freeze({
     certified: true,
+    ...(runner?{cell47_runner:{version:'cell47-c2/v1',symbol:input.cell47RunnerSymbol}}:{}),
     ...(input.trailingPolicy?{trailing_policy:Object.freeze({...input.trailingPolicy})}:{}),
     ...(input.maximumHoldingSeconds!==undefined?{maximum_holding_seconds:input.maximumHoldingSeconds}:{}),
     ...(input.nativeChildOrders?{native_child_orders:Object.freeze(input.nativeChildOrders.map(x=>Object.freeze({...x})))}:{}),

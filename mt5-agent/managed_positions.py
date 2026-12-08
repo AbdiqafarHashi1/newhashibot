@@ -10,6 +10,7 @@ import os
 import time
 from pathlib import Path
 from config import Config
+from cell47_runner import closed_runner_bars, next_runner_stop, validate_runner
 from atr_trailing import validate_policy, closed_atr, next_stop
 
 
@@ -44,10 +45,11 @@ class ManagedPositions:
 
     def execute(self, command_id, payload):
         account = self._scope()
-        if account.get('hedging') is not True:
+        runner = validate_runner(payload)
+        if not runner and account.get('hedging') is not True:
             raise RuntimeError('MT5_TWO_TARGETS_REQUIRE_HEDGING_DEMO')
         children = payload.get('native_child_orders')
-        single = isinstance(children, list) and len(children) == 1 and payload.get('take_profit_1') == payload.get('take_profit_2') and children[0].get('role') == 'ENTRY_TP2'
+        single = isinstance(children, list) and len(children) == 1 and (runner or payload.get('take_profit_1') == payload.get('take_profit_2')) and children[0].get('role') == 'ENTRY_TP2'
         if not payload.get('certified') or not isinstance(children, list) or not (single or len(children) == 2):
             raise RuntimeError('CERTIFIED_PROTECTED_PLAN_REQUIRED')
         holding = payload.get('maximum_holding_seconds')
@@ -66,11 +68,15 @@ class ManagedPositions:
                 raise RuntimeError('MT5_AUTOMATIC_MARKET_ENTRY_REQUIRED')
             if child.get('role') != ('ENTRY_TP2' if single or index == 1 else 'ENTRY_TP1') or child['symbol'] != payload['symbol'] or child['side'].upper() != payload['side'] or float(child['sl']) != float(payload['stop_loss']) or float(child['tp']) != float(payload['take_profit_2' if single or index == 1 else 'take_profit_1']):
                 raise RuntimeError('CHILD_PROTECTION_LINEAGE_MISMATCH')
-            if not all(math.isfinite(float(child[k])) and float(child[k]) > 0 for k in ('quantity','sl','tp')):
+            if not all(math.isfinite(float(child[k])) and float(child[k]) > 0 for k in (('quantity','sl') if runner else ('quantity','sl','tp'))):
                 raise RuntimeError('INVALID_CHILD_PLAN')
             spec = self.client.get_symbol_info(child['symbol'])
             if not spec or abs(self.client.normalize_volume(float(child['quantity']), spec['volume_min'], spec['volume_max'], spec['volume_step']) - float(child['quantity'])) > 1e-9:
                 raise RuntimeError('CHILD_VOLUME_NOT_PROVIDER_EXACT')
+            if runner:
+                half = float(child['quantity']) / 2
+                if half < spec['volume_min'] or abs(self.client.normalize_volume(half,spec['volume_min'],spec['volume_max'],spec['volume_step'])-half)>1e-9:
+                    raise RuntimeError('CELL47_EXACT_PARTIAL_LOTS_REQUIRED')
             comment = 'hb:' + hashlib.sha256(str(child['client_order_id']).encode()).hexdigest()[:24]
             tick=float(spec['tick_size'])
             if not math.isfinite(tick) or tick<=0:
@@ -97,7 +103,7 @@ class ManagedPositions:
         for leg in legs:
             leg['state'] = 'SUBMITTING'
             self._save(path, record)
-            result = self.client.place_order({**leg,'volume':leg['quantity'],'authorized_risk_amount':(float(payload['authorized_risk_amount'])*float(leg['quantity'])/float(payload['quantity'])) if payload.get('authorized_risk_amount') is not None else None})
+            result = self.client.place_order({**leg,'volume':leg['quantity'],'authorized_risk_amount':(float(payload['authorized_risk_amount'])*float(leg['quantity'])/float(payload['quantity'])) if payload.get('authorized_risk_amount') is not None else None}, **({'managed_stop_only': True} if runner else {}))
             leg['receipt'] = result
             if not result.get('success'):
                 leg['state'] = 'UNCERTAIN_OR_REJECTED'
@@ -111,7 +117,7 @@ class ManagedPositions:
                 self._save(path, record)
                 return record['result']
             leg['position_id'], leg['entry_price'], leg['filled_quantity'] = str(position['ticket']),float(position['entry_price']),float(position['quantity'])
-            if not position.get('sl') or not position.get('tp') or (float(position['sl'])+1e-8<float(leg['sl']) if leg['side'].lower()=='buy' else float(position['sl'])-1e-8>float(leg['sl'])) or abs(float(position['tp'])-float(leg['tp'])) > 1e-8:
+            if not position.get('sl') or (not runner and not position.get('tp')) or (float(position['sl'])+1e-8<float(leg['sl']) if leg['side'].lower()=='buy' else float(position['sl'])-1e-8>float(leg['sl'])) or abs(float(position['tp'])-float(leg['tp'])) > 1e-8:
                 leg['state'] = 'PROTECTION_INCIDENT'
                 record['result'] = {'success':True,'lifecycle_event':'PROTECTION_MISSING','children':legs}
                 self._save(path, record)
@@ -169,6 +175,63 @@ class ManagedPositions:
             state['state'] = 'OBSERVED' if result.get('success') and observed and side*(float(observed.get('sl') or 0)-target) >= -1e-8 else 'RETRY_REQUIRED'
         self._save(path,record)
 
+    def _cell47_runner(self, path, record, leg, position, market_cache):
+        side = 1 if leg['side'].lower() == 'buy' else -1
+        entry, original_stop = float(leg['entry_price']), float(leg['sl'])
+        price, stop = float(position['current_price']), float(position['sl'])
+        distance = side * (entry - original_stop)
+        if distance <= 0 or price <= 0:
+            raise RuntimeError('CELL47_RUNNER_FILL_INVALID')
+        state = leg.setdefault('cell47', {})
+        state['best'] = max(state.get('best',0), side * (price-entry))
+        ticket = str(position['ticket'])
+        if 'partial_requested' not in state and side * (price-entry) >= 1.5*distance:
+            state['partial_requested'] = time.time()
+            self._save(path,record)  # Never repeat an uncertain venue request.
+            state['partial_receipt'] = self.client.close_position(ticket,volume=leg['filled_quantity']/2)
+            self._save(path,record)
+        if 'partial_requested' not in state:
+            return
+        if not state.get('partial_confirmed'):
+            observed = self._position(leg,self.client.get_positions())
+            exits = self.client.position_deals(ticket)
+            closed = sum(float(d['volume']) for d in exits if d.get('is_exit') and str(d.get('position_id'))==ticket)
+            if not observed or abs(float(observed['quantity'])-leg['filled_quantity']/2)>1e-9 or abs(closed-leg['filled_quantity']/2)>1e-9:
+                return
+            state['partial_confirmed'] = True
+            record['result'] = {'success':True,'lifecycle_event':'TP1_FILLED','children':record['legs']}
+            self._save(path,record)
+            return  # Report the observed partial before a later breakeven event.
+            if side*(stop-entry)<0:
+                self.client.modify_position(ticket,sl=entry,tp=0)
+                observed = self._position(leg,self.client.get_positions())
+                if not observed or side*(float(observed.get('sl') or 0)-entry)<0:
+                    return
+                stop=float(observed['sl'])
+            state['breakeven_confirmed']=True
+            record['result'] = {'success':True,'lifecycle_event':'BREAKEVEN_CONFIRMED','children':record['legs']}
+            self._save(path,record)
+        symbol=leg['symbol']
+        if symbol not in market_cache:
+            market_cache[symbol]=self.client.get_market_data(record['payload']['cell47_runner']['symbol'],symbol,['4h'],bars=120)
+        closed=closed_runner_bars(market_cache[symbol],time.time())
+        if closed is None:
+            return
+        boundary, atr = closed
+        opened=float(leg['opened_at'])
+        if boundary<=opened or boundary<=state.get('trail_boundary',0):
+            return
+        spec=self.client.get_symbol_info(record['payload']['symbol'])
+        target=next_runner_stop(side,entry,state['best'],stop,atr,float(spec['tick_size']))
+        if side*(target-stop)>0:
+            if side*(price-target)<=0:
+                self.client.close_position(ticket)
+                return
+            result=self.client.modify_position(ticket,sl=target,tp=0)
+            if not result.get('success'):
+                return
+        state['trail_boundary']=boundary
+
     def monitor(self):
         self._scope()
         if not self.directory.exists():
@@ -180,6 +243,7 @@ class ManagedPositions:
             if record.get('completed') and record.get('reported_lifecycle') == record['result'].get('lifecycle_event'):
                 continue
             legs = record['legs']
+            runner = validate_runner(record['payload'])
             for leg in legs:
                 position = self._position(leg, positions)
                 if not position:
@@ -207,12 +271,17 @@ class ManagedPositions:
                 buy = leg['side'].lower() == 'buy'
                 target = float(leg['sl'])
                 safe_stop = max(current_stop,target) if buy else min(current_stop,target) if current_stop else target
-                if not current_stop or not position.get('tp'):
+                if not current_stop or (not runner and not position.get('tp')):
                     leg.setdefault('protection_incident_at',time.time())
                     self.client.modify_position(str(position['ticket']), sl=safe_stop, tp=leg['tp'])
                     if time.time()-leg['protection_incident_at']>30:
                         self.client.close_position(str(position['ticket']),volume=None)
                     record['result']={'success':True,'lifecycle_event':'PROTECTION_MISSING','children':legs}
+                elif runner:
+                    try:
+                        self._cell47_runner(path, record, leg, position, market_cache)
+                    except (RuntimeError, ValueError, KeyError) as error:
+                        leg.setdefault('cell47', {})['read_error'] = type(error).__name__
             if len(legs) == 1:
                 leg = legs[0]
                 if leg.get('position_id') and not self._position(leg, positions):

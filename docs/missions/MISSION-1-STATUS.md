@@ -3,13 +3,14 @@
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the Windows prop runner dry-run and native demo verification with the pinned CFT ceiling and scaled Bright/Hyro presets. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
 
-## December 8 — Windows prop runners and HashiBridge GUI
+## December 8 — Cell 47 native integration checkpoint
 
-- [Windows launcher and account setup](../../v2/execution/prop-multi/README.md#windows-vps-runners). Independent MT5 and Bybit lanes consume the pinned planner drafts, use a bounded Binance closed-hour feed, stage flat-only GUI changes, and journal execution evidence before acknowledging actions. Both runners default to dry-run.
-- The GUI starts demo/testnet lanes. Live CLI writes require a matching configured environment and explicit flags. Partial fills and unknown writes block automatic repeats until reconciliation. Use verified provider snapshots for Bright and for Hyro midnight equity with carried inventory.
-- Next worker: run both lanes with dedicated real demo credentials on Windows, capture native C2 half/BE and 4H trail evidence, confirm restart and rollover behavior, and review firm contract permissions before any live launch. No account was connected or traded as part of local verification.
+- The standalone Windows runners were removed. Use the [native integration status](../../v2/execution/prop-multi/README.md#native-integration-status) and existing `mt5-agent/`.
+- Implemented closed-hour signal generation, scoped preset and stage selection, native intent routing, Bybit demo adapter and guarded reconciliation, private manual Telegram callbacks, and the agent's certified C2 partial/BE/H4 trail contract.
+- Complete measured Phase-D authorization and certified MT5 plan creation, then connect native Funded outcome and payout state. Live Bybit entries remain blocked pending Cell 47 native certification. Validate with dedicated demo accounts and venue-confirmed C2 fills and stops before considering activation.
+- Offline checks matched the Python planner on 168 saved Binance hourly closes. No provider order, Telegram alert, payout, or deployed migration was executed.
 
 ## December 8 — Bounded CFT Sprint-Only ceiling
 

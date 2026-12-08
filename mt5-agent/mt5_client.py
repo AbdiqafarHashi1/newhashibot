@@ -380,7 +380,7 @@ class MT5Client:
         if Config.DATA_ONLY or account is None or account.login != Config.ACCOUNT_NUMBER or account.server != Config.SERVER or (account.trade_mode != mt5.ACCOUNT_TRADE_MODE_DEMO and not (getattr(Config, "ALLOW_LIVE_EXECUTION", False) and account.trade_mode == mt5.ACCOUNT_TRADE_MODE_REAL)):
             raise RuntimeError("MT5_MUTATION_TERMINAL_SCOPE_MISMATCH")
 
-    def place_order(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def place_order(self, payload: Dict[str, Any], *, managed_stop_only: bool = False) -> Dict[str, Any]:
         if not HAS_MT5 or not self.check_connection():
             return {"success": False, "error": "MT5 terminal not connected", "error_code": "TERMINAL_DISCONNECTED"}
 
@@ -420,7 +420,7 @@ class MT5Client:
                 mt5_type = mt5.ORDER_TYPE_SELL_LIMIT if price and float(price) > tick.bid else mt5.ORDER_TYPE_SELL_STOP
             exec_price = float(price) if price else (tick.ask if side in ["buy", "long"] else tick.bid)
 
-        if sl is None or float(sl) <= 0 or tp is None or float(tp) <= 0:
+        if sl is None or float(sl) <= 0 or (not managed_stop_only and (tp is None or float(tp) <= 0)):
             return {"success": False, "error_code": "ATTACHED_SL_TP_REQUIRED"}
         fill_name = str(payload.get("fill_policy", "IOC")).lower()
         if fill_name not in s_info["fill_policies"] or fill_name not in ("ioc", "fok"):

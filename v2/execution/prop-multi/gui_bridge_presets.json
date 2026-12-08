@@ -1,9 +1,0 @@
-{
-  "schema": "hashibridge.prop-presets/v1",
-  "presets": [
-    {"firm_profile":"CFT_2STEP","label":"Crypto Fund Trader","runner":"mt5","adapter":"MT5_BRIDGE","stages":["PHASE_1","PHASE_2","FUNDED"]},
-    {"firm_profile":"HYRO_BYBIT_2STEP","label":"HyroTrader","runner":"bybit","adapter":"BYBIT_API","stages":["PHASE_1","PHASE_2","FUNDED"]},
-    {"firm_profile":"BRIGHT_2STEP","label":"BrightFunded","runner":"mt5","adapter":"MT5_BRIDGE","stages":["PHASE_1","PHASE_2","FUNDED"]},
-    {"firm_profile":"BREAKOUT_1STEP_MANUAL","label":"Breakout Manual","runner":"manual","adapter":"TELEGRAM_SIGNAL","stages":["PHASE_1","FUNDED"]}
-  ]
-}
