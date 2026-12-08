@@ -1,9 +1,15 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
-Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
+Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the matched C1+C2 replay with the E macro gate and Verification sizing controls for the current Crypto Prop research decision. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the matched BTC breadth, C5 and drawdown-protection replay alongside the saved E-gated C1+C2 reference for Crypto Prop research. This development order grants no deployment or trading activation.
+
+## December 8 — Crypto Prop BTC breadth, C5 and drawdown protection
+
+- [Frozen replay, matched controls and receipts](../research/crypto-prop-breadth-c5-20261207/RESULTS.md). On the same 20 starts, the upgrade passed Phase 1 in 9/20 and completed 4/20 full Challenges, with a 47.90-day median. The prior E-gated C1+C2 candidate completed 6/20. The upgrade survived all 23 continuous Funded months and reduced independent months with payouts from seven to four.
+- C5 generated one qualifying signal and no fills. Removing C5 left the paired trades and payouts unchanged. With only the throttle disabled, full passes rose to 5/20 and the continuous account breached the static floor on January 15, 2026.
+- Next worker: preserve the exact prior receipt and the frozen upgrade. Keep the throttle as a Funded research control and assess Challenge sizing independently. Reject C5 at the tested specification pending a materially different hypothesis. Separate entry and risk experiments, freeze future rules before using unused dates, and retain all benchmark paths. No worker switch or account activation.
 
 ## December 7 — Crypto Prop C1+C2 macro gate and Verification sizing
 

@@ -57,6 +57,23 @@ class Campaign:
     def runner_policy(self, engine):
         return (1.5,2.2) if engine==DONCHIAN else None
 
+    def fixed_reward(self,engine):
+        return None if self.runner_policy(engine) else 2.5
+
+    def break_even_trigger(self,engine):
+        runner=self.runner_policy(engine)
+        return runner[0] if runner else 1.35
+
+    def btc_blocks(self,signal):
+        btc=self.tape.trade['BTCUSDT'][self.at-HOUR]
+        return signal.symbol!='BTCUSDT' and signal.side*(btc['c']/btc['o']-1)<-.02-1e-12
+
+    def entry_prices(self,signal,quotes):
+        opening=quotes[signal.symbol]['o']
+        fill=opening*(1+signal.side*SLIP)
+        stop=fill-signal.side*signal.stop if signal.fill_relative else signal.stop
+        return opening,fill,stop
+
     def __init__(self,tape,signals,trail,start,end,initial):
         self.tape,self.signals,self.trail=tape,signals,trail
         self.start,self.end,self.initial=start,end,initial
@@ -132,13 +149,10 @@ class Campaign:
         if len(self.positions)>=2 or symbol in self.positions:
             self.counters['concurrency_rejected']+=1
             return
-        btc=self.tape.trade['BTCUSDT'][self.at-HOUR]
-        if symbol!='BTCUSDT' and side*(btc['c']/btc['o']-1)<-.02-1e-12:
+        if self.btc_blocks(signal):
             self.counters['btc_guard_rejected']+=1
             return
-        opening=quotes[symbol]['o']
-        fill=opening*(1+side*SLIP)
-        stop=fill-side*signal.stop if signal.fill_relative else signal.stop
+        opening,fill,stop=self.entry_prices(signal,quotes)
         distance=side*(fill-stop)
         if distance<=0 or stop<=0:
             self.counters['open_beyond_stop']+=1
@@ -154,8 +168,9 @@ class Campaign:
         if quantity<equity*self.risk[self.stage]/risk_per_unit-1e-9:
             self.counters['ten_x_clipped']+=1
         fee=fill*quantity*TAKER
+        reward=self.fixed_reward(signal.engine)
         p=Position(signal,self.at,fill,quantity,stop,distance,
-                   None if self.runner_policy(signal.engine) else fill+side*2.5*distance,
+                   fill+side*reward*distance if reward is not None else None,
                    fee,abs(fill-opening)*quantity,fill)
         self.positions[symbol]=p
         self.book(-fee,'fees')
@@ -221,7 +236,8 @@ class Campaign:
                 continue
             p.favorable=side*max(side*p.favorable,side*favorable)
             runner=self.runner_policy(p.signal.engine)
-            if not p.protected and side*(p.favorable-p.entry)>=(runner[0] if runner else 1.35)*p.distance:
+            trigger=self.break_even_trigger(p.signal.engine)
+            if trigger is not None and not p.protected and side*(p.favorable-p.entry)>=trigger*p.distance:
                 p.stop=p.entry
                 p.protected=True
                 self.counters['stop_to_entry']+=1
