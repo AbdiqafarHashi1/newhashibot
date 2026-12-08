@@ -1,3 +1,4 @@
+import {buildCell47AccountSelection} from '../_shared/prop-account-profile.ts';
 import {CRYPTO_AGGRESSIVE_PULLBACK,personalCryptoAggressiveDemoLimits} from '../_shared/personal-crypto-aggressive-demo.ts';
 import {watchedStrategyCatalog} from '../_shared/watched-strategy-catalog.ts';
 import {saveGoldTurboConfig,loadGoldTurboStatus} from '../_shared/gold-turbo-admin.ts';
@@ -146,6 +147,12 @@ Deno.serve(async req=>{
      return reply({state:'BLOCKED',reason:'CURRENT_MEASURED_EXECUTION_RELEASE_REQUIRED'},409);
     const {data,error}=await service.rpc('admin_set_account_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies});
     if(error)throw error;
+    return reply({state:'SAVED',data});
+   }
+   if(action==='admin_account_controls'&&Object.hasOwn(body,'firm_profile')){
+    const picked=buildCell47AccountSelection(a,body.firm_profile,body.account_stage,body.stage_starting_balance);
+    const {data,error}=await service.rpc('admin_set_cell47_account_controls',{p_actor:user.id,p_customer:customer,p_account:account,p_rules:picked});
+    if(error)return reply({state:'BLOCKED',reason:error.message},409);
     return reply({state:'SAVED',data});
    }
    if(action==='admin_account_controls'){const now=new Date().toISOString(),selected=personalRiskProfile(body.limits?.personalRiskProfile??a.policy_overrides?.policy_configuration?.personalRiskProfile),history=selected==='SMART_GROWTH'?await loadSmartGrowthHistory(service,customer,account,String(a.provider),now):undefined;const checked=validateAdminAccountControls(a,body,{actorRole:profile.role,forwardHistory:history,evaluatedAt:now});const {data,error}=await service.rpc('admin_set_account_controls',{p_actor:user.id,p_customer:customer,p_account:account,p_configuration:checked.configuration,p_prop_rules:checked.propRules});if(error)throw error;return reply({state:'SAVED',data});}

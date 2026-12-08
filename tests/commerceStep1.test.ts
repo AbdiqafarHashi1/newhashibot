@@ -6,7 +6,7 @@ const webhook = read('supabase/functions/whop-webhook/index.ts');
 const whopEvents = read('supabase/functions/_shared/whop-events.ts');
 const verifier = read('supabase/functions/_shared/whop-verification.ts');
 const complete = read('src/pages/public/VipComplete.tsx');
-const admin = read('src/pages/admin/AccessRequests.tsx');
+const admin = read('src/pages/admin/Customers.tsx');
 
 assert.match(verifier, /if \(!secret\).*verified: false/);
 assert.match(verifier, /standardwebhooks@1\.0\.0/);
@@ -30,5 +30,5 @@ assert.match(complete, /VIP access is active/);
 assert.match(complete, /Payment submitted/);
 assert.match(complete, /Manage your plan anytime through your payment provider/);
 assert.doesNotMatch(complete, /authoritative entitlement|provider truth|Build 2|commerce review/i);
-assert.match(admin, /Historical access requests/); assert.match(admin, /Verified commerce & membership/); assert.doesNotMatch(admin,/adminReviewMpesaRequest/);
+assert.match(admin, /CustomerAccessActions/); assert.match(admin, /phase_h_entitlements/); assert.doesNotMatch(admin,/adminReviewMpesaRequest/);
 console.log('commerce Step 1 security and lifecycle checks passed');

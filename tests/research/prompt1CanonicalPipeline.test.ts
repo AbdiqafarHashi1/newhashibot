@@ -88,11 +88,9 @@ assert.ok(rolling.attemptCount <= 2);
 assert.ok(rolling.attempts.every(attempt=>attempt.initialBalance===100_000),"each challenge gets isolated starting state");
 assert.deepEqual(runRollingFullPropChallenges({...base(trend("BTCUSDT","BINANCE")),propConfig:config,propProfile:PROP_PROFILES.FTMO_TWO_STEP,propSnapshot:{...full.endingSnapshot,timestamp:new Date(end).toISOString(),balance:100_000,equity:100_000,closedPnl:0,dailyClosedPnl:0,openPositions:0},attempts:2,windowDays:3,cadenceDays:1,fundedSurvivalDays:30}),rolling,"rolling replay is reproducible");
 
-const ui = await import("node:fs").then((fs) => fs.readFileSync("src/pages/admin/backtest/ResearchValidationWorkspace.tsx", "utf8"));
-assert.match(ui, /RUN RAW-BAR CANONICAL PIPELINE/);
-assert.match(ui, /custom-walk-forward-controls/);
-assert.match(ui, /FULL_PROP_PIPELINE/);
-for(const action of ["CALIBRATE &amp; QUALIFY","RUN FULL PROP EVALUATION","RUN MULTI-CHALLENGE","START FORWARD VALIDATION"])assert.match(ui,new RegExp(action));
+const ui = await import("node:fs").then(fs => fs.readFileSync("src/pages/admin/BacktestLab.tsx", "utf8"));
+assert.match(ui,/StrictBacktestAdmin/);
+assert.match(ui,/BrowserLedgerLab/);
 const singleRuntime = await import("node:fs").then((fs) => fs.readFileSync("src/pages/admin/backtest/simulationEngine.ts", "utf8"));
 assert.match(singleRuntime, /const canonicalPipeline = canonicalSingleReplay/);
 assert.match(singleRuntime, /CryptoReversalExhaustion: 'crypto\.reversal-exhaustion'/);

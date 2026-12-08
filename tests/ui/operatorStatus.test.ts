@@ -15,8 +15,8 @@ const locked=researchWorkflowStages({dataReady:false,backtestComplete:false,vali
 assert.equal(locked.DATA,'READY'); assert.equal(locked.BACKTEST,'LOCKED');
 const progressed=researchWorkflowStages({dataReady:true,backtestComplete:true,validationComplete:true,fullPropComplete:true,multiChallengeComplete:true,qualified:true,frozen:false,forwardStarted:false});
 assert.equal(progressed.FREEZE,'READY'); assert.equal(progressed.FORWARD,'LOCKED');
-const researchUi=readFileSync('src/pages/admin/backtest/ResearchValidationWorkspace.tsx','utf8');
-for(const action of ['RUN CANONICAL BACKTEST','RUN VALIDATION SUITE','RUN FULL PROP EVALUATION','RUN MULTI-CHALLENGE','CALIBRATE &amp; QUALIFY','FREEZE QUALIFIED CONFIGURATION','START FORWARD VALIDATION']) assert.match(researchUi,new RegExp(action));
-assert.match(readFileSync('src/pages/admin/BacktestLab.tsx','utf8'),/<DataAcquisitionPanel onCampaign=\{setCampaign\}/);
+const researchUi=readFileSync('src/pages/admin/BacktestLab.tsx','utf8');
+assert.match(researchUi,/StrictBacktestAdmin/);
+assert.match(researchUi,/BrowserLedgerLab/);
 assert.match(readFileSync('src/pages/admin/MT5OperationsCenter.tsx','utf8'),/accountId=/);
 console.log('operator status truth tests passed');

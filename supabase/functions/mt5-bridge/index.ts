@@ -318,7 +318,7 @@ Deno.serve(async (req: Request) => {
 
       const nowIso = new Date().toISOString();
 
-      const { data: commands, error: selectErr } = await supabase.rpc("claim_mt5_command", {
+      let { data: commands, error: selectErr } = await supabase.rpc("claim_mt5_command", {
         p_account_id: String((body as Record<string, unknown>).account_id),
         p_owner_id: String((body as Record<string, unknown>).owner_id),
         p_bridge_id: payload.bridge_id,
@@ -329,6 +329,14 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ success: false, error: `Failed to poll mt5_commands: ${selectErr.message}` }, 500);
       }
 
+      if (!commands?.length) {
+        const prop = await supabase.rpc("claim_cell47_mt5_command", {
+          p_account: String(body.account_id), p_owner: String(body.owner_id),
+          p_bridge: payload.bridge_id, p_worker: String(body.worker_id ?? "unknown"),
+        });
+        if (prop.error) return jsonResponse({success:false,error:"Cell 47 command claim failed"},500);
+        commands = prop.data;
+      }
       if (commands && commands.length > 0) {
         const certified: typeof commands = [];
         for (const command of commands) {
@@ -401,6 +409,15 @@ Deno.serve(async (req: Request) => {
               p_bridge_id: payload.bridge_id, p_event: lifecycleEvent, p_evidence: resultObj,
             });
             if (lifecycleError) return jsonResponse({ success: false, error_code: "MT5_LIFECYCLE_PERSIST_FAILED" }, 409);
+            if (String(updatedCommand.payload?.execution_plan_id??"").startsWith("cell47:")) {
+              const terminal = ["TP2_FILLED","POSITION_CLOSED","ORDER_REJECTED"].includes(lifecycleEvent);
+              const filled = ["TP2_FILLED","POSITION_CLOSED"].includes(lifecycleEvent);
+              const next = terminal?"CLOSED":lifecycleEvent==="SUBMISSION_UNCERTAIN"?"UNCERTAIN":"PLACED";
+              const projected=await supabase.from("cell47_account_intents").update({state:next,
+                venue_execution:{payload:updatedCommand.payload,filled},updated_at:nowIso})
+                .eq("mt5_command_id",updatedCommand.id).in("state",["DISPATCHED","PLACED","UNCERTAIN"]);
+              if(projected.error)return jsonResponse({success:false,error_code:"CELL47_MT5_LIFECYCLE_PERSIST_FAILED"},409);
+            }
           }
         }
         if (updatedCommand.operation === "TEST_CONNECTION") {

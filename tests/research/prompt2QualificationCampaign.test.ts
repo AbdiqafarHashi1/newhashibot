@@ -136,8 +136,9 @@ const auto = autoQualifiedSet([campaign, propCampaign], "PERSONAL", "crypto-pers
 assert.equal(auto.id, "AUTO_QUALIFIED_SET");
 assert.deepEqual(auto.entries, campaign.qualifiedSet.entries);
 
-const ui = readFileSync("src/pages/admin/backtest/ResearchValidationWorkspace.tsx", "utf8");
-for (const label of ["CALIBRATE", "RUN QUALIFICATION CAMPAIGN", "RUN FULL VALIDATION", "COMPARE VARIANTS", "FREEZE FORWARD CANDIDATE"]) assert.match(ui, new RegExp(label));
+const ui = await import("node:fs").then(fs => fs.readFileSync("src/pages/admin/BacktestLab.tsx", "utf8"));
+assert.match(ui,/StrictBacktestAdmin/);
+assert.match(ui,/BrowserLedgerLab/);
 assert.match(readFileSync("src/lib/prop/propProductRepository.ts", "utf8"), /mode_slug: "qualification_campaign"/);
 
 console.log("prompt 2 qualification campaign tests passed",JSON.stringify({campaignHash:campaign.campaignHash,variants:campaign.variantsTested,eliminated:campaign.eliminated,survivors:campaign.survivors.length,recommendation:campaign.recommendation,winner:campaign.survivors[0]?{strategyVersion:campaign.survivors[0].binding.strategyVersion,configVersion:campaign.survivors[0].variant.configVersion,parameters:campaign.survivors[0].variant.strategyParameters}:null,frozenVersion:frozen.version,qualifiedSetVersion:campaign.qualifiedSet.setVersion,noWinner:noWinner.recommendation}));

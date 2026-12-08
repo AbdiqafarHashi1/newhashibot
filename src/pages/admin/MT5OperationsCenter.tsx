@@ -1,3 +1,4 @@
+import {Cell47ProviderAccounts} from '../../components/operations/Cell47AccountControls';
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/layout/AdminLayout';
@@ -33,7 +34,7 @@ interface Props {
   filterMode?: 'personal' | 'prop' | 'all';
 }
 
-export default function MT5OperationsCenter({ defaultTab = 'dashboard' }: Props) {
+export default function MT5OperationsCenter({ defaultTab = 'dashboard', filterMode = 'all' }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = (searchParams.get('tab') as MT5SubTab) || defaultTab;
   const [activeTab, setActiveTab] = useState<MT5SubTab>(tabFromUrl);
@@ -124,7 +125,10 @@ export default function MT5OperationsCenter({ defaultTab = 'dashboard' }: Props)
         {/* Tab Content Display */}
         <div className="min-h-[500px]">
           {activeTab === 'dashboard' && <MT5DashboardTab onNavigateTab={(t) => handleTabChange(t as MT5SubTab)} />}
-          {activeTab === 'accounts' && <MT5AccountsTab onSelectAccountForRuntime={handleSelectAccountForRuntime} />}
+          {activeTab === 'accounts' && <>
+            {filterMode==='prop'&&<Cell47ProviderAccounts provider="MT5_PROP"/>}
+            <MT5AccountsTab onSelectAccountForRuntime={handleSelectAccountForRuntime} />
+          </>}
           {activeTab === 'bridges' && <MT5BridgesTab />}
           {activeTab === 'runtime' && <MT5RuntimeTab selectedAccountId={selectedAccountIdForRuntime} />}
           {activeTab === 'commands' && <MT5CommandsTab />}

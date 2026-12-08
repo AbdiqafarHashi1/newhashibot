@@ -1,3 +1,4 @@
+import {cell47TelegramCallback} from '../_shared/cell47-telegram.ts';
 import {processTelegramFulfillmentJobs} from "../_shared/telegram-fulfillment-worker.ts";
 import {handleTelegramJoinRequest} from "../_shared/telegram-join-request.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -22,6 +23,7 @@ Deno.serve(async (request) => {
   if (webhookHeader !== null) {
     if (!secret || webhookHeader !== secret) return json({ error: "invalid_webhook_secret" }, 401);
     const update = await request.json().catch(() => ({})) as any;
+    if (await cell47TelegramCallback(db,token??"",update)) return json({success:true});
     if (update.chat_join_request) {
       if (!token) return json({error:"telegram_not_configured"},503);
       try { return json(await handleTelegramJoinRequest(db, update.chat_join_request, (method, body) => telegram(token, method, body))); }

@@ -1,9 +1,81 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
-Updated **2026-12-07**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
+Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Personal Crypto Aggressive Demo first, then MT5 Prop Challenge/Funded, then Prop Instant. Personal Forex remains open. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
+
+## December 8 — Cell 47 native integration checkpoint
+
+- The standalone Windows runners were removed. Use the [native integration status](../../v2/execution/prop-multi/README.md#native-integration-status) and existing `mt5-agent/`.
+- Implemented closed-hour signal generation, scoped preset and stage selection, native intent routing, Bybit demo adapter and guarded reconciliation, private manual Telegram callbacks, and the agent's certified C2 partial/BE/H4 trail contract.
+- Native authority follows private, account-bound Cell 47 intents through certified MT5 commands, Funded cycle and daily-session state, and Bybit venue reconciliation. Live Bybit requires an explicit authorized risk envelope and a provider-confirmed demo round trip for the same Cell 47 engine. Next worker: apply the migrations to an isolated staging project, connect a dedicated demo terminal/account, verify the account-scoped bridge ACK and Bybit C2 partial, and exercise month-end reconciliation. Preserve the disabled-by-default worker flags until those checks pass.
+- Offline checks matched the Python planner on 168 saved Binance hourly closes. No provider order, Telegram alert, payout, or deployed migration was executed.
+
+## December 8 — Bounded CFT Sprint-Only ceiling
+
+- [54-cell replay and retained leaderboard](../research/crypto-prop-ceiling-sweep-20261208/RESULTS.md). Cell 47 passed 10/20 versus 9/20, with four versus two sub-30-day completions, a 39.81-day median, 10/10 paying paths and zero simulated post-pass firm breaches. One internal static guard stopped after passing. The under-32-day median was missed.
+- The training-only ranking censored outcomes at the end of 2025 and independently selected the same configuration. The 2026 cohort held 5/8 passes and improved early completions and payout conversion. All independent and continuous Funded paths matched.
+- Next worker: keep the 54-cell receipt frozen and evaluate the promoted CFT preview on unused data or scoped provider demo before enabling dispatch. Bright and Hyro are proportional previews and need separate confirmation. Preserve the provider guards and all Funded settings.
+
+## December 8 — CFT evaluation equity ramp and Bright contract split
+
+- [Matched A/B and receipt](../research/crypto-prop-equity-ramp-20261208/RESULTS.md). The full ramp passed 5/20 at a 35.00-day median versus 9/20 at 45.21 days in 63c2865. Sub-30-day passes fell from three to two. The sprint-only control completed 9/20 at 39.25 days and the defense-only control completed 7/20 at 34.08 days.
+- All 23 standalone and the continuous Funded paths match field-for-field. The ramp had zero post-pass modeled firm breaches and zero internal static guard stops among its five passes. The fixed control had zero post-pass modeled firm breaches and one internal static guard stop among nine passes.
+- Next worker: retain the fixed evaluation profile as the completion benchmark. Freeze the sprint-only candidate for unused dates if pursuing faster completion. Require verified Bright day-opening equity, profitable-day counts and Funded payout-cycle information from the provider. Connect and certify the chosen native protection flow on a scoped demo before using any preset outside preview.
+
+## December 8 — Crypto Prop multi-firm planner and CFT/Bright confirmation
+
+- [Confirmation, receipts and operator guide](../research/crypto-prop-multi-firm-20261208/RESULTS.md). The historical stage combination reproduced 10/20 Challenge passes at 49.85 days. The exact admin preset completed 9/20 in 45.21 days. Both had eight paid standalone months and three continuous withdrawals totaling $1,849.13 at the 80% share.
+- The three profiles are switchable through the local operator command and emit MT5 Bridge, Bybit and manual Telegram demo-preview drafts. Activate no existing worker. The exact preset produced one post-pass internal guard stop and zero simulated post-pass firm breaches.
+- Next worker: connect a verified demo snapshot collector and implement native order/protection reconciliation for the chosen provider, including the C2 half-exit proof. Apply BrightFunded's stricter actual static gate and account-bound reset and eligibility rules before any Bright test. Retain manual-only Breakout routing and the Hyro evaluation profit-credit ledger.
+
+## December 8 — Crypto Prop BTC volatility gate and cooldown
+
+- [Matched replay, breach audit and receipts](../research/crypto-prop-regime-20261208/RESULTS.md). The full macro gate, forced cash exits and 48-hour cooldown passed 0/20 versus 10/20 in f7b7b40. One independent month paid and the continuous account breached on November 5, 2026 without a payout. All four prior Phase 1 static breaches and the prior continuous Funded breach occurred on hours the new gate would have closed.
+- Blocking entries alone completed 6/20 and survived continuously without a payout. The no-macro cooldown control survived 23 months, paid three times continuously ($1,849.13 at 80%) and had zero post-pass breaches across seven passing starts. Removing both guards produced 9/20 passes and one continuous payout ($491.90 at 80%).
+- Next worker: preserve the frozen receipts and retain f7b7b40 evaluation as the higher pass-count benchmark. Reject the blanket macro cash gate at the tested settings. Evaluate the no-macro cooldown Funded candidate on unused dates with the same risk rules and check provider eligibility before any trading or release activation.
+
+## December 8 — Crypto Prop beta bucket and Funded recovery
+
+- [Matched replay, all cohorts and 23 monthly paths](../research/crypto-prop-recovery-20261208/RESULTS.md). The requested evaluation profile completed 10/20 versus 8/20 in e4a127b. The median rose from 12.29 to 49.85 days and daily pre-pass breaches fell from four to one. Lower sizing without the beta bucket completed 7/20.
+- The recovery throttle restored 0.65% sizing after five pairs of wins, yet the continuous account breached on June 8, 2025 with zero payouts. Extending the beta bucket into Funded only delayed the continuous breach to June 26. Six Challenge-origin Funded paths breached under the new policies.
+- Combining the new evaluation profile with the previous Funded rules retained 10 passes, eight paying paths and zero post-pass breaches, with a 96.65-day median from evaluation start to modeled first cash. Preserve that hybrid as a research candidate. Use unused dates to evaluate separate Funded risk rules against the survival reference and measure continuous payout eligibility before any release or activation.
+
+## December 8 — Crypto Prop ten-coin unlimited evaluation
+
+- [Campaign results, contract sources and ledgers](../research/crypto-prop-ten-coin-20261208/RESULTS.md). The requested C1+C2+C6 portfolio completed 8/20 in a 12.29-day median. All eight passes were within 90 days. Extending only the old five-coin portfolio's deadline completed 11/20 in 86.21 days, including five completed after day 90. The ten-coin replay's other twelve starts breached.
+- Eight standalone Funded months generated payouts. The continuous account survived all 23 months, ended at $23,754.36 marked equity and generated no payouts. C6 gained one evaluation pass and one standalone payout month in matched controls while losing the continuous payout.
+- Next worker: reference the unlimited five-coin control for completion, and keep the ten-coin campaign as a speed diagnostic. Before recommending a release, test evaluation sizing separately from Funded portfolio selection on unused dates. Confirm provider payout eligibility and balance timestamp with provider-resolution data. Preserve both frozen receipts and keep all activation gates unchanged.
+
+## December 8 — Crypto Prop BTC breadth, C5 and drawdown protection
+
+- [Frozen replay, matched controls and receipts](../research/crypto-prop-breadth-c5-20261207/RESULTS.md). On the same 20 starts, the upgrade passed Phase 1 in 9/20 and completed 4/20 full Challenges, with a 47.90-day median. The prior E-gated C1+C2 candidate completed 6/20. The upgrade survived all 23 continuous Funded months and reduced independent months with payouts from seven to four.
+- C5 generated one qualifying signal and no fills. Removing C5 left the paired trades and payouts unchanged. With only the throttle disabled, full passes rose to 5/20 and the continuous account breached the static floor on January 15, 2026.
+- Next worker: preserve the exact prior receipt and the frozen upgrade. Keep the throttle as a Funded research control and assess Challenge sizing independently. Reject C5 at the tested specification pending a materially different hypothesis. Separate entry and risk experiments, freeze future rules before using unused dates, and retain all benchmark paths. No worker switch or account activation.
+
+## December 7 — Crypto Prop C1+C2 macro gate and Verification sizing
+
+- [Matched replay, monthly results and dated receipt](../research/crypto-prop-c1-c2-macro-20261207/RESULTS.md). The gated 1.10% profile passed both stages in 6/20 with a 47.73-day median and 14.58% marked drawdown. The saved ungated 0.90% control passed 7/20. The matched gated Phase 2 comparison shortened the median from 11.67 to 11.21 days across five shared successful starts.
+- The requested profile modeled one Challenge-origin payout on the same date as the control. All seven standalone monthly payout transactions matched. The gated continuous run breached on October 28, 2026, while the ungated control survived through the final month.
+- Preserve both candidates, the factorial sensitivity runs and old receipts. Do not promote the gate based on May–July evidence alone. Any subsequent qualification needs frozen rules and separate dates. No release or trading activation resulted from this replay.
+
+## December 7 — Crypto Prop pure 4H upgrade
+
+- [Matched replay and E/G diagnostics](../research/crypto-prop-4h-upgrade-20261207/RESULTS.md). The requested C1+C2+C4 lineup passed 2/20, with 43.17-day full-pass median and 15.01% worst drawdown. Removing only C4 at the same new sizing and lock passed 7/20 and produced one Challenge-origin modeled withdrawal.
+- The requested lineup triggered five standalone Funded locks and survived the continuous run. The matched C1+C2 control triggered seven standalone locks and also survived. E’s macro filter improved the May–July diagnostic ending marked equity by 1.05 percentage points with a remaining loss.
+- Continue from the matched evidence. Preserve the byte-identical C1–C3 baseline and the frozen Forex draft. Future qualification needs unused dates and a frozen portfolio. No trading or release activation followed from this replay.
+
+## December 7 — Crypto Prop 2-Step C1–C3 campaign
+
+- [Rules, saved baseline, monthly outcomes and dated receipt](../research/crypto-prop-2step-campaign-20261207/RESULTS.md). Twenty paired 90-day starts on 2025–2026 Binance perpetual quote/funding archives. C1–C3 at 6 bps taker and 5 bps adverse slippage per fill on five symbols.
+- Phase 1 completed 7/20 and both stages completed 5/20, with a 27.29-day median for full passes and 15.73% worst marked drawdown. No Challenge-origin withdrawals. Two of 23 separate Funded months locked, with $2,275.67 or $2,560.13 modeled cash at 80% or 90%. The continuous control breached in October 2025.
+- Preserve the monthly paths and the antecedent E/G receipts. C3 supplied most of the closed losses and the highest observed median fee drag. Keep that attribution conditional on shared portfolio admission. For a subsequent change, freeze rules and use fresh dates for validation. No production release or account activation.
+
+## December 7 — Crypto Prop 2-Step research handoff
+
+- [Benchmark intake and baseline references](../research/crypto-prop-2step-20261207/README.md). Prepared the Crypto branch from the merged PR #281 main commit. Record $25,000, 8%/5% targets, 5% daily loss, 10% static maximum loss, continuous 24/7 sessions, and stressed taker fees and slippage.
+- Forex/Gold draft PR #282 is frozen at `27a63c3867482585c4249f9721922fc52b24266d`. Await owner inputs before selecting a baseline, setting unspecified rule details or running campaigns. No provider activity.
 
 ## December 7 — Apply the selected Crypto Aggressive Demo preset
 

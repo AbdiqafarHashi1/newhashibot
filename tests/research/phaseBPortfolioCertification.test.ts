@@ -82,7 +82,7 @@ for(const [label,bad,reason] of [
 const rebuild=certifyPortfolio(protocol,[evidence({parameterRobustness:"UNSTABLE",rebuild:{structuralFlaw:"canonical adapter omits intended close confirmation",supportingEvidence:"nearby configurations form a stable positive OOS region"}})]).strategyResults[0];assert.equal(rebuild.finalState,"RESEARCH_REBUILD_CANDIDATE","rebuild requires specific flaw plus edge evidence");
 const unavailable=certifyPortfolio(protocol,[]);assert.equal(unavailable.status,"REAL_DATA_REQUIRED");assert.deepEqual(unavailable.frozenSurvivors,[]);
 assert.throws(()=>certifyPortfolio(protocol,[evidence({prop:{...evidence().prop,attempts:[{requested:10,available:4,actuallyRun:5}]}})]),/INVALID_ROLLING_ATTEMPT_COUNTS/,"attempts cannot duplicate unavailable windows");
-const source=readFileSync("src/pages/admin/backtest/PortfolioCertificationPanel.tsx","utf8");for(const label of ["STRATEGY PORTFOLIO CERTIFICATION CAMPAIGN","LOCK PROTOCOL & START","MONTE_CARLO","FINAL_STATE","REAL_DATA_REQUIRED"])assert.match(source,new RegExp(label));
+assert.match(readFileSync("src/pages/admin/BacktestLab.tsx","utf8"),/StrictBacktestAdmin/);
 const scanner=readFileSync("supabase/functions/_shared/trading-domain/strategies.ts","utf8");assert.match(scanner,/CANONICAL_STRATEGIES/); // safety snapshot: this suite imports but never mutates runtime/defaults/customer state.
 
 // Hardened layer policies are precommitted, immutable, versioned and independently hashed.

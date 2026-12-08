@@ -60,3 +60,22 @@ export function classifyBybitFailure(status: number, retCode?: number, retMsg = 
 export function clockDeltaMs(serverTimeMs: number | undefined, localTimeMs: number): number | null {
   return Number.isFinite(serverTimeMs) ? localTimeMs - Number(serverTimeMs) : null;
 }
+
+/** The signature covers the exact bytes sent to the bound environment. */
+export async function bybitV5Call(input:{
+ environment:'demo'|'live';apiKey:string;apiSecret:string;path:string;
+ method:'GET'|'POST';params?:Record<string,string|number|boolean>;body?:Record<string,unknown>;
+},request:typeof fetch=fetch){
+ const url=resolveBybitBaseUrl(input.environment,()=>undefined);
+ const query=normalizedQuery(input.params??{});
+ const body=input.method==='POST'?JSON.stringify(input.body??{}):undefined;
+ const timestamp=String(Date.now()),recvWindow='5000';
+ const {signature}=await signBybitV5Get({timestamp,apiKey:input.apiKey,apiSecret:input.apiSecret,recvWindow,query:body??query});
+ const response=await request(url+input.path+(input.method==='GET'&&query?'?'+query:''),{
+  method:input.method,body,redirect:'error',signal:AbortSignal.timeout(8000),
+  headers:{'Content-Type':'application/json','X-BAPI-API-KEY':input.apiKey,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':recvWindow,'X-BAPI-SIGN':signature},
+ });
+ const receipt=await response.json().catch(()=>null);
+ if(!response.ok||receipt?.retCode!==0||receipt.result==null)throw Error(classifyBybitFailure(response.status,receipt?.retCode,receipt?.retMsg).blocker);
+ return receipt.result;
+}

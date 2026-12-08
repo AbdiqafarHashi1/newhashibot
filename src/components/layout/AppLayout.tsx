@@ -1,3 +1,4 @@
+import {usePortalAccess} from '../../lib/portalAccess';
 import { isOwnerPreview } from '../../lib/ownerPreview/state';
 import { ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -9,7 +10,8 @@ import { usePreviewViewer } from '../../contexts/OwnerPreviewContext';
 import { LiveSignalNotifier } from '../signals/LiveSignalNotifier';
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { displayProfile: profile, signOut, isAdmin } = usePreviewViewer();
+  const { displayProfile: profile, signOut, isAdmin, subject } = usePreviewViewer();
+  const access=usePortalAccess(subject?.id);
   const loc = useLocation();
   const nav = useNavigate();
   const [sideOpen, setSideOpen] = useState(false);
@@ -31,195 +33,42 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <Zap size={16} className="text-white" />
             </div>
             <div>
-              <span className="font-extrabold text-sm tracking-tight text-white">HashiBot VIP</span>
-              <span className="block text-[9px] font-mono text-zinc-500 uppercase tracking-widest">Analysis & Membership</span>
+              <span className="font-extrabold text-sm tracking-tight text-white">HashiBot</span>
+              <span className="block text-[9px] font-mono text-zinc-500 uppercase tracking-widest">{access.signals&&access.execution?'Signals & execution':access.execution?'Bot execution':access.signals?'VIP signals':'My account'}</span>
             </div>
           </Link>
         </div>
 
-        <nav className="flex-1 px-3 py-4 flex flex-col gap-5 overflow-y-auto"><Link to="/app/onboarding" className="rounded border border-cyan-800 px-3 py-2 text-sm text-cyan-300">My onboarding</Link><Link to="/app/billing" className="px-3 text-sm text-zinc-300">Billing &amp; access</Link>
-          {/* Section 1: Signals & Market Stream */}
-          <div>
-            <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500 flex items-center justify-between">
-              <span>VIP Signals Stream</span>
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-zinc-500 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-zinc-500"></span>
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <Link
-                to="/app/dashboard"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  loc.pathname === '/app/dashboard' || loc.pathname === '/app'
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <LayoutDashboard size={15} />
-                <span>Command Overview</span>
-              </Link>
-
-              <Link
-                to="/app/signals"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/signals')
-                    ? 'bg-emerald-600/20 text-emerald-400 font-bold border border-emerald-500/20'
-                    : 'text-zinc-300 hover:text-white hover:bg-zinc-800/60'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Radio size={15} className="text-emerald-400 animate-pulse" />
-                  <span>Active Signals</span>
-                </div>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold font-mono">
-                  LIVE
-                </span>
-              </Link>
-
-              <Link
-                to="/app/watchlist"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/watchlist')
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <Eye size={15} />
-                <span>Asset Watchlist</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* Section 2: Execution Automation (Auto-Bots) */}
-          <details>
-            <summary className="px-3 text-xs text-zinc-400 cursor-pointer">Execution accounts · advanced</summary>
-            <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500 flex items-center justify-between">
-              <span>Separate account setup</span>
-              <span className="text-[9px] bg-zinc-800 text-zinc-400 px-1.5 py-0.2 rounded font-mono">AUTO</span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <Link
-                to="/app/crypto-execution"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/crypto-execution')
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <Zap size={15} className="text-amber-400" />
-                <span>Crypto Execution</span>
-              </Link>
-
-              <Link
-                to="/app/bridge"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/bridge')
-                    ? 'bg-cyan-600/20 text-cyan-400 font-bold border border-cyan-500/20'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Cpu size={15} className="text-cyan-400" />
-                  <span>MT5 Visual Bridge</span>
-                </div>
-                <span className="text-[9px] bg-cyan-500/20 text-cyan-300 px-1.5 py-0.2 rounded font-mono font-bold">
-                  NEW
-                </span>
-              </Link>
-
-              <Link
-                to="/app/mt5-personal"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/mt5-personal')
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <Server size={15} className="text-blue-400" />
-                <span>MT5 Personal Forex</span>
-              </Link>
-
-              <Link
-                to="/app/mt5-prop"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/mt5-prop')
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <Award size={15} className="text-amber-400" />
-                <span>MT5 Prop Challenge</span>
-              </Link>
-
-              <Link
-                to="/app/bot-setup"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/bot-setup')
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <Sliders size={15} />
-                <span>Bot Setup & API Keys</span>
-              </Link>
-            </div>
-          </details>
-
-          {/* Section 3: Membership, Telegram & Billing */}
-          <div>
-            <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-              <span>Account & Channels</span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <Link
-                to="/vip"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/package-request')
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <Package size={15} className="text-emerald-400" />
-                <span>Upgrade to VIP</span>
-              </Link>
-
-              <Link
-                to="/app/telegram"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/telegram')
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <MessageCircle size={15} className="text-sky-400" />
-                <span>Telegram Setup</span>
-              </Link>
-
-              <Link
-                to="/app/account"
-                onClick={() => setSideOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                  isCurrent('/app/account')
-                    ? 'bg-blue-600/20 text-blue-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                <User size={15} />
-                <span>Profile & Security</span>
-              </Link>
-            </div>
-          </div>
+        <nav aria-label="Customer navigation" className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+          {[
+            {title:'Account', links:[
+              {to:'/app/dashboard',label:'Overview',icon:LayoutDashboard},
+              {to:'/app/billing',label:'Billing & access',icon:Package},
+              {to:'/app/account',label:'My account',icon:User},
+            ]},
+            ...(access.signals ? [{title:'VIP Signals',links:[
+              {to:'/app/signals',label:'Live signals',icon:Radio},
+              {to:'/app/watchlist',label:'Watchlist',icon:Eye},
+              {to:'/app/telegram',label:'Telegram VIP',icon:MessageCircle},
+            ]}] : []),
+            ...(access.execution ? [{title:'Bot Execution',links:[
+              {to:'/app/execution-onboarding',label:'Connect a bot',icon:Cpu},
+              {to:'/app/readiness',label:'Trading accounts',icon:Sliders},
+            ]}] : []),
+            ...(isAdmin ? [{title:'Admin tools', links:[{to:'/app/bridge',label:'Visual Bridge',icon:Server}]}] : []),
+            ...(!access.signals&&!access.execution&&!access.loading ? [{title:'Get started', links:[
+              {to:'/app/onboarding',label:'My onboarding',icon:ShieldCheck},
+              {to:'/vip',label:'Explore VIP',icon:Award},
+              {to:'/app/telegram',label:'Telegram access',icon:MessageCircle},
+            ]}] : []),
+          ].map(group=><section key={group.title}>
+            <h2 className="mb-2 px-3 text-xs font-semibold text-zinc-500">{group.title}</h2>
+            {group.links.map(({to,label,icon:Icon})=><Link key={to} to={to} onClick={()=>setSideOpen(false)}
+              aria-current={isCurrent(to)?'page':undefined}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${isCurrent(to)?'bg-blue-500/15 font-semibold text-blue-300':'text-zinc-300 hover:bg-zinc-800'}`}>
+              <Icon size={16}/>{label}
+            </Link>)}
+          </section>)}
         </nav>
 
         {/* Footer info & Logout */}
