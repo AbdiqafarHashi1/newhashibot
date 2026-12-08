@@ -140,12 +140,12 @@ def harvest(profile, starting, balance, month_profit, month_end):
     return gross if gross >= starting*profile['payout_harvest'][key]-1e-7 else None
 
 
-def account_guard(profile, stage, equity, starting, day_open):
+def account_guard(profile, stage, equity, starting, day_open, *, fixed_daily=False):
     if equity <= starting*(1+profile['static_floor_guard']):
         return 'STATIC_GUARD'
     bright = bool(profile.get('provider_rules'))
     daily = profile['daily_loss_guard']
-    loss_floor = day_open+starting*daily if bright else day_open*(1+daily)
+    loss_floor = day_open+starting*daily if bright or fixed_daily else day_open*(1+daily)
     if equity <= loss_floor:
         return 'DAILY_GUARD'
     cap = evaluation_cap(profile, stage)

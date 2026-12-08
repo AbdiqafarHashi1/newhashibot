@@ -14,7 +14,7 @@ sys.path[:0] = [str(ROOT/'scripts/research/mission1'), str(ROOT/'v2/execution/pr
 from crypto_prop_2step_campaign import SLIP, TAKER, iso
 from crypto_prop_2step_data import HOUR
 from crypto_prop_2step_signals import DAY, DONCHIAN
-from crypto_prop_paper_worker import exclusive, read_state, save_atomic
+from prop_state_io import exclusive, read_state, save_atomic
 from crypto_prop_profiles import (
     account_guard, closed_result, defense_state, evaluation_pnl, evaluation_risk,
     evaluation_tier, harvest, load_profiles, quality_filter, risk_fraction, selection, slot_allows, throttle,
@@ -39,8 +39,8 @@ def identifier(value):
     return value
 
 
-def snapshot_check(snapshot, now):
-    if snapshot.get('environment') != 'DEMO':
+def snapshot_check(snapshot, now, *, allow_live=False):
+    if snapshot.get('environment') not in ({'DEMO','LIVE'} if allow_live else {'DEMO'}):
         raise ValueError('Only DEMO snapshots are accepted')
     identifier(snapshot['account_id'])
     asof = snapshot['as_of']
@@ -90,9 +90,9 @@ def apply_closed(state, snapshot, stage):
     state['closed_sequence'] = latest
 
 
-def select_profile(state, request, now):
+def select_profile(state, request, now, *, allow_live=False):
     snapshot = request['snapshot']
-    at = snapshot_check(snapshot, now)
+    at = snapshot_check(snapshot,now,allow_live=allow_live)
     profile_id, stage = request['firm_profile'], request['account_stage']
     profile = selection(profile_id, stage)
     bright_contract(profile, stage, snapshot, at)
@@ -102,7 +102,8 @@ def select_profile(state, request, now):
         if request['expected_revision'] != state['revision']:
             raise ValueError('Selection revision changed')
         if (at < state['as_of'] or snapshot['account_id'] != state['account_id']
-                or snapshot['starting_balance'] != state['starting_balance']):
+                or snapshot['starting_balance'] != state['starting_balance']
+                or snapshot['environment'] != state.get('environment','DEMO')):
             raise ValueError('Verify the currently bound account before switching')
         if state['firm_profile'] == profile_id and state['account_stage'] == stage and state['profile_hash'] == fingerprint(profile):
             return state
@@ -117,6 +118,7 @@ def select_profile(state, request, now):
         raise ValueError('Reconcile closed-position events before switching within a stage')
     next_state = dict(revision=(state['revision'] if state else 0)+1,
                 firm_profile=profile_id, account_stage=stage, account_id=snapshot['account_id'],
+                environment=snapshot['environment'],
                 starting_balance=snapshot['starting_balance'],
                 profile_hash=fingerprint(profile), as_of=at, closed_sequence=snapshot['closed_sequence'],
                 closed_at=at, streak=0, resume_at=0, reduced=False, eval_defense=False, static_locked=False,
@@ -182,7 +184,7 @@ def bright_contract(profile, stage, snapshot, at):
     return equity, day_open, True, eligible, snapshot.get('provider_funded_entry_allowed') is True
 
 
-def plan(state, request, now):
+def plan(state, request, now, *, allow_live=False):
     if state is None:
         raise ValueError('Select a firm profile first')
     if state['firm_profile'] == 'CFT_BRIGHT_2STEP':
@@ -191,9 +193,10 @@ def plan(state, request, now):
     if request['expected_revision'] != state['revision'] or fingerprint(profile) != state['profile_hash']:
         raise ValueError('Firm profile or revision changed; reselect while flat')
     snapshot = request['snapshot']
-    at = snapshot_check(snapshot, now)
+    at = snapshot_check(snapshot,now,allow_live=allow_live)
     if (snapshot['account_id'] != state['account_id'] or at < state['as_of']
-            or snapshot['starting_balance'] != state['starting_balance']):
+            or snapshot['starting_balance'] != state['starting_balance']
+                or snapshot['environment'] != state.get('environment','DEMO')):
         raise ValueError('Snapshot does not match the bound account')
     digest = fingerprint(request)
     if digest == state['last_snapshot_hash']:
@@ -231,7 +234,8 @@ def plan(state, request, now):
             emit('CLOSE', reason=reason, reduce_only=True,
                  **{k:p[k] for k in ('symbol','position_id','side','quantity','venue_symbol')})
 
-    guard = account_guard(profile,stage,guard_equity,starting,guard_day_open)
+    guard = account_guard(profile,stage,guard_equity,starting,guard_day_open,
+                          fixed_daily=snapshot.get('daily_loss_fixed_basis') is True)
     if guard == 'STATIC_GUARD':
         state['static_locked'] = True
     elif guard:
@@ -247,6 +251,8 @@ def plan(state, request, now):
     target = profile['eval_targets'].get(stage)
     credited = (number(snapshot['credited_evaluation_profit']) if profile['adapter']=='BYBIT_API'
                 and target is not None else balance-starting)
+    # A runner may reconcile its own native protection separately from working
+    # entry orders. No new entry is allowed without certified account inputs.
     blocked = bool(pending or snapshot['pending_orders'])
     boundary = at//HOUR*HOUR
     reason = None
@@ -274,7 +280,8 @@ def plan(state, request, now):
         state['last_signal_at'] = boundary
         existing = {p['symbol'] for p in snapshot['positions']}
         for p in snapshot['positions']:
-            if p.get('strategy') == DONCHIAN and p.get('tp1_filled') is True:
+            if (boundary%(4*HOUR)==0 and p.get('strategy') == DONCHIAN
+                    and p.get('tp1_filled') is True):
                 width = trails[p['symbol']].get(boundary//(4*HOUR)*(4*HOUR))
                 side = 1 if p['side']=='long' else -1
                 current, entry, extreme = (number(p[k],1e-12) for k in ('stop_loss','entry_price','favorable_price'))
@@ -288,11 +295,13 @@ def plan(state, request, now):
                     else:
                         emit('REPLACE_STOP',symbol=p['symbol'],venue_symbol=p['venue_symbol'],
                              position_id=p['position_id'],side=p['side'],quantity=p['quantity'],stop_loss=stop)
-        if entry_eligible and state['day_lock'] != day_open and state['month_lock'] != month and at >= state['resume_at']:
+        if entry_eligible and snapshot.get('provider_entries_allowed',True) and state['day_lock'] != day_open and state['month_lock'] != month and at >= state['resume_at']:
             gross_exposure = number(snapshot['gross_notional'],0)
             for s in candidates:
                 if not slot_allows(profile,s.symbol,existing) or (
                         s.symbol!='BTCUSDT' and s.side*(btc['c']/btc['o']-1)<-.02-1e-12):
+                    continue
+                if s.symbol in request.get('blocked_entry_symbols',()):
                     continue
                 quote = live_quote(request,s.symbol,at)
                 mapping = identifier(quote['venue_symbol'])

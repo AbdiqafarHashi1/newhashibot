@@ -1,0 +1,9 @@
+{
+  "environment": "demo",
+  "starting_balance": 25000,
+  "api_key_env": "BYBIT_PROP_API_KEY",
+  "api_secret_env": "BYBIT_PROP_API_SECRET",
+  "api_key_sha256": "replace-with-sha256-of-the-demo-api-key",
+  "stage_started_at": 0,
+  "warmup": 2000
+}

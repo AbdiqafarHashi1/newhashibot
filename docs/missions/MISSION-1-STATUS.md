@@ -3,7 +3,13 @@
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the CFT ceiling and scaled Bright/Hyro preview presets with the frozen Sprint-Only floor before any provider demo work. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the Windows prop runner dry-run and native demo verification with the pinned CFT ceiling and scaled Bright/Hyro presets. This development order grants no deployment or trading activation.
+
+## December 8 — Windows prop runners and HashiBridge GUI
+
+- [Windows launcher and account setup](../../v2/execution/prop-multi/README.md#windows-vps-runners). Independent MT5 and Bybit lanes consume the pinned planner drafts, use a bounded Binance closed-hour feed, stage flat-only GUI changes, and journal execution evidence before acknowledging actions. Both runners default to dry-run.
+- The GUI starts demo/testnet lanes. Live CLI writes require a matching configured environment and explicit flags. Partial fills and unknown writes block automatic repeats until reconciliation. Use verified provider snapshots for Bright and for Hyro midnight equity with carried inventory.
+- Next worker: run both lanes with dedicated real demo credentials on Windows, capture native C2 half/BE and 4H trail evidence, confirm restart and rollover behavior, and review firm contract permissions before any live launch. No account was connected or traded as part of local verification.
 
 ## December 8 — Bounded CFT Sprint-Only ceiling
 

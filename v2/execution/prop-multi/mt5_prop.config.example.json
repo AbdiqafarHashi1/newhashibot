@@ -1,0 +1,10 @@
+{
+  "environment": "demo",
+  "starting_balance": 25000,
+  "terminal_path": "C:/HashiBridge/CFT/terminal64.exe",
+  "portable": true,
+  "login": "replace-with-terminal-login",
+  "server": "replace-with-exact-MT5-server",
+  "symbol_suffix": "",
+  "warmup": 2000
+}
