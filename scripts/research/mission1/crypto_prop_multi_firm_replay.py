@@ -5,7 +5,7 @@ import json
 
 from crypto_prop_2step_campaign import CAPITAL, END, START, Tape
 from crypto_prop_2step_data import HOUR, load_campaign
-from crypto_prop_profiles import account_guard, closed_result, load_profiles, risk_fraction, slot_allows, throttle
+from crypto_prop_profiles import account_guard, closed_result, risk_fraction, slot_allows, throttle
 from crypto_prop_recovery import OUT as EVALUATION_REFERENCE
 from crypto_prop_regime import OUT as FUNDED_REFERENCE
 from crypto_prop_ten_coin import (
@@ -114,8 +114,7 @@ def main():
     ref = (EVALUATION_REFERENCE/'receipt.json.gz').read_bytes()
     funded_ref = (FUNDED_REFERENCE/'receipt.json.gz').read_bytes()
     old, controls = (json.loads(gzip.decompress(x)) for x in (ref, funded_ref))
-    profile = {key: value for key, value in load_profiles()['CFT_2STEP'].items()
-               if key != 'evaluation_ramp'}
+    profile = json.loads(gzip.decompress((OUT/'receipt.json.gz').read_bytes()))['profile']
     market, inputs = load_campaign(SYMBOL_UNIVERSE, variable_funding=True)
     if inputs != old['inputs'] or inputs != controls['inputs']:
         raise ValueError('Pinned archive manifest mismatch')

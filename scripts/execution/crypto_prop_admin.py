@@ -17,7 +17,7 @@ from crypto_prop_2step_signals import DAY, DONCHIAN
 from crypto_prop_paper_worker import exclusive, read_state, save_atomic
 from crypto_prop_profiles import (
     account_guard, closed_result, defense_state, evaluation_pnl, evaluation_risk,
-    evaluation_tier, harvest, load_profiles, risk_fraction, selection, slot_allows, throttle,
+    evaluation_tier, harvest, load_profiles, quality_filter, risk_fraction, selection, slot_allows, throttle,
 )
 from crypto_prop_ten_coin import SYMBOL_UNIVERSE, macro_filter, raw_lineup
 from router import route
@@ -129,7 +129,7 @@ def select_profile(state, request, now):
     return next_state
 
 
-def confirmed_signals(market, boundary):
+def confirmed_signals(market, boundary, *, c6_quality='baseline_adx22'):
     rows = {}
     if set(market) != set(SYMBOL_UNIVERSE):
         raise ValueError('All ten symbols require confirmed hourly inputs')
@@ -148,7 +148,7 @@ def confirmed_signals(market, boundary):
                 raise ValueError('Invalid candle')
             clean[at] = dict(t=at,o=o,h=h,l=l,c=c,v=number(bar['v'],0))
         rows[symbol] = clean
-    offers, trails = raw_lineup(rows, boundary, boundary+HOUR)
+    offers, trails = raw_lineup(rows,boundary,boundary+HOUR,c6_quality=c6_quality)
     gated = macro_filter(rows, offers, SYMBOL_UNIVERSE).get(boundary, [])
     return gated, trails, rows['BTCUSDT'][boundary-HOUR]
 
@@ -211,7 +211,8 @@ def plan(state, request, now):
         profile,stage,snapshot,at)
     pnl = None if stage == 'FUNDED' else evaluation_pnl(equity,starting)
     if pnl is not None:
-        state['eval_defense'] = defense_state(pnl,state.get('eval_defense',False))
+        state['eval_defense'] = profile['evaluation_ramp'].get('defense_enabled',True) and defense_state(
+            pnl,state.get('eval_defense',False))
         if not state['eval_defense']:
             state['streak'], state['resume_at'] = 0, 0
     apply_closed(state,snapshot,stage)
@@ -268,7 +269,8 @@ def plan(state, request, now):
             emit('STAGE_REVIEW',target=target)
             state['stage_review'] = True
     elif at >= boundary+5 and boundary > state['last_signal_at'] and request.get('market'):
-        candidates, trails, btc = confirmed_signals(request['market'],boundary)
+        quality = quality_filter(profile) if stage != 'FUNDED' else 'baseline_adx22'
+        candidates, trails, btc = confirmed_signals(request['market'],boundary,c6_quality=quality)
         state['last_signal_at'] = boundary
         existing = {p['symbol'] for p in snapshot['positions']}
         for p in snapshot['positions']:
@@ -308,7 +310,7 @@ def plan(state, request, now):
                 emit('ENTRY', symbol=s.symbol, venue_symbol=mapping, side='long' if s.side>0 else 'short',
                      strategy=s.engine, candle_closed_at=boundary, reference=reference, estimated_fill=fill,
                      quantity=quantity, risk_fraction=risk, stop_loss=stop,
-                     **({'eval_pnl_pct':pnl,'evaluation_tier':evaluation_tier(pnl)} if pnl is not None else {}),
+                     **({'eval_pnl_pct':pnl,'evaluation_tier':evaluation_tier(pnl,profile)} if pnl is not None else {}),
                      exit_policy=dict(target_r=1.5 if runner else 1.35,target_fraction=.5 if runner else 1.,
                                       breakeven_after_tp1=runner,trail_atr_multiple=2.2 if runner else None))
                 existing.add(s.symbol)
@@ -319,7 +321,7 @@ def plan(state, request, now):
                   mode='DEMO_PREVIEW', block_reason=reason, risk_fraction=risk,
                   resume_at=state['resume_at'],closed_sequence=state['closed_sequence'],orders=orders)
     if pnl is not None:
-        result.update(eval_pnl_pct=pnl,evaluation_tier=evaluation_tier(pnl),evaluation_defense=state['eval_defense'])
+        result.update(eval_pnl_pct=pnl,evaluation_tier=evaluation_tier(pnl,profile),evaluation_defense=state['eval_defense'])
     state['last_result'] = result
     return result
 

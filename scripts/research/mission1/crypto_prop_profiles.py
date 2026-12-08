@@ -4,6 +4,7 @@ import json
 
 from crypto_prop_2step_data import HOUR
 from crypto_prop_recovery import MAJORS
+from crypto_prop_ten_coin import C6_QUALITY
 
 REGISTRY = Path(__file__).resolve().parents[3]/'v2/execution/prop-multi/prop_firm_profiles.json'
 PHASES = ('PHASE_1', 'PHASE_2')
@@ -46,6 +47,10 @@ def load_profiles():
                 base = profile['risk_per_trade'][stage]
                 if (ratio(value) > base if not ascending else ratio(value) < base):
                     raise ValueError('Evaluation risk tier on wrong side of baseline')
+        ramp = profile['evaluation_ramp']
+        ratio(ramp.get('sprint_trigger', SPRINT_PNL))
+        if type(ramp.get('defense_enabled', True)) is not bool or quality_filter(profile) not in C6_QUALITY:
+            raise ValueError('Invalid evaluation strategy option')
         if profile['daily_profit_cap_eval'] is not None:
             ratio(profile['daily_profit_cap_eval'])
     return profiles
@@ -94,16 +99,21 @@ def evaluation_pnl(equity, stage_starting):
     return (equity-stage_starting)/stage_starting
 
 
-def evaluation_tier(pnl):
-    if pnl <= DEFENSE_PNL:
+def quality_filter(profile):
+    return profile.get('c6_eval_quality_filter','baseline_adx22')
+
+
+def evaluation_tier(pnl, profile=None):
+    ramp = profile['evaluation_ramp'] if profile is not None else {}
+    if pnl <= DEFENSE_PNL and ramp.get('defense_enabled',True):
         return 'DRAWDOWN_DEFENSE'
-    if pnl >= SPRINT_PNL:
+    if pnl >= ramp.get('sprint_trigger',SPRINT_PNL):
         return 'HOUSE_MONEY_SPRINT'
     return 'BASELINE'
 
 
 def evaluation_risk(profile, stage, pnl):
-    tier = evaluation_tier(pnl)
+    tier = evaluation_tier(pnl,profile)
     if tier == 'DRAWDOWN_DEFENSE':
         return profile['evaluation_ramp']['defense_risk'][stage]
     if tier == 'HOUSE_MONEY_SPRINT':

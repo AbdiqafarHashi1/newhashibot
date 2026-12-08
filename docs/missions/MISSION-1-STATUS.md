@@ -3,7 +3,13 @@
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the split CFT and Bright operator presets and the frozen equity-ramp comparison before any provider demo work. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the CFT ceiling and scaled Bright/Hyro preview presets with the frozen Sprint-Only floor before any provider demo work. This development order grants no deployment or trading activation.
+
+## December 8 — Bounded CFT Sprint-Only ceiling
+
+- [54-cell replay and retained leaderboard](../research/crypto-prop-ceiling-sweep-20261208/RESULTS.md). Cell 47 passed 10/20 versus 9/20, with four versus two sub-30-day completions, a 39.81-day median, 10/10 paying paths and zero simulated post-pass firm breaches. One internal static guard stopped after passing. The under-32-day median was missed.
+- The training-only ranking censored outcomes at the end of 2025 and independently selected the same configuration. The 2026 cohort held 5/8 passes and improved early completions and payout conversion. All independent and continuous Funded paths matched.
+- Next worker: keep the 54-cell receipt frozen and evaluate the promoted CFT preview on unused data or scoped provider demo before enabling dispatch. Bright and Hyro are proportional previews and need separate confirmation. Preserve the provider guards and all Funded settings.
 
 ## December 8 — CFT evaluation equity ramp and Bright contract split
 

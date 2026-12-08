@@ -17,12 +17,14 @@ from crypto_prop_iteration4 import adx
 SYMBOL_UNIVERSE = (*SYMBOLS, 'DOGEUSDT', 'AVAXUSDT', 'LINKUSDT', 'SUIUSDT', 'ADAUSDT')
 PULLBACK = 'C6_EMA20_50_PULLBACK'
 ENGINES = (FVG, DONCHIAN, PULLBACK)
+C6_QUALITY = {'baseline_adx22': (22, 1.3), 'strict_adx25_vol1.5': (25, 1.5)}
 ROOT = Path(__file__).resolve().parents[3] / 'docs/research'
 OUT = ROOT / 'crypto-prop-ten-coin-20261208'
 REFERENCE = ROOT / 'crypto-prop-c1-c2-macro-20261207/receipt.json.gz'
 
 
-def pullbacks(symbol, hourly, start=START, end=END):
+def pullbacks(symbol, hourly, start=START, end=END, *, quality='baseline_adx22'):
+    minimum_adx, volume_multiple = C6_QUALITY[quality]
     h4 = aggregate(hourly, 4)
     h4_clocks = [bar['t'] + 4*HOUR for bar in h4]
     h4_ema = ema([bar['c'] for bar in h4], 50)
@@ -36,9 +38,9 @@ def pullbacks(symbol, hourly, start=START, end=END):
         j = bisect_right(h4_clocks, at)-1
         if (
             not start <= at < end or j < 49 or strengths[j] is None
-            or strengths[j] < 22 or not ranges[i]
+            or strengths[j] < minimum_adx or not ranges[i]
             or previous['t'] + HOUR != bar['t']
-            or bar['v'] <= 1.3*mean(row['v'] for row in hourly[i-20:i])
+            or bar['v'] <= volume_multiple*mean(row['v'] for row in hourly[i-20:i])
         ):
             continue
         for side, extreme, breaker in ((1, 'l', 'h'), (-1, 'h', 'l')):
@@ -53,7 +55,7 @@ def pullbacks(symbol, hourly, start=START, end=END):
                 yield at, Signal(symbol, PULLBACK, side, swing-side*.6*ranges[i])
 
 
-def raw_lineup(trade, start=START, end=END):
+def raw_lineup(trade, start=START, end=END, *, c6_quality='baseline_adx22'):
     offers, trail = defaultdict(list), {}
     for symbol in SYMBOL_UNIVERSE:
         hourly = list(trade[symbol].values())
@@ -61,7 +63,7 @@ def raw_lineup(trade, start=START, end=END):
         for at, orders in h4_signals.items():
             if start <= at < end:
                 offers[at].extend(orders)
-        for at, signal in pullbacks(symbol, hourly, start, end):
+        for at, signal in pullbacks(symbol, hourly, start, end, quality=c6_quality):
             offers[at].append(signal)
     for orders in offers.values():
         orders.sort(key=lambda s: (ENGINES.index(s.engine), SYMBOL_UNIVERSE.index(s.symbol), -s.side))

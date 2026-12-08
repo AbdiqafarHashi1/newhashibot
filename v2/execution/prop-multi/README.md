@@ -4,14 +4,16 @@ The local operator command resolves the active profile and stage from the accoun
 
 ## Profiles and evaluation equity tiers
 
-| Profile | Adapter | Phase 1 / Phase 2 base risk | Phase 1 / Phase 2 defense | Phase 1 / Phase 2 sprint | Funded base risk |
+| Profile | Adapter | Phase 1 / Phase 2 base risk | Phase 1 / Phase 2 sprint | Sprint trigger | Funded base risk |
 |---|---|---:|---:|---:|---:|
-| `CFT_2STEP` | MT5 Bridge | 1.35% / 1.20% | 0.65% / 0.60% | 1.85% / 1.65% | 0.55% |
-| `BRIGHT_2STEP` | MT5 Bridge | 1.10% / 1.00% | 0.55% / 0.50% | 1.45% / 1.30% | 0.45% |
-| `HYRO_BYBIT_2STEP` | Bybit | 1.35% / 1.20% | 0.65% / 0.60% | 1.85% / 1.65% | 0.55% |
-| `BREAKOUT_1STEP_MANUAL` | Telegram | 0.80% | 0.40% | 1.10% | 0.40% |
+| `CFT_2STEP` | MT5 Bridge | 1.65% / 1.45% | 2.20% / 1.95% | +2.00% | 0.55% |
+| `BRIGHT_2STEP` | MT5 Bridge | 1.34% / 1.20% | 1.72% / 1.53% | +2.00% | 0.45% |
+| `HYRO_BYBIT_2STEP` | Bybit | 1.65% / 1.45% | 2.20% / 1.95% | +2.00% | 0.55% |
+| `BREAKOUT_1STEP_MANUAL` | Telegram | 0.80% | 1.10% | +2.50% | 0.40% |
 
-The planner sizes each evaluation draft from the reconciled marked equity and that stage's bound starting balance. Defense sizing begins at −3.0% inclusive. Sprint sizing begins at +2.5% inclusive. In between, the planner uses base risk. The defense cooldown stays armed until equity exceeds −1.5%, including the part of that recovery band already sized at base risk. Once armed, three consecutive net losing positions trigger a 48-hour entry pause. Recovery above −1.5% clears the streak and any remaining pause. Phase changes clear evaluation defense. Evaluation drafts include `eval_pnl_pct` and `evaluation_tier`. Existing Funded settings and its independent loss-streak rules are preserved.
+The former three profiles now use sprint-only sizing with no evaluation loss-streak cooldown. The **CFT** winner was selected in the [bounded 54-cell evaluation replay](../../../docs/research/crypto-prop-ceiling-sweep-20261208/RESULTS.md). Bright and Hyro are proportional preview presets. Their numerical risks scale using each stage and tier's new-to-old CFT risk ratio, rounded down to 1 basis point. They have separate contract and demo validation requirements. C6 uses baseline ADX and volume quality on entry during all stages in these promoted presets. The architecture supports the tested stricter C6 filter during evaluation only.
+
+The planner sizes each evaluation draft from marked equity and the bound stage starting balance. +2.00% qualifies for sprint at the boundary. Breakout keeps the prior −3.00% defense sizing of 0.40%, +2.50% sprint trigger and recovery cooldown. Existing daily loss and profit guards remain active. Existing Funded risk settings, C6 quality, independent cooldown and withdrawal rules remain unchanged.
 
 Reselect `CFT_2STEP` or `BRIGHT_2STEP` for a state file that references the retired combined preset. Reselect while flat, with broker orders and draft acknowledgments reconciled. Switching within a stage preserves tracked risk and cooldown state. Reselect the active profile when its registry digest changes.
 

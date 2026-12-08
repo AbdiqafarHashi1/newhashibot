@@ -8,7 +8,7 @@ from crypto_prop_2step_campaign import CAPITAL, Tape
 from crypto_prop_2step_data import load_campaign
 from crypto_prop_multi_firm_replay import OUT as BASELINE, ProfileCampaign
 from crypto_prop_profiles import (
-    closed_result, defense_state, evaluation_pnl, evaluation_risk, evaluation_tier, load_profiles,
+    closed_result, defense_state, evaluation_pnl, evaluation_risk, evaluation_tier,
 )
 from crypto_prop_ten_coin import (
     ROOT, SYMBOL_UNIVERSE, compact, engine_counts, evaluation_stats, macro_filter, raw_lineup,
@@ -92,7 +92,7 @@ class DefenseOnly(EvaluationRampCampaign):
 def main():
     baseline_bytes = (BASELINE/'receipt.json.gz').read_bytes()
     baseline = json.loads(gzip.decompress(baseline_bytes))
-    profile = load_profiles()['CFT_2STEP']
+    profile = json.loads(gzip.decompress((OUT/'receipt.json.gz').read_bytes()))['profile']
     if {key:value for key,value in profile.items() if key != 'evaluation_ramp'} != baseline['profile']:
         raise ValueError('CFT profile differs from control beyond the evaluation ramp')
     sources, inputs = load_campaign(SYMBOL_UNIVERSE, variable_funding=True)

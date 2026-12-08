@@ -132,7 +132,7 @@ class TenCoinTest(TestCase):
     def test_c6_uses_only_completed_h4_and_immediate_confirming_h1(self):
         start = TIME
         for side in (1, -1):
-            for confirmed_adx in (21.99, 22.):
+            for confirmed_adx in (21.99, 22., 25.):
                 with self.subTest(side=side, adx=confirmed_adx):
                     rows = [bar(start+i*HOUR, o=100.+side, h=102., l=98., c=100.+side)
                             for i in range(207)]
@@ -149,7 +149,12 @@ class TenCoinTest(TestCase):
                                    'crypto_prop_ten_coin.atr', return_value=[2.]*len(rows)), patch(
                                    'crypto_prop_ten_coin.adx', return_value=[confirmed_adx]*51):
                         expected = [(start+207*HOUR, Signal('BTCUSDT', PULLBACK, side, 100.-side*3.2))]
-                        self.assertEqual(list(pullbacks('BTCUSDT', rows)), expected if confirmed_adx == 22. else [])
+                        self.assertEqual(list(pullbacks('BTCUSDT', rows)), expected if confirmed_adx >= 22. else [])
+                        rows[-1]['v'] = 150.
+                        self.assertEqual(list(pullbacks('BTCUSDT',rows,quality='strict_adx25_vol1.5')), [])
+                        rows[-1]['v'] = 150.01
+                        self.assertEqual(list(pullbacks('BTCUSDT',rows,quality='strict_adx25_vol1.5')),
+                                         expected if confirmed_adx >= 25. else [])
 
     def test_funding_clock_can_switch_to_archived_four_hour_carry(self):
         start = epoch(MONTHS[0]+'-01')

@@ -67,35 +67,47 @@ class MultiFirmTest(TestCase):
         self.assertEqual(closed_result('FUNDED',2,0,-10,NOW),(0,NOW+48*HOUR))
 
     def test_equity_ramp_thresholds_per_profile_and_stage(self):
-        for profile, stage, low, base, high in (
-            (CFT,'PHASE_1',.0065,.0135,.0185),(CFT,'PHASE_2',.006,.012,.0165),
-            (HYRO,'PHASE_1',.0065,.0135,.0185),(HYRO,'PHASE_2',.006,.012,.0165),
-            (BRIGHT,'PHASE_1',.0055,.011,.0145),(BRIGHT,'PHASE_2',.005,.01,.013),
-            (BREAKOUT,'PHASE_1',.004,.008,.011),
+        for profile, stage, low, base, high, trigger in (
+            (CFT,'PHASE_1',.0165,.0165,.022,.02),(CFT,'PHASE_2',.0145,.0145,.0195,.02),
+            (HYRO,'PHASE_1',.0165,.0165,.022,.02),(HYRO,'PHASE_2',.0145,.0145,.0195,.02),
+            (BRIGHT,'PHASE_1',.0134,.0134,.0172,.02),(BRIGHT,'PHASE_2',.012,.012,.0153,.02),
+            (BREAKOUT,'PHASE_1',.004,.008,.011,.025),
         ):
             with self.subTest(profile=profile,stage=stage):
                 rules = selection(profile,stage)
                 self.assertEqual(evaluation_risk(rules,stage,-.030),low)
                 self.assertEqual(evaluation_risk(rules,stage,-.02999),base)
-                self.assertEqual(evaluation_risk(rules,stage,.02499),base)
-                self.assertEqual(evaluation_risk(rules,stage,.025),high)
+                self.assertEqual(evaluation_risk(rules,stage,trigger-.00001),base)
+                self.assertEqual(evaluation_risk(rules,stage,trigger),high)
         self.assertEqual(evaluation_tier(.025),'HOUSE_MONEY_SPRINT')
         self.assertTrue(defense_state(-.015,True))
         self.assertFalse(defense_state(-.01499,True))
         self.assertFalse(defense_state(-.02,False))
 
     def test_eval_defense_cooldown_persists_until_strict_equity_recovery(self):
+        state = select(profile=BREAKOUT)
+        losses = [dict(sequence=i,position_id=f'p-{i}',closed_at=NOW+i,net=-200) for i in (1,2,3)]
+        result = admin.plan(state,request(state,NOW+4,equity=24250,day_open_balance=24500,
+                                         closed_sequence=3,closed_since_cursor=losses),NOW+4)
+        self.assertEqual(result['risk_fraction'],.004)
+        self.assertEqual(result['resume_at'],NOW+3+48*HOUR)
+        result = admin.plan(state,request(state,NOW+5,equity=24625,day_open_balance=24500,closed_sequence=3),NOW+5)
+        self.assertEqual(result['risk_fraction'],.008)
+        self.assertEqual(result['resume_at'],NOW+3+48*HOUR)
+        result = admin.plan(state,request(state,NOW+6,equity=24625.01,day_open_balance=24500,closed_sequence=3),NOW+6)
+        self.assertEqual(result['resume_at'],0)
+        self.assertFalse(result['evaluation_defense'])
+
+    def test_cft_promoted_sprint_uses_new_trigger_and_never_arms_eval_cooldown(self):
         state = select()
         losses = [dict(sequence=i,position_id=f'p-{i}',closed_at=NOW+i,net=-200) for i in (1,2,3)]
         result = admin.plan(state,request(state,NOW+4,equity=24250,closed_sequence=3,closed_since_cursor=losses),NOW+4)
-        self.assertEqual(result['risk_fraction'],.0065)
-        self.assertEqual(result['resume_at'],NOW+3+48*HOUR)
-        result = admin.plan(state,request(state,NOW+5,equity=24625,closed_sequence=3),NOW+5)
-        self.assertEqual(result['risk_fraction'],.0135)
-        self.assertEqual(result['resume_at'],NOW+3+48*HOUR)
-        result = admin.plan(state,request(state,NOW+6,equity=24625.01,closed_sequence=3),NOW+6)
-        self.assertEqual(result['resume_at'],0)
         self.assertFalse(result['evaluation_defense'])
+        self.assertEqual(result['resume_at'],0)
+        self.assertEqual(result['risk_fraction'],.0165)
+        result = admin.plan(state,request(state,NOW+5,equity=25500,closed_sequence=3),NOW+5)
+        self.assertEqual(result['risk_fraction'],.022)
+        self.assertEqual(result['evaluation_tier'],'HOUSE_MONEY_SPRINT')
 
     def test_bright_requires_provider_day_count_and_high_water_anchor(self):
         data = dict(provider_contract='BRIGHT_2STEP_CURRENT',day_open_equity=25000,provider_profitable_days=2)

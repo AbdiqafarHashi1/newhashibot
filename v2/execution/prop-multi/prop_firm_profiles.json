@@ -6,8 +6,8 @@
       "PHASE_2": 0.05
     },
     "risk_per_trade": {
-      "PHASE_1": 0.0135,
-      "PHASE_2": 0.012,
+      "PHASE_1": 0.0165,
+      "PHASE_2": 0.0145,
       "FUNDED": 0.0055
     },
     "funded_throttle": {
@@ -29,10 +29,13 @@
         "PHASE_2": 0.006
       },
       "sprint_risk": {
-        "PHASE_1": 0.0185,
-        "PHASE_2": 0.0165
-      }
-    }
+        "PHASE_1": 0.022,
+        "PHASE_2": 0.0195
+      },
+      "sprint_trigger": 0.02,
+      "defense_enabled": false
+    },
+    "c6_eval_quality_filter": "baseline_adx22"
   },
   "BRIGHT_2STEP": {
     "adapter": "MT5_BRIDGE",
@@ -41,8 +44,8 @@
       "PHASE_2": 0.05
     },
     "risk_per_trade": {
-      "PHASE_1": 0.011,
-      "PHASE_2": 0.01,
+      "PHASE_1": 0.0134,
+      "PHASE_2": 0.012,
       "FUNDED": 0.0045
     },
     "funded_throttle": {
@@ -72,10 +75,13 @@
         "PHASE_2": 0.005
       },
       "sprint_risk": {
-        "PHASE_1": 0.0145,
-        "PHASE_2": 0.013
-      }
-    }
+        "PHASE_1": 0.0172,
+        "PHASE_2": 0.0153
+      },
+      "sprint_trigger": 0.02,
+      "defense_enabled": false
+    },
+    "c6_eval_quality_filter": "baseline_adx22"
   },
   "HYRO_BYBIT_2STEP": {
     "adapter": "BYBIT_API",
@@ -84,8 +90,8 @@
       "PHASE_2": 0.05
     },
     "risk_per_trade": {
-      "PHASE_1": 0.0135,
-      "PHASE_2": 0.012,
+      "PHASE_1": 0.0165,
+      "PHASE_2": 0.0145,
       "FUNDED": 0.0055
     },
     "funded_throttle": {
@@ -107,10 +113,13 @@
         "PHASE_2": 0.006
       },
       "sprint_risk": {
-        "PHASE_1": 0.0185,
-        "PHASE_2": 0.0165
-      }
-    }
+        "PHASE_1": 0.022,
+        "PHASE_2": 0.0195
+      },
+      "sprint_trigger": 0.02,
+      "defense_enabled": false
+    },
+    "c6_eval_quality_filter": "baseline_adx22"
   },
   "BREAKOUT_1STEP_MANUAL": {
     "adapter": "TELEGRAM_SIGNAL",
