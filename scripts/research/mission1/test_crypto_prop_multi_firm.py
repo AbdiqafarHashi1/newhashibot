@@ -10,7 +10,10 @@ from unittest.mock import patch
 
 from crypto_prop_2step_data import HOUR, epoch
 from crypto_prop_2step_signals import DONCHIAN, FVG, Signal
-from crypto_prop_profiles import closed_result, evaluation_cap, load_profiles, selection, throttle
+from crypto_prop_profiles import (
+    account_guard, closed_result, defense_state, evaluation_cap, evaluation_risk, evaluation_tier,
+    load_profiles, selection, throttle,
+)
 from crypto_prop_ten_coin import SYMBOL_UNIVERSE
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -18,7 +21,8 @@ sys.path.insert(0,str(ROOT/'scripts/execution'))
 import crypto_prop_admin as admin
 
 NOW = epoch('2026-12-08')+2*HOUR+10
-CFT = 'CFT_BRIGHT_2STEP'
+CFT = 'CFT_2STEP'
+BRIGHT = 'BRIGHT_2STEP'
 HYRO = 'HYRO_BYBIT_2STEP'
 BREAKOUT = 'BREAKOUT_1STEP_MANUAL'
 
@@ -44,7 +48,7 @@ def request(state, at=NOW, **updates):
 class MultiFirmTest(TestCase):
     def test_profile_stages_and_effective_hyro_cap(self):
         profiles = load_profiles()
-        self.assertEqual(len(profiles),3)
+        self.assertEqual(len(profiles),4)
         self.assertEqual(evaluation_cap(profiles[HYRO],'PHASE_1'),.035)
         self.assertAlmostEqual(evaluation_cap(profiles[HYRO],'PHASE_2'),.02)
         self.assertIsNone(evaluation_cap(profiles[HYRO],'FUNDED'))
@@ -61,6 +65,71 @@ class MultiFirmTest(TestCase):
         self.assertFalse(throttle(p,'FUNDED',True,24600.01,25000))
         self.assertEqual(closed_result('PHASE_2',2,0,-10,NOW),(0,0))
         self.assertEqual(closed_result('FUNDED',2,0,-10,NOW),(0,NOW+48*HOUR))
+
+    def test_equity_ramp_thresholds_per_profile_and_stage(self):
+        for profile, stage, low, base, high in (
+            (CFT,'PHASE_1',.0065,.0135,.0185),(CFT,'PHASE_2',.006,.012,.0165),
+            (HYRO,'PHASE_1',.0065,.0135,.0185),(HYRO,'PHASE_2',.006,.012,.0165),
+            (BRIGHT,'PHASE_1',.0055,.011,.0145),(BRIGHT,'PHASE_2',.005,.01,.013),
+            (BREAKOUT,'PHASE_1',.004,.008,.011),
+        ):
+            with self.subTest(profile=profile,stage=stage):
+                rules = selection(profile,stage)
+                self.assertEqual(evaluation_risk(rules,stage,-.030),low)
+                self.assertEqual(evaluation_risk(rules,stage,-.02999),base)
+                self.assertEqual(evaluation_risk(rules,stage,.02499),base)
+                self.assertEqual(evaluation_risk(rules,stage,.025),high)
+        self.assertEqual(evaluation_tier(.025),'HOUSE_MONEY_SPRINT')
+        self.assertTrue(defense_state(-.015,True))
+        self.assertFalse(defense_state(-.01499,True))
+        self.assertFalse(defense_state(-.02,False))
+
+    def test_eval_defense_cooldown_persists_until_strict_equity_recovery(self):
+        state = select()
+        losses = [dict(sequence=i,position_id=f'p-{i}',closed_at=NOW+i,net=-200) for i in (1,2,3)]
+        result = admin.plan(state,request(state,NOW+4,equity=24250,closed_sequence=3,closed_since_cursor=losses),NOW+4)
+        self.assertEqual(result['risk_fraction'],.0065)
+        self.assertEqual(result['resume_at'],NOW+3+48*HOUR)
+        result = admin.plan(state,request(state,NOW+5,equity=24625,closed_sequence=3),NOW+5)
+        self.assertEqual(result['risk_fraction'],.0135)
+        self.assertEqual(result['resume_at'],NOW+3+48*HOUR)
+        result = admin.plan(state,request(state,NOW+6,equity=24625.01,closed_sequence=3),NOW+6)
+        self.assertEqual(result['resume_at'],0)
+        self.assertFalse(result['evaluation_defense'])
+
+    def test_bright_requires_provider_day_count_and_high_water_anchor(self):
+        data = dict(provider_contract='BRIGHT_2STEP_CURRENT',day_open_equity=25000,provider_profitable_days=2)
+        state = select(profile=BRIGHT,**data)
+        req = request(state,balance=27000,equity=27000,**data)
+        self.assertEqual(admin.plan(state,req,NOW)['orders'],[])
+        result = admin.plan(state,request(state,NOW+1,balance=27000,equity=27000,
+                                      **{**data,'provider_profitable_days':3}),NOW+1)
+        self.assertEqual(result['orders'][0]['action'],'STAGE_REVIEW')
+        profile = selection(BRIGHT,'PHASE_1')
+        self.assertIsNone(account_guard(profile,'PHASE_1',25225.01,25000,26000))
+        self.assertEqual(account_guard(profile,'PHASE_1',25225,25000,26000),'DAILY_GUARD')
+        with self.assertRaisesRegex(ValueError,'verified current'):
+            select(profile=BRIGHT,**{**data,'provider_contract':'older-plan'})
+
+    def test_bright_payout_review_requires_14_day_cycle(self):
+        data = dict(provider_contract='BRIGHT_2STEP_CURRENT',day_open_equity=25000)
+        state = select('FUNDED',BRIGHT,**data)
+        anchor = NOW-14*86400+1
+        account = dict(balance=26001,equity=26001,provider_payout_cycle_first_trade_at=anchor,**data)
+        self.assertEqual(admin.plan(state,request(state,**account),NOW)['orders'],[])
+        result = admin.plan(state,request(state,NOW+1,**account),NOW+1)
+        self.assertEqual(result['orders'][0]['action'],'PAYOUT_REVIEW')
+        self.assertEqual(result['risk_fraction'],.0045)
+        self.assertNotIn('evaluation_tier',result)
+
+    def test_retired_profile_requires_reselection_without_dropping_funded_locks(self):
+        state = select('FUNDED')
+        state.update(firm_profile='CFT_BRIGHT_2STEP',resume_at=NOW+5,month_lock='2026-12')
+        with self.assertRaisesRegex(ValueError,'retired profile'):
+            admin.plan(state,request(state),NOW)
+        migrated = select('FUNDED',CFT,at=NOW+1,state=state)
+        self.assertEqual(migrated['resume_at'],NOW+5)
+        self.assertEqual(migrated['month_lock'],'2026-12')
 
     def test_routing_beta_cap_and_idempotent_preview(self):
         candidates = [Signal('SOLUSDT',DONCHIAN,1,3.,True),

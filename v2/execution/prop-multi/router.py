@@ -28,6 +28,8 @@ def telegram(intent):
         exits = intent['exit_policy']
         fields.extend((f"{intent['risk_fraction']:.2%} risk", f"SL {intent['stop_loss']:.8g}",
                        f"TP1 {exits['target_r']:.2f}R for {exits['target_fraction']:.0%}"))
+        if intent.get('evaluation_tier'):
+            fields.append(intent['evaluation_tier'].replace('_',' ').title())
         if exits['trail_atr_multiple']:
             fields.append(f"Runner trail {exits['trail_atr_multiple']:.1f}× 4H ATR after TP1")
     return {'kind': 'TELEGRAM_SIGNAL_DRAFT', 'manual_only': True,

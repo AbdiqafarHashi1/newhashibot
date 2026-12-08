@@ -1,35 +1,146 @@
 {
-  "CFT_BRIGHT_2STEP": {
+  "CFT_2STEP": {
     "adapter": "MT5_BRIDGE",
-    "eval_targets": {"PHASE_1": 0.08, "PHASE_2": 0.05},
-    "risk_per_trade": {"PHASE_1": 0.0135, "PHASE_2": 0.0120, "FUNDED": 0.0055},
-    "funded_throttle": {"trigger_dd": -0.036, "reduced_risk": 0.0025, "recover_dd": -0.016},
+    "eval_targets": {
+      "PHASE_1": 0.08,
+      "PHASE_2": 0.05
+    },
+    "risk_per_trade": {
+      "PHASE_1": 0.0135,
+      "PHASE_2": 0.012,
+      "FUNDED": 0.0055
+    },
+    "funded_throttle": {
+      "trigger_dd": -0.036,
+      "reduced_risk": 0.0025,
+      "recover_dd": -0.016
+    },
     "daily_loss_guard": -0.038,
     "static_floor_guard": -0.085,
     "max_concurrent": 2,
     "daily_profit_cap_eval": null,
-    "payout_harvest": {"mid_month": 0.04, "month_end_min": 0.02}
+    "payout_harvest": {
+      "mid_month": 0.04,
+      "month_end_min": 0.02
+    },
+    "evaluation_ramp": {
+      "defense_risk": {
+        "PHASE_1": 0.0065,
+        "PHASE_2": 0.006
+      },
+      "sprint_risk": {
+        "PHASE_1": 0.0185,
+        "PHASE_2": 0.0165
+      }
+    }
+  },
+  "BRIGHT_2STEP": {
+    "adapter": "MT5_BRIDGE",
+    "eval_targets": {
+      "PHASE_1": 0.08,
+      "PHASE_2": 0.05
+    },
+    "risk_per_trade": {
+      "PHASE_1": 0.011,
+      "PHASE_2": 0.01,
+      "FUNDED": 0.0045
+    },
+    "funded_throttle": {
+      "trigger_dd": -0.036,
+      "reduced_risk": 0.0025,
+      "recover_dd": -0.016
+    },
+    "daily_loss_guard": -0.031,
+    "static_floor_guard": -0.068,
+    "max_concurrent": 2,
+    "daily_profit_cap_eval": null,
+    "payout_harvest": {
+      "mid_month": 0.04,
+      "month_end_min": 0.02
+    },
+    "provider_rules": {
+      "contract": "BRIGHT_2STEP_CURRENT",
+      "daily_loss_limit": 0.04,
+      "static_loss_limit": 0.08,
+      "minimum_profitable_days": 3,
+      "profitable_day_net_pct": 0.005,
+      "payout_cycle_days": 14
+    },
+    "evaluation_ramp": {
+      "defense_risk": {
+        "PHASE_1": 0.0055,
+        "PHASE_2": 0.005
+      },
+      "sprint_risk": {
+        "PHASE_1": 0.0145,
+        "PHASE_2": 0.013
+      }
+    }
   },
   "HYRO_BYBIT_2STEP": {
     "adapter": "BYBIT_API",
-    "eval_targets": {"PHASE_1": 0.10, "PHASE_2": 0.05},
-    "risk_per_trade": {"PHASE_1": 0.0135, "PHASE_2": 0.0120, "FUNDED": 0.0055},
-    "funded_throttle": {"trigger_dd": -0.036, "reduced_risk": 0.0025, "recover_dd": -0.016},
+    "eval_targets": {
+      "PHASE_1": 0.1,
+      "PHASE_2": 0.05
+    },
+    "risk_per_trade": {
+      "PHASE_1": 0.0135,
+      "PHASE_2": 0.012,
+      "FUNDED": 0.0055
+    },
+    "funded_throttle": {
+      "trigger_dd": -0.036,
+      "reduced_risk": 0.0025,
+      "recover_dd": -0.016
+    },
     "daily_loss_guard": -0.038,
     "static_floor_guard": -0.085,
     "max_concurrent": 2,
     "daily_profit_cap_eval": 0.035,
-    "payout_harvest": {"mid_month": 0.04, "month_end_min": 0.02}
+    "payout_harvest": {
+      "mid_month": 0.04,
+      "month_end_min": 0.02
+    },
+    "evaluation_ramp": {
+      "defense_risk": {
+        "PHASE_1": 0.0065,
+        "PHASE_2": 0.006
+      },
+      "sprint_risk": {
+        "PHASE_1": 0.0185,
+        "PHASE_2": 0.0165
+      }
+    }
   },
   "BREAKOUT_1STEP_MANUAL": {
     "adapter": "TELEGRAM_SIGNAL",
-    "eval_targets": {"PHASE_1": 0.10},
-    "risk_per_trade": {"PHASE_1": 0.0080, "FUNDED": 0.0040},
-    "funded_throttle": {"trigger_dd": -0.022, "reduced_risk": 0.0020, "recover_dd": -0.010},
+    "eval_targets": {
+      "PHASE_1": 0.1
+    },
+    "risk_per_trade": {
+      "PHASE_1": 0.008,
+      "FUNDED": 0.004
+    },
+    "funded_throttle": {
+      "trigger_dd": -0.022,
+      "reduced_risk": 0.002,
+      "recover_dd": -0.01
+    },
     "daily_loss_guard": -0.021,
-    "static_floor_guard": -0.050,
+    "static_floor_guard": -0.05,
     "max_concurrent": 1,
     "daily_profit_cap_eval": null,
-    "payout_harvest": {"mid_month": 0.035, "month_end_min": 0.02}
+    "payout_harvest": {
+      "mid_month": 0.035,
+      "month_end_min": 0.02
+    },
+    "evaluation_ramp": {
+      "defense_risk": {
+        "PHASE_1": 0.004
+      },
+      "sprint_risk": {
+        "PHASE_1": 0.011
+      }
+    }
   }
 }

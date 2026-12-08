@@ -3,7 +3,13 @@
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the multi-firm operator planner and CFT/Bright confirmation before any provider demo work. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the split CFT and Bright operator presets and the frozen equity-ramp comparison before any provider demo work. This development order grants no deployment or trading activation.
+
+## December 8 — CFT evaluation equity ramp and Bright contract split
+
+- [Matched A/B and receipt](../research/crypto-prop-equity-ramp-20261208/RESULTS.md). The full ramp passed 5/20 at a 35.00-day median versus 9/20 at 45.21 days in 63c2865. Sub-30-day passes fell from three to two. The sprint-only control completed 9/20 at 39.25 days and the defense-only control completed 7/20 at 34.08 days.
+- All 23 standalone and the continuous Funded paths match field-for-field. The ramp had zero post-pass modeled firm breaches and zero internal static guard stops among its five passes. The fixed control had zero post-pass modeled firm breaches and one internal static guard stop among nine passes.
+- Next worker: retain the fixed evaluation profile as the completion benchmark. Freeze the sprint-only candidate for unused dates if pursuing faster completion. Require verified Bright day-opening equity, profitable-day counts and Funded payout-cycle information from the provider. Connect and certify the chosen native protection flow on a scoped demo before using any preset outside preview.
 
 ## December 8 — Crypto Prop multi-firm planner and CFT/Bright confirmation
 

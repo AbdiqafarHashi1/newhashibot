@@ -15,7 +15,10 @@ from crypto_prop_2step_campaign import SLIP, TAKER, iso
 from crypto_prop_2step_data import HOUR
 from crypto_prop_2step_signals import DAY, DONCHIAN
 from crypto_prop_paper_worker import exclusive, read_state, save_atomic
-from crypto_prop_profiles import account_guard, closed_result, harvest, load_profiles, risk_fraction, selection, slot_allows, throttle
+from crypto_prop_profiles import (
+    account_guard, closed_result, defense_state, evaluation_pnl, evaluation_risk,
+    evaluation_tier, harvest, load_profiles, risk_fraction, selection, slot_allows, throttle,
+)
 from crypto_prop_ten_coin import SYMBOL_UNIVERSE, macro_filter, raw_lineup
 from router import route
 
@@ -81,7 +84,8 @@ def apply_closed(state, snapshot, stage):
             raise ValueError('Invalid closed-position order')
         seen.add(position_id)
         state['streak'], state['resume_at'] = closed_result(
-            stage, state['streak'], state['resume_at'], number(event['net']), at)
+            stage, state['streak'], state['resume_at'], number(event['net']), at,
+            defense=state.get('eval_defense', False))
         state['closed_at'] = at
     state['closed_sequence'] = latest
 
@@ -91,6 +95,7 @@ def select_profile(state, request, now):
     at = snapshot_check(snapshot, now)
     profile_id, stage = request['firm_profile'], request['account_stage']
     profile = selection(profile_id, stage)
+    bright_contract(profile, stage, snapshot, at)
     if not state and request['expected_revision'] != 0:
         raise ValueError('Selection revision changed')
     if state:
@@ -114,12 +119,13 @@ def select_profile(state, request, now):
                 firm_profile=profile_id, account_stage=stage, account_id=snapshot['account_id'],
                 starting_balance=snapshot['starting_balance'],
                 profile_hash=fingerprint(profile), as_of=at, closed_sequence=snapshot['closed_sequence'],
-                closed_at=at, streak=0, resume_at=0, reduced=False, static_locked=False,
+                closed_at=at, streak=0, resume_at=0, reduced=False, eval_defense=False, static_locked=False,
                 day_lock=0, month_lock=None, stage_review=False, last_signal_at=0, last_snapshot_hash=None,
                 last_result=None, pending_ids=[])
     if same_stage:
         fields = ('streak','resume_at','reduced','day_lock','month_lock','stage_review','last_signal_at','closed_at')
         next_state.update({key:state[key] for key in fields})
+        next_state['eval_defense'] = state.get('eval_defense', False)
     return next_state
 
 
@@ -156,9 +162,31 @@ def live_quote(request, symbol, at):
     return quote
 
 
+def bright_contract(profile, stage, snapshot, at):
+    rules = profile.get('provider_rules')
+    if rules is None:
+        return snapshot['equity'], snapshot['day_open_balance'], True, True, True
+    if snapshot.get('provider_contract') != rules['contract']:
+        raise ValueError('Bright preset requires a verified current Bright 2-Step contract')
+    equity = min(snapshot['balance'],snapshot['equity'])
+    day_open = max(snapshot['day_open_balance'],number(snapshot['day_open_equity'], .01))
+    if stage != 'FUNDED':
+        days = snapshot['provider_profitable_days']
+        if type(days) is not int or days < 0:
+            raise ValueError('Bright requires the current phase profitable-day count')
+        return equity, day_open, days >= rules['minimum_profitable_days'], True, True
+    anchor = snapshot.get('provider_payout_cycle_first_trade_at')
+    if anchor is not None and (type(anchor) is not int or not 0 < anchor <= at):
+        raise ValueError('Invalid Bright payout cycle anchor')
+    eligible = anchor is not None and at >= anchor+rules['payout_cycle_days']*DAY
+    return equity, day_open, True, eligible, snapshot.get('provider_funded_entry_allowed') is True
+
+
 def plan(state, request, now):
     if state is None:
         raise ValueError('Select a firm profile first')
+    if state['firm_profile'] == 'CFT_BRIGHT_2STEP':
+        raise ValueError('Select CFT_2STEP or BRIGHT_2STEP while flat to migrate the retired profile')
     profile = selection(state['firm_profile'], state['account_stage'])
     if request['expected_revision'] != state['revision'] or fingerprint(profile) != state['profile_hash']:
         raise ValueError('Firm profile or revision changed; reselect while flat')
@@ -179,8 +207,17 @@ def plan(state, request, now):
     day_open = snapshot['day_open_at']
     if day_open < state['day_lock']:
         raise ValueError('Provider day anchor moved backwards')
+    guard_equity, guard_day_open, phase_eligible, payout_eligible, entry_eligible = bright_contract(
+        profile,stage,snapshot,at)
+    pnl = None if stage == 'FUNDED' else evaluation_pnl(equity,starting)
+    if pnl is not None:
+        state['eval_defense'] = defense_state(pnl,state.get('eval_defense',False))
+        if not state['eval_defense']:
+            state['streak'], state['resume_at'] = 0, 0
     apply_closed(state,snapshot,stage)
     state['reduced'] = throttle(profile,stage,state['reduced'],equity,starting)
+    risk = (evaluation_risk(profile,stage,pnl) if pnl is not None
+            else risk_fraction(profile,stage,state['reduced']))
     orders = []
     def emit(action, **payload):
         action_id = 'hbpf-'+fingerprint([state['account_id'],state['revision'],at,action,payload])[:28]
@@ -193,7 +230,7 @@ def plan(state, request, now):
             emit('CLOSE', reason=reason, reduce_only=True,
                  **{k:p[k] for k in ('symbol','position_id','side','quantity','venue_symbol')})
 
-    guard = account_guard(profile,stage,equity,starting,snapshot['day_open_balance'])
+    guard = account_guard(profile,stage,guard_equity,starting,guard_day_open)
     if guard == 'STATIC_GUARD':
         state['static_locked'] = True
     elif guard:
@@ -218,13 +255,13 @@ def plan(state, request, now):
             flatten(reason)
     elif blocked:
         reason = 'RECONCILIATION_PENDING'
-    elif stage == 'FUNDED' and gross is not None and state['month_lock'] != month:
+    elif stage == 'FUNDED' and payout_eligible and gross is not None and state['month_lock'] != month:
         if snapshot['positions']:
             flatten('PAYOUT_HARVEST')
         elif balance-gross >= starting*(1+profile['static_floor_guard']):
             emit('PAYOUT_REVIEW',gross_profit=gross,month=month)
             state['month_lock'] = month
-    elif target is not None and credited >= starting*target:
+    elif target is not None and phase_eligible and credited >= starting*target:
         if snapshot['positions']:
             flatten('EVALUATION_TARGET')
         elif not state['stage_review']:
@@ -249,8 +286,7 @@ def plan(state, request, now):
                     else:
                         emit('REPLACE_STOP',symbol=p['symbol'],venue_symbol=p['venue_symbol'],
                              position_id=p['position_id'],side=p['side'],quantity=p['quantity'],stop_loss=stop)
-        if state['day_lock'] != day_open and state['month_lock'] != month and at >= state['resume_at']:
-            risk = risk_fraction(profile,stage,state['reduced'])
+        if entry_eligible and state['day_lock'] != day_open and state['month_lock'] != month and at >= state['resume_at']:
             gross_exposure = number(snapshot['gross_notional'],0)
             for s in candidates:
                 if not slot_allows(profile,s.symbol,existing) or (
@@ -272,6 +308,7 @@ def plan(state, request, now):
                 emit('ENTRY', symbol=s.symbol, venue_symbol=mapping, side='long' if s.side>0 else 'short',
                      strategy=s.engine, candle_closed_at=boundary, reference=reference, estimated_fill=fill,
                      quantity=quantity, risk_fraction=risk, stop_loss=stop,
+                     **({'eval_pnl_pct':pnl,'evaluation_tier':evaluation_tier(pnl)} if pnl is not None else {}),
                      exit_policy=dict(target_r=1.5 if runner else 1.35,target_fraction=.5 if runner else 1.,
                                       breakeven_after_tp1=runner,trail_atr_multiple=2.2 if runner else None))
                 existing.add(s.symbol)
@@ -279,8 +316,10 @@ def plan(state, request, now):
     state['as_of'], state['last_snapshot_hash'] = at, digest
     state['pending_ids'] = sorted(pending | {o['id'] for o in orders})
     result = dict(revision=state['revision'],firm_profile=state['firm_profile'],account_stage=stage,
-                  mode='DEMO_PREVIEW', block_reason=reason, risk_fraction=risk_fraction(profile,stage,state['reduced']),
+                  mode='DEMO_PREVIEW', block_reason=reason, risk_fraction=risk,
                   resume_at=state['resume_at'],closed_sequence=state['closed_sequence'],orders=orders)
+    if pnl is not None:
+        result.update(eval_pnl_pct=pnl,evaluation_tier=evaluation_tier(pnl),evaluation_defense=state['eval_defense'])
     state['last_result'] = result
     return result
 

@@ -8,6 +8,9 @@ from crypto_prop_recovery import MAJORS
 REGISTRY = Path(__file__).resolve().parents[3]/'v2/execution/prop-multi/prop_firm_profiles.json'
 PHASES = ('PHASE_1', 'PHASE_2')
 ADAPTERS = {'MT5_BRIDGE', 'BYBIT_API', 'TELEGRAM_SIGNAL'}
+DEFENSE_PNL = -.030
+DEFENSE_RECOVERY = -.015
+SPRINT_PNL = .025
 
 
 def ratio(value, *, negative=False):
@@ -35,6 +38,14 @@ def load_profiles():
             raise ValueError('Invalid loss or recovery floors')
         if ratio(t['reduced_risk']) >= profile['risk_per_trade']['FUNDED']:
             raise ValueError('Invalid reduced Funded size')
+        for tier, ascending in (('defense_risk', False), ('sprint_risk', True)):
+            settings = profile['evaluation_ramp'][tier]
+            if set(settings) != set(targets):
+                raise ValueError('Evaluation risk tiers must match the evaluation stages')
+            for stage, value in settings.items():
+                base = profile['risk_per_trade'][stage]
+                if (ratio(value) > base if not ascending else ratio(value) < base):
+                    raise ValueError('Evaluation risk tier on wrong side of baseline')
         if profile['daily_profit_cap_eval'] is not None:
             ratio(profile['daily_profit_cap_eval'])
     return profiles
@@ -79,8 +90,33 @@ def risk_fraction(profile, stage, reduced):
     return profile['risk_per_trade'][stage]
 
 
-def closed_result(stage, streak, resume_at, net, at):
-    if stage != 'FUNDED':
+def evaluation_pnl(equity, stage_starting):
+    return (equity-stage_starting)/stage_starting
+
+
+def evaluation_tier(pnl):
+    if pnl <= DEFENSE_PNL:
+        return 'DRAWDOWN_DEFENSE'
+    if pnl >= SPRINT_PNL:
+        return 'HOUSE_MONEY_SPRINT'
+    return 'BASELINE'
+
+
+def evaluation_risk(profile, stage, pnl):
+    tier = evaluation_tier(pnl)
+    if tier == 'DRAWDOWN_DEFENSE':
+        return profile['evaluation_ramp']['defense_risk'][stage]
+    if tier == 'HOUSE_MONEY_SPRINT':
+        return profile['evaluation_ramp']['sprint_risk'][stage]
+    return profile['risk_per_trade'][stage]
+
+
+def defense_state(pnl, armed):
+    return pnl <= DEFENSE_PNL or (armed and pnl <= DEFENSE_RECOVERY)
+
+
+def closed_result(stage, streak, resume_at, net, at, *, defense=False):
+    if stage != 'FUNDED' and not defense:
         return 0, 0
     streak = streak+1 if net < -1e-7 else 0
     if streak < 3:
@@ -97,7 +133,10 @@ def harvest(profile, starting, balance, month_profit, month_end):
 def account_guard(profile, stage, equity, starting, day_open):
     if equity <= starting*(1+profile['static_floor_guard']):
         return 'STATIC_GUARD'
-    if equity <= day_open*(1+profile['daily_loss_guard']):
+    bright = bool(profile.get('provider_rules'))
+    daily = profile['daily_loss_guard']
+    loss_floor = day_open+starting*daily if bright else day_open*(1+daily)
+    if equity <= loss_floor:
         return 'DAILY_GUARD'
     cap = evaluation_cap(profile, stage)
     if cap is not None and equity >= day_open+starting*cap:

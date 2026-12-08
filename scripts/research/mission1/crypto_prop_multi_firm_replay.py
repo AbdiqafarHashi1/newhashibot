@@ -114,7 +114,8 @@ def main():
     ref = (EVALUATION_REFERENCE/'receipt.json.gz').read_bytes()
     funded_ref = (FUNDED_REFERENCE/'receipt.json.gz').read_bytes()
     old, controls = (json.loads(gzip.decompress(x)) for x in (ref, funded_ref))
-    profile = load_profiles()['CFT_BRIGHT_2STEP']
+    profile = {key: value for key, value in load_profiles()['CFT_2STEP'].items()
+               if key != 'evaluation_ramp'}
     market, inputs = load_campaign(SYMBOL_UNIVERSE, variable_funding=True)
     if inputs != old['inputs'] or inputs != controls['inputs']:
         raise ValueError('Pinned archive manifest mismatch')
