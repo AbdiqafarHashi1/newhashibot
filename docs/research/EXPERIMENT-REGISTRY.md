@@ -341,3 +341,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Crypto Prop C1+C2 macro gate and 1.10% Verification
 
 [Protocol, outcomes and sensitivity receipts](crypto-prop-c1-c2-macro-20261207/RESULTS.md). Same 395 inputs and 20 starts. The full profile passed 6/20 at 47.73 days median versus 7/20 for the saved ungated control. Seven independent monthly payout transactions matched. Gated continuous account breached October 28, 2026; ungated control survived. Keep receipt and compare fresh periods before promotion.
+
+### Crypto VIP C6 hourly pullback transfer — no promotion
+
+[Fixed transfer and reproducible receipt](crypto-vip-c6-transfer/RESULTS.md). Ten pairs delivered 49 standalone November model closes, 33 net wins and +16.51R/PF 1.940 at 15m and 15 bps/side plus funding, all shorts. On retained May–July dates the same rule lost −14.14R; longs alone lost −4.71R. Keep out of VIP; do not affect unchanged Prop code.

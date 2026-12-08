@@ -5,6 +5,10 @@ Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
 
+## December 8 — Crypto VIP C6 transfer screen
+
+- [Standalone replay](../research/crypto-vip-c6-transfer/RESULTS.md): 33/49 net wins and +16.51R in ten-pair November, all shorts. May–July lost −14.14R, including −4.71R on longs. Do not promote C6 to VIP or modify its separate Prop integration. Preserve the ten-pair benchmark offline and require evidence from a complementary long/sideways candidate before changing product admissions.
+
 ## December 8 — Cell 47 native integration checkpoint
 
 - The standalone Windows runners were removed. Use the [native integration status](../../v2/execution/prop-multi/README.md#native-integration-status) and existing `mt5-agent/`.
