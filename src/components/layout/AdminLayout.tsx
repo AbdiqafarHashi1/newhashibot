@@ -23,7 +23,9 @@ export function AdminLayout({ children, title, description }: { children: ReactN
   const [sideOpen, setSideOpen] = useState(false);
   const [advanced,setAdvanced]=useState(adminAdvancedPages.some(p=>p.to===loc.pathname));
 
-  const bottomNav=['/admin/launch','/admin/scanner','/admin/telegram','/admin/customers','/admin/growth-goal'].map((to,i)=>({...adminPrimaryPages.find(p=>p.to===to)!,label:['Setup','Scanner','Telegram','Customers','Growth'][i]}));
+  const bottomNav = [0, 1, 2, 4, 5].map((index, slot) => ({
+    ...adminPrimaryPages[index], label: ['Command', 'Signals', 'Fleet', 'Telegram', 'Customers'][slot],
+  }));
 
   const navRef = useRef<HTMLElement>(null);
   const scrollPosRef = useRef(0);
@@ -79,8 +81,8 @@ export function AdminLayout({ children, title, description }: { children: ReactN
         {/* Navigation Items */}
         <nav ref={navRef} className="flex-1 px-3 py-3 flex flex-col gap-1 overflow-y-auto overscroll-contain scrollbar-thin">
           {adminPrimaryPages.map(item=>{const Icon=icons[item.icon];return <Link key={item.to} to={item.to} title={item.purpose} onClick={()=>setSideOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold ${loc.pathname===item.to?'bg-blue-600 text-white':'text-zinc-400 hover:bg-zinc-800/70'}`}><Icon size={16}/><span className="truncate">{item.label}</span></Link>})}
-          <button aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)} className="mt-3 rounded border border-zinc-700 px-3 py-2 text-left text-xs text-zinc-400">{advanced?'Hide':'Show'} advanced tools</button>
-          {advanced&&<><p className="px-3 text-[10px] text-zinc-500">Research, execution and diagnostics.</p>{adminAdvancedPages.map(item=>{const Icon=icons[item.icon];return <Link key={item.to} to={item.to} title={item.purpose} onClick={()=>setSideOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs ${loc.pathname===item.to?'bg-blue-600 text-white':'text-zinc-400 hover:bg-zinc-800/70'}`}><Icon size={16}/><span className="truncate">{item.label}</span></Link>})}</>}
+          <button aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)} className="mt-3 rounded border border-zinc-700 px-3 py-2 text-left text-xs text-zinc-400">System & Diagnostics</button>
+          {advanced&&<>{adminAdvancedPages.map(item=>{const Icon=icons[item.icon];return <Link key={item.to} to={item.to} title={item.purpose} onClick={()=>setSideOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs ${loc.pathname===item.to?'bg-blue-600 text-white':'text-zinc-400 hover:bg-zinc-800/70'}`}><Icon size={16}/><span className="truncate">{item.label}</span></Link>})}</>}
         </nav>
 
         {/* Mobile & Desktop User & Switcher Footer */}

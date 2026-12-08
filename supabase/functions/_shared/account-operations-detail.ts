@@ -8,8 +8,24 @@ export async function loadAccountOperationsDetail(db:any,customerId:string,accou
  const result=await db.from('connected_execution_accounts').select('id,customer_id,account_id,provider,account_mode,environment,provider_account_identity,policy_overrides,execution_instance_id,credential_ref').eq('id',accountId).eq('customer_id',customerId).maybeSingle();
  if(result.error||!result.data)throw Error('ACCOUNT_OWNERSHIP_REQUIRED');const account=result.data;
  let raw:Record<string,any>|null=null,observedAt:string|null=null,source:string|null=null;
+ let equityHistory:{at:string;equity:number}[]=[];
  if(String(account.provider).toUpperCase().startsWith('MT5')){
-  try{const route=resolveMt5TerminalRoute(account,customerId);const snapshot=await db.from('mt5_account_snapshots').select('balance,equity,margin,free_margin,floating_pnl,currency,captured_at,positions,orders').eq('account_id',route.mt5AccountId).eq('owner_id',customerId).order('captured_at',{ascending:false}).limit(1).maybeSingle();if(snapshot.error)throw snapshot.error;raw=snapshot.data;observedAt=raw?.captured_at??null;source='MT5_TERMINAL_SNAPSHOT'}catch(e){if(!(e instanceof Error)||!e.message.startsWith('MT5_'))throw e;}
+  try{
+   const route=resolveMt5TerminalRoute(account,customerId);
+   const snapshots=()=>db.from('mt5_account_snapshots');
+   const [snapshot,history]=await Promise.all([
+    snapshots().select('balance,equity,margin,free_margin,floating_pnl,currency,captured_at,positions,orders')
+     .eq('account_id',route.mt5AccountId).eq('owner_id',customerId).order('captured_at',{ascending:false}).limit(1).maybeSingle(),
+    snapshots().select('captured_at,equity').eq('account_id',route.mt5AccountId).eq('owner_id',customerId)
+     .order('captured_at',{ascending:false}).limit(48),
+   ]);
+   if(snapshot.error)throw snapshot.error;
+   raw=snapshot.data;observedAt=raw?.captured_at??null;source='MT5_TERMINAL_SNAPSHOT';
+   equityHistory=(history.data??[]).flatMap((row:Record<string,any>)=>{
+    const equity=number(row.equity);return equity===null||typeof row.captured_at!=='string'?[]:[{at:row.captured_at,equity}];
+   }).reverse();
+  }catch(e){if(!(e instanceof Error)||!e.message.startsWith('MT5_'))throw e;}
+
  }else{
   const proof=await db.from('execution_account_runtime_proof').select('account_state,observed_at').eq('customer_id',customerId).eq('account_id',account.account_id).eq('execution_instance_id',account.execution_instance_id).eq('credential_ref',account.credential_ref).eq('provider',String(account.provider).toLowerCase()).eq('environment',account.environment).order('observed_at',{ascending:false}).limit(1).maybeSingle();if(proof.error)throw proof.error;raw=proof.data?.account_state??null;observedAt=proof.data?.observed_at??null;source='ACCOUNT_PROVIDER_MONITOR';
  }
@@ -27,7 +43,18 @@ export async function loadAccountOperationsDetail(db:any,customerId:string,accou
  const positionKeys=['ticket','identifier','symbol','side','type','size','volume','quantity','qty','positionAmt','entry_price','price_open','entryPrice','mark_price','markPrice','current_price','unrealized_pnl','unRealizedProfit','profit','stop_loss','take_profit','sl','tp','leverage'];
  const orderKeys=['ticket','symbol','side','type','order_id','orderId','qty','volume','volume_current','origQty','price','trigger_price','stopPrice','reduce_only','reduceOnly','status'];
  const positions=safeRows(raw?(provider==='BINANCE'?raw.provider_position_risk??raw.open_binance_positions:raw.positions):null,positionKeys);
+ if(positions?.length&&account.policy_overrides?.approved_prop_rules?.bundle==='CELL47_CRYPTO_PROP'){
+  const active=await db.from('cell47_account_intents').select('signal,venue_execution').eq('customer_id',customerId)
+   .eq('execution_account_id',accountId).eq('state','PLACED').limit(10);
+  for(const position of positions){
+   const matches=(active.data??[]).filter((intent:any)=>(
+    provider.startsWith('MT5')?intent.venue_execution?.payload?.symbol:intent.signal?.symbol
+   )===position.symbol);
+   const engine=matches.length===1?matches[0].signal?.engine:null;
+   if(['C1_FVG','C2_DONCHIAN','C6_EMA20_50_PULLBACK'].includes(engine))position.engine=engine.split('_')[0];
+  }
+ }
  const orders=safeRows(raw?(provider==='BINANCE'?raw.open_binance_orders:provider==='BYBIT'?raw.open_orders:raw.orders):null,orderKeys);
  const riskState=await db.from('account_risk_state').select('equity_phase,base_risk_pct,applied_risk_pct,block_reason,observed_at').eq('execution_account_id',accountId).eq('customer_id',customerId).maybeSingle();
- return {capitalSuitability:personalCapitalSuitability(account.account_mode,finance?.equity,finance?.currency),assignedStrategies:account.policy_overrides?.policy_configuration?.allowedStrategies??[],riskState:riskState.error||!riskState.data?null:fields(riskState.data,['equity_phase','base_risk_pct','applied_risk_pct','block_reason','observed_at']),observedAt,source,finance,positions,orders,dispatches:dispatches.data??[],certifications:certifications.data??[],outcomes:outcomes.data??[],entitlements:entitlements.data??[],truncated:{positions:positions?.length===200,orders:orders?.length===200,outcomes:outcomes.data?.length===50},policy:fields(account.policy_overrides?.policy_configuration??{},['riskPerTradePct','maxOpenRiskPct','maxLeverage','maxConcurrentPositions','maxDailyDrawdownPct','maxTotalDrawdownPct','allowedSymbols','allowedStrategies','allowedSessions','lossResponse']),decisions:decisions.data??[],incidents:incidents.data??[],plans:(artifacts.data??[]).map((x:any)=>({id:x.id,createdAt:x.created_at,evaluationId:x.evaluation_id,executionPlanId:x.execution_plan?.execution_plan_id??null,status:x.execution_plan?.status??null}))};
+ return {capitalSuitability:personalCapitalSuitability(account.account_mode,finance?.equity,finance?.currency),assignedStrategies:account.policy_overrides?.policy_configuration?.allowedStrategies??[],riskState:riskState.error||!riskState.data?null:fields(riskState.data,['equity_phase','base_risk_pct','applied_risk_pct','block_reason','observed_at']),observedAt,source,finance,equityHistory,positions,orders,dispatches:dispatches.data??[],certifications:certifications.data??[],outcomes:outcomes.data??[],entitlements:entitlements.data??[],truncated:{positions:positions?.length===200,orders:orders?.length===200,outcomes:outcomes.data?.length===50},policy:fields(account.policy_overrides?.policy_configuration??{},['riskPerTradePct','maxOpenRiskPct','maxLeverage','maxConcurrentPositions','maxDailyDrawdownPct','maxTotalDrawdownPct','allowedSymbols','allowedStrategies','allowedSessions','lossResponse']),decisions:decisions.data??[],incidents:incidents.data??[],plans:(artifacts.data??[]).map((x:any)=>({id:x.id,createdAt:x.created_at,evaluationId:x.evaluation_id,executionPlanId:x.execution_plan?.execution_plan_id??null,status:x.execution_plan?.status??null}))};
 }

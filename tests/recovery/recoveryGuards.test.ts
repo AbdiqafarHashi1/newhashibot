@@ -8,7 +8,7 @@ const retentionSql = readFileSync('supabase/migrations/20260707090000_089_v1_pla
 const backend = readFileSync('src/lib/hashibotBackend.ts', 'utf8');
 const performance = readFileSync('src/pages/admin/Performance.tsx', 'utf8');
 const liveState = readFileSync('src/hooks/useAdminLiveState.ts', 'utf8');
-const retentionPage = readFileSync('src/pages/admin/Retention.tsx', 'utf8');
+const routes = readFileSync('src/App.tsx', 'utf8');
 
 for (const file of [performance, liveState]) {
   assert.doesNotMatch(file, /select\(['"]\*['"]\)/, 'high-risk admin surfaces must not use dashboard select(*)');
@@ -60,7 +60,7 @@ assert.match(recoverySql, /idx_telegram_delivery_dedupe_signal_type/, 'Telegram 
 assert.match(recoverySql, /jsonb_build_array\('admin_ops','free','vip'\)/, 'Telegram channels are configurable/status-visible');
 assert.match(recoverySql, /hashibridge_instances ADD COLUMN IF NOT EXISTS shared_secret_ref/, 'HashiBridge shared secret reference exists');
 assert.match(recoverySql, /hashibridge_instances ADD COLUMN IF NOT EXISTS execution_enabled boolean NOT NULL DEFAULT false/, 'MT5 remains disabled unless enabled');
-assert.match(retentionPage, /No retention targets returned|—/, 'admin pages provide empty states instead of fake success');
+assert.match(routes, /path="\/admin\/retention".*Navigate.*\/admin\/growth-goal/);
 
 // Env-based scanner limit guards
 assert.match(scanner, /SCANNER_MAX_CRYPTO_SYMBOLS/, 'market-scanner checks SCANNER_MAX_CRYPTO_SYMBOLS');

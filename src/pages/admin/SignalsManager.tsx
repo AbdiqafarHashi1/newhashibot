@@ -1,3 +1,5 @@
+import {callEdgeFunction} from '../../lib/edgeFunctionStatus';
+import {isOwnerPreview} from '../../lib/ownerPreview/state';
 import {ConditionalSignalsPanel} from '../../components/operations/ConditionalSignalsPanel';
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
@@ -42,7 +44,7 @@ export default function SignalsManager() {
   const [signals, setSignals] = useState<Signal[]>([]);
   const [deliveries, setDeliveries] = useState<TelegramDelivery[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('real_crypto');
+  const [filter, setFilter] = useState('active');
   const [msg, setMsg] = useState('');
   const [msgType, setMsgType] = useState<'ok' | 'err'>('ok');
   const [allowDemoTg, setAllowDemoTg] = useState(false);
@@ -50,6 +52,7 @@ export default function SignalsManager() {
   const [minAutoSendGrade, setMinAutoSendGrade] = useState('A');
   const [telegramConfigPresent, setTelegramConfigPresent] = useState<boolean | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [scanning,setScanning]=useState(false),[scanStatus,setScanStatus]=useState('');
 
   const load = useCallback(async () => {
     const [cfgRes, delivRes] = await Promise.all([
@@ -99,6 +102,18 @@ export default function SignalsManager() {
   }, [filter, session]);
 
   useEffect(() => { load(); }, [load]);
+
+  async function runManualScan(){
+    if(scanning||isOwnerPreview()||!session?.access_token)return;
+    setScanning(true);setScanStatus('');
+    try{
+      const result=await callEdgeFunction('admin-operator-action',{action:'run_scanner_now'},session.access_token,55000);
+      const receipt=result.data as {success?:boolean;exact_error?:string;result_summary?:string}|null;
+      if(!result.ok||receipt?.success!==true||receipt.exact_error)throw new Error('Scanner completion was not confirmed. Check the scanner run log.');
+      await load();setScanStatus(receipt.result_summary??'Scanner run completed.');
+    }catch(e){setScanStatus(e instanceof Error?e.message:'Scanner completion was not confirmed.');}
+    finally{setScanning(false);}
+  }
 
   function getDeliveryStatusForSignal(sigId: string, kind: 'initial' | 'outcome' = 'initial'): { sent: boolean; failed: boolean; skipped: boolean; error?: string; created_at?: string; reason?: string; delivery_type?: string } {
     const matches = deliveries.filter(d => d.signal_id === sigId && (kind === 'outcome' ? d.delivery_type.startsWith('outcome_') : !d.delivery_type.startsWith('outcome_')));
@@ -155,7 +170,7 @@ export default function SignalsManager() {
   }
 
   return (
-    <AdminLayout><ConditionalSignalsPanel/><CanonicalReportingQueue/>
+    <AdminLayout><div className="mb-4 flex flex-wrap gap-4 text-sm text-blue-300"><Link to="/admin/scanner">Scanner status &amp; controls</Link><Link to="/admin/candidates">Arbitration scores</Link><Link to="/admin/signals/new">Open manual signal tools</Link><button type="button" className="font-semibold disabled:opacity-40" disabled={scanning||isOwnerPreview()||!session?.access_token} onClick={()=>void runManualScan()}>{scanning?'Scanner running…':'Run scanner now'}</button></div>{scanStatus&&<p role="status" className="mb-4 text-sm text-zinc-300">{scanStatus}</p>}<ConditionalSignalsPanel/><CanonicalReportingQueue/>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
         <div>
           <h1 className="text-2xl font-bold">Signals Manager</h1>

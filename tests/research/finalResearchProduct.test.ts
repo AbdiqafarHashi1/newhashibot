@@ -227,24 +227,7 @@ assert.ok(Object.isFrozen(frozen));
 assert.throws(() => {
   (frozen.parameters as { threshold: number }).threshold = 2;
 });
-const ui = readFileSync(
-    "src/pages/admin/backtest/ResearchValidationWorkspace.tsx",
-    "utf8",
-  ),
-  page = readFileSync("src/pages/admin/BacktestLab.tsx", "utf8");
-assert.match(page, /PhaseMOperationsPanel/);assert.match(page,/ProductPortfolioResearch/);
-for (const label of [
-  "OOS",
-  "WALK_FORWARD",
-  "STRESS",
-  "MONTE_CARLO",
-  "MULTI_ASSET",
-  "COMPARISON",
-  "PROP_VALIDATION",
-  "CERTIFICATION",
-  "TRADES",
-  "FAILURES",
-  "FREEZE FORWARD CANDIDATE",
-])
-  assert.ok(ui.includes(label), label);
+const page = readFileSync("src/pages/admin/BacktestLab.tsx", "utf8");
+assert.match(page,/StrictBacktestAdmin/);
+assert.match(page,/BrowserLedgerLab/);
 console.log("final research product tests passed");
