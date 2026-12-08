@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
-test('seven daily admin pages, advanced tools and canonical customer support',async({page})=>{
+import {EXPECTED_SUPABASE_PROJECT_REF} from '../../src/lib/supabaseEnv';
+test('seven primary workspaces, diagnostics and canonical customer support',async({page})=>{
  await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','admin-shell'));
  await page.route('**/*.supabase.co/**',async route=>{
   const path=new URL(route.request().url()).pathname;
@@ -11,9 +12,22 @@ test('seven daily admin pages, advanced tools and canonical customer support',as
  });
  await page.goto('/admin/customers');await expect(page.getByRole('heading',{name:'Customers & access',exact:true}).last()).toBeVisible();await expect(page.getByText('unlinked@example.test',{exact:true})).toBeVisible();
  if(test.info().project.name==='phone')await page.getByRole('button',{name:'Open Navigation',exact:true}).click();
- await expect(page.getByRole('link',{name:'Execution account readiness',exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Show advanced tools'}).click();await expect(page.getByRole('link',{name:'Execution account readiness',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Hide advanced tools'}).click();await expect(page.getByRole('link',{name:'Execution account readiness',exact:true})).toHaveCount(0);
+ const sidebar=page.locator('aside').getByRole('navigation');
+ const group=sidebar.getByRole('button',{name:'System & Diagnostics',exact:true});
+ const research=sidebar.getByRole('link',{name:'Strategy research',exact:true});
+ await expect(sidebar.getByRole('link')).toHaveText([
+  'Command Center','Signals & Scanner','Prop & Execution Fleet','Providers & Onboarding',
+  'Telegram Hub','Customers & Access','Payments & Commerce',
+ ]);
+ await expect(sidebar.getByRole('link',{name:'Prop & Execution Fleet',exact:true})).toHaveAttribute('href','/admin/customer-fleet');
+ await expect(group).toHaveAttribute('aria-expanded','false');
+ await expect(research).toHaveCount(0);
+ await group.click();
+ await expect(group).toHaveAttribute('aria-expanded','true');
+ await expect(research).toBeVisible();
+ await group.click();
+ await expect(group).toHaveAttribute('aria-expanded','false');
+ await expect(research).toHaveCount(0);
  if(test.info().project.name==='phone')await page.getByRole('button',{name:'Close navigation',exact:true}).click();
  await page.getByRole('button',{name:'Manage this customer'}).click();await expect(page.getByLabel('Manual VIP customer email')).toHaveValue('unlinked@example.test');await expect(page.getByRole('button',{name:'Grant 30-day VIP access'})).toHaveCount(1);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
@@ -26,3 +40,39 @@ test('retired fictional customer preview cannot grant customer access',async({pa
  await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','active'));
  await page.goto('/app/onboarding');await expect(page).toHaveURL(/\/login$/);await expect(page.getByRole('heading',{name:'Finish your setup',exact:true})).toHaveCount(0);await expect(page.getByLabel('Preview customer')).toHaveCount(0);
 });
+
+for (const {product,shown,hidden} of [
+ {product:'VIP_SIGNALS',shown:'Live VIP signals',hidden:'Bot execution'},
+ {product:'AUTO_EXECUTION',shown:'Bot execution',hidden:'Live VIP signals'},
+]) {
+ test(`customer with ${product} sees only their workspace and cannot open Visual Bridge`,async({page})=>{
+  const user={id:'22222222-2222-4222-8222-222222222222',aud:'authenticated',role:'authenticated',email:'workspace@example.test',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
+  await page.addInitScript(({ref,user})=>{
+   const expires_at=Math.floor(Date.now()/1000)+3600;
+   const payload=btoa(JSON.stringify({sub:user.id,role:'authenticated',exp:expires_at}));
+   localStorage.setItem(`sb-${ref}-auth-token`,JSON.stringify({
+    access_token:`e30.${payload}.fixture`,refresh_token:'browser-fixture',
+    token_type:'bearer',expires_in:3600,expires_at,user,
+   }));
+  },{ref:EXPECTED_SUPABASE_PROJECT_REF,user});
+  await page.route('**/*.supabase.co/**',route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
+   if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
+   if(url.pathname.endsWith('/my_release1_customer_subscription'))return route.fulfill({body:'null',contentType:'application/json'});
+   if(url.pathname.endsWith('/phase_h_entitlements')){
+    expect(url.searchParams.get('customer_id')).toBe(`eq.${user.id}`);
+    return route.fulfill({json:[{product_code:product,state:'ACTIVE',valid_until:'2099-01-01T00:00:00Z'}]});
+   }
+   return route.fulfill({json:[]});
+  });
+  await page.goto('/app/dashboard');
+  await expect(page.getByRole('heading',{name:shown,exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:hidden,exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Visual Bridge',exact:true})).toHaveCount(0);
+  await page.goto('/app/bridge');
+  await expect(page).toHaveURL(/\/app\/dashboard$/);
+  await expect(page.getByRole('heading',{name:shown,exact:true})).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+ });
+}
