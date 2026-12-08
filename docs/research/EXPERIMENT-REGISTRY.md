@@ -341,3 +341,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Crypto Prop C1+C2 macro gate and 1.10% Verification
 
 [Protocol, outcomes and sensitivity receipts](crypto-prop-c1-c2-macro-20261207/RESULTS.md). Same 395 inputs and 20 starts. The full profile passed 6/20 at 47.73 days median versus 7/20 for the saved ungated control. Seven independent monthly payout transactions matched. Gated continuous account breached October 28, 2026; ungated control survived. Keep receipt and compare fresh periods before promotion.
+
+### Crypto VIP fixed 15:00 UTC return-peak transfer — reject
+
+[Protocol and receipts](crypto-vip-utc-peak/RESULTS.md). In 118 reused matched BTC/ETH calendar days, the delayed basket won 28/118 at 15 bps/side (−36.49 bps average, PF 0.164); all four months negative. Even the ordinary-cost arm lost. Keep this exact calendar rule out of the scanner. No independent evidence or activation changes.
