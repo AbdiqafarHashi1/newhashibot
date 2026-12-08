@@ -71,6 +71,7 @@ def raw_lineup(trade):
 class TenCoinCampaign(Campaign):
     risk = {'PHASE_1': .0200, 'PHASE_2': .0175, 'FUNDED': .0065}
     floor = CAPITAL*.90
+    month_end_goal = .0225
 
     def __init__(self, *args):
         super().__init__(*args)
@@ -130,7 +131,7 @@ class TenCoinCampaign(Campaign):
     def payout(self, quotes, field, at, month_end=False):
         if self.stage != 'FUNDED' or self.locked or self.failure:
             return
-        goal = CAPITAL*(.0225 if month_end else .04)
+        goal = CAPITAL*(self.month_end_goal if month_end else .04)
         if self.payout_candidate(quotes, field, month_end) < goal-1e-7:
             return
         trigger = 'MONTH_END' if month_end else 'MIDMONTH_4PCT'

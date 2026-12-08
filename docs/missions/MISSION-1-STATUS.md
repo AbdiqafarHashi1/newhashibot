@@ -3,7 +3,13 @@
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the ten-coin beta-bucket and Funded recovery comparison alongside the pinned unlimited-time ten-coin reference. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the BTC volatility gate comparison and its matched cooldown controls alongside the pinned ten-coin references. This development order grants no deployment or trading activation.
+
+## December 8 — Crypto Prop BTC volatility gate and cooldown
+
+- [Matched replay, breach audit and receipts](../research/crypto-prop-regime-20261208/RESULTS.md). The full macro gate, forced cash exits and 48-hour cooldown passed 0/20 versus 10/20 in f7b7b40. One independent month paid and the continuous account breached on November 5, 2026 without a payout. All four prior Phase 1 static breaches and the prior continuous Funded breach occurred on hours the new gate would have closed.
+- Blocking entries alone completed 6/20 and survived continuously without a payout. The no-macro cooldown control survived 23 months, paid three times continuously ($1,849.13 at 80%) and had zero post-pass breaches across seven passing starts. Removing both guards produced 9/20 passes and one continuous payout ($491.90 at 80%).
+- Next worker: preserve the frozen receipts and retain f7b7b40 evaluation as the higher pass-count benchmark. Reject the blanket macro cash gate at the tested settings. Evaluate the no-macro cooldown Funded candidate on unused dates with the same risk rules and check provider eligibility before any trading or release activation.
 
 ## December 8 — Crypto Prop beta bucket and Funded recovery
 
