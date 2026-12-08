@@ -62,8 +62,8 @@ def retrieve_path(path,url):
     return path
 
 
-def main():
-    jobs=[(kind,symbol,month) for kind in KINDS for symbol in SYMBOLS for month in MONTHS]
+def main(symbols=SYMBOLS):
+    jobs=[(kind,symbol,month) for kind in KINDS for symbol in symbols for month in MONTHS]
     for kind in KINDS:
         (OUT/kind).mkdir(parents=True,exist_ok=True)
     failures=[]
@@ -103,11 +103,11 @@ def checked_csv(path,url):
     return rows[1:] if not rows[0][0].isdigit() else rows, expected
 
 
-def load_campaign():
-    by_kind={k:{s:{} for s in SYMBOLS} for k in KINDS}
+def load_campaign(symbols=SYMBOLS, *, variable_funding=False):
+    by_kind={k:{s:{} for s in symbols} for k in KINDS}
     receipts=[]
     for kind in KINDS:
-        for symbol in SYMBOLS:
+        for symbol in symbols:
             for month in MONTHS:
                 rows,digest=validated_rows(kind,symbol,month)
                 series=by_kind[kind][symbol]
@@ -156,9 +156,24 @@ def load_campaign():
                                      source=archive(kind,symbol,month)[1],rows=rows_count))
     funding_clock=list(range(epoch(MONTHS[0]+'-01'),monthly_end(MONTHS[-1]),8*HOUR))
     for symbol,calendar in by_kind['fundingRate'].items():
-        if list(calendar)!=funding_clock or any(interval!=8 for interval,_ in calendar.values()):
+        if variable_funding:
+            validate_variable_funding(symbol, calendar)
+        elif list(calendar)!=funding_clock or any(interval!=8 for interval,_ in calendar.values()):
             raise ValueError(f'Incomplete or non-8H funding archive: {symbol}')
     return by_kind,receipts
+
+
+def validate_variable_funding(symbol, calendar):
+    events = list(calendar.items())
+    start, end = epoch(MONTHS[0]+'-01'), monthly_end(MONTHS[-1])
+    if not events or events[0][0] != start or not 0 < end-events[-1][0] <= 8*HOUR:
+        raise ValueError(f'Incomplete funding boundary: {symbol}')
+    for at, (interval, _) in events:
+        if interval not in (1, 2, 4, 8):
+            raise ValueError(f'Invalid archived funding interval: {symbol}, {at}, {interval}')
+    for (before, (previous, _)), (at, (interval, _)) in zip(events, events[1:]):
+        if (at-before)/HOUR not in (previous, interval):
+            raise ValueError(f'Unexpected archived funding gap: {symbol}, {before}, {at}')
 
 
 if __name__=='__main__':

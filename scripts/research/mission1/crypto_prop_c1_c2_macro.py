@@ -31,9 +31,9 @@ def lineup(trade):
     return offers,trail
 
 
-def macro_filter(trade,offers):
+def macro_filter(trade,offers,symbols=SYMBOLS):
     gates={s:MacroTrend([dict(row,t=row['t']*1000) for row in aggregate(list(trade[s].values()),4)])
-           for s in SYMBOLS}
+           for s in symbols}
     return {at:[o for o in group if gates[o.symbol].allows(at*1000,o.side)]
             for at,group in offers.items()}
 

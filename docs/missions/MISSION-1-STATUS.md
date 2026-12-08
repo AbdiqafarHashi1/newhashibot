@@ -3,7 +3,13 @@
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the matched BTC breadth, C5 and drawdown-protection replay alongside the saved E-gated C1+C2 reference for Crypto Prop research. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the 10-coin unlimited Crypto Prop replay and the deadline-only control alongside the saved E-gated C1+C2 reference. This development order grants no deployment or trading activation.
+
+## December 8 — Crypto Prop ten-coin unlimited evaluation
+
+- [Campaign results, contract sources and ledgers](../research/crypto-prop-ten-coin-20261208/RESULTS.md). The requested C1+C2+C6 portfolio completed 8/20 in a 12.29-day median. All eight passes were within 90 days. Extending only the old five-coin portfolio's deadline completed 11/20 in 86.21 days, including five completed after day 90. The ten-coin replay's other twelve starts breached.
+- Eight standalone Funded months generated payouts. The continuous account survived all 23 months, ended at $23,754.36 marked equity and generated no payouts. C6 gained one evaluation pass and one standalone payout month in matched controls while losing the continuous payout.
+- Next worker: reference the unlimited five-coin control for completion, and keep the ten-coin campaign as a speed diagnostic. Before recommending a release, test evaluation sizing separately from Funded portfolio selection on unused dates. Confirm provider payout eligibility and balance timestamp with provider-resolution data. Preserve both frozen receipts and keep all activation gates unchanged.
 
 ## December 8 — Crypto Prop BTC breadth, C5 and drawdown protection
 

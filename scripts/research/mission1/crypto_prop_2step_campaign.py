@@ -40,13 +40,14 @@ class Position:
 
 
 class Tape:
-    def __init__(self, sources):
+    def __init__(self, sources, symbols=SYMBOLS):
+        self.symbols=symbols
         self.trade=sources['klines']
         self.mark=sources['markPriceKlines']
         self.funding=sources['fundingRate']
 
     def prices(self, at):
-        return ({s:self.trade[s][at] for s in SYMBOLS},{s:self.mark[s][at] for s in SYMBOLS})
+        return ({s:self.trade[s][at] for s in self.symbols},{s:self.mark[s][at] for s in self.symbols})
 
 
 class Campaign:
@@ -144,6 +145,9 @@ class Campaign:
                 self.book(delta,'funding')
                 self.counters['funding_events']+=1
 
+    def risk_fraction(self, equity):
+        return self.risk[self.stage]
+
     def enter(self,signal,quotes,marks):
         symbol,side=signal.symbol,signal.side
         if len(self.positions)>=2 or symbol in self.positions:
@@ -161,11 +165,12 @@ class Campaign:
         risk_per_unit=side*(fill-exit_at_stop)+TAKER*(fill+exit_at_stop)
         equity=self.equity(marks,'o')
         gross=sum(marks[s]['o']*p.quantity for s,p in self.positions.items())
-        quantity=min(equity*self.risk[self.stage]/risk_per_unit,(10*equity-gross)/fill)
+        risk_budget=equity*self.risk_fraction(equity)
+        quantity=min(risk_budget/risk_per_unit,(10*equity-gross)/fill)
         if quantity<=0:
             self.counters['margin_rejected']+=1
             return
-        if quantity<equity*self.risk[self.stage]/risk_per_unit-1e-9:
+        if quantity<risk_budget/risk_per_unit-1e-9:
             self.counters['ten_x_clipped']+=1
         fee=fill*quantity*TAKER
         reward=self.fixed_reward(signal.engine)
@@ -179,20 +184,33 @@ class Campaign:
                                  risk_pct=100*risk_per_unit*quantity/equity))
         self.monthly['entries']+=1
 
-    def exit(self,symbol,reference,when,reason):
-        p=self.positions.pop(symbol)
+    def exit(self,symbol,reference,when,reason,*,fraction=1.):
+        p=self.positions[symbol]
+        quantity=p.quantity*fraction
+        entry_fee,entry_slip,carry=p.entry_fee*fraction,p.entry_slip*fraction,p.carry*fraction
         side=p.signal.side
         fill=reference*(1-side*SLIP)
-        fee=fill*p.quantity*TAKER
-        gross=self.floating(p,fill)
+        fee=fill*quantity*TAKER
+        gross=side*(fill-p.entry)*quantity
         self.book(gross,'price_pnl')
         self.book(-fee,'fees')
-        slip=p.entry_slip+abs(fill-reference)*p.quantity
+        slip=entry_slip+abs(fill-reference)*quantity
         self.trades.append(dict(symbol=symbol,engine=p.signal.engine,stage=self.stage,side=side,
-                                opened=p.opened,closed=when,entry=p.entry,exit=fill,quantity=p.quantity,
-                                fees=p.entry_fee+fee,slippage=slip,funding=p.carry,
-                                net=gross-p.entry_fee-fee+p.carry,reason=reason,
-                                cost_r=(p.entry_fee+fee+slip)/(p.distance*p.quantity)))
+                                opened=p.opened,closed=when,entry=p.entry,exit=fill,quantity=quantity,
+                                fees=entry_fee+fee,slippage=slip,funding=carry,
+                                net=gross-entry_fee-fee+carry,reason=reason,
+                                cost_r=(entry_fee+fee+slip)/(p.distance*quantity)))
+        if fraction==1.:
+            del self.positions[symbol]
+        else:
+            p.quantity-=quantity
+            p.entry_fee-=entry_fee
+            p.entry_slip-=entry_slip
+            p.carry-=carry
+
+    def take_target(self,symbol,price,when):
+        self.exit(symbol,price,when,'TARGET')
+        return True
 
     def flatten(self,quotes,field,when,reason):
         for s in list(self.positions):
@@ -209,7 +227,7 @@ class Campaign:
             if side*(opening-p.stop)<=0:
                 self.exit(s,opening,self.at,'OPEN_STOP')
             elif p.target is not None and side*(opening-p.target)>=0:
-                self.exit(s,p.target,self.at,'TARGET')
+                self.take_target(s,p.target,self.at)
 
     def adverse_bound(self,quotes,marks):
         value=self.balance
@@ -231,8 +249,8 @@ class Campaign:
                 self.exit(s,raw if side*(raw-p.stop)<=0 else p.stop,when,
                           'TRAIL_STOP' if p.protected and p.stop!=p.entry else 'BE_STOP' if p.protected else 'STOP')
                 continue
-            if p.target is not None and side*(favorable-p.target)>=0:
-                self.exit(s,p.target,when,'TARGET')
+            if (p.target is not None and side*(favorable-p.target)>=0
+                    and self.take_target(s,p.target,when)):
                 continue
             p.favorable=side*max(side*p.favorable,side*favorable)
             runner=self.runner_policy(p.signal.engine)
