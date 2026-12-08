@@ -3,7 +3,13 @@
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the 10-coin unlimited Crypto Prop replay and the deadline-only control alongside the saved E-gated C1+C2 reference. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the ten-coin beta-bucket and Funded recovery comparison alongside the pinned unlimited-time ten-coin reference. This development order grants no deployment or trading activation.
+
+## December 8 — Crypto Prop beta bucket and Funded recovery
+
+- [Matched replay, all cohorts and 23 monthly paths](../research/crypto-prop-recovery-20261208/RESULTS.md). The requested evaluation profile completed 10/20 versus 8/20 in e4a127b. The median rose from 12.29 to 49.85 days and daily pre-pass breaches fell from four to one. Lower sizing without the beta bucket completed 7/20.
+- The recovery throttle restored 0.65% sizing after five pairs of wins, yet the continuous account breached on June 8, 2025 with zero payouts. Extending the beta bucket into Funded only delayed the continuous breach to June 26. Six Challenge-origin Funded paths breached under the new policies.
+- Combining the new evaluation profile with the previous Funded rules retained 10 passes, eight paying paths and zero post-pass breaches, with a 96.65-day median from evaluation start to modeled first cash. Preserve that hybrid as a research candidate. Use unused dates to evaluate separate Funded risk rules against the survival reference and measure continuous payout eligibility before any release or activation.
 
 ## December 8 — Crypto Prop ten-coin unlimited evaluation
 

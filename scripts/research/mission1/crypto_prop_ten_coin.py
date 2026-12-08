@@ -118,19 +118,25 @@ class TenCoinCampaign(Campaign):
         if self.failure:
             self.failure_at, self.failure_equity = at, value
 
+    def payout_basis(self, month_end):
+        return self.month_net
+
+    def payout_candidate(self, quotes, field, month_end):
+        available = self.payout_basis(month_end)
+        if not month_end:
+            available += self.liquidation_value(quotes, field)-self.balance
+        return available
+
     def payout(self, quotes, field, at, month_end=False):
         if self.stage != 'FUNDED' or self.locked or self.failure:
             return
         goal = CAPITAL*(.0225 if month_end else .04)
-        available = self.month_net
-        if not month_end:
-            available += self.liquidation_value(quotes, field)-self.balance
-        if available < goal-1e-7:
+        if self.payout_candidate(quotes, field, month_end) < goal-1e-7:
             return
         trigger = 'MONTH_END' if month_end else 'MIDMONTH_4PCT'
         self.flatten(quotes, field, at, trigger)
         self.observe(self.balance, at)
-        gross = self.month_net
+        gross = self.payout_basis(month_end)
         if self.failure or gross < goal-1e-7 or self.balance-gross < self.floor-1e-7:
             self.counters['payout_screened_after_flatten'] += 1
             return
