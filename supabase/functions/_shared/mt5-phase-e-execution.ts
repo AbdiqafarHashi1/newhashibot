@@ -81,12 +81,15 @@ export function createMt5EntryCommand(input: { authorizedRiskAmount?:number;
   nativeChildOrders?: readonly Record<string,unknown>[];
   maximumHoldingSeconds?:number;
   trailingPolicy?:AtrTrailingPolicy;
+  cell47Symbol?:typeof CELL47_SYMBOLS[number];
   cell47RunnerSymbol?:typeof CELL47_SYMBOLS[number];
 }): Readonly<Mt5EntryCommand> {
   const { lineage, route } = input;
   const runner = input.cell47RunnerSymbol !== undefined;
   if(runner) requireValue(route.provider==='MT5_PROP' && CELL47_SYMBOLS.includes(input.cell47RunnerSymbol!) && !input.trailingPolicy && input.maximumHoldingSeconds===undefined && input.takeProfit1>0 && Number.isFinite(input.takeProfit1) && input.takeProfit2===0 && input.nativeChildOrders?.length===1,'CELL47_RUNNER_CONTRACT_REQUIRED');
-  requireValue(rotationEntry(input.symbol,input.now,runner||/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(input.symbol)).allowed,'WEEKEND_FX_METALS_ENTRY_BLOCKED');
+  if(input.cell47Symbol!==undefined) requireValue(route.provider==='MT5_PROP'&&CELL47_SYMBOLS.includes(input.cell47Symbol)&&
+    (input.symbol===input.cell47Symbol.replace(/USDT$/,'USD')||input.symbol.startsWith(input.cell47Symbol.replace(/USDT$/,'USD'))),'CELL47_MT5_CRYPTO_SYMBOL_MISMATCH');
+  requireValue(rotationEntry(input.symbol,input.now,!!input.cell47Symbol||runner||/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(input.symbol)).allowed,'WEEKEND_FX_METALS_ENTRY_BLOCKED');
   requireValue(lineage.decision === "ALLOW" || lineage.decision === "REDUCE", "PHASE_D_DECISION_NOT_EXECUTABLE");
   requireValue(lineage.intentId.length > 0 && lineage.decisionId.length > 0, "PHASE_D_LINEAGE_MISSING");
   requireValue(lineage.customerId === route.customerId, "CUSTOMER_SCOPE_MISMATCH");
@@ -117,6 +120,7 @@ export function createMt5EntryCommand(input: { authorizedRiskAmount?:number;
   // Quantity and risk are copied from Phase D. MT5 is not permitted to resize.
   const payload = Object.freeze({
     certified: true,
+    ...(input.cell47Symbol?{cell47_symbol:input.cell47Symbol}:{}),
     ...(runner?{cell47_runner:{version:'cell47-c2/v1',symbol:input.cell47RunnerSymbol}}:{}),
     ...(input.trailingPolicy?{trailing_policy:Object.freeze({...input.trailingPolicy})}:{}),
     ...(input.maximumHoldingSeconds!==undefined?{maximum_holding_seconds:input.maximumHoldingSeconds}:{}),

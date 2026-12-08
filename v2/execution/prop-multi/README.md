@@ -60,5 +60,5 @@ The standalone Windows runners were retired. The original Visual Bridge and `mt5
 
 - Use **Admin → Risk → Account Controls** to select a firm preset and stage. A switch requires a paused account, fresh provider positions and orders showing flat, and reconciled intents.
 - The native worker is opt-in with `CELL47_NATIVE_ENABLED`. Bybit writes also require `CELL47_BYBIT_EXECUTION_ENABLED` and the account’s existing environment and activation permissions.
-- The MT5 agent supports the C2 protected runner contract. Native Cell 47 execution still needs a measured Phase-D authorization and certified MT5 plan.
-- Funded entries stay blocked until provider outcome continuity, payout locks and throttle state are integrated. Verify the plan against demo venue evidence before enabling writes.
+- The native MT5 demo route creates a scoped risk authorization, certified command and lifecycle record. It requires a fresh paired terminal and current account evidence.
+- Funded reads native provider outcome continuity and persists throttle, cooldown and harvest review in the account ledger. Live Bybit requires explicit live authority and a matching verified Cell 47 demo round trip. Verify both migrations and provider evidence in staging before enabling writes.

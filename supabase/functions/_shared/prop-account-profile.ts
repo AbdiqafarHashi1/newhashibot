@@ -35,7 +35,7 @@ export function buildCell47AccountSelection(account:any, preset:unknown, stage:u
  if((profile.adapter==='MT5_BRIDGE'&&provider!=='MT5_PROP')||(profile.adapter==='BYBIT_API'&&(provider!=='BYBIT'||!['demo','live'].includes(account.environment))))throw Error('CELL47_PROVIDER_MISMATCH');
  if(typeof initial!=='number'||!Number.isFinite(initial)||initial<=0||initial>PROP_SERVICE_MAX_INITIAL_USD)throw Error('CELL47_STAGE_STARTING_BALANCE_REQUIRED');
  return {schema_version:'crypto-prop-account-rules/v1',bundle:CELL47_BUNDLE,firm_profile:firm,account_stage:accountStage,
-  initial_balance:initial,preset_version:'cell47/v1',adapter:profile.adapter,evaluation_target:profile.target[accountStage]??null,
+  initial_balance:initial,reset_timezone:'UTC',preset_version:'cell47/v1',adapter:profile.adapter,evaluation_target:profile.target[accountStage]??null,
   risk_per_trade:profile.risk[accountStage],sprint_risk:profile.sprint[accountStage]??null,sprint_trigger:.02,
   daily_loss_guard:profile.dailyLoss,static_floor_guard:profile.staticLoss,max_concurrent:profile.slots,
   daily_profit_cap:profile.profitCap[accountStage]??null, funded_throttle:profile.throttle,

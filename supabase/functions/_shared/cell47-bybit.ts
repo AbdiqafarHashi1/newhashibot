@@ -1,3 +1,4 @@
+import {collectBybitPages,confirmedBybitTp1} from './bybit-managed-protection.ts';
 import {bybitV5Call} from './bybit-v5-auth.ts';
 import {cell47VenueQuantity,type planCell47Entry} from './cell47-planner.ts';
 
@@ -76,20 +77,30 @@ export async function reconcileCell47BybitOrder(venue:Venue,item:any,now:number,
   if(!Array.isArray(positions.list)||positions.nextPageCursor)throw Error('CELL47_BYBIT_POSITION_EVIDENCE_REQUIRED');
   if(positions.list.some((row:any)=>Number(row.size)>0&&(row.positionIdx!==0||row.side!==p.side)))throw Error('CELL47_BYBIT_POSITION_SCOPE_MISMATCH');
   const position=positions.list.find((row:any)=>row.symbol===symbol&&row.positionIdx===0&&row.side===p.side&&Number(row.size)>0);
-  if(!position)return {state:'CLOSED',execution:p};
+  if(!position){
+    const settlement=await readCell47BybitSettlement(venue,item,proof,now);
+    return {state:'CLOSED',execution:{...p,filled:true,settlement}};
+  }
   const entry=Number(proof.avgPrice),size=Number(position.size),mark=Number(position.markPrice),stop=Number(position.stopLoss),side=p.side==='Buy'?1:-1;
   if(![entry,mark,stop,size].every(n=>Number.isFinite(n)&&n>0)||side*(stop-p.stop)<-p.tick/2||size>fills+1e-9)throw Error('CELL47_BYBIT_NATIVE_PROTECTION_REQUIRED');
-  if(!p.runner)return {state:'PLACED',execution:p};
+  if(!p.runner){
+    const target=Number(position.takeProfit);
+    if(!(target>0)||side*(target-entry)<=0)throw Error('CELL47_BYBIT_NATIVE_TARGET_REQUIRED');
+    return {state:'PLACED',execution:{...p,protection_verified:true}};
+  }
   const execution={...p,best:side*Math.max(side*p.best,side*mark)};
   const link=cell47BybitOrderId(item.id,'p');
   const target=await orderProof(venue,symbol,link);
+  if(target&&(target.reduceOnly===true||target.reduceOnly==='true')
+    && target.side===(side===1?'Sell':'Buy')&&['New','PartiallyFilled','Filled'].includes(target.orderStatus))
+    execution.protection_verified=true;
   const half=cell47VenueQuantity(fills,1,p.step,p.min,p.qty,true)/2;
   if(Math.abs(2*half-fills)>p.step/100)throw Error('CELL47_BYBIT_EXACT_HALF_FILL_REQUIRED');
   if(!target&&Math.abs(size-fills)<p.step/100){
     const price=cell47TickPrice(entry+side*1.5*Math.abs(entry-p.stop),p.tick,side===-1);
     await venue.post('/v5/order/create',{...market(symbol),side:side===1?'Sell':'Buy',orderType:'Limit',timeInForce:'GTC',
       qty:String(half),price:String(price),positionIdx:0,reduceOnly:true,orderLinkId:link});
-  }else if(target?.orderStatus==='Filled'&&Math.abs(size-half)<p.step/100){
+  }else if(confirmedBybitTp1(target??undefined,{symbol,orderLinkId:link})&&Math.abs(size-half)<p.step/100){
     const boundary=Math.floor(now/(4*3_600_000))*(4*3_600_000);
     const freshAtr=typeof atr==='number'&&atr>0&&boundary>(p.trailBoundary??0);
     const raw=freshAtr?entry+side*Math.max(0,side*(execution.best-entry)-2.2*atr):entry;
@@ -105,23 +116,45 @@ export async function reconcileCell47BybitOrder(venue:Venue,item:any,now:number,
   return {state:'PLACED',execution};
 }
 
+/** The symbol slot stays reserved until venue-confirmed closed quantity and P&L match. */
+async function readCell47BybitSettlement(venue:Venue,item:any,entry:any,now:number){
+ const symbol=item.signal.symbol,start=Number(entry.createdTime),size=Number(entry.cumExecQty);
+ if(!Number.isFinite(start)||start<=0||start>now||!(size>0))throw Error('CELL47_BYBIT_SETTLEMENT_ENTRY_REQUIRED');
+ const net=await collectBybitPages(cursor=>venue.get('/v5/position/closed-pnl',{
+  ...market(symbol),startTime:Math.max(start,now-7*86400000+1000),endTime:now,limit:100,...(cursor?{cursor}:{}),
+ }));
+ const rows=net.filter(row=>row.symbol===symbol&&row.side===(entry.side==='Buy'?'Sell':'Buy')
+  && Math.abs(Number(row.avgEntryPrice)-Number(entry.avgPrice))<=Number(item.venue_execution.tick)+1e-9
+  && Number(row.updatedTime)>=start&&Number(row.updatedTime)<=now
+  && Number(row.closedSize)>0&&Number.isFinite(Number(row.closedPnl))&&typeof row.orderId==='string'&&row.orderId.length>0);
+ const ids=rows.map(row=>String(row.orderId));
+ const qty=rows.reduce((sum,row)=>sum+Number(row.closedSize),0);
+ if(!rows.length||new Set(ids).size!==ids.length||Math.abs(qty-size)>Number(item.venue_execution.step)/100)
+  throw Error('CELL47_BYBIT_SETTLEMENT_UNCONFIRMED');
+ return {source:'BYBIT_CLOSED_PNL',ids,closed_at:new Date(Math.max(...rows.map(row=>Number(row.updatedTime)))).toISOString(),
+  net_pnl:rows.reduce((sum,row)=>sum+Number(row.closedPnl),0)};
+}
+
 export async function flattenCell47BybitPosition(venue:Venue,item:any) {
  const symbol=item.signal.symbol,p=item.venue_execution;
  const entry=await orderProof(venue,symbol,p.order?.orderLinkId);
  if(!entry)throw Error('CELL47_BYBIT_ENTRY_RECONCILIATION_REQUIRED');
  if(['New','PartiallyFilled','Untriggered'].includes(entry.orderStatus)){
   await venue.post('/v5/order/cancel',{...market(symbol),orderLinkId:p.order.orderLinkId});
-  return 'PENDING' as const;
+  return {state:'PENDING' as const,execution:p};
  }
  const positions=await venue.get('/v5/position/list',market(symbol));
  if(!Array.isArray(positions.list)||positions.nextPageCursor)throw Error('CELL47_BYBIT_POSITION_EVIDENCE_REQUIRED');
  const live=positions.list.filter((row:any)=>Number(row.size)>0);
- if(!live.length)return 'CLOSED' as const;
+ if(!live.length){
+  if(Number(entry.cumExecQty)>0)return {state:'CLOSED' as const,execution:{...p,filled:true,settlement:await readCell47BybitSettlement(venue,item,entry,Date.now())}};
+  return {state:'CLOSED' as const,execution:p};
+ }
  if(live.length!==1||live[0].side!==p.side||live[0].positionIdx!==0||Number(live[0].size)>Number(entry.cumExecQty)+1e-9)
   throw Error('CELL47_BYBIT_POSITION_SCOPE_MISMATCH');
  const link=cell47BybitOrderId(item.id,'x');
- if(await orderProof(venue,symbol,link))return 'PENDING' as const;
+ if(await orderProof(venue,symbol,link))return {state:'PENDING' as const,execution:p};
  await venue.post('/v5/order/create',{...market(symbol),side:p.side==='Buy'?'Sell':'Buy',positionIdx:0,orderType:'Market',
   reduceOnly:true,qty:String(live[0].size),orderLinkId:link});
- return 'PENDING' as const;
+ return {state:'PENDING' as const,execution:p};
 }

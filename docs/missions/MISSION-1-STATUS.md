@@ -9,7 +9,7 @@ Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and 
 
 - The standalone Windows runners were removed. Use the [native integration status](../../v2/execution/prop-multi/README.md#native-integration-status) and existing `mt5-agent/`.
 - Implemented closed-hour signal generation, scoped preset and stage selection, native intent routing, Bybit demo adapter and guarded reconciliation, private manual Telegram callbacks, and the agent's certified C2 partial/BE/H4 trail contract.
-- Complete measured Phase-D authorization and certified MT5 plan creation, then connect native Funded outcome and payout state. Live Bybit entries remain blocked pending Cell 47 native certification. Validate with dedicated demo accounts and venue-confirmed C2 fills and stops before considering activation.
+- Native authority follows private, account-bound Cell 47 intents through certified MT5 commands, Funded cycle and daily-session state, and Bybit venue reconciliation. Live Bybit requires an explicit authorized risk envelope and a provider-confirmed demo round trip for the same Cell 47 engine. Next worker: apply the migrations to an isolated staging project, connect a dedicated demo terminal/account, verify the account-scoped bridge ACK and Bybit C2 partial, and exercise month-end reconciliation. Preserve the disabled-by-default worker flags until those checks pass.
 - Offline checks matched the Python planner on 168 saved Binance hourly closes. No provider order, Telegram alert, payout, or deployed migration was executed.
 
 ## December 8 — Bounded CFT Sprint-Only ceiling

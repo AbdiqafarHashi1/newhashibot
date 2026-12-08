@@ -2,6 +2,7 @@ from weekend_guard import weekend_management_allowed, weekend_entry_allowed
 from expiry_guard import expiry_management_allowed
 from prop_profit_guard import profit_cutoff_management_allowed
 from managed_positions import ManagedPositions
+from cell47_runner import SYMBOLS as CELL47_SYMBOLS
 """
 HashiBot MT5 Agent - Command Processor
 Polls pending commands, dispatches execution to MT5, and returns execution acknowledgements.
@@ -73,7 +74,12 @@ class CommandProcessor:
                 self.cloud_client.ack_command(cmd_id, False, "DATA_ONLY_COMMAND_FORBIDDEN", "Dedicated scanner feed cannot execute trades", {})
                 processed_count += 1
                 continue
-            if operation in ('place_order','place_entry') and not weekend_entry_allowed(payload.get('symbol',''), payload.get('certified') is True):
+            cell47_symbol = payload.get('cell47_symbol')
+            cell47_crypto = (cmd.get('operation') == 'OPEN_POSITION' and payload.get('certified') is True
+                             and isinstance(cell47_symbol, str) and cell47_symbol in CELL47_SYMBOLS
+                             and str(payload.get('symbol','')).startswith(cell47_symbol[:-1])
+                             and str(payload.get('execution_plan_id','')).startswith('cell47:'))
+            if operation in ('place_order','place_entry') and not cell47_crypto and not weekend_entry_allowed(payload.get('symbol',''), payload.get('certified') is True):
                 self.cloud_client.ack_command(cmd_id,False,'WEEKEND_FX_METALS_ENTRY_BLOCKED','UTC rotation blocks new FX/Metals entries',{})
                 processed_count += 1
                 continue

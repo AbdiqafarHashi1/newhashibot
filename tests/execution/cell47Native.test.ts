@@ -66,3 +66,22 @@ test('Telegram callbacks can only confirm on the linked private chat',async()=>{
  assert.equal(await cell47TelegramCallback(db,'',{callback_query:q}),true);
  assert.equal(calls,1);
 });
+
+test('Cell 47 MT5 C2 builds the exact certified command tuple with an uncapped runner',async()=>{
+ const {certifyCell47Mt5Entry}=await import('../../supabase/functions/_shared/cell47-mt5.ts');
+ const now=Date.UTC(2026,11,8,10),at=new Date(now).toISOString();
+ const command=certifyCell47Mt5Entry({
+  id:'account',customer_id:'owner',environment:'demo',immutable_identity:'identity',account_mode:'PROP_EVALUATION',
+  policy_profile_id:'profile',policy_version:'policy',enabled:true,execution_enabled:true,
+ },{id:'intent'},{
+  mt5AccountId:'terminal',bridgeId:'bridge',canonicalSymbol:'BTCUSD',venueSymbol:'BTCUSD.demo',fillPolicy:'IOC',
+  terminal:{operational:true,execution_enabled:true,provider_health:'healthy',last_heartbeat_at:at},
+  approvedLotsPreview:.04,quote:100,stopLoss:98,takeProfit1:103,takeProfit2:0,runnerSymbol:'BTCUSDT',
+ },{symbol:'BTCUSDT',engine:'C2_DONCHIAN',side:1,reference:100,fill:100,stop:98,quantity:.04,risk:.0165,takeProfit:103,runner:true},25_000,now);
+ assert.equal(command.operation,'OPEN_POSITION');
+ assert.equal(command.payload.deterministic_identity,'cell47:intent');
+ assert.equal(command.payload.authorized_risk_amount,412.5);
+ assert.equal(command.payload.take_profit_2,0);
+ assert.deepEqual(command.payload.cell47_runner,{version:'cell47-c2/v1',symbol:'BTCUSDT'});
+ assert.deepEqual(command.payload.native_child_orders,[{role:'ENTRY_TP2',action:'market',symbol:'BTCUSD.demo',side:'BUY',quantity:.04,sl:98,tp:0,client_order_id:'cell47:intent',fill_policy:'IOC'}]);
+});
