@@ -22,7 +22,7 @@ OUT = ROOT / 'crypto-prop-ten-coin-20261208'
 REFERENCE = ROOT / 'crypto-prop-c1-c2-macro-20261207/receipt.json.gz'
 
 
-def pullbacks(symbol, hourly):
+def pullbacks(symbol, hourly, start=START, end=END):
     h4 = aggregate(hourly, 4)
     h4_clocks = [bar['t'] + 4*HOUR for bar in h4]
     h4_ema = ema([bar['c'] for bar in h4], 50)
@@ -35,7 +35,7 @@ def pullbacks(symbol, hourly):
         at = bar['t'] + HOUR
         j = bisect_right(h4_clocks, at)-1
         if (
-            not START <= at < END or j < 49 or strengths[j] is None
+            not start <= at < end or j < 49 or strengths[j] is None
             or strengths[j] < 22 or not ranges[i]
             or previous['t'] + HOUR != bar['t']
             or bar['v'] <= 1.3*mean(row['v'] for row in hourly[i-20:i])
@@ -53,15 +53,15 @@ def pullbacks(symbol, hourly):
                 yield at, Signal(symbol, PULLBACK, side, swing-side*.6*ranges[i])
 
 
-def raw_lineup(trade):
+def raw_lineup(trade, start=START, end=END):
     offers, trail = defaultdict(list), {}
     for symbol in SYMBOL_UNIVERSE:
         hourly = list(trade[symbol].values())
         h4_signals, trail[symbol] = four_hour(symbol, hourly)
         for at, orders in h4_signals.items():
-            if START <= at < END:
+            if start <= at < end:
                 offers[at].extend(orders)
-        for at, signal in pullbacks(symbol, hourly):
+        for at, signal in pullbacks(symbol, hourly, start, end):
             offers[at].append(signal)
     for orders in offers.values():
         orders.sort(key=lambda s: (ENGINES.index(s.engine), SYMBOL_UNIVERSE.index(s.symbol), -s.side))
@@ -72,6 +72,7 @@ class TenCoinCampaign(Campaign):
     risk = {'PHASE_1': .0200, 'PHASE_2': .0175, 'FUNDED': .0065}
     floor = CAPITAL*.90
     month_end_goal = .0225
+    mid_month_goal = .04
 
     def __init__(self, *args):
         super().__init__(*args)
@@ -128,17 +129,20 @@ class TenCoinCampaign(Campaign):
             available += self.liquidation_value(quotes, field)-self.balance
         return available
 
+    def payout_floor(self):
+        return self.floor
+
     def payout(self, quotes, field, at, month_end=False):
         if self.stage != 'FUNDED' or self.locked or self.failure:
             return
-        goal = CAPITAL*(self.month_end_goal if month_end else .04)
+        goal = CAPITAL*(self.month_end_goal if month_end else self.mid_month_goal)
         if self.payout_candidate(quotes, field, month_end) < goal-1e-7:
             return
         trigger = 'MONTH_END' if month_end else 'MIDMONTH_4PCT'
         self.flatten(quotes, field, at, trigger)
         self.observe(self.balance, at)
         gross = self.payout_basis(month_end)
-        if self.failure or gross < goal-1e-7 or self.balance-gross < self.floor-1e-7:
+        if self.failure or gross < goal-1e-7 or self.balance-gross < self.payout_floor()-1e-7:
             self.counters['payout_screened_after_flatten'] += 1
             return
         self.payouts.append(dict(at=at, month=self.month, trigger=trigger, gross=gross,

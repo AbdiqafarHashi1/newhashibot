@@ -3,7 +3,13 @@
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
-**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the BTC volatility gate comparison and its matched cooldown controls alongside the pinned ten-coin references. This development order grants no deployment or trading activation.
+**Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Use the multi-firm operator planner and CFT/Bright confirmation before any provider demo work. This development order grants no deployment or trading activation.
+
+## December 8 — Crypto Prop multi-firm planner and CFT/Bright confirmation
+
+- [Confirmation, receipts and operator guide](../research/crypto-prop-multi-firm-20261208/RESULTS.md). The historical stage combination reproduced 10/20 Challenge passes at 49.85 days. The exact admin preset completed 9/20 in 45.21 days. Both had eight paid standalone months and three continuous withdrawals totaling $1,849.13 at the 80% share.
+- The three profiles are switchable through the local operator command and emit MT5 Bridge, Bybit and manual Telegram demo-preview drafts. Activate no existing worker. The exact preset produced one post-pass internal guard stop and zero simulated post-pass firm breaches.
+- Next worker: connect a verified demo snapshot collector and implement native order/protection reconciliation for the chosen provider, including the C2 half-exit proof. Apply BrightFunded's stricter actual static gate and account-bound reset and eligibility rules before any Bright test. Retain manual-only Breakout routing and the Hyro evaluation profit-credit ledger.
 
 ## December 8 — Crypto Prop BTC volatility gate and cooldown
 
