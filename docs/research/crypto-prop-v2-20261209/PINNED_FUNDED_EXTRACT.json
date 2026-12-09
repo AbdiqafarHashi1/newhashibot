@@ -1,0 +1,259 @@
+{
+  "schema": "cell47-v2-pinned-funded-extract/v1",
+  "source": {
+    "commit": "c8a3105521cce8b0a192466414a8b110d393adec",
+    "path": "docs/research/crypto-prop-equity-ramp-20261208/receipt.json.gz",
+    "blob_sha": "da1bbcb0b431c2abef2319c352c7df6513d631e3",
+    "gzip_crc_verified": true
+  },
+  "note": "Month-end booked returns and ending equity, not monthly intrabar peaks. Pinned Funded path reproduced by original Cell 47 ceiling sweep; no new replay.",
+  "rows": [
+    {
+      "month": "2025-01",
+      "standalone_booked_pct": 0.10902570107577389,
+      "standalone_end_equity": 25027.256425268948,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": 0.10902570107577389,
+      "continuous_end_equity": 25027.256425268948,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-02",
+      "standalone_booked_pct": 4.304623845457259,
+      "standalone_end_equity": 25000,
+      "standalone_cash80": 860.9247690914374,
+      "continuous_booked_pct": 4.309316991783448,
+      "continuous_end_equity": 25000,
+      "continuous_cash80": 883.6685385718534
+    },
+    {
+      "month": "2025-03",
+      "standalone_booked_pct": -3.0486060279508336,
+      "standalone_end_equity": 24309.868860171115,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -3.0486060279508336,
+      "continuous_end_equity": 24309.868860171115,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-04",
+      "standalone_booked_pct": -2.2120427895630757,
+      "standalone_end_equity": 24446.98930260924,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -0.3680956618233775,
+      "continuous_end_equity": 24145.824577556457,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-05",
+      "standalone_booked_pct": -1.1744034991076175,
+      "standalone_end_equity": 24706.399125223106,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -0.26566734621260274,
+      "continuous_end_equity": 24079.4077410033,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-06",
+      "standalone_booked_pct": -3.964439627896199,
+      "standalone_end_equity": 23981.76351684767,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -2.0924485723983874,
+      "continuous_end_equity": 23529.680388098568,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-07",
+      "standalone_booked_pct": 4.288779685642813,
+      "standalone_end_equity": 25000,
+      "standalone_cash80": 857.7559371285665,
+      "continuous_booked_pct": 2.2013907246802784,
+      "continuous_end_equity": 23556.295597903707,
+      "continuous_cash80": 440.2781449360557
+    },
+    {
+      "month": "2025-08",
+      "standalone_booked_pct": 3.02851895835036,
+      "standalone_end_equity": 24999.999999999993,
+      "standalone_cash80": 605.7037916700721,
+      "continuous_booked_pct": 1.2967943719496504,
+      "continuous_end_equity": 23881.607130214037,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-09",
+      "standalone_booked_pct": 0.20364335429449215,
+      "standalone_end_equity": 25034.136799311458,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": 0.10390966829749888,
+      "continuous_end_equity": 23899.19202999028,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-10",
+      "standalone_booked_pct": -0.6645358525167625,
+      "standalone_end_equity": 24785.85092270745,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -0.788859993521286,
+      "continuous_end_equity": 23688.768822921073,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-11",
+      "standalone_booked_pct": 4.700301622873117,
+      "standalone_end_equity": 25000,
+      "standalone_cash80": 940.0603245746257,
+      "continuous_booked_pct": 1.1414420964449725,
+      "continuous_end_equity": 23959.10257642799,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2025-12",
+      "standalone_booked_pct": -1.1380545244696805,
+      "standalone_end_equity": 24760.486123789735,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -0.714873040365893,
+      "continuous_end_equity": 23835.700536052635,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-01",
+      "standalone_booked_pct": -0.7836665186822566,
+      "standalone_end_equity": 24752.91047173428,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -0.8161970202591315,
+      "continuous_end_equity": 23589.718220026647,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-02",
+      "standalone_booked_pct": 0.5345290749540442,
+      "standalone_end_equity": 25133.632268738518,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": 0.6101784529347192,
+      "continuous_end_equity": 23762.76784961987,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-03",
+      "standalone_booked_pct": 1.977302024804633,
+      "standalone_end_equity": 25498.587463042186,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": 0.6242162080472579,
+      "continuous_end_equity": 23922.266427438808,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-04",
+      "standalone_booked_pct": -0.6394425247672008,
+      "standalone_end_equity": 24937.44942929165,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -0.3135223899610714,
+      "continuous_end_equity": 23884.51979952222,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-05",
+      "standalone_booked_pct": 2.3190353818871525,
+      "standalone_end_equity": 25000,
+      "standalone_cash80": 463.8070763774306,
+      "continuous_booked_pct": 1.140129982742935,
+      "continuous_end_equity": 24106.954977215206,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-06",
+      "standalone_booked_pct": 4.786685517598651,
+      "standalone_end_equity": 25000,
+      "standalone_cash80": 957.3371035197284,
+      "continuous_booked_pct": -1.0127295211869742,
+      "continuous_end_equity": 23891.135958295807,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-07",
+      "standalone_booked_pct": 0.4695799765338619,
+      "standalone_end_equity": 25067.38327430429,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -2.691691169323794,
+      "continuous_end_equity": 23200.995009353417,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-08",
+      "standalone_booked_pct": 4.423725922418818,
+      "standalone_end_equity": 25000,
+      "standalone_cash80": 884.745184483772,
+      "continuous_booked_pct": 1.391702395301239,
+      "continuous_end_equity": 23522.9227642178,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-09",
+      "standalone_booked_pct": 0.9888182869651212,
+      "standalone_end_equity": 25209.58833918175,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": 0.4150705694271601,
+      "continuous_end_equity": 23620.300534745696,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-10",
+      "standalone_booked_pct": -5.285813017621867,
+      "standalone_end_equity": 23675.95179554174,
+      "standalone_cash80": 0,
+      "continuous_booked_pct": -1.9171387180241992,
+      "continuous_end_equity": 23170.863980003614,
+      "continuous_cash80": 0
+    },
+    {
+      "month": "2026-11",
+      "standalone_booked_pct": 5.294919554110535,
+      "standalone_end_equity": 25000,
+      "standalone_cash80": 1058.9839108220972,
+      "continuous_booked_pct": 2.6259130488389864,
+      "continuous_end_equity": 23173.403571029452,
+      "continuous_cash80": 525.1826097677973
+    }
+  ],
+  "continuous": {
+    "failure": null,
+    "equity": 23173.403571029452,
+    "min_equity": 23021.322241783808,
+    "drawdown": 0.06613930257112266,
+    "payouts": [
+      {
+        "at": 1740711600,
+        "month": "2025-02",
+        "trigger": "MIDMONTH_4PCT",
+        "gross": 1104.5856732148168,
+        "cash80": 883.6685385718534,
+        "cash90": 994.1271058933352
+      },
+      {
+        "at": 1754006400,
+        "month": "2025-07",
+        "trigger": "MONTH_END",
+        "gross": 550.3476811700696,
+        "cash80": 440.2781449360557,
+        "cash90": 495.31291305306263
+      },
+      {
+        "at": 1796083200,
+        "month": "2026-11",
+        "trigger": "MONTH_END",
+        "gross": 656.4782622097466,
+        "cash80": 525.1826097677973,
+        "cash90": 590.830435988772
+      }
+    ],
+    "counters": {
+      "funding_events": 2425,
+      "profile_slot_rejections": 2783,
+      "stop_to_entry": 55,
+      "tp1_halves": 55,
+      "runner_updates": 269,
+      "cooldown_rejections": 240
+    }
+  }
+}
