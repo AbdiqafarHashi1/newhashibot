@@ -44,6 +44,9 @@ class Policy:
     phase2_c2_retest: bool = False
     funded_engines: tuple = ()
     rolling_days: int = 0
+    phase1_fvg_short: str = ''
+    phase_sprint_engines: bool = False
+    funded_residual_fraction: float = .25
 
 
 CONTROL = Policy(eligibility=True)
@@ -70,6 +73,10 @@ POLICIES = {
                                rolling_days=30),
     'F-recent-profit-with-cost': replace(F_CYCLE, cycle_harvest=.02, cycle_flat=False, cycle_retain=.1,
                                          rolling_days=30,cost_limit=.12,cost_stage='FUNDED'),
+    'E-phase1-fvg-short-off': replace(CONTROL, phase1_fvg_short='off'),
+    'E-phase1-fvg-short-relative': replace(CONTROL, phase1_fvg_short='relative'),
+    'E-phase-engine-sprint': replace(CONTROL, phase_sprint_engines=True),
+    'E-phase-sprint-and-fvg': replace(CONTROL, phase_sprint_engines=True, phase1_fvg_short='off'),
 }
 CONTEXT = None
 
@@ -194,6 +201,15 @@ class LifecycleCampaign(ResearchCampaign):
                 or (self.stage=='FUNDED' and p.funded_engines and signal.engine not in p.funded_engines)):
             self.counters['engine_stage_excluded'] += 1
             return
+        if self.stage=='PHASE_1' and p.phase1_fvg_short and signal.engine==FVG and signal.side<0:
+            if p.phase1_fvg_short=='off':
+                self.counters['fvg_short_rejected'] += 1
+                return
+            _,btc_day,_ = self.rank_data.features('BTCUSDT',self.at)
+            _,symbol_day,_ = self.rank_data.features(signal.symbol,self.at)
+            if symbol_day >= min(0.,btc_day):
+                self.counters['fvg_short_rejected'] += 1
+                return
         if p.breakout_atr and self.stage=='PHASE_2' and signal.engine==DONCHIAN:
             extension = self.extension.get((signal.symbol,self.at,signal.side))
             if extension is None or extension < p.breakout_atr-EPS:
@@ -223,6 +239,10 @@ class LifecycleCampaign(ResearchCampaign):
             return fraction
         p = self.lifecycle
         signal, _ = self._entry_context
+        if p.phase_sprint_engines and self.stage in PHASES:
+            sprint_engine = DONCHIAN if self.stage=='PHASE_1' else FVG
+            if signal.engine!=sprint_engine:
+                fraction = min(fraction,self.profile['risk_per_trade'][self.stage])
         matching = [pos for pos in self.positions.values() if pos.signal.side==signal.side]
         if self.stage in PHASES and p.joint_risk and matching:
             reserved = sum(self.remaining_stop_cost(pos,self.tape.mark[pos.signal.symbol][self.at]['o'])
@@ -241,7 +261,7 @@ class LifecycleCampaign(ResearchCampaign):
             if remaining < CAPITAL*p.funded_buffer:
                 reserved = sum(self.remaining_stop_cost(pos,self.tape.mark[pos.signal.symbol][self.at]['o'])
                                for pos in self.positions.values())
-                cap = max_incremental_risk(.25*remaining,reserved,equity*fraction)/equity
+                cap = max_incremental_risk(p.funded_residual_fraction*remaining,reserved,equity*fraction)/equity
                 if cap < fraction-EPS:
                     self.counters['funded_guard_headroom_capped'] += 1
                 return cap
@@ -333,7 +353,7 @@ def run_variant(job):
         o['repeat_paid_paths'] = sum(len(e['payouts'])>=2 for e in ev)
         retained = {k:sum(c['counters'].get(k,0) for c in [*ev,*fund,continuous])
                     for k in ('unconfirmed_c2_breakout','cost_limit_reject','joint_risk_capped',
-                              'funded_guard_headroom_capped','engine_stage_excluded')}
+                              'funded_guard_headroom_capped','engine_stage_excluded','fvg_short_rejected')}
         return name, dict(policy=asdict(policy),stress=stress,summary=o,counters=retained,
                           evaluation=ev,funded=fund,continuous=continuous)
     finally:
@@ -368,7 +388,7 @@ def load_window(window, download):
 
 def main():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument('--window',choices=('pinned','prior-2024','confirmation-2023'),default='pinned')
+    parser.add_argument('--window',choices=('pinned','prior-2024','confirmation-2023','staggered'),default='pinned')
     parser.add_argument('--download',action='store_true')
     parser.add_argument('--manifest',type=Path)
     parser.add_argument('--stress',action='store_true')
@@ -381,10 +401,15 @@ def main():
         parser.error('Stress validation requires a frozen manifest')
     ceiling,cell,saved,profile = pinned_inputs()
     start,end,inputs,tape,raw,trail,offers = load_window(args.window,args.download)
-    if args.window=='pinned' and (inputs!=saved['inputs'] or engine_counts(raw)!=saved['raw_signals']
+    if args.window in ('pinned','staggered') and (inputs!=saved['inputs'] or engine_counts(raw)!=saved['raw_signals']
                                   or engine_counts(offers)!=saved['gated_signals']):
         raise ValueError('Frozen market data or signals changed')
-    templates = templates_for(start,end,pinned=saved if args.window=='pinned' else None)
+    templates = templates_for(start,end,pinned=saved if args.window in ('pinned','staggered') else None)
+    if args.window=='staggered':
+        # Days 0–89 of each evaluation path are isolated from adjacent starts.
+        # Follow-up to day 180 preserves separately reported payout censoring.
+        templates['evaluation'] = [dict(start=t,end=min(end,t+180*DAY),initial='PHASE_1')
+                                   for t in range(start+45*DAY,end-90*DAY+1,90*DAY)]
     global CONTEXT
     extension = prepare_breakouts(tape,offers,trail)
     CONTEXT = tape,offers,trail,profile,templates,extension,retest_offers(offers,tape,extension)
