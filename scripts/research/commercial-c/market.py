@@ -227,7 +227,8 @@ def watch_masks(panel, symbol, cfg, side):
             raw = window & (low < box) & (close > box)
             confirm = bull & (close > high.shift())
     else:
-        raise ValueError(rule)
+        from generation import third_masks
+        raw, confirm = third_masks(panel, symbol, tf, rule, side, f)
     active = f.london.between(420, 1019) & (f.weekday < 5)
     ready = f.close.rolling(25).count() == 25
     raw = (raw & active & ready & (f.atr > 0)).fillna(False)

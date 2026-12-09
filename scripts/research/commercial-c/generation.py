@@ -77,9 +77,48 @@ def retests(replay, parent, rule):
 def entries(replay, cfg):
     if cfg["rule"] in ("patient_retest", "failed_acceptance"):
         return retests(replay, cfg["parent"], cfg["rule"])
-    if cfg.get("generation") == 3:
-        return third_entries(replay, cfg)
     return replay.entries(cfg["scope"], cfg["rule"], cfg["timeframe"], cfg["stop"])
+
+
+def third_generation():
+    groups = {"fx": ["second_test", "liquidity_return", "overnight_pressure"],
+              "gold": ["second_test", "liquidity_return", "metal_residual", "solo_dislocation"],
+              "silver": ["second_test", "liquidity_return", "metal_residual", "solo_dislocation"]}
+    return [dict(generation=3, scope=scope, rule=rule, timeframe=tf, stop="structure", hold=180, target=t)
+            for scope, names in groups.items() for rule in names for tf in (15, 30) for t in (.75, 1.25)]
+
+
+def third_masks(panel, symbol, tf, rule, side, f):
+    close, op = side * f.close, side * f.bid
+    high, low = (f.high, f.low) if side == 1 else (-f.low, -f.high)
+    if rule == "second_test":
+        # Old 4-bar low, a bounce, then a second attempt on lower relative activity.
+        old_low = low.shift(4).rolling(4).min()
+        bounce = high.shift().rolling(3).max() - old_low
+        raw = ((low - old_low).abs() < .30 * f.atr) & (bounce > 1.3 * f.atr) & (
+            f.activity < f.activity.shift(4).rolling(4).max() * .8) & (close > old_low)
+        confirm = (close > high.shift()) & (close > op)
+    elif rule == "liquidity_return":
+        usual = f.spread.shift().rolling(12).median()
+        raw = (f.spread > usual + .03 * f.atr) & (side * f.move < -1) & (f.span > 1)
+        confirm = (f.spread < f.spread.shift() * .6) & (close > op) & (close > close.shift())
+    elif rule == "overnight_pressure":
+        inside = (f.london > 120) & (f.london <= 420)
+        overnight = close.where(inside).groupby(f.day)
+        net = overnight.transform("last") - overnight.transform("first")
+        full = overnight.transform("count") == 300 // tf
+        raw = f.london.between(480, 570) & full & (net > 1.2 * f.atr) & (close < op) & (low < low.shift())
+        confirm = (close > high.shift()) & (close > op)
+    elif rule in ("metal_residual", "solo_dislocation"):
+        own = side * f.move
+        other = side * panel.features("XAGUSD" if symbol == "XAUUSD" else "XAUUSD", tf).move
+        raw = (own < -1.1) & (close > low + .35 * (high - low))
+        if rule == "metal_residual":
+            raw &= (own - other < -1.4) & (other > -.5)
+        confirm = (close > op) & (low >= low.shift() - .1 * f.atr)
+    else:
+        raise ValueError(rule)
+    return raw, confirm
 
 
 def alternative_exit(replay, e, cfg, delay, stress, detailed):
