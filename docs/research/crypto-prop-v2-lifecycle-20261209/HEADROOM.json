@@ -1,0 +1,10 @@
+{
+  "schema": "cell47-lifecycle-followup/v1",
+  "decision": "The frozen candidate's combined stress accounts reached the internal guard despite improved cash. Reuse the previously tested Funded-only headroom cap, without changing payout rules, evaluation risks, or candidate stop geometry. The original stress cases are now diagnostic for this follow-up.",
+  "policies": {
+    "V1-waiting": {"eligibility": true},
+    "F-recent-profit-with-cost": {"cycle_harvest": 0.02, "cycle_flat": false, "cycle_retain": 0.1, "rolling_days": 30, "cost_limit": 0.12, "cost_stage": "FUNDED"},
+    "F-protected-rolling": {"cycle_harvest": 0.02, "cycle_flat": false, "cycle_retain": 0.1, "rolling_days": 30, "cost_limit": 0.12, "cost_stage": "FUNDED", "funded_buffer": 0.0125},
+    "F-protected-rolling-tail": {"cycle_harvest": 0.02, "cycle_flat": false, "cycle_retain": 0.1, "rolling_days": 30, "cost_limit": 0.12, "cost_stage": "FUNDED", "funded_buffer": 0.0125, "funded_residual_fraction": 0.15}
+  }
+}

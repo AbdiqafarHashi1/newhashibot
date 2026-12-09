@@ -1,0 +1,467 @@
+{
+  "variant": "F-protected-rolling/spread",
+  "input_receipt_sha256": "cbffaf92db3be42946c7b657210d340000b7532a0b47a36b1641bcb88a9a2c46",
+  "snapshot": {
+    "value": 22884.5916004988,
+    "observed_at": 1794124800,
+    "hour": 1794121200,
+    "adverse_bound": true,
+    "balance": 22885.492219349242,
+    "day_open": 22885.492219349242,
+    "positions": [
+      {
+        "symbol": "BNBUSDT",
+        "side": -1,
+        "entry": 693.8055,
+        "opened": 1793995200,
+        "quantity": 0.10408030487508271,
+        "stop": 717.5068828722118,
+        "target": 661.8086331225142
+      }
+    ]
+  },
+  "inputs": [
+    {
+      "symbol": "BNBUSDT",
+      "date": "2026-11-08",
+      "kind": "markPriceKlines",
+      "source": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/BNBUSDT/1m/BNBUSDT-1m-2026-11-08.zip",
+      "sha256": "48c40662814f87631c3dd6af242efbd0f8f7aa664dff76dcb73a0f22f02aa27e"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "date": "2026-11-08",
+      "kind": "klines",
+      "source": "https://data.binance.vision/data/futures/um/daily/klines/BNBUSDT/1m/BNBUSDT-1m-2026-11-08.zip",
+      "sha256": "9738d79233c070f364dd18ac3cc2fda0c09936f9ab8f51e1b55a12085bd38e71"
+    }
+  ],
+  "min_synchronized_mark": 22884.59584145586,
+  "min_additive_minute_bound": 22884.5916004988,
+  "bracket_first_touch": null,
+  "rows": [
+    {
+      "at": "2026-11-08T07:00:00+00:00",
+      "open_mark": 22884.966145448252,
+      "close_mark": 22884.91722770496,
+      "intra_minute_adverse_bound": 22884.913119243167,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:01:00+00:00",
+      "open_mark": 22884.91618690191,
+      "close_mark": 22884.89433003789,
+      "intra_minute_adverse_bound": 22884.89328923484,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:02:00+00:00",
+      "open_mark": 22884.89433003789,
+      "close_mark": 22884.909942083617,
+      "intra_minute_adverse_bound": 22884.889126022645,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:03:00+00:00",
+      "open_mark": 22884.90890128057,
+      "close_mark": 22884.909942083617,
+      "intra_minute_adverse_bound": 22884.90890128057,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:04:00+00:00",
+      "open_mark": 22884.90890128057,
+      "close_mark": 22884.909942083617,
+      "intra_minute_adverse_bound": 22884.90890128057,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:05:00+00:00",
+      "open_mark": 22884.90994150493,
+      "close_mark": 22884.931132430902,
+      "intra_minute_adverse_bound": 22884.909591338193,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:06:00+00:00",
+      "open_mark": 22884.931132430902,
+      "close_mark": 22884.93503807036,
+      "intra_minute_adverse_bound": 22884.930000116285,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:07:00+00:00",
+      "open_mark": 22884.935695337485,
+      "close_mark": 22884.93257883698,
+      "intra_minute_adverse_bound": 22884.93257883698,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:08:00+00:00",
+      "open_mark": 22884.93283975069,
+      "close_mark": 22884.955737417764,
+      "intra_minute_adverse_bound": 22884.931843415954,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:09:00+00:00",
+      "open_mark": 22884.955737417764,
+      "close_mark": 22884.94763673835,
+      "intra_minute_adverse_bound": 22884.94763673835,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:10:00+00:00",
+      "open_mark": 22884.94546388401,
+      "close_mark": 22884.95150888997,
+      "intra_minute_adverse_bound": 22884.921390917156,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:11:00+00:00",
+      "open_mark": 22884.95214100089,
+      "close_mark": 22884.955737417764,
+      "intra_minute_adverse_bound": 22884.95214100089,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:12:00+00:00",
+      "open_mark": 22884.955111599542,
+      "close_mark": 22884.95037371731,
+      "intra_minute_adverse_bound": 22884.94985045462,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:13:00+00:00",
+      "open_mark": 22884.95077292981,
+      "close_mark": 22884.94647426022,
+      "intra_minute_adverse_bound": 22884.944288584225,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:14:00+00:00",
+      "open_mark": 22884.94647426022,
+      "close_mark": 22884.945329387276,
+      "intra_minute_adverse_bound": 22884.944288584225,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:15:00+00:00",
+      "open_mark": 22884.94436466693,
+      "close_mark": 22884.94012537203,
+      "intra_minute_adverse_bound": 22884.934862422357,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:16:00+00:00",
+      "open_mark": 22884.94012537203,
+      "close_mark": 22884.946370190326,
+      "intra_minute_adverse_bound": 22884.93388055374,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:17:00+00:00",
+      "open_mark": 22884.947410993373,
+      "close_mark": 22884.918252186137,
+      "intra_minute_adverse_bound": 22884.918252186137,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:18:00+00:00",
+      "open_mark": 22884.918252186137,
+      "close_mark": 22884.912023689714,
+      "intra_minute_adverse_bound": 22884.891212097948,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:19:00+00:00",
+      "open_mark": 22884.910982886668,
+      "close_mark": 22884.912023689714,
+      "intra_minute_adverse_bound": 22884.90814181491,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:20:00+00:00",
+      "open_mark": 22884.912023689714,
+      "close_mark": 22884.906819674474,
+      "intra_minute_adverse_bound": 22884.903697265327,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:21:00+00:00",
+      "open_mark": 22884.906819674474,
+      "close_mark": 22884.90057485618,
+      "intra_minute_adverse_bound": 22884.90057485618,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:22:00+00:00",
+      "open_mark": 22884.90057485618,
+      "close_mark": 22884.894006917457,
+      "intra_minute_adverse_bound": 22884.893918355527,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:23:00+00:00",
+      "open_mark": 22884.894006917457,
+      "close_mark": 22884.890112109635,
+      "intra_minute_adverse_bound": 22884.889764825923,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:24:00+00:00",
+      "open_mark": 22884.88954180681,
+      "close_mark": 22884.896411643986,
+      "intra_minute_adverse_bound": 22884.886470490685,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:25:00+00:00",
+      "open_mark": 22884.896411643986,
+      "close_mark": 22884.878717992156,
+      "intra_minute_adverse_bound": 22884.878717992156,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:26:00+00:00",
+      "open_mark": 22884.878717992156,
+      "close_mark": 22884.881840401304,
+      "intra_minute_adverse_bound": 22884.878717992156,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:27:00+00:00",
+      "open_mark": 22884.88288120435,
+      "close_mark": 22884.885188555425,
+      "intra_minute_adverse_bound": 22884.881840401304,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:28:00+00:00",
+      "open_mark": 22884.88575885825,
+      "close_mark": 22884.90396055519,
+      "intra_minute_adverse_bound": 22884.885185703624,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:29:00+00:00",
+      "open_mark": 22884.903447282126,
+      "close_mark": 22884.904738068373,
+      "intra_minute_adverse_bound": 22884.90161565923,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:30:00+00:00",
+      "open_mark": 22884.905778871424,
+      "close_mark": 22884.912023689714,
+      "intra_minute_adverse_bound": 22884.905778871424,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:31:00+00:00",
+      "open_mark": 22884.911797564844,
+      "close_mark": 22884.938274439115,
+      "intra_minute_adverse_bound": 22884.910982886668,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:32:00+00:00",
+      "open_mark": 22884.938274439115,
+      "close_mark": 22884.937215073343,
+      "intra_minute_adverse_bound": 22884.931967661818,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:33:00+00:00",
+      "open_mark": 22884.937215073343,
+      "close_mark": 22884.94088244905,
+      "intra_minute_adverse_bound": 22884.934921356788,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:34:00+00:00",
+      "open_mark": 22884.941452751875,
+      "close_mark": 22884.93427929059,
+      "intra_minute_adverse_bound": 22884.93427929059,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:35:00+00:00",
+      "open_mark": 22884.93427929059,
+      "close_mark": 22884.93309686235,
+      "intra_minute_adverse_bound": 22884.93283975069,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:36:00+00:00",
+      "open_mark": 22884.933667165176,
+      "close_mark": 22884.9245133263,
+      "intra_minute_adverse_bound": 22884.923472523253,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:37:00+00:00",
+      "open_mark": 22884.923472523253,
+      "close_mark": 22884.924455498243,
+      "intra_minute_adverse_bound": 22884.923472523253,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:38:00+00:00",
+      "open_mark": 22884.92502580107,
+      "close_mark": 22884.91022059835,
+      "intra_minute_adverse_bound": 22884.909942083617,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:39:00+00:00",
+      "open_mark": 22884.91022059835,
+      "close_mark": 22884.906390151707,
+      "intra_minute_adverse_bound": 22884.903697265327,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:40:00+00:00",
+      "open_mark": 22884.906390151707,
+      "close_mark": 22884.90606893907,
+      "intra_minute_adverse_bound": 22884.904738068373,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:41:00+00:00",
+      "open_mark": 22884.904738068373,
+      "close_mark": 22884.788168126914,
+      "intra_minute_adverse_bound": 22884.788168126914,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:42:00+00:00",
+      "open_mark": 22884.787127323867,
+      "close_mark": 22884.78296411167,
+      "intra_minute_adverse_bound": 22884.76527045984,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:43:00+00:00",
+      "open_mark": 22884.78400491472,
+      "close_mark": 22884.74965841411,
+      "intra_minute_adverse_bound": 22884.74965841411,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:44:00+00:00",
+      "open_mark": 22884.75088056356,
+      "close_mark": 22884.65833295493,
+      "intra_minute_adverse_bound": 22884.65833295493,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:45:00+00:00",
+      "open_mark": 22884.658903257754,
+      "close_mark": 22884.619124078512,
+      "intra_minute_adverse_bound": 22884.619124078512,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:46:00+00:00",
+      "open_mark": 22884.616318658424,
+      "close_mark": 22884.59584145586,
+      "intra_minute_adverse_bound": 22884.595619562897,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:47:00+00:00",
+      "open_mark": 22884.59584145586,
+      "close_mark": 22884.60082357814,
+      "intra_minute_adverse_bound": 22884.5916004988,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:48:00+00:00",
+      "open_mark": 22884.601864381188,
+      "close_mark": 22884.637251684846,
+      "intra_minute_adverse_bound": 22884.601864381188,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:49:00+00:00",
+      "open_mark": 22884.636289250102,
+      "close_mark": 22884.705944686062,
+      "intra_minute_adverse_bound": 22884.636210881796,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:50:00+00:00",
+      "open_mark": 22884.705944686062,
+      "close_mark": 22884.686169428136,
+      "intra_minute_adverse_bound": 22884.672308769797,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:51:00+00:00",
+      "open_mark": 22884.68512862509,
+      "close_mark": 22884.739524973487,
+      "intra_minute_adverse_bound": 22884.68512862509,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:52:00+00:00",
+      "open_mark": 22884.740095276313,
+      "close_mark": 22884.728322721807,
+      "intra_minute_adverse_bound": 22884.72676074704,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:53:00+00:00",
+      "open_mark": 22884.728322721807,
+      "close_mark": 22884.761107247647,
+      "intra_minute_adverse_bound": 22884.72780155009,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:54:00+00:00",
+      "open_mark": 22884.761107247647,
+      "close_mark": 22884.7579848385,
+      "intra_minute_adverse_bound": 22884.753821626306,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:55:00+00:00",
+      "open_mark": 22884.75902564155,
+      "close_mark": 22884.784237693442,
+      "intra_minute_adverse_bound": 22884.75902564155,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:56:00+00:00",
+      "open_mark": 22884.784408784813,
+      "close_mark": 22884.762148050697,
+      "intra_minute_adverse_bound": 22884.762148050697,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:57:00+00:00",
+      "open_mark": 22884.761374514423,
+      "close_mark": 22884.766853526482,
+      "intra_minute_adverse_bound": 22884.754862429356,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:58:00+00:00",
+      "open_mark": 22884.766853526482,
+      "close_mark": 22884.754862429356,
+      "intra_minute_adverse_bound": 22884.753863923503,
+      "brackets_touched": []
+    },
+    {
+      "at": "2026-11-08T07:59:00+00:00",
+      "open_mark": 22884.755903232402,
+      "close_mark": 22884.772837431065,
+      "intra_minute_adverse_bound": 22884.755903232402,
+      "brackets_touched": []
+    }
+  ],
+  "internal_floor": 22875.0,
+  "provider_static_floor": 22500.0,
+  "scope": "A one-hour, fixed-inventory check. The result applies before any bracket execution in that hour. The adverse bound adds minute extrema. Minute opens and closes share a timestamp. These are Binance marks and trade prints, with no CFT fill or spread evidence."
+}

@@ -1,0 +1,20 @@
+{
+  "eligibility": [
+    {"now": 2505600, "anchor": 0, "entryDays": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,14], "expected": false},
+    {"now": 2505600, "anchor": 0, "entryDays": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15], "expected": true},
+    {"now": 2592000, "anchor": 0, "entryDays": [], "expected": true},
+    {"now": 2592060, "anchor": 2592000, "entryDays": [], "expected": false}
+  ],
+  "debit": [
+    {"arguments": [520, 510, 25510, 23250, 500, 0.1], "expected": 459},
+    {"arguments": [500, 499.9, 25500, 23250, 500, 0.1], "expected": 0},
+    {"arguments": [490, 520, 25520, 23250, 500, 0.1], "expected": 0},
+    {"arguments": [560, 550, 23450, 23250, 500, 0.1], "expected": 200},
+    {"arguments": [560, 550, 23437, 23250, 500, 0.1], "expected": 0}
+  ],
+  "stopBudget": [
+    {"arguments": [75, 0, 60], "expected": 60},
+    {"arguments": [75, 50, 60], "expected": 25},
+    {"arguments": [75, 90, 60], "expected": 0}
+  ]
+}

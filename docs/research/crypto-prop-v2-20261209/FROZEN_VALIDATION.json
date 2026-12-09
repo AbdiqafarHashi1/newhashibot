@@ -1,0 +1,26 @@
+{
+  "schema": "cell47-v2-validation-freeze/v1",
+  "selection_basis": "Pinned 2025/2026 matched replay only. This is the exploratory validation shortlist. V1 remains the release control.",
+  "fresh_window": {
+    "warmup_start": "2023-10-01",
+    "validation_start": "2024-01-01",
+    "end_exclusive": "2024-10-01",
+    "evaluation_starts": ["2024-01-01", "2024-04-01", "2024-07-01"],
+    "cohort_duration_days": 90
+  },
+  "policies": {
+    "F-roll-checked": {"roll": "every"},
+    "F-roll-eligibility": {"roll": "every", "eligibility_days": 30},
+    "V1-eligibility": {"eligibility_days": 30},
+    "E-phase1-stalled-c1": {"phase1_c1_timeout": 72},
+    "Hybrid-stall-roll": {"phase1_c1_timeout": 72, "roll": "every"}
+  },
+  "stress": {
+    "fee-spread-stop": {"commission": 1.25, "slippage": 2.0, "stop_extra": 0.0005},
+    "execution": {"delay_entry": 1, "delay_target": true, "missed": 0.05, "rounding": true}
+  },
+  "gates": {
+    "source": "Original crypto_prop_v2.qualification plus fresh-period stability, modeled provider eligibility, and execution sensitivity",
+    "failure": "Retain V1. Do not advance any candidate that introduces funded termination, loses paid paths, or fails meaningful provider-aware comparison."
+  }
+}

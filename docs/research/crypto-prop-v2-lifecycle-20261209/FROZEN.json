@@ -1,0 +1,14 @@
+{
+  "schema": "cell47-lifecycle-validation/v1",
+  "history": "Frozen after matched 2025–2026 exploration. The 2024 comparison was inspected during the prior mission. The 2023 Q4 outcomes are new to this campaign and use previously observed warmup data.",
+  "qualification": {
+    "evaluation": "At least 12 of the pinned 20, median under 30 days, at least as many paying paths and no additional modeled firm breach or funded guard stop. Assess stability against alternative starts.",
+    "funded": "At least six of 23 continuous paying months, material gains in recurring cash, full pinned conversion, no modeled firm breach or continuous termination, stability across date windows and survival under combined stress.",
+    "holdout": "Freeze the candidate before obtaining any new archive data or computing new outcomes. Document right censoring and limited new sample sizes."
+  },
+  "policies": {
+    "V1-waiting": {"eligibility": true},
+    "F-recent-profit": {"cycle_harvest": 0.02, "cycle_flat": false, "cycle_retain": 0.1, "rolling_days": 30},
+    "F-recent-profit-with-cost": {"cycle_harvest": 0.02, "cycle_flat": false, "cycle_retain": 0.1, "rolling_days": 30, "cost_limit": 0.12, "cost_stage": "FUNDED"}
+  }
+}

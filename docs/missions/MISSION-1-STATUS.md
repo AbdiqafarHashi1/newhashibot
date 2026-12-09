@@ -1,9 +1,26 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
-Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
+Updated **2026-12-09**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
 **Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
+
+## December 9 — Final Cell 47 ignition and release decision
+
+- [Final focused test](../research/crypto-prop-v2-final-20261209/README.md). The minute-backed −3.50% guard removed the known 2024 daily breach. CFT-aligned ignition reached 11/20 passes and six under 30 days, with a 65.56-day purchase-to-first-cash median among paying paths. Only 8/11 paid, and 2024 continuous cash fell from $1,665.03 to $835.70. The requested 14-day rule is a research sensitivity. CFT's verified standard schedule remains 15 traded days or 30 calendar days.
+- Select V1 Evaluation and F-protected-rolling for the clean main release. Keep unverified ignition rules and receipts in draft #285. The release exposes a CFT provider-preview planner. The next qualification worker should supply exact CFT mark, realized-net, eligibility and completed-debit receipts and run an explicitly authorized isolated demo before using broker-connected production policy.
+
+## December 9 — Cell 47 follow-up on repeat payouts
+
+- [Funded lifecycle follow-up](../research/crypto-prop-v2-lifecycle-20261209/README.md). Keep V1 Evaluation. The protected 30-day realized profit ledger with calibrated entry screening and near-floor sizing matched 10/20 full passes and 10/10 first payouts. Repeat-paying paths rose from 1/10 to 8/10 and continuous paying months from 3/23 to 7/23. Continuous cash at 80% increased from $1,849.13 to $2,688.10 with CFT waiting modeled.
+- The Funded challenger survived six execution stresses versus one for matched V1. Its thinnest cushion above the internal guard was $9.59 and was confirmed on checksum-verified one-minute Binance marks. The older confirmation quarter paid twice versus once and earned less total cash. The Phase 1 relative variant gained one pinned pass but added daily breaches on alternative starts and some stresses. Keep it research-only.
+- Next qualification worker: start with `F-protected-rolling` in [FINALISTS.json](../research/crypto-prop-v2-lifecycle-20261209/FINALISTS.json). Acquire read-only CFT/MT5 quotes, instrument lot and tick specs, 00:05 UTC provider balance snapshots and actual reward eligibility/debit semantics, reproduce the lifetime ledger from those events, and then qualify in an isolated demo under separate permission. Preserve the original branch scope, no live orders, and no production policy change.
+
+## December 9 — Cell 47 V2 qualification on draft PR #285
+
+- [Research package](../research/crypto-prop-v2-20261209/README.md) and [lifecycle scorecard](../research/crypto-prop-v2-20261209/SCORECARD.md). The pinned control reproduced all 20 evaluation outcomes and 24 Funded paths. No Evaluation variant improved the full pass count. Revised rolling harvested 14/23 standalone and 5/23 continuous months, with $2,443.32 withdrawn and no base-friction continuous stop.
+- Applying CFT's modeled standard waiting period reduced rolling to 2/23 continuous paying months and $868.83, versus 3/23 and $1,849.13 for the matched V1 sensitivity. Both combined execution stresses stopped V1 and the rolling challenger. Frozen 2024 provided three non-overlapping Evaluation starts and nine Funded months.
+- Decision is V1 for both tracks. Keep PR #285 in draft and all V2 research isolated. The next qualification worker should obtain provider-level quote, daily balance anchor and reward timing evidence, lock additional non-overlapping Evaluation and Funded dates, then replay the retained waiting-aware controls. The receipts, commands and original-input hashes are already saved. No need to repeat the initial ranking, target or throttle ablations.
 
 ## December 8 — Cell 47 native integration checkpoint
 

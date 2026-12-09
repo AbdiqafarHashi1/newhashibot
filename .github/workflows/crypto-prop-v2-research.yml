@@ -1,0 +1,69 @@
+name: Cell 47 V2 research
+on:
+  push:
+    branches: [codex/crypto-prop-v2]
+    paths:
+      - '.github/workflows/crypto-prop-v2-research.yml'
+      - 'scripts/research/mission1/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.ref == 'refs/heads/codex/crypto-prop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned archive cache
+        uses: actions/cache@v4
+        with:
+          path: .tmp/crypto-prop-2step
+          key: cell47-binance-790-c8a3105
+      - name: Obtain checksum-verified archive inputs
+        run: |
+          PYTHONPATH=scripts/research/mission1 python3 -c 'from crypto_prop_2step_data import main; from crypto_prop_ten_coin import SYMBOL_UNIVERSE; main(SYMBOL_UNIVERSE)'
+      - name: Run focused V2 policy tests
+        run: PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_crypto_prop_v2*.py'
+      - name: Verify matched control and frozen shortlist
+        run: |
+          PYTHONPATH=scripts/research/mission1 python3 scripts/research/mission1/crypto_prop_v2_refined.py --details --frozen docs/research/crypto-prop-v2-20261209/FROZEN_VALIDATION.json --output .tmp/cell47-results/shortlist-receipt.json.gz
+          cd docs/research/crypto-prop-v2-20261209
+          sha256sum -c SHA256SUMS
+      - name: Verify lifecycle finalists and evidence hashes
+        run: |
+          PYTHONPATH=scripts/research/mission1 python3 scripts/research/mission1/crypto_prop_v2_lifecycle.py --manifest docs/research/crypto-prop-v2-lifecycle-20261209/FINALISTS.json --output .tmp/cell47-results/lifecycle-finalists.json.gz
+          cd docs/research/crypto-prop-v2-lifecycle-20261209
+          sha256sum -c SHA256SUMS
+      - name: Retain measured evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cell47-v2-research-results
+          path: .tmp/cell47-results/
+      - name: Run Mission 1 Python suite
+        if: always()
+        run: |
+          python3 -m pip install numpy==2.3.5
+          mkdir -p .tmp
+          python3 scripts/research/gold-turbo/restore_crypto_validation.py
+          python3 scripts/research/gold-turbo/prepare_crypto_validation.py
+          python3 scripts/research/mission1/prepare_qualification_b.py
+          PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_*.py'
+  typescript:
+    if: github.ref == 'refs/heads/codex/crypto-prop-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npm run typecheck
+      - run: node --import tsx --test scripts/research/mission1/test_crypto_prop_v2_lifecycle.ts
+      - run: node --import tsx --test tests/research/*.test.ts
