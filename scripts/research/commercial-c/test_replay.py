@@ -9,6 +9,7 @@ from paper import Replay, financing_units, stats
 from portfolio import select_events
 from quotes import COLUMNS
 from ticks import waiting_entry
+from july import observe, condition
 
 
 class PaperTest(unittest.TestCase):
@@ -89,6 +90,17 @@ class PaperTest(unittest.TestCase):
         accepted,rejected=select_events(es)
         self.assertEqual([r["symbol"] for r in accepted],["GBPUSD","USDJPY","XAUUSD"])
         self.assertEqual([r["reason"] for r in rejected],["shared_directional_exposure"]*2)
+
+    def test_second_publisher_uses_only_prior_timely_paired_quotes(self):
+        bounds=np.array([60000,180000])
+        ts=np.array([59900,179500,179200,180000])
+        bid=np.array([100.,100.8,50.,200.])
+        seen={}
+        observe(bounds,(ts,bid,bid+.1,np.array([True]*4),np.array([True,True,False,True])),seen)
+        self.assertEqual(condition(dict(at=3,side=1),seen)["state"],"PASS")
+        self.assertEqual(condition(dict(at=3,side=-1),seen)["state"],"INSUFFICIENT_SIGNED_MOVE")
+        self.assertEqual(seen[180000][0],179500)
+        self.assertEqual(condition(dict(at=4,side=1),seen)["state"],"STALE_OR_ABSENT")
 
 
 if __name__=="__main__":

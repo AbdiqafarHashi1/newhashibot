@@ -73,12 +73,13 @@ def waiting_entry(replay, e, cfg, delay, stress, improvement):
         replay.times[symbol],replay.values[symbol]=t,q
 
 
-def main(period):
+def main(period, manifest=None):
     config = {fingerprint(c)[:12]:c for c in json.loads((OUT/"frozen.json").read_text())}
     ledger = json.load(gzip.open(OUT/f"events-{period}.json.gz"))
     panel = Panel(period)
     replay = Replay(panel)
-    manifest = json.loads((OUT/"data-manifest.json").read_text())["inputs"]
+    if manifest is None:
+        manifest = json.loads((OUT/"data-manifest.json").read_text())["inputs"]
     outputs = {}
     for s in sorted({e["symbol"] for e in ledger["events"]}):
         events = [e for e in ledger["events"] if e["symbol"]==s]

@@ -128,5 +128,87 @@
     },
     "customer_publication_authorizations": 0,
     "connected_deliveries": null
+  },
+  "transfer:gold.vip-band-reversal-5m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 236,
+      "CONFIRMED_SETUP": 120,
+      "EXPIRED_WATCH": 35,
+      "INVALIDATED_WATCH": 81
+    },
+    "independent_price_matches": 120,
+    "canonical_watcher_observations": {
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 120
+    },
+    "admission_rejections": {},
+    "canonical_states": {
+      "WAITING": 63,
+      "ACTIVE": 57
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  },
+  "transfer:gold.vip-dislocation-reversal-15m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 185,
+      "CONFIRMED_SETUP": 90,
+      "EXPIRED_WATCH": 68,
+      "INVALIDATED_WATCH": 27
+    },
+    "independent_price_matches": 90,
+    "canonical_watcher_observations": {
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 87,
+      "STRATEGY_WATCH_HISTORY_INVALID": 2,
+      "CONTEXT_COST_OR_GEOMETRY_REJECTED": 1
+    },
+    "admission_rejections": {
+      "SETUP_CONTEXT_WAIT": 1
+    },
+    "canonical_states": {
+      "ACTIVE": 38,
+      "WAITING": 49
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  },
+  "july:gold.vip-band-reversal-5m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 113,
+      "EXPIRED_WATCH": 24,
+      "INVALIDATED_WATCH": 35,
+      "CONFIRMED_SETUP": 54
+    },
+    "independent_price_matches": 54,
+    "canonical_watcher_observations": {
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 52,
+      "ABNORMAL_MARKET": 2
+    },
+    "admission_rejections": {},
+    "canonical_states": {
+      "ACTIVE": 28,
+      "WAITING": 24
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  },
+  "july:gold.vip-dislocation-reversal-15m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 93,
+      "CONFIRMED_SETUP": 42,
+      "EXPIRED_WATCH": 36,
+      "INVALIDATED_WATCH": 15
+    },
+    "independent_price_matches": 42,
+    "canonical_watcher_observations": {
+      "STRATEGY_WATCH_HISTORY_INVALID": 4,
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 38
+    },
+    "admission_rejections": {},
+    "canonical_states": {
+      "WAITING": 20,
+      "ACTIVE": 18
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
   }
 }

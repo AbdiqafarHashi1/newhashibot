@@ -15,7 +15,7 @@ assert.equal(definitions.length,2);
 assert.ok(definitions.every(d=>!releaseIds.has(d.id) && !d.config.enabled && d.publicationMode==='SHADOW'));
 const authorized = await authorizeHistoricalResearch(definitions,'mission-c-local-gold-shadow');
 const output = {};
-for (const period of ['discovery','selection','review']) {
+for (const period of ['discovery','selection','review','transfer','july']) {
   const input = unpack(`.tmp/commercial-c/bridge-${period}.json.gz`);
   const expected = JSON.parse(gunzipSync(readFileSync(`${out}/events-${period}.json.gz`))).events;
   const five = candles('XAUUSD',input.series.XAUUSD);

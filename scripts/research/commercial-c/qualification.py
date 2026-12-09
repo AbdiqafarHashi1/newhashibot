@@ -27,13 +27,16 @@ def dimension(events,key):
 
 
 def main():
+    PERIODS["july"]=(["2026-07"],"2026-07-06","2026-08-01")
     report={}
+    ordered_days=[]
+    pooled={k:[] for k in ("combined","gold","fx","silver")}
     configs={fingerprint(c)[:12]:c for c in json.loads((OUT/"frozen.json").read_text())}
     for period in PERIODS:
         panel=Panel(period)
         ledger=load("events-"+period)
         by_id={e["identity"]:e for e in ledger["events"]}
-        ticks=load("ticks-"+period) if period in ("review","transfer") else None
+        ticks=load("ticks-"+period) if period in ("review","transfer","july") else None
         if ticks:
             for id_,outcome in ticks["outcomes"].items():
                 by_id[id_]["outcomes"]=outcome
@@ -82,9 +85,14 @@ def main():
         available={d for d in panel.daily if all(panel.coverage[s][d]==120 for s in SYMBOLS if asset(s)!="silver")}
         filled_complete=[e for e in selected if e["day"] in available and "net_r" in e["outcomes"]["5"]]
         scopes={}
+        if ticks:
+            ordered_days.extend(panel.daily)
+            pooled["combined"].extend(selected)
         for scope in ("fx","gold","silver"):
             rows,_=select_events([e for e in events if asset(e["symbol"])==scope])
             scopes[scope]=arm(rows,"5")
+            if ticks:
+                pooled[scope].extend(rows)
         individual={}
         for k in configs:
             rows,_=select_events([e for e in events if e["key"]==k])
@@ -160,7 +168,8 @@ def main():
     }
     actual={mechanism(t["candidate"]) for t in trials}
     assert sorted(actual)==sorted(v for group in families.values() for v in group)
-    summary=dict(generations=4,discovery_configs=len(trials),later_execution_configs=8,
+    summary=dict(generations=5,discovery_configs=len(trials),later_execution_configs=8,
+            additional_publisher_gate=1,publisher_gate_parent_rules=2,
             labeled_entry_rules=len({t["candidate"]["rule"] for t in trials}),
             mechanism_groups=sorted(actual),families=families,
             entry_variations=len(entry_specs),exit_and_stop_variations=len(exit_specs),
@@ -169,7 +178,14 @@ def main():
             zero_completed=sum(not t["result"]["completed"] for t in trials),
             discovery_survivors=len(json.loads((OUT/"shortlist.json").read_text())),
             frozen_comparators=len(configs),portfolio_subsets=2**len(configs)-1,qualified=0,independent=0)
-    atomic_json(OUT/"qualification.json",dict(discovery=summary,periods=report))
+    def pool_results(rows):
+        out=dict(selected=freq(sorted(ordered_days),rows),scenarios={})
+        for k in ("0","5","15","5_stress","15_stress"):
+            done=[e for e in rows if "net_r" in e["outcomes"][k]]
+            out["scenarios"][k]=dict(**stats([e["outcomes"][k] for e in rows]),filled=freq(sorted(ordered_days),done))
+        return out
+    atomic_json(OUT/"qualification.json",dict(discovery=summary,periods=report,
+        pooled_ordered_periods={k:pool_results(rows) for k,rows in pooled.items()}))
 
 
 if __name__=="__main__":
