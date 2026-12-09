@@ -147,6 +147,9 @@ def run(generation,fold,candidates):
     if generation!="g1":
         gen=Path(__file__).with_name("generations.py")
         deps[str(gen.relative_to(ROOT))]=checksum(gen)
+    if generation in ("g3","frozen"):
+        gen=Path(__file__).with_name("third.py")
+        deps[str(gen.relative_to(ROOT))]=checksum(gen)
     registered=read_json(EVIDENCE/"inputs.json")["objects"]+read_json(EVIDENCE/"index-manifest.json")["objects"]
     inputs={r.get("url") or r["urls"][0]:r["sha256"] for r in registered if pd.Timestamp(r["start"]).timestamp()<end}
     adapter="commercial-a-hourly-"+fold
@@ -177,7 +180,10 @@ def main():
     if args.worker:
         for line in sys.stdin:
             req=json.loads(line)
-            if req["generation"]!="g1":
+            if req["generation"] in ("g3","frozen"):
+                import third
+                third.install()
+            elif req["generation"]=="g2":
                 import generations
                 generations.install()
             print(json.dumps(evaluate(req["candidate"],req["fold"]),allow_nan=False),flush=True)
@@ -186,6 +192,9 @@ def main():
         candidates=read_json(EVIDENCE/"internal-freeze.json")["candidates"]
     elif args.generation=="g1":
         candidates=configs()
+    elif args.generation=="g3":
+        import third
+        candidates=third.plan("g3")
     else:
         import generations
         candidates=generations.plan(args.generation)
