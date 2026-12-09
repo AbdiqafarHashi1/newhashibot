@@ -56,6 +56,8 @@ export type EngineInput = {
   cost?: (symbol: string, entry: number) => number;
   /** Replay all exact triggers even when they lack published quality evidence. */
   onOutcome?: (sample: Outcome & { symbol: string; strategy: string; openedAt: number; closedAt: number }) => void;
+  /** Optional local replay instrumentation. Counts before setup are evaluation windows. */
+  onStage?: (stage: string, symbol: string, strategy: string, opportunityId?: string) => void;
 };
 const names = (p: Pending) => ({ channel: p.channel, strategy_id: p.strategy, symbol: p.symbol, direction: p.direction });
 const timestamp = (t: number) => new Date(t).toISOString();
@@ -163,6 +165,7 @@ export function advance(previous: EngineState, input: EngineInput) {
   for (const [k, until] of Object.entries(state.cooldown)) if (until <= at) delete state.cooldown[k];
 
   const cancel = (p: Pending, reason: CancelReason) => {
+    input.onStage?.('CANCEL_' + reason, p.symbol, p.strategy, p.id);
     delete state.pending[p.id];
     if (p.public && input.publication === true) events.push({ signal_status: 'CANCELLED', parent_conditional_id: p.id, symbol: p.symbol,
       strategy_id: p.strategy, cancel_reason: reason, timestamp_utc: timestamp(at) });
@@ -208,13 +211,19 @@ export function advance(previous: EngineState, input: EngineInput) {
     for (const strategy of rules) {
       if (!canScan(m.symbol, strategy)) continue;
       const k = key(m.symbol, strategy.id);
-      if (state.cooldown[k] || Object.values(state.pending).some(p => key(p.symbol, p.strategy) === k) ||
-          Object.values(state.active).some(p => !p.primaryDone && key(p.symbol, p.strategy) === k)) continue;
+      const occupied = state.cooldown[k] ? 'COOLDOWN_WINDOW' :
+        Object.values(state.pending).some(p => key(p.symbol, p.strategy) === k) ? 'OPEN_WATCH_WINDOW' :
+        Object.values(state.active).some(p => !p.primaryDone && key(p.symbol, p.strategy) === k) ? 'ACTIVE_PRIMARY_WINDOW' : undefined;
+      if (occupied) {
+        if (at % WIDTH[strategy.tf] === 0) input.onStage?.(occupied, m.symbol, strategy.id);
+        continue;
+      }
       for (const direction of ['LONG', 'SHORT'] as const) {
         const params = input.parameters?.(strategy, m.symbol) ?? baseline(strategy, m.symbol);
         const c = context(m, bars.get(m.symbol)!, strategy, direction, at, params);
         if (!c) continue;
         const setup = strategy.setup(c);
+        if (setup) input.onStage?.('RAW_CANDIDATE', m.symbol, strategy.id, `vip-v1:${strategy.id}:${m.symbol}:${direction}:${at}`);
         if (!setup || setup.thesisAt !== undefined && (state.usedTheses[`${k}:${direction}`] ?? 0) >= setup.thesisAt) continue;
         const projected = targets(c, strategy, setup.entry, setup.invalidation);
         if (!projected) continue;
@@ -226,6 +235,7 @@ export function advance(previous: EngineState, input: EngineInput) {
         p.public = canPublish(p) && score >= MIN_QUALITY &&
           !state.governance[governanceKey(p)]?.shadow && (channel === 'vip_crypto' || newsAllows(input.calendar, at));
         state.pending[id] = p;
+        input.onStage?.('CONDITIONAL_WATCH', m.symbol, strategy.id, id);
         if (p.public) events.push({ ...names(p), ...projected, signal_status: 'CONDITIONAL', conditional_id: id,
           trigger_condition: setup.rule, projected_entry: setup.entry * sign(direction), quality_score: score,
           expiry_candles: 12, timestamp_utc: timestamp(at) });
@@ -235,11 +245,15 @@ export function advance(previous: EngineState, input: EngineInput) {
   }
 
   function consider(p: Pending, strategy: Strategy, c: Context) {
-    if (strategy.channel === 'vip_forex_gold' && !newsAllows(input.calendar, at)) return;
+    if (strategy.channel === 'vip_forex_gold' && !newsAllows(input.calendar, at)) {
+      input.onStage?.('CALENDAR_HELD_CHECK', p.symbol, strategy.id, p.id);
+      return;
+    }
     const invalidation = strategy.confirm(c, p.setup, p.age);
     if (invalidation === undefined) return;
     const plan = targets(c, strategy, c.b.close, invalidation);
     if (!plan) return;
+    input.onStage?.('CONFIRMED_SETUP', p.symbol, strategy.id, p.id);
     candidates.push({ p, setup: strategy, c, targets: plan,
       score: quality(c, strategy, c.b.close, plan.tp1 * sign(p.direction), state.edge[key(p.symbol, strategy.id)] ?? []) });
   }
@@ -254,6 +268,13 @@ export function advance(previous: EngineState, input: EngineInput) {
     const qualified = p.public && canPublish(p) && score >= MIN_QUALITY &&
       !state.governance[governanceKey(p)]?.shadow;
     const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && exposureAllowed(p, live, btc);
+    if (input.onStage) {
+      const stage = eligible ? 'SELECTED_SIGNAL' : !canPublish(p) ? 'CHANNEL_HELD' :
+        state.governance[governanceKey(p)]?.shadow ? 'GOVERNANCE_HELD' : !p.public ? 'WATCH_NOT_PUBLIC' :
+        score < MIN_QUALITY ? 'CONFIRM_QUALITY_HELD' : completed.has(k) ? 'DUPLICATE' :
+        selected[p.channel] >= 2 ? 'BATCH_LIMIT' : 'EXPOSURE_HELD';
+      input.onStage(stage, p.symbol, p.strategy, p.id);
+    }
     if (eligible) {
       selected[p.channel]++;
       const entry = c.b.close * sign(p.direction);

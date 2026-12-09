@@ -119,8 +119,8 @@ class Replay:
         adverse = 2 if side == 1 else 5
         favorable = 1 if side == 1 else 6
         before = values[begin:i]
-        if delay and (begin == i or times[begin] != at or np.any(np.diff(values[begin:i+1, 9]) > 300000)
-                      and np.any(values[begin+1:i+1, 9] - values[begin:i, 10] > 300000)):
+        if delay and (begin == i or times[begin] != at
+                      or np.any(values[begin+1:i+1, 9] - values[begin:i, 10] > 300000)):
             return {"state": "missing_prearrival"}
         if len(before) and ((side * before[:, adverse] <= signed_sl).any() or (side * before[:, favorable] >= signed_tp).any()):
             return {"state": "invalid_before_arrival"}
@@ -139,13 +139,23 @@ class Replay:
         gap = first(path[1:, 9] - path[:-1, 10] > 300000) + 1
         path = path[:gap]
         high, low = side * path[:, favorable], side * path[:, adverse]
-        sl, tp = first(low <= signed_sl), first(high >= signed_tp)
+        stops = np.full(len(path), signed_sl)
+        if cfg.get("runner_stop") in ("fee_be", "trail"):
+            trigger = first(high >= side * ref + .75 * risk)
+            change = trigger + 1  # Only previously closed-minute information can adjust the stop.
+            if change < len(path):
+                fee_reserve = 2 * (5. if stress else 3.5) * self.fx(s[3:], arrival) / contract
+                stops[change:] = side * entry + slip(entry) + fee_reserve
+                if cfg["runner_stop"] == "trail":
+                    peak = np.maximum.accumulate(high[trigger:-1])
+                    stops[change:] = np.maximum(stops[change:], peak - .65 * risk)
+        sl, tp = first(low <= stops), first(high >= signed_tp)
         j = min(sl, tp)
         fees = 5. if stress else 3.5
         if j < len(path):
             exit_at = int(times[i+j])
             stopped = sl <= tp
-            signed_exit = min(signed_sl, side * path[j, opening]) if stopped else signed_tp
+            signed_exit = min(stops[j], side * path[j, opening]) if stopped else signed_tp
             state = "stop" if stopped else "target"
         else:
             if gap < end - i:

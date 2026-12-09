@@ -1,0 +1,8 @@
+# Evolution of the development screen
+
+The initial 128 configurations were frozen in e11d41d. At a 5-minute arrival the 1R cross-pair strength reversal lost 0.369R per completion (42), London acceptance lost 0.296R (79), and the ordinary single-pair pullback lost 0.303R (361). For that pullback 2,534 internal watches produced 514 confirmations. External data added instruments and raw opportunities; following broad FX trends on the confirmation close did poorly. Silver pullback earned 0.119R on 47 completions with both development months positive. Gold H1 earned 0.129R on 31, with February slightly negative. The published-interval auction pullback had only two confirmations and one fill at 1R.
+
+Generation 2 is declared before scoring September. For the FX pullback, London-range acceptance, broader trend cross and activity acceptance, test a patient entry after a 0.30R retracement and a distinct failed-acceptance reversal after a 0.45R adverse excursion with confirming 5-minute close. Give the new watch 30 minutes. A 0.75R favorable front-run invalidates the watch. Compare medium-horizon (30 and 60 minute) failed swings, band re-entry and pullback with structural protection and a four-hour timeout to amortize short-horizon costs. For both metals test 5m and 30m retests or band returns with local structure. On the promising silver and Gold H1 streams compare a full exit with a half position at 0.75R and a 1.5R runner, original protection, fee-adjusted breakeven and an excursion-based trail starting on the next observed minute. Record every variant.
+
+Candidate selection uses the discovery and September gates in the protocol. No generation may see the October review until its rules and comparison portfolio are committed.
+
