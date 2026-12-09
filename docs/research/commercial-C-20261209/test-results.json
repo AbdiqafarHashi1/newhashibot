@@ -1,5 +1,5 @@
 {
-  "code_commit": "f348b52d5a5d6fed1b8955898c1265b695267bb9",
+  "code_commit": "bfbea6c6736e460ec80761ae903a6b8d0c03d0f6",
   "groups": {
     "node": {
       "passed": 37,
@@ -90,5 +90,6 @@
     "gold_confirmation_matches": 632
   },
   "connected_telegram": null,
-  "live_orders": 0
+  "live_orders": 0,
+  "candidate_checkpoint": "f348b52d5a5d6fed1b8955898c1265b695267bb9"
 }

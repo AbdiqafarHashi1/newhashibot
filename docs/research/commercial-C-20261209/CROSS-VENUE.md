@@ -17,4 +17,3 @@ The July acquisition covers all 14 Exness inputs for feature, conversion and con
 ### Result
 
 All four public Dukascopy Gold hourly requests returned HTTP 503. The alternate publisher supplied all requested archives. July's exact publisher gate reduced the frozen portfolio's five-minute fills from 86 to 64, win rate from 52.3% to 45.3%, and net result from −4.93R to −14.96R. Fifteen-minute stressed outcomes deteriorated from −11.16R to −14.93R. Reject the gate. The three July Gold rules without the gate retained +11.27R at five minutes, below the daily combined-channel participation objective on their own. The independent identity of a named spot dealer and COMEX futures context both remain unmeasured. [Original transport probes](cross-venue-input.json) · [July archive manifest](july-inputs.json) · [Quote-level gate decisions and comparator outcomes](july-publisher.json.gz)
-

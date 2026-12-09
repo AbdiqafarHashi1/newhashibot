@@ -31,4 +31,3 @@ At an illustrative 0.5% subscriber risk, a $500 account lost $19.59 after one Oc
 ### Review and continuation
 
 The sealed December interval and the contested November reservation were excluded. Mission F can reproduce the results and inspect the Gold subset before allocating any independent interval. The alternate USDJPY feed had paired quotes in all 12 five-minute components of all 16 disputed hours. The Exness control remains 64 warm closes of 874, with two proposals. No provider's quotes were substituted for another's. The next qualifying evidence is an authenticated historical broker/session export, a timestamped named-market input, or an authorized private shadow measuring actual delivery and executable entry. [Alternate coverage](alternate-coverage.json) · [Reproduction, immutable commits and shadow procedure](HANDOFF.md)
-

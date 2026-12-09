@@ -1,0 +1,74 @@
+{
+  "code_commit": "bfbea6c6736e460ec80761ae903a6b8d0c03d0f6",
+  "code_pins": {
+    "docs/research/mission1-20261202/qualification-b-protocol.json": "855c070fe055feb88efefbcdf2364d7479c1bc3ad6c6563b345bb215e568bf35",
+    "scripts/research/commercial-c/bridge.py": "ec323b94e2e0d89dc575fea5f5233681cd82e1b508195823270f2445e40d4295",
+    "scripts/research/commercial-c/generation.py": "d264163ac7b2d5fc6f649f2bc5151c424440abf6381606b92fdbe7bc780cb4ad",
+    "scripts/research/commercial-c/market.py": "9338f73b5c785c6333b8e1eae8ebebae9277a5e6264b0c811aa33caeffd97873",
+    "scripts/research/commercial-c/native.mjs": "d5880695ac7eaf06a37b07433e92251de095bd79bfee7a286378b093b49db4db",
+    "scripts/research/commercial-c/paper.py": "4f7643e4ef0103d8ebf80e31910c172a2f6d3043b5ffe7f97fbbea5db5b227a3",
+    "scripts/research/commercial-c/quotes.py": "ced65ed518812c84e0dfdec67e6e7cf1be016674d853b7d45fb8d4519bcac042",
+    "scripts/research/commercial-c/study.py": "d98e8ada0e1d09fb06a1c892a173275865957ee1429f8aebd95a198f745ba4bd",
+    "scripts/research/foundation/campaign.py": "20c853c7d52a17942b7edad511a701863ceded81ef7a0588df521d6cd2caf195",
+    "scripts/research/foundation/data.py": "e9f9169366743a7cd5c00dbcf52ab14ce7e9544d191689ed29f51426c052a777",
+    "scripts/research/mission1/qualification_b_screen.py": "f55254231fa52b78f8276a6e87b8c537eb837f247dda2d21753ecf35e1d1291b",
+    "supabase/functions/_shared/atr-trailing-policy.ts": "dc469dc9d7889223340121eca8c9f6a3eca254ce6464c1da1b8bd1b0cc550f03",
+    "supabase/functions/_shared/broker-strategy-families.ts": "5fc02a61a23471aab9ac7334e7fd3c1f554af6f9bad5053605952d313a80a356",
+    "supabase/functions/_shared/conditional-market.ts": "26fd4fc1356bd6517c6ca49c203b4f42317a5538168305c1bfe748620db9b060",
+    "supabase/functions/_shared/daily-trend-contract.ts": "e5f6645b429c2c5d6a6078c7d8d5184c0d427360cf4fe5c51cebe3689b669dbd",
+    "supabase/functions/_shared/forex-runtime-contracts.ts": "c49e9f9ac70e7f084fe6f4336ca5b76c44ec08bff7645c85c2a9a3afc8437c25",
+    "supabase/functions/_shared/indicator-engine.ts": "9347360f7a7f8b0867a99ebef57f91b747a2dfa2f7687b520d2b12f0cfa24104",
+    "supabase/functions/_shared/launch-strategy-families.ts": "e5efaa89f52d837cc11430c8d51c74f716405a41fd484ad618ff21d223d622b4",
+    "supabase/functions/_shared/native-candle-evidence.ts": "cda61462bff07be1ccd995a63103d2d75d800914812ea07847aa995b591ba439",
+    "supabase/functions/_shared/opportunity-universe.ts": "62c32a74b2e4229cfe8db6254d498d71bd43bd936d7dcf07e2dbe725697cc169",
+    "supabase/functions/_shared/professional-strategies.ts": "26f1e7cd0a3126ca8b940c190170debd9a36eefa1421887d39bbff3a51278e69",
+    "supabase/functions/_shared/regime-opportunities.ts": "7be2b53fd213924c0abb2d1962dea0f913a25aae8309af3f8c5ecb6bb5fabd19",
+    "supabase/functions/_shared/strategy-plan.ts": "de0a4d96e10d3555c5ff5c6668734b383855beae95f2b491687a2dda6d9e2512",
+    "supabase/functions/_shared/strategy-runtime-parameters.ts": "38532d988af9c1f148f74c46ec430068817ee2e7b4a1bcf4ef9fae7f3dda29d7"
+  },
+  "financial_reconciliation": "verify.py recomputed final signal counts and net R from saved outcome ledgers",
+  "groups": [
+    {
+      "all_outcomes_identical": true,
+      "original_plan": "9bae4ceceab78aad74887b6f83f15e5f67b14f4dec0932d73df3544ff849f6d7",
+      "receipt": "g1-discovery.json.gz",
+      "reproduced_plan": "ab7ab5832f63a441a2592893dc0242bdcbb275ea9775698470be7cfbf89a50ef",
+      "results_sha256": "dfb8535279a82963d4786fe0add582008ee7400a0606bef789041f9782aa3902",
+      "trials": 128
+    },
+    {
+      "all_outcomes_identical": true,
+      "original_plan": "0222376be437241b3a782f75558096db3e60e8d2b2208236289b088c8ad359c1",
+      "receipt": "g2-discovery.json.gz",
+      "reproduced_plan": "467bade566206de6e6581758739ada5fb0d7755f89776e0a101e703877de40c1",
+      "results_sha256": "e2a73897556a7ea9eb5f46d6c12706e360c44427285408a8b49021a149cf07cb",
+      "trials": 75
+    },
+    {
+      "all_outcomes_identical": true,
+      "original_plan": "d6a987e97a37986eb4a3d2efe640b368b314c25ca8c27179be6ea3cf94426a4d",
+      "receipt": "g3-discovery.json.gz",
+      "reproduced_plan": "f763c28ce2d7f07e6f6e2674fc6fab0d15d99bb9f20c8d04f84ca4841ec8aa3d",
+      "results_sha256": "3db9e990fd9c8b9bee082e02c16c21e4a11fd217cf6b554c520d3f18629b7c0d",
+      "trials": 44
+    },
+    {
+      "all_outcomes_identical": true,
+      "original_plan": "46b2e0c891ab01dbcfba3da6c5204d4c30142ae8faa91c7cac5dc80a84f027f2",
+      "receipt": "shortlist-selection.json.gz",
+      "reproduced_plan": "da4d8b2f6ada7254a590745bf87989b2b5fe3e9e71f6ff66cabfe0255bd8160b",
+      "results_sha256": "7b36bc010a5c6bf85b9b1454921b15c5286a116aaa86a54b3aae4331065516b0",
+      "trials": 13
+    },
+    {
+      "all_outcomes_identical": true,
+      "original_plan": "c276f2ee740f162a23d5ceeb11de8ed80860457e36fa2bbbc1916c0591588d53",
+      "receipt": "frozen-review.json.gz",
+      "reproduced_plan": "7d3247c6cb6a0ae07eadeb7a3518d096e26e786e2ab78ef3cc419a9b08c8a2bc",
+      "results_sha256": "053711f1d091ba3ebe5a7a585b8c915742410556669b62a0012aad7bc66ce56c",
+      "trials": 4
+    }
+  ],
+  "original_candidate_commit": "f348b52d5a5d6fed1b8955898c1265b695267bb9",
+  "raw_data": "Previously downloaded hashed archives re-read and normalized; no new market dates."
+}

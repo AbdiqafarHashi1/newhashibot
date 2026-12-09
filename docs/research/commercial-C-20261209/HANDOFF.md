@@ -17,6 +17,7 @@
 | Financing audit, tested Gold definitions, cross-venue declaration | `9a62b75fcbb60eb4c4b633ec9b9916980007f5aa` |
 | Publisher sensitivity before opening July | `d8815cd915f7c3bd02129a01cc18ee0f60ebc653` |
 | **Complete candidate code, July results and trade receipts** | `f348b52d5a5d6fed1b8955898c1265b695267bb9` |
+| Final normalized source used for the checksum and replay verification | `bfbea6c6736e460ec80761ae903a6b8d0c03d0f6` |
 
 The branch is `research/commercial-C`. The history above distinguishes the original selection from later audit corrections, market data additions and report generation. The Git change boundary is the merged base. Source and code checksums are relative to the repository root. [File digests](SHA256SUMS) · [Draft PR](https://github.com/AbdiqafarHashi1/newhashibot/pull/289)
 
@@ -82,7 +83,7 @@ python "$C/scorecard.py"
 python "$C/verify.py"
 ```
 
-The original public Dukascopy transport attempts are preserved in `alternate-venue.json` and `cross-venue-input.json`. Transport responses can change. `verify.py` reconciles all 247 trials, the frozen parameter selection, individual price identities, 833 selected opportunities, and each reported scenario's fill, win and net R totals without needing fresh network data.
+The original public Dukascopy transport attempts are preserved in `alternate-venue.json` and `cross-venue-input.json`. Transport responses can change. `verify.py` reconciles all 247 trials, the frozen parameter selection, individual price identities, 833 selected opportunities, and each reported scenario's fill, win and net R totals without needing fresh network data. The final source-text verification re-read all 98 Exness archives and reproduced every recorded economic outcome in the 247 discovery trials, 13 September selection runs and four October frozen runs under fresh identities. [Original-to-reproduced plan hashes](reproduction.json)
 
 ### Implementation and verification
 
@@ -124,4 +125,3 @@ For a separate **future authorized private Telegram verification**, use this pro
 3. Use the existing authorized synthetic fixture family in the private transport harness to exercise canonical watch, confirmation, invalidation, expiry, primary target, stop and time expiry. Verify the Free message omits entry, stop and target. Paired Free outcomes must also include losses. Record the outbox ID, destination, attempt timestamps, sanitized Telegram acknowledgement, chat/message ID and any provider error. Retry an idempotent event and restart the worker. Verify the compare-and-set version and exactly one acknowledged message per expected private destination.
 4. For each recoverable private receipt, measure first actionable BID/ASK at receipt, +5 and +15 minutes. Track unresolved paths, entry-zone misses and late invalidations. Aggregate only actual actionable private receipts at DELIVERED_SIGNAL. Use observed quotes for simulated fills and label them accordingly. Private delivery can validate transport. Commercial return still needs separate independent data, an FX-compatible subscriber outcome path and release review.
 5. Reconcile attempted, queued, acknowledged, missing and failed IDs across both private destinations, retain every final outcome and discrepancy, and return the sanitized ledger to Mission F. A production destination, unexpected real subscriber, missing permission, or ambiguous deduplication ends the private exercise. This PR performed no connected send or order and grants no production authorization.
-
