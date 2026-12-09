@@ -120,4 +120,3 @@ if __name__ == "__main__":
     p=argparse.ArgumentParser()
     p.add_argument("period",choices=["review","transfer"],default="review",nargs="?")
     main(p.parse_args().period)
-

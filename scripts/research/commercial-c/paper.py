@@ -222,4 +222,3 @@ def stats(outcomes):
                 mean_win_r=float(pos.mean()) if len(pos) else None, mean_loss_r=float(neg.mean()) if len(neg) else None,
                 profit_factor=float(-pos.sum()/neg.sum()) if len(neg) else None,
                 states=dict(Counter(o["state"] for o in outcomes)))
-

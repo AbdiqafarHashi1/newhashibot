@@ -62,4 +62,3 @@ for (const period of ['discovery','selection','review','transfer','july']) {
   }
 }
 writeFileSync(out+'/preview-replay.json',JSON.stringify(output,null,2)+'\n');
-

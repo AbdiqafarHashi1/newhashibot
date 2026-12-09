@@ -41,4 +41,3 @@ for (const [source,history] of Object.entries(pack.data)){
   result[source]={eligible,warm,events,canonical_rejections:rejects};
 }
 writeFileSync(process.argv[3],JSON.stringify(result));
-

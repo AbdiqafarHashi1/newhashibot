@@ -71,4 +71,3 @@ if __name__ == "__main__":
     p.add_argument("stage", choices=["shortlist", "freeze"])
     args = p.parse_args()
     (shortlist if args.stage == "shortlist" else freeze)()
-

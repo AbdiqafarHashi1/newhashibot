@@ -99,4 +99,3 @@ if __name__=="__main__":
     atomic_json(target,record)
     for r in results:
         print(r)
-

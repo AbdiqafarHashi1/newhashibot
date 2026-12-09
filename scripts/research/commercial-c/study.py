@@ -140,4 +140,3 @@ if __name__ == "__main__":
         atomic_json(OUT / "g1.json", declarations())
     else:
         run(args.period, args.generation, json.loads((OUT / f"{args.generation}.json").read_text()))
-

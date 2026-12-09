@@ -36,4 +36,3 @@ def select_events(events, mode="grouped", ranking="quality"):
 
 def event_id(cfg, e):
     return f"mission-c-v1:{fingerprint(cfg)[:12]}:{e['symbol']}:{e['side']}:{e['at']}"
-

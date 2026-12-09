@@ -58,4 +58,3 @@ if __name__=="__main__":
     atomic_json(path,record)
     for item in outcomes:
         print(item["venue"],item["date"],item["utc_hour"],item.get("status"),item.get("paired_ticks"),item.get("dated_tick_form"),item.get("error",""))
-

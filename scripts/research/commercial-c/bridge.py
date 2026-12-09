@@ -31,4 +31,3 @@ if __name__ == "__main__":
     if args.scanner:
         subprocess.run(["node", "scripts/research/commercial-c/funnel.mjs", str(src),
                         str(CACHE / f"funnel-{args.period}.json")], check=True)
-

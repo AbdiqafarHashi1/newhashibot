@@ -134,4 +134,3 @@ def alternative_exit(replay, e, cfg, delay, stress, detailed):
     return dict(runner, net_r=net, state="partial_"+runner["state"],
                 tp1=True, tp2=runner["state"] == "target", first_exit_at=first["exit_at"],
                 first_leg_r=first["net_r"], runner_r=runner["net_r"])
-

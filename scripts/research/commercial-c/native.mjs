@@ -78,4 +78,3 @@ function evaluate(input) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   writeFileSync(process.argv[3], JSON.stringify(evaluate(unpack(process.argv[2]))));
 }
-

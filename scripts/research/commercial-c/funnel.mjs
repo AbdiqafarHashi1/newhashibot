@@ -61,4 +61,3 @@ for (const [i,r] of report.entries()) {
   delete r.inactive_dates;
 }
 writeFileSync(process.argv[3], JSON.stringify(Object.fromEntries(arms.map((s,i) => [s,report[i]]))));
-

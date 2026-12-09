@@ -234,4 +234,3 @@ def watch_masks(panel, symbol, cfg, side):
     ready = f.close.rolling(25).count() == 25
     raw = (raw & active & ready & (f.atr > 0)).fillna(False)
     return f, raw, confirm
-

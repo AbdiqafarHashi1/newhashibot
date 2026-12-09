@@ -207,4 +207,3 @@ if __name__ == "__main__":
     for period in PERIODS:
         score_period(period)
     atomic_json(OUT/"multiplicity.json",multiple_testing())
-

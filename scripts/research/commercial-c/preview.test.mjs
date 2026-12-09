@@ -76,4 +76,3 @@ test('opt-in historical definitions cannot enter the default catalogue or the pa
     assert.doesNotMatch(locked,/4321\.23/);
   }
 });
-
