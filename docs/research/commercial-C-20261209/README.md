@@ -1,0 +1,31 @@
+# Forex & Metal VIP qualification decision
+
+**Keep the paid release closed.** On 21 October weekdays the frozen four-strategy portfolio generated 125 selected research signals. A subscriber arriving five minutes after confirmation could enter 79. Of those, 47 won and 32 lost. The April–May transfer cleared four entries per day but fell to 51.6% wins, PF 1.04 and a loss under stressed costs. Neither interval met the joint commercial objectives. Customer delivery and independently confirmed strategies both lack qualifying evidence. [Complete scorecard](SCORECARD.md) · [Machine-readable metrics](qualification.json)
+
+| Evaluation in research order | Weekdays | Selected / day | Five-minute fills / day | Days with ≥4 / ≥5 fills | Net wins | PF | Expectancy | Net R |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| February–March development | 37 | 5.97 | 4.05 | 54% / 41% | 94/150 (62.7%) | 1.80 | +0.235R | +35.26 |
+| September internal selection | 16 | 6.06 | 3.56 | 56% / 25% | 35/57 (61.4%) | 1.66 | +0.212R | +12.09 |
+| October frozen review | 21 | 5.95 | 3.76 | 57% / 38% | 47/79 (59.5%) | 1.57 | +0.197R | +15.57 |
+| April–May separately declared transfer | 38 | 6.97 | 4.18 | 63% / 39% | 82/159 (51.6%) | 1.04 | +0.017R | +2.72 |
+
+February–March and September use executable-side minute envelopes with adverse ordering. October and April–May use the original ordered quotes. Two March dates have partial core-window coverage. Counting only the other 35 gives 4.20 fills/day. All other rows have complete core-window coverage. Each row has its own warmup and label boundaries. October and the backward transfer are development evidence. [Acquisition and use manifest](data-manifest.json) · [Period and embargo declarations](PROTOCOL.md)
+
+### Why daily high-win-rate signals are missing
+
+- **The existing scanner needs both setups and fresh context.** Across 3,555 historical 15-minute batches, the six shipping modules created 2,914 internal watches. Missing historical calendar snapshots held 9,325 repeated confirmation checks. There were zero selected signals. In a separately labeled clean-calendar fixture, 342 setups confirmed. Watch-publication eligibility held 181 and shadow governance held 161. The historical operating mode, actual job runs and Telegram delivery logs were unavailable. [Scanner stages and source audit](SCANNER-AND-DATA.md)
+- **Expanding coverage made frequent research signals possible. Subscriber delay consumed much of that improvement.** From 708 October watches, 190 confirmed and 125 survived signed-exposure grouping. At five minutes, 17 had already crossed a stop or target and 29 were outside the entry zone. The 79 executable outcomes fell five fills short of four per day, and 5.5 percentage points short of the 65% win-rate floor. At 15 minutes only 57 filled. A research selection has no customer publication authority. [Ordered October decisions](ticks-review.json.gz)
+- **Neither more alerts nor easier entries supplied a stable edge.** Without the 60-minute exposure grouping, October had 117 fills and PF 1.12, versus 79 and PF 1.57 with grouping. In April–May, waiting for the original price increased five-minute fills from 159 to 170, while the win rate fell from 51.6% to 47.1%. The frozen strategy missed the transfer win-rate floor by 13.4 points and the PF goal by 0.46. Its 15-minute base result was negative. [Transfer execution receipt](ticks-transfer.json.gz) · [Execution hypothesis](GENERATION-4.md)
+
+### Discovery and decision
+
+The study acquired 134,023,186 Exness Raw Spread quotes in 84 monthly archives for 12 currency pairs, Gold and Silver. Three discovery generations tested 247 configurations across seven broad families and 24 grouped mechanisms, with 85 instrument-class/timeframe/parent entry variations and 23 stop/target/holding/management combinations. There were 32 implementation rule labels including matched controls. Ten configurations generated no raw opportunity, 15 never confirmed, and 16 had no completed subscriber outcome. Only 73 had positive five-minute expectancy. The 13 development survivors included five qualifying September variants, two of which were variants of the same Gold entry. Four distinct comparators were frozen before October. A fourth generation tested eight subscriber-entry policies on those same four rules. Fifteen nonempty portfolio subsets were measured. No strategy qualified for customer release or independent confirmation. [Complete failed and surviving trials](HANDOFF.md) · [Successive hypotheses](GENERATIONS.md)
+
+The preserved portfolio combines a Gold 15-minute dislocation reversal, a Gold five-minute band re-entry, a Gold five-minute trend pullback, and a 60-minute Forex pullback. Gold-only results stayed net positive across both ordered-quote periods, with PF 1.39 then 1.15. Forex-only fell from +2.72R to −5.03R. Silver missed internal selection. The direction of individual strategy contributions changed across periods. Two Gold reversals have isolated opt-in strategy contracts for lifecycle testing. Both have disabled release status. [Frozen definitions](frozen.json) · [Rules and sources](MECHANISMS.md) · [Preview receipts](preview-replay.json)
+
+At an illustrative 0.5% subscriber risk, a $500 account lost $19.59 after one October subscription and $66.15 after two April–May subscriptions. A $2,500 account retained $112.36 and $12.82 respectively. The $100 scenario could take zero entries at the assumed 0.01-lot minimum and 30× leverage. Broker-specific terms, drawdown between cash settlements, human latency and actual delivery would change these estimates. [Capital ladder and assumptions](SCORECARD.md)
+
+### Review and continuation
+
+The sealed December interval and the contested November reservation were excluded. Mission F can reproduce and inspect these comparators without consuming an independent holdout. The next qualifying evidence is a time-stamped, source-identified cross-venue price stream or an authorized private shadow that measures the gap between observed confirmation, delivery and executable entry. Broker-native history remains necessary to establish any USDJPY continuity gain. [Reproduction, immutable commits and private shadow procedure](HANDOFF.md)
+

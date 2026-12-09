@@ -103,6 +103,30 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const free = renderCanonicalTruth(freeLegacy, 'free')[0].text;
     assert.match(free, /locked/);
     assert.doesNotMatch(free, /100|90|108.5/);
+
+    // An independent Forex sample traverses the same real outbox and its loss remains paired.
+    const goldAt = closedAt + 900_000, goldTime = new Date(goldAt).toISOString();
+    const goldId = `vip-v1:FX-1:XAUUSD:LONG:${goldAt}`;
+    const gold = sample('XAUUSD').map(event => ({
+      ...event, strategy_id: 'FX-1', channel: 'vip_forex_gold', timestamp_utc: goldTime,
+      ...(event.signal_status === 'CONDITIONAL' ? { conditional_id: goldId } : { parent_conditional_id: goldId }),
+    }));
+    const goldState = { at: goldAt, active: { [goldId]: { published: true, primaryDone: false, lastAt: goldAt } } };
+    const writeGold = () => db.query<{ ok: boolean }>('select commit_vip_engine_batch(4,$1::jsonb,$2::jsonb) as ok',
+      [JSON.stringify(goldState), JSON.stringify(gold)]);
+    assert.equal((await writeGold()).rows[0].ok, true);
+    assert.equal((await writeGold()).rows[0].ok, false);
+    const routed = await db.query<{ destination: string }>(`
+      select w.destination from canonical_lifecycle_events e join signal_publication_work w on w.entity_id=e.id
+      where e.payload->>'setup_id'=$1`, [goldId]);
+    assert.deepEqual(routed.rows.map(r => r.destination), ['vip_forex_gold','vip_forex_gold']);
+    const goldClose = goldAt + 900_000;
+    await db.query('select commit_vip_engine_batch(5,$1::jsonb,$2::jsonb,$3::jsonb)', [
+      JSON.stringify({ at: goldClose, active: {} }), '[]', JSON.stringify([{ setupId: goldId, outcome: 'STOP', closedAt: goldClose }]),
+    ]);
+    const paired = (await samples()).rows.filter(row => row.payload.symbol === 'XAUUSD');
+    assert.deepEqual(Object.keys(paired[0].payload).sort(), ['direction','kind','reference','symbol']);
+    assert.deepEqual(paired[1].payload, { kind: 'RESULT', outcome: 'STOP', symbol: 'XAUUSD', reference: paired[0].payload.reference });
   } finally {
     await db.close();
   }

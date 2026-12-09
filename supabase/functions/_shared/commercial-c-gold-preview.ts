@@ -64,7 +64,7 @@ export function goldPreviewEvents(id:string,ctx:Pick<StrategyEvaluationContext,'
     symbol:'XAUUSD', timeframe:rule.tf,state:'CONDITIONAL_WATCH', side, watchAt:new Date(watch.at).toISOString(),at:ctx.evaluated_at,
     session:'Europe/London', expiresAt:new Date(watch.at+width).toISOString(),
     condition:rule.tf==='5m'?'Next directional candle closes inside the 16-bar band':'Next directional candle holds the dislocation low or high',
-    reason:'Await next confirmed candle',evidence:{atr:watch.atr,moveAtr:watch.moveAtr,trendAtr:watch.trend},
+    reason:'Await next confirmed candle',evidence:{atr:watch.atr,moveAtr:watch.move,trendAtr:watch.trend},
   });
   for(const side of [1,-1] as const){
     if(prior && potential(rule,prior,side) && !potential(rule,earlier,side)){

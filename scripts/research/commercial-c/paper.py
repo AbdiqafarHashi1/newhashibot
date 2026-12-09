@@ -14,6 +14,19 @@ def first(mask):
     return int(mask.argmax()) if mask.any() else len(mask)
 
 
+@lru_cache(maxsize=4096)
+def rollover(utc_day):
+    noon = pd.Timestamp(utc_day * 86400 + 43200, unit="s", tz="UTC").tz_convert("America/New_York")
+    reset = noon.replace(hour=17, minute=0)
+    weight = 0 if noon.weekday() >= 5 else 3 if noon.weekday() == 2 else 1
+    return reset.value // 60_000_000_000, weight
+
+
+def financing_units(arrival, exit_at):
+    boundaries = (rollover(day) for day in range(arrival // 1440, exit_at // 1440 + 1))
+    return sum(weight for minute, weight in boundaries if arrival < minute <= exit_at)
+
+
 def session(f):
     if f["london"] >= 480 and 480 <= f["ny"] < 720:
         return "London/New York overlap"
@@ -172,15 +185,7 @@ class Replay:
         if not np.isfinite(rate_in + rate_out):
             return {"state": "unresolved_conversion"}
         cost = fees * (rate_in + rate_out) / contract
-        carry_days = 0
-        # Intraday candidates exit before rollover. Native multi-day comparators use a labeled reserve.
-        if exit_at - arrival > 0 and cfg["hold"] > 120:
-            tz = "America/New_York"
-            a, b = [pd.Timestamp(t * 60, unit="s", tz="UTC").tz_convert(tz) for t in (arrival, exit_at)]
-            for d in pd.date_range(a.normalize(), b.normalize(), freq="D"):
-                reset = d.replace(hour=17)
-                if a < reset <= b and d.weekday() < 5:
-                    carry_days += 3 if d.weekday() == 2 else 1
+        carry_days = financing_units(arrival, exit_at)
         carry = ref * carry_days * (.0002 if stress else .0001)
         net = (signed_exit - side * entry - slip(abs(signed_exit)) - cost - carry) / risk
         result = dict(state=state, net_r=net, exit_at=exit_at, deviation_r=deviation)
