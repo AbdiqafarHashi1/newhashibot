@@ -1,14 +1,21 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {adminPrimaryPages,adminAdvancedPages} from '../../src/lib/adminNavigation';
 import {customerTelegramLink} from '../../supabase/functions/_shared/customer-telegram-link.ts';
-test('Release 1 navigation has nine unique, implemented owners including strategy research; advanced execution is separate',()=>{
- const app=readFileSync('src/App.tsx','utf8');assert.equal(adminPrimaryPages.length,9);
- assert(adminPrimaryPages.some(p=>p.to==='/admin/research'));
- assert.match(app.split('path="/admin/research"')[1].split('\n')[0],/RequireAdmin/);
+test('Command Center has seven distinct admin workspaces and separate diagnostics',()=>{
+ const app=readFileSync('src/App.tsx','utf8');
+ assert.deepEqual(adminPrimaryPages.map(p=>p.to),[
+  '/admin/launch','/admin/operator/signals','/admin/customer-fleet','/admin/providers',
+  '/admin/telegram','/admin/customers','/admin/commerce',
+ ]);
+ assert(adminAdvancedPages.some(p=>p.to==='/admin/research'));
  const all=[...adminPrimaryPages,...adminAdvancedPages];assert.equal(new Set(all.map(p=>p.to)).size,all.length);
- for(const p of all){assert(app.includes(`path="${p.to}"`),p.to);assert(p.purpose.length>20);}
- assert(!adminPrimaryPages.some(p=>/execution|fleet|readiness|operator/.test(p.to)));
- for(const old of ['/admin/onboarding','/admin/users','/admin/access-requests'])assert.match(app.split(`path="${old}"`)[1].split('\n')[0],/Navigate to="\/admin\/customers"/);
+ const routeLine=(path:string)=>app.split(`path="${path}"`)[1]?.split('\n')[0]??'';
+ for(const p of all){assert.match(routeLine(p.to),/<RequireAdmin>/,p.to);assert(p.purpose.length>20);}
+ for(const bridge of ['/app/bridge','/admin/bridge','/admin/visual-bridge'])
+  assert.match(routeLine(bridge),/<RequireAdmin>/,bridge);
+ for(const old of ['/admin/onboarding','/admin/users','/admin/access-requests'])assert.match(routeLine(old),/Navigate to="\/admin\/customers"/);
+ assert.match(routeLine('/admin/fleet'),/Navigate to="\/admin\/customer-fleet"/);
+ assert.match(routeLine('/admin/bridge'),/Navigate to="\/admin\/visual-bridge"/);
  for(const route of [...app.matchAll(/<Route path="([^"]+)"/g)].map(m=>m[1]))assert.equal((app.match(new RegExp(`path="${route.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}"`,'g'))??[]).length,1,route);
 });
 test('customer bot link uses configured server identity and the user-scoped canonical token RPC',async()=>{
