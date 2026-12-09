@@ -7,7 +7,7 @@ from reference import CAPITAL, CUT, DAY, HOUR, CONTROL, GUARDED, FinalCampaign
 import crypto_prop_2step_campaign as fills
 from crypto_prop_2step_signals import FVG, DONCHIAN
 from crypto_prop_ten_coin import PULLBACK
-from crypto_prop_profiles import MAJORS, evaluation_risk
+from crypto_prop_profiles import MAJORS, evaluation_pnl
 from crypto_prop_v2_final import FUNDED, RELATIVE, FinalTier
 from crypto_prop_v2_lifecycle import eligible
 
@@ -124,10 +124,14 @@ class Account(FinalCampaign):
             self.bound_failure = True
 
     def nominal(self,equity):
-        if self.stage != "FUNDED":
-            return evaluation_risk(self.profile,self.stage,equity/CAPITAL-1)
-        if self.arm.sizing == "phase2":
-            return evaluation_risk(self.profile,"PHASE_2",equity/CAPITAL-1)
+        if self.stage != "FUNDED" or self.arm.sizing == "phase2":
+            # CeilingCampaign explicitly implements sprint-only sizing. The generic helper
+            # defaults to a defense tier in older serialized profiles without defense_enabled.
+            phase = "PHASE_2" if self.stage == "FUNDED" else self.stage
+            ramp = self.profile["evaluation_ramp"]
+            if evaluation_pnl(equity, CAPITAL) >= ramp["sprint_trigger"]:
+                return ramp["sprint_risk"][phase]
+            return self.profile["risk_per_trade"][phase]
         if self.arm.sizing == "fixed":
             return self.arm.risk
         if self.arm.sizing == "cushion":
@@ -279,8 +283,22 @@ class Account(FinalCampaign):
         self.cycle_cash.clear()
         self.secured=self.wait_until=None
 
+    def prepare_month(self,at):
+        if self.stage != "FUNDED" or self.arm.mode not in ("monthly","shadow"):
+            return
+        if self.earning_month is not None and at % DAY:
+            return
+        month = fills.iso(at)[:7]
+        if self.earning_month != month:
+            quotes, _ = self.tape.prices(at)
+            self.earning_month = month
+            self.earning_anchor = self.liquidation_value(quotes,"o")
+            self.month_book_anchor = self.balance
+            self.debits_month = 0.
+
     def step(self,at):
         stage=self.stage
+        self.prepare_month(at)
         if self.arm.pause_fix and self.day!=at//DAY:
             self.paused=False
         raw=len(self.raw.get(at,()))

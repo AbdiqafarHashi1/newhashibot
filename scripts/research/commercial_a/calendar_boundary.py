@@ -1,7 +1,6 @@
 """Matched monthly accounting sensitivity at the first executable opening of each UTC month."""
 from dataclasses import replace
 from pathlib import Path
-import pandas as pd
 
 from accounts import Account, ARMS, MONTHLY
 from diagnostic import summarize
@@ -11,16 +10,10 @@ from transfer import NAME, load_prior, shock
 from data import checksum
 
 
-class OpeningCycleAccount(Account):
-    def step(self, at):
-        month = pd.Timestamp(at, unit="s", tz="UTC").strftime("%Y-%m")
-        if self.stage == "FUNDED" and self.arm.mode == "monthly" and self.earning_month != month:
-            quotes, _ = self.tape.prices(at)
-            self.earning_month = month
-            self.earning_anchor = self.liquidation_value(quotes, "o")
-            self.month_book_anchor = self.balance
-            self.debits_month = 0.
-        super().step(at)
+class PostSettlementAccount(Account):
+    def prepare_month(self, at):
+        # The earlier research convention lets payout() take the first post-settlement mark.
+        return
 
 
 def compare(ctx, start, end):
@@ -33,7 +26,7 @@ def compare(ctx, start, end):
         r, sig = lineup(raw, offers, streams, () if style == "incumbent" else (NAME,), style)
         label = f"{policy.name}/{style}/{policy.reserve}"
         result[label] = {}
-        for cls in (Account, OpeningCycleAccount):
+        for cls in (PostSettlementAccount, Account):
             a = cls(tape, sig, trail, start, end, "FUNDED", profile=profile, arm=policy, raw=r, sleeves=specs)
             for at in range(start, end, HOUR):
                 a.step(at)
