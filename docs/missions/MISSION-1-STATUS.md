@@ -1,9 +1,15 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
-Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
+Updated **2026-12-09**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
 **Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
+
+## December 9 — Cell 47 Instant and active Funded research
+
+- Isolated branch `codex/crypto-prop-instant-test` from `169c6373`. [Replay, rules, fee sensitivity and replacements](../research/crypto-prop-instant-test-20261209/README.md).
+- The protected rolling benchmark reproduced seven payouts and $2,688.10 with 699-day survival. Each of the nine Instant variants reached a modeled firm loss limit. All twelve strict active variants hit the existing internal stop on the pinned start. Standard CFT active sizing earned at most $2,251.90 after replaying up to two $240 replacements.
+- Retain the protected rolling preview. If this research resumes, reproduce the receipt with the commands above, then test any new Instant policy against broker-confirmed drawdown and withdrawal treatment before comparing purchases. For Funded, isolate harvesting from sizing and require durable loss-floor cushion across start dates before revisiting a higher risk tier.
 
 ## December 8 — Cell 47 native integration checkpoint
 
