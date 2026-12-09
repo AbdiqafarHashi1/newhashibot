@@ -198,4 +198,3 @@ class Features:
 def configs(families=FAMILIES):
     return [dict(id=f"{f}.{tier}.{exit_id}",family=f,tier=tier,exit=exit_id,reward=r,width=w,hours=h)
             for f in families for tier in (0,1) for exit_id,(r,w,h) in EXITS.items()]
-

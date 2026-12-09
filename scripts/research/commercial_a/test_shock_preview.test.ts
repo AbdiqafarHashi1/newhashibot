@@ -77,4 +77,3 @@ test('observes static and floating daily protection and liquidatable phase targe
   }
   assert.equal(previewShock({...x,liquidatableEquity:27001}).action,'FLATTEN');
 });
-

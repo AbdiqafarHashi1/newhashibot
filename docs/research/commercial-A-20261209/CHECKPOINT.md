@@ -9,7 +9,8 @@
 | Three signal nominees frozen before 2026 scoring | [673d67a653b36153fa92369d9ae161982264059a](https://github.com/AbdiqafarHashi1/newhashibot/commit/673d67a653b36153fa92369d9ae161982264059a) · [Rules and hashes](internal-freeze.json) |
 | Corrected continuation and C1+C2 follow-up specified before stress and full journeys | [7e12b77eb09a678d98919e3dd5aa64f655a22a74](https://github.com/AbdiqafarHashi1/newhashibot/commit/7e12b77eb09a678d98919e3dd5aa64f655a22a74) |
 | Final three-month transfer specified before scoring | [18618af2b5877fe75f46c4e30281282683a39b0e](https://github.com/AbdiqafarHashi1/newhashibot/commit/18618af2b5877fe75f46c4e30281282683a39b0e) |
-| Branch, final review and per-object verification | [Draft PR 288](https://github.com/AbdiqafarHashi1/newhashibot/pull/288) · [Dataset use, runtime and implementation digests](package-identity.json) · [Evidence SHA-256 ledger](SHA256SUMS) |
+| Numerical result tree, exact original runner bytes and complete scorecards | [3c822d09d33b50788c2056894cd3531a36f8e945](https://github.com/AbdiqafarHashi1/newhashibot/tree/3c822d09d33b50788c2056894cd3531a36f8e945/docs/research/commercial-A-20261209) |
+| Branch, final review and per-object verification | [Research PR 288](https://github.com/AbdiqafarHashi1/newhashibot/pull/288) · [Dataset use, runtime and implementation digests](package-identity.json) · [Evidence SHA-256 ledger](SHA256SUMS) |
 
 ## Mission D
 
@@ -86,7 +87,7 @@ python "$runner/floor_observations.py"
 python "$runner/figures.py"
 ~~~
 
-All dynamic replays read their data and contract from declared, bounded inputs. Per-arm receipts include the policy, cost model, runtime and hashes. Corrected account attribution supersedes the earlier helper-based continuation. Its two counterexample receipts remain in the package. The optional package_evidence.py command can build a new index in a scratch checkout. The submitted SHA256SUMS file is the authoritative review reference.
+All dynamic replays read their data and contract from declared, bounded inputs. Per-arm receipts include the policy, cost model, runtime and hashes. The immutable numerical tree preserves the original script bytes and historical experiment identities. The final verifier also compares all numerical runners to that tree, allowing only end-of-file newline normalization. Corrected account attribution supersedes the earlier helper-based continuation. Its two counterexample receipts remain in the package. The optional package_evidence.py command can build a fresh index in a scratch checkout. The submitted SHA256SUMS file is the authoritative review reference.
 
 ## Test and integration scope
 

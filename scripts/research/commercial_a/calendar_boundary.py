@@ -45,4 +45,3 @@ if __name__ == "__main__":
     for period, arms in out.items():
         for k, pair in arms.items():
             print(period, k, [(v["terminal"]["payouts"], round(v["terminal"]["net_cash"], 2)) for v in pair.values()])
-

@@ -88,4 +88,3 @@ if __name__=="__main__":
         code=identity(),data_usage="previous market dates, first local exit use",
         events=checksum(EVIDENCE/"frozen-trades.json.gz")))
     print([(s["symbol"],s.get("expected"),s.get("same_first_touch")) for s in samples])
-

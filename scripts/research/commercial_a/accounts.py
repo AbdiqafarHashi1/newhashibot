@@ -337,4 +337,3 @@ class Account(FinalCampaign):
             self.recovery_at=None
         if stage!=self.stage:
             self.observed_peak=CAPITAL
-

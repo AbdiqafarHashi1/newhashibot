@@ -100,4 +100,3 @@ if __name__=="__main__":
         market="Binance USD-M minute trade and mark",owner="A",purpose="historical delayed-arm floor diagnostic",
         first_use="targeted local minute acquisition on previously used dates",forward_horizon="one hour"))
     for n,r in out.items():print(n,r["hour"],len(r["adverse_observation"]["positions"]),r["minimum_cushion_until_possible_exit"],r["first_possible_bracket"])
-

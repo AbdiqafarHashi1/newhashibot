@@ -62,4 +62,3 @@ def install():
 
 def plan(generation):
     return configs(THIRD)
-

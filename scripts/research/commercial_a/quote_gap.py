@@ -47,4 +47,3 @@ if __name__=="__main__":
         quotes=checksum(EVIDENCE/"exit-quotes.json"),identity=identity()))
     print({w:{k:(v["all_purchases"]["full"],v["all_purchases"]["curve"][30]) if v["all_purchases"] else
                 round(v["paths"][0]["terminal"]["net_cash"],2) for k,v in arms.items()} for w,arms in out.items()})
-

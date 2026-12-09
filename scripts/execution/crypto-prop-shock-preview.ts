@@ -123,4 +123,3 @@ export function previewShock(input: PreviewInput) {
   return {action: 'ENTRY_PREVIEW', id, signal, fill, stop, takeProfit, lots, risk: plan.risk,
     effectiveRisk: lots * v.contractSize * unitLiability / s.equity, expiry: input.boundary + 72 * HOUR} as const;
 }
-

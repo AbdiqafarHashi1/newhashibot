@@ -13,6 +13,7 @@ from data import checksum, read_json
 
 FREEZE="673d67a653b36153fa92369d9ae161982264059a"
 BASE="76deba234d8186d655a895173778074f6d48e605"
+RESULTS="3c822d09d33b50788c2056894cd3531a36f8e945"
 
 
 def source_audit():
@@ -71,6 +72,7 @@ def declarations():
                              "supabase/functions/_shared/cell47-profile.ts","supabase/functions/_shared/cell47-signals.ts",
                              "scripts/research/foundation/campaign.py","scripts/research/foundation/data.py","package-lock.json")]
     atomic_json(EVIDENCE/"package-identity.json",dict(start=BASE,pinned_simulator=V2,candidate_freeze=FREEZE,
+        numerical_results_commit=RESULTS,
         datasets=out,python=platform.python_version(),numpy=np.__version__,pandas=pd.__version__,
         node=subprocess.check_output(["node","--version"],text=True).strip(),
         execution_inputs={str(p.relative_to(ROOT)):checksum(p) for p in sorted(paths)},
@@ -92,4 +94,3 @@ if __name__=="__main__":
     if args.source_cache:source_audit()
     declarations()
     checksums()
-

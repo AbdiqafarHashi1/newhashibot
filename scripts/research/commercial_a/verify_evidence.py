@@ -21,6 +21,9 @@ def verify():
     manifest=read_json(EVIDENCE/"package-identity.json")
     for path,sha in manifest["execution_inputs"].items():
         require(checksum(ROOT/path)==sha,path)
+        if path.startswith("scripts/") and not path.endswith(("verify_evidence.py","package_evidence.py")):
+            old=subprocess.check_output(["git","show",manifest["numerical_results_commit"]+":"+path],cwd=ROOT)
+            require((ROOT/path).read_bytes().rstrip(b"\r\n")==old.rstrip(b"\r\n"),"Numerical runner "+path)
     for d in manifest["datasets"]:
         require(checksum(EVIDENCE/d["manifest"])==d["sha256"],d["purpose"])
     listed={}
@@ -67,4 +70,3 @@ def verify():
 
 if __name__=="__main__":
     verify()
-

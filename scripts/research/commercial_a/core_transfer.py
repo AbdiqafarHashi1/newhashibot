@@ -63,4 +63,3 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode",required=True,choices=("benchmark","prior-2024","journey"))
     main(parser.parse_args().mode)
-

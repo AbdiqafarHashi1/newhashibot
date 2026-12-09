@@ -73,4 +73,3 @@ def plan(generation):
     if generation=="g2":
         return configs(G2)
     raise ValueError(generation)
-

@@ -78,4 +78,3 @@ if __name__=="__main__":
          reference=identity(),parent=checksum(EVIDENCE/"positioning.json")))
     for k,v in current.items():
         print(k,v["base"]["completed"],v["base"]["net_r"],v["adverse"]["net_r"],[h["expectancy_r"] for h in v["halves"]])
-

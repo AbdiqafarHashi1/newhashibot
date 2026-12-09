@@ -51,4 +51,3 @@ if __name__=="__main__":
         use="development, first Mission A import; cross-environment first use unverified",purpose="prior perp/index premium",
         warmup_start=START,first_entry="2025-01-01",end_exclusive=END,horizon_hours=72,objects=rows))
     print(len(rows),"index archives verified")
-

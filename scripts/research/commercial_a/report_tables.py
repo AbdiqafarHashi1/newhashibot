@@ -180,4 +180,3 @@ if __name__=="__main__":
     frozen_trades()
     atomic_json(EVIDENCE/"register-summary.json",dict(discovery=summary,correlation=correlated_returns()))
     print(summary)
-

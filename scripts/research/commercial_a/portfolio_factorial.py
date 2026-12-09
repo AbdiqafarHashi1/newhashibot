@@ -57,4 +57,3 @@ if __name__=="__main__":
         inputs={n:checksum(EVIDENCE/n) for n in ("inputs.json","prior-2024-manifest.json","internal-freeze.json")},identity=identity()))
     for name,arms in results.items():
         print(name,[(k,r["terminal"]["payouts"],round(r["terminal"]["net_cash"]),round(r["terminal"]["mean_effective_risk_pct"],3)) for k,r in arms.items()])
-

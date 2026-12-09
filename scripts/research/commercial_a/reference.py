@@ -85,4 +85,3 @@ def context():
     confirmed = macro_filter(tape.trade,raw,SYMBOL_UNIVERSE)
     _, _, _, profile = pinned_inputs()
     return tape, raw, confirmed, trail, profile
-

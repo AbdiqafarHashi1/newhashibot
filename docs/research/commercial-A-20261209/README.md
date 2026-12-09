@@ -40,4 +40,3 @@ Eight initial portfolio specifications across seven execution settings generated
 ## Product and review handoff
 
 The dedicated Funded report quantifies risk allocation, post-pass selection, filter and slot contention, equity-floor headroom, withdrawals, review and calendar locks. The complete journey includes all 20 fee-paying starts, even when Evaluation stopped. The code exposes a disabled, account-scoped Evaluation preview under the existing execution tooling. Authorization, selected strategy dispatch, production settings, scanner and VIP publication retain their existing implementation. [Funded investigation](FUNDED.md) · [Customer journeys](customer-journey.csv) · [Mission D and F handoff, reproduction and exact continuation](CHECKPOINT.md) · [Execution preview](../../../scripts/execution/crypto-prop-shock-preview.ts)
-

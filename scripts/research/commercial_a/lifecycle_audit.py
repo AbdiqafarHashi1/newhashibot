@@ -35,4 +35,3 @@ if __name__=="__main__":
     records=project("historical-F7",src["events"],src["entries"])
     atomic_json(EVIDENCE/"modeled-cycle-transitions.json",dict(cycles=records,external_messages=0,actual_cash=0))
     print(len(records),"modeled cycles")
-

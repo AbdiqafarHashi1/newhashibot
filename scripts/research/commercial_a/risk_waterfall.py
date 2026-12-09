@@ -33,5 +33,3 @@ if __name__=="__main__":
     a=read_json(EVIDENCE/("evaluation/"+NAME+"-replace-C6--base.json.gz"))["postpass"]["cushion-100"]["continuous"]
     data.append(row("F7/replace-C6/cushion/default-reserve",a["entries"],a["terminal"]))
     table("risk-waterfall.csv",data)
-
-
