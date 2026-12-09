@@ -300,7 +300,7 @@ class V2Campaign(CeilingCampaign):
         super().payout(quotes,field,at,month_end)
         if len(self.payouts)>before:
             self._month_debits += self.payouts[-1]['gross']
-        elif 'roll' in self.flags and not self.failure and not self.locked:
+        elif 'roll' in self.flags and not self.failure and not self.locked and not self.paused and not getattr(self,'pending_guard',None):
             floor = profit_floor(self._month_peak)
             hard = gain>=.04-EPS
             rolling = floor is not None and gain<=floor+EPS
@@ -359,12 +359,15 @@ def audit_summary(evaluation,funded,continuous):
     milestones = defaultdict(Counter)
     slots = Counter()
     unique_competing = set()
+    unique_multi_eligible = set()
+    near_cases = []
     for case in evaluation:
         audit = case['v2_audit']
         if len(case['phases'])<2:
             stage = 'PHASE_2' if case['phases'] else 'PHASE_1'
             target = .05 if stage=='PHASE_2' else .08
             gap = target-(audit['stage_peaks'].get(stage,CAPITAL)/CAPITAL-1)
+            near_cases.append(dict(start=iso(case['start']),stage=stage,peak_pct=100*(audit['stage_peaks'].get(stage,CAPITAL)/CAPITAL-1),gap_pct=100*gap,failure=case['failure']))
             for distance in (.005,.01,.02):
                 if gap<=distance+EPS:
                     near[f'{stage}:{distance}'] += 1
@@ -379,22 +382,31 @@ def audit_summary(evaluation,funded,continuous):
                     row[f'mfe_{r}'] += 1
                     if p['net']<0:
                         row[f'mfe_{r}_then_net_loss'] += 1
-            if p['mae']<=-1+EPS:
-                row['mae_at_least_1R'] += 1
+            for r in MILESTONES:
+                if p['mae']<=-r+EPS:
+                    row[f'mae_{r}'] += 1
         for event in audit['slot_events']:
             slots['multi_offer_cohort_bars'] += 1
             if event['eligible']>=2:
                 slots['multi_eligible_cohort_bars'] += 1
+                unique_multi_eligible.add(event['at'])
             if event['competing']:
                 slots['competing_cohort_bars'] += 1
                 unique_competing.add(event['at'])
     slots['unique_competing_market_bars'] = len(unique_competing)
+    slots['unique_multi_eligible_market_bars'] = len(unique_multi_eligible)
     def months(cases):
-        return [dict(start=iso(c['start']),month=m,**v) for c in cases
+        return [dict(start=iso(c['start']),month=m,paid=any(p['month']==m for p in c['payouts']),**v) for c in cases
                 for m,v in c['v2_audit']['funded_months'].items()]
-    return dict(near_misses=dict(near),mfe_by_stage_engine=dict(milestones),
-                slot_contention=dict(slots),standalone_months=months(funded),
-                continuous_months=months([continuous]))
+    standalone, continuous_rows = months(funded), months([continuous])
+    def givebacks(rows):
+        return dict(unpaid_peak_1_5_to_3_99=sum(not r['paid'] and .015<=r['peak']<.04 for r in rows),
+                    unpaid_peak_2_5_to_3_99=sum(not r['paid'] and .025<=r['peak']<.04 for r in rows),
+                    unpaid_armed_floor_crossed=sum(not r['paid'] and profit_floor(r['peak']) is not None and r['end']<=profit_floor(r['peak']) for r in rows))
+    return dict(near_misses=dict(near),near_miss_cases=near_cases,mfe_by_stage_engine=dict(milestones),
+                slot_contention=dict(slots),standalone_months=standalone,
+                continuous_months=continuous_rows,standalone_givebacks=givebacks(standalone),
+                continuous_givebacks=givebacks(continuous_rows))
 
 
 def stats(evaluation,funded,continuous):
@@ -407,7 +419,36 @@ def stats(evaluation,funded,continuous):
              continuous_equity=continuous['equity'],continuous_min_equity=continuous['min_equity'],
              continuous_failure=continuous['failure'],continuous_drawdown=continuous['drawdown'])
     s['continuous_cash80_plus_equity'] = s['continuous_cash80']+s['continuous_equity']
+    s['prepass_firm_breaches'] = sum(len(c['phases'])<2 and c['failure'] in ('STATIC_LOSS','DAILY_LOSS') for c in evaluation)
+    s['prepass_failure_reasons'] = dict(Counter(c['failure'] or 'OPEN_AT_CUTOFF' for c in evaluation if len(c['phases'])<2))
+    s['continuous_payout_timestamps'] = [p['at'] for p in continuous['payouts']]
     return s
+
+
+def qualification(candidate,baseline):
+    o,b = candidate['overall'],baseline['overall']
+    safety = dict(no_postpass_firm_breaches=o['firm_breaches']==0,
+                  no_extra_postpass_guard_stops=o['guard_stops']<=b['guard_stops'],
+                  no_extra_prepass_firm_breaches=candidate['prepass_firm_breaches']<=baseline['prepass_firm_breaches'],
+                  standalone_survival=candidate['standalone_failures']==0,
+                  continuous_survival=candidate['continuous_failure'] is None,
+                  payout_paths_at_least_baseline=o['paid']>=b['paid'],
+                  payout_conversion_at_least_90pct=bool(o['full']) and o['paid']/o['full']>=.9)
+    evaluation = dict(at_least_12_passes=o['full']>=12,
+                      median_under_30=o['median_days'] is not None and o['median_days']<30,
+                      faster_passes=o['under30']>b['under30'],
+                      year_2025_no_regression=candidate['2025']['full']>=baseline['2025']['full'],
+                      year_2026_no_regression=candidate['2026']['full']>=baseline['2026']['full'])
+    funded = dict(more_continuous_paying_months=candidate['continuous_paid_months']>baseline['continuous_paid_months'],
+                  no_standalone_payout_count_regression=candidate['standalone_months_paid']>=baseline['standalone_months_paid'],
+                  no_continuous_cash_regression=candidate['continuous_cash80']>=baseline['continuous_cash80']-EPS,
+                  no_cash_plus_equity_regression=candidate['continuous_cash80_plus_equity']>=baseline['continuous_cash80_plus_equity']-EPS)
+    return dict(safety=safety,evaluation=evaluation,funded=funded,
+                evaluation_replay_gate=all(safety.values()) and all(evaluation.values()),
+                funded_replay_gate=all(safety.values()) and all(funded.values()),
+                combined_replay_gate=all(safety.values()) and all(evaluation.values()) and all(funded.values()),
+                promotion_authorized=False,
+                promotion_blockers=['reused overlapping tape','hourly execution approximation','provider rules and demo execution not independently qualified'])
 
 
 def main():
@@ -467,9 +508,12 @@ def main():
                              evaluation=evaluation,funded=funded,continuous=continuous)
         print(name,json.dumps(bundles[name]['summary'],allow_nan=False),flush=True)
     OUT.mkdir(parents=True,exist_ok=True)
+    for name,b in bundles.items():
+        b['qualification'] = qualification(b['summary'],bundles['V1']['summary'])
     receipt = dict(schema='cell47-v2-isolated/v1',ceiling_sha256=sha256(ceiling_bytes).hexdigest(),
                    input_count=len(inputs),minimum_days_model=args.minimum_trading_days,
                    observation='hourly executable opens/closes; stop-first excursion bounds',
+                   unique_gated_market_bars_with_multiple_offers=sum(len(v)>=2 for v in signals.values()),
                    results=bundles)
     (OUT/'receipt.json.gz').write_bytes(gzip.compress(json.dumps(receipt,separators=(',',':'),allow_nan=False).encode(),mtime=0))
     lines = ['# Cell 47 V2 measured ablations','',
@@ -478,6 +522,10 @@ def main():
     for name,b in bundles.items():
         s = b['summary']; o = s['overall']
         lines.append(f"| {name} | {o['full']}/20 | {o['under30']} | {o['median_days']} | {s['2025']['full']}/12 | {s['2026']['full']}/8 | {o['paid']} | {o['firm_breaches']} | {o['guard_stops']} | {s['standalone_months_paid']}/23 | {s['continuous_paid_months']}/23 | {s['continuous_cash80']:.2f} | {s['continuous_equity']:.2f} | {s['continuous_failure']} |")
+    lines += ['', '## Replay gates', '', '| Variant | Evaluation | Funded | Combined | Production promotion |', '|---|---|---|---|---|']
+    for name,b in bundles.items():
+        q=b['qualification']
+        lines.append(f"| {name} | {q['evaluation_replay_gate']} | {q['funded_replay_gate']} | {q['combined_replay_gate']} | No |")
     lines += ['', 'Year split reuses development tape and overlapping starts; not fresh independent out-of-sample qualification.',
               'All payouts modeled; no provider approval or order submission. Raw attribution and excursion ledgers are in receipt.json.gz.']
     (OUT/'RESULTS.md').write_text('\n'.join(lines)+'\n')
