@@ -33,6 +33,11 @@ jobs:
           PYTHONPATH=scripts/research/mission1 python3 scripts/research/mission1/crypto_prop_v2_refined.py --details --frozen docs/research/crypto-prop-v2-20261209/FROZEN_VALIDATION.json --output .tmp/cell47-results/shortlist-receipt.json.gz
           cd docs/research/crypto-prop-v2-20261209
           sha256sum -c SHA256SUMS
+      - name: Verify lifecycle finalists and evidence hashes
+        run: |
+          PYTHONPATH=scripts/research/mission1 python3 scripts/research/mission1/crypto_prop_v2_lifecycle.py --manifest docs/research/crypto-prop-v2-lifecycle-20261209/FINALISTS.json --output .tmp/cell47-results/lifecycle-finalists.json.gz
+          cd docs/research/crypto-prop-v2-lifecycle-20261209
+          sha256sum -c SHA256SUMS
       - name: Retain measured evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -60,4 +65,5 @@ jobs:
           cache: npm
       - run: npm ci --no-audit
       - run: npm run typecheck
+      - run: node --import tsx --test scripts/research/mission1/test_crypto_prop_v2_lifecycle.ts
       - run: node --import tsx --test tests/research/*.test.ts

@@ -265,6 +265,9 @@ class ResearchCampaign(initial.V2Campaign):
             floor = max(self.day_open*(1+self.profile['daily_loss_guard']),
                         CAPITAL*(1+self.profile['static_floor_guard']))
             risk = cap_risk_to_day(equity, existing, equity-floor, risk)
+        return self.finalize_entry_risk(risk,equity,signal,quotes)
+
+    def finalize_entry_risk(self, risk, equity, signal, quotes):
         if self.stress.get('rounding'):
             _, fill, stop = self.entry_prices(signal, quotes)
             stop_fill = stop*(1-signal.side*execution.SLIP)

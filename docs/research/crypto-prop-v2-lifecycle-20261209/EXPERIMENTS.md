@@ -1,0 +1,28 @@
+# Lifecycle follow-up experiments
+
+The benchmark keeps Cell 47's original archive, all ten symbols, two slots, altcoin exposure constraint, C1/C2/C6, realistic costs and 790 input checks. The anchor prospectively models a reward request after at least 15 distinct UTC entry dates or 30 calendar days since funding or the previous request. The prior V2 project and pinned receipts are preserved. Original production source and presets are outside this replay. [Prior research](../crypto-prop-v2-20261209/README.md)
+
+| Experiment | Rationale | Measured disposition |
+|---|---|---|
+| C2 Phase 2 breakout ≥0.5 or 1.0 ATR beyond the prior range | Weaker breakouts had lower unique trade expectancy, especially in 2025. Use already closed H4 data and the previous 55-bar channel. | 9/20 and 7/20 full passes. The stricter variant added two pre-pass firm breaches. Reject. |
+| Same-side budget of 1.5 times stage base on overlapping stops | Six failed cohorts contained simultaneous realized loss exits in the failed stage. Deduct existing stressed stop liabilities and cap incremental same-side risk. | 9/20 and a daily breach. Reject. |
+| Phase 1 C1 estimated entry cost limit | High friction hurt C1 in the previous detailed position ledger. Screen entries whose estimated round-trip costs exceed 0.12R. | 10/20 and unchanged headline conversion and speed. Reject as a material improvement. |
+| C2 retest or C2 excluded in Phase 2 | Test whether a better entry price or removal of weak C2 Verification trades frees working capital for C1/C6. The retest uses a causal hourly open and expires after six hours. | Both 9/20, with lower speed. Keep the original C2 in Evaluation. |
+| Phase 1 C1 short policy | C1 short expectancy was −0.65R in 2025 and −0.36R in 2026 on deduplicated Phase 1 positions. Compare skipping all C1 shorts against admitting those with a negative prior 24h return weaker than BTC. | Skip all matched V1 full passes. Relative filter reached 11/20 in 29.04 days, then introduced daily breaches on alternative start schedules and some stresses. Preserve the research variant. |
+| Concentrate sprint sizing on Phase 1 C2 or Phase 2 C1 | Both sleeves had stronger stage attribution. Other sleeves keep base risk. | 8/20 alone and 9/20 combined with excluding C1 shorts. Reject. |
+| Funded C1/C6 friction screen | Baseline continuous C1 and C6 had weak realized R in high-cost trades. Keep C2 unchanged. | 2 continuous payouts and $1,116.37. Higher cash cushion and zero post-pass guard stops in isolation. Keep as a component for survival and cash-path interaction. |
+| Remove C1, C6 or both in Funded | Test whether additional C2 slot occupancy or less paid friction improves actual Funded cash. | C2/C6 terminated. C2/C1 and C2 alone reduced first-payout conversion to 5/10 and 6/10 respectively. Keep the three-engine palette. |
+| Accrue all profit from the last debit or funding | Test whether avoiding the month-end reset captures cross-month qualifying net realized gains. Compare only natural flat points against liquidation after the preflight and retain 25% versus withdraw all. | Raw variants had three or four first-paying paths and terminated continuously. Use this result to isolate multi-month drawdown baggage from the timing of payout capture. |
+| 30-day recent-profit ledger | Earned cash across month-end, with fees and funding, might stay withdrawable after CFT eligibility. Keep a cap above the internal floor and reset the reward ledger on debit. | Five continuous paying months, six repeat-paying paths, and an internal continuous guard stop. Reject in isolation. |
+| Recent profit plus Funded friction screen | Lower the loss contribution from expensive C1/C6 stops while eligibility accumulates. Compare against both single changes. | Seven continuous months and eight repeat-paying paths. Stressed paths initially failed by the static guard. Treasury timing and position selection both mattered. |
+| Add loss headroom near the funded floor | Restrict new stop liability inside the final 1.25% above the internal floor, using 25% of remaining headroom. A 15% version tests incremental protection. | The 25% version preserved all baseline-mode payouts and cash. See paired execution scenarios for modeled limits. The 15% variant reduced cash in the combined fee/spread case. |
+| Hybrid | Combine relative Phase 1 C1 short selection with protected Funded rolling payout. | Measure separately from the Funded-only control and keep the safety gates in order. [Comparison](COMPARISON.md) |
+
+No threshold was retuned to the previously inspected 2024 window or 2023 confirmation quarter. The 2023 warmup was archived before this investigation. The additional quarter’s outcome paths were first computed after candidate freeze. The staggered tape reuses historical candles, with seven new starts 90 days apart and payout follow-up through day 180 or cutoff. Its first 90 days per cohort do not overlap. The 180-day full lifecycle paths can overlap.
+
+## Checkpoints
+
+- `bef4e50` froze the initial strong Funded candidate and its marked-only control.
+- `ba7a97c` froze the funded headroom follow-up after the first stress diagnosis. It also adds the narrow Evaluation variants.
+- `ed48c55` froze the combined finalists and three supplemental stress conditions before computing hybrid or supplemental results.
+- The stress sizing audit moved broker-lot rounding after the final research risk cap. A regression test checks rejection below the modeled minimum. The final stress tables use the rerun with this correction. Policy parameters in each receipt are versioned with the dataset hashes.

@@ -165,6 +165,7 @@ class LifecycleCampaign(ResearchCampaign):
         self.joint_events = []
         self.retests = retests
         self.cycle_cash = deque()
+        self.minimum_funded_observation = None
 
     def step(self, at):
         original = self.signals
@@ -228,17 +229,26 @@ class LifecycleCampaign(ResearchCampaign):
         if self.stage=='FUNDED' and len(self.entries)>before:
             self.cycle_days.add(self.at//DAY)
 
+    def observe(self,value,at,peak=True):
+        low = self.minimum_funded_observation
+        if self.stage=='FUNDED' and (low is None or value<low['value']):
+            self.minimum_funded_observation = dict(
+                value=value, observed_at=at, hour=self.at, adverse_bound=not peak,
+                balance=self.balance, day_open=self.day_open,
+                positions=[dict(symbol=s, side=p.signal.side, entry=p.entry, opened=p.opened,
+                                quantity=p.quantity, stop=p.stop, target=p.target)
+                           for s,p in self.positions.items()])
+        super().observe(value,at,peak)
+
     def remaining_stop_cost(self, pos, mark):
         side = pos.signal.side
         stop = pos.stop*(1-side*(fills.SLIP+.0005))
         return pos.quantity*max(0., side*(mark-stop)+fills.TAKER*stop)
 
-    def risk_fraction(self, equity):
-        fraction = super().risk_fraction(equity)
-        if equity<=0 or self._entry_context is None:
-            return fraction
+    def finalize_entry_risk(self,fraction,equity,signal,quotes):
+        if equity<=0:
+            return 0.
         p = self.lifecycle
-        signal, _ = self._entry_context
         if p.phase_sprint_engines and self.stage in PHASES:
             sprint_engine = DONCHIAN if self.stage=='PHASE_1' else FVG
             if signal.engine!=sprint_engine:
@@ -254,7 +264,7 @@ class LifecycleCampaign(ResearchCampaign):
                 if self.detailed:
                     self.joint_events.append(dict(at=self.at, stage=self.stage, symbol=signal.symbol,
                                                   reserved=reserved, uncapped=equity*fraction, granted=equity*cap))
-            return cap
+            fraction = cap
         if self.stage=='FUNDED' and p.funded_buffer:
             floor = CAPITAL*(1+self.profile['static_floor_guard'])
             remaining = max(0., equity-floor)
@@ -264,8 +274,8 @@ class LifecycleCampaign(ResearchCampaign):
                 cap = max_incremental_risk(p.funded_residual_fraction*remaining,reserved,equity*fraction)/equity
                 if cap < fraction-EPS:
                     self.counters['funded_guard_headroom_capped'] += 1
-                return cap
-        return fraction
+                fraction = cap
+        return super().finalize_entry_risk(fraction,equity,signal,quotes)
 
     def payout(self, quotes, field, at, month_end=False):
         p = self.lifecycle
@@ -321,6 +331,8 @@ class LifecycleCampaign(ResearchCampaign):
 
     def run(self):
         result = super().run()
+        if self.minimum_funded_observation is not None:
+            result['minimum_funded_observation'] = self.minimum_funded_observation
         if self.detailed:
             result['joint_risk_events'] = self.joint_events
         return result
@@ -364,7 +376,7 @@ def validate_control(control, cell, saved):
     if [metrics(c) for c in control['evaluation']] != cell['cases']:
         raise ValueError('V1 Evaluation control mismatch')
     for actual,expected in zip([*control['funded'],control['continuous']], [*saved['funded'],saved['funded_continuous']]):
-        if {k:v for k,v in compact(actual).items() if k not in ('v2_audit','detail','joint_risk_events')}!=expected:
+        if {k:v for k,v in compact(actual).items() if k not in ('v2_audit','detail','joint_risk_events','minimum_funded_observation')}!=expected:
             raise ValueError('V1 Funded control mismatch')
 
 

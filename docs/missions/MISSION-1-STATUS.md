@@ -5,6 +5,12 @@ Updated **2026-12-09**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
 
+## December 9 — Cell 47 follow-up on repeat payouts
+
+- [Funded lifecycle follow-up](../research/crypto-prop-v2-lifecycle-20261209/README.md). Keep V1 Evaluation. The protected 30-day realized profit ledger with calibrated entry screening and near-floor sizing matched 10/20 full passes and 10/10 first payouts. Repeat-paying paths rose from 1/10 to 8/10 and continuous paying months from 3/23 to 7/23. Continuous cash at 80% increased from $1,849.13 to $2,688.10 with CFT waiting modeled.
+- The Funded challenger survived six execution stresses versus one for matched V1. Its thinnest cushion above the internal guard was $9.59 and was confirmed on checksum-verified one-minute Binance marks. The older confirmation quarter paid twice versus once and earned less total cash. The Phase 1 relative variant gained one pinned pass but added daily breaches on alternative starts and some stresses. Keep it research-only.
+- Next qualification worker: start with `F-protected-rolling` in [FINALISTS.json](../research/crypto-prop-v2-lifecycle-20261209/FINALISTS.json). Acquire read-only CFT/MT5 quotes, instrument lot and tick specs, 00:05 UTC provider balance snapshots and actual reward eligibility/debit semantics, reproduce the lifetime ledger from those events, and then qualify in an isolated demo under separate permission. Preserve the original branch scope, no live orders, and no production policy change.
+
 ## December 9 — Cell 47 V2 qualification on draft PR #285
 
 - [Research package](../research/crypto-prop-v2-20261209/README.md) and [lifecycle scorecard](../research/crypto-prop-v2-20261209/SCORECARD.md). The pinned control reproduced all 20 evaluation outcomes and 24 Funded paths. No Evaluation variant improved the full pass count. Revised rolling harvested 14/23 standalone and 5/23 continuous months, with $2,443.32 withdrawn and no base-friction continuous stop.
