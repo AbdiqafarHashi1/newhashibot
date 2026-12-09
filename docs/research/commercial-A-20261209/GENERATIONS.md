@@ -12,3 +12,11 @@ The failed-shock and compression results justified separating exhaustion of take
 ## Generation 3 decision
 
 The peer-confirmed reversal produced +0.279R base and +0.079R stress on 146 closes, but its half-year means fell from +0.501R to +0.025R. The volume-climax follow-up reached only 60 closes and lost 0.248R per close under stress. The premium-unwind rule was close to flat before stress. The third generation distinguishes isolated from market-wide shocks, requires observable index normalization or slow-trend support on separate arms, and tests inventory release, index-leading price discovery and weekend inventory effects. Its 48 trials retain the same execution geometry. Rules are frozen before scoring. Generation 1 and 2 receipts identify the exact earlier runner hashes.
+
+## Post-freeze follow-ups
+
+Only the isolated-shock nominee met the frozen 2026 internal transfer rule of positive base and adverse net R. It earned 11.32R across 81 positions and 1.41R with adverse execution. The other two nominees enter diagnostic standalone accounts. They receive no allocation in an incumbent portfolio.
+
+The sleeve alone passed 15/20 with zero day-30 passes, whereas adding it after incumbent opportunities passed 12/20 with eight at day 30. Follow-up routing reserves it for Phase 1, Phase 2, a 21-day stall, a 2.5% phase loss or a 2% giveback after a 3.5% gain. The resulting comparison is exploratory on the disclosed panel. The earlier January–September 2024 replay uses all nine monthly starts with right censoring and its own historical data declaration.
+
+The large Funded cash difference between the two historical periods motivates a positioning ablation on development only. Before examining open interest, freeze 24-hour open-interest unit contraction below −1%, expansion above +1%, and contraction followed by positive three-hour rebuilding. Use snapshots at least ten minutes old and compare all observed frozen shock events on identical prices, funding and exits. Require at least 30 positions, positive mean in both halves, positive stress, and a higher weaker-half expectancy than the observed-parent control to justify a separate transfer. Count these as three gate variants of one positioning hypothesis.
