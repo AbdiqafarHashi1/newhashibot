@@ -1,91 +1,51 @@
-# Cell 47 V2 isolated research — execution status
+# Cell 47 V2 commercial qualification
 
-Base: `c8a3105521cce8b0a192466414a8b110d393adec`. V1 and all runtime paths remain unchanged. Research-only, no provider writes.
+**Decision: retain Cell 47 V1 for Evaluation and Funded.** No V2 candidate qualifies for commercial promotion or connected demo qualification. The initial V2 combination lost three full passes and failed the continuous Funded account. The revised rolling harvest is the strongest historical Funded challenger. It passed the pinned replay-only gates, then lost cash and payment frequency under the matched CFT waiting-period model and failed survival in both combined execution stresses. The fastest refined Evaluation challenger added two sub-30-day passes, lost one full pass, increased funded guard stops, and introduced a daily breach on the frozen older period.
 
-## Verified pinned receipt extraction
+- [Results and root causes](RESULTS.md)
+- [Lifecycle comparison and validation tables](SCORECARD.md)
+- [Challenge cohorts](challenge-cohorts.csv), [standalone months](monthly-standalone.csv), and [continuous months](monthly-continuous.csv)
+- [Machine-readable position, slot, lifecycle and economics scorecard](scorecard.json.gz)
+- [Experiment journal and decisions](JOURNAL.md)
+- [Verification, providers and qualification checklist](VERIFICATION.md)
+- [Initial ablations](INITIAL_RESULTS.md), [initial protocol](INITIAL_PROTOCOL.md), and [artifact checksums](SHA256SUMS)
 
-The gzip Cell 47 ceiling receipt (blob `a8977750d15087682a7791ae87e0426197533ac0`) was decoded with CRC and length checks. It reports 790 inputs and Cell 47 as the promoted cell. The original ceiling sweep verifies that the equity-ramp receipt's independent and continuous Funded paths are identical to the retained Funded control. The latter gzip receipt (blob `da1bbcb0b431c2abef2319c352c7df6513d631e3`) was also decoded with CRC and length checks; its month-end data is preserved in [PINNED_FUNDED_EXTRACT.json](PINNED_FUNDED_EXTRACT.json).
+The pinned baseline is [PR #283](https://github.com/AbdiqafarHashi1/newhashibot/pull/283) at `c8a3105521cce8b0a192466414a8b110d393adec`. The first V2 benchmark is [Actions run 48213936156](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/48213936156) at `bd7a14e80a0586a68b5dda7d60acaccdc9b51474`. The preserved receipt is extracted from artifact `16242606381`. The original ZIP SHA-256 was `c4a9b12f9c9baa473964e5a177015426c1e37f2d9feea93afaf0ba4de71a7b38`.
 
-| Evaluation measure | Pinned V1 |
-|---|---:|
-| Phase 1 | 15/20 |
-| Phase 2 conditional completion | 10/15 |
-| Full passes | 10/20 |
-| Median full-pass days | 39.8125 |
-| Strictly under 30 days | 4/20 |
-| First modeled payout among passed | 10/10 |
-| Failed before pass: Phase 1 internal static guard | 5 |
-| Failed before pass: Phase 2 internal static guard | 5 |
-| Pre-pass modeled firm breaches | 0 |
-| Post-pass modeled firm breaches | 0 |
-| Post-pass internal static guard stops | 1 |
-| 2025 start cohorts | 5/12 |
-| 2026 start cohorts | 5/8 |
+## Reproduce
 
-Failed Phase 1 starts: 2025-03-01, 2025-04-01, 2025-05-01, 2025-06-01, 2025-12-01.
-Failed Phase 2 starts: 2025-01-01, 2025-02-01, 2026-01-01, 2026-02-01, 2026-05-01.
-All ten failed evaluations stopped at the internal static guard.
-
-### Funded observations
-
-- Standalone payout months: 8/23; standalone modeled cash at 80%: $6,629.32.
-- Continuous payout months: 3/23; continuous modeled cash at 80%: $1,849.1292932757063.
-- Continuous marked end equity: $23,173.403571029452; minimum equity: $23,021.322241783808; marked drawdown: 6.6139302571%; no failure.
-- Continuous payout months: 2025-02, 2025-07 and 2026-11. Cash at 80%: $883.67, $440.28 and $525.18 respectively.
-- Six nonpaying standalone months had positive booked return. Only March 2026 (+1.977302%) was between the proposed 1.50% and original 2.00% month-end thresholds. This is a candidate, not a guaranteed incremental payout; flatten costs, open inventory and eligibility must be checked.
-- No nonpaying continuous month booked at least +1.50%. A month-end threshold change alone has no direct historical candidate on the frozen continuous ledger.
-- CFT internal guard is $22,875. Adding $375 reserve gives a minimum post-debit balance of $23,250. At the observed November 2026 payout the end equity was $23,173.40, $76.60 below the proposed reserve. The last observed gross debit of $656.48 would have been screened under that reserve on the unchanged historical path. Do not assume that extra payout count and reserve protection are aligned.
-- Raising protected risk from 0.25% to 0.38% is a 52% increase, and simultaneously moving to a post-withdrawal high-water reference changes throttle timing. Test this separately from reserve protection; do not assume survival.
-
-## What the compact receipts cannot show
-
-The ceiling receipt has cohort outcomes and aggregate metrics, not per-position MFE/MAE, stage equity paths, per-bar signal contention or intra-month peaks. The equity-ramp receipt retains monthly totals and ending equity, not hourly observations. Near misses, synchronized hourly peaks and excursion counts therefore require a fresh deterministic replay of the *same* pinned archives. No missing telemetry is inferred from month-end balances.
-
-## Implemented research harness
-
-`scripts/research/mission1/crypto_prop_v2.py` subclasses the pinned CeilingCampaign. It reproduces exact V1 cohort metrics and compact Funded receipts before proceeding. It rejects any change to the 790 input manifests or raw/gated signal counts. All variants use C1/C2/C6, ten symbols, existing beta bucket, two slots, same costs, and existing guard/cooldown rules.
-
-| Ablation | Changes |
-|---|---|
-| V1 | No behavior changes, telemetry only |
-| E1 | Deterministic ranking of existing candidates, prior closed BTC/asset prices, prior settled funding, prior closed trade evidence; no added signals |
-| E4_exit | Additional hourly opening net liquidation target check; original hourly close check preserved |
-| E4_size | Cap risk when remaining target is <=1.5% of starting capital, use cost-adjusted reachable reward and fixed 5bp execution buffer |
-| Eval_V2 | E1 + E4_exit + E4_size |
-| F2_roll | Rolling 2.5%/1.75% and 3.5%/2.5% floors; 4% monthly hard harvest, preserve V1 hard harvest |
-| F2_month_end | 1.5% month-end threshold |
-| F4_reserve | $375 reserve above internal guard; full requested debit is screened if post-debit balance would be insufficient |
-| F4_throttle | 0.38% reduced risk; 3.5% trigger and 1.5% recovery from withdrawal-adjusted peak |
-| Funded_V2 | All four Funded changes |
-| Combined_V2 | All Evaluation and Funded changes |
-
-Design choices: equal-weight clipped ranking components, zero-gross-R prior with 20 pseudo-observations, prior fully closed trades only; conservative runner target sizing credits half at 1.5R and half at entry-price exit net of costs. The month-start reference is executable liquidation value; monthly peaks are adjusted for gross debits. A rolling trigger may flatten and lock without payment if actual closed profits or reserve checks fail. The V1 hard booked-balance harvest remains in place. Hourly OHLC cannot prove simultaneous intrabar highs across positions. The original replay already checks net liquidation at hourly closes, so E4 adds opening observations rather than claiming a nonexistent V1 defect. CFT's pinned replay specifies no minimum trading-day count; a nonzero CLI override is an explicit unverified sensitivity, not provider qualification.
-
-## Attribution table: execution status
-
-| Metric | V1 pinned | Eval V2 | Funded V2 | Combined V2 |
-|---|---:|---|---|---|
-| Full challenge passes | 10/20 | Not measured | Not measured | Not measured |
-| Median full-pass days | 39.8125 | Not measured | Not measured | Not measured |
-| Under 30 days | 4/20 | Not measured | Not measured | Not measured |
-| Standalone payout months | 8/23 | Not measured | Not measured | Not measured |
-| Continuous payout months | 3/23 | Not measured | Not measured | Not measured |
-| Continuous cash at 80% | $1,849.13 | Not measured | Not measured | Not measured |
-| Continuous ending equity | $23,173.40 | Not measured | Not measured | Not measured |
-| Post-pass firm breaches | 0 | Not measured | Not measured | Not measured |
-
-No promotion is authorized. The harness emits an attribution table, detailed position and monthly observation ledgers, year-split results and explicit research-only gates after successful execution. A 12/20 result and sub-30-day median are evaluation targets, not guaranteed performance. The reused 2025/2026 split is a locked historical comparison, not genuinely untouched validation data; overlapping cohorts and prior development prevent a fresh out-of-sample claim.
-
-## Reproduce from a real repository checkout
-
-Reuse the checksum-verified archive cache at `.tmp/crypto-prop-2step`. Only if missing, restore the original archives using the existing downloader and verify the pinned input hashes. The local chat runtime has no GitHub checkout, network access or pinned market archive cache, so the following commands were not run there.
+The existing downloader reuses verified files in `.tmp/crypto-prop-2step`. Restoring the cache obtains 780 monthly files plus ten daily repairs. The pinned runner compares the complete 790-entry data manifest and signal counts before accepting results. Run these commands from the V2 branch checkout. Use a scratch output directory to preserve the retained original evidence.
 
 ```sh
-PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_*.py'
-PYTHONPATH=scripts/research/mission1 python3 scripts/research/mission1/crypto_prop_v2.py --diagnostics-only
-PYTHONPATH=scripts/research/mission1 python3 scripts/research/mission1/crypto_prop_v2.py
-npm run typecheck
-node --import tsx --test tests/research/*.test.ts
+export PYTHONPATH=scripts/research/mission1
+research=docs/research/crypto-prop-v2-20261209
+replay=.tmp/cell47-qualification
+mkdir -p "$replay"
+python3 -c 'from crypto_prop_2step_data import main; from crypto_prop_ten_coin import SYMBOL_UNIVERSE; main(SYMBOL_UNIVERSE)'
+python3 scripts/research/mission1/crypto_prop_v2.py --diagnostics-only --output-dir "$replay/v1"
+cp "$research/initial-receipt.json.gz" "$replay/"
+python3 scripts/research/mission1/crypto_prop_v2_refined.py \
+  --policy E-engine-risk --policy E-slot-risk --policy E-engine-order --policy E-phase2-c6-target \
+  --policy E-daily-pause --policy F-roll-checked --policy F-roll-established --policy F-early-harvest \
+  --policy F-reserve-cap --policy F-protected-28 --policy F-protected-peak --policy F-partial-c1-c6 \
+  --policy F-engine-risk --output "$replay/refinement-receipt.json.gz"
+python3 scripts/research/mission1/crypto_prop_v2_refined.py \
+  --policy E-phase1-c2-priority --policy E-phase2-c2-partial --policy E-phase1-stalled-c1 \
+  --policy F-roll-reserve --policy F-roll-eligibility --policy V1-eligibility \
+  --output "$replay/iteration2-receipt.json.gz"
+python3 scripts/research/mission1/crypto_prop_v2_refined.py --details \
+  --frozen "$research/FROZEN_VALIDATION.json" --output "$replay/shortlist-receipt.json.gz"
+python3 scripts/research/mission1/crypto_prop_v2_refined.py --fresh --download-fresh \
+  --frozen "$research/FROZEN_VALIDATION.json" --output "$replay/fresh-receipt.json.gz"
+python3 scripts/research/mission1/crypto_prop_v2_refined.py --stress \
+  --frozen "$research/FROZEN_VALIDATION.json" --output "$replay/stress-receipt.json.gz"
+python3 scripts/research/mission1/crypto_prop_v2_refined.py --stress \
+  --frozen "$research/FROZEN_VALIDATION.json" --scenarios "$research/STRESS_ABLATIONS.json" \
+  --output "$replay/stress-ablations-receipt.json.gz"
+python3 scripts/research/mission1/crypto_prop_v2_intrabar.py \
+  "$replay/refinement-receipt.json.gz" "$replay/intrabar.json"
+python3 scripts/research/mission1/crypto_prop_v2_scorecard.py "$replay"
+(cd "$research" && sha256sum -c SHA256SUMS)
 ```
 
-Also run the existing Mission 1 execution/provider and parity suites as defined by the repository. The actual Python and TypeScript regression results and V2 replay measurements are outstanding; the draft is not merge-ready. No claim of qualification, full test pass, or deployment is made.
+Every new replay receipt embeds the input ZIP hashes, base configuration and variant parameters. The frozen comparison and its candidate controls were committed before retrieving the older validation window. The stress code and scenario documents are research-only. A production promotion remains disabled in the replay qualification output.

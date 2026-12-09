@@ -485,6 +485,9 @@ def main():
     parser.add_argument('--fresh', action='store_true')
     parser.add_argument('--download-fresh', action='store_true')
     parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--stress', action='store_true')
+    parser.add_argument('--scenarios', type=Path)
+    parser.add_argument('--details', action='store_true')
     args = parser.parse_args()
     if args.fresh and not args.frozen:
         parser.error('Fresh validation requires a frozen candidate manifest')
@@ -503,13 +506,20 @@ def main():
     if not args.fresh and (inputs!=saved['inputs'] or engine_counts(raw)!=saved['raw_signals']
                            or engine_counts(signals)!=saved['gated_signals']):
         raise ValueError('Pinned input or signal mismatch')
-    chosen = json.loads(args.frozen.read_text())['policies'] if args.frozen else {
-        name:POLICIES[name] for name in (args.policy or POLICIES)}
+    frozen = json.loads(args.frozen.read_text()) if args.frozen else {}
+    chosen = frozen['policies'] if frozen else {name:POLICIES[name] for name in (args.policy or POLICIES)}
     chosen = {CONTROL: {}, **chosen}
+    if args.stress:
+        if not frozen:
+            parser.error('Stress qualification requires a frozen manifest')
+        stress_base = (CONTROL, 'F-roll-checked', 'F-roll-eligibility', 'V1-eligibility')
+        scenarios = json.loads(args.scenarios.read_text()) if args.scenarios else frozen['stress']
+        chosen = {CONTROL: {}, **{f'{name}/{label}': {**chosen[name], 'stress': stress}
+                  for name in stress_base for label,stress in scenarios.items()}}
     templates = templates_for(start,end,pinned=None if args.fresh else saved)
     global _CONTEXT
     _CONTEXT = tape, signals, trail, profile, templates
-    jobs = [(name,p,name==CONTROL) for name,p in chosen.items()]
+    jobs = [(name,p,args.details or name==CONTROL) for name,p in chosen.items()]
     if args.workers==1:
         results = dict(map(run_policy,jobs))
     else:

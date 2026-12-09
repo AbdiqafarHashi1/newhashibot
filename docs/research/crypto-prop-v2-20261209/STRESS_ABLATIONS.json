@@ -1,0 +1,9 @@
+{
+  "commission-25pct": {"commission": 1.25},
+  "spread-5bp": {"slippage": 2.0},
+  "stop-5bp": {"stop_extra": 0.0005},
+  "entry-hour": {"delay_entry": 1},
+  "target-next-open": {"delay_target": true},
+  "missed-5pct": {"missed": 0.05},
+  "quantity-minimum": {"rounding": true}
+}

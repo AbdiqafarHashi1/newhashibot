@@ -12,6 +12,7 @@ import gzip
 from hashlib import sha256
 import json
 from math import log, sqrt
+from pathlib import Path
 from statistics import mean, pstdev
 
 from crypto_prop_2step_campaign import CAPITAL, SLIP, TAKER, Tape, iso
@@ -454,6 +455,7 @@ def qualification(candidate,baseline):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--diagnostics-only',action='store_true')
+    parser.add_argument('--output-dir',type=Path,default=OUT)
     parser.add_argument('--minimum-trading-days',type=int,default=0,
                         help='Pinned CFT model has no specified minimum; nonzero is an explicit sensitivity, not provider verification.')
     args = parser.parse_args()
@@ -507,7 +509,7 @@ def main():
                              audit=audit_summary(evaluation,funded,continuous),
                              evaluation=evaluation,funded=funded,continuous=continuous)
         print(name,json.dumps(bundles[name]['summary'],allow_nan=False),flush=True)
-    OUT.mkdir(parents=True,exist_ok=True)
+    args.output_dir.mkdir(parents=True,exist_ok=True)
     for name,b in bundles.items():
         b['qualification'] = qualification(b['summary'],bundles['V1']['summary'])
     receipt = dict(schema='cell47-v2-isolated/v1',ceiling_sha256=sha256(ceiling_bytes).hexdigest(),
@@ -515,7 +517,7 @@ def main():
                    observation='hourly executable opens/closes; stop-first excursion bounds',
                    unique_gated_market_bars_with_multiple_offers=sum(len(v)>=2 for v in signals.values()),
                    results=bundles)
-    (OUT/'receipt.json.gz').write_bytes(gzip.compress(json.dumps(receipt,separators=(',',':'),allow_nan=False).encode(),mtime=0))
+    (args.output_dir/'receipt.json.gz').write_bytes(gzip.compress(json.dumps(receipt,separators=(',',':'),allow_nan=False).encode(),mtime=0))
     lines = ['# Cell 47 V2 measured ablations','',
              '| Variant | Full passes | <30 days | Median days | 2025 | 2026 | Paying paths | Firm breaches | Guard stops | Standalone paid | Continuous paid | Cash 80% | End equity | Continuous failure |',
              '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|']
@@ -528,7 +530,7 @@ def main():
         lines.append(f"| {name} | {q['evaluation_replay_gate']} | {q['funded_replay_gate']} | {q['combined_replay_gate']} | No |")
     lines += ['', 'Year split reuses development tape and overlapping starts; not fresh independent out-of-sample qualification.',
               'All payouts modeled; no provider approval or order submission. Raw attribution and excursion ledgers are in receipt.json.gz.']
-    (OUT/'RESULTS.md').write_text('\n'.join(lines)+'\n')
+    (args.output_dir/'RESULTS.md').write_text('\n'.join(lines)+'\n')
 
 
 if __name__=='__main__':

@@ -27,18 +27,23 @@ jobs:
         run: |
           PYTHONPATH=scripts/research/mission1 python3 -c 'from crypto_prop_2step_data import main; from crypto_prop_ten_coin import SYMBOL_UNIVERSE; main(SYMBOL_UNIVERSE)'
       - name: Run focused V2 policy tests
-        run: PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_crypto_prop_v2.py'
-      - name: Run measured baseline and ablations
-        run: PYTHONPATH=scripts/research/mission1 python3 scripts/research/mission1/crypto_prop_v2.py
+        run: PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_crypto_prop_v2*.py'
+      - name: Verify matched control and frozen shortlist
+        run: |
+          PYTHONPATH=scripts/research/mission1 python3 scripts/research/mission1/crypto_prop_v2_refined.py --details --frozen docs/research/crypto-prop-v2-20261209/FROZEN_VALIDATION.json --output .tmp/cell47-results/shortlist-receipt.json.gz
+          cd docs/research/crypto-prop-v2-20261209
+          sha256sum -c SHA256SUMS
       - name: Retain measured evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cell47-v2-research-results
-          path: docs/research/crypto-prop-v2-20261209/
+          path: .tmp/cell47-results/
       - name: Run Mission 1 Python suite
         if: always()
-        run: PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_*.py'
+        run: |
+          python3 -m pip install numpy==2.3.5
+          PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_*.py'
   typescript:
     if: github.ref == 'refs/heads/codex/crypto-prop-v2'
     runs-on: ubuntu-latest

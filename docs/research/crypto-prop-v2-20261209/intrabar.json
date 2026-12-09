@@ -1,0 +1,1532 @@
+{
+  "cohort": "2025-02-01T00:00:00+00:00",
+  "stage": "PHASE_2",
+  "pinned_hourly_peak": 26210.22320129364,
+  "observations": [
+    {
+      "open_at": "2025-02-09T13:00:00+00:00",
+      "executable_open": 25511.0815883862,
+      "executable_close": 25531.577735885643,
+      "within_minute_upper_bound": 25531.59614190423,
+      "mark_equity_lower_bound": 25529.234534976466,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:01:00+00:00",
+      "executable_open": 25534.984557459597,
+      "executable_close": 25495.466452083558,
+      "within_minute_upper_bound": 25573.286157472932,
+      "mark_equity_lower_bound": 25530.16621746258,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:02:00+00:00",
+      "executable_open": 25495.48485810214,
+      "executable_close": 25507.694880967127,
+      "within_minute_upper_bound": 25520.381752178953,
+      "mark_equity_lower_bound": 25523.4964626436,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:03:00+00:00",
+      "executable_open": 25511.10170254108,
+      "executable_close": 25559.3844890347,
+      "within_minute_upper_bound": 25566.750312740056,
+      "mark_equity_lower_bound": 25536.73003160708,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:04:00+00:00",
+      "executable_open": 25559.36608301612,
+      "executable_close": 25568.940628951306,
+      "within_minute_upper_bound": 25579.473995989047,
+      "mark_equity_lower_bound": 25585.003060079784,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:05:00+00:00",
+      "executable_open": 25572.310638488092,
+      "executable_close": 25557.893601529566,
+      "within_minute_upper_bound": 25593.76389895379,
+      "mark_equity_lower_bound": 25574.669614427712,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:06:00+00:00",
+      "executable_open": 25554.505185974194,
+      "executable_close": 25557.967225603894,
+      "within_minute_upper_bound": 25566.014071996782,
+      "mark_equity_lower_bound": 25564.147824515414,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:07:00+00:00",
+      "executable_open": 25554.578810048522,
+      "executable_close": 25510.862424299517,
+      "within_minute_upper_bound": 25566.621470609985,
+      "mark_equity_lower_bound": 25542.31365577677,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:08:00+00:00",
+      "executable_open": 25510.862424299517,
+      "executable_close": 25545.53633051592,
+      "within_minute_upper_bound": 25565.055250894227,
+      "mark_equity_lower_bound": 25541.76208211581,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:09:00+00:00",
+      "executable_open": 25542.129508941973,
+      "executable_close": 25547.581106714806,
+      "within_minute_upper_bound": 25559.36608301612,
+      "mark_equity_lower_bound": 25556.4039949555,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:10:00+00:00",
+      "executable_open": 25547.581106714806,
+      "executable_close": 25584.870375706138,
+      "within_minute_upper_bound": 25585.128059966282,
+      "mark_equity_lower_bound": 25575.206581609156,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:11:00+00:00",
+      "executable_open": 25581.481960150773,
+      "executable_close": 25571.850488023545,
+      "within_minute_upper_bound": 25585.404150245013,
+      "mark_equity_lower_bound": 25586.95644005508,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:12:00+00:00",
+      "executable_open": 25568.351636356685,
+      "executable_close": 25589.36315237642,
+      "within_minute_upper_bound": 25608.27467414153,
+      "mark_equity_lower_bound": 25593.946452278353,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:13:00+00:00",
+      "executable_open": 25585.974736821052,
+      "executable_close": 25613.282819332104,
+      "within_minute_upper_bound": 25621.090387483422,
+      "mark_equity_lower_bound": 25617.14116938069,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:14:00+00:00",
+      "executable_open": 25613.24600729494,
+      "executable_close": 25617.574837934277,
+      "within_minute_upper_bound": 25620.464582851637,
+      "mark_equity_lower_bound": 25634.340413108384,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:15:00+00:00",
+      "executable_open": 25614.18642237891,
+      "executable_close": 25683.99438527627,
+      "within_minute_upper_bound": 25708.688813148685,
+      "mark_equity_lower_bound": 25627.44232982861,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:16:00+00:00",
+      "executable_open": 25687.382800831634,
+      "executable_close": 25664.769961195274,
+      "within_minute_upper_bound": 25687.382800831634,
+      "mark_equity_lower_bound": 25673.225033006234,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:17:00+00:00",
+      "executable_open": 25664.788367213856,
+      "executable_close": 25695.171962964378,
+      "within_minute_upper_bound": 25703.642147784645,
+      "mark_equity_lower_bound": 25688.565824699283,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:18:00+00:00",
+      "executable_open": 25691.78354740901,
+      "executable_close": 25768.70135788787,
+      "within_minute_upper_bound": 25795.972628361757,
+      "mark_equity_lower_bound": 25720.81124973522,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:19:00+00:00",
+      "executable_open": 25768.71976390645,
+      "executable_close": 25722.297693425902,
+      "within_minute_upper_bound": 25779.805311501656,
+      "mark_equity_lower_bound": 25746.416211415977,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:20:00+00:00",
+      "executable_open": 25718.909277870534,
+      "executable_close": 25708.81765527876,
+      "within_minute_upper_bound": 25755.09247761066,
+      "mark_equity_lower_bound": 25738.580452912574,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:21:00+00:00",
+      "executable_open": 25705.337209630477,
+      "executable_close": 25705.061119351747,
+      "within_minute_upper_bound": 25735.002970656307,
+      "mark_equity_lower_bound": 25728.72055139342,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:22:00+00:00",
+      "executable_open": 25705.061119351747,
+      "executable_close": 25684.990018415985,
+      "within_minute_upper_bound": 25716.82768963448,
+      "mark_equity_lower_bound": 25698.223263659933,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:23:00+00:00",
+      "executable_open": 25685.008424434567,
+      "executable_close": 25660.626898878047,
+      "within_minute_upper_bound": 25686.2968457353,
+      "mark_equity_lower_bound": 25691.398723534952,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:24:00+00:00",
+      "executable_open": 25660.64530489663,
+      "executable_close": 25681.546384804875,
+      "within_minute_upper_bound": 25689.5564191606,
+      "mark_equity_lower_bound": 25691.452348758117,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:25:00+00:00",
+      "executable_open": 25684.93480036024,
+      "executable_close": 25698.33950629676,
+      "within_minute_upper_bound": 25735.49993315802,
+      "mark_equity_lower_bound": 25705.525834291082,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:26:00+00:00",
+      "executable_open": 25698.33950629676,
+      "executable_close": 25712.75825139158,
+      "within_minute_upper_bound": 25725.61077677065,
+      "mark_equity_lower_bound": 25728.72055139342,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:27:00+00:00",
+      "executable_open": 25709.351429817634,
+      "executable_close": 25736.806760477335,
+      "within_minute_upper_bound": 25744.8720128888,
+      "mark_equity_lower_bound": 25739.904229698874,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:28:00+00:00",
+      "executable_open": 25733.43675094055,
+      "executable_close": 25741.33634918478,
+      "within_minute_upper_bound": 25741.354755203363,
+      "mark_equity_lower_bound": 25753.055187395075,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:29:00+00:00",
+      "executable_open": 25741.33634918478,
+      "executable_close": 25719.478156310277,
+      "within_minute_upper_bound": 25788.22027826618,
+      "mark_equity_lower_bound": 25757.76365556082,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:30:00+00:00",
+      "executable_open": 25719.478156310277,
+      "executable_close": 25786.120284011547,
+      "within_minute_upper_bound": 25786.13869003013,
+      "mark_equity_lower_bound": 25753.459674746446,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:31:00+00:00",
+      "executable_open": 25789.527105585497,
+      "executable_close": 25817.902737174292,
+      "within_minute_upper_bound": 25894.504229064674,
+      "mark_equity_lower_bound": 25803.70464224906,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:32:00+00:00",
+      "executable_open": 25817.902737174292,
+      "executable_close": 25785.842485596524,
+      "within_minute_upper_bound": 25842.024870334375,
+      "mark_equity_lower_bound": 25803.491201372348,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:33:00+00:00",
+      "executable_open": 25789.230901151892,
+      "executable_close": 25796.07964820066,
+      "within_minute_upper_bound": 25828.784110428798,
+      "mark_equity_lower_bound": 25816.734088012043,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:34:00+00:00",
+      "executable_open": 25795.932400052006,
+      "executable_close": 25783.171904765844,
+      "within_minute_upper_bound": 25820.590015887254,
+      "mark_equity_lower_bound": 25806.819029126797,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:35:00+00:00",
+      "executable_open": 25783.171904765844,
+      "executable_close": 25771.736642817592,
+      "within_minute_upper_bound": 25803.040539497215,
+      "mark_equity_lower_bound": 25785.407733528224,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:36:00+00:00",
+      "executable_open": 25768.329821243646,
+      "executable_close": 25816.94391607174,
+      "within_minute_upper_bound": 25824.383363851422,
+      "mark_equity_lower_bound": 25795.58019345525,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:37:00+00:00",
+      "executable_open": 25820.332331627105,
+      "executable_close": 25817.994767267202,
+      "within_minute_upper_bound": 25827.10916273784,
+      "mark_equity_lower_bound": 25823.062211842163,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:38:00+00:00",
+      "executable_open": 25817.994767267202,
+      "executable_close": 25809.542988465513,
+      "within_minute_upper_bound": 25837.734559868495,
+      "mark_equity_lower_bound": 25836.729677880823,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:39:00+00:00",
+      "executable_open": 25809.542988465513,
+      "executable_close": 25784.44533632059,
+      "within_minute_upper_bound": 25813.55720865267,
+      "mark_equity_lower_bound": 25801.523921981596,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:40:00+00:00",
+      "executable_open": 25781.056920765222,
+      "executable_close": 25769.215018271872,
+      "within_minute_upper_bound": 25802.4348490203,
+      "mark_equity_lower_bound": 25780.549485212992,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:41:00+00:00",
+      "executable_open": 25769.215018271872,
+      "executable_close": 25773.02677225462,
+      "within_minute_upper_bound": 25783.762605496766,
+      "mark_equity_lower_bound": 25779.038063271404,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:42:00+00:00",
+      "executable_open": 25769.638356699255,
+      "executable_close": 25804.166722903297,
+      "within_minute_upper_bound": 25809.101244019548,
+      "mark_equity_lower_bound": 25796.532211527123,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:43:00+00:00",
+      "executable_open": 25804.166722903297,
+      "executable_close": 25841.914434222883,
+      "within_minute_upper_bound": 25849.335475983986,
+      "mark_equity_lower_bound": 25821.223632972302,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:44:00+00:00",
+      "executable_open": 25845.30284977825,
+      "executable_close": 25914.908346471213,
+      "within_minute_upper_bound": 25937.206575655382,
+      "mark_equity_lower_bound": 25870.67454457675,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:45:00+00:00",
+      "executable_open": 25918.27835600799,
+      "executable_close": 25908.129807224177,
+      "within_minute_upper_bound": 25928.532216494415,
+      "mark_equity_lower_bound": 25897.90640497588,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:46:00+00:00",
+      "executable_open": 25911.51822277955,
+      "executable_close": 25861.94701498519,
+      "within_minute_upper_bound": 25914.9250443535,
+      "mark_equity_lower_bound": 25880.68877545949,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:47:00+00:00",
+      "executable_open": 25861.965421003773,
+      "executable_close": 25871.468051000928,
+      "within_minute_upper_bound": 25890.416384803197,
+      "mark_equity_lower_bound": 25867.3907314537,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:48:00+00:00",
+      "executable_open": 25871.468051000928,
+      "executable_close": 26042.38787347526,
+      "within_minute_upper_bound": 26062.090854039383,
+      "mark_equity_lower_bound": 25898.936009143003,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:49:00+00:00",
+      "executable_open": 26042.36946745668,
+      "executable_close": 26145.618133325454,
+      "within_minute_upper_bound": 26212.332176964752,
+      "mark_equity_lower_bound": 26068.11278609856,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:50:00+00:00",
+      "executable_open": 26145.618133325454,
+      "executable_close": 26160.515434903406,
+      "within_minute_upper_bound": 26188.338885934747,
+      "mark_equity_lower_bound": 26141.33142692391,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:51:00+00:00",
+      "executable_open": 26167.29226601414,
+      "executable_close": 26111.958266267346,
+      "within_minute_upper_bound": 26188.11972184806,
+      "mark_equity_lower_bound": 26153.2890146136,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:52:00+00:00",
+      "executable_open": 26108.533038674817,
+      "executable_close": 26181.747823146125,
+      "within_minute_upper_bound": 26181.80304120187,
+      "mark_equity_lower_bound": 26142.307579983833,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:53:00+00:00",
+      "executable_open": 26181.747823146125,
+      "executable_close": 26213.29700639682,
+      "within_minute_upper_bound": 26223.125820319565,
+      "mark_equity_lower_bound": 26180.511925699837,
+      "bracket_events": [
+        {
+          "symbol": "ADAUSDT",
+          "reason": "TARGET",
+          "fill": 0.6771198452838862
+        }
+      ]
+    },
+    {
+      "open_at": "2025-02-09T13:54:00+00:00",
+      "executable_open": 26213.333818433985,
+      "executable_close": 26219.959985123474,
+      "within_minute_upper_bound": 26222.444797632037,
+      "mark_equity_lower_bound": 26218.331852245155,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:55:00+00:00",
+      "executable_open": 26219.941579104892,
+      "executable_close": 26218.54272169267,
+      "within_minute_upper_bound": 26221.70855688876,
+      "mark_equity_lower_bound": 26221.069890171446,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:56:00+00:00",
+      "executable_open": 26218.54272169267,
+      "executable_close": 26210.204795275058,
+      "within_minute_upper_bound": 26218.56112771125,
+      "mark_equity_lower_bound": 26213.99136152248,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:57:00+00:00",
+      "executable_open": 26210.204795275058,
+      "executable_close": 26208.750719807085,
+      "within_minute_upper_bound": 26210.370449442296,
+      "mark_equity_lower_bound": 26211.348652458113,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:58:00+00:00",
+      "executable_open": 26208.750719807085,
+      "executable_close": 26211.345968427137,
+      "within_minute_upper_bound": 26211.824524910266,
+      "mark_equity_lower_bound": 26211.496497549204,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T13:59:00+00:00",
+      "executable_open": 26211.327562408555,
+      "executable_close": 26210.22320129364,
+      "within_minute_upper_bound": 26212.45032954205,
+      "mark_equity_lower_bound": 26213.550102593712,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:00:00+00:00",
+      "executable_open": 26181.07367342053,
+      "executable_close": 26167.55630963852,
+      "within_minute_upper_bound": 26212.83404337,
+      "mark_equity_lower_bound": 26183.77863570242,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:01:00+00:00",
+      "executable_open": 26166.807688143155,
+      "executable_close": 26135.445895116896,
+      "within_minute_upper_bound": 26166.826094161737,
+      "mark_equity_lower_bound": 26150.09000620444,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:02:00+00:00",
+      "executable_open": 26134.715679640114,
+      "executable_close": 26110.508793233017,
+      "within_minute_upper_bound": 26136.0532937301,
+      "mark_equity_lower_bound": 26129.50687616854,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:03:00+00:00",
+      "executable_open": 26110.508793233017,
+      "executable_close": 26091.321385070485,
+      "within_minute_upper_bound": 26116.908722871223,
+      "mark_equity_lower_bound": 26103.529272640713,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:04:00+00:00",
+      "executable_open": 26092.78181602405,
+      "executable_close": 26091.27821754773,
+      "within_minute_upper_bound": 26099.310587792326,
+      "mark_equity_lower_bound": 26095.1347680912,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:05:00+00:00",
+      "executable_open": 26092.008433024508,
+      "executable_close": 26119.54713901403,
+      "within_minute_upper_bound": 26128.886336577943,
+      "mark_equity_lower_bound": 26105.523357583992,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:06:00+00:00",
+      "executable_open": 26119.528732995448,
+      "executable_close": 26081.61373691583,
+      "within_minute_upper_bound": 26119.528732995448,
+      "mark_equity_lower_bound": 26103.787984453742,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:07:00+00:00",
+      "executable_open": 26080.86511542047,
+      "executable_close": 26072.98634881012,
+      "within_minute_upper_bound": 26098.365195139962,
+      "mark_equity_lower_bound": 26096.89439673868,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:08:00+00:00",
+      "executable_open": 26073.69815826832,
+      "executable_close": 26068.242630625187,
+      "within_minute_upper_bound": 26085.693847774524,
+      "mark_equity_lower_bound": 26083.72869500317,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:09:00+00:00",
+      "executable_open": 26068.224224606605,
+      "executable_close": 26061.879513024145,
+      "within_minute_upper_bound": 26072.556324678044,
+      "mark_equity_lower_bound": 26069.98219316941,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:10:00+00:00",
+      "executable_open": 26062.628134519506,
+      "executable_close": 26077.45901132552,
+      "within_minute_upper_bound": 26083.288354387692,
+      "mark_equity_lower_bound": 26075.175295841458,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:11:00+00:00",
+      "executable_open": 26077.45901132552,
+      "executable_close": 26056.357047011374,
+      "within_minute_upper_bound": 26077.45901132552,
+      "mark_equity_lower_bound": 26072.89528388335,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:12:00+00:00",
+      "executable_open": 26056.357047011374,
+      "executable_close": 26063.99653538016,
+      "within_minute_upper_bound": 26075.311532417934,
+      "mark_equity_lower_bound": 26068.693159354945,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:13:00+00:00",
+      "executable_open": 26063.978129361578,
+      "executable_close": 26057.16088656248,
+      "within_minute_upper_bound": 26067.696475334225,
+      "mark_equity_lower_bound": 26068.405005379947,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:14:00+00:00",
+      "executable_open": 26057.087262488156,
+      "executable_close": 26041.090451025884,
+      "within_minute_upper_bound": 26057.817477964938,
+      "mark_equity_lower_bound": 26055.716567966978,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:15:00+00:00",
+      "executable_open": 26041.108857044466,
+      "executable_close": 26018.44172071266,
+      "within_minute_upper_bound": 26060.93478080997,
+      "mark_equity_lower_bound": 26038.475001748913,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:16:00+00:00",
+      "executable_open": 26018.46012673124,
+      "executable_close": 25995.111637492806,
+      "within_minute_upper_bound": 26021.46063797919,
+      "mark_equity_lower_bound": 26016.884009605405,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:17:00+00:00",
+      "executable_open": 25995.111637492806,
+      "executable_close": 25992.436079093743,
+      "within_minute_upper_bound": 26002.186234332952,
+      "mark_equity_lower_bound": 25990.451073045344,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:18:00+00:00",
+      "executable_open": 25993.16629457052,
+      "executable_close": 26006.040108140358,
+      "within_minute_upper_bound": 26006.794754902217,
+      "mark_equity_lower_bound": 26003.85626133179,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:19:00+00:00",
+      "executable_open": 26006.788729635722,
+      "executable_close": 25996.700910576445,
+      "within_minute_upper_bound": 26023.42372648187,
+      "mark_equity_lower_bound": 26014.7660730545,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:20:00+00:00",
+      "executable_open": 25997.412720034645,
+      "executable_close": 26001.56678518676,
+      "within_minute_upper_bound": 26026.51593760363,
+      "mark_equity_lower_bound": 26008.600753460032,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:21:00+00:00",
+      "executable_open": 26002.29700066354,
+      "executable_close": 26037.033450575884,
+      "within_minute_upper_bound": 26041.334763876657,
+      "mark_equity_lower_bound": 26021.636999095914,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:22:00+00:00",
+      "executable_open": 26036.3032350991,
+      "executable_close": 26065.283966023602,
+      "within_minute_upper_bound": 26075.11377060364,
+      "mark_equity_lower_bound": 26051.84606231337,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:23:00+00:00",
+      "executable_open": 26066.014181500384,
+      "executable_close": 26057.54642229541,
+      "within_minute_upper_bound": 26078.353890312253,
+      "mark_equity_lower_bound": 26078.28384642046,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:24:00+00:00",
+      "executable_open": 26056.83461283721,
+      "executable_close": 26041.7952445603,
+      "within_minute_upper_bound": 26056.853018855792,
+      "mark_equity_lower_bound": 26060.362417937537,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:25:00+00:00",
+      "executable_open": 26041.813650578883,
+      "executable_close": 26050.36741461027,
+      "within_minute_upper_bound": 26051.594592588764,
+      "mark_equity_lower_bound": 26049.795618511547,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:26:00+00:00",
+      "executable_open": 26050.36741461027,
+      "executable_close": 26072.218000419783,
+      "within_minute_upper_bound": 26076.642130584132,
+      "mark_equity_lower_bound": 26054.586722020173,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:27:00+00:00",
+      "executable_open": 26071.487784943,
+      "executable_close": 26050.342983325194,
+      "within_minute_upper_bound": 26074.26742396797,
+      "mark_equity_lower_bound": 26070.359587770028,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:28:00+00:00",
+      "executable_open": 26051.05479278339,
+      "executable_close": 26030.53579579737,
+      "within_minute_upper_bound": 26051.05479278339,
+      "mark_equity_lower_bound": 26046.623842443983,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:29:00+00:00",
+      "executable_open": 26031.24760525557,
+      "executable_close": 26052.20834668756,
+      "within_minute_upper_bound": 26061.216235917,
+      "mark_equity_lower_bound": 26050.390312250238,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:30:00+00:00",
+      "executable_open": 26052.22675270614,
+      "executable_close": 26046.071796356897,
+      "within_minute_upper_bound": 26062.92766542602,
+      "mark_equity_lower_bound": 26060.689847296617,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:31:00+00:00",
+      "executable_open": 26046.80201183368,
+      "executable_close": 26009.73369260883,
+      "within_minute_upper_bound": 26046.80201183368,
+      "mark_equity_lower_bound": 26027.4996010503,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:32:00+00:00",
+      "executable_open": 26010.46390808561,
+      "executable_close": 26024.350052677455,
+      "within_minute_upper_bound": 26034.051015127417,
+      "mark_equity_lower_bound": 26025.074294278314,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:33:00+00:00",
+      "executable_open": 26024.29483462171,
+      "executable_close": 26023.564288925834,
+      "within_minute_upper_bound": 26038.450714006693,
+      "mark_equity_lower_bound": 26035.626211684863,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:34:00+00:00",
+      "executable_open": 26024.294504402616,
+      "executable_close": 26038.438333254606,
+      "within_minute_upper_bound": 26042.99130554903,
+      "mark_equity_lower_bound": 26042.347724807827,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:35:00+00:00",
+      "executable_open": 26038.438333254606,
+      "executable_close": 26020.14646451699,
+      "within_minute_upper_bound": 26056.061229837673,
+      "mark_equity_lower_bound": 26033.74669577307,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:36:00+00:00",
+      "executable_open": 26019.43465505879,
+      "executable_close": 26015.912419804958,
+      "within_minute_upper_bound": 26030.062273923442,
+      "mark_equity_lower_bound": 26021.679459461335,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:37:00+00:00",
+      "executable_open": 26016.64263528174,
+      "executable_close": 26041.86185271084,
+      "within_minute_upper_bound": 26044.20577255634,
+      "mark_equity_lower_bound": 26026.434441614954,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:38:00+00:00",
+      "executable_open": 26041.13163723406,
+      "executable_close": 26003.333432751526,
+      "within_minute_upper_bound": 26041.13163723406,
+      "mark_equity_lower_bound": 26024.743644019894,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:39:00+00:00",
+      "executable_open": 26004.045242209726,
+      "executable_close": 25990.889313094664,
+      "within_minute_upper_bound": 26014.998144142355,
+      "mark_equity_lower_bound": 26007.8018088874,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:40:00+00:00",
+      "executable_open": 25990.87090707608,
+      "executable_close": 26002.063087250277,
+      "within_minute_upper_bound": 26007.84926278969,
+      "mark_equity_lower_bound": 25996.53042060425,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:41:00+00:00",
+      "executable_open": 26001.682586126553,
+      "executable_close": 25990.441213163107,
+      "within_minute_upper_bound": 26012.739898904176,
+      "mark_equity_lower_bound": 26007.84450280747,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:42:00+00:00",
+      "executable_open": 25991.189834658468,
+      "executable_close": 26022.05466518302,
+      "within_minute_upper_bound": 26028.270534635405,
+      "mark_equity_lower_bound": 26010.232065227552,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:43:00+00:00",
+      "executable_open": 26022.05466518302,
+      "executable_close": 26029.06834892002,
+      "within_minute_upper_bound": 26032.007616845727,
+      "mark_equity_lower_bound": 26032.221854454445,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:44:00+00:00",
+      "executable_open": 26029.06834892002,
+      "executable_close": 26021.054714913098,
+      "within_minute_upper_bound": 26029.086754938602,
+      "mark_equity_lower_bound": 26026.313337925698,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:45:00+00:00",
+      "executable_open": 26021.07312093168,
+      "executable_close": 26011.163336791724,
+      "within_minute_upper_bound": 26032.952679279,
+      "mark_equity_lower_bound": 26031.24138900924,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:46:00+00:00",
+      "executable_open": 26011.89355226851,
+      "executable_close": 26018.674313249536,
+      "within_minute_upper_bound": 26035.953520746047,
+      "mark_equity_lower_bound": 26026.828469865413,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:47:00+00:00",
+      "executable_open": 26018.674313249536,
+      "executable_close": 26025.780027079447,
+      "within_minute_upper_bound": 26031.253300302964,
+      "mark_equity_lower_bound": 26028.268909884242,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:48:00+00:00",
+      "executable_open": 26024.319596125883,
+      "executable_close": 26051.73548525183,
+      "within_minute_upper_bound": 26053.821720837175,
+      "mark_equity_lower_bound": 26037.786516809123,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:49:00+00:00",
+      "executable_open": 26050.931645700715,
+      "executable_close": 26052.459675462113,
+      "within_minute_upper_bound": 26059.724687973667,
+      "mark_equity_lower_bound": 26057.61023842077,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:50:00+00:00",
+      "executable_open": 26051.858302115405,
+      "executable_close": 26047.618232136876,
+      "within_minute_upper_bound": 26060.23403122747,
+      "mark_equity_lower_bound": 26059.18539760467,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:51:00+00:00",
+      "executable_open": 26048.366853632237,
+      "executable_close": 26046.630332399945,
+      "within_minute_upper_bound": 26066.259815227542,
+      "mark_equity_lower_bound": 26067.178217859833,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:52:00+00:00",
+      "executable_open": 26046.611926381363,
+      "executable_close": 26078.200286678006,
+      "within_minute_upper_bound": 26079.574712805155,
+      "mark_equity_lower_bound": 26060.699380778293,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:53:00+00:00",
+      "executable_open": 26077.45166518264,
+      "executable_close": 26073.844085540586,
+      "within_minute_upper_bound": 26082.8821011025,
+      "mark_equity_lower_bound": 26084.113477141218,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:54:00+00:00",
+      "executable_open": 26073.862491559168,
+      "executable_close": 26065.333158812853,
+      "within_minute_upper_bound": 26082.2686772228,
+      "mark_equity_lower_bound": 26080.956810273077,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:55:00+00:00",
+      "executable_open": 26065.333158812853,
+      "executable_close": 26058.123034137945,
+      "within_minute_upper_bound": 26066.584768076424,
+      "mark_equity_lower_bound": 26069.304756181253,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:56:00+00:00",
+      "executable_open": 26058.834843596145,
+      "executable_close": 26024.2084995762,
+      "within_minute_upper_bound": 26058.853249614727,
+      "mark_equity_lower_bound": 26043.800792836937,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:57:00+00:00",
+      "executable_open": 26023.441472062255,
+      "executable_close": 26012.813853197607,
+      "within_minute_upper_bound": 26028.595817703386,
+      "mark_equity_lower_bound": 26021.806805787284,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:58:00+00:00",
+      "executable_open": 26012.08363772082,
+      "executable_close": 26006.567196974545,
+      "within_minute_upper_bound": 26014.808058690043,
+      "mark_equity_lower_bound": 26015.859599983272,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T14:59:00+00:00",
+      "executable_open": 26008.02762792811,
+      "executable_close": 26009.73938765623,
+      "within_minute_upper_bound": 26012.660249563356,
+      "mark_equity_lower_bound": 26014.272342329685,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:00:00+00:00",
+      "executable_open": 26009.73938765623,
+      "executable_close": 25979.831670097938,
+      "within_minute_upper_bound": 26018.814875693504,
+      "mark_equity_lower_bound": 25999.68675761623,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:01:00+00:00",
+      "executable_open": 25980.54347955614,
+      "executable_close": 25991.68044167459,
+      "within_minute_upper_bound": 25992.582336585107,
+      "mark_equity_lower_bound": 25987.16548947059,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:02:00+00:00",
+      "executable_open": 25990.95022619781,
+      "executable_close": 25972.161394958486,
+      "within_minute_upper_bound": 25992.919670186075,
+      "mark_equity_lower_bound": 25992.104474603595,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:03:00+00:00",
+      "executable_open": 25972.161394958486,
+      "executable_close": 25950.298098177787,
+      "within_minute_upper_bound": 25974.13719443234,
+      "mark_equity_lower_bound": 25973.85269014047,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:04:00+00:00",
+      "executable_open": 25950.298098177787,
+      "executable_close": 25921.243412959862,
+      "within_minute_upper_bound": 25955.42801253384,
+      "mark_equity_lower_bound": 25935.16570062445,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:05:00+00:00",
+      "executable_open": 25921.973628436645,
+      "executable_close": 25855.807456471113,
+      "within_minute_upper_bound": 25927.37930285233,
+      "mark_equity_lower_bound": 25868.659617417492,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:06:00+00:00",
+      "executable_open": 25855.095647012913,
+      "executable_close": 25870.0613912155,
+      "within_minute_upper_bound": 25884.6037969907,
+      "mark_equity_lower_bound": 25861.202047945313,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:07:00+00:00",
+      "executable_open": 25870.0613912155,
+      "executable_close": 25875.571806695276,
+      "within_minute_upper_bound": 25878.9036262777,
+      "mark_equity_lower_bound": 25867.274773060162,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:08:00+00:00",
+      "executable_open": 25876.265210134894,
+      "executable_close": 25869.847204697202,
+      "within_minute_upper_bound": 25885.125851215682,
+      "mark_equity_lower_bound": 25886.678341102383,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:09:00+00:00",
+      "executable_open": 25872.05625714613,
+      "executable_close": 25868.626051985208,
+      "within_minute_upper_bound": 25883.19321926458,
+      "mark_equity_lower_bound": 25880.720890284876,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:10:00+00:00",
+      "executable_open": 25868.626051985208,
+      "executable_close": 25830.244549955445,
+      "within_minute_upper_bound": 25875.13039246841,
+      "mark_equity_lower_bound": 25852.98547386547,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:11:00+00:00",
+      "executable_open": 25830.956359413653,
+      "executable_close": 25785.223509826825,
+      "within_minute_upper_bound": 25837.53432397118,
+      "mark_equity_lower_bound": 25791.90438359973,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:12:00+00:00",
+      "executable_open": 25785.223509826825,
+      "executable_close": 25769.877264500512,
+      "within_minute_upper_bound": 25788.11358496328,
+      "mark_equity_lower_bound": 25772.9298728312,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:13:00+00:00",
+      "executable_open": 25769.12864300515,
+      "executable_close": 25802.71756427982,
+      "within_minute_upper_bound": 25812.210365477986,
+      "mark_equity_lower_bound": 25778.152138350008,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:14:00+00:00",
+      "executable_open": 25801.96894278446,
+      "executable_close": 25826.642665360792,
+      "within_minute_upper_bound": 25828.274775748083,
+      "mark_equity_lower_bound": 25805.795254153676,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:15:00+00:00",
+      "executable_open": 25827.39128685615,
+      "executable_close": 25848.548799445143,
+      "within_minute_upper_bound": 25857.57509469317,
+      "mark_equity_lower_bound": 25830.907521433364,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:16:00+00:00",
+      "executable_open": 25848.548799445143,
+      "executable_close": 25849.78200269013,
+      "within_minute_upper_bound": 25853.42069932196,
+      "mark_equity_lower_bound": 25852.354338405534,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:17:00+00:00",
+      "executable_open": 25849.070193231935,
+      "executable_close": 25854.56286313133,
+      "within_minute_upper_bound": 25861.483856337225,
+      "mark_equity_lower_bound": 25854.083262255517,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:18:00+00:00",
+      "executable_open": 25854.56286313133,
+      "executable_close": 25844.849519929277,
+      "within_minute_upper_bound": 25854.581269149912,
+      "mark_equity_lower_bound": 25854.97143951198,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:19:00+00:00",
+      "executable_open": 25845.598141424645,
+      "executable_close": 25816.02206241993,
+      "within_minute_upper_bound": 25849.224457304375,
+      "mark_equity_lower_bound": 25836.4291304269,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:20:00+00:00",
+      "executable_open": 25816.752277896707,
+      "executable_close": 25795.999697716517,
+      "within_minute_upper_bound": 25825.201300864002,
+      "mark_equity_lower_bound": 25811.80303769472,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:21:00+00:00",
+      "executable_open": 25795.981291697935,
+      "executable_close": 25758.765724324432,
+      "within_minute_upper_bound": 25802.982594682853,
+      "mark_equity_lower_bound": 25778.14038910171,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:22:00+00:00",
+      "executable_open": 25759.495939801214,
+      "executable_close": 25722.94934458225,
+      "within_minute_upper_bound": 25759.514345819796,
+      "mark_equity_lower_bound": 25735.37631716063,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:23:00+00:00",
+      "executable_open": 25722.94934458225,
+      "executable_close": 25757.857804147425,
+      "within_minute_upper_bound": 25765.337663615468,
+      "mark_equity_lower_bound": 25734.975209013963,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:24:00+00:00",
+      "executable_open": 25759.31823510099,
+      "executable_close": 25761.12268536021,
+      "within_minute_upper_bound": 25763.69952796168,
+      "mark_equity_lower_bound": 25764.68648130481,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:25:00+00:00",
+      "executable_open": 25761.104279341627,
+      "executable_close": 25810.113070016938,
+      "within_minute_upper_bound": 25810.297130202754,
+      "mark_equity_lower_bound": 25781.071067573594,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:26:00+00:00",
+      "executable_open": 25810.113070016938,
+      "executable_close": 25809.156287269776,
+      "within_minute_upper_bound": 25812.4877766331,
+      "mark_equity_lower_bound": 25811.972390507195,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:27:00+00:00",
+      "executable_open": 25809.886502746554,
+      "executable_close": 25819.084147209214,
+      "within_minute_upper_bound": 25822.81487393395,
+      "mark_equity_lower_bound": 25825.79091324328,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:28:00+00:00",
+      "executable_open": 25819.814362685996,
+      "executable_close": 25829.66290350371,
+      "within_minute_upper_bound": 25835.025740615736,
+      "mark_equity_lower_bound": 25835.57314239941,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:29:00+00:00",
+      "executable_open": 25829.681309522293,
+      "executable_close": 25832.66341475166,
+      "within_minute_upper_bound": 25845.162752464264,
+      "mark_equity_lower_bound": 25844.969163189013,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:30:00+00:00",
+      "executable_open": 25831.933199274878,
+      "executable_close": 25855.88240142183,
+      "within_minute_upper_bound": 25866.043844555435,
+      "mark_equity_lower_bound": 25840.94245241172,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:31:00+00:00",
+      "executable_open": 25855.152185945044,
+      "executable_close": 25824.877008453313,
+      "within_minute_upper_bound": 25868.38140891534,
+      "mark_equity_lower_bound": 25841.457584351436,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:32:00+00:00",
+      "executable_open": 25824.877008453313,
+      "executable_close": 25776.40735714518,
+      "within_minute_upper_bound": 25828.27642684357,
+      "mark_equity_lower_bound": 25793.109059951632,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:33:00+00:00",
+      "executable_open": 25777.137572621963,
+      "executable_close": 25728.63746476226,
+      "within_minute_upper_bound": 25790.501993207923,
+      "mark_equity_lower_bound": 25751.860273252507,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:34:00+00:00",
+      "executable_open": 25729.349274220458,
+      "executable_close": 25729.16587447283,
+      "within_minute_upper_bound": 25738.179128530574,
+      "mark_equity_lower_bound": 25723.044162800776,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:35:00+00:00",
+      "executable_open": 25729.16587447283,
+      "executable_close": 25757.49034421398,
+      "within_minute_upper_bound": 25772.499255939318,
+      "mark_equity_lower_bound": 25740.875945499338,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:36:00+00:00",
+      "executable_open": 25756.778534755776,
+      "executable_close": 25764.141602626743,
+      "within_minute_upper_bound": 25770.934414140756,
+      "mark_equity_lower_bound": 25758.77248567711,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:37:00+00:00",
+      "executable_open": 25764.141602626743,
+      "executable_close": 25748.44531272828,
+      "within_minute_upper_bound": 25769.443196416527,
+      "mark_equity_lower_bound": 25764.73014092777,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:38:00+00:00",
+      "executable_open": 25747.696691232915,
+      "executable_close": 25756.489403286767,
+      "within_minute_upper_bound": 25756.52621532393,
+      "mark_equity_lower_bound": 25759.82649427711,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:39:00+00:00",
+      "executable_open": 25756.50780930535,
+      "executable_close": 25710.946969371358,
+      "within_minute_upper_bound": 25756.52621532393,
+      "mark_equity_lower_bound": 25735.81737431934,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:40:00+00:00",
+      "executable_open": 25711.67718484814,
+      "executable_close": 25694.502388196626,
+      "within_minute_upper_bound": 25713.88623729707,
+      "mark_equity_lower_bound": 25705.105912641,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:41:00+00:00",
+      "executable_open": 25693.772172719844,
+      "executable_close": 25712.702557060424,
+      "within_minute_upper_bound": 25714.696762552863,
+      "mark_equity_lower_bound": 25675.74976444971,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:42:00+00:00",
+      "executable_open": 25711.93552954648,
+      "executable_close": 25713.21759536162,
+      "within_minute_upper_bound": 25724.440562306485,
+      "mark_equity_lower_bound": 25706.950286521307,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:43:00+00:00",
+      "executable_open": 25713.947810838403,
+      "executable_close": 25716.67190158853,
+      "within_minute_upper_bound": 25724.691891081042,
+      "mark_equity_lower_bound": 25730.259653749432,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:44:00+00:00",
+      "executable_open": 25716.653495569946,
+      "executable_close": 25694.477626692453,
+      "within_minute_upper_bound": 25725.808632948043,
+      "mark_equity_lower_bound": 25708.681408303462,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:45:00+00:00",
+      "executable_open": 25695.226248187817,
+      "executable_close": 25701.516071933627,
+      "within_minute_upper_bound": 25717.451640073654,
+      "mark_equity_lower_bound": 25706.010382421166,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:46:00+00:00",
+      "executable_open": 25702.24628741041,
+      "executable_close": 25685.402468874276,
+      "within_minute_upper_bound": 25702.61440778205,
+      "mark_equity_lower_bound": 25689.165152851616,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:47:00+00:00",
+      "executable_open": 25685.402468874276,
+      "executable_close": 25714.67769609609,
+      "within_minute_upper_bound": 25720.255380164603,
+      "mark_equity_lower_bound": 25689.9275990954,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:48:00+00:00",
+      "executable_open": 25714.69610211467,
+      "executable_close": 25712.763139944473,
+      "within_minute_upper_bound": 25722.37240252062,
+      "mark_equity_lower_bound": 25725.249831689882,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:49:00+00:00",
+      "executable_open": 25712.01451844911,
+      "executable_close": 25716.02736071906,
+      "within_minute_upper_bound": 25720.273455964092,
+      "mark_equity_lower_bound": 25723.48454960981,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:50:00+00:00",
+      "executable_open": 25716.02736071906,
+      "executable_close": 25696.434359709532,
+      "within_minute_upper_bound": 25722.537726468763,
+      "mark_equity_lower_bound": 25704.673248921878,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:51:00+00:00",
+      "executable_open": 25695.68573821417,
+      "executable_close": 25676.019773568503,
+      "within_minute_upper_bound": 25696.090670622973,
+      "mark_equity_lower_bound": 25686.314077082836,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:52:00+00:00",
+      "executable_open": 25676.019773568503,
+      "executable_close": 25681.885928667838,
+      "within_minute_upper_bound": 25690.132815649828,
+      "mark_equity_lower_bound": 25690.233340647643,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:53:00+00:00",
+      "executable_open": 25681.885928667838,
+      "executable_close": 25703.82284952286,
+      "within_minute_upper_bound": 25709.609025062273,
+      "mark_equity_lower_bound": 25697.443805050716,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:54:00+00:00",
+      "executable_open": 25703.111040064665,
+      "executable_close": 25716.690307607107,
+      "within_minute_upper_bound": 25724.219359864404,
+      "mark_equity_lower_bound": 25713.035721681037,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:55:00+00:00",
+      "executable_open": 25717.402117065314,
+      "executable_close": 25735.435971323677,
+      "within_minute_upper_bound": 25737.362578008284,
+      "mark_equity_lower_bound": 25732.422655125683,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:56:00+00:00",
+      "executable_open": 25734.705755846895,
+      "executable_close": 25744.597464187365,
+      "within_minute_upper_bound": 25745.806236147273,
+      "mark_equity_lower_bound": 25738.20117834982,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:57:00+00:00",
+      "executable_open": 25745.346085682726,
+      "executable_close": 25726.64994497451,
+      "within_minute_upper_bound": 25752.746295809953,
+      "mark_equity_lower_bound": 25733.832038996043,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:58:00+00:00",
+      "executable_open": 25727.39856646987,
+      "executable_close": 25716.53133914456,
+      "within_minute_upper_bound": 25733.05589987921,
+      "mark_equity_lower_bound": 25736.84346389149,
+      "bracket_events": []
+    },
+    {
+      "open_at": "2025-02-09T15:59:00+00:00",
+      "executable_open": 25716.53133914456,
+      "executable_close": 25713.75772538609,
+      "within_minute_upper_bound": 25717.02830164627,
+      "mark_equity_lower_bound": 25726.010740730326,
+      "bracket_events": []
+    }
+  ],
+  "bracket_inventory": [
+    {
+      "symbol": "ETHUSDT",
+      "side": -1,
+      "quantity": 1.8385788698614483,
+      "entry": 2688.4351100000003,
+      "stop": 2880.9430429466197,
+      "target": 2428.5494005220644
+    }
+  ],
+  "inputs": [
+    {
+      "symbol": "ADAUSDT",
+      "date": "2025-02-09",
+      "kind": "klines",
+      "source": "https://data.binance.vision/data/futures/um/daily/klines/ADAUSDT/1m/ADAUSDT-1m-2025-02-09.zip",
+      "sha256": "331ebc4d2ffbb6a738f96229abfc760ccd842841d1eb24e4e2312a4569f1ee02"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "date": "2025-02-09",
+      "kind": "markPriceKlines",
+      "source": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/ADAUSDT/1m/ADAUSDT-1m-2025-02-09.zip",
+      "sha256": "8b6eaae40d0d012679a691b1a24001ff583fee6e4652c7427b66f33480d32e9c"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-02",
+      "kind": "fundingRate",
+      "sha256": "4bc50dceb5108bef8e51c417b13108595c64460d738080a619b60ce341718ed0"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "date": "2025-02-09",
+      "kind": "klines",
+      "source": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/1m/ETHUSDT-1m-2025-02-09.zip",
+      "sha256": "c71577919a16bc81f59323b9c128a5a7d9a27cd60ccd4684d94977c509391b70"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "date": "2025-02-09",
+      "kind": "markPriceKlines",
+      "source": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/ETHUSDT/1m/ETHUSDT-1m-2025-02-09.zip",
+      "sha256": "1824aa3a487067dc4ba49b1ba1930bc41ddc1921244d987f953f76be1e862902"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-02",
+      "kind": "fundingRate",
+      "sha256": "9e116dd6754484a19ecc41ced40b8dfa7f62c33d41cdc3317336b1e1f043767f"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "date": "2025-02-09",
+      "kind": "klines",
+      "source": "https://data.binance.vision/data/futures/um/daily/klines/LINKUSDT/1m/LINKUSDT-1m-2025-02-09.zip",
+      "sha256": "c44328cac11eea3c842ea9074534311360e1b529d158eb125b76a0e4135359e7"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "date": "2025-02-09",
+      "kind": "markPriceKlines",
+      "source": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/LINKUSDT/1m/LINKUSDT-1m-2025-02-09.zip",
+      "sha256": "d841f9f49381e03d2ce91594bcb792369b4da95d8a4f0807fb83731b873ee7c6"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-02",
+      "kind": "fundingRate",
+      "sha256": "92d748c5583035811fa307d7f0f039d2fdcaabf59c78095ba61f24426328e77c"
+    }
+  ],
+  "peak_at": "2025-02-09T14:00:00+00:00",
+  "target": 26250.0,
+  "reconciled_pinned_balance": 26084.196683960934,
+  "max_trade_open_or_close": 26219.959985123474,
+  "max_upper_bound": 26223.125820319565,
+  "limitation": "Minute opens/closes are Binance trade-price proxies. The upper bound sums favorable extremes and may have no synchronous executable fill. No provider quote book or fill depth.",
+  "source_receipt_sha256": "d7e810dc34e54a1dac0bbb6310b6fc89b1c5d34684f218ae636e0ad26448eeb0"
+}

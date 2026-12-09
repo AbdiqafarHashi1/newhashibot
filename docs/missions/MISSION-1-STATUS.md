@@ -1,9 +1,15 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
-Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
+Updated **2026-12-09**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
 **Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
+
+## December 9 — Cell 47 V2 qualification on draft PR #285
+
+- [Research package](../research/crypto-prop-v2-20261209/README.md) and [lifecycle scorecard](../research/crypto-prop-v2-20261209/SCORECARD.md). The pinned control reproduced all 20 evaluation outcomes and 24 Funded paths. No Evaluation variant improved the full pass count. Revised rolling harvested 14/23 standalone and 5/23 continuous months, with $2,443.32 withdrawn and no base-friction continuous stop.
+- Applying CFT's modeled standard waiting period reduced rolling to 2/23 continuous paying months and $868.83, versus 3/23 and $1,849.13 for the matched V1 sensitivity. Both combined execution stresses stopped V1 and the rolling challenger. Frozen 2024 provided three non-overlapping Evaluation starts and nine Funded months.
+- Decision is V1 for both tracks. Keep PR #285 in draft and all V2 research isolated. The next qualification worker should obtain provider-level quote, daily balance anchor and reward timing evidence, lock additional non-overlapping Evaluation and Funded dates, then replay the retained waiting-aware controls. The receipts, commands and original-input hashes are already saved. No need to repeat the initial ranking, target or throttle ablations.
 
 ## December 8 — Cell 47 native integration checkpoint
 
