@@ -43,6 +43,10 @@ jobs:
         if: always()
         run: |
           python3 -m pip install numpy==2.3.5
+          mkdir -p .tmp
+          python3 scripts/research/gold-turbo/restore_crypto_validation.py
+          python3 scripts/research/gold-turbo/prepare_crypto_validation.py
+          python3 scripts/research/mission1/prepare_qualification_b.py
           PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_*.py'
   typescript:
     if: github.ref == 'refs/heads/codex/crypto-prop-v2'

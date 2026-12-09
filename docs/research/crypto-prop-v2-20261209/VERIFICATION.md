@@ -4,14 +4,14 @@
 
 | Check | V2 research branch | Pinned V1 |
 |---|---|---|
-| Mission 1 Python after restoring historical inputs and refreshing the snapshot of current instrument filters | 167 passed | 155 passed |
+| Mission 1 Python after restoring the exact retained fixture archive | 167 passed | 155 passed |
 | Focused V2 research tests | 12 passed | Added on V2 |
 | Cell 47 native TypeScript and embedded backend test | 2 passed | 2 passed |
 | Broader TypeScript research plus the two native suites | 10 files passed, 2 failed | Same two failures |
 | Application TypeScript typecheck | Passed | No V2 runtime changes |
 | MT5 Cell 47 runner | 3 passed | Same source |
 
-The initial GitHub run lacked NumPy and two normalized fixtures. Local NumPy 2.3.5 resolved the missing dependency. On both revisions the 32 historical Binance requests were restored and their payload hashes matched the original manifest. The original exchange-info snapshot was absent, and its live endpoint returned different bytes. The test rerun used a current instrument-filter snapshot and strictly verified historical candles and funding. This substitute affects the older test fixture only. Cell 47 replay retained its exact archive inputs. The original TypeScript failures reproduced on V1 with identical source files. `phaseBPortfolioCertification.test.ts` raised `NATIVE_KLINE_FIELDS_MISSING`, and `prompt1CanonicalPipeline.test.ts` failed the `DAILY_SAFETY_LOCK` assertion at line 83. [Original GitHub Actions job logs](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/48213936156)
+The initial GitHub run lacked NumPy and two normalized fixtures. Local NumPy 2.3.5 resolved the missing dependency. The tracked source archive `docs/research/personal-edge-20261127/crypto-source-data.tar.gz` restored all 32 historical response files and the original instrument metadata on both revisions. Every payload matched its original hash. The workflow now restores that archive and builds both normalized inputs. Cell 47 replay retained its exact 790 input files. The original TypeScript failures reproduced on V1 with identical source files. `phaseBPortfolioCertification.test.ts` raised `NATIVE_KLINE_FIELDS_MISSING`, and `prompt1CanonicalPipeline.test.ts` failed the `DAILY_SAFETY_LOCK` assertion at line 83. [Original GitHub Actions job logs](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/48213936156)
 
 ```sh
 PYTHONPATH=scripts/research/mission1 python3 -m unittest discover -s scripts/research/mission1 -p 'test_crypto_prop_v2*.py'
@@ -21,7 +21,15 @@ npm run typecheck
 (cd mt5-agent && python3 -m unittest discover -s tests -p test_cell47_runner.py)
 ```
 
-The full Python suite requires `.tmp/personal-crypto-input.json` and `.tmp/qualification-b-input.json`. Run `scripts/research/gold-turbo/prepare_crypto_validation.py` and `scripts/research/mission1/prepare_qualification_b.py` in that order with the pinned historical data restored from the URLs in `docs/research/personal-edge-20261127/data-index.json` and valid instrument metadata. The connected runtime and account databases were outside this research scope.
+The full Python suite requires `.tmp/personal-crypto-input.json` and `.tmp/qualification-b-input.json`. Restore and normalize those inputs with the repository's existing commands.
+
+```sh
+mkdir -p .tmp
+python3 scripts/research/gold-turbo/restore_crypto_validation.py
+python3 scripts/research/gold-turbo/prepare_crypto_validation.py
+python3 scripts/research/mission1/prepare_qualification_b.py
+```
+The connected runtime and account databases were outside this research scope.
 
 ## Provider observations and modeling limits
 
