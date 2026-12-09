@@ -1,0 +1,10 @@
+{
+  "schema": "cell47-lifecycle-finalists/v1",
+  "selection": "The Phase 1 relative-strength variant keeps all ten V1 passes, adds one and reduces the median below 30 days. The 25% headroom cap kept the seven paying months at base costs and improved cash under combined cost stress versus the 15% cap. Freeze both before observing the hybrid or opening the supplemental stress conditions.",
+  "policies": {
+    "V1-waiting": {"eligibility": true},
+    "E-relative": {"eligibility": true, "phase1_fvg_short": "relative"},
+    "F-protected-rolling": {"cycle_harvest": 0.02, "cycle_flat": false, "cycle_retain": 0.1, "rolling_days": 30, "cost_limit": 0.12, "cost_stage": "FUNDED", "funded_buffer": 0.0125},
+    "Hybrid-relative-protected-rolling": {"phase1_fvg_short": "relative", "cycle_harvest": 0.02, "cycle_flat": false, "cycle_retain": 0.1, "rolling_days": 30, "cost_limit": 0.12, "cost_stage": "FUNDED", "funded_buffer": 0.0125}
+  }
+}

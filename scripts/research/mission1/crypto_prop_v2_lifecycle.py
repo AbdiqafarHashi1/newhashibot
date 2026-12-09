@@ -392,6 +392,7 @@ def main():
     parser.add_argument('--download',action='store_true')
     parser.add_argument('--manifest',type=Path)
     parser.add_argument('--stress',action='store_true')
+    parser.add_argument('--scenarios',type=Path)
     parser.add_argument('--arms',nargs='+',choices=POLICIES)
     parser.add_argument('--output',type=Path,required=True)
     args = parser.parse_args()
@@ -418,7 +419,8 @@ def main():
         chosen = {k:Policy(**p) for k,p in json.loads(args.manifest.read_text())['policies'].items()}
     jobs = [('V1',Policy(),{}),*((k,v,{}) for k,v in chosen.items() if k!='V1')]
     if args.stress:
-        jobs += [(f'{k}/{label}',p,s) for k,p in chosen.items() for label,s in STRESS.items()]
+        scenarios = json.loads(args.scenarios.read_text()) if args.scenarios else STRESS
+        jobs += [(f'{k}/{label}',p,s) for k,p in chosen.items() for label,s in scenarios.items()]
     with ProcessPoolExecutor(max_workers=4) as workers:
         results = dict(workers.map(run_variant,jobs))
     if args.window=='pinned':

@@ -1,0 +1,5 @@
+{
+  "moderate-friction": {"commission": 1.15, "slippage": 1.5, "stop_extra": 0.0003},
+  "mixed-friction-and-fills": {"commission": 1.1, "slippage": 1.5, "stop_extra": 0.0003, "missed": 0.03, "rounding": true},
+  "wider-spread": {"commission": 1.25, "slippage": 2.5, "stop_extra": 0.0005}
+}
