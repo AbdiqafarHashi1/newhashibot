@@ -190,14 +190,18 @@ class Replay:
             excursions = (high[:end_j] - side * entry) / risk
             underwater = (low[:end_j] - side * entry) / risk
             touches = {}
+            original_stop = first(low <= signed_sl)
             for ratio in TARGETS:
                 k = first(high >= side * ref + ratio * risk)
-                if k < sl and k < len(path):
+                if k < original_stop and k < len(path):
                     touches[str(ratio)] = int(times[i+k] - arrival)
             result.update(entry=entry, first_quote_ms=int(q[9]), stop=side * signed_sl, target=side * signed_tp,
+                          exit_time_bounds_ms=([int(path[j,9]),int(path[j,10])] if j<len(path)
+                                               else [int(values[end,9]),int(values[end,9])]),
                           exit_before_slip=side * signed_exit, quote_per_usd_entry=rate_in, quote_per_usd_exit=rate_out,
                           spread=q[4]-q[0], commission_quote=cost, financing_quote=carry, effective_rr=(take-deviation)/(1+deviation),
                           holding_min=exit_at-arrival, mfe_r_bound=max(0., float(excursions.max())),
+                          original_stop_min=(int(times[i+original_stop]-arrival) if original_stop<len(path) else None),
                           mae_r_bound=min(0., float(underwater.min())), to_mfe_min=int(times[i+excursions.argmax()]-arrival),
                           giveback_r_bound=max(0., float(excursions.max()) - net), target_minutes_before_original_stop=touches,
                           simultaneous_levels=bool(j == sl == tp and j < len(path)))

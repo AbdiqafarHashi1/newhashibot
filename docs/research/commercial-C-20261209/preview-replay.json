@@ -1,0 +1,132 @@
+{
+  "discovery:gold.vip-band-reversal-5m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 208,
+      "CONFIRMED_SETUP": 78,
+      "INVALIDATED_WATCH": 91,
+      "EXPIRED_WATCH": 39
+    },
+    "independent_price_matches": 78,
+    "canonical_watcher_observations": {
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 75,
+      "ABNORMAL_MARKET": 2,
+      "CONTEXT_COST_OR_GEOMETRY_REJECTED": 1
+    },
+    "admission_rejections": {
+      "SETUP_CONTEXT_WAIT": 1
+    },
+    "canonical_states": {
+      "WAITING": 36,
+      "ACTIVE": 39
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  },
+  "discovery:gold.vip-dislocation-reversal-15m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 184,
+      "INVALIDATED_WATCH": 35,
+      "EXPIRED_WATCH": 62,
+      "CONFIRMED_SETUP": 87
+    },
+    "independent_price_matches": 87,
+    "canonical_watcher_observations": {
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 77,
+      "CONTEXT_COST_OR_GEOMETRY_REJECTED": 1,
+      "ABNORMAL_MARKET": 4,
+      "STRATEGY_WATCH_HISTORY_INVALID": 5
+    },
+    "admission_rejections": {
+      "SETUP_CONTEXT_WAIT": 1
+    },
+    "canonical_states": {
+      "WAITING": 45,
+      "ACTIVE": 32
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  },
+  "selection:gold.vip-band-reversal-5m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 86,
+      "EXPIRED_WATCH": 12,
+      "CONFIRMED_SETUP": 37,
+      "INVALIDATED_WATCH": 37
+    },
+    "independent_price_matches": 37,
+    "canonical_watcher_observations": {
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 37
+    },
+    "admission_rejections": {},
+    "canonical_states": {
+      "ACTIVE": 15,
+      "WAITING": 22
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  },
+  "selection:gold.vip-dislocation-reversal-15m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 80,
+      "EXPIRED_WATCH": 34,
+      "CONFIRMED_SETUP": 36,
+      "INVALIDATED_WATCH": 10
+    },
+    "independent_price_matches": 36,
+    "canonical_watcher_observations": {
+      "STRATEGY_WATCH_HISTORY_INVALID": 4,
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 31,
+      "ABNORMAL_MARKET": 1
+    },
+    "admission_rejections": {},
+    "canonical_states": {
+      "ACTIVE": 14,
+      "WAITING": 17
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  },
+  "review:gold.vip-band-reversal-5m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 110,
+      "INVALIDATED_WATCH": 45,
+      "CONFIRMED_SETUP": 44,
+      "EXPIRED_WATCH": 21
+    },
+    "independent_price_matches": 44,
+    "canonical_watcher_observations": {
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 42,
+      "CONTEXT_COST_OR_GEOMETRY_REJECTED": 1,
+      "ABNORMAL_MARKET": 1
+    },
+    "admission_rejections": {
+      "SETUP_CONTEXT_WAIT": 1
+    },
+    "canonical_states": {
+      "WAITING": 20,
+      "ACTIVE": 22
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  },
+  "review:gold.vip-dislocation-reversal-15m": {
+    "counts": {
+      "CONDITIONAL_WATCH": 101,
+      "CONFIRMED_SETUP": 44,
+      "EXPIRED_WATCH": 43,
+      "INVALIDATED_WATCH": 14
+    },
+    "independent_price_matches": 44,
+    "canonical_watcher_observations": {
+      "ORIGINAL_EVALUATOR_AND_CONTEXT_PASSED": 42,
+      "STRATEGY_WATCH_HISTORY_INVALID": 2
+    },
+    "admission_rejections": {},
+    "canonical_states": {
+      "WAITING": 20,
+      "ACTIVE": 22
+    },
+    "customer_publication_authorizations": 0,
+    "connected_deliveries": null
+  }
+}

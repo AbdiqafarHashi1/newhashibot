@@ -71,7 +71,20 @@ def run(period, generation, candidates):
     for summary in result["results"]:
         path = CACHE / "runs" / (summary["trial"] + ".json")
         trials.append(json.loads(path.read_text()))
-    compressed(OUT / f"{generation}-{period}.json.gz", dict(context=context, plan=result["plan"], trials=trials))
+    target = OUT / f"{generation}-{period}.json.gz"
+    receipt = dict(context=context, plan=result["plan"], trials=trials)
+    if target.exists():
+        with gzip.open(target) as saved:
+            original = json.load(saved)
+        if original["plan"] != result["plan"]:
+            compressed(CACHE / (result["plan"]+".json.gz"),receipt)
+            def outcomes(rows):
+                return [(t["candidate"],t["result"]) for t in rows]
+            if outcomes(original["trials"]) != outcomes(trials):
+                raise ValueError(f"Reproduction differs; both receipts retained: {target}, {result['plan']}")
+            print("Matched original outcomes under a new execution identity; preserved original receipt.")
+    else:
+        compressed(target,receipt)
     print(period, generation, "executed", result["executed"], "reused", result["reused"], "pending", len(result["pending"]))
 
 

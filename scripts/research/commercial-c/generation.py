@@ -128,7 +128,10 @@ def alternative_exit(replay, e, cfg, delay, stress, detailed):
     runner = replay.trade(e, dict(cfg, target=1.5, runner_stop=cfg["exit_policy"]), delay, stress, detailed)
     if "net_r" not in runner:
         return dict(state="unresolved_runner", tp1=True, banked_r=.5*first["net_r"])
-    return dict(runner, net_r=.5*(first["net_r"]+runner["net_r"]), state="partial_"+runner["state"],
+    net=.5*(first["net_r"]+runner["net_r"])
+    if detailed:
+        runner=dict(runner,giveback_r_bound=max(0.,runner["mfe_r_bound"]-net))
+    return dict(runner, net_r=net, state="partial_"+runner["state"],
                 tp1=True, tp2=runner["state"] == "target", first_exit_at=first["exit_at"],
                 first_leg_r=first["net_r"], runner_r=runner["net_r"])
 
