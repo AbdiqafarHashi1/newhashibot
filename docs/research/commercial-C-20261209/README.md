@@ -10,6 +10,8 @@
 | April–May separately declared transfer | 38 | 6.97 | 4.18 | 63% / 39% | 82/159 (51.6%) | 1.04 | +0.017R | +2.72 |
 | July additional transfer | 20 | 6.25 | 4.30 | 75% / 40% | 45/86 (52.3%) | 0.88 | −0.057R | −4.93 |
 
+![Five-minute executable frequency and net-win rate for the combined and Gold-only portfolios. All six observations fall below the 65% win-rate floor.](qualification.png)
+
 February–March and September use executable-side minute envelopes with adverse ordering. The other three reviews use the original ordered quotes. Among those 79 days, 51 (64.6%) had at least four five-minute fills and 31 (39.2%) had at least five. Two March dates have partial core-window coverage. Counting only the other 35 gives 4.20 fills/day. All other rows have complete core-window coverage. Each interval has its own warmup and label boundaries. All reported periods are development evidence. [Original manifest](data-manifest.json) · [July manifest](july-inputs.json) · [Period and embargo declarations](PROTOCOL.md)
 
 ### Why daily high-win-rate signals are missing

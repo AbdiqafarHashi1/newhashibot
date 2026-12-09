@@ -1,0 +1,94 @@
+{
+  "code_commit": "f348b52d5a5d6fed1b8955898c1265b695267bb9",
+  "groups": {
+    "node": {
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        "gold.vip-band-reversal-5m 1 reproduces the frozen watch, next close and full-target geometry",
+        "gold.vip-band-reversal-5m -1 reproduces the frozen watch, next close and full-target geometry",
+        "gold.vip-dislocation-reversal-15m 1 reproduces the frozen watch, next close and full-target geometry",
+        "gold.vip-dislocation-reversal-15m -1 reproduces the frozen watch, next close and full-target geometry",
+        "Sunday and the UK daylight-saving switch govern the actual London watch window",
+        "an adverse intrabar extreme invalidates the watch; an unconfirmed next bar expires",
+        "opt-in historical definitions cannot enter the default catalogue or the paid publication whitelist",
+        "preserves a genuine BID bar without manufacturing an ask or filling adjacent gaps",
+        "rejects a different server, symbol, chart type, malformed rate and duplicate timestamp",
+        "a different complete bar or a missing native bar stays visible",
+        "reference outcomes commit the audit, paper status and canonical outbox together",
+        "Forex, Gold and Crypto produce source-bound conditional plans with recorded market cost models",
+        "closed confirmation, next observed open, closed-bar outcomes and restart are separate stages",
+        "watcher covers all 32 streams and keeps existing plans managed with discovery paused",
+        "unavailable streams are persisted as unknown health and do not stop healthy assets",
+        "original strategy context invalidates a watch; another strategy cannot rescue it",
+        "known weekend closure is distinct from missing market-open candles, including DST",
+        "Free intelligence includes only preselected recorded watches and a VIP invitation; paid market routing stays separate",
+        "confirmation into a known closure is cancelled instead of filling a delayed reopen",
+        "actual outcome handler isolates paper preview behind auth and default-off switch",
+        "actual reference handler reports SQL failures and suppresses stale runner results",
+        "subscriber preview, checkpoint restart and terminal receipt use source TP1",
+        "stop precedence, skipped entry and expiry valuation",
+        "halts on missing bars and rejects other instrument or ineligible routes",
+        "outcome runner preview gate accepts only bounded instrument-matched paper input",
+        "activation does not claim favorable movement before an intrabar entry and adverse gaps use open",
+        "ambiguous post-partial bar closes remainder at entry and replaying future bars cannot advance",
+        "conflicting observations block evaluation; old paper checkpoint cannot opt into new policy",
+        "one source target closes the full paper position without moving to breakeven",
+        "the registry has twelve distinct IDs and long/short symmetric stop and target geometry",
+        "closed candles only, exact payload fields, idempotent close and primary/runner outcomes",
+        "observed front-run TP1 preempts the trigger intrabar or on its eventual close",
+        "expiry counts entry candles and batch ranking limits confirmations to two",
+        "currency and altcoin exposure, liquidity threshold and shadow hysteresis",
+        "optimizer clamps both bounds, reports the chronological split and rejects empty evidence",
+        "FX confirmation pauses for high-impact USD, EUR and GBP releases and missing calendar evidence",
+        "the actual VIP CAS and outbox preserve exact JSON, channel scope, cancellation and rollback"
+      ]
+    },
+    "mission-c": {
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        "test_causal_aggregation_and_london_dst",
+        "test_delays_cannot_buy_after_a_front_run_or_chase",
+        "test_executable_sides_and_timeout_costs",
+        "test_gaps_and_boundaries_never_imply_a_resolved_win",
+        "test_same_minute_is_stop_first_and_open_gap_is_not_capped",
+        "test_second_publisher_uses_only_prior_timely_paired_quotes",
+        "test_short_trade_accrues_rollover_at_the_effective_new_york_close",
+        "test_signed_groups_and_cooldown_end",
+        "test_waiting_uses_first_eligible_later_quote_and_fixed_expiry"
+      ]
+    },
+    "foundation": {
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        "test_asof_dates_delistings_and_missing_volume",
+        "test_dated_turnover_requires_every_closed_hour",
+        "test_reservations_prevent_overlapping_cross_mission_access",
+        "test_sealed_data_rejected_before_io",
+        "test_shared_cache_rejects_changed_archive_and_does_not_publish_it",
+        "test_another_mission_can_use_a_python_worker_and_resume_its_receipt",
+        "test_clean_preparation_reproduces_saved_qualification_input",
+        "test_independent_workers_claim_once",
+        "test_resume_preserves_source_parity_and_losing_cells"
+      ]
+    }
+  },
+  "typescript_gold_preview": "passed",
+  "node_runtime": "24.22.3",
+  "python_runtime": "3.12.14",
+  "receipt_reconciliation": {
+    "discovery_trials": 247,
+    "shortlist": 13,
+    "frozen_rules": 4,
+    "unique_selected": 833,
+    "periods": 5,
+    "gold_confirmation_matches": 632
+  },
+  "connected_telegram": null,
+  "live_orders": 0
+}

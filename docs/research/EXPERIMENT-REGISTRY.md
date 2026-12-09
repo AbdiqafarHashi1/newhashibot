@@ -343,3 +343,7 @@ Account-scoped wiring only. A single admin transaction applies the measured fixe
 ### Crypto Prop C1+C2 macro gate and 1.10% Verification
 
 [Protocol, outcomes and sensitivity receipts](crypto-prop-c1-c2-macro-20261207/RESULTS.md). Same 395 inputs and 20 starts. The full profile passed 6/20 at 47.73 days median versus 7/20 for the saved ungated control. Seven independent monthly payout transactions matched. Gated continuous account breached October 28, 2026; ungated control survived. Keep receipt and compare fresh periods before promotion.
+
+### Commercial C · Forex & Metal VIP qualification
+
+Five research generations covered 14 instruments, 247 discovery configurations, eight patient-entry variants and a two-publisher Gold comparison. The 79 ordered-quote weekdays yielded 174 net wins on 324 five-minute fills, +13.36R and PF 1.10. There is no commercial or independent release. Preserve the frozen three-Gold and combined comparators, all failed trials, and the sealed Mission F dates. [Research package](commercial-C-20261209/README.md).

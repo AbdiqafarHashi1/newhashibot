@@ -3,6 +3,7 @@ from collections import Counter
 import gzip
 import json
 from pathlib import Path
+import pandas as pd
 
 from market import PERIODS
 from quotes import CACHE, MONTHS, TRANSFER_MONTHS, OUT, SYMBOLS, atomic_json, checksum
@@ -53,6 +54,28 @@ def main():
             research/"edge-evidence-20261127/scorecard.json",research/"edge-evidence-20261127/native-gold-receipts.json.gz",
             base/"forex-control.json",base/"verification.json"]}))
     compressed(OUT/"six-module-funnel.json.gz",json.loads((CACHE/"funnel-discovery.json").read_text()))
+    # Count current, observed M15 symbol-closes on the same source UTC clock as strategies_fx.ts.
+    with gzip.open(CACHE/"bridge-discovery.json.gz") as f:
+        history=json.load(f)
+    roster=("XAUUSD","XAGUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","AUDUSD","USDCAD","EURJPY")
+    windows=Counter()
+    for symbol in roster:
+        closes={15*(int(row[0])//15+1) for row in history["series"][symbol]}
+        for close in closes:
+            if not history["start"]<=close<history["end"]:
+                continue
+            op=close-15
+            utc=op%1440
+            lon=pd.Timestamp(op*60,unit="s",tz="UTC").tz_convert("Europe/London")
+            local=lon.hour*60+lon.minute
+            windows["current_symbol_closes"]+=1
+            for rule,allowed in (("FX-1",420<=utc<570 or 750<=utc<930),("FX-3",420<=utc<660),
+                                 ("FX-5",utc<570 or 750<=utc<930)):
+                windows[rule+("_inside" if allowed else "_outside")]+=1
+            if (420<=utc<660)!=(420<=local<660):
+                windows["FX-3_retimed_London_membership_difference"]+=1
+    atomic_json(OUT/"scanner-clock.json",dict(universe=roster,counts=windows,
+        unit="Current symbol/closes; overlapping masks. Raw opportunities lost to these masks are unknowable from clock eligibility alone."))
 
 
 if __name__ == "__main__":

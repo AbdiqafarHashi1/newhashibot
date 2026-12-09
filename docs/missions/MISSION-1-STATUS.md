@@ -473,3 +473,7 @@ Filled the missing five-minute delay evidence on the fixed November admissions u
 ### Dec 7 — Binance Personal Standard live-path hardening
 
 The certified Binance Personal path now carries its deterministic entry identity into the monitor, watches uncertain submissions, rejects an unowned or oversized position before protection, and requires explicit working order evidence for live SL/TP. Live monitoring stays outside the Testnet profit-lock experiment. Local monitor isolation, execution adoption and proof tests pass. Next, run a connected Standard Binance USD-M Testnet trade through the normal scanner/authorization path and capture the fill, verified reduce-only protection, monitor restart and confirmed exit. Then use the existing account-bound certification and bounded Live approval. No connected session, activation or orders were performed.
+
+### December 9 — Mission C Forex & Metal VIP
+
+Keep the paid release closed. Across three ordered-quote reviews, the frozen FX/Gold portfolio generated 4.10 executable five-minute entries per weekday, 53.7% wins and PF 1.10. Gold alone was more consistent but averaged 2.77 entries/day. A separate USDJPY publisher covered every disputed hour. Exness continuity and connected delivery remain unverified. Two Gold reversals have disabled offline preview contracts. [Decision, immutable evidence and continuation](../research/commercial-C-20261209/README.md).

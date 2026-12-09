@@ -138,6 +138,11 @@ def main():
             rows,reject=select_events(events,mode,rank)
             summary["grouping_controls"][mode+"_"+rank]=dict(selected=len(rows),five_minute=stats([e["outcomes"]["5"] for e in rows]),
                 rejected=Counter(r["reason"] for r in reject))
+        shipping_universe={"XAUUSD","XAGUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","AUDUSD","USDCAD","EURJPY"}
+        roster,_=select_events([e for e in events if e["symbol"] in shipping_universe])
+        summary["same_rules_shipping_universe"]=dict(symbols=sorted(shipping_universe),selected=freq(panel.daily,roster),
+            five_minute=arm(roster,"5"),additional_selected=len(selected)-len(roster),
+            additional_net_r=phases["5"]["net_r"]-stats([e["outcomes"]["5"] for e in roster])["net_r"])
         currencies_used={c for s in SYMBOLS for c in (s[:3],s[3:])}
         summary["without_currency"]={c:stats([e["outcomes"]["5"] for e in selected if c not in (e["symbol"][:3],e["symbol"][3:])]) for c in sorted(currencies_used)}
         summary["without_symbol"]={s:stats([e["outcomes"]["5"] for e in selected if s!=e["symbol"]]) for s in SYMBOLS}
