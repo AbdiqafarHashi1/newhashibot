@@ -1,0 +1,44 @@
+{
+  "adapter": "retained-vip-proposals",
+  "mechanisms": [
+    "4h trend pullback"
+  ],
+  "development_utc": [
+    "2025-05-01T00:00:00Z",
+    "2025-08-01T00:00:00Z"
+  ],
+  "proposal_archive_sha256": "c4f83eb2fc0a44933b9ae918cf87939ebd20310facd10e2cc36adad2e17729aa",
+  "purpose": "Engineering control. Compare source geometry and smaller fixed targets with identical historical proposals. All signals can overlap. Costs are modeled per-side charges only.",
+  "screen_gates": {
+    "min_completed": 30,
+    "expectancy_above_r": 0,
+    "min_pf": 1.5
+  },
+  "candidates": [
+    {
+      "strategy": "crypto.launch-trend-pullback-48-1.5-5",
+      "target_r": "source",
+      "fee_bps_per_side": 5
+    },
+    {
+      "strategy": "crypto.launch-trend-pullback-48-1.5-5",
+      "target_r": 1,
+      "fee_bps_per_side": 15
+    },
+    {
+      "strategy": "crypto.launch-trend-pullback-48-1.5-5",
+      "target_r": 2,
+      "fee_bps_per_side": 15
+    },
+    {
+      "strategy": "crypto.launch-trend-pullback-48-1.5-5",
+      "target_r": "source",
+      "fee_bps_per_side": 15
+    },
+    {
+      "strategy": "crypto.launch-trend-pullback-48-1.5-5",
+      "target_r": "source",
+      "fee_bps_per_side": 5
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "symbol": "GBPUSD",
+    "window": [
+      "2026-02-09T00:00:00.000Z",
+      "2026-04-01T00:00:00.000Z"
+    ],
+    "source_sha256": {
+      "02": "9bcfabdf78fbede6ba78328610c1dc827a491a2583b8872c17f5c3ceb60d05b5",
+      "03": "92b031d0cc56e293c4447ee3331618a2046a00a7e7d5feca89a6356f0e7f3680"
+    },
+    "strict": {
+      "strategy": "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+      "scored": 3541,
+      "warm": 2173,
+      "candidates": 53,
+      "rejection_reasons": {
+        "CLOSED_VOLATILITY_COST_FLOOR": 1114,
+        "FROZEN_BROKER_FAMILY_CONDITION_ABSENT": 698,
+        "NATIVE_BROKER_CLOSED_HISTORY_REQUIRED": 308
+      }
+    },
+    "native": null
+  },
+  {
+    "symbol": "USDJPY",
+    "window": [
+      "2026-02-09T00:00:00.000Z",
+      "2026-04-01T00:00:00.000Z"
+    ],
+    "source_sha256": {
+      "02": "f5a0614cc88f15a081d1c46d71006e1edec67046be708ef10307b88777e5b02b",
+      "03": "5b7df20e42a0aca4b5365fe5e58a0b0317c19f44a673ed3a3e5c13f50228966b"
+    },
+    "strict": {
+      "strategy": "forex.native-band-reentry-60-12-2-5",
+      "scored": 874,
+      "warm": 64,
+      "candidates": 2,
+      "rejection_reasons": {
+        "FROZEN_BROKER_FAMILY_CONDITION_ABSENT": 62
+      }
+    },
+    "native": null
+  }
+]
