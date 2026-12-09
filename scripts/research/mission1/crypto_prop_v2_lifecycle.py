@@ -277,6 +277,15 @@ class LifecycleCampaign(ResearchCampaign):
                 fraction = cap
         return super().finalize_entry_risk(fraction,equity,signal,quotes)
 
+    def cycle_eligible(self, at):
+        return eligible(at,self.cycle_anchor,self.cycle_days)
+
+    def cycle_target(self):
+        return self.lifecycle.cycle_harvest*CAPITAL
+
+    def cycle_minimum_debit(self):
+        return .0075*CAPITAL
+
     def payout(self, quotes, field, at, month_end=False):
         p = self.lifecycle
         if self.stage!='FUNDED' or not p.cycle_harvest:
@@ -291,7 +300,7 @@ class LifecycleCampaign(ResearchCampaign):
             self.locked = prior_lock
         if self.failure or self.paused or self.locked or (self.positions and p.cycle_flat):
             return
-        if not eligible(at,self.cycle_anchor,self.cycle_days):
+        if not self.cycle_eligible(at):
             return
         liquidation = self.liquidation_value(quotes,field)
         floor = self.payout_floor()+.015*CAPITAL
@@ -302,8 +311,8 @@ class LifecycleCampaign(ResearchCampaign):
                 self.cycle_cash.popleft()
             booked = sum(value for _,value in self.cycle_cash)
         debit = gross_cycle_debit(booked,booked+liquidation-self.balance,
-                                  liquidation,floor,p.cycle_harvest*CAPITAL,p.cycle_retain)
-        if not debit:
+                                  liquidation,floor,self.cycle_target(),p.cycle_retain)
+        if debit < self.cycle_minimum_debit()-EPS:
             return
         self.flatten(quotes,field,at,'CYCLE_HARVEST')
         self.observe(self.balance,at)

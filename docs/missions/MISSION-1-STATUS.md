@@ -5,6 +5,11 @@ Updated **2026-12-09**. Governing scope: owner's full Mission1 requirements and 
 
 **Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
 
+## December 9 — Final Cell 47 ignition and release decision
+
+- [Final focused test](../research/crypto-prop-v2-final-20261209/README.md). The minute-backed −3.50% guard removed the known 2024 daily breach. CFT-aligned ignition reached 11/20 passes and six under 30 days, with a 65.56-day purchase-to-first-cash median among paying paths. Only 8/11 paid, and 2024 continuous cash fell from $1,665.03 to $835.70. The requested 14-day rule is a research sensitivity. CFT's verified standard schedule remains 15 traded days or 30 calendar days.
+- Select V1 Evaluation and F-protected-rolling for the clean main release. Keep unverified ignition rules and receipts in draft #285. The release exposes a CFT provider-preview planner. The next qualification worker should supply exact CFT mark, realized-net, eligibility and completed-debit receipts and run an explicitly authorized isolated demo before using broker-connected production policy.
+
 ## December 9 — Cell 47 follow-up on repeat payouts
 
 - [Funded lifecycle follow-up](../research/crypto-prop-v2-lifecycle-20261209/README.md). Keep V1 Evaluation. The protected 30-day realized profit ledger with calibrated entry screening and near-floor sizing matched 10/20 full passes and 10/10 first payouts. Repeat-paying paths rose from 1/10 to 8/10 and continuous paying months from 3/23 to 7/23. Continuous cash at 80% increased from $1,849.13 to $2,688.10 with CFT waiting modeled.
