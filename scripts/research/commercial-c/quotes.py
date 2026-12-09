@@ -20,6 +20,7 @@ CACHE = Path(".tmp/commercial-c")
 OUT = Path("docs/research/commercial-C-20261209")
 SYMBOLS = "XAUUSD GBPUSD USDJPY EURUSD XAGUSD AUDUSD USDCAD USDCHF NZDUSD EURGBP EURJPY GBPJPY AUDJPY GBPCHF".split()
 MONTHS = ("2026-02", "2026-03", "2026-09", "2026-10")
+TRANSFER_MONTHS = ("2026-04", "2026-05")
 COLUMNS = "bid high low close ask ask_high ask_low ask_close ticks first_ms last_ms".split()
 
 
@@ -115,7 +116,7 @@ def prepare(job, pins, committed):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--months", nargs="+", choices=MONTHS, default=list(MONTHS))
+    p.add_argument("--months", nargs="+", choices=MONTHS+TRANSFER_MONTHS, default=list(MONTHS))
     p.add_argument("--symbols", nargs="+", choices=SYMBOLS, default=SYMBOLS)
     args = p.parse_args()
     root = CACHE / "quotes"

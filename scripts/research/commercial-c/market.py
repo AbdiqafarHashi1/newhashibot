@@ -12,6 +12,7 @@ PERIODS = {
     "discovery": (["2026-02", "2026-03"], "2026-02-09", "2026-04-01"),
     "selection": (["2026-09"], "2026-09-08", "2026-09-30"),
     "review": (["2026-09", "2026-10"], "2026-10-02", "2026-10-31"),
+    "transfer": (["2026-04", "2026-05"], "2026-04-08", "2026-05-30"),
 }
 COMMON = ["trend_cross", "pullback", "swing_reclaim", "compression", "activity_accept",
           "activity_absorb", "band_return", "impulse_retest"]
