@@ -19,7 +19,7 @@ RAW=STORE/"prior-2023"
 def prepare():
     p=REFERENCE/"docs/research/crypto-prop-v2-final-20261209/confirmation-2023.json.gz"
     source=read_json(p)
-    claim_usage(STORE,"crypto","2023-06-01","2024-01-01","development","mission-A-reused-2023-transfer")
+    claim_usage(STORE,"crypto","2023-06-01T00:00:00Z","2024-01-01T00:00:00Z","development","mission-A-reused-2023-transfer")
     def restore(r):
         a,b=month_bounds(r["month"])
         if not "2023-06"<=r["month"]<="2023-12":raise ValueError("Unregistered month")
