@@ -1,9 +1,15 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
-Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
+Updated **2026-12-09**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 
 **Current owner-directed sequence.** Freeze Forex/Gold M15 Prop research in draft PR #282. Port the pinned Cell 47 engine into the native Supabase, MT5 agent and Admin paths. No deployment or broker write has been authorized or run.
+
+## December 9 — Purpose-built Hyro Instant intraday replay
+
+- Branch `codex/crypto-prop-instant-v2` from `169c6373`. Independently implemented I1 EMA pullback and I2 Bollinger/RSI snapback with one slot, 15-minute execution and the published Hyro qualifying-day and fee rules. [Rules, results and reproducible evidence](../research/hyro-instant-v2-20261209/README.md).
+- All nine requested paths stopped at the 5% loss floor and withdrew $0 on the 23-month start. A 15-minute retest paid at each risk but still stopped. The 0.80% retest paid $569.66 once and reached the floor on day 145.8. Published $25,000 purchase price is $699.
+- Keep both strategies in research. Before testing a replacement, reproduce the receipt, require executable per-position expectancy at the frozen 6+5 bp costs, then freeze the next candidate before running new dates and purchase cohorts. Include the exact Hyro qualifying-day and 30-day inactivity constraints in the next replay.
 
 ## December 8 — Cell 47 native integration checkpoint
 
