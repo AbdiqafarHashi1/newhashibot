@@ -1,5 +1,11 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 9 — Commercial Mission 0 handoff
+
+Start A (Crypto Evaluation), B (Crypto VIP), C (Forex/Gold VIP on verified history) and D (separate Crypto Funded/Instant selections) in independent worktrees at the foundation PR head. E1/E2 follow when compute permits. F can audit the inputs now. Preserve the selected Cell 47 V1, protected rolling Funded and Personal 2% one-slot swing controls. Forex Prop remains suspended. No commercial product has passed independent qualification. [Product matrix](../research/commercial-foundation/README.md) · [Executable mission cards](../research/commercial-foundation/MISSIONS.md) · [Reproduction and next-worker checkpoint](../research/commercial-foundation/CHECKPOINT.md)
+
+### Prior Mission 1 checkpoint
+
 Updated **2026-12-08**. Governing scope: owner's full Mission1 requirements and Dec2 execution protocol in conversation; this checkpoint supplements, not replaces, them. Strategy count is no longer a requirement. No paid/live activation is authorized. Highest commercial priority: VIP Crypto/Forex/Gold, then Personal Standard/Aggressive, genuine Gold/Crypto Turbo, Prop Challenge/Funded/Instant, and Forex Turbo where evidence supports it.
 
 

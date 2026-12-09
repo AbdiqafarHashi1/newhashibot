@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "verification_date": "2026-12-09",
+  "statuses": [
+    "implemented",
+    "experimental",
+    "positive_development",
+    "independently_validated",
+    "provider_demo_verified",
+    "commercially_qualified",
+    "retired",
+    "blocked"
+  ],
+  "fields": {
+    "metric_locator": "JSON paths in verification.json unless a source receipt is named. No metric in the source means unknown. Return units, denominators and cost assumptions belong to each comparison.",
+    "holdout": "See DATA.md and the canonical qualification-b-protocol.json intervals. Independent confirmation is outstanding for all seven products.",
+    "registered_history": "scripts/research/foundation/catalog.py expands existing experiment register, inventory, placements, scorecard and archived studies dynamically.",
+    "reproduce": "python scripts/research/foundation/verify.py reproduces the receipt-derived metrics; the mission cards give paths to simulation commands.",
+    "data_provenance": "scripts/research/foundation/data.py emits source URLs, content hashes, UTC intervals, sources and cache locations.",
+    "strategy_contract": "Expanded strategies contain actual current scanner parameters or native module locators. Historical metrics, time coverage, placements, reasons, product controls and source digests are separate linked fields. Missing measurements remain unknown. A native Gold Turbo module is an implementation, not a positive result."
+  },
+  "products": [
+    {
+      "id": "CELL47_V1",
+      "mission": "A",
+      "products": [
+        "Crypto Prop Evaluation"
+      ],
+      "status": "positive_development",
+      "mechanism": "4h fair-value gap rejection, Donchian trend, EMA pullback with stage-specific sizing",
+      "asset_timeframe": "Ten Binance USD-M contracts, H1 execution, completed 4h and daily context",
+      "entry_exit_contract": "supabase/functions/_shared/cell47-signals.ts",
+      "parameters": "v2/execution/prop-multi/prop_firm_profiles.json#CFT_2STEP",
+      "sample_and_period": "20 overlapping monthly starts from Jan 2025 to Aug 2026, observed through Nov 2026; 54-cell sizing search",
+      "cost_model": "Trade and mark bars, actual funding, 6+5 bps fee/slippage each fill in base, capped stop liability in protected Funded",
+      "metric_locator": "prop.V1-plus-F-protected-rolling",
+      "evidence": "docs/research/crypto-prop-ceiling-sweep-20261208/receipt.json.gz",
+      "pr": 286,
+      "commit": "169c6373fa79ad3ab2a30faf0d34be8777fe3175",
+      "runtime": "selected preview",
+      "provider_compatibility": "CFT rule proxy; third-party strategies restricted",
+      "failure": "10/20 eventual, 4/20 by 30d. Static internal stops and directional exposure limit the control.",
+      "next_experiment": "Test residual-basis-ranked setups conditional on prior liquidity, then measure incremental all-start first passage."
+    },
+    {
+      "id": "CELL47_GUARDED_V2",
+      "mission": "A",
+      "products": [
+        "Crypto Prop Evaluation"
+      ],
+      "status": "experimental",
+      "mechanism": "Relative evaluation risk plus synchronized floating-equity guard",
+      "asset_timeframe": "Same ten-contract replay, bounded minute audit",
+      "entry_exit_contract": "scripts/research/mission1/crypto_prop_v2_final.py",
+      "parameters": "E-relative-guard-plus-F-protected-rolling; see pinned PR, research only",
+      "sample_and_period": "Same 20 overlapping starts; additional 2024, 2023 and adverse fills",
+      "cost_model": "Six execution stresses and two minute-mark windows in 2024",
+      "metric_locator": "prop.E-relative-guard-plus-F-protected-rolling",
+      "evidence": "docs/research/crypto-prop-v2-final-20261209/pinned.json.gz",
+      "pr": 285,
+      "commit": "27882fb1b8929f4023f6f4feaf0505b2bef53c18",
+      "runtime": "draft branch comparator",
+      "provider_compatibility": "CFT modeled, no subscriber permission",
+      "failure": "11/20 eventual and 6/20 within 30d; guard is not additional independent entry edge.",
+      "next_experiment": "Compare against V1 on identical starts and unseen development regimes; freeze before independent review."
+    },
+    {
+      "id": "F_PROTECTED_ROLLING",
+      "mission": "D",
+      "products": [
+        "Crypto Prop Funded"
+      ],
+      "status": "positive_development",
+      "mechanism": "Rolling eligible booked profit, liquidation check, protective fee filter and post-debit reserve",
+      "asset_timeframe": "Ten crypto perpetuals; $25k continuous and challenge-origin accounts",
+      "entry_exit_contract": "scripts/execution/cell47-funded-release.ts",
+      "parameters": "0.55% base, 0.25% reduced, 30-day rolling window, 2% booked and liquidatable, up to 90% debit and cash split",
+      "sample_and_period": "23 continuous months, 20 challenge starts, ten passers",
+      "cost_model": "Same Binance proxy; hourly OHLC and six execution stresses, provider marks and cash unobserved",
+      "metric_locator": "prop.V1-plus-F-protected-rolling; protected_stress_cushions_usd",
+      "evidence": "docs/research/crypto-prop-v2-lifecycle-20261209/base-stress.json.gz",
+      "pr": 285,
+      "commit": "27882fb1b8929f4023f6f4feaf0505b2bef53c18",
+      "runtime": "selected provider preview on main in PR 286",
+      "provider_compatibility": "CFT historical model only",
+      "failure": "Seven paying months, 105.39 days between payouts, $9.59 narrowest stressed cushion.",
+      "next_experiment": "Independently test cash productivity at 5% and incremental exposure liability near payout."
+    },
+    {
+      "id": "INSTANT_CONTRACT_SCENARIOS",
+      "mission": "D",
+      "products": [
+        "Crypto Prop Instant"
+      ],
+      "status": "blocked",
+      "mechanism": "Separate cycle accounting for immediate-funded accounts",
+      "asset_timeframe": "Crypto, named program only",
+      "entry_exit_contract": "docs/research/commercial-foundation/PROVIDERS.md",
+      "parameters": "Hyro and Bright rules differ; 3% internal research target",
+      "sample_and_period": "No qualified crypto Instant starts",
+      "cost_model": "Unmeasured",
+      "metric_locator": "none",
+      "evidence": "docs/research/execution-lineup-20261205/RESULTS.md",
+      "pr": 281,
+      "commit": "c8a1283150b91de102bfebb9ac44f0ead6351cee",
+      "runtime": "no independent qualified persisted account mode",
+      "provider_compatibility": "CFT discontinued; Hyro and Bright restrict this service",
+      "failure": "No eligible release or repeated payout baseline.",
+      "next_experiment": "Test Bright's two competing trailing-floor definitions as separate hypothetical constraints."
+    },
+    {
+      "id": "VIP_CANONICAL_PULLBACK_PANEL",
+      "mission": "B",
+      "products": [
+        "Crypto VIP"
+      ],
+      "status": "positive_development",
+      "mechanism": "Chronological scanner admissions and source-plan subscriber model",
+      "asset_timeframe": "3- and 10-pair crypto panels, 4h setups, 5m arrivals",
+      "entry_exit_contract": "docs/research/crypto-vip-canonical-smoke/PROTOCOL.md",
+      "parameters": "Three scanner fixture releases; separate four-source standalone replay, 0/5/15m delays",
+      "sample_and_period": "1–26 Nov 2026; ten pairs, 25 confirmations, 16 closed and nine censored",
+      "cost_model": "Observed funding plus 8/15 bps per side; trade OHLC is a price proxy",
+      "metric_locator": "vip_ten; vip_ten_15min; vip_original_targets",
+      "evidence": "docs/research/crypto-vip-native-5m/comparison.json",
+      "pr": 281,
+      "commit": "c8a1283150b91de102bfebb9ac44f0ead6351cee",
+      "runtime": "local scanner and paper lifecycle; delivery unverified",
+      "provider_compatibility": "channel eligibility independent of account slots",
+      "failure": "16 zero-admission days, all short, 107 same-symbol/timeframe open-watch rejections.",
+      "next_experiment": "Test short-horizon conditional alerts by liquidity regime, with a timestamped release/receipt funnel."
+    },
+    {
+      "id": "FX_GOLD_SIGNAL_CORES",
+      "mission": "C",
+      "products": [
+        "Forex and Gold VIP"
+      ],
+      "status": "experimental",
+      "mechanism": "GBPUSD RSI2 reversal, USDJPY band re-entry, XAUUSD momentum and band re-entry",
+      "asset_timeframe": "GBPUSD M15, USDJPY H1, XAUUSD M15/H1",
+      "entry_exit_contract": "supabase/functions/_shared/broker-strategy-families.ts",
+      "parameters": "Exact IDs and risk geometry in mission1-forex-20261203/protocol.json and native-gold-summary.json",
+      "sample_and_period": "Selected historical ledger, Feb–Mar 2026 FX and Oct 2026 Gold",
+      "cost_model": "Observed bid/ask for historical replay; commission, swap and delayed fills by source",
+      "metric_locator": "fx_continuous_5000; gold_tick_runs",
+      "evidence": "docs/research/edge-evidence-20261127/native-gold-summary.json",
+      "pr": 281,
+      "commit": "c8a1283150b91de102bfebb9ac44f0ead6351cee",
+      "runtime": "native strategy and conditional path implemented",
+      "provider_compatibility": "target broker feed/calendar and channel receipts outstanding",
+      "failure": "Mixed Forex transfer and scarce continuous H1 history; no combined delivered frequency.",
+      "next_experiment": "Session-conditioned range rejection on clean feeds; separate Gold contribution and subscriber fills."
+    },
+    {
+      "id": "PERSONAL_SWING_DEMO_2",
+      "mission": "E1",
+      "products": [
+        "Personal Crypto Aggressive"
+      ],
+      "status": "positive_development",
+      "mechanism": "4h trend pullback with fixed 5R exit",
+      "asset_timeframe": "BTC/ETH/SOL perpetual development panel, Binance/Bybit execution targets",
+      "entry_exit_contract": "supabase/functions/_shared/launch-strategy-families.ts",
+      "parameters": "crypto.launch-trend-pullback-48-1.5-5; 2% risk, one slot",
+      "sample_and_period": "May–Jul 2025, Nov 2026 partial; two known transfer windows",
+      "cost_model": "5bps fee and 10/20bps slippage per side plus funding; current contract filters as scenario",
+      "metric_locator": "personal_day90_pct; personal_transfer_day90_pct",
+      "evidence": "docs/research/personal-crypto-doubling-20261207/receipt.json",
+      "pr": 281,
+      "commit": "c8a1283150b91de102bfebb9ac44f0ead6351cee",
+      "runtime": "released for scoped Demo setup; local mocked routes tested",
+      "provider_compatibility": "Binance Testnet / Bybit Demo real fills pending",
+      "failure": "2% transfer returns +10.13%/+5.02%; 3% hit peak breaker in transfer.",
+      "next_experiment": "Test low-beta residual momentum on quiet swing dates under unchanged stop liability."
+    },
+    {
+      "id": "PERSONAL_FX_GOLD_NATIVE",
+      "mission": "E2",
+      "products": [
+        "Personal Forex Aggressive"
+      ],
+      "status": "experimental",
+      "mechanism": "Independent native FX reversals and gold intraday trend, marked account",
+      "asset_timeframe": "MT5 Forex/Gold; USDJPY H1, GBPUSD/XAUUSD M15",
+      "entry_exit_contract": "supabase/functions/_shared/broker-strategy-families.ts",
+      "parameters": "broker IDs in protocol and edge-evidence scorecard, 0.01 lot step under documented broker scenarios",
+      "sample_and_period": "FX Feb–Mar 2026 and Gold Oct 2026; separate instruments and account runs",
+      "cost_model": "Observed bid/ask, lot commission, slippage; historical broker financing and subscriber economics outstanding",
+      "metric_locator": "fx_continuous_5000; gold_tick_runs",
+      "evidence": "docs/research/mission1-forex-20261203/summary.json",
+      "pr": 281,
+      "commit": "c8a1283150b91de102bfebb9ac44f0ead6351cee",
+      "runtime": "MT5-compatible local research; independent growth qualification pending",
+      "provider_compatibility": "broker/server volume, swap, leverage and restart verification pending",
+      "failure": "$5k combined FX lost 0.62% base, 1.50% stress; small accounts often cannot size.",
+      "next_experiment": "Run account-capital ladder on native Gold momentum and independent cross-currency entries."
+    }
+  ]
+}

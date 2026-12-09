@@ -1,0 +1,454 @@
+{
+  "base": "169c6373fa79ad3ab2a30faf0d34be8777fe3175",
+  "ceiling": {
+    "all_start_failures": {
+      "STATIC_GUARD": 11,
+      "none": 9
+    },
+    "cells": 54,
+    "input_count": 790,
+    "matched_phase_paths": 20,
+    "selected": 47,
+    "sha256": "8aee94bb64f7e7cff9c53d2cd6c030b64ffe179aad75fea29bb8d8c06cf82735"
+  },
+  "embargoed_objects": 30,
+  "fx_continuous_5000": {
+    "combined-continuous-base": {
+      "closedTrades": 14,
+      "netReturnPct": -0.6242259586887485,
+      "profitFactor": 0.7798024665406472,
+      "winRate": 0.5
+    },
+    "combined-continuous-stress": {
+      "closedTrades": 14,
+      "netReturnPct": -1.4950717618962153,
+      "profitFactor": 0.5334915704032069,
+      "winRate": 0.5
+    },
+    "gbp-continuous-base": {
+      "closedTrades": 12,
+      "netReturnPct": -0.28197811999991246,
+      "profitFactor": 0.8788754248334031,
+      "winRate": 0.5
+    },
+    "gbp-continuous-stress": {
+      "closedTrades": 12,
+      "netReturnPct": -1.007097999999969,
+      "profitFactor": 0.6184390847302852,
+      "winRate": 0.5
+    },
+    "yen-continuous-base": {
+      "closedTrades": 2,
+      "netReturnPct": -0.342247838688836,
+      "profitFactor": 0.3247478122258924,
+      "winRate": 0.5
+    },
+    "yen-continuous-stress": {
+      "closedTrades": 2,
+      "netReturnPct": -0.4879737618962463,
+      "profitFactor": 0.13693430539190926,
+      "winRate": 0.5
+    }
+  },
+  "gold_tick_runs": [
+    {
+      "arm": {
+        "candidate": 0,
+        "capital": 25000,
+        "commission": 3.5,
+        "daily_loss_pct": 1.5,
+        "delayMs": 200,
+        "leverage": 100,
+        "manageMs": 200,
+        "peak_loss_pct": 8,
+        "profile": "QUALIFICATION_025",
+        "risk": 0.25,
+        "sampleMs": 200,
+        "slip": 0.02,
+        "strategy_id": "gold.native-momentum-15-48-2-5",
+        "stress": false
+      },
+      "closedTrades": 32,
+      "drawdownPct": 1.2919431214314097,
+      "returnPct": 1.7300400000000549
+    },
+    {
+      "arm": {
+        "candidate": 0,
+        "capital": 25000,
+        "commission": 3.5,
+        "daily_loss_pct": 1.5,
+        "delayMs": 500,
+        "leverage": 100,
+        "manageMs": 500,
+        "peak_loss_pct": 8,
+        "profile": "QUALIFICATION_025",
+        "risk": 0.25,
+        "sampleMs": 200,
+        "slip": 0.05,
+        "strategy_id": "gold.native-momentum-15-48-2-5",
+        "stress": true
+      },
+      "closedTrades": 32,
+      "drawdownPct": 1.334932317187051,
+      "returnPct": 1.4694800000000896
+    },
+    {
+      "arm": {
+        "candidate": 3,
+        "capital": 25000,
+        "commission": 3.5,
+        "daily_loss_pct": 1.5,
+        "delayMs": 200,
+        "leverage": 100,
+        "manageMs": 200,
+        "peak_loss_pct": 8,
+        "profile": "QUALIFICATION_025",
+        "risk": 0.25,
+        "sampleMs": 200,
+        "slip": 0.02,
+        "strategy_id": "gold.native-momentum-60-24-2-5",
+        "stress": false
+      },
+      "closedTrades": 8,
+      "drawdownPct": 1.5090874797519727,
+      "returnPct": 0.7470000000000088
+    },
+    {
+      "arm": {
+        "candidate": 3,
+        "capital": 25000,
+        "commission": 3.5,
+        "daily_loss_pct": 1.5,
+        "delayMs": 500,
+        "leverage": 100,
+        "manageMs": 500,
+        "peak_loss_pct": 8,
+        "profile": "QUALIFICATION_025",
+        "risk": 0.25,
+        "sampleMs": 200,
+        "slip": 0.05,
+        "strategy_id": "gold.native-momentum-60-24-2-5",
+        "stress": true
+      },
+      "closedTrades": 8,
+      "drawdownPct": 1.1061758462672338,
+      "returnPct": 0.8218399999999848
+    },
+    {
+      "arm": {
+        "candidate": 6,
+        "capital": 25000,
+        "commission": 3.5,
+        "daily_loss_pct": 1.5,
+        "delayMs": 200,
+        "leverage": 100,
+        "manageMs": 200,
+        "peak_loss_pct": 8,
+        "profile": "QUALIFICATION_025",
+        "risk": 0.25,
+        "sampleMs": 200,
+        "slip": 0.02,
+        "strategy_id": "gold.native-band-reentry-15-48-3-5",
+        "stress": false
+      },
+      "closedTrades": 10,
+      "drawdownPct": 1.3537653298304193,
+      "returnPct": 1.2046000000000001
+    },
+    {
+      "arm": {
+        "candidate": 6,
+        "capital": 25000,
+        "commission": 3.5,
+        "daily_loss_pct": 1.5,
+        "delayMs": 500,
+        "leverage": 100,
+        "manageMs": 500,
+        "peak_loss_pct": 8,
+        "profile": "QUALIFICATION_025",
+        "risk": 0.25,
+        "sampleMs": 200,
+        "slip": 0.05,
+        "strategy_id": "gold.native-band-reentry-15-48-3-5",
+        "stress": true
+      },
+      "closedTrades": 10,
+      "drawdownPct": 1.3548746720592697,
+      "returnPct": 1.2046800000000024
+    }
+  ],
+  "personal_day90_pct": {
+    "2:0:10": 39.83808245961231,
+    "3:0:10": 63.06211782479379,
+    "4:0:10": -3.5368928265306354,
+    "5:0:10": 1.2773004469217364
+  },
+  "personal_transfer_day90_pct": {
+    "DEVELOPMENT": 39.83808245961231,
+    "TRANSFER_2025": 10.126734885680321,
+    "TRANSFER_2026": 5.022008633636088
+  },
+  "pr285": "27882fb1b8929f4023f6f4feaf0505b2bef53c18",
+  "prop": {
+    "E-relative-guard-plus-F-protected-rolling": {
+      "all_firm_breaches": 0,
+      "completion_by_day": {
+        "7": 2,
+        "14": 4,
+        "21": 5,
+        "30": 6,
+        "60": 10,
+        "90": 11
+      },
+      "continuous_cash80": 2688.099544814414,
+      "continuous_drawdown": 0.05226524481483756,
+      "continuous_failure": null,
+      "continuous_months": 23,
+      "eligible_starts": 20,
+      "first_paid": 11,
+      "full": 11,
+      "mean_payout_gap_days": 105.38888888888889,
+      "median_passing_days": 29.041666666666668,
+      "paying_months": 7,
+      "repeat_paid": 9,
+      "strict_under_30": 6
+    },
+    "E-relative-plus-F-protected-rolling": {
+      "all_firm_breaches": 0,
+      "completion_by_day": {
+        "7": 2,
+        "14": 4,
+        "21": 5,
+        "30": 6,
+        "60": 10,
+        "90": 11
+      },
+      "continuous_cash80": 2688.099544814414,
+      "continuous_drawdown": 0.05226524481483756,
+      "continuous_failure": null,
+      "continuous_months": 23,
+      "eligible_starts": 20,
+      "first_paid": 11,
+      "full": 11,
+      "mean_payout_gap_days": 105.38888888888889,
+      "median_passing_days": 29.041666666666668,
+      "paying_months": 7,
+      "repeat_paid": 9,
+      "strict_under_30": 6
+    },
+    "Guard-ignition-provider-aligned": {
+      "all_firm_breaches": 0,
+      "completion_by_day": {
+        "7": 2,
+        "14": 4,
+        "21": 5,
+        "30": 6,
+        "60": 10,
+        "90": 11
+      },
+      "continuous_cash80": 2796.36612732734,
+      "continuous_drawdown": 0.049918094409823234,
+      "continuous_failure": null,
+      "continuous_months": 23,
+      "eligible_starts": 20,
+      "first_paid": 8,
+      "full": 11,
+      "mean_payout_gap_days": 108.25694444444444,
+      "median_passing_days": 29.041666666666668,
+      "paying_months": 7,
+      "repeat_paid": 7,
+      "strict_under_30": 6
+    },
+    "Guard-ignition-requested": {
+      "all_firm_breaches": 0,
+      "completion_by_day": {
+        "7": 2,
+        "14": 4,
+        "21": 5,
+        "30": 6,
+        "60": 10,
+        "90": 11
+      },
+      "continuous_cash80": 3725.175145381378,
+      "continuous_drawdown": 0.06141221395449475,
+      "continuous_failure": null,
+      "continuous_months": 23,
+      "eligible_starts": 20,
+      "first_paid": 9,
+      "full": 11,
+      "mean_payout_gap_days": 80.81770833333333,
+      "median_passing_days": 29.041666666666668,
+      "paying_months": 9,
+      "repeat_paid": 8,
+      "strict_under_30": 6
+    },
+    "V1": {
+      "all_firm_breaches": 0,
+      "completion_by_day": {
+        "7": 2,
+        "14": 3,
+        "21": 4,
+        "30": 4,
+        "60": 8,
+        "90": 10
+      },
+      "continuous_cash80": 1849.1292932757065,
+      "continuous_drawdown": 0.06613930257112266,
+      "continuous_failure": null,
+      "continuous_months": 23,
+      "eligible_starts": 20,
+      "first_paid": 10,
+      "full": 10,
+      "mean_payout_gap_days": 320.4375,
+      "median_passing_days": 39.8125,
+      "paying_months": 3,
+      "repeat_paid": 1,
+      "strict_under_30": 4
+    },
+    "V1-plus-F-protected-rolling": {
+      "all_firm_breaches": 0,
+      "completion_by_day": {
+        "7": 2,
+        "14": 3,
+        "21": 4,
+        "30": 4,
+        "60": 8,
+        "90": 10
+      },
+      "continuous_cash80": 2688.099544814414,
+      "continuous_drawdown": 0.05226524481483756,
+      "continuous_failure": null,
+      "continuous_months": 23,
+      "eligible_starts": 20,
+      "first_paid": 10,
+      "full": 10,
+      "mean_payout_gap_days": 105.38888888888889,
+      "median_passing_days": 39.8125,
+      "paying_months": 7,
+      "repeat_paid": 8,
+      "strict_under_30": 4
+    }
+  },
+  "protected_stress_cushions_usd": {
+    "cost-combined": 47.600680328017916,
+    "execution-combined": 78.18328652451964,
+    "mixed-friction-and-fills": 14.164878252810013,
+    "moderate-friction": 14.315807208415208,
+    "spread": 9.59160049879938,
+    "wider-spread": 35.324812072558416
+  },
+  "receipt_checksums": {
+    "arbitration": {
+      "path": "docs/research/vip-arbitration-20261205/crypto-optimization.json",
+      "sha256": "fe5b6a8db533e694803440e4e8a6b9dfe4cb547aff68c50df0d345555e8ea8cb"
+    },
+    "fx": {
+      "path": "docs/research/mission1-forex-20261203/summary.json",
+      "sha256": "275b0f16238191862564f96d1c91001af118b33981e207406fa14dc9e72ad3d9"
+    },
+    "fx_gaps": {
+      "path": "docs/research/mission1-forex-20261203/rollover-diagnostic.json",
+      "sha256": "7f73d80c4f4accb68f56620d185136c3a633c02e5d05a4ba33dc11c37195bb9d"
+    },
+    "gold": {
+      "path": "docs/research/edge-evidence-20261127/native-gold-summary.json",
+      "sha256": "0963bb6470df477bb302c3a9ee8f24d82d21bc9327d807554422acb166cfb4b0"
+    },
+    "ledger": {
+      "path": "docs/research/edge-evidence-20261127/scorecard.json",
+      "sha256": "be546fad8293ee7fa42a46c5cbf5210a428666a5c0c6d88134f39ae5ec27b794"
+    },
+    "personal": {
+      "path": "docs/research/personal-crypto-30pct-20261207/receipt.json",
+      "sha256": "d43dd914c759f26166539de0adee12a0c5b3a3cd1df7e45622868712d1281f9e"
+    },
+    "personal_transfer": {
+      "path": "docs/research/personal-crypto-doubling-20261207/receipt.json",
+      "sha256": "5cbab76d870d9abecdd1d88f170b460386a560ba6aaff09f6309ffebd6457fe8"
+    },
+    "vip_admission": {
+      "path": "docs/research/crypto-vip-canonical-smoke/full.json",
+      "sha256": "b2c854645b970ad0e32a617182647f2ab8a0e60a9b32bf4f53211884e124b16c"
+    },
+    "vip_delays": {
+      "path": "docs/research/crypto-vip-native-5m/comparison.json",
+      "sha256": "bbf501181331b498bda65ce66b31377c2ca505135d34c78cef19c5865356db77"
+    },
+    "vip_four_source": {
+      "path": "docs/research/nov-four-source/receipt.txt",
+      "sha256": "abc18c3393de95314e5f8551e0c1fd8ee334c0ab3a6cad6012932c7a96365aeb"
+    },
+    "vip_source_geometry": {
+      "path": "docs/research/mission1-commercial-e-20261203/vip-paper-source-replay.json",
+      "sha256": "ecc248a1f504059d44dceb5fadeedd522f269ee32fddba39dd07ceaf15bdbd31"
+    }
+  },
+  "source_objects": 1078,
+  "v2_checksums": {
+    "docs/research/crypto-prop-v2-final-20261209/comparison.csv": "1599769c542e936a57601ab4eb51c6d50951aee21dbcdaedeaf6b93910b511d9",
+    "docs/research/crypto-prop-v2-final-20261209/confirmation-2023.json.gz": "c23a80e67f5c8df465fa41fcbe300e6a5f49cd4201abe5a146b0db6000b9f850",
+    "docs/research/crypto-prop-v2-final-20261209/pinned.json.gz": "35145de74d441fb99a562f47b4e71f7ba0bb9813c60ac3dd3d4415facd460933",
+    "docs/research/crypto-prop-v2-final-20261209/prior-2024.json.gz": "7882ea5462e2eee9e42d2a534e04bf7f63707297b044447d3291831abcb135e7",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/2023-final.json.gz": "bcc193babdb07d38c920ea0bffba1c9b5a5f9cddfd92246cc42d339e6e44cd9c",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/2024-final.json.gz": "c20d087aa283372eb60ff42210a76259ca0fa0d4346cb46ded2eee98cd15b5ab",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/FINALISTS.json": "50a347da5467f8ae2bf0a834f7f82daf388764b6f7b95f90be5a1bf6cf701a87",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/FROZEN.json": "afde74ca01e0574aa76f4f663cd92f15644ec07b3812c725142d8c105035e60b",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/FUNDED_PARITY.json": "5705568abafbcc2395bfdf112714d2c7f38292d6b04ea0852b29ce3d4a433991",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/HEADROOM.json": "d091f9c06caab2730a552ed8d25d1179165002e30eb174e882afb2ba9c3745f4",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/SUPPLEMENTAL_STRESS.json": "3fb9e6934d146e3dd173b3fe52e23c96635610fe8f045d584a603a0c581dac33",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/all-arms.csv": "25c3b67170354d33229fef0a01c3df5b9697b4c154f3c50b51e05402f69fba65",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/base-stress.json.gz": "cbffaf92db3be42946c7b657210d340000b7532a0b47a36b1641bcb88a9a2c46",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/confirmation-2023.json.gz": "650acf4937d5fda9fc751d0fb197b0bd08d43e7848b653d44b0a8a677941cb47",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/directional.json.gz": "66ff15e0bf156ba29769252e6e544498b8040bf21e2a482a882f0fc27e7a1b34",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/followup.json.gz": "4c0397b40a4f037b4bcb1c38dab08920d03e94896b69ee70e5791ebc4a7a459a",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/headroom-stress.json.gz": "99989dd913006d4f21f92da8cb6f215a4ff9860e2e568acaf5e651f3ffdb6cc5",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/minute-mixed.json": "84b3171b21c01ff89b146f05ac07fa4f84254d59649bc357060f9aff9bf9f938",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/minute-spread.json": "6a7b486f1fe6adb611eebcfab0946edb1260cbf4e1c5484e1faeed134076c95f",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/payout-ledger.csv": "ec359b2654d52be894837267f4bb16699ac06dfd421c1dddfdfbaeef9af4795a",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/prior-2024.json.gz": "471c64f73ab639b16fdc603836a47495f7e123810b4fa230293c3abfc490a225",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/screen.json.gz": "d76ab04cc22527747f200c16f80f7aa93086c294cafa66a62b05bcb072b532bc",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/staggered-final.json.gz": "e5021ba7afa37a108b4e7627aaaf8e3fd912222420a17525c9372052be401369",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/stress.json.gz": "35020ada78c66babb05462f3217c9bd0f48ca7050d2c5b5ff2fdd5cd6c05aea7",
+    "docs/research/crypto-prop-v2-lifecycle-20261209/supplemental.json.gz": "bc1359e0eff7e0f00fb1adb6f724afab60eb266196950dc8a329c20e612245c9"
+  },
+  "vip_original_targets": {
+    "completed": 109,
+    "net_r": 25.80244167,
+    "positive": 24,
+    "proposals": 113
+  },
+  "vip_ten": {
+    "activated": 25,
+    "admitted": 25,
+    "proposed": 174,
+    "raw": 195,
+    "rejected": {
+      "LOWER_ARBITRATION_RANK": 40,
+      "OPEN_WATCH_SAME_SYMBOL_TIMEFRAME": 107,
+      "SYMBOL_TIMEFRAME_COOLDOWN": 2
+    },
+    "states": {
+      "ACTIVE": 9,
+      "CLOSED": 16
+    }
+  },
+  "vip_ten_15min": {
+    "changedCompletion": 0,
+    "cost": 15,
+    "counts": {
+      "COMPLETED": 16,
+      "OPEN_CENSORED": 9
+    },
+    "delay": 15,
+    "pairedCompleted": 16,
+    "pairedR": {
+      "earlier": 31.972902102678557,
+      "native": 31.974965053362467
+    },
+    "pf": 7.000887698640108,
+    "sumNetR": 31.974965053362467,
+    "winPct": 68.75,
+    "wins": 11
+  }
+}
