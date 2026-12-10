@@ -108,7 +108,9 @@ def ethereum_day(cache,day,objects):
 def acquire(store,stage,asset):
     first,last=DATES[stage]
     if stage=="transfer":
-        if asset not in book("chain-development.json.gz")["advance"]:
+        single=f"chain-{asset}-development.json.gz"
+        decision=single if (HERE/single).exists() else "chain-development.json.gz"
+        if asset not in book(decision)["advance"]:
             raise ValueError("Only a passing standalone network rule may open transfer inputs")
     claim_usage(store,"crypto",first+"T00:00:00Z",last+"T00:00:00Z","development","mission-B-chain-state")
     output=HERE/f"chain-{asset}-{stage}-inputs.json"

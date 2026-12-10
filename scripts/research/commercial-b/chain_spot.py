@@ -94,9 +94,13 @@ def proposals(asset,daily,atr,network,a,b):
             pending=None
 
 
-def run(store,stage):
+def run(store,stage,only=None):
     first,last=map(stamp,FOLDS[stage])
-    rules=sorted(CONFIG) if stage=="development" else book("chain-development.json.gz")["advance"]
+    if stage=="development":
+        rules=[only] if only else sorted(CONFIG)
+    else:
+        previous=f"chain-{only}-development.json.gz" if only else "chain-development.json.gz"
+        rules=book(previous)["advance"]
     receipts={}
     sources={f"dated-{stage}-inputs.json":checksum(HERE/f"dated-{stage}-inputs.json"),"CHAIN.md":checksum(HERE/"CHAIN.md")}
     for asset in rules:
@@ -138,12 +142,14 @@ def run(store,stage):
         print(asset,stage,{k:summaries["15m/25bps"][k] for k in ("completed","wins","profit_factor","expectancy_r")},flush=True)
     advance=[asset for asset,r in receipts.items() if (r["arms"]["15m/25bps"]["profit_factor"] or 0)>=1.5 and
              r["arms"]["15m/25bps"]["expectancy_r"]>0]
-    write_gz(HERE/f"chain-{stage}.json.gz",dict(sources=sources,rules=receipts,advance=advance,provider_delivered=None))
+    filename=f"chain-{only}-{stage}.json.gz" if only else f"chain-{stage}.json.gz"
+    write_gz(HERE/filename,dict(sources=sources,rules=receipts,advance=advance,provider_delivered=None))
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("stage",choices=FOLDS)
+    p.add_argument("--asset",choices=CONFIG)
     p.add_argument("--store",type=Path,required=True)
     a=p.parse_args()
-    run(a.store.resolve(),a.stage)
+    run(a.store.resolve(),a.stage,a.asset)
