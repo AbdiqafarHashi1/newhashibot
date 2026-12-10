@@ -173,6 +173,38 @@ def verify_retest():
             "Resting retest discovery disposition changed")
 
 
+def verify_adaptive():
+    curves=0
+    for window in ("benchmark","prior"):
+        for generation in ("adaptive","adaptive-native"):
+            report=read(OUT/f"{generation}-{window}.json")
+            log=read(OUT/f"{generation}-{window}-decisions.json.gz")
+            for key,info in report.items():
+                arm,cost=key.split("/")
+                path=OUT/f"{generation}-{window}-{arm}-{cost}.json.gz"
+                require(info["sha256"]==sha(path),"Adaptive receipt hash mismatch")
+                packet=read(path)
+                cases={r["start"]:r for r in packet["cases"]}
+                for period,(cutoff,cohorts) in packet["calendars"].items():
+                    for name,times in cohorts.items():
+                        score=info["periods"][period]["scores"][name]
+                        verify_curve([cases[t] for t in times],cutoff,score)
+                        curves+=1
+            for record in log["records"]:
+                ranks=record.get("indices",record.get("ranks"))
+                data=record.get("candidates",record.get("rows"))
+                for order in ranks.values():
+                    require(len(order)==len(set(order)) and all(0<=i<len(data) for i in order),"Invalid ranking indices")
+                if generation=="adaptive":
+                    require(all(r["available_at"]==record["at"]+27*3600 for r in data),"Shadow embargo changed")
+            for label in log.get("labels",[]):
+                if label["published"] is not None:
+                    require(label["published"]==max(r[0] for r in label["exits"])+3600 and
+                            math.isclose(sum(r[3] for r in label["exits"]),label["net"],abs_tol=1e-8),
+                            "Native publication or partial-fill accounting mismatch")
+    return curves
+
+
 def main():
     ledger = {}
     for line in (OUT/"SHA256SUMS").read_text().splitlines():
@@ -181,7 +213,7 @@ def main():
         ledger[name]=digest
     require(set(ledger)=={p.name for p in OUT.iterdir() if p.is_file() and p.name!="SHA256SUMS"},
             "Package object missing from checksum ledger")
-    curves = verify_accounts()
+    curves = verify_accounts()+verify_adaptive()
     verify_sources()
     verify_screens()
     verify_retest()

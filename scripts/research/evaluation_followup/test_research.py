@@ -7,7 +7,9 @@ import numpy as np
 import pandas as pd
 
 from paths import ROOT
+from adaptive import LAG, MEMORY, OnlineHistory, market_states, rule_priority
 from evaluation_replay import HOUR
+from native_select import statistics
 from pairs import trade
 from position_screen import align_snapshots
 from retest import resting
@@ -129,3 +131,36 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual((missed["quantity"],missed["reason"]),(0.,"unfilled"))
         self.assertEqual((shallow["filled_at"],shallow["reason"]),(QUARTER,"stop"))
         self.assertAlmostEqual(shallow["net"],-1.)
+
+    def test_online_regime_observes_completed_hour_only(self):
+        closes={h*HOUR:{"c":100*(1.002**h)} for h in range(210)}
+        tape=SimpleNamespace(symbols=["BTCUSDT"],trade={"BTCUSDT":closes})
+        before=market_states(tape)
+        closes[200*HOUR]["c"]=1.
+        after=market_states(tape)
+        self.assertEqual(before[200*HOUR],after[200*HOUR])
+        self.assertNotEqual(before[201*HOUR],after[201*HOUR])
+
+    def test_online_labels_wait_for_embargo_and_expire(self):
+        book=OnlineHistory()
+        book.observe(0,"runner",1,False,1.)
+        book.advance(LAG-1)
+        self.assertEqual(book.score("runner",1,False),(0,0.,0.))
+        book.advance(LAG)
+        self.assertEqual(book.score("runner",1,False)[0],1)
+        self.assertGreater(book.score("runner",1,False)[2],book.score("runner",-1,False)[2])
+        book.advance(MEMORY+1)
+        self.assertEqual(book.score("runner",1,False),(0,0.,0.))
+        self.assertIsNone(rule_priority("C2_DONCHIAN",-1,True))
+
+    def test_native_rank_uses_only_finalized_exits_and_prices_known_at_decision(self):
+        now=100*HOUR
+        tape=SimpleNamespace(trade={"ETHUSDT":{now-HOUR:{"c":100.},now:{"c":800.}}})
+        signal=SimpleNamespace(engine="C2_DONCHIAN",symbol="ETHUSDT",side=1,fill_relative=True,stop=2.)
+        row=dict(created=now-30*HOUR,engine=signal.engine,symbol=signal.symbol,alignment=1,expansion=False,
+                 value=2.,friction=.175,published=now+1)
+        result=statistics([row],[signal],1,False,tape,now)[0]
+        self.assertEqual((result["n"],result["score"]),(0,0.))
+        self.assertAlmostEqual(result["cost"],.175)
+        row["published"]=now
+        self.assertGreater(statistics([row],[signal],1,False,tape,now)[0]["score"],0.)
