@@ -1,7 +1,9 @@
 """Causal regime, as-of training and eligibility for the frozen Mission C strategy universe."""
+from collections import defaultdict
 from dataclasses import dataclass
 from itertools import groupby
-import math
+from statistics import stdev
+from math import sqrt
 
 import numpy as np
 import pandas as pd
@@ -30,7 +32,7 @@ class Label:
     net_r: float
 
 
-def regime_series(bars):
+def regime_series(bars,gap_aware=False):
     mid=(bars.close+bars.ask_close)/2
     change=mid.diff()
     path=change.abs().rolling(16).sum()
@@ -40,7 +42,15 @@ def regime_series(bars):
     tr=pd.concat([bars.high-bars.low,(bars.high-prior_bid).abs(),(bars.low-prior_bid).abs()],axis=1
         ).max(axis=1).where(prior_bid.notna() & mid.notna())
     atr=tr.rolling(12).mean()
-    scale=atr.shift().rolling(64).median()
+    if gap_aware:
+        observed=atr.dropna()
+        medians=observed.rolling(64).median()
+        oldest=pd.Series(observed.index,index=observed.index).shift(63)
+        scale=medians.reindex(atr.index).ffill().shift()
+        age=atr.index.to_series()-oldest.reindex(atr.index).ffill().shift()
+        scale=scale.where(age<=7*1440)
+    else:
+        scale=atr.shift().rolling(64).median()
     return pd.DataFrame(dict(efficiency=ratio,signed_move=move,change=change,vol_ratio=atr/scale.where(scale>0)))
 
 
@@ -76,10 +86,11 @@ def resolved_label(o,event,hold):
     return Label(o,int(end+86400000),sum(vals)/len(vals))
 
 
-def estimate(o,labels):
+def estimate(o,labels,date_errors=False):
     now=o.at*60000
     sleeve_n=sleeve_r=cell_n=cell_r=session_n=session_r=0.
     last=None
+    dates={"cell":defaultdict(list),"sleeve":defaultdict(list)} if date_errors else None
     for label in labels:
         a=label.observation
         age=o.at-a.at
@@ -89,7 +100,11 @@ def estimate(o,labels):
         value=weight*label.net_r
         sleeve_n+=weight
         sleeve_r+=value
+        if dates is not None:
+            dates["sleeve"][(a.at+180)//1440].append(label.net_r)
         if a.trend==o.trend and a.volatility==o.volatility:
+            if dates is not None:
+                dates["cell"][(a.at+180)//1440].append(label.net_r)
             cell_n+=weight
             cell_r+=value
         if a.session==o.session:
@@ -99,8 +114,14 @@ def estimate(o,labels):
     base=sleeve_r/(sleeve_n+20)
     cell=(cell_r+16*base)/(cell_n+16)
     session=(session_r+16*base)/(session_n+16)
-    return dict(sleeve=base,conditional=.6*cell+.4*session,support=sleeve_n,cell_support=cell_n,
+    result=dict(sleeve=base,conditional=.6*cell+.4*session,support=sleeve_n,cell_support=cell_n,
                 session_support=session_n,latest_label_ms=last)
+    if dates is not None:
+        for name,groups in dates.items():
+            means=[sum(values)/len(values) for values in groups.values()]
+            result[name+"_days"]=len(means)
+            result[name+"_se"]=stdev(means)/sqrt(len(means)) if len(means)>=2 else None
+    return result
 
 
 def economic_gate(o):
@@ -115,12 +136,13 @@ def economic_gate(o):
 
 def select(rows,features,estimates,policy,fixed):
     held,allowed=[],[]
-    ranked=policy in ("rank_only","adaptive","sleeve_only")
+    ranked=policy in ("rank_only","adaptive","sleeve_only","cautious","cautious_sleeve")
     for event in rows:
         i=event["identity"]
         o=features[i]
         fit=estimates[i]
-        score=fit["sleeve" if policy=="sleeve_only" else "conditional"] if fit["support"]>=12 else 0.
+        use_sleeve=policy in ("sleeve_only","cautious_sleeve")
+        score=fit["sleeve" if use_sleeve else "conditional"] if fit["support"]>=12 else 0.
         reason=None
         if policy=="three_gold" and event["symbol"]!="XAUUSD":
             reason="static_gold_only"
@@ -130,6 +152,10 @@ def select(rows,features,estimates,policy,fixed):
             reason="regime_or_spread"
         elif policy in ("eligibility_only","adaptive","sleeve_only") and fit["support"]>=12 and score<=0:
             reason="nonpositive_estimate"
+        elif policy in ("cautious","cautious_sleeve","cautious_eligibility") and fit["support"]>=12:
+            group="sleeve" if use_sleeve else "cell"
+            if fit[group+"_days"]>=8 and score+1.645*fit[group+"_se"]<0:
+                reason="negative_upper_estimate"
         if reason:
             held.append(dict(id=i,at=o.at,reason=reason))
         else:
