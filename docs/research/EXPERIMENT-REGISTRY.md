@@ -6,6 +6,8 @@ Updated 2026-12-08. Read with `../missions/MISSION-1-STATUS.md`. This is an inde
 
 ## Register
 
+Crypto VIP research on PR #290 was paused by the owner on December 10, 2026. [Final scorecard and exact continuation](commercial-B-20261209/STANDALONE.md#exact-continuation)
+
 | ID | Hypothesis / implementation | Evidence and actual outcome | Decision / next condition |
 |---|---|---|---|
 | COMMERCIAL-B-CRYPTO-VIP-20261210 | Standalone forced-liquidation, Market Profile, directional-change, benchmark, listing, dated-futures and on-chain strategies | Forced-order pilot 2/3 net wins, +3.466R on one date. Original rotation PF 0.440 across 59 closes, directional change PF 0.625 on 317. Cadence portfolio 4.73 delayed closes/day at PF 0.783. [Standalone results and retained profitable studies](commercial-B-20261209/STANDALONE.md) · [Scanner and quote evidence](commercial-B-20261209/RESULTS.md) | Preserve positive observations and frozen economic failures. Crypto VIP remains unqualified. Park the sparse ETH study. |

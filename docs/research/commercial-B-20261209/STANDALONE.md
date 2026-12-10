@@ -52,6 +52,10 @@ The economic selection trailed static by 0.0348R per calendar day. Its paired se
 
 ## Exact continuation
 
+**Owner pause, December 10, 2026.** The last research commit is `09a10ba9caf42e39c866396e06ce11fe0b302fc2` on `research/commercial-B`, draft PR #290. The final verification reconciled 102 cost/delay summaries, 2,693 distinct market archives, 14 forced-order files and 1,576,815 Ethereum blocks. All 29 focused research tests passed. Procedures below reproduce existing receipts. Further discovery, optimization and any connected rehearsal await a new owner instruction.
+
+The unresolved commercial question is whether a standalone candidate can sustain positive stressed expectancy, PF ≥1.5 and sufficient delayed, executable signals across representative dates. Forced-liquidation continuation has three quote-verified closes on July 1, 2025 and no representative multi-period result. The existing later stage requires four pilot closes and stays closed. Production publication requires separately authorized private shadow evidence of acknowledged Telegram confirmations and matching outcomes. The completed portfolio, adaptive and intraday decisions are recorded above.
+
 The tested intraday directions have closed decisions. Preserve the profitable spot-trend and relative-strength studies for swing-mode research with their original exits. Reproduce the newest commercial screens from the checkout with Python 3.12, pandas 2.2.3, numpy 2.3.5 and the established archive cache. The Ethereum checkpoint can be replayed directly from the retained block evidence without another network request. [Verified daily blocks](chain-ETH-blocks-0221.json.gz) · [Bounded on-chain result](chain-ETH-prefix-0221.json.gz)
 
 ```sh
