@@ -147,8 +147,8 @@ def result_stats(values):
                 win_rate=float((net > 0).mean()) if len(net) else None)
 
 
-def evaluate(tape, streams, configs, fold, ledger=False):
-    a,b = map(stamp, FOLDS[fold])
+def evaluate(tape, streams, configs, fold, ledger=False, interval=None):
+    a,b = map(stamp, interval if interval else FOLDS[fold])
     days = day_grid(a,b)
     first, stop = a + DAY, b - DAY
     configs = {cfg["family"]: cfg for cfg in configs}

@@ -39,13 +39,15 @@ def read_archive(cache, record):
         return pd.read_csv(archive.open(archive.namelist()[0]))
 
 
-def load_panel(store, through):
-    manifest = read_json(HERE / "inputs.json")
+def load_panel(store, through, manifest=None):
+    manifest = manifest if manifest is not None else read_json(HERE / "inputs.json")
     end = stamp(through)
-    if not stamp(START) < end <= stamp(END):
+    allowed = {(stamp(START),stamp(END)),(stamp(START),stamp("2025-09-01")),
+               (stamp("2025-11-01"),stamp("2026-03-01"))}
+    start = stamp(manifest["start"])
+    if (start,stamp(manifest["end_exclusive"])) not in allowed or not start < end <= stamp(manifest["end_exclusive"]):
         raise ValueError("Outside Mission B declaration")
     symbols = sorted({r["symbol"] for p in manifest["rosters"].values() for r in p["constituents"] if r["symbol"]})
-    start = stamp(START)
     clock = np.arange(start, end, FIVE)
     frames = {key: pd.DataFrame(np.nan, index=clock, columns=symbols) for key in FIELDS}
     amounts = pd.DataFrame(np.nan, index=clock, columns=symbols)
@@ -99,7 +101,7 @@ def load_panel(store, through):
     ranks = ranks.where(ranks <= 25)
     funding = {}
     for sym in symbols:
-        for m in MONTHS:
+        for m in sorted({r["month"] for r in manifest["archives"]}):
             first = stamp(m + "-01")
             if (sym, first) in funding_months:
                 last = int((pd.Timestamp(first, unit="ms") + pd.offsets.MonthBegin()).timestamp() * 1000)
@@ -115,8 +117,9 @@ def load_panel(store, through):
                 amounts.at[at, sym] = rate * frames["open"].at[at, sym]
             if i:
                 previous = int(round(settlements[i - 1][0] / FIVE) * FIVE)
-                if at - previous > interval * HOUR:
-                    amounts.loc[(clock > previous) & (clock < at), sym] = np.nan
+                due = previous + settlements[i - 1][2] * HOUR
+                if at > due:
+                    amounts.loc[(clock >= due) & (clock < at), sym] = np.nan
         if settlements:
             first, last = settlements[0], settlements[-1]
             amounts.loc[(clock < int(round(first[0] / FIVE) * FIVE)) |
