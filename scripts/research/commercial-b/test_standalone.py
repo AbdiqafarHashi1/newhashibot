@@ -7,11 +7,28 @@ import pandas as pd
 from benchmark_flow import examine, session_days
 from chain_spot import proposals
 from dated_basis import hurdle, published, simulate
+from intraday_feasibility import directional, rotation, value_area
 from new_issues import signals
 from panel import DAY, FIVE, HOUR
 
 
 class StandaloneRules(unittest.TestCase):
+    def test_intrinsic_switches_use_only_completed_closes(self):
+        prices=np.array([100.,99.,97.,98.,99.,100.,99.,97.])
+        bars=np.repeat(prices[:, None],4,axis=1)
+        signals=list(directional(0,bars,.02))
+        self.assertEqual([(s[0],s[1]) for s in signals],[(3*FIVE,-1),(5*FIVE,1),(8*FIVE,-1)])
+        self.assertEqual(list(directional(0,bars[:5],.02)),signals[:2])
+
+    def test_rotation_requires_two_closed_periods_in_prior_value(self):
+        prior=np.tile([100.,110.,90.,105.],(288,1))
+        area=value_area(prior)
+        self.assertTrue(90.<=area[0]<area[1]<=110.)
+        bars=np.tile([99.5,101.,99.4,100.5],(12,1))
+        self.assertEqual(list(rotation(0,bars[:11],(100.,105.))),[])
+        signal=list(rotation(0,bars,(100.,105.)))[0]
+        self.assertEqual((signal[0],signal[1],signal[4]),(12*FIVE,1,105.))
+
     def test_benchmark_clock_and_aggressive_sell_imbalance(self):
         dates=[d.isoformat() for d in session_days("2025-01-08","2025-01-11")]
         self.assertEqual(dates,["2025-01-08","2025-01-10"])
