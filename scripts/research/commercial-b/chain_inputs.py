@@ -133,6 +133,13 @@ def acquire(store,stage,asset):
         months=sorted({d[:7] for d in days})
         cache=store/"ethereum-burn"
         cache.mkdir(exist_ok=True)
+        retained=HERE/"chain-ETH-verified-blocks.json.gz"
+        if retained.exists():
+            for d in book(retained.name)["days"]:
+                key=hashlib.sha256(json.dumps(d["objects"],sort_keys=True).encode()).hexdigest()
+                path=cache/(key+".json")
+                if not path.exists():
+                    atomic_json(path,d)
         def catalog_month(month):
             path=cache/f"catalog-{month}.json"
             if not path.exists():
@@ -160,10 +167,32 @@ def acquire(store,stage,asset):
     print(asset,stage,len(days),"daily observations",flush=True)
 
 
+def checkpoint(store):
+    from run import write_gz
+    dates=pd.date_range(*DATES["development"],freq="D",inclusive="left").strftime("%Y-%m-%d").tolist()
+    daily={}
+    for f in (store/"ethereum-burn").glob("*.json"):
+        if f.name.startswith("catalog-"):
+            continue
+        item=read_json(f)
+        if item["day"] in dates and item["status"]=="verified":
+            daily[item["day"]]=item
+    matched=[daily[d] for d in dates if d in daily]
+    missing=[d for d in dates if d not in daily]
+    if not matched or not missing:
+        raise ValueError("A partial checkpoint requires observed and unavailable days")
+    write_gz(HERE/"chain-ETH-verified-blocks.json.gz",dict(days=matched,requested=len(dates),
+             first_missing=missing[0],missing_days=missing,stage="partial_development_inputs_only"))
+    print(len(matched),"verified days;",len(missing),"missing; first",missing[0],flush=True)
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("stage",choices=DATES)
     p.add_argument("asset",choices=("BTC","ETH"))
     p.add_argument("--store",type=Path,required=True)
+    p.add_argument("--checkpoint",action="store_true")
     a=p.parse_args()
-    acquire(a.store,a.stage,a.asset)
+    if a.checkpoint and (a.asset,a.stage)!=("ETH","development"):
+        p.error("A partial checkpoint is supported for development Ethereum blocks")
+    checkpoint(a.store) if a.checkpoint else acquire(a.store,a.stage,a.asset)

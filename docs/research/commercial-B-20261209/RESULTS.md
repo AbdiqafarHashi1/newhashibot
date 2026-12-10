@@ -1,6 +1,7 @@
 # Crypto VIP qualification checkpoint
 
-**The channel has no commercially qualified portfolio.** The frozen adaptive rule admitted 1,057 modeled opportunities over 185 Nairobi dates in March–August 2026. At a 15-minute delay, 442 of 1,044 closed reference trades won net. Profit factor was 0.802 and expectancy was −0.0703R per close. Delivery, customer fills and realized subscriber win rate remain unmeasured. The adaptive rule stays offline.
+**The channel has no commercially qualified portfolio.** The latest research tests independent strategies before portfolio selection. New-contract inventory rejection reached PF 1.973 at 55.2% wins in 2024 and fell to PF 0.612 on later contracts. The latest economic gate has no win-rate veto. [Standalone results, retained profitable leads and continuation](STANDALONE.md) · [Revised qualification](PROFIT-FIRST.md)
+
 
 ## Adaptive selection against the same static opportunities
 
@@ -62,6 +63,7 @@ node --import tsx "$R/scanner_audit.ts" "$CACHE/scanner" "$CACHE/scanner-replay.
 cmp "$CACHE/scanner-replay.json" docs/research/commercial-B-20261209/scanner-audit.json
 ```
 
-**Continuation checkpoint.** There is no open nominee for promotion. Preserve the static and adaptive folds through September 1, 2026 exclusive as spent development. The carry and replenishment hypotheses are also closed. For a newly recovered strategy ledger, preserve its original parameters and compare it on the matched static dates using the same subscriber simulator and arbitration trace. For the outstanding execution audit, the exact instruments, source days and opportunity IDs are in `quote-inputs.json` and `quote-audit.json.gz`. A new, separately declared contiguous quote source must cover their entry through the original 24-hour deadline with displayed size, especially the 17 archive-boundary cases. Register its source and date coverage before opening it. A complete gated publication replay, prospective delivered-signal cadence and net subscriber results remain prerequisites for commercial qualification. Keep the conflicting November 2026 dates and the final December 2026 holdout sealed. F owns independent confirmation of any future candidate.
+**Continuation checkpoint.** The standalone research checkpoint lists the current data cursor, the frozen Ethereum rule, archive restoration and verification commands. The matched quote audit still requires contiguous same-venue entry-through-exit observations with displayed size. F owns independent confirmation. [Current work](STANDALONE.md#exact-continuation) · [Matched quote scopes](quote-inputs.json)
+
 
 The provider transport rehearsal is prepared for a separately authorized private environment. The guarded entry points are `VIP_ARBITRATION_MODE=SHADOW` and `private-shadow.ts --deliver-private --receipts PATH --follow`. It requires a dedicated bot, private operator chat and an isolated shadow database. Read its local SQLite receipts with `shadow_report.py --receipts PATH --scope SCOPE --start YYYY-MM-DD --end YYYY-MM-DD` using exclusive Nairobi end dates. Journal events link to provider acknowledgements through the setup ID. Subscriber net P&L still requires independently observed executable entries and exits. No connected shadow run, paid send, broker operation or merge occurred.

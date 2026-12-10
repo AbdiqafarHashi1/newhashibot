@@ -94,8 +94,11 @@ def proposals(asset,daily,atr,network,a,b):
             pending=None
 
 
-def run(store,stage,only=None):
+def run(store,stage,only=None,partial=False):
     first,last=map(stamp,FOLDS[stage])
+    if partial:
+        retained=book("chain-ETH-verified-blocks.json.gz")
+        last=min(last,stamp(retained["first_missing"])+3*DAY)
     if stage=="development":
         rules=[only] if only else sorted(CONFIG)
     else:
@@ -104,10 +107,11 @@ def run(store,stage,only=None):
     receipts={}
     sources={f"dated-{stage}-inputs.json":checksum(HERE/f"dated-{stage}-inputs.json"),"CHAIN.md":checksum(HERE/"CHAIN.md")}
     for asset in rules:
-        source=f"chain-{asset}-{stage}-inputs.json"
+        source="chain-ETH-verified-blocks.json.gz" if partial else f"chain-{asset}-{stage}-inputs.json"
         sources[source]=checksum(HERE/source)
         tape,daily,atr=price_data(store,asset,stage)
-        network=chain_data(asset,stage)
+        network=(pd.Series({stamp(r["day"]):int(r["burn_wei"])/1e18 for r in retained["days"]
+                            if r["day"]<retained["first_missing"]}).sort_index() if partial else chain_data(asset,stage))
         cfg=CONFIG[asset]
         busy=skipped=0
         entries=[]
@@ -143,13 +147,20 @@ def run(store,stage,only=None):
     advance=[asset for asset,r in receipts.items() if (r["arms"]["15m/25bps"]["profit_factor"] or 0)>=1.5 and
              r["arms"]["15m/25bps"]["expectancy_r"]>0]
     filename=f"chain-{only}-{stage}.json.gz" if only else f"chain-{stage}.json.gz"
-    write_gz(HERE/filename,dict(sources=sources,rules=receipts,advance=advance,provider_delivered=None))
+    result=dict(sources=sources,rules=receipts,advance=advance,provider_delivered=None)
+    if partial:
+        filename="chain-ETH-prefix.json.gz"
+        result.update(advance=[],scope="incomplete development",decision_start=first,cutoff_exclusive=last)
+    write_gz(HERE/filename,result)
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("stage",choices=FOLDS)
     p.add_argument("--asset",choices=CONFIG)
+    p.add_argument("--verified-prefix",action="store_true")
     p.add_argument("--store",type=Path,required=True)
     a=p.parse_args()
-    run(a.store.resolve(),a.stage,a.asset)
+    if a.verified_prefix and (a.asset,a.stage)!=("ETH","development"):
+        p.error("Only ETH development supports a verified prefix")
+    run(a.store.resolve(),a.stage,a.asset,a.verified_prefix)

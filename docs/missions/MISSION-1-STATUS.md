@@ -2,7 +2,7 @@
 
 ## December 10 — Crypto VIP, draft PR 290
 
-The causal regime-ranking rule produced 442/1,044 net wins, PF 0.802 and −0.0703R per delayed close across the six forward development months. Keep the static and adaptive candidates offline. Private scanner isolation, receipt-gated results and the entitled dashboard are implemented for a later authorized rehearsal. The original holdouts remain sealed. [Research results and exact continuation](../research/commercial-B-20261209/RESULTS.md)
+Independent strategies take priority. The new-contract inventory short won 16/29 at stressed PF 1.973 in 2024 and 20/74 at PF 0.612 on later listings. Retire it and the failed opening-range breakout. No tested portfolio meets the revised economic goals. Ethereum fee-burn recovery has 218 verified input days and is the first unfinished standalone test. The scanner, private receiver and entitled dashboard remain staged for a separately authorized shadow rehearsal. [Outcomes and exact continuation](../research/commercial-B-20261209/STANDALONE.md) · [Product verification](../research/commercial-B-20261209/RESULTS.md)
 
 ## December 9 — Commercial Mission 0 handoff
 
