@@ -30,16 +30,26 @@ async function pool<T, R>(items: readonly T[], read: (item: T) => Promise<R>): P
   return out;
 }
 
-async function funding(symbol: string, at: number, fetcher: typeof fetch): Promise<Market['funding']> {
-  const rows = await json(`${BINANCE}/fundingRate?symbol=${encodeURIComponent(symbol)}&startTime=${at - 24 * WIDTH['1h']}&endTime=${at}&limit=24`, fetcher);
+const fundingPeriod = 8 * WIDTH['1h'];
+const settlementBoundary = (at: number) => Math.floor(at / fundingPeriod) * fundingPeriod;
+
+export function settledFunding(rows: unknown, symbol: string, at: number): Market['funding'] {
   if (!Array.isArray(rows)) return;
   const settled = rows.filter(r => r.symbol === symbol && Number.isSafeInteger(r.fundingTime) && r.fundingTime <= at &&
     typeof r.fundingRate === 'string' && r.fundingRate.trim() && Number.isFinite(Number(r.fundingRate)))
     .sort((a, b) => a.fundingTime - b.fundingTime);
   const last = settled.at(-1), prior = settled.at(-2);
-  if (!last || !prior || last.fundingTime - prior.fundingTime !== 8 * WIDTH['1h'] ||
-      at - last.fundingTime >= 8 * WIDTH['1h']) return;
+  if (!last || !prior) return;
+  const lastBoundary = settlementBoundary(last.fundingTime), priorBoundary = settlementBoundary(prior.fundingTime);
+  // Use the actual observation time for causality. The archive records small post-boundary jitter.
+  if (lastBoundary - priorBoundary !== fundingPeriod || last.fundingTime - lastBoundary > 1000 ||
+      prior.fundingTime - priorBoundary > 1000 || at >= lastBoundary + fundingPeriod) return;
   return { at: last.fundingTime, rate: Number(last.fundingRate), intervalHours: 8 };
+}
+
+async function funding(symbol: string, at: number, fetcher: typeof fetch): Promise<Market['funding']> {
+  const rows = await json(`${BINANCE}/fundingRate?symbol=${encodeURIComponent(symbol)}&startTime=${at - 24 * WIDTH['1h']}&endTime=${at}&limit=24`, fetcher);
+  return settledFunding(rows, symbol, at);
 }
 
 async function calendar(db: any, at: number): Promise<Calendar | undefined> {
@@ -64,7 +74,10 @@ export async function runVipBatch(db: any, options: {
 }) {
   const now = options.now ?? Date.now(), fetcher = options.fetcher ?? fetch;
   const at = Math.floor(now / WIDTH['15m']) * WIDTH['15m'];
-  const { data: saved, error } = await db.from('vip_engine_state').select('version,state').eq('id', 1).single();
+  const shadow = options.mode === 'SHADOW';
+  const stateTable = shadow ? 'vip_engine_shadow_state' : 'vip_engine_state';
+  const commit = shadow ? 'commit_vip_shadow_batch' : 'commit_vip_engine_batch';
+  const { data: saved, error } = await db.from(stateTable).select('version,state').eq('id', 1).single();
   if (error || !saved) throw Error('VIP_ENGINE_STATE_UNAVAILABLE');
   const previous: EngineState = saved.state.at === undefined ? initialState() : saved.state;
   if (previous.at > at) throw Error('VIP_SCANNER_CLOCK_REGRESSION');
@@ -87,9 +100,9 @@ export async function runVipBatch(db: any, options: {
         return;
       }
     });
-    const updates = observePending(previous, quotes.filter(q => q !== undefined), options.mode === 'PUBLISH');
+    const updates = observePending(previous, quotes.filter(q => q !== undefined), true);
     if (updates.changed) {
-      const result = await db.rpc('commit_vip_engine_batch', {
+      const result = await db.rpc(commit, {
         p_version: saved.version, p_state: updates.state, p_events: updates.events,
       });
       if (result.error || result.data !== true) throw Error('VIP_ENGINE_INTRABAR_COMMIT_FAILED');
@@ -151,7 +164,8 @@ export async function runVipBatch(db: any, options: {
   if (options.crypto) await pool([...eligible].filter(s => s.endsWith('USDT')), async symbol => {
     try {
       const cached = fundingCache.get(symbol);
-      const observation = cached && cached.at <= at && at - cached.at < 8 * WIDTH['1h'] ? cached : await funding(symbol, at, fetcher);
+      const observation = cached && cached.at <= at && at < settlementBoundary(cached.at) + fundingPeriod
+        ? cached : await funding(symbol, at, fetcher);
       if (observation) {
         if (fundingCache.size >= 80) fundingCache.clear();
         fundingCache.set(symbol, observation);
@@ -163,14 +177,13 @@ export async function runVipBatch(db: any, options: {
   });
 
   const marketList = [...markets.values()];
-  const publication = options.mode === 'PUBLISH';
   const publishChannels = new Set<'vip_crypto' | 'vip_forex_gold'>();
   if (options.crypto && !errors.some(e => e === 'VIP_CRYPTO_UNIVERSE_UNAVAILABLE' || /^VIP_CANDLES_UNAVAILABLE:.*USDT:/.test(e)))
     publishChannels.add('vip_crypto');
   if (options.forex && calendarSnapshot) publishChannels.add('vip_forex_gold');
   const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot,
-    publication, publishChannels, cost: (symbol, entry) => symbol.endsWith('USDT') ? entry * 0.0016 : 0 });
-  const { data: committed, error: commitError } = await db.rpc('commit_vip_engine_batch', {
+    publication: true, publishChannels, cost: (symbol, entry) => symbol.endsWith('USDT') ? entry * 0.0016 : 0 });
+  const { data: committed, error: commitError } = await db.rpc(commit, {
     p_version: saved.version, p_state: advanced.state, p_events: advanced.events, p_results: advanced.results,
   });
   if (commitError || committed !== true) throw Error('VIP_ENGINE_BATCH_COMMIT_FAILED');

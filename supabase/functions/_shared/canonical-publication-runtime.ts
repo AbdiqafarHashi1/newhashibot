@@ -67,6 +67,15 @@ export class TelegramCanonicalTransport implements PublicationTransport{
 export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
  if(p._publication_hold)throw Error(p._publication_hold);
+ if(t.eventType==='VIP_CRYPTO_REFERENCE_OUTCOME'){
+  if(audience!=='vip_crypto'||p.channel!=='vip_crypto'||!['STOP','TP1'].includes(p.outcome)||
+     !/^[A-Z0-9]+USDT$/.test(p.symbol)||!['LONG','SHORT'].includes(p.direction)||
+     !/^vip-v1:[A-Za-z0-9_-]+:[A-Z0-9]+USDT:(LONG|SHORT):[0-9]+$/.test(p.setup_id)||
+     !Number.isFinite(p.level)||p.level<=0)throw Error('VIP_REFERENCE_OUTCOME_INVALID');
+  const level=Number(p.level.toPrecision(9));
+  const description=p.outcome==='TP1'?'Primary target reached':'Stop reached';
+  return [{text:`HASHIBOT · ${p.symbol} · ${p.direction}\n${description} · ${level}\nReference outcome from closed market candles. Subscriber fills and costs can differ.\nRef ${p.setup_id}` }];
+ }
  if(t.eventType==='VIP_FREE_SAMPLE'){
   if(audience!=='free')throw Error('FREE_SIGNAL_PUBLICATION_SCOPE_INVALID');
   return [{text:renderFreeVipSample(p,t.occurredAt),parseMode:'HTML' as const}];

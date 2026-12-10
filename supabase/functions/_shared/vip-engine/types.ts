@@ -31,7 +31,7 @@ type Identity = { channel: Channel; strategy_id: string; symbol: string; directi
 export type CancelReason = 'FRONT_RUN_TP1' | 'EXPIRED' | 'CORRELATION_BLOCK';
 export type LifecycleEvent =
   | (Identity & Targets & { signal_status: 'CONDITIONAL'; conditional_id: string; trigger_condition: string;
-      projected_entry: number; quality_score: number; expiry_candles: 12; timestamp_utc: string })
+      projected_entry: number; quality_score: number; expiry_candles: number; timestamp_utc: string })
   | (Identity & Targets & { signal_status: 'CONFIRMED'; parent_conditional_id: string; entry_price: number;
       atr: number; regime_tag: string; quality_score: number; ranking_reason: string; timestamp_utc: string })
   | { signal_status: 'CANCELLED'; parent_conditional_id: string; symbol: string; strategy_id: string;

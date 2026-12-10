@@ -11,18 +11,24 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
       create function auth.role() returns text language sql as $$select 'service_role'::text$$;
+      create function auth.uid() returns uuid language sql as $$select '00000000-0000-4000-8000-000000000001'::uuid$$;
+      create function has_product_entitlement(uuid,text,timestamptz) returns boolean language sql as
+        $$select $2='crypto_signal_room' and current_setting('fixture.entitled',true)='yes'$$;
       create table conditional_free_samples (setup_id text, market text);
       create table conditional_signal_setups (id text, market text, state jsonb, version int);
       create table mt5_market_candles (account_id uuid, open_time timestamptz, timeframe text);
       create table canonical_lifecycle_events(id uuid primary key default gen_random_uuid(), event_key text, event_type text,
         event_version int, signal_id uuid, execution_id uuid, customer_id uuid, account_id uuid, occurred_at timestamptz,
         payload jsonb, content_hash text, unique(event_key,event_version));
-      create table signal_publication_work(id uuid default gen_random_uuid(), signal_id uuid, entity_type text, entity_id uuid,
-        event_type text, event_version int, destination text, customer_id uuid, event_key text unique, status text);`);
+      create table signal_publication_work(id uuid primary key default gen_random_uuid(), signal_id uuid, entity_type text, entity_id uuid,
+        event_type text, event_version int, destination text, customer_id uuid, event_key text unique, status text);
+      create table canonical_telegram_delivery_parts(publication_work_id uuid references signal_publication_work(id),
+        message_part int,state text,telegram_message_id text);`);
     const prior = readFileSync('supabase/migrations/20261104224012_mission1_entry_lifecycle.sql', 'utf-8');
     await db.exec(prior.slice(prior.indexOf('CREATE OR REPLACE FUNCTION public.enqueue_canonical_lifecycle_event'),
       prior.indexOf('-- A worker crash after send')));
     await db.exec(readFileSync('supabase/migrations/20261205090000_vip_signal_arbitration.sql', 'utf-8'));
+    await db.exec(readFileSync('supabase/migrations/20261210010000_crypto_vip_shadow_and_results.sql', 'utf-8'));
 
     const at = Math.floor(Date.now() / 900_000) * 900_000;
     const id = `vip-v1:CR-1:BTCUSDT:LONG:${at}`;
@@ -74,7 +80,9 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const btcArm = btc[0];
     if (btcArm.signal_status !== 'CONDITIONAL') throw Error('Expected arm fixture');
     const setupId = btcArm.conditional_id;
-    const active = { [setupId]: { published: true, primaryDone: false, lastAt: next } };
+    const solId = (sol[0] as typeof btcArm).conditional_id;
+    const position = { published: true, primaryDone: false, lastAt: next };
+    const active = { [setupId]: position, [solId]: position };
     await db.query('select commit_vip_engine_batch($1,$2::jsonb,$3::jsonb)', [
       2, JSON.stringify({ at: next, active }), JSON.stringify([...btc, ...sol]),
     ]);
@@ -85,10 +93,49 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     assert.equal(preview.length, 1);
     assert.deepEqual(Object.keys(preview[0].payload).sort(), ['direction','kind','reference','symbol']);
     assert.equal(preview[0].payload.symbol, 'BTCUSDT');
+    const sent = async (eventKey: string) => {
+      await db.query(`insert into canonical_telegram_delivery_parts
+        select id,0,'DELIVERED','fixture-message-7' from signal_publication_work where event_key=$1`, [eventKey]);
+      await db.query("update signal_publication_work set status='sent' where event_key=$1", [eventKey]);
+    };
+    await sent(solId+':CONFIRMED:vip_crypto');
     const closedAt = next + 900_000;
     await db.query('select commit_vip_engine_batch($1,$2::jsonb,$3::jsonb,$4::jsonb)', [
-      3, JSON.stringify({ at: closedAt, active: {} }), '[]', JSON.stringify([{ setupId, outcome: 'STOP', closedAt }]),
+      3, JSON.stringify({ at: closedAt, active: {} }), '[]', JSON.stringify([{ setupId, outcome: 'STOP', closedAt },
+        {setupId:solId,outcome:'TP1',closedAt}]),
     ]);
+    const queued = async (key: string) => (await db.query('select id from signal_publication_work where event_key=$1',[key])).rows.length;
+    assert.equal(await queued(solId+':PRIMARY_RESULT:vip_crypto'),1);
+    assert.equal(await queued(setupId+':PRIMARY_RESULT:vip_crypto'),0);
+    assert.equal(await queued(setupId+':FREE_RESULT:free'),0);
+    await sent(setupId+':CONFIRMED:vip_crypto');
+    assert.equal(await queued(setupId+':PRIMARY_RESULT:vip_crypto'),1);
+    assert.equal(await queued(setupId+':FREE_RESULT:free'),0);
+    await sent(setupId+':FREE_PREVIEW:free');
+    assert.equal(await queued(setupId+':FREE_RESULT:free'),1);
+    await sent(setupId+':PRIMARY_RESULT:vip_crypto');
+    assert.equal((await db.query('select * from my_crypto_vip_channel()')).rows.length,0);
+    await db.exec("set fixture.entitled='yes'");
+    const desk = await db.query<{status:string;symbol:string;entry:number;stop_loss:number}>('select * from my_crypto_vip_channel()');
+    assert.deepEqual(desk.rows.map(r=>[r.symbol,r.status,Number(r.entry),Number(r.stop_loss)]),
+      [['BTCUSDT','STOP',100,90],['SOLUSDT','CONFIRMED',100,90]]);
+    const fact = (await db.query<{payload:Record<string,unknown>}>('select payload from canonical_lifecycle_events where event_key=$1',
+      [setupId+':PRIMARY_RESULT'])).rows[0];
+    const outcomeTruth = {...truth,eventType:'VIP_CRYPTO_REFERENCE_OUTCOME',payload:fact.payload};
+    assert.match(renderCanonicalTruth(outcomeTruth,'vip_crypto')[0].text,/Stop reached · 90/);
+    assert.throws(()=>renderCanonicalTruth(outcomeTruth,'free'),/INVALID/);
+    assert.equal(audienceAllows({...claim,eventType:outcomeTruth.eventType,destination:'free'},outcomeTruth),false);
+    const before = await db.query('select count(*) from signal_publication_work');
+    const privateCommit=()=>db.query<{ok:boolean}>('select commit_vip_shadow_batch(0,$1::jsonb,$2::jsonb,$3::jsonb) as ok',
+      [JSON.stringify({at:closedAt}),JSON.stringify(btc),JSON.stringify([{setupId,outcome:'STOP',closedAt}])]);
+    assert.equal((await privateCommit()).rows[0].ok,true);
+    assert.equal((await privateCommit()).rows[0].ok,false);
+    assert.deepEqual((await db.query('select count(*) from signal_publication_work')).rows,before.rows);
+    assert.equal((await db.query('select * from vip_engine_shadow_batches')).rows.length,1);
+    await db.exec('set role authenticated');
+    await assert.rejects(db.query('select * from vip_engine_shadow_batches'),/permission denied/);
+    await assert.rejects(privateCommit(),/permission denied/);
+    await db.exec('reset role');
     const result = (await samples()).rows;
     assert.equal(result.length, 2);
     assert.deepEqual(result[1].payload, { kind: 'RESULT', symbol: 'BTCUSDT', outcome: 'STOP', reference: preview[0].payload.reference });

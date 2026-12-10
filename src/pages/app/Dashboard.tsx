@@ -9,6 +9,7 @@ import {usePortalAccess} from '../../lib/portalAccess';
 import {supabase} from '../../lib/supabase';
 import type {Signal} from '../../lib/types';
 import {TelegramAccessCard} from './TelegramSetup';
+import {CryptoVipChannel} from '../../components/signals/CryptoVipChannel';
 
 const card='rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5';
 const primary='inline-flex rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-400';
@@ -42,6 +43,7 @@ function VipFeed(){
   <div className="mt-4 flex gap-2" aria-label="Markets">
    {([['forex','Forex & Gold'],['crypto','Crypto']] as const).map(([key,label])=><button key={key} onClick={()=>setMarket(key)} aria-pressed={market===key} className={`rounded-lg px-3 py-2 text-sm ${market===key?'bg-blue-500/15 text-blue-300':'border border-zinc-700 text-zinc-300'}`}>{label}</button>)}
   </div>
+  {market==='crypto'&&<CryptoVipChannel/>}
   <div className="mt-4 divide-y divide-zinc-800">
    {!current?<p className="py-3 text-sm text-zinc-400">Loading signals…</p>:current.error?<p role="alert" className="py-3 text-sm text-amber-200">The signal feed is temporarily unavailable.</p>:current.signals.length?current.signals.map(signal=><Link className="flex items-center justify-between gap-3 py-3 hover:text-blue-300" key={signal.id} to={'/app/signals/'+signal.id}>
     <span><strong>{signal.symbol}</strong><span className="ml-2 text-xs text-zinc-400">{signal.direction.toUpperCase()} · {signal.timeframe}</span></span>

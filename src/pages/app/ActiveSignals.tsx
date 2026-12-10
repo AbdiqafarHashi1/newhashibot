@@ -13,6 +13,7 @@ import { usePreviewViewer } from '../../contexts/OwnerPreviewContext';
 import { accessStateDescription, accessStateLabel, getCustomerAccessState, hasFullSignalAccess } from '../../lib/customerAccess';
 import { formatEATTime, formatRelativeTime, getSignalFreshness } from '../../lib/timeUtils';
 import { signalSound } from '../../lib/signalSound';
+import { CryptoVipChannel } from '../../components/signals/CryptoVipChannel';
 
 function priceDecimals(signal: Signal) {
   if (signal.market_type === 'forex') {
@@ -104,6 +105,7 @@ export default function ActiveSignals() {
 
   return (
     <AppLayout>
+      {hasAccess && <CryptoVipChannel/>}
       {/* Live Scanner Banner & Sound Controls */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5">
         <div>

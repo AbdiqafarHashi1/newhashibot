@@ -59,6 +59,10 @@ for (const {product,shown,hidden} of [
    const url=new URL(route.request().url());
    if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
    if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
+   if(url.pathname.endsWith('/my_crypto_vip_channel'))return route.fulfill({json:[{
+    setup_id:'vip-v1:CR-3:BTCUSDT:LONG:1748948400000',symbol:'BTCUSDT',direction:'LONG',
+    status:'STOP',occurred_at:'2025-06-03T13:00:00Z',entry:100,stop_loss:95,target1:105,target2:108,detail:null,
+   }]});
    if(url.pathname.endsWith('/my_release1_customer_subscription'))return route.fulfill({body:'null',contentType:'application/json'});
    if(url.pathname.endsWith('/phase_h_entitlements')){
     expect(url.searchParams.get('customer_id')).toBe(`eq.${user.id}`);
@@ -69,6 +73,15 @@ for (const {product,shown,hidden} of [
   await page.goto('/app/dashboard');
   await expect(page.getByRole('heading',{name:shown,exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:hidden,exact:true})).toHaveCount(0);
+  if(product==='VIP_SIGNALS'){
+   await page.getByRole('button',{name:'Crypto',exact:true}).click();
+   const feed=page.getByRole('region',{name:'Crypto VIP channel'});
+   await expect(feed).toContainText('BTCUSDT · LONG');
+   await expect(feed).toContainText('Stop reached');
+   await expect(feed).toContainText('Reference entry 100 · Stop 95 · TP1 105');
+  }else{
+   await expect(page.getByRole('region',{name:'Crypto VIP channel'})).toHaveCount(0);
+  }
   await expect(page.getByRole('link',{name:'Visual Bridge',exact:true})).toHaveCount(0);
   await page.goto('/app/bridge');
   await expect(page).toHaveURL(/\/app\/dashboard$/);

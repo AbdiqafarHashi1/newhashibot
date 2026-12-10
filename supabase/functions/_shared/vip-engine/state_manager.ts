@@ -181,6 +181,11 @@ export function advance(previous: EngineState, input: EngineInput) {
     const observed = bars.get(p.symbol);
     const observations = (observed?.['15m'] ?? []).filter(b => b.at > p.observationAt);
     const side = sign(p.direction);
+    if (p.channel === 'vip_crypto' && observations.some((b, i) =>
+      b.at - (i ? observations[i - 1].at : p.observationAt) !== WIDTH['15m'])) {
+      cancel(p, 'EXPIRED');
+      continue;
+    }
     // A close is the trigger. A prior high/low on that candle occurred no later than the trigger.
     const advanced = (observed?.[strategy.tf] ?? []).filter(b => b.at > p.armedAt);
     const watchdog = [...observations, ...advanced.filter(b => b.at > p.observationAt)];
@@ -191,11 +196,13 @@ export function advance(previous: EngineState, input: EngineInput) {
     if (observations.length) p.observationAt = observations.at(-1)!.at;
     if (advanced.length > p.age + 1) { cancel(p, 'EXPIRED'); continue; }
     p.age = advanced.length;
-    if (p.age === 0 && p.channel === 'vip_crypto' && at > p.armedAt + EXPIRY * WIDTH[strategy.tf]) {
+    const maxAge = Math.min(EXPIRY, strategy.triggerBars ?? EXPIRY);
+    if (p.channel === 'vip_crypto' && at > p.armedAt + maxAge * WIDTH[strategy.tf]) {
       cancel(p, 'EXPIRED'); continue;
     }
-    if (p.age > Math.min(EXPIRY, strategy.triggerBars ?? EXPIRY)) { cancel(p, 'EXPIRED'); continue; }
-    if (!market || !observed || p.age === 0 || advanced.at(-1)?.at !== at) continue;
+    if (p.age > maxAge) { cancel(p, 'EXPIRED'); continue; }
+    if (!market || !observed || p.age === 0 || advanced.at(-1)?.at !== at ||
+        p.channel === 'vip_crypto' && p.observationAt !== at) continue;
     const c = context(market, observed, strategy, p.direction, at, p.params);
     if (!c) continue;
     if (strategy.invalid?.(c, p.setup)) { cancel(p, 'EXPIRED'); continue; }
@@ -228,7 +235,7 @@ export function advance(previous: EngineState, input: EngineInput) {
         state.pending[id] = p;
         if (p.public) events.push({ ...names(p), ...projected, signal_status: 'CONDITIONAL', conditional_id: id,
           trigger_condition: setup.rule, projected_entry: setup.entry * sign(direction), quality_score: score,
-          expiry_candles: 12, timestamp_utc: timestamp(at) });
+          expiry_candles: Math.min(EXPIRY, strategy.triggerBars ?? EXPIRY), timestamp_utc: timestamp(at) });
         consider(p, strategy, c);
       }
     }

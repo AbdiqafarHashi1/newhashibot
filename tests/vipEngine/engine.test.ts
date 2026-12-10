@@ -82,6 +82,16 @@ test('observed front-run TP1 preempts the trigger intrabar or on its eventual cl
   assert.equal(closed.events.find(e => e.signal_status === 'CANCELLED')?.cancel_reason, 'FRONT_RUN_TP1');
 });
 
+test('a one-bar Crypto watch advertises its real expiry and cannot confirm across a missing observation', () => {
+  const fast = {...fake,triggerBars:1};
+  const s = step(seed('BTCUSDT'),at,[market()],[fast]);
+  const event=s.events[0];
+  assert.ok(event.signal_status==='CONDITIONAL' && event.expiry_candles===1);
+  const missing=step(s.state,at+2*quarter,[market('BTCUSDT',[bar(at+2*quarter,102,103,100)])],[fast]);
+  assert.ok(missing.events.some(e=>e.signal_status==='CANCELLED' && e.cancel_reason==='EXPIRED'));
+  assert.ok(!missing.events.some(e=>e.signal_status==='CONFIRMED'));
+});
+
 test('expiry counts entry candles and batch ranking limits confirmations to two', () => {
   const noTrigger = { ...fake, confirm: () => undefined };
   let state = seed('BTCUSDT');
