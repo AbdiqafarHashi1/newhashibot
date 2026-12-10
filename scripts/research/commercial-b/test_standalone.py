@@ -1,5 +1,8 @@
 """Causal clocks, listing prices, cost and funding guards for the independent screens."""
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -7,12 +10,38 @@ import pandas as pd
 from benchmark_flow import examine, session_days
 from chain_spot import proposals
 from dated_basis import hurdle, published, simulate
+from forced_flow import candidates as forced_candidates
 from intraday_feasibility import directional, rotation, value_area
 from new_issues import signals
-from panel import DAY, FIVE, HOUR
+from panel import DAY, FIVE, HOUR, stamp
 
 
 class StandaloneRules(unittest.TestCase):
+    def test_forced_orders_need_distinct_seconds_and_a_closed_confirmation(self):
+        day="2025-07-01"
+        start=stamp(day)
+        now=start+2*HOUR
+        rows=np.tile([100.,100.5,99.5,100.],(288,1))
+        rows[24,3],rows[25,3]=101.,100.6
+        clock=pd.DataFrame({"TEST":[True]},index=[now])
+        tape=SimpleNamespace(start=start,native={"TEST":rows},observed=clock,turnover_rank=clock*1.,
+                             hours={"quote_volume":clock*12_000_000.})
+        with TemporaryDirectory() as temporary:
+            store=Path(temporary)
+            folder=store/"forced-orders"
+            folder.mkdir()
+            moments=now*1000+np.arange(3)*1_000_000
+            frame=pd.DataFrame(dict(exchange="binance-futures",symbol="TEST",timestamp=moments,
+                                    local_timestamp=moments,side="buy",price=100.,amount=400.))
+            path=folder/f"{day}-TEST.csv.gz"
+            frame.to_csv(path,index=False)
+            _,signals=forced_candidates(store,dict(date=day,symbol="TEST"),tape)
+            self.assertEqual([(s["side"],s["confirmed_at"]) for s in signals],[(1,now+2*FIVE)])
+            frame["local_timestamp"]=now*1000+np.arange(3)*100
+            frame["timestamp"]=frame.local_timestamp
+            frame.to_csv(path,index=False)
+            self.assertFalse(forced_candidates(store,dict(date=day,symbol="TEST"),tape)[1])
+
     def test_intrinsic_switches_use_only_completed_closes(self):
         prices=np.array([100.,99.,97.,98.,99.,100.,99.,97.])
         bars=np.repeat(prices[:, None],4,axis=1)
