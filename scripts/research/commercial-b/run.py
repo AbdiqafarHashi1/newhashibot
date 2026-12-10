@@ -11,7 +11,7 @@ import pandas as pd
 
 from acquire import HERE, checksum, read_json
 from panel import load_panel
-from replay import evaluate, FOLDS
+from subscriber import evaluate, FOLDS
 from strategies import mechanisms, candidates
 from campaign import fingerprint, screen_prepared, ROOT
 
@@ -37,8 +37,11 @@ def discovery(store, gen):
     if not configs:
         raise ValueError("Undefined generation")
     src = Path(__file__).resolve().parent
-    code = {str(p.relative_to(ROOT)):checksum(p) for p in [*sorted(src.glob("*.py")),
-            src.parent/"foundation/campaign.py",src.parent/"foundation/data.py"] if not p.name.startswith("test_")}
+    sources = [src / name for name in ("acquire.py","panel.py","subscriber.py","strategies.py","run.py")]
+    sources.extend(src.parent/"foundation"/name for name in ("campaign.py","data.py"))
+    if gen > 1:
+        sources.append(src / f"generation{gen}.py")
+    code = {str(p.relative_to(ROOT)):checksum(p) for p in sources}
     dates = ["2025-05-01T00:00:00Z","2025-09-01T00:00:00Z"]
     adapter = "mission-B-closed-hour-v1"
     plan = dict(adapter=adapter,development_utc=dates,mechanisms=sorted({c["family"] for c in configs}),
