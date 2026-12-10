@@ -159,6 +159,20 @@ def verify_native():
     require(qty==14 and sum(len(r["rejected_exports"]) for r in checks)==5,"Missing native evidence checks")
 
 
+def verify_retest():
+    packet=read(OUT/"retest-train.json.gz")
+    for name,scenario in packet["scenarios"].items():
+        ledger=scenario["ledger"]
+        filled=[r for r in ledger if r["quantity"]>0]
+        bounded=sum(r["net"]+min(0,(r["shallow_touch"] or {"net":0})["net"]) for r in ledger)
+        require(len(ledger)==scenario["decisions"]==102 and len(filled)==scenario["score"]["n"] and
+                len(ledger)-len(filled)==scenario["missed"], "Retest admissions differ")
+        require(math.isclose(sum(r["cash"] for r in ledger)/250.,scenario["score"]["net"],abs_tol=1e-8)
+                and math.isclose(bounded,scenario["bounded_net_r"],abs_tol=1e-8),f"{name} retest cash mismatch")
+    require(not packet["eligible"] and packet["scenarios"]["adverse"]["bounded_net_r"]<0,
+            "Resting retest discovery disposition changed")
+
+
 def main():
     ledger = {}
     for line in (OUT/"SHA256SUMS").read_text().splitlines():
@@ -170,8 +184,9 @@ def main():
     curves = verify_accounts()
     verify_sources()
     verify_screens()
+    verify_retest()
     verify_native()
-    print(f"Verified {len(ledger)} package objects, {curves} account curves, 45 discovery specifications, "
+    print(f"Verified {len(ledger)} package objects, {curves} account curves, 46 discovery specifications, "
           "two disputed hours and 14 native drafts.")
 
 

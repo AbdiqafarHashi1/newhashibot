@@ -10,6 +10,7 @@ from paths import ROOT
 from evaluation_replay import HOUR
 from pairs import trade
 from position_screen import align_snapshots
+from retest import resting
 from spot import classify, venue_scores
 from walk_forward import prior_labels
 from us_open import QUARTER, closeout, opportunity, sessions
@@ -107,3 +108,24 @@ class ResearchTests(unittest.TestCase):
         self.assertAlmostEqual(observed["net"], -1.)
         self.assertAlmostEqual(observed["gross"]-observed["fees"]-observed["slippage"], observed["net"])
         self.assertIsNone(closeout(bars,tape,event,3.,True))
+
+    def test_resting_partial_ignores_fill_minute_target_and_costs_gap(self):
+        tape = SimpleNamespace(funding={"BTCUSDT":{}},mark={})
+        event = dict(at=0,symbol="BTCUSDT",side=1,limit=100.,stop=99.)
+        bars = {0:dict(o=101.,h=103.,l=99.9,volume=100.,buy=10.),
+                60:dict(o=98.,h=99.,l=97.,volume=100.,buy=10.)}
+        r = resting(bars,tape,event,False)
+        self.assertEqual((r["quantity"],r["filled_at"],r["ended"],r["reason"]), (.9,0,60,"gap-stop"))
+        self.assertLess(r["exit_price"],98.)
+        self.assertAlmostEqual(r["net"],r["gross"]-r["fees"]-r["slippage"])
+
+    def test_shallow_touch_is_unfilled_until_penetration_and_limit_expires(self):
+        tape = SimpleNamespace(funding={"BTCUSDT":{}},mark={})
+        event = dict(at=0,symbol="BTCUSDT",side=-1,limit=100.,stop=101.)
+        bars = {t:dict(o=99.9,h=100.,l=99.8,volume=1000.,buy=500.) for t in range(0,3*QUARTER+1,60)}
+        bars[3*QUARTER]["h"]=102.
+        missed = resting(bars,tape,event,True)
+        shallow = resting(bars,tape,event,True,shallow=True)
+        self.assertEqual((missed["quantity"],missed["reason"]),(0.,"unfilled"))
+        self.assertEqual((shallow["filled_at"],shallow["reason"]),(QUARTER,"stop"))
+        self.assertAlmostEqual(shallow["net"],-1.)
