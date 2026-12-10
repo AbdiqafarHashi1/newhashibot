@@ -1,9 +1,10 @@
 import { createInterface } from 'node:readline';
-import { runForexVipSubscriber } from '../../../supabase/functions/_shared/vip-forex-subscriber.ts';
+import { forexConfirmationPlan, runForexVipSubscriber } from '../../../supabase/functions/_shared/vip-forex-subscriber.ts';
 
 const input = createInterface({input:process.stdin, crlfDelay:Infinity});
 for await (const line of input) {
-  const {plan, ticks, asOf} = JSON.parse(line);
+  const {plan: existing, confirmation, ticks, asOf} = JSON.parse(line);
+  const plan = confirmation ? forexConfirmationPlan(confirmation, 'exness_raw_spread', 'Exness Raw Spread') : existing;
   const feed = {symbol:plan.symbol, source:plan.source, feed_id:plan.feed_id, from_ms:plan.confirmed_ms,
     ticks:ticks.map(([at,bid,ask]) => ({at,bid,ask}))};
   const arms = {};

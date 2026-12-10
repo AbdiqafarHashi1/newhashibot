@@ -4,13 +4,14 @@ import { supabase } from '../../lib/supabase';
 interface Activity {
   setup_id: string; occurred_at: string;
   detail: { signal_status: string; symbol: string; direction?: string; strategy_id: string; trigger_condition?: string;
-    cancel_reason?: string; observation?: string; expiry_candles?: number; entry?: number; sl?: number; tp1?: number; tp2?: number };
+    cancel_reason?: string; observation?: string; expiry_candles?: number; exit_price?: number; entry?: number; sl?: number; tp1?: number; tp2?: number;
+    entry_window?: { zone_low: number; zone_high: number; entry_deadline_ms: number; exit_ms: number } };
 }
 interface Sample { reference: string; symbol: string; direction: string; confirmed_at: string; outcome: string | null; closed_at: string | null }
 const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const prices = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 6 });
 const labels: Record<string, string> = { CONDITIONAL: 'Conditional watch', CONFIRMED: 'Confirmed entry', CANCELLED: 'Cancelled',
-  TP1: 'Primary target reached on BID chart', STOP: 'Stop reached on BID chart' };
+  TP1: 'Primary target reached on BID chart', STOP: 'Stop reached on BID chart', TIME: 'Scheduled time exit on BID chart' };
 const reasons: Record<string, string> = { EXPIRED: 'Setup window expired', FRONT_RUN_TP1: 'Projected target reached before entry',
   CORRELATION_BLOCK: 'Channel exposure or selection limit' };
 
@@ -56,13 +57,16 @@ export function ForexChannelActivity({ free = false }: { free?: boolean }) {
           <div className="flex flex-wrap justify-between gap-2"><strong>{d.symbol}{d.direction && ' · ' + d.direction}</strong>
             <time className="text-zinc-400" dateTime={occurred_at}>{time.format(new Date(occurred_at))} EAT</time></div>
           <p>{labels[d.signal_status] ?? d.signal_status} · {d.strategy_id}</p>
+          {d.signal_status === 'TIME' && typeof d.exit_price === 'number' && <p>BID close {prices.format(d.exit_price)}</p>}
           {d.trigger_condition && <p className="text-zinc-300">{d.trigger_condition}</p>}
+          {d.entry_window && <p>Entry zone {prices.format(d.entry_window.zone_low)}–{prices.format(d.entry_window.zone_high)}
+            {' until '}{time.format(d.entry_window.entry_deadline_ms)} EAT. Time exit {time.format(d.entry_window.exit_ms)} EAT.</p>}
           {d.signal_status === 'CONDITIONAL' && d.expiry_candles && <p>Valid for {d.expiry_candles} strategy candle{d.expiry_candles === 1 ? '' : 's'}.</p>}
           {d.cancel_reason && <p className="text-zinc-300">{d.observation === 'ASK_UNAVAILABLE' ?
             'Bid reached the projected target. An executable ask was unavailable.' : reasons[d.cancel_reason] ?? d.cancel_reason}</p>}
           {typeof d.entry === 'number' && <dl className="flex flex-wrap gap-x-4 gap-y-1 text-zinc-300">
             {([[d.signal_status === 'CONDITIONAL' ? 'Projected entry' : 'Entry reference', d.entry],
-               ['SL', d.sl], ['TP1', d.tp1], ['TP2', d.tp2]] as const).map(([label, value]) =>
+               ['SL', d.sl], ['TP1', d.tp1], ['TP2', d.tp2 === d.tp1 ? undefined : d.tp2]] as const).map(([label, value]) =>
               typeof value === 'number' && <div key={label} className="flex gap-1"><dt>{label}</dt><dd>{prices.format(value)}</dd></div>)}
           </dl>}
         </li>)}</ul>}

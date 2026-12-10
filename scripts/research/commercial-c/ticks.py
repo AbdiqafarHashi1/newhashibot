@@ -36,7 +36,7 @@ def read_ticks(symbol, ranges, record):
             keep = np.searchsorted(ranges, t, side="right") % 2 == 1
             if keep.any():
                 parts.append(np.column_stack((t[keep],chunk.Bid[keep],chunk.Ask[keep])))
-    ticks = np.concatenate(parts)
+    ticks = np.concatenate(parts) if parts else np.empty((0, 3))
     if record["unique_utc_days_reordered"]:
         ticks = ticks[np.argsort(ticks[:,0]//86400000,kind="stable")]
     if np.any(np.diff(ticks[:,0])<0):

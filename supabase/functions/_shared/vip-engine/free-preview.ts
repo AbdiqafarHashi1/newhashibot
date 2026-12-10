@@ -17,8 +17,8 @@ export function renderFreeVipSample(input: Record<string, unknown>, occurredAt: 
     if (!Number.isFinite(time) || time > now || now - time >= 900_000) throw Error('FREE_SIGNAL_PREVIEW_STALE');
     return `HASHIBOT FREE · CONFIRMED SIGNAL PREVIEW\n${symbol} · ${input.direction}\n🔒 Entry, stop, and targets are locked.\n${footer}`;
   }
-  if (input.kind === 'RESULT' && (input.outcome === 'TP1' || input.outcome === 'STOP')) {
-    const result = input.outcome === 'TP1' ? 'TP1 reached' : 'Stopped out';
+  if (input.kind === 'RESULT' && (input.outcome === 'TP1' || input.outcome === 'STOP' || input.outcome === 'TIME')) {
+    const result = input.outcome === 'TIME' ? 'Scheduled time exit' : input.outcome === 'TP1' ? 'TP1 reached' : 'Stopped out';
     const basis = (FOREX_UNIVERSE as readonly string[]).includes(symbol) ? 'Signal reference on the broker BID chart.' : 'Tracked signal result from market prices.';
     return `HASHIBOT FREE · SAMPLE RESULT\n${symbol} · ${result}\n${basis}\n${footer}`;
   }

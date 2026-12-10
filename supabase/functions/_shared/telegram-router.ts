@@ -1,3 +1,4 @@
+import {forexVipReleaseEligible} from './forex-vip-releases.ts';
 import {loadProductEntryQuality} from './strategy-deployment-policy.ts';
 // VIP trade cards use the shared 0.5%–1.5% Standard / 0.25%–0.50% Prop footer.
 import {VIP_EXCLUDED_STRATEGIES} from './vip-signal-policy.ts';
@@ -247,6 +248,8 @@ export async function routeTelegramEvent(supabase: SupabaseClient, event: Telegr
     if (!initialSignal || !event.signal_id) return publicDestinations.map(channel => ({ channel, chat_id: "blocked", status: "skipped" as const, error_message: "CANONICAL_PUBLICATION_OR_EDITORIAL_REQUIRED" }));
     try {
       const signal = await loadPublishableSignal(supabase, event.signal_id);
+      if (['forex','gold','metals'].includes(String(signal.market_type)) && !forexVipReleaseEligible(String(signal.strategy_id??signal.strategy_name),String(signal.symbol)))
+        throw Error('VIP_STRATEGY_NOT_ADMITTED');
       const productQuality=await loadProductEntryQuality(supabase,signal);
       for (const channel of publicDestinations) {
         const destination=channel==="vip"?(String(signal.market_type).toLowerCase()==="crypto"?"vip_crypto":"vip_forex_gold"):channel;

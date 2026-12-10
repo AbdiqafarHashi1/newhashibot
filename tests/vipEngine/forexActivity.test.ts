@@ -25,8 +25,8 @@ test('acknowledged FX updates, all primary results and the preselected Free loss
     await db.exec(prior.slice(prior.indexOf('CREATE OR REPLACE FUNCTION public.enqueue_canonical_lifecycle_event'),
       prior.indexOf('-- A worker crash after send')));
     for (const sql of ['20261205090000_vip_signal_arbitration.sql', '20261210090000_vip_fx_calendar_snapshots.sql',
-      '20261210091000_forex_vip_channel_activity.sql']) await db.exec(migration(sql));
-    const now = Math.floor(Date.now()/900000)*900000 - 1800000;
+      '20261210091000_forex_vip_channel_activity.sql','20261210100000_forex_vip_entry_window.sql']) await db.exec(migration(sql));
+    const now = Math.floor(Date.now()/900000)*900000 - 3*86400000;
     const id = (s: string) => `vip-v1:FX-1:${s}:LONG:${now}`;
     const symbols = ['XAUUSD','EURUSD'];
     const events = symbols.flatMap(symbol => {
@@ -67,16 +67,51 @@ test('acknowledged FX updates, all primary results and the preselected Free loss
     assert.throws(()=>renderCanonicalTruth(truth,'vip_crypto'),/INVALID/);
     for (const row of await work()) await ack(row.event_key);
     assert.deepEqual((await paid()).map(r=>r.detail.signal_status).sort(),['STOP','TP1']);
-    await ack(id('XAUUSD') + ':FREE_RESULT:free');
+    const freeResultCount = async (setup: string) => (await db.query(
+      "select id from signal_publication_work where event_key=$1",[setup+':FREE_RESULT:free'])).rows.length;
+    assert.equal(await freeResultCount(id('XAUUSD')),0);
     assert.deepEqual((await db.query('select * from my_forex_free_sample()')).rows,[]);
     await ack(id('XAUUSD') + ':FREE_PREVIEW:free');
+    assert.equal(await freeResultCount(id('XAUUSD')),1);
+    await ack(id('XAUUSD') + ':FREE_RESULT:free');
     await db.exec("set role authenticated; set fixture.viewer_id='22222222-2222-2222-2222-222222222222'");
     assert.deepEqual(await paid(),[]);
     const free = (await db.query<any>('select * from my_forex_free_sample()')).rows[0];
     assert.deepEqual(Object.keys(free).sort(),['reference','symbol','direction','confirmed_at','outcome','closed_at'].sort());
     assert.equal(free.outcome,'STOP');
     await assert.rejects(db.query('select * from vip_fx_calendar_snapshots'),/permission denied/);
-    await db.exec('reset role; set role anon');
+    await db.exec("reset role; set fixture.viewer_id='11111111-1111-1111-1111-111111111111'");
+    const opened=now+86400000, exit=opened+7200000, setup='vip-v1:FX-GOLD-H1-MOMENTUM:XAUUSD:LONG:'+opened;
+    const window={zone_low:99.3,zone_high:100.7,entry_deadline_ms:opened+960000,exit_ms:exit};
+    const next=events.slice(0,2).map((e,i)=>({...e,strategy_id:'FX-GOLD-H1-MOMENTUM',sl:98,tp1:101.5,tp2:101.5,
+      timestamp_utc:new Date(opened).toISOString(),...(i?{parent_conditional_id:setup,entry_window:window}:{conditional_id:setup})}));
+    const stored={at:opened,active:{[setup]:{published:true,primaryDone:false,lastAt:opened,entryWindow:window}}};
+    for(const invalid of [{...window,zone_low:97},{...window,entry_deadline_ms:opened}]){
+      await assert.rejects(commit(2,{...stored,active:{[setup]:{...stored.active[setup],entryWindow:invalid}}},
+        [next[0],{...next[1],entry_window:invalid}],[]),/VIP_FX_ENTRY_WINDOW_INVALID/);
+    }
+    await assert.rejects(commit(2,stored,[next[0],{...next[1],entry_window:{...window,exit_ms:exit+900000}}],[]),/VIP_FX_ENTRY_WINDOW_INVALID/);
+    assert.equal(await commit(2,stored,next,[]),true);
+    await ack(setup+':CONFIRMED:vip_forex_gold');
+    assert.deepEqual((await paid())[0].detail.entry_window,window);
+    await ack(setup+':FREE_PREVIEW:free');
+    const result={setupId:setup,outcome:'TIME',closedAt:exit,exitPrice:100.25};
+    const close=(rs:object[])=>commit(3,{at:exit,active:{}},[],rs);
+    for(const bad of [[{...result,closedAt:exit-900000}],[{...result,exitPrice:110}],[result,result]])
+      await assert.rejects(close(bad),/VIP_FX_TIME_EXIT_INVALID/);
+    assert.equal(await close([result]),true);
+    assert.equal(await close([result]),false);
+    await ack(setup+':PRIMARY_RESULT:vip_forex_gold');
+    assert.equal((await paid())[0].detail.signal_status,'TIME');
+    assert.equal((await paid())[0].detail.exit_price,100.25);
+    const timedPayload=(await db.query<any>("select payload from canonical_lifecycle_events where event_key=$1",[setup+':PRIMARY_RESULT'])).rows[0].payload;
+    assert.match(renderCanonicalTruth({...truth,payload:timedPayload},'vip_forex_gold')[0].text,/time exit at 100.25 on the broker BID chart/);
+    assert.equal(await freeResultCount(setup),1);
+    await ack(setup+':FREE_RESULT:free');
+    const timed=(await db.query<any>('select * from my_forex_free_sample()')).rows[0];
+    assert.deepEqual(Object.keys(timed).sort(),Object.keys(free).sort());
+    assert.equal(timed.outcome,'TIME');
+    await db.exec('set role anon');
     await assert.rejects(db.query('select * from my_forex_vip_activity()'),/permission denied/);
   } finally { await db.close(); }
 });

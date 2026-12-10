@@ -2980,6 +2980,7 @@ Deno.serve(async (req: Request) => {
             crypto: config.signal_enable_crypto, forex: config.signal_enable_forex,
             cryptoBudget: Number(Deno.env.get("VIP_CRYPTO_SYMBOL_BUDGET")),
             calendarUrl: Deno.env.get('VIP_FX_CALENDAR_URL'),
+            forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') });
           const finished = new Date().toISOString();
           const status = batch.errors.length ? (batch.symbols ? 'Partial' : 'Failed') :

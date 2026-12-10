@@ -4,7 +4,8 @@ import { btcReturn, exposureAllowed, FOREX_UNIVERSE, MIN_QUALITY, priceTargets, 
 import { atr, directional, sign } from './indicators.ts';
 import { strategiesCrypto } from './strategies_crypto.ts';
 import { strategiesFx } from './strategies_fx.ts';
-import { WIDTH, type Bar, type Calendar, type CancelReason, type Context, type Direction, type LifecycleEvent,
+import { signalEntryWindow } from './forex-signal-mode.ts';
+import { WIDTH, type Bar, type Calendar, type CancelReason, type Context, type Direction, type EntryWindow, type LifecycleEvent,
   type Market, type Params, type Setup, type Strategy, type Targets, type Timeframe } from './types.ts';
 
 export const strategies = [...strategiesFx, ...strategiesCrypto];
@@ -12,9 +13,10 @@ const HOUR = WIDTH['1h'];
 const EXPIRY = 12;
 type Pending = Exposure & { id: string; strategy: string; armedAt: number; observationAt: number; age: number;
   setup: Setup; projected: Targets; public: boolean; params: Params };
-export type PublishedResult = { setupId: string; outcome: 'TP1' | 'STOP'; closedAt: number };
+export type PublishedResult = { setupId: string; outcome: 'TP1' | 'STOP'; closedAt: number }
+  | { setupId: string; outcome: 'TIME'; closedAt: number; exitPrice: number };
 type Position = Exposure & { strategy: string; entry: number; targets: Targets; openedAt: number;
-  lastAt: number; published: boolean; primaryDone: boolean };
+  lastAt: number; published: boolean; primaryDone: boolean; entryWindow?: EntryWindow };
 export type EngineState = {
   at: number; pending: Record<string, Pending>; active: Record<string, Position>;
   cooldown: Record<string, number>; usedTheses: Record<string, number>; edge: Record<string, Outcome[]>;
@@ -56,6 +58,9 @@ export type EngineInput = {
   /** Price-unit round trip cost for primary outcome measurement. */
   cost?: (symbol: string, entry: number, exit: number, openedAt: number, closedAt: number) => number | undefined;
   forexCostVersion?: string;
+  forexRelease?: (strategy: string, symbol: string) => boolean;
+  onReferencePlan?: (plan: { id: string; symbol: string; strategy: string; direction: Direction;
+    session?: string; watchAt: number; at: number; entry: number; targets: Targets; entryWindow?: EntryWindow }) => void;
   /** Replay all exact triggers even when they lack published quality evidence. */
   onOutcome?: (sample: Outcome & { symbol: string; strategy: string; openedAt: number; closedAt: number }) => void;
   /** Optional local replay instrumentation. Counts before setup are evaluation windows. */
@@ -70,7 +75,7 @@ const governanceKey = (p: { symbol: string; strategy: string }, input: EngineInp
   evidenceKey(`${p.strategy}:${assetClass(p.symbol)}`, p.symbol, input);
 const adjacent = (symbol: string, channel: Exposure['channel'], previous: number, now: number, width: number) =>
   channel === 'vip_crypto' ? now - previous === width :
-    consecutiveMarketBars(symbol === 'XAGUSD' ? 'XAUUSD' : ['GBPJPY', 'EURJPY'].includes(symbol) ? 'EURUSD' : symbol,
+    consecutiveMarketBars(assetClass(symbol) === 'metals' ? 'XAUUSD' : 'EURUSD',
       previous - width, now - width, width);
 const validBar = (b: Bar) => [b.at, b.open, b.high, b.low, b.close, b.volume].every(Number.isFinite) &&
   b.low > 0 && b.volume >= 0 && b.high >= Math.max(b.open, b.close) && b.low <= Math.min(b.open, b.close);
@@ -97,16 +102,22 @@ function context(m: Market, bars: Market['bars'], strategy: Strategy, direction:
   if (!b || b.at !== at || rows.length < 21) return;
   const recent = rows.slice(-21);
   if (recent.some((b, i) => i > 0 && !adjacent(m.symbol, strategy.channel, recent[i - 1].at, b.at, WIDTH[strategy.tf]))) return;
-  const a = atr(rows);
+  const a = atr(recent);
   if (!(a > 0)) return;
   const dxy = (m.dxy ?? []).filter(b => b.at <= at);
   return { bars: oriented, dxy: dxy.every((b, i) => validBar(b) && (!i || b.at > dxy[i - 1].at)) &&
     at - (dxy.at(-1)?.at ?? 0) < WIDTH['4h'] * 2 ? directional(dxy, direction) : [],
-    rows, p: rows.slice(0, -1), b, at, atr: a, params, direction, funding: m.funding };
+    rows, p: rows.slice(0, -1), b, at, atr: a, params, direction, goldMomentum: m.goldMomentum, funding: m.funding };
 }
 
-function targets(c: Context, strategy: Strategy, entry: number, invalidation: number) {
+function targets(c: Context, strategy: Strategy, entry: number, invalidation: number, ceiling?: number) {
   const side = sign(c.direction);
+  if (strategy.signalMode) {
+    const stop = strategy.signalMode.stop === 'source' ? invalidation : Math.min(invalidation - .15 * c.atr, entry - .75 * c.atr);
+    const primary = entry + strategy.signalMode.targetR * (entry - stop);
+    if (!(stop < entry) || ceiling !== undefined && primary > ceiling || !(Math.min(primary * side, stop * side) > 0)) return;
+    return { sl: stop * side, tp1: primary * side, tp2: primary * side };
+  }
   const stop = strategy.fixedStopAtr !== undefined ? entry - strategy.fixedStopAtr * c.atr :
     invalidation - c.params.buffer * c.atr;
   return priceTargets(entry * side, stop * side, c.direction, c.params.tp1);
@@ -130,11 +141,12 @@ function recordOutcome(state: EngineState, p: Position, bar: Bar, result: Outcom
 
 function updatePositions(state: EngineState, universe: Map<string, Market['bars']>, input: EngineInput, results: PublishedResult[]) {
   for (const [id, p] of Object.entries(state.active)) {
+    if (p.published && p.entryWindow && !input.publication) continue;
     const side = sign(p.direction);
     for (const b of universe.get(p.symbol)?.['15m'] ?? []) {
       if (b.at <= p.lastAt) continue;
       // A missing intraday bar leaves the order of any stop and target unobservable.
-      if (!adjacent(p.symbol, p.channel, p.lastAt, b.at, WIDTH['15m'])) break;
+      if ((p.entryWindow && b.at > p.entryWindow.exit_ms) || !adjacent(p.symbol, p.channel, p.lastAt, b.at, WIDTH['15m'])) break;
       p.lastAt = b.at;
       const adverse = side * (side === 1 ? b.low : b.high), favorable = side * (side === 1 ? b.high : b.low);
       const effectiveStop = p.primaryDone ? p.entry : p.targets.sl;
@@ -154,7 +166,19 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
         delete state.active[id];
         break;
       }
+      if (p.entryWindow?.exit_ms === b.at) {
+        const cost = input.cost?.(p.symbol, p.entry, b.close, p.openedAt, b.at);
+        if (cost !== undefined && Number.isFinite(cost) && cost >= 0) {
+          const r = (side * (b.close - p.entry) - cost) / Math.abs(p.entry - p.targets.sl);
+          recordOutcome(state, p, b, { win: r > 0, r }, input);
+        }
+        if (p.published && input.publication) results.push({ setupId: id, outcome: 'TIME', closedAt: b.at, exitPrice: b.close });
+        delete state.active[id];
+        break;
+      }
     }
+    // Keep delivered positions available for a contiguous backfill after a feed outage.
+    if (!p.published && p.entryWindow && input.at >= p.entryWindow.exit_ms) delete state.active[id];
   }
 }
 
@@ -181,14 +205,17 @@ export function advance(previous: EngineState, input: EngineInput) {
   const rules = input.selectedStrategies ?? strategies;
   const candidates: Array<{ p: Pending; setup: Strategy; c: Context; targets: Targets; score: number }> = [];
   const btc = btcReturn(bars.get('BTCUSDT')?.['1h'] ?? [], at);
-  const canPublish = (p: Pending) => input.publication === true && (!input.publishChannels || input.publishChannels.has(p.channel));
+  const canPublish = (p: Pending) => input.publication === true && (!input.publishChannels || input.publishChannels.has(p.channel))
+    && (p.channel !== 'vip_forex_gold' || (input.forexRelease?.(p.strategy, p.symbol) ?? !rules.find(s => s.id === p.strategy)?.signalMode));
   const canScan = (symbol: string, strategy: Strategy) => (!input.universe || input.universe.has(symbol)) &&
     (strategy.channel === 'vip_crypto' ? /^[A-Z0-9]+USDT$/.test(symbol) :
-      (FOREX_UNIVERSE as readonly string[]).includes(symbol)) && (!strategy.symbol || strategy.symbol === symbol);
+      (FOREX_UNIVERSE as readonly string[]).includes(symbol)) && (!strategy.symbol || strategy.symbol === symbol) &&
+    (!strategy.signalMode || symbol !== 'XAGUSD') && (!strategy.fxPairsOnly || assetClass(symbol) === 'forex');
 
   for (const p of Object.values(state.pending)) {
     const market = marketBySymbol.get(p.symbol), strategy = rules.find(s => s.id === p.strategy);
     if (!strategy) { cancel(p, 'EXPIRED'); continue; }
+    if (strategy.signalMode && at > p.armedAt + WIDTH[strategy.tf]) { cancel(p, 'EXPIRED'); continue; }
     const observed = bars.get(p.symbol);
     const observations = (observed?.['15m'] ?? []).filter(b => b.at > p.observationAt);
     const side = sign(p.direction);
@@ -265,7 +292,7 @@ export function advance(previous: EngineState, input: EngineInput) {
     }
     const invalidation = strategy.confirm(c, p.setup, p.age);
     if (invalidation === undefined) return;
-    const plan = targets(c, strategy, c.b.close, invalidation);
+    const plan = targets(c, strategy, c.b.close, invalidation, p.setup.ceiling);
     if (!plan) return;
     input.onStage?.('CONFIRMED_SETUP', p.symbol, strategy.id, p.id);
     candidates.push({ p, setup: strategy, c, targets: plan,
@@ -290,10 +317,13 @@ export function advance(previous: EngineState, input: EngineInput) {
         selected[p.channel] >= 2 ? 'BATCH_LIMIT' : 'EXPOSURE_HELD';
       input.onStage(stage, p.symbol, p.strategy, p.id);
     }
+    const reference = c.b.close * sign(p.direction);
+    const entryWindow = item.setup.signalMode && signalEntryWindow(reference, plan.sl, at, item.setup.signalMode);
     if (eligible) {
       selected[p.channel]++;
-      const entry = c.b.close * sign(p.direction);
+      const entry = reference;
       events.push({ ...names(p), ...plan, signal_status: 'CONFIRMED', parent_conditional_id: p.id, entry_price: entry,
+        ...(entryWindow && { entry_window: entryWindow }),
         atr: c.atr, regime_tag: item.setup.regime, quality_score: score,
         ranking_reason: `Rank ${selected[p.channel]} by quality among eligible setups in the UTC 15-minute batch`, timestamp_utc: timestamp(at) });
       live.push({ ...p, entry, targets: plan, openedAt: at, lastAt: at, published: true, primaryDone: false });
@@ -303,10 +333,13 @@ export function advance(previous: EngineState, input: EngineInput) {
     delete state.pending[p.id];
     if (completed.has(k)) continue;
     completed.add(k);
+    input.onReferencePlan?.({ id: p.id, symbol: p.symbol, direction: p.direction, strategy: p.strategy,
+      session: p.setup.session, watchAt: p.armedAt, at, entry: reference, targets: plan, ...(entryWindow && { entryWindow }) });
     state.cooldown[k] = at + 4 * HOUR;
     if (p.setup.thesisAt !== undefined) state.usedTheses[`${k}:${p.direction}`] = p.setup.thesisAt;
     state.active[p.id] = { channel: p.channel, symbol: p.symbol, direction: p.direction, strategy: p.strategy,
-      entry: c.b.close * sign(p.direction), targets: plan, openedAt: at, lastAt: at, published: eligible, primaryDone: false };
+      entry: reference, targets: plan, openedAt: at, lastAt: at, published: eligible, primaryDone: false,
+      ...(entryWindow && { entryWindow }) };
   }
   return { state, events, results };
 }

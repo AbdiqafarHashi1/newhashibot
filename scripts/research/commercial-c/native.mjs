@@ -41,9 +41,9 @@ export function observed(rows, width) {
   return series;
 }
 
-function evaluate(input) {
+export function evaluateNativeControls(input, selected = controls) {
   const events = [], stats = {};
-  for (const [symbol, ids] of Object.entries(controls)) {
+  for (const [symbol, ids] of Object.entries(selected)) {
     const all = candles(symbol, input.series[symbol]);
     for (const id of ids) {
       const rule = BROKER_FAMILY_CANDIDATES.find(c => brokerFamilyId(c) === id);
@@ -76,5 +76,5 @@ function evaluate(input) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  writeFileSync(process.argv[3], JSON.stringify(evaluate(unpack(process.argv[2]))));
+  writeFileSync(process.argv[3], JSON.stringify(evaluateNativeControls(unpack(process.argv[2]))));
 }

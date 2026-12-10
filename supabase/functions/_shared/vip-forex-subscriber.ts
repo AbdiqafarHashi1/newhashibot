@@ -1,4 +1,5 @@
 /** Deterministic subscriber simulation on a caller-supplied, ordered BID/ASK tape. */
+import type { LifecycleEvent } from './vip-engine/types.ts';
 type Source = 'exness_raw_spread' | 'mt5_hashibridge';
 type Plan = {
   id: string; symbol: string; source: Source; feed_id: string; side: 'buy' | 'sell';
@@ -121,11 +122,22 @@ export function runForexVipSubscriber(plan: Plan, policy: Policy, feed: Feed, as
 export function forexVipPaperPreviewRequest(body: Record<string, unknown>, enabled: boolean) {
   if (!enabled) return {status: 403, body: {error: 'forex_paper_preview_disabled'}};
   try {
-    const {plan, policy, feed, as_of_ms} = body as unknown as {plan: Plan; policy: Policy; feed: Feed; as_of_ms: number};
+    const {confirmation, policy, feed, as_of_ms} = body as unknown as {confirmation?: LifecycleEvent; policy: Policy; feed: Feed; as_of_ms: number};
     if (!Array.isArray(feed?.ticks) || feed.ticks.length > 100000) throw Error('INVALID_BATCH');
+    if (confirmation && body.plan) throw Error('AMBIGUOUS_PLAN');
+    const plan = confirmation ? forexConfirmationPlan(confirmation, feed.source, feed.feed_id) : body.plan as Plan;
     return {status: 200, body: {evidence: 'caller_supplied_forex_subscriber_simulation',
       trade: runForexVipSubscriber(plan, policy, feed, as_of_ms)}};
   } catch {
     return {status: 400, body: {error: 'invalid_forex_paper_request'}};
   }
+}
+
+export function forexConfirmationPlan(event: LifecycleEvent, source: Source, feed_id: string): Plan {
+  if (event.signal_status !== 'CONFIRMED' || event.channel !== 'vip_forex_gold' || !event.entry_window ||
+      !['LONG', 'SHORT'].includes(event.direction)) throw Error('FOREX_CONFIRMATION_REQUIRED');
+  const { zone_low, zone_high, entry_deadline_ms, exit_ms } = event.entry_window;
+  return { id: event.parent_conditional_id, source, feed_id, symbol: event.symbol,
+    side: event.direction === 'LONG' ? 'buy' : 'sell', confirmed_ms: Date.parse(event.timestamp_utc),
+    entry: event.entry_price, stop: event.sl, target: event.tp1, zone_low, zone_high, entry_deadline_ms, exit_ms };
 }

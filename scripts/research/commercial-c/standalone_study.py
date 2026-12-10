@@ -42,7 +42,7 @@ def ordered_price(panel, all_events, dealer):
             a,b=[pd.Timestamp(t).value//1_000_000 for t in month_bounds(month)]
             if np.any((ranges[::2]<b)&(ranges[1::2]>a)):
                 parts.append(read_ticks(symbol,ranges,dealer[symbol+"-"+month]))
-        ticks=np.concatenate(parts)
+        ticks=np.concatenate(parts) if parts else np.empty((0, 3))
         loaded[symbol]=len(ticks)
         for e in group:
             begin,end=ticks[:,0].searchsorted([e["at"]*60000,(e["at"]+e["hold"]+1)*60000])

@@ -1,5 +1,5 @@
 import {loadGoldTurboLease} from '../_shared/gold-turbo-lease.ts';
-import {closedMt5FeedCandles} from '../_shared/mt5-feed-candles.ts';
+import {prepareMt5FeedBatch} from '../_shared/mt5-feed-candles.ts';
 import {collectMt5ProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {verifyBridgeAccountEvidence,validateMt5ProviderSnapshot} from "../_shared/bridge-account-evidence.ts";
@@ -717,13 +717,12 @@ Deno.serve(async (req: Request) => {
       try{accData=await scopedBridgeAccount("id,user_id,bridge_id,owner_kind,credential_capability,execution_enabled")}catch{return jsonResponse({success:false,error_code:"MT5_FEED_ACCOUNT_OWNERSHIP_REQUIRED"},403)}
       if(accData.owner_kind!=="system"||accData.credential_capability!=="investor"||accData.execution_enabled!==false)return jsonResponse({success:false,error_code:"MT5_OWNER_INVESTOR_FEED_REQUIRED"},403);
       const effAccountId=accData.id,effOwnerId=accData.user_id;
-      const feeds=Array.isArray(body.feeds)?body.feeds:[]; let candleCount=0;
-      const required=["EURUSD","GBPUSD","USDJPY","AUDUSD","USDCAD","XAUUSD"];
-      const optional=['XAGUSD','GBPJPY','EURJPY','DXY'];
-      const received=feeds.map((feed:Record<string,unknown>)=>String(feed.canonical_symbol));
-      const validFeed=(feed:Record<string,unknown>)=>[...required,...optional].includes(String(feed.canonical_symbol))&&Number(feed.bid)>0&&Number(feed.ask)>0&&Number(feed.ask)>=Number(feed.bid)&&Number.isFinite(new Date(String(feed.last_update_at)).getTime())&&Array.isArray(feed.candles)&&["5m","15m","1h","4h"].every(tf=>(feed.candles as Array<Record<string,unknown>>).some(c=>c.timeframe===tf&&Number(c.open)>0&&Number(c.high)>=Number(c.low)&&Number(c.close)>0));
-      if(new Set(received).size!==feeds.length||required.some(symbol=>!received.includes(symbol))||!feeds.every(validFeed)) return jsonResponse({success:false,error_code:"MT5_MARKET_DATA_PAYLOAD_INVALID",message:"All six symbols and real scanner-timeframe candles are required"},422);
-      try{for(const feed of feeds)feed.candles=closedMt5FeedCandles(feed.candles)}catch{return jsonResponse({success:false,error_code:"MT5_CLOSED_CANDLE_VALIDATION_FAILED"},422)}
+      const vip = body.vip_analysis === true;
+      let batch: ReturnType<typeof prepareMt5FeedBatch>;
+      try { batch = prepareMt5FeedBatch(body.feeds, vip, Date.now()); }
+      catch (error) { return jsonResponse({success:false,error_code:error instanceof Error ? error.message : 'MT5_MARKET_DATA_PAYLOAD_INVALID'},422); }
+      const { feeds, frames, status, complete, rejected } = batch;
+      let candleCount = 0;
       for(const feed of feeds){
         const latest={account_id:effAccountId,owner_id:effOwnerId,bridge_id:bridgeId,canonical_symbol:feed.canonical_symbol,broker_symbol:feed.broker_symbol,bid:feed.bid,ask:feed.ask,digits:feed.digits,point:feed.point,tick_size:feed.tick_size,tick_value:feed.tick_value,contract_size:feed.contract_size,volume_min:feed.volume_min,volume_step:feed.volume_step,volume_max:feed.volume_max,stops_level:feed.stops_level,freeze_level:feed.freeze_level,market_open:feed.market_open===true,stale:Date.now()-new Date(feed.last_update_at).getTime()>120000,last_update_at:feed.last_update_at};
         const {error}=await supabase.from("mt5_market_data_latest").upsert(latest,{onConflict:"account_id,bridge_id,canonical_symbol"}); if(error)return jsonResponse({success:false,error_code:"MT5_MARKET_DATA_WRITE_FAILED"},500);
@@ -732,10 +731,13 @@ Deno.serve(async (req: Request) => {
       }
       await supabase.rpc("prune_mt5_market_data",{p_account_id:effAccountId});
       const newest=feeds.map((f:Record<string,unknown>)=>Date.parse(String(f.last_update_at))).filter(Number.isFinite).sort((a:number,b:number)=>b-a)[0];
-      const {error:feedHealthError}=await supabase.from("mt5_scanner_feeds").update({status:feeds.some((feed:Record<string,unknown>)=>required.includes(String(feed.canonical_symbol))&&Date.now()-Date.parse(String(feed.last_update_at))>120000)?"STALE":"HEALTHY",last_heartbeat_at:new Date().toISOString(),last_valid_candle_at:new Date(newest).toISOString(),validation_evidence:{feed_identity:feedIdentity,bridge_id:bridgeId,symbols:required,candle_rows:candleCount,closed_candles_only:true}}).eq("id",scannerFeed.id);
+      const evidence = {feed_identity:feedIdentity,bridge_id:bridgeId,symbols:Object.keys(frames),frames,
+        vip_analysis:vip,rejected,candle_rows:candleCount,closed_candles_only:true};
+      const {error:feedHealthError}=await supabase.from("mt5_scanner_feeds").update({status,last_heartbeat_at:new Date().toISOString(),last_valid_candle_at:new Date(newest).toISOString(),validation_evidence:evidence}).eq("id",scannerFeed.id);
       if(feedHealthError)return jsonResponse({success:false,error_code:"MT5_FEED_HEALTH_WRITE_FAILED"},500);
-      await supabase.from("mt5_certification_results").upsert({account_id:effAccountId,owner_id:effOwnerId,bridge_id:bridgeId,check_key:"market_data",status:"PASS",error_code:null,evidence:{symbols:required,latest_rows:feeds.length,candle_rows:candleCount},checked_at:new Date().toISOString()},{onConflict:"account_id,check_key"});
-      return jsonResponse({success:true,feeds:feeds.length,candles:candleCount});
+      const {error:certError}=await supabase.from("mt5_certification_results").upsert({account_id:effAccountId,owner_id:effOwnerId,bridge_id:bridgeId,check_key:"market_data",status:complete?"PASS":"FAIL",error_code:complete?null:"MT5_CORE_FEED_INCOMPLETE",evidence,checked_at:new Date().toISOString()},{onConflict:"account_id,check_key"});
+      if(certError)return jsonResponse({success:false,error_code:"MT5_FEED_CERTIFICATION_WRITE_FAILED"},500);
+      return jsonResponse({success:true,feeds:feeds.length,candles:candleCount,status,rejected});
     }
 
     return jsonResponse({ success: false, error: `Unsupported action: ${action}` }, 400);

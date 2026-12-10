@@ -1,5 +1,9 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 10 — Forex and Gold VIP Signal Mode on PR #289
+
+Five new standalone rules and two existing entries were tested on verified dealer quotes. Hourly Gold momentum was the single source nominee. The integrated scanner settled 90 ordinary five-minute simulations on 112 weekdays, with 47 wins, PF 1.35, +4.89R and 0.80 fills per day. April–May transfer was −0.09R at PF 0.99. The higher-frequency FX rule reached 5.21 fills per day on transfer at PF 0.49. Zero A++ releases. The draft includes scoped feed recovery, the subscriber entry contract and acknowledgement-linked outcomes. Recheck the saved scorecard before further research. Final windows remain sealed. [Results, reproduction and next-worker instructions](../research/forex-vip-strategy-layer/RESULTS.md) · [Draft PR](https://github.com/AbdiqafarHashi1/newhashibot/pull/289)
+
 ## December 9 — Commercial Mission 0 handoff
 
 Start A (Crypto Evaluation), B (Crypto VIP), C (Forex/Gold VIP on verified history) and D (separate Crypto Funded/Instant selections) in independent worktrees at the foundation PR head. E1/E2 follow when compute permits. F can audit the inputs now. Preserve the selected Cell 47 V1, protected rolling Funded and Personal 2% one-slot swing controls. Forex Prop remains suspended. No commercial product has passed independent qualification. [Product matrix](../research/commercial-foundation/README.md) · [Executable mission cards](../research/commercial-foundation/MISSIONS.md) · [Reproduction and next-worker checkpoint](../research/commercial-foundation/CHECKPOINT.md)

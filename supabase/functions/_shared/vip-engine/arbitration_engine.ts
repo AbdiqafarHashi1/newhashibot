@@ -5,7 +5,7 @@ export const MIN_QUALITY = 68;
 export const DEFAULT_CRYPTO_BUDGET = 10;
 export const MAX_CRYPTO_BUDGET = 35;
 export const CRYPTO_CORE = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'] as const;
-export const FOREX_UNIVERSE = ['XAUUSD', 'XAGUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'GBPJPY', 'AUDUSD', 'USDCAD', 'EURJPY'] as const;
+export { FOREX_UNIVERSE } from './forex-universe.ts';
 
 export function cryptoUniverse(tickers: readonly { symbol: string; quoteVolume: number }[], eligible: ReadonlySet<string>, budget = DEFAULT_CRYPTO_BUDGET) {
   const limit = Number.isSafeInteger(budget) && budget >= CRYPTO_CORE.length && budget <= MAX_CRYPTO_BUDGET

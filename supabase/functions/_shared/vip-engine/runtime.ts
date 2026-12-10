@@ -2,12 +2,15 @@ import { conditionalWatchFeed } from '../conditional-watch-feed.ts';
 import { loadMT5Candles } from '../mt5-market-data-provider.ts';
 import { captureForexCalendar, readForexCalendar } from './forex-calendar.ts';
 import { forexChartCost, forexChartCostVersion } from './forex-reference-cost.ts';
+import { forexVipReleaseEligible } from '../forex-vip-releases.ts';
+import { halfHourBars, signalModeStrategies } from './forex-signal-mode.ts';
+import { goldMomentumAt, goldMomentumSignal } from './forex-gold-momentum.ts';
 import { cryptoUniverse, FOREX_UNIVERSE } from './arbitration_engine.ts';
-import { advance, initialState, observePending, type EngineState, type PriceObservation } from './state_manager.ts';
+import { advance, initialState, observePending, strategies, type EngineState, type PriceObservation } from './state_manager.ts';
 import { WIDTH, type Bar, type Market, type Timeframe } from './types.ts';
 
 const BINANCE = 'https://fapi.binance.com/fapi/v1';
-const frames = Object.keys(WIDTH) as Timeframe[];
+const frames = ['15m', '1h', '4h', '1d'] as const;
 type SourceBar = Omit<Bar, 'at'> & { open_time: string };
 const toBars = (rows: readonly SourceBar[], tf: Timeframe): Bar[] => rows.map(({ open_time, ...b }) => ({
   open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, at: Date.parse(open_time) + WIDTH[tf],
@@ -46,7 +49,9 @@ async function funding(symbol: string, at: number, fetcher: typeof fetch): Promi
 export function intrabarFxQuote(symbol: string, lineage: any, at: number, now: number): PriceObservation | undefined {
   const observed = Date.parse(lineage?.last_update_at);
   const bid = Number(lineage?.bid), ask = Number(lineage?.ask);
-  if (lineage?.status !== 'HEALTHY' || lineage.stale !== false || lineage.market_open !== true ||
+  const available = lineage?.status === 'HEALTHY' || (lineage?.status === 'PARTIAL' &&
+    lineage.validation_evidence?.vip_analysis === true && lineage.validation_evidence?.frames?.[symbol]?.includes('15m'));
+  if (!available || lineage.stale !== false || lineage.market_open !== true ||
       !Number.isFinite(observed) || observed < at || observed > now || now - observed > 120_000 ||
       !Number.isFinite(bid) || !Number.isFinite(ask) || bid <= 0 || ask < bid) return;
   return { symbol, from: observed, at: observed, high: bid, low: bid, askLow: ask };
@@ -57,7 +62,8 @@ const cryptoCache = new Map<string, { period: number; rows: Bar[] }>();
 const fundingCache = new Map<string, NonNullable<Market['funding']>>();
 
 export async function runVipBatch(db: any, options: {
-  crypto: boolean; forex: boolean; mode: Mode; cryptoBudget?: number; feedIdentity?: string; calendarUrl?: string; now?: number; fetcher?: typeof fetch;
+  crypto: boolean; forex: boolean; mode: Mode; cryptoBudget?: number; feedIdentity?: string; calendarUrl?: string;
+  forexResearchShadow?: boolean; now?: number; fetcher?: typeof fetch;
 }) {
   const now = options.now ?? Date.now(), fetcher = options.fetcher ?? fetch;
   const at = Math.floor(now / WIDTH['15m']) * WIDTH['15m'];
@@ -92,6 +98,11 @@ export async function runVipBatch(db: any, options: {
   }
 
   const errors: string[] = [];
+  const research = options.forex && options.mode === 'SHADOW' && options.forexResearchShadow === true;
+  const signalRules = options.forex ? [...signalModeStrategies, goldMomentumSignal].filter(rule =>
+    research || FOREX_UNIVERSE.some(symbol => forexVipReleaseEligible(rule.id, symbol))) : [];
+  const halfHours = signalRules.some(rule => rule.tf === '30m');
+  const scanGoldMomentum = signalRules.includes(goldMomentumSignal);
   let eligible = new Set<string>();
   if (options.crypto) {
     try {
@@ -128,6 +139,8 @@ export async function runVipBatch(db: any, options: {
             : await loadMT5Candles(db, symbol, tf, 240, { now, feedIdentity: options.feedIdentity, vipAnalysis: true });
           if (result.error) throw Error('FRAME_UNAVAILABLE_OR_STALE');
           rows = toBars(result.candles, tf).filter(row => row.at <= at);
+          if (scanGoldMomentum && symbol === 'XAUUSD' && tf === '1h' && rows.at(-1)?.at === at)
+            markets.get(symbol)!.goldMomentum = goldMomentumAt(result.candles, at);
           if (!rows.length || isCrypto && rows.at(-1)?.at !== period * WIDTH[tf]) throw Error('FRAME_UNAVAILABLE_OR_STALE');
           if (isCrypto && rows.at(-1)?.at === period * WIDTH[tf]) {
             if (cryptoCache.size >= 260) cryptoCache.clear();
@@ -162,6 +175,9 @@ export async function runVipBatch(db: any, options: {
   });
 
   const marketList = [...markets.values()];
+  if (halfHours) for (const m of marketList) {
+    if (!m.symbol.endsWith('USDT') && m.bars['15m']) m.bars['30m'] = halfHourBars(m.bars['15m']);
+  }
   const publication = options.mode === 'PUBLISH';
   const publishChannels = new Set<'vip_crypto' | 'vip_forex_gold'>();
   if (options.crypto && !errors.some(e => e === 'VIP_CRYPTO_UNIVERSE_UNAVAILABLE' || /^VIP_CANDLES_UNAVAILABLE:.*USDT:/.test(e)))
@@ -169,8 +185,10 @@ export async function runVipBatch(db: any, options: {
   if (options.forex && calendarSnapshot) publishChannels.add('vip_forex_gold');
   const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot,
     publication, publishChannels, forexCostVersion: forexChartCostVersion,
+    forexRelease: (strategy, symbol) => forexVipReleaseEligible(strategy, symbol) && markets.get(symbol)?.bars['15m']?.at(-1)?.at === at,
+    selectedStrategies: [...strategies, ...signalRules],
     cost: (symbol, entry, exit, opened, closed) => symbol.endsWith('USDT') ? entry * 0.0016 :
-      forexChartCost(symbol, entry, exit, opened, closed, markets.get('USDJPY')?.bars['15m'] ?? []) });
+      forexChartCost(symbol, entry, exit, opened, closed, pair => markets.get(pair)?.bars['15m'] ?? []) });
   const { data: committed, error: commitError } = await db.rpc('commit_vip_engine_batch', {
     p_version: saved.version, p_state: advanced.state, p_events: advanced.events, p_results: advanced.results,
   });

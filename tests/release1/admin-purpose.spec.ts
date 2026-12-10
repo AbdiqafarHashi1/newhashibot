@@ -68,6 +68,10 @@ for (const {product,shown,hidden} of [
      trigger_condition:'Await the next close above 2301',entry:2301,sl:2280,tp1:2320,tp2:2340,expiry_candles:1};
     return route.fulfill({json:[
      {setup_id:'watch',occurred_at:'2026-02-10T10:00:00Z',detail},
+     {setup_id:'timed',occurred_at:'2026-02-10T11:00:00Z',detail:{...detail,signal_status:'CONFIRMED',trigger_condition:undefined,tp2:2320,
+       entry_window:{zone_low:2299,zone_high:2303,entry_deadline_ms:Date.parse('2026-02-10T11:16Z'),exit_ms:Date.parse('2026-02-10T13:00Z')}}},
+     {setup_id:'time-result',occurred_at:'2026-02-10T13:00:00Z',detail:{symbol:'XAUUSD',strategy_id:'FX-GOLD-H1-MOMENTUM',
+       signal_status:'TIME',exit_price:2301.25}},
      {setup_id:'closed',occurred_at:'2026-02-10T10:15:00Z',detail:{symbol:'USDJPY',strategy_id:'FX-2',signal_status:'STOP'}},
     ]});
    }
@@ -92,12 +96,15 @@ for (const {product,shown,hidden} of [
    await expect(channel).toBeVisible();
    await expect(channel.getByText(/Stop reached on BID chart/)).toBeVisible();
    if(product==='VIP_SIGNALS'){
+    await expect(channel.getByText('BID close 2,301.25')).toBeVisible();
+    await expect(channel.getByText(/Entry zone 2,299–2,303 until.*14:16 EAT.*16:00 EAT/)).toBeVisible();
     await expect(channel.getByText(/Await the next close above 2301/)).toBeVisible();
     await expect(channel.getByText('Valid for 1 strategy candle.')).toBeVisible();
-    await expect(channel.getByText('2,280',{exact:true})).toBeVisible();
+    await expect(channel.getByText('2,280',{exact:true}).first()).toBeVisible();
    }else{
     await expect(channel.getByText(/Ref abc123456789/)).toBeVisible();
     await expect(channel.locator('dl')).toHaveCount(0);
+    await expect(channel.getByText(/BID close|Entry zone/)).toHaveCount(0);
    }
   }
   await page.goto('/app/bridge');

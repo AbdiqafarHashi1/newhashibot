@@ -239,12 +239,12 @@ class CloudClient:
             logger.warning(f"[CloudClient] Symbol spec sync failed ({code}): {data}")
             return False
 
-    def publish_market_data(self, account_id: str, feeds: List[Dict[str, Any]]) -> bool:
+    def publish_market_data(self, account_id: str, feeds: List[Dict[str, Any]], *, vip_analysis: bool = False) -> bool:
         """Publish only to the authenticated durable control plane."""
         code, data = self._post(self._bridge_url("publish_market_data"), {
             "bridge_id": self.bridge_id, "worker_id": Config.WORKER_ID,
             "account_id": account_id, "owner_id": Config.OWNER_ID,
-            "feed_identity": Config.MARKET_DATA_FEED_ID, "feeds": feeds,
+            "feed_identity": Config.MARKET_DATA_FEED_ID, "feeds": feeds, "vip_analysis": vip_analysis,
         }, timeout=20)
         return code == 200 and bool(data.get("success"))
 
