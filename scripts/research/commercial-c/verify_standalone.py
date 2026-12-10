@@ -6,7 +6,9 @@ from math import isclose
 from pathlib import Path
 import subprocess
 
+from aud_transfer import grade as aud_grade
 from currency_momentum import grade as currency_grade
+from directional_screen import grade as directional_grade
 from petroleum_sources import OIL_YEARS
 from petroleum_study import grade as petroleum_grade
 from real_yield_study import grade as yield_grade
@@ -17,6 +19,8 @@ from quotes import HERE, checksum
 
 
 def revision_for(path):
+    if path.name.startswith(("aud_transfer-", "directional-")):
+        return "fb890a5"
     if "-momentum-" in path.name:
         return "4b0737b"
     if "-yield-" in path.name or any(path.name.startswith(phase) for phase in OIL_YEARS):
@@ -84,7 +88,11 @@ def verify():
         "oil-transfer-results.json": petroleum_grade(persist=False, oil_transfer=True),
         "yield-results.json": yield_grade(persist=False),
         "momentum-results.json": currency_grade(persist=False),
+        "aud-transfer-results.json": aud_grade(persist=False),
+        "directional-feasibility-results.json": directional_grade("feasibility", persist=False),
     }
+    if any(summaries["directional-feasibility-results.json"]["validates"].values()):
+        summaries["directional-validation-results.json"] = directional_grade("validation", persist=False)
     for filename, result in summaries.items():
         assert result == json.loads((REPORT / filename).read_text()), filename
     paths, arms, cases = verify_paths()
