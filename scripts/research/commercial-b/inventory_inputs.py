@@ -12,10 +12,13 @@ from acquire import HERE, claim_usage, materialize, read_json, source
 from qualify import lock
 
 PERIODS = {"first": ("2025-05-29","2025-09-01"), "later": ("2025-11-28","2026-03-01"),
-           "adaptive": ("2026-02-24","2026-09-01")}
+           "adaptive": ("2026-02-24","2026-09-01"), "profit": ("2026-08-24","2026-11-01")}
 
 
 def restore(store, block):
+    if block == "profit":
+        from profit_first import locked
+        locked()
     if block == "adaptive" and not (HERE / "adaptive-lock.json").exists():
         raise ValueError("Forward inventory requires the frozen adaptive selection")
     if block == "later":
@@ -24,12 +27,14 @@ def restore(store, block):
             raise ValueError("Later inventory requires a frozen eligible discovery candidate")
     first, until = PERIODS[block]
     claim_usage(store,"crypto",first+"T00:00:00Z",until+"T00:00:00Z","development","mission-B-position-inventory")
-    base = read_json(HERE / "adaptive-inputs.json") if block=="adaptive" else read_json(HERE / "spot-flow-inputs.json")[block]
+    base = read_json(HERE / f"{block}-inputs.json") if block in ("adaptive","profit") else read_json(HERE / "spot-flow-inputs.json")[block]
     symbols = sorted({r["symbol"] for r in base["archives"]})
     target = HERE / f"inventory-{block}-inputs.json"
     pins = {(r["symbol"],r["date"]):r for r in read_json(target)} if target.exists() else {}
     if block=="adaptive" and not target.exists():
         pins.update({(r["symbol"],r["date"]):r for r in read_json(HERE/"inventory-later-inputs.json")})
+    if block=="profit" and not target.exists():
+        pins.update({(r["symbol"],r["date"]):r for r in read_json(HERE/"inventory-adaptive-inputs.json")})
     dates = pd.date_range(first,until,inclusive="left",freq="D")
     def get(item):
         symbol, date = item
