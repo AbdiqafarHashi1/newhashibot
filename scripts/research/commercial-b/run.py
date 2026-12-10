@@ -36,6 +36,9 @@ def experiment(gen, store=None):
     if gen == 5:
         import generation5
         return generation5.candidates(), lambda tape: generation5.mechanisms(tape,store)
+    if gen == 6:
+        import generation6
+        return generation6.candidates(), generation6.mechanisms
     raise ValueError("Undefined generation")
 
 
