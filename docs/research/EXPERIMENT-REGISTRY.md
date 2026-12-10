@@ -1,5 +1,9 @@
 # Mission 1 experiment registry
 
+## December 10 — Crypto Prop Evaluation continuation
+
+The Binance/Coinbase broad spot attribution failed its full two-stage account gate. Preserve its matched parent, two filtered arms, 2025 year-end, complete benchmark and earlier-2024 paths under base and combined adverse fills. [Rules, results and input hashes](crypto-prop-evaluation-20261210/README.md)
+
 Updated 2026-12-08. Read with `../missions/MISSION-1-STATUS.md`. This is an index to retained evidence, not a new aggregate backtest. Entries below index relevant prior work; older research directories are not an assertion that every historical experiment has been re-audited. Append discoveries rather than repeating them. No obligation to preserve 21 configurations remains.
 
 **2026-12-09, commercial foundation.** The [machine index](commercial-foundation/registry.json) and its [JSON exporter](../../scripts/research/foundation/catalog.py) join this register to the existing strategy inventories, native contracts, source receipts and study directories. Four bounded exit/cost controls, one entry mechanism, zero cells passing the example PF gate. The [recorded trials](commercial-foundation/screen-evidence.json), [FX coverage](commercial-foundation/forex-control.json) and [revision-pinned verification](commercial-foundation/verification.json) supply the current engineering evidence. Continue with the [mission cards](commercial-foundation/MISSIONS.md). Preserve preceding experiment decisions and negative results.

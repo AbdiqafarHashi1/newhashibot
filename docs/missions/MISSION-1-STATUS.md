@@ -1,5 +1,9 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 10 — Crypto Prop Evaluation on PR 288
+
+The prespecified two-venue spot filter preserved eight day-30 passes on the 20-start benchmark and reduced full completions from 13 to 11. Earlier 2024 stayed at one of nine and zero by day 30. The next discovery generation tests positioning-led entries with measured open interest and long/short ratios on 2025. [Research, receipts and reproduction](../research/crypto-prop-evaluation-20261210/README.md)
+
 ## December 9 — Commercial Mission A research handoff
 
 The isolated Crypto Prop campaign screened 216 configurations in three generations. The guarded Evaluation portfolio with a shock-reversal sleeve and a 97.5% equity routing threshold passed 13/20, eight by day 30, and 1/9 on the earlier 2024 panel. Protected rolling Funded deployed 0.312% effective risk on average on its original closed positions. On matched V1 pass dates the same Funded policy averaged +3.81% before funding and −1.52% afterward over 30 days. C1+C2 with cushion-based sizing secured six 5% cycles in 22 continuous benchmark months and two in the earlier nine months. It remains sensitive to entry delay. Mission D owns repeat-payout qualification. No product earned independent confirmation. [Decision](../research/commercial-A-20261209/README.md) · [Funded attribution](../research/commercial-A-20261209/FUNDED.md) · [Immutable inputs and continuation](../research/commercial-A-20261209/CHECKPOINT.md)
