@@ -87,7 +87,7 @@ def main():
     rows=0
     bundles=0
     for path in sorted(ROOT.glob("*.json.gz")):
-        if path.name.startswith("adaptive-"):
+        if path.name.startswith(("adaptive-", "payoff-")):
             continue
         report=read(path)
         summary=read(path.with_name(path.name.removesuffix(".json.gz")+"-summary.json"))
