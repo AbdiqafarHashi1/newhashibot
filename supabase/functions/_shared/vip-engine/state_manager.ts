@@ -56,6 +56,9 @@ export type EngineInput = {
   cost?: (symbol: string, entry: number) => number;
   /** Replay all exact triggers even when they lack published quality evidence. */
   onOutcome?: (sample: Outcome & { symbol: string; strategy: string; openedAt: number; closedAt: number }) => void;
+  /** Optional offline observer. Decisions are final before a snapshot is emitted. */
+  onDecision?: (sample: { stage: 'watch' | 'trigger'; id: string; strategy: string; score: number;
+    decision: 'admitted' | 'channel' | 'quality' | 'governance' | 'watch_private' | 'exposure_or_rank' }) => void;
 };
 const names = (p: Pending) => ({ channel: p.channel, strategy_id: p.strategy, symbol: p.symbol, direction: p.direction });
 const timestamp = (t: number) => new Date(t).toISOString();
@@ -78,6 +81,7 @@ function closedMarket(m: Market, at: number) {
 }
 
 function context(m: Market, bars: Market['bars'], strategy: Strategy, direction: Direction, at: number, params: Params): Context | undefined {
+  if (bars[strategy.tf]?.at(-1)?.at !== at) return;
   const series = new Map<Timeframe, readonly Bar[]>();
   const oriented = (tf: Timeframe) => {
     const cached = series.get(tf);
@@ -232,6 +236,8 @@ export function advance(previous: EngineState, input: EngineInput) {
           observationAt: at, age: 0, projected, setup, params, public: false };
         p.public = canPublish(p) && score >= MIN_QUALITY &&
           !state.governance[governanceKey(p)]?.shadow && (channel === 'vip_crypto' || newsAllows(input.calendar, at));
+        input.onDecision?.({ stage: 'watch', id, strategy: strategy.id, score, decision: p.public ? 'admitted' :
+          !canPublish(p) ? 'channel' : score < MIN_QUALITY ? 'quality' : state.governance[governanceKey(p)]?.shadow ? 'governance' : 'channel' });
         state.pending[id] = p;
         if (p.public) events.push({ ...names(p), ...projected, signal_status: 'CONDITIONAL', conditional_id: id,
           trigger_condition: setup.rule, projected_entry: setup.entry * sign(direction), quality_score: score,
@@ -261,6 +267,9 @@ export function advance(previous: EngineState, input: EngineInput) {
     const qualified = p.public && canPublish(p) && score >= MIN_QUALITY &&
       !state.governance[governanceKey(p)]?.shadow;
     const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && exposureAllowed(p, live, btc);
+    input.onDecision?.({ stage: 'trigger', id: p.id, strategy: p.strategy, score, decision: eligible ? 'admitted' :
+      !p.public ? 'watch_private' : !canPublish(p) ? 'channel' : score < MIN_QUALITY ? 'quality' :
+      state.governance[governanceKey(p)]?.shadow ? 'governance' : 'exposure_or_rank' });
     if (eligible) {
       selected[p.channel]++;
       const entry = c.b.close * sign(p.direction);
