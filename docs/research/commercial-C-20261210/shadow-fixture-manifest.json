@@ -1,0 +1,13 @@
+{
+  "kind": "offline_fixture",
+  "from_day": "2026-02-10",
+  "to_day": "2026-02-12",
+  "as_of_ms": 1770886800000,
+  "rooms": {
+    "vip_forex_gold": "private-vip_forex_gold",
+    "free": "private-free"
+  },
+  "feed_id": "fixture-feed",
+  "policy_revision": "fixture-v1",
+  "ledger_sha256": "a8afb9ea540026747acb2ee5c440b1bfdea88fb606db93d8458ce34ac0940687"
+}
