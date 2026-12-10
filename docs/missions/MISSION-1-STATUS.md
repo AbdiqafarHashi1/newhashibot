@@ -1,5 +1,9 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 10 — Crypto Prop Evaluation paused
+
+The owner paused research on PR 288. The half-budget model completed 97 / 5 full / by day 30 on 116 benchmark starts and 8 / 2 on 37 earlier starts. The two retained standalone methods earned positive net cash in all three periods but together delivered zero 30-day completions. Cell 47 V1 is the offline control. The last scored revision is `9f4e71b`. The intraday protocols at `309b896` were unrun. [Final scorecard, limits and exact continuation point](../research/crypto-prop-intraday-20261210/CHECKPOINT.md)
+
 ## December 10 — Standalone strategy and commercial feasibility checkpoint
 
 The BNB 55-day breakout and the 24-hour new-perpetual short produced positive standalone cash at base and adverse costs in all three development periods. Each depended on its best calendar month. The shared $25,000 account completed 23 of 116 benchmark starts at base costs and four under adversity, with 11 of 37 earlier starts under either schedule. **Zero completed within 30 days.** The median first month had three entries in the benchmark and two earlier. The BTC/ETH fixing reversal lost at both costs in its 19-trade feasibility pilot. Preserve both positive strategies for longer-horizon work and keep Cell 47 V1 as the Evaluation control. The next commercial screen begins with attainable net returns and opportunity frequency on already available provider-relevant instruments. [Standalone results and exact continuation](../research/crypto-prop-standalone-20261210/README.md) · [Fixed purchase comparison](../research/crypto-prop-standalone-20261210/PRODUCT_FIT.md)

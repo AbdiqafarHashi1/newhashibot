@@ -1,5 +1,9 @@
 # Mission 1 experiment registry
 
+## December 10 — Owner-requested Evaluation pause
+
+PR 288 preserves the research, all scored alternatives and the BNB breakout and first-day launch short. The two intraday proposals stopped at preregistration (`309b896`), and the displayed-depth design is archived unrun. The most recent scored evidence is `9f4e71b`. [Final scorecard and continuation point](crypto-prop-intraday-20261210/CHECKPOINT.md)
+
 ## December 10 — Independent profitability before portfolio selection
 
 Fifteen standalone methods covered auction profiles, four-hour spring tests, pre-FOMC and real-rate events, slow trends, deliverable futures, intrinsic price and volume clocks, launch price discovery and a liquid-market fixing pilot. Preserve the BNB 55-day breakout and first-day hedge-access short. Both earned positive cash after both cost schedules in 2024, 2025 and 2026, and both turned negative in every period after removing the best month. A joint fixed-risk replay produced zero early completions on all 116 benchmark and 37 earlier purchases. The 2025 third-day launch fade earned +21.99R adverse on 108 trades and lost 0.40R base in the earlier transfer. The BTC/ETH fixing pilot retired both contracts after 19 trades. Resume from the paired purchase receipts and frequency-first checkpoint. [Standalone scorecard, sources and reproduction](crypto-prop-standalone-20261210/README.md) · [Frozen discovery and transfer rules](crypto-prop-standalone-20261210/PROTOCOL.md)
