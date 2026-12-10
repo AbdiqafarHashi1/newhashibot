@@ -27,6 +27,9 @@ def experiment(gen):
     if gen == 2:
         import generation2
         return generation2.candidates(), generation2.mechanisms
+    if gen == 3:
+        import generation3
+        return generation3.candidates(), generation3.mechanisms
     raise ValueError("Undefined generation")
 
 
@@ -49,8 +52,7 @@ def discovery(store, gen):
     src = Path(__file__).resolve().parent
     sources = [src / name for name in ("acquire.py","panel.py","subscriber.py","strategies.py","run.py")]
     sources.extend(src.parent/"foundation"/name for name in ("campaign.py","data.py"))
-    if gen > 1:
-        sources.append(src / f"generation{gen}.py")
+    sources.extend(src / f"generation{i}.py" for i in range(2, gen + 1))
     code = {str(p.relative_to(ROOT)):checksum(p) for p in sources}
     dates = ["2025-05-01T00:00:00Z","2025-09-01T00:00:00Z"]
     adapter = "mission-B-closed-hour-v1"

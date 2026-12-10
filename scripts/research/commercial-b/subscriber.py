@@ -119,12 +119,13 @@ def evaluate(tape, streams, configs, fold, ledger=False):
     occupied = {}
     reasons = Counter()
     rows = []
-    last_at = None
+    last_hour = None
     for offer in events:
-        if offer.at != last_at:
+        hour = offer.at // HOUR
+        if hour != last_hour:
             batch_sides = set()
             batch_assets = set()
-            last_at = offer.at
+            last_hour = hour
         if offer.symbol in batch_assets:
             reasons["same_batch_symbol"] += 1
             continue
