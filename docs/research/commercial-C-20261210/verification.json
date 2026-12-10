@@ -1,0 +1,131 @@
+{
+  "kind": "offline functional and economic verification",
+  "branch": "research/commercial-C",
+  "draft_pr": 289,
+  "baseline": "d89ea90aef4eabfb496a73cb27f589bfb486e020",
+  "runtime": {
+    "node": "24.22.3",
+    "python": "3.12.14",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "chromium": "156.0.8078.79"
+  },
+  "economic_verification": {
+    "original": {
+      "command": "python scripts/research/commercial-c/verify.py",
+      "discovery_trials": 247,
+      "shortlist": 13,
+      "frozen_rules": 4,
+      "unique_selections": 833,
+      "chronological_blocks": 5
+    },
+    "continuation": {
+      "command": "python scripts/research/commercial-c/verify_continuation.py",
+      "verified_original_git_blobs": 92,
+      "strategy_ledgers": 15,
+      "added_discovery_cells": 42,
+      "transfer_cells": 3,
+      "event_rows_with_cross_trial_overlap": 7254,
+      "selector_policy_fold_replays": 103,
+      "initial_and_followup_ordered_weekdays": 112,
+      "rank_bound_offers": 1226,
+      "rank_bound_batches": 1128,
+      "rank_can_change_selection_in_batches": 42
+    },
+    "revised_payoff": {
+      "archived_trials_reassessed": 289,
+      "possible_portfolios_scored_in_discovery": 71,
+      "original_subsets_reassessed_on_112_weekdays": 15,
+      "scored_replication_weekdays": 35,
+      "replication_distinct_confirmations": 405,
+      "native_additional_confirmations": 31,
+      "dealer_symbol_months": 28,
+      "original_dealer_updates": 54710342,
+      "binance_spot_symbol_months": 2,
+      "payoff_freeze": "204ae1c",
+      "native_followup_declaration": "44901be"
+    },
+    "subscriber_cross_implementation": {
+      "independently_repriced_plans": 100,
+      "scenarios": 500,
+      "discrepancies": 0,
+      "max_abs_difference_net_r": 1.2945200467129325e-13
+    }
+  },
+  "tests": {
+    "node": {
+      "command": "node --import tsx --test --test-isolation=none --test-reporter=tap scripts/research/commercial-c/preview.test.mjs scripts/research/commercial-c/shadow-audit.test.mjs scripts/research/foundation/forex-native.test.mjs tests/conditionalSignals/referenceOutcome.database.test.ts tests/conditionalSignals/watch.test.ts tests/runtime/vipPaperSubscriber.test.ts tests/runtime/vipPaperOutcomeRunner.test.mjs tests/vipEngine/engine.test.ts tests/vipEngine/publication.test.ts tests/vipEngine/forexInputs.test.ts tests/vipEngine/forexActivity.test.ts tests/vipEngine/forexSubscriber.test.ts tests/forex/phase7ForexEngine.test.ts tests/runtime/forexScannerUniformity.test.ts tests/operations/mt5OwnerFeedSelection.test.ts",
+      "passed": 53,
+      "failed": 0,
+      "skipped": 0
+    },
+    "python": [
+      {
+        "command": "python scripts/research/commercial-c/test_replay.py -v",
+        "passed": 9,
+        "failed": 0
+      },
+      {
+        "command": "python scripts/research/commercial-c/test_continuation.py -v",
+        "passed": 5,
+        "failed": 0
+      },
+      {
+        "command": "python scripts/research/commercial-c/test_adaptive.py -v",
+        "passed": 7,
+        "failed": 0
+      },
+      {
+        "command": "python scripts/research/commercial-c/test_ranking_bound.py -v",
+        "passed": 3,
+        "failed": 0
+      },
+      {
+        "command": "python scripts/research/commercial-c/test_payoff.py -v",
+        "passed": 3,
+        "failed": 0
+      },
+      {
+        "command": "python scripts/research/foundation/test_foundation.py -v",
+        "passed": 9,
+        "failed": 0
+      }
+    ],
+    "browser": {
+      "command": "CHROMIUM_PATH=/usr/bin/chromium node_modules/.bin/playwright test -c playwright.release1.config.ts tests/release1/admin-purpose.spec.ts -g 'customer with'",
+      "passed": 4,
+      "failed": 0,
+      "viewports": [
+        "1440x1000",
+        "390x844"
+      ],
+      "basis": "mocked entitled and locked customer activity on dashboard and signals"
+    },
+    "focused_typescript": {
+      "command": "node_modules/.bin/tsc --noEmit --target es2023 --module esnext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck supabase/functions/_shared/commercial-c-gold-preview.ts supabase/functions/_shared/vip-forex-subscriber.ts supabase/functions/_shared/vip-engine/runtime.ts",
+      "exit_code": 0
+    },
+    "local_build": {
+      "command": "VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_hashibot_browser_fixture npm run build",
+      "exit_code": 0
+    },
+    "private_shadow_fixture": {
+      "command": "node --import tsx scripts/research/commercial-c/shadow-audit.mjs docs/research/commercial-C-20261210/shadow-fixture-manifest.json docs/research/commercial-C-20261210/shadow-fixture.ndjson",
+      "private_transport": null,
+      "fixture_vip_expected": 2,
+      "fixture_vip_observed": 1,
+      "fixture_free_expected": 1,
+      "fixture_free_observed": 1
+    }
+  },
+  "operational_evidence": {
+    "actual_private_delivery_receipts": null,
+    "actual_subscriber_trades": null,
+    "independent_qualification": false,
+    "production_deployment": false,
+    "paid_publication": false,
+    "live_trade": false,
+    "merged": false,
+    "github_integration_pr_preview_on_prior_push": "GitHub recorded netlify/hashibot/deploy-preview on 28d3f9d2de157fc35e2b13a716e0add3ffb7e207. The PR title and final commit use [skip netlify]."
+  }
+}

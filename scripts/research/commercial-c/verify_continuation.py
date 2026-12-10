@@ -150,11 +150,14 @@ def main():
     policies=verify(economics,near)
     from ranking_bound import run as ranking_bound
     assert ranking_bound(persist=False)==read(ROOT/"ranking-bound.json")
+    from verify_payoff import verify as verify_payoff
+    archived, subsets, confirmations=verify_payoff()
     if (ROOT/"SHA256SUMS").exists():
         for line in (ROOT/"SHA256SUMS").read_text().splitlines():
             expected,path=line.split(maxsplit=1)
             assert digest(Path(path))==expected,path
     print(f"Verified {original} historical blobs, {bundles} strategy ledgers, {discovery} discovery cells, {len(configs)-discovery} transfer cells, {rows} event rows, {policies} policy-fold replays, five exact ranking bounds and 500 subscriber parity comparisons.")
+    print(f"Reconciled {archived} payoff decisions, {subsets} complementary subsets, 15 original portfolios and {confirmations} additional ordered confirmations.")
 
 
 if __name__=="__main__":
