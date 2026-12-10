@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from paths import OUT, PARENT, ROOT, STORE
-from reference import (CAPITAL, CUT, FIRST, HOUR, SPLIT, SYMBOL_UNIVERSE, V2, Tape, archive,
+from reference import (HOUR, SPLIT, SYMBOL_UNIVERSE, V2, Tape, archive,
                        checksum, claim_usage, digest, macro_filter, packed, pinned_inputs,
                        raw_lineup, read_json)
 from data import iso

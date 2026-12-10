@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 
 from paths import OUT, PARENT
-from replay import (HOUR, WINDOWS, context, digest, features, identity, market, packed, read_json,
-                    simulate, starts, stream)
+from evaluation_replay import (HOUR, context, digest, features, identity, market, packed, read_json,
+                               simulate, starts, stream)
 from data import atomic_json
 from evaluation import lineup
 from screen import metrics, outcomes
