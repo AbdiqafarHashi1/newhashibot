@@ -111,9 +111,9 @@ def third_masks(panel, symbol, tf, rule, side, f):
         confirm = (close > high.shift()) & (close > op)
     elif rule in ("metal_residual", "solo_dislocation"):
         own = side * f.move
-        other = side * panel.features("XAGUSD" if symbol == "XAUUSD" else "XAUUSD", tf).move
         raw = (own < -1.1) & (close > low + .35 * (high - low))
         if rule == "metal_residual":
+            other = side * panel.features("XAGUSD" if symbol == "XAUUSD" else "XAUUSD", tf).move
             raw &= (own - other < -1.4) & (other > -.5)
         confirm = (close > op) & (low >= low.shift() - .1 * f.atr)
     else:
