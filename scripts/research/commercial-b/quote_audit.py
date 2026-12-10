@@ -33,13 +33,15 @@ def rows_for_audit():
     return items
 
 
-def restore(scope,store,pin):
+def restore(scope,store,pin,kind="quotes"):
     day,symbol=scope
-    url=f"https://datasets.tardis.dev/v1/binance-futures/quotes/{day.replace('-','/')}/{symbol}.csv.gz"
+    if kind not in ("quotes","trades"):
+        raise ValueError("Unsupported archive kind")
+    url=f"https://datasets.tardis.dev/v1/binance-futures/{kind}/{day.replace('-','/')}/{symbol}.csv.gz"
     t=pd.Timestamp(day,tz="UTC")
     claim_usage(store,"crypto",t.strftime("%Y-%m-%dT00:00:00Z"),(t+pd.Timedelta(days=1)).strftime("%Y-%m-%dT00:00:00Z"),
-                "development","mission-B-frozen-quote-audit")
-    folder=store/"quote-audit";folder.mkdir(exist_ok=True,parents=True)
+                "development","mission-B-frozen-quote-audit" if kind=="quotes" else "mission-B-sweep-trades")
+    folder=store/("quote-audit" if kind=="quotes" else "sweep-trades");folder.mkdir(exist_ok=True,parents=True)
     path=folder/f"{day}-{symbol}.csv.gz"
     if pin and pin["url"]!=url:
         raise ValueError("Changed quote scope")
@@ -83,7 +85,12 @@ def quotes(path,symbol,day):
     return {k:d[k].to_numpy() for k in d if k not in ("symbol","exchange")}
 
 
-def score(q,e,day,lag,funding,tape_start):
+def valid_quotes(q):
+    valid=np.isfinite(q["bid_price"])&np.isfinite(q["ask_price"])&(q["bid_price"]>0)&(q["ask_price"]>=q["bid_price"])
+    return valid&(q["bid_amount"]>0)&(q["ask_amount"]>0)&(np.abs(q["local_timestamp"]-q["timestamp"])<=2_000_000)
+
+
+def score(q,e,day,lag,funding,tape_start,horizon_hours=24,valid=None):
     side=e["side"]; times=q["local_timestamp"]
     start=e["confirmed_at"]*1000;requested=start+lag*60_000_000
     a,b=times.searchsorted([start,requested])
@@ -92,8 +99,8 @@ def score(q,e,day,lag,funding,tape_start):
     buy='ask' if side==1 else 'bid'; sell='bid' if side==1 else 'ask'
     entry=float(q[buy+"_price"][b]);exit_side=q[sell+"_price"]
     # Unknown quote rows interrupt the path. Local and exchange clock skew can be slightly negative.
-    valid=np.isfinite(q["bid_price"])&np.isfinite(q["ask_price"])&(q["bid_price"]>0)&(q["ask_price"]>=q["bid_price"])
-    valid &= (q["bid_amount"]>0)&(q["ask_amount"]>0)&(np.abs(times-q["timestamp"])<=2_000_000)
+    if valid is None:
+        valid=valid_quotes(q)
     if not valid[a:b+1].all() or times[a]-start>60_000_000 or np.any(np.diff(times[a:b+1])>60_000_000):
         return dict(status="arrival_path_unknown")
     if np.any(side*(exit_side[a:b+1]-e["stop"])<=0):
@@ -110,11 +117,12 @@ def score(q,e,day,lag,funding,tape_start):
                  quoted_spread_bps=float(2e4*(q["ask_price"][b]-q["bid_price"][b])/(q["ask_price"][b]+q["bid_price"][b])),
                  adverse_vs_candle_entry_bps=side*(entry/candle["entry"]-1)*1e4 if "entry" in candle else None)
     risk=abs(e["price"]-e["stop"])
-    horizon=start+24*3600_000_000
-    stop=(side*(exit_side[b:]-e["stop"])<=0)
-    target=(side*(exit_side[b:]-e["target"])>=0)
-    gaps=np.r_[False,np.diff(times[b:])>60_000_000]|~valid[b:]
-    exits=np.flatnonzero(stop|target|gaps|(times[b:]>=horizon))
+    horizon=start+horizon_hours*3600_000_000
+    limit=min(len(times),int(times.searchsorted(horizon))+1)
+    stop=(side*(exit_side[b:limit]-e["stop"])<=0)
+    target=(side*(exit_side[b:limit]-e["target"])>=0)
+    gaps=np.r_[False,np.diff(times[b:limit])>60_000_000]|~valid[b:limit]
+    exits=np.flatnonzero(stop|target|gaps|(times[b:limit]>=horizon))
     if not len(exits):
         return dict(receipt,status="open_at_quote_boundary")
     j=int(exits[0]);idx=b+j
