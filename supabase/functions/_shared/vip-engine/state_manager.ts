@@ -52,6 +52,8 @@ export type EngineInput = {
   at: number; markets: readonly Market[]; calendar?: Calendar;
   publication?: boolean; publishChannels?: ReadonlySet<Exposure['channel']>; selectedStrategies?: readonly Strategy[]; universe?: ReadonlySet<string>;
   parameters?: (strategy: Strategy, symbol: string) => Params;
+  /** Older closed crypto bars recovered for active reference positions only. */
+  positionHistory?: ReadonlyMap<string, readonly Bar[]>;
   /** Price-unit round trip cost for primary outcome measurement. */
   cost?: (symbol: string, entry: number) => number;
   /** Replay all exact triggers even when they lack published quality evidence. */
@@ -128,10 +130,16 @@ function recordOutcome(state: EngineState, p: Position, bar: Bar, result: Outcom
 function updatePositions(state: EngineState, universe: Map<string, Market['bars']>, input: EngineInput, results: PublishedResult[]) {
   for (const [id, p] of Object.entries(state.active)) {
     const side = sign(p.direction);
-    for (const b of universe.get(p.symbol)?.['15m'] ?? []) {
+    const recent = universe.get(p.symbol)?.['15m'] ?? [];
+    const recovered = input.positionHistory?.get(p.symbol);
+    const latest = recovered?.at(-1)?.at;
+    const path = recovered?.length && latest !== undefined
+      ? [...recent.filter(b => b.at < recovered[0].at), ...recovered, ...recent.filter(b => b.at > latest)]
+      : recent;
+    for (const b of path) {
       if (b.at <= p.lastAt) continue;
       // A missing intraday bar leaves the order of any stop and target unobservable.
-      if (!adjacent(p.symbol, p.channel, p.lastAt, b.at, WIDTH['15m'])) break;
+      if (b.at > input.at || !validBar(b) || !adjacent(p.symbol, p.channel, p.lastAt, b.at, WIDTH['15m'])) break;
       p.lastAt = b.at;
       const adverse = side * (side === 1 ? b.low : b.high), favorable = side * (side === 1 ? b.high : b.low);
       const effectiveStop = p.primaryDone ? p.entry : p.targets.sl;
@@ -207,9 +215,15 @@ export function advance(previous: EngineState, input: EngineInput) {
     }
     if (p.age > maxAge) { cancel(p, 'EXPIRED'); continue; }
     if (!market || !observed || p.age === 0 || advanced.at(-1)?.at !== at ||
-        p.channel === 'vip_crypto' && p.observationAt !== at) continue;
+        p.channel === 'vip_crypto' && p.observationAt !== at) {
+      if (p.channel === 'vip_crypto' && at >= p.armedAt + maxAge * WIDTH[strategy.tf]) cancel(p, 'EXPIRED');
+      continue;
+    }
     const c = context(market, observed, strategy, p.direction, at, p.params);
-    if (!c) continue;
+    if (!c) {
+      if (p.channel === 'vip_crypto' && at >= p.armedAt + maxAge * WIDTH[strategy.tf]) cancel(p, 'EXPIRED');
+      continue;
+    }
     if (strategy.invalid?.(c, p.setup)) { cancel(p, 'EXPIRED'); continue; }
     consider(p, strategy, c);
     if (!candidates.some(x => x.p.id === p.id) && p.age >= Math.min(EXPIRY, strategy.triggerBars ?? EXPIRY))
@@ -232,6 +246,7 @@ export function advance(previous: EngineState, input: EngineInput) {
         if (!projected) continue;
         const score = quality(c, strategy, setup.entry, projected.tp1 * sign(direction), state.edge[k] ?? []);
         const channel = strategy.channel;
+        const expiryCandles = Math.min(EXPIRY, strategy.triggerBars ?? EXPIRY);
         const id = `vip-v1:${strategy.id}:${m.symbol}:${direction}:${at}`;
         const p: Pending = { id, channel, symbol: m.symbol, direction, strategy: strategy.id, armedAt: at,
           observationAt: at, age: 0, projected, setup, params, public: false };
@@ -242,7 +257,9 @@ export function advance(previous: EngineState, input: EngineInput) {
         state.pending[id] = p;
         if (p.public) events.push({ ...names(p), ...projected, signal_status: 'CONDITIONAL', conditional_id: id,
           trigger_condition: setup.rule, projected_entry: setup.entry * sign(direction), quality_score: score,
-          expiry_candles: Math.min(EXPIRY, strategy.triggerBars ?? EXPIRY), timestamp_utc: timestamp(at) });
+          expiry_candles: expiryCandles,
+          ...(channel === 'vip_crypto' ? { expires_at: timestamp(at + expiryCandles * WIDTH[strategy.tf]) } : {}),
+          timestamp_utc: timestamp(at) });
         consider(p, strategy, c);
       }
     }

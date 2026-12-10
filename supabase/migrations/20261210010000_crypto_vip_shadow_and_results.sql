@@ -135,7 +135,7 @@ grant execute on function public.commit_vip_engine_batch(integer,jsonb,jsonb,jso
 -- Entitled viewers see the last delivered update for each setup, including closed losses.
 create function public.my_crypto_vip_channel()
 returns table(setup_id text,occurred_at timestamptz,status text,symbol text,direction text,
-  entry numeric,stop_loss numeric,target1 numeric,target2 numeric,detail text)
+  entry numeric,stop_loss numeric,target1 numeric,target2 numeric,detail text,expires_at timestamptz)
 language sql stable security definer set search_path=public,pg_temp as $$
   with delivered as (
     select e.event_key,e.occurred_at,e.payload,e.payload->>'setup_id' as parent,
@@ -153,7 +153,8 @@ language sql stable security definer set search_path=public,pg_temp as $$
   select d.parent,d.occurred_at,d.status,plan->>'symbol',plan->>'direction',
     coalesce(plan->>'entry_price',plan->>'projected_entry')::numeric,(plan->>'sl')::numeric,
     (plan->>'tp1')::numeric,(plan->>'tp2')::numeric,
-    coalesce(d.payload->'lifecycle'->>'cancel_reason',plan->>'trigger_condition')
+    coalesce(d.payload->'lifecycle'->>'cancel_reason',plan->>'trigger_condition'),
+    (plan->>'expires_at')::timestamptz
   from latest d
   cross join lateral (
     select e.payload->'lifecycle' as plan from canonical_lifecycle_events e

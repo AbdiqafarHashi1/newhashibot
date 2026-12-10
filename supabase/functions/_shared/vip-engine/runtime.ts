@@ -1,4 +1,5 @@
 import { conditionalWatchFeed } from '../conditional-watch-feed.ts';
+import { decodeNativeKline } from '../native-kline.ts';
 import { loadMT5Candles } from '../mt5-market-data-provider.ts';
 import { verifiedCalendarEvents } from '../watched-market-context.ts';
 import { cryptoUniverse, FOREX_UNIVERSE } from './arbitration_engine.ts';
@@ -177,11 +178,41 @@ export async function runVipBatch(db: any, options: {
   });
 
   const marketList = [...markets.values()];
+  const positionHistory = new Map<string, Bar[]>();
+  const oldestMissing = new Map<string, number>();
+  const step = WIDTH['15m'];
+  for (const p of Object.values(previous.active)) {
+    if (p.channel !== 'vip_crypto' || !Number.isSafeInteger(p.lastAt) || p.lastAt >= at) continue;
+    const nextClose = p.lastAt + step;
+    if (markets.get(p.symbol)?.bars['15m']?.some(row => row.at === nextClose)) continue;
+    oldestMissing.set(p.symbol, Math.min(p.lastAt, oldestMissing.get(p.symbol) ?? p.lastAt));
+  }
+  await pool([...oldestMissing], async ([symbol, start]) => {
+    try {
+      const nextObserved = markets.get(symbol)?.bars['15m']?.find(b => b.at > start)?.at;
+      const end = Math.min(at, start + 240 * step, nextObserved === undefined ? at : nextObserved - step);
+      const count = (end - start) / step;
+      if (!Number.isSafeInteger(count) || count < 1) throw Error('INVALID_RECOVERY_RANGE');
+      const query = new URLSearchParams({ symbol, interval: '15m', startTime: String(start), endTime: String(end - 1), limit: String(count) });
+      const raw = await json(`${BINANCE}/klines?${query}`, fetcher);
+      if (!Array.isArray(raw) || raw.length === 0 || raw.length > count) throw Error('INVALID_RECOVERY_COUNT');
+      const prefix: Bar[] = [];
+      for (const row of raw) {
+        const open = start + prefix.length * step;
+        if (!Array.isArray(row) || Number(row[0]) !== open || Number(row[6]) !== open + step - 1) break;
+        prefix.push(...toBars([decodeNativeKline(symbol, '15m', row, 'USDT_PERPETUAL')], '15m'));
+      }
+      if (prefix.length) positionHistory.set(symbol, prefix);
+      if (prefix.length !== count) throw Error('INCOMPLETE_RECOVERY_PATH');
+    } catch {
+      errors.push(`VIP_REFERENCE_HISTORY_UNAVAILABLE:${symbol}`);
+    }
+  });
   const publishChannels = new Set<'vip_crypto' | 'vip_forex_gold'>();
   if (options.crypto && !errors.some(e => e === 'VIP_CRYPTO_UNIVERSE_UNAVAILABLE' || /^VIP_CANDLES_UNAVAILABLE:.*USDT:/.test(e)))
     publishChannels.add('vip_crypto');
   if (options.forex && calendarSnapshot) publishChannels.add('vip_forex_gold');
-  const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot,
+  const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot, positionHistory,
     publication: true, publishChannels, cost: (symbol, entry) => symbol.endsWith('USDT') ? entry * 0.0016 : 0 });
   const { data: committed, error: commitError } = await db.rpc(commit, {
     p_version: saved.version, p_state: advanced.state, p_events: advanced.events, p_results: advanced.results,

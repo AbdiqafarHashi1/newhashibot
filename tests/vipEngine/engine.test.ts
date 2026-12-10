@@ -63,8 +63,9 @@ test('closed candles only, exact payload fields, idempotent close and primary/ru
   const armed = setup.events[0];
   assert.equal(armed.signal_status, 'CONDITIONAL');
   if (armed.signal_status !== 'CONDITIONAL') throw Error('wrong fixture');
-  assert.deepEqual(Object.keys(armed).sort(), 'signal_status conditional_id channel strategy_id symbol direction trigger_condition projected_entry sl tp1 tp2 quality_score expiry_candles timestamp_utc'.split(' ').sort());
+  assert.deepEqual(Object.keys(armed).sort(), 'signal_status conditional_id channel strategy_id symbol direction trigger_condition projected_entry sl tp1 tp2 quality_score expiry_candles expires_at timestamp_utc'.split(' ').sort());
   assert.equal(armed.expiry_candles, 12);
+  assert.equal(armed.expires_at, new Date(at + 12 * quarter).toISOString());
   assert.deepEqual(step(setup.state, at, [market()]).events, []);
   const trigger = bar(at + quarter, 102, 103, 100, 300);
   const confirmed = step(setup.state, at + quarter, [market('BTCUSDT', [trigger])]);

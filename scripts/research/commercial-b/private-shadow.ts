@@ -9,7 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { renderVipLifecycle } from '../../../supabase/functions/_shared/vip-engine/narration.ts';
 import type { LifecycleEvent } from '../../../supabase/functions/_shared/vip-engine/types.ts';
 
-type Batch = {version:number;events:LifecycleEvent[];reference_results:{setupId:string;outcome:'STOP'|'TP1';closedAt:number}[]};
+type Batch = {version:number;observed_at?:string;events:LifecycleEvent[];reference_results:{setupId:string;outcome:'STOP'|'TP1';closedAt:number}[]};
 type Card = {key:string;at:number;text:string;parent?:string;expires?:number};
 type Ack = {messageId:string;providerTime:number};
 type Sender = (text:string)=>Promise<Ack>;
@@ -22,6 +22,8 @@ export function openReceipts(file: string) {
   db.exec(`pragma busy_timeout=5000;
     create table if not exists progress(scope text primary key,version integer not null);
     create table if not exists workers(scope text primary key,owner text,expires integer);
+    create table if not exists shadow_batches(scope text,version integer,decision_at integer,processed_at integer,
+      events text not null,reference_results text not null,primary key(scope,version));
     create table if not exists receipts(scope text,key text,at integer,state text,reason text,
       message_id text,provider_time integer,acknowledged_at integer,primary key(scope,key));`);
   return db;
@@ -54,6 +56,8 @@ class TelegramRejection extends Error {
 
 export async function deliverBatch(db:DatabaseSync,scope:string,batch:Batch,send:Sender,clock=Date.now) {
   if (!Number.isSafeInteger(batch.version)||batch.version<1) throw Error('Invalid shadow version');
+  const boundary=batch.observed_at===undefined?null:Date.parse(batch.observed_at);
+  if (boundary!==null&&(!Number.isSafeInteger(boundary)||boundary%quarter!==0)) throw Error('Invalid journal boundary');
   const owner=randomUUID();
   const lease=db.prepare(`insert into workers values(?,?,?) on conflict(scope) do update
     set owner=excluded.owner,expires=excluded.expires where workers.expires<=?`);
@@ -65,7 +69,13 @@ export async function deliverBatch(db:DatabaseSync,scope:string,batch:Batch,send
     if (version>=batch.version) return;
     if (version+1!==batch.version) throw Error('Gap in private shadow journal');
     await sendCards(db,scope,owner,batch,send,clock);
-    db.prepare('update progress set version=? where scope=? and version=?').run(batch.version,scope,version);
+    db.exec('begin immediate');
+    try {
+      db.prepare('insert into shadow_batches values(?,?,?,?,?,?)').run(scope,batch.version,boundary,clock(),
+        JSON.stringify(batch.events),JSON.stringify(batch.reference_results));
+      db.prepare('update progress set version=? where scope=? and version=?').run(batch.version,scope,version);
+      db.exec('commit');
+    } catch (error) { db.exec('rollback'); throw error; }
   } finally {
     db.prepare('delete from workers where scope=? and owner=?').run(scope,owner);
   }
@@ -138,7 +148,7 @@ async function main() {
   try {
     do {
       const cursor=db.prepare('select version from progress where scope=?').get(scope);
-      let q=client.from('vip_engine_shadow_batches').select('version,events,reference_results');
+      let q=client.from('vip_engine_shadow_batches').select('version,observed_at,events,reference_results');
       if (cursor) q=q.gt('version',Number(cursor.version)).order('version').limit(64);
       else q=q.order('version',{ascending:false}).limit(1);
       const {data,error}=await q;

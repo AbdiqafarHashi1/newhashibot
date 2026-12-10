@@ -72,3 +72,44 @@ test('the real scanner confirms the same private fixture in isolated shadow and 
   const confirmed=packets[0].p_events.find((e:any)=>e.signal_status==='CONFIRMED'&&e.parent_conditional_id===id);
   assert.ok(confirmed && confirmed.sl<confirmed.entry_price && confirmed.tp1>confirmed.entry_price);
 });
+
+test('an old active reference recovers the first missing native close or stays unresolved when it is absent', async () => {
+  const start = at - 300 * quarter;
+  const id = 'vip-v1:CR-1:BTCUSDT:LONG:' + (start - hour);
+  for (const missingFirst of [false, true]) {
+    const state = initialState();
+    state.at = at - quarter;
+    state.active[id] = { strategy: 'CR-1', symbol: 'BTCUSDT', direction: 'LONG', channel: 'vip_crypto',
+      entry: 100, targets: { sl: 90, tp1: 110, tp2: 120 }, openedAt: start, lastAt: start, published: true, primaryDone: false };
+    let packet: any;
+    let queries = 0;
+    const db = {
+      from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { version: 3, state } }) }) }) }),
+      rpc: async (_name: string, body: any) => { packet = body; return { data: true }; },
+    };
+    const normal = fixtureFeed();
+    const fetcher: typeof fetch = async (request, init) => {
+      const url = new URL(String(request));
+      if (!url.pathname.endsWith('/klines') || !url.searchParams.has('startTime')) return normal(request, init);
+      ++queries;
+      assert.equal(Number(url.searchParams.get('startTime')), start);
+      const n = Number(url.searchParams.get('limit'));
+      assert.ok(n >= 1 && n <= 240);
+      const rows = Array.from({ length: n }, (_, i) => {
+        const opened = start + i * quarter;
+        return [opened,100,101,i === 0 ? 89 : 97,99,1,opened+quarter-1,100,3,.5,50,0];
+      });
+      return Response.json(missingFirst ? rows.slice(1) : rows);
+    };
+    const batch = await runVipBatch(db, { crypto: true, forex: false, mode: 'SHADOW', now: at+1000, fetcher });
+    assert.equal(queries, 1);
+    if (missingFirst) {
+      assert.equal(packet.p_state.active[id].lastAt, start);
+      assert.equal(packet.p_results.length, 0);
+      assert.ok(batch.errors.includes('VIP_REFERENCE_HISTORY_UNAVAILABLE:BTCUSDT'));
+    } else {
+      assert.deepEqual(packet.p_results, [{ setupId: id, outcome: 'STOP', closedAt: start+quarter }]);
+      assert.equal(packet.p_state.active[id], undefined);
+    }
+  }
+});

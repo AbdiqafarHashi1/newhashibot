@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase';
 type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1';
 type ChannelRow = {
   setup_id: string; occurred_at: string; status: Status; symbol: string; direction: string;
-  entry: number; stop_loss: number; target1: number; target2: number; detail: string | null;
+  entry: number; stop_loss: number; target1: number; target2: number; detail: string | null; expires_at?: string | null;
 };
 const labels: Record<Status, string> = {
   CONDITIONAL: 'Watching', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', STOP: 'Stop reached', TP1: 'Primary target reached',
@@ -59,7 +59,9 @@ export function CryptoVipChannel() {
         {row.status === 'CANCELLED' ? <p className="mt-1 text-sm">{cancelReasons[row.detail ?? ''] ?? 'Closed without entry.'}</p> :
           <p className="mt-1 text-sm">{row.status === 'CONDITIONAL' ? 'Projected entry' : 'Reference entry'} {price.format(row.entry)}
             {' · Stop '}{price.format(row.stop_loss)}{' · TP1 '}{price.format(row.target1)}{' · Optional TP2 '}{price.format(row.target2)}</p>}
-        {row.status === 'CONDITIONAL' && <p className="mt-1 text-sm text-zinc-400">{row.detail}</p>}
+        {row.status === 'CONDITIONAL' && <p className="mt-1 text-sm text-zinc-400">{row.detail}
+          {row.expires_at && <> · Expires <time dateTime={row.expires_at}>{localTime.format(new Date(row.expires_at))} EAT</time></>}
+        </p>}
         {(row.status === 'STOP' || row.status === 'TP1') && <p className="mt-1 text-xs text-zinc-400">Reference outcome from closed market candles.</p>}
       </li>)}</ul>}
   </section>;

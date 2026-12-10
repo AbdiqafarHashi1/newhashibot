@@ -35,7 +35,7 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const arms: LifecycleEvent = { signal_status: 'CONDITIONAL', conditional_id: id, channel: 'vip_crypto',
       strategy_id: 'CR-1', symbol: 'BTCUSDT', direction: 'LONG', trigger_condition: '15m close above 100',
       projected_entry: 100, sl: 90, tp1: 108.5, tp2: 116, quality_score: 82, expiry_candles: 12,
-      timestamp_utc: new Date(at).toISOString() };
+      timestamp_utc: new Date(at).toISOString(), expires_at: new Date(at + 12 * 900_000).toISOString() };
     const cancel: LifecycleEvent = { signal_status: 'CANCELLED', parent_conditional_id: id,
       symbol: 'BTCUSDT', strategy_id: 'CR-1', cancel_reason: 'FRONT_RUN_TP1', timestamp_utc: new Date(at + 15_000).toISOString() };
     const commit = async (v: number, cursor: number, events: LifecycleEvent[]) =>
@@ -66,6 +66,7 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     assert.equal(audienceAllows(claim, truth), true);
     assert.equal(audienceAllows({ ...claim, destination: 'vip_forex_gold' }, truth), false);
     assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Projected entry 100/);
+    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Expires \d{4}-\d{2}-\d{2} .* UTC/);
     assert.throws(() => renderCanonicalTruth(truth, 'vip_forex_gold'), /SCOPE/);
     const next = at + 900_000;
     const nextTime = new Date(next).toISOString();
