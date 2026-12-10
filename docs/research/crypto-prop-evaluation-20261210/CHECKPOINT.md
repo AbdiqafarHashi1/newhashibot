@@ -37,6 +37,7 @@ do
   python "$runner/headroom.py" --window "$window"
   python "$runner/adaptive.py" --window "$window"
   python "$runner/native_select.py" --window "$window"
+  python "$runner/deadline_select.py" --window "$window"
 done
 python "$runner/headroom.py" --window benchmark --audit-minutes
 python "$runner/purchase_coverage.py"
@@ -54,6 +55,8 @@ The Ethereum event archive in Git suffices for the on-chain screen. Optional `py
 
 ## Tests and release boundary
 
+The verification covers 210 account curves, 50 standalone signal specifications, three generations of adaptive selection and the original 504 checks across 292 prior evidence objects. The focused suites exercise 93 cases. The phase-target controller also replays two unchanged static purchase paths per period and cost to verify that restoring each frozen candidate preserves every entry, execution, phase close and terminal balance.
+
 ```sh
 python -m unittest discover -s scripts/research/evaluation_followup -p 'test_*.py' -v
 python -m unittest discover -s scripts/research/commercial_a -p 'test_*.py' -v
@@ -67,7 +70,7 @@ The local Evaluation command and optional MT5 exporter contract are available fo
 
 ## Exact continuation checkpoint
 
-Keep the selected V1 configuration and the two prospective selector generations frozen. Start independent reproduction with `verify_followup.py`. It recomputes first passages from the account traces and each asset/engine score from the native partial and final closes available at the decision timestamp. Stage receipts and market observations for the current replay are fixtures and public exchange data. No provider-side order or actual phase approval is represented.
+Keep the selected V1 configuration and the three prospective selector generations frozen. Start independent reproduction with `verify_followup.py`. It recomputes first passages from the account traces, each asset/engine score and the account-specific target/deadline ranks using only native outcomes available by that decision. Stage receipts and market observations for the current replay are fixtures and public exchange data. No provider-side order or actual phase approval is represented.
 
 For venue reconciliation, the first required input is the provider's executable bid/ask, available size, open inventory, lot grid and day-opening ledger on the two exact loss paths. Start with SOLUSD and ETHUSD on March 2, 2025, 15:00–16:00 UTC, then BTCUSD and ETHUSD on March 23, 2026, 16:00–17:00 UTC. Include prior day-anchor, fills, fees and funding for the affected accounts. Replay the frozen guard and compare exact firm adjudication and booked liquidation cash. Record the scope of any commercial permission before proposing a connected demonstration. [Purchase IDs and minute traces](minute-loss-audit.json) · [Provider contract disposition](README.md#costs-drawdown-and-provider-terms)
 

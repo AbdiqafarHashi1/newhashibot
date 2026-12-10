@@ -314,6 +314,75 @@ def verify_adaptive():
     return curves
 
 
+def verify_deadline():
+    curves = 0
+    for window in ("benchmark","prior"):
+        offers = read(OUT/f"adaptive-{window}-decisions.json.gz")["records"]
+        settled = read(OUT/f"adaptive-native-{window}-decisions.json.gz")["labels"]
+        market = {r["at"]: r for r in offers if len(r["candidates"]) > 1}
+        pools = {}
+        for at,r in market.items():
+            history = defaultdict(list)
+            for lab in settled:
+                if lab["published"] is None or lab["published"] > at or lab["created"] < at-90*DAY:
+                    continue
+                e = lab["engine"]
+                for key in (e,(e,lab["alignment"],lab["expansion"]),(e,lab["symbol"])):
+                    history[key].append((lab["closed"]-lab["created"],lab["net"]/lab["risk"]))
+            pools[at] = history
+        for cost in ("base","combined"):
+            packet = read(OUT/f"deadline-{window}-{cost}.json.gz")
+            control = read(OUT/f"adaptive-{window}-static-{cost}.json.gz")
+            require(packet["calendars"] == control["calendars"] and packet["stress"] == control["stress"],
+                    "Phase-target comparison differs from static execution or calendar")
+            cases = {c["start"]:c for c in packet["cases"]}
+            for period,(end,schedules) in packet["calendars"].items():
+                for name,times in schedules.items():
+                    expected = packet["scores"][period][name]
+                    verify_curve([cases[t] for t in times],end,expected)
+                    curves += 1
+                a,b = (r["scores"][period]["rotating"] for r in (packet,control))
+                require(packet["comparison"][period]["delta_counts"] ==
+                        [a["full"]-b["full"], a["curve"]["30"]-b["curve"]["30"]], "Incorrect paired purchase changes")
+            for start,case in cases.items():
+                deadline = start+30*DAY
+                for dec in case["signals"]:
+                    at,observed = dec["at"],dec["offer_at"]
+                    require(start <= at < deadline and at-observed == packet["stress"].get("delay_entry",0)*3600,
+                            "Decision outside the purchase deadline or original offer clock")
+                    record = market[observed]
+                    stage2 = bool(case["phases"] and case["phases"][0]["passed_at"] <= at)
+                    require(dec["stage"] == ("PHASE_2" if stage2 else "PHASE_1"),"Wrong phase at ranking")
+                    equity = dec["equity"]
+                    sprint = (equity-25000)/25000 >= .02
+                    fraction = (.0195 if stage2 else .022) if sprint else (.0145 if stage2 else .0165)
+                    require(math.isclose(equity*fraction,dec["nominal_risk"],abs_tol=1e-8),"Incorrect phase risk")
+                    gap = ((26250 if stage2 else 27000)-equity)/dec["nominal_risk"]
+                    require(gap > 0, "Rank override after target")
+                    eligible = []
+                    for c in record["candidates"]:
+                        identity = f"{observed}:{c['symbol']}:{c['engine']}:{c['side']}".encode()
+                        draw = int.from_bytes(hashlib.sha256(identity).digest()[:4],"big") / 2**32
+                        if draw >= packet["stress"].get("missed",0):
+                            eligible.append(c["i"])
+                    require(eligible == [v[0] for v in dec["scores"]], "Changed offer or adverse miss")
+                    for i,probability,progress in dec["scores"]:
+                        c = record["candidates"][i]
+                        e = c["engine"]
+                        p,delta = 0.,0.
+                        for key,n in ((e,12),((e,c["side"]*record["trend"],record["expansion"]),8),((e,c["symbol"]),12)):
+                            observations = pools[observed][key]
+                            timely = [r for dt,r in observations if dt <= deadline-observed]
+                            denom = len(observations)+n
+                            p = (n*p + sum(r>=gap for r in timely))/denom
+                            delta = (n*delta + sum(min(gap,max(-3.,r)) for r in timely))/denom
+                        require(math.isclose(p,probability,abs_tol=1e-10) and math.isclose(delta,progress,abs_tol=1e-10),
+                                "Phase-target ranking used unavailable outcomes or incorrect remaining time")
+                    require(dec["order"] == [r[0] for r in sorted(dec["scores"],key=lambda r:(-r[1],-r[2]))],
+                            "Phase-target decision differs from the frozen two-score priority")
+    return curves
+
+
 def main():
     ledger = {}
     for line in (OUT/"SHA256SUMS").read_text().splitlines():
@@ -322,14 +391,15 @@ def main():
         ledger[name]=digest
     require(set(ledger)=={p.name for p in OUT.iterdir() if p.is_file() and p.name!="SHA256SUMS"},
             "Package object missing from checksum ledger")
-    curves = verify_accounts()+verify_adaptive()
+    curves = verify_accounts()+verify_adaptive()+verify_deadline()
     verify_sources()
     verify_screens()
     verify_retest()
     verify_chain()
     verify_native()
     print(f"Verified {len(ledger)} package objects, {curves} account curves, 50 signal specifications, "
-          "two adaptive generations, 7,188 Ethereum events, two disputed hours and 14 native drafts.")
+          "three adaptive generations, 7,188 Ethereum events, nine qualifying DEX hours, "
+          "two disputed hours and 14 native drafts.")
 
 
 if __name__ == "__main__":
