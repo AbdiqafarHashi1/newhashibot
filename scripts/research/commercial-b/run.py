@@ -33,6 +33,9 @@ def experiment(gen, store=None):
     if gen == 4:
         import generation4
         return generation4.candidates(), lambda tape: generation4.mechanisms(tape,store)
+    if gen == 5:
+        import generation5
+        return generation5.candidates(), lambda tape: generation5.mechanisms(tape,store)
     raise ValueError("Undefined generation")
 
 
@@ -56,7 +59,7 @@ def discovery(store, gen):
     sources = [src / name for name in ("acquire.py","panel.py","subscriber.py","strategies.py","run.py")]
     sources.extend(src.parent/"foundation"/name for name in ("campaign.py","data.py"))
     sources.extend(src / f"generation{i}.py" for i in range(2, gen + 1))
-    if gen == 4:
+    if gen >= 4:
         sources.append(src / "premium.py")
     code = {str(p.relative_to(ROOT)):checksum(p) for p in sources}
     dates = ["2025-05-01T00:00:00Z","2025-09-01T00:00:00Z"]
@@ -66,7 +69,7 @@ def discovery(store, gen):
     context = dict(adapter=adapter, market="crypto", stage=3, code=code,
                    data={"inputs.json":checksum(HERE/"inputs.json")}, development_utc=dates,
                    runtimes=dict(python=platform.python_version(),numpy=np.__version__,pandas=pd.__version__))
-    if gen == 4:
+    if gen >= 4:
         context["data"]["premium-inputs.json"] = checksum(HERE/"premium-inputs.json")
     receipt = screen_prepared(plan,store,context,dict(store=str(store),generation=gen),["python",str(Path(__file__).relative_to(ROOT)),"worker"])
     rows = [read_json(store/"runs"/(r["trial"]+".json")) for r in receipt["results"]]

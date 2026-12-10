@@ -37,6 +37,49 @@ def geometry(offer, cfg):
     return Geometry(offer.entry, offer.entry - offer.side*risk, offer.entry + offer.side*risk*cfg["target"], risk)
 
 
+def partial_exit(rows, funding, side, entry, plan, first, fill_at):
+    quantity = 1.
+    cash = 0.
+    carry = 0.
+    ambiguity = False
+    for i,(opened,high,low,close) in enumerate(rows):
+        if not np.isfinite([opened,high,low,close]).all():
+            return dict(status="open_path_gap",until=fill_at+len(rows)*FIVE)
+        if i:
+            carry += quantity * funding[i]
+        adverse,favorable = (low,high) if side==1 else (high,low)
+        stop = plan.stop if quantity==1 else plan.entry
+        target = first if quantity==1 else plan.target
+        if side*(adverse-stop)<=0:
+            exit_price=side*min(side*opened,side*stop)
+            status="stop" if quantity==1 else "partial_then_protected_stop"
+            ambiguity |= side*(favorable-target)>=0
+        else:
+            if quantity==1 and side*(favorable-first)>=0:
+                cash += .5*first
+                quantity=.5
+                # Both the reclaim to the protected stop and the path to TP2 are
+                # possible after TP1 in this bar. Charge the adverse ordering.
+                if side*(adverse-plan.entry)<=0:
+                    exit_price,status=plan.entry,"partial_then_protected_stop"
+                    ambiguity=True
+                    break
+            if quantity==.5 and side*(favorable-plan.target)>=0:
+                exit_price,status=plan.target,"partial_then_target"
+            elif i==len(rows)-1:
+                exit_price,status=close,"time_exit" if quantity==1 else "partial_then_time"
+            else:
+                continue
+        break
+    cash += quantity * exit_price
+    until=fill_at+(i+1)*FIVE
+    if not np.isfinite(carry):
+        return dict(status="funding_unknown",until=until)
+    return dict(status=status,until=until,filled_at=fill_at,entry=float(entry),exit=float(cash),
+                ambiguous=bool(ambiguity),gross_r=float(side*(cash-entry)/plan.width),
+                funding_r=float(side*carry/plan.width),side_notional_r=float((entry+cash)/plan.width))
+
+
 def trade(tape, offer, cfg, lag, end):
     plan = geometry(offer, cfg)
     side = offer.side
@@ -54,17 +97,20 @@ def trade(tape, offer, cfg, lag, end):
         return unavailable("gap_before_entry")
     adverse = 2 if side == 1 else 1
     favorable = 1 if side == 1 else 2
+    first_target = plan.entry + side*cfg.get("partial",cfg["target"])*plan.width
     for row in before:
         if side*row[adverse] <= side*plan.stop:
             return unavailable("invalidated_before_arrival")
-        if side*row[favorable] >= side*plan.target:
+        if side*row[favorable] >= side*first_target:
             return unavailable("target_before_arrival")
     entry = bars[fill,0]
     if not np.isfinite(entry):
         return unavailable("entry_gap")
-    if side*(entry-plan.stop) <= 0 or side*(plan.target-entry) <= 0 or abs(entry-plan.entry) > .35*plan.width:
+    if side*(entry-plan.stop) <= 0 or side*(first_target-entry) <= 0 or abs(entry-plan.entry) > .35*plan.width:
         return unavailable("outside_entry_zone")
     rows = bars[fill:limit]
+    if "partial" in cfg:
+        return partial_exit(rows,tape.funding[offer.symbol][fill:limit],side,entry,plan,first_target,tape.start+fill*FIVE)
     stopped = side*rows[:,adverse] <= side*plan.stop
     hit = side*rows[:,favorable] >= side*plan.target
     gap = ~np.isfinite(rows).all(axis=1)
