@@ -51,7 +51,19 @@ def signed(word):
 def ranged_swaps(pool,lo,hi):
     args=dict(module="logs",action="getLogs",fromBlock=lo,toBlock=hi,address=pool,topic0=SWAP,page=1,offset=1000)
     url=INDEXER+"?"+urlencode(args)
-    rows=fetch_json(url)
+    try:
+        rows=fetch_json(url)
+    except ValueError:
+        params=[dict(address=pool,fromBlock=hex(lo),toBlock=hex(hi),topics=[SWAP])]
+        for node in (*FALLBACK_NODES,NODE):
+            try:
+                rows=rpc("eth_getLogs",params,node)
+                url=f"{node}#eth_getLogs/{pool}/{lo}/{hi}"
+                break
+            except ValueError:
+                continue
+        else:
+            raise
     if not isinstance(rows,list):
         raise ValueError("Unexpected Swap response")
     if len(rows)>=1000:

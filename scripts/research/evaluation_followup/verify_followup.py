@@ -1,11 +1,13 @@
 """Verify the submitted Evaluation receipts, first passages, source identities and native drafts offline."""
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 import gzip
 import hashlib
 import math
+from pathlib import Path
 
 from purchase_coverage import DAY, OUT, ROOT, measure, read, sha, swing_cases
+from selection_diagnostics import calculate as collision_attribution
 
 
 def require(condition, message):
@@ -112,7 +114,8 @@ def verify_sources():
 
 def verify_screens():
     for label, file, trials in (("position","position-train-screen",24),("walk","walk-train",8),
-                                ("pair","pairs-train",6),("single","single-train",3),("us-open","us-open-train",4)):
+                                ("pair","pairs-train",6),("single","single-train",3),("us-open","us-open-train",4),
+                                ("onchain","onchain-train-screen",4)):
         path = OUT/(file+".json.gz")
         freeze = read(OUT/(label+"-freeze.json"))
         rows = read(path)["rows"]
@@ -173,8 +176,82 @@ def verify_retest():
             "Resting retest discovery disposition changed")
 
 
+def verify_chain():
+    data=read(OUT/"onchain-train-events.json.gz")
+    logs=data["events"]
+    identities={(r["tx"],r["index"]) for r in logs}
+    require(data["chain_id"]==1 and len(identities)==len(logs)==7188,"Ethereum event identity mismatch")
+    cursor=data["first_block"]
+    count=0
+    for segment in data["pages"]:
+        require(segment["first"]==cursor and segment["last"]>=cursor and segment["pool_logs"]<100,
+                "Truncated or disjoint Ethereum block coverage")
+        cursor=segment["last"]+1
+        count+=segment["selected"]
+    require(cursor==data["end_block_exclusive"] and count==len(logs),"Incomplete Ethereum coverage")
+    require(all(tuple(proof) in identities for proof in data["audited"]) and len(data["audited"])==12,
+            "Missing independent node checks")
+    verify_dex(logs)
+
+
+def verify_dex(logs):
+    packet = read(OUT/"dex-flow-coverage.json")
+    sources = {Path(__file__).with_name("dex_flow.py"), OUT/"DEX_FLOW.md",
+               OUT/"onchain-train-screen.json.gz", OUT/"onchain-train-events.json.gz"}
+    require(packet["sources"] == {p.name: sha(p) for p in sources}, "DEX inputs changed")
+    weth = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+    usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+    pools = {500: "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+             3000: "0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8"}
+    require(len(packet["binding"]) == len(pools) and
+            {b["fee"]: b["pool"] for b in packet["binding"]} == pools and
+            all(b["tokens"] == [usdc,weth] and b["block"] == 21573387 and
+                b["factory"] == "0x1f98431c8ad98523631ae4a59f267346ea31f984" for b in packet["binding"]),
+            "DEX pool binding mismatch")
+    broad = sorted(t for t in read(OUT/"onchain-train-screen.json.gz")["large_hours"] if t >= epoch("2025-01-01"))
+    require([r["hour"] for r in packet["hours"]] == broad and len(broad) == 86, "DEX hour coverage mismatch")
+    collateral = {t: defaultdict(int) for t in broad}
+    for log in logs:
+        t = log["timestamp"] // 3600 * 3600
+        if t in collateral and log["collateral"] == weth and log["receive_a_token"] is False:
+            collateral[t][log["tx"]] += int(log["collateral_units"])
+    seen, qualified = set(), []
+    total_tx = matched_tx = pages = 0
+    for hour in packet["hours"]:
+        seized = collateral[hour["hour"]]
+        sold = defaultdict(int)
+        for swap in hour["swaps"]:
+            tx = swap["tx"]
+            key = tx, swap["index"]
+            require(key not in seen and tx in seized and swap["pool"] in pools.values() and
+                    int(swap["weth_delta"]) > 0 and int(swap["usdc_delta"]) < 0, "Invalid DEX sale attribution")
+            seen.add(key)
+            sold[tx] += int(swap["weth_delta"])
+        amount = sum(seized.values())
+        cap = sum(min(seized[tx], units) for tx, units in sold.items())
+        eligible = bool(amount and 2*cap >= amount)
+        require((len(seized), len(sold), amount, cap, eligible) ==
+                (hour["liquidation_txs"], hour["matched_txs"], int(hour["seized_weth_wei"]),
+                 int(hour["upper_sale_wei"]), hour["eligible"]), "DEX transaction bound differs")
+        if eligible:
+            qualified.append(hour["hour"])
+        total_tx += len(seized)
+        matched_tx += len(sold)
+        pages += len(hour["pages"])
+    require(total_tx == 3689 and matched_tx == 599 and pages == 171 and
+            len(qualified) == packet["qualified_hours"] == 9 and packet["discovery_admissible"] is False,
+            "DEX discovery disposition differs")
+    calendar = read(OUT/"adaptive-benchmark-static-base.json.gz")["calendars"]["discovery"][1]["rotating"]
+    def count(times, start):
+        return sum(start <= t+7200 < start+30*DAY for t in times)
+    purchases = [dict(start=t, eligible_hours=count(qualified,t), broad_hours=count(broad,t)) for t in calendar]
+    require(packet["purchases"] == purchases and len(calendar) == 56 and
+            sum(r["eligible_hours"] > 0 for r in purchases) == 8, "DEX purchase coverage differs")
+
+
 def verify_adaptive():
     curves=0
+    require(collision_attribution()==read(OUT/"selection-diagnostics.json"),"Matched rank attribution differs")
     for window in ("benchmark","prior"):
         for generation in ("adaptive","adaptive-native"):
             report=read(OUT/f"{generation}-{window}.json")
@@ -202,6 +279,38 @@ def verify_adaptive():
                     require(label["published"]==max(r[0] for r in label["exits"])+3600 and
                             math.isclose(sum(r[3] for r in label["exits"]),label["net"],abs_tol=1e-8),
                             "Native publication or partial-fill accounting mismatch")
+            if generation=="adaptive-native":
+                settled=sorted((r for r in log["labels"] if r["published"] is not None),key=lambda r:r["published"])
+                cursor=0
+                history=[]
+                for record in log["records"]:
+                    now=record["at"]
+                    while cursor<len(settled) and settled[cursor]["published"]<=now:
+                        history.append(settled[cursor])
+                        cursor+=1
+                    history=[r for r in history if r["created"]>=now-90*DAY]
+                    perf=defaultdict(list)
+                    costs=defaultdict(list)
+                    for r in history:
+                        engine=r["engine"]
+                        for key in (engine,(engine,r["alignment"],r["expansion"]),(engine,r["symbol"])):
+                            perf[key].append(max(-3.,min(3.,r["net"]/r["risk"])))
+                        costs[engine].append(r["friction"])
+                    scores=[]
+                    for r in record["rows"]:
+                        engine=r["engine"]
+                        base=perf[engine]
+                        group=perf[engine,record["trend"]*r["side"],record["expansion"]]
+                        asset=perf[engine,r["symbol"]]
+                        market=(sum(group)+8*sum(base)/(12+len(base)))/(8+len(group))
+                        estimate=(sum(asset)+12*market)/(12+len(asset))
+                        if base:
+                            estimate-=r["cost"]-sum(costs[engine])/len(base)
+                        require(r["n"]==len(base) and math.isclose(estimate,r["score"],abs_tol=1e-10),
+                                "Native rank used information outside its causal observation set")
+                        scores.append(r["score"])
+                    require(record["ranks"]["native-rank"]==sorted(range(len(scores)),key=lambda i:-scores[i]),
+                            "Submitted native priority differs from its scores")
     return curves
 
 
@@ -217,9 +326,10 @@ def main():
     verify_sources()
     verify_screens()
     verify_retest()
+    verify_chain()
     verify_native()
-    print(f"Verified {len(ledger)} package objects, {curves} account curves, 46 discovery specifications, "
-          "two disputed hours and 14 native drafts.")
+    print(f"Verified {len(ledger)} package objects, {curves} account curves, 50 signal specifications, "
+          "two adaptive generations, 7,188 Ethereum events, two disputed hours and 14 native drafts.")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ from statistics import median
 from purchase_coverage import OUT, read, sha
 
 
-def run():
+def calculate():
     summary={}
     for window in ("benchmark","prior"):
         common_file=OUT/f"adaptive-{window}-decisions.json.gz"
@@ -54,6 +54,11 @@ def run():
                     median_change_r=median(changed) if changed else None)
             summary[period]=dict(collisions=offered,all_offers_settled=complete,policies=rows,
                                  decision_files={p.name:sha(p) for p in (common_file,native_file)})
+    return summary
+
+
+def run():
+    summary=calculate()
     (OUT/"selection-diagnostics.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
     for year,r in summary.items():
         print(year,r["all_offers_settled"],r["policies"]["native-rank"])
