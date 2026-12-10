@@ -10,6 +10,7 @@ from paths import ROOT
 from adaptive import LAG, MEMORY, OnlineHistory, market_states, rule_priority
 from evaluation_replay import HOUR
 from native_select import statistics
+from onchain import COLLATERAL, DEBT, POOL, TOPIC, forced_hours, normalized
 from pairs import trade
 from position_screen import align_snapshots
 from retest import resting
@@ -164,3 +165,22 @@ class ResearchTests(unittest.TestCase):
         self.assertAlmostEqual(result["cost"],.175)
         row["published"]=now
         self.assertGreater(statistics([row],[signal],1,False,tape,now)[0]["score"],0.)
+
+    def test_liquidation_log_uses_stablecoin_decimals_and_indexed_collateral(self):
+        debt=next(iter(DEBT))
+        topic=lambda address:"0x"+address[2:].rjust(64,"0")
+        fields=[25001*10**DEBT[debt],12*10**18,31,1]
+        raw=dict(address=POOL,topics=[TOPIC,topic(COLLATERAL[0]),topic(debt),topic(POOL)],
+                 data="0x"+"".join(f"{v:064x}" for v in fields),transactionHash="0xabc",
+                 logIndex="0x2",blockNumber="0x3",timeStamp=hex(HOUR))
+        event=normalized(raw)
+        self.assertEqual((event["paid_units"],event["index"],event["receive_a_token"]),(str(fields[0]),2,True))
+        self.assertEqual(forced_hours([event],[0,HOUR,2*HOUR]),{HOUR})
+        raw["topics"][1]=topic(debt)
+        self.assertIsNone(normalized(raw))
+
+    def test_forced_flow_threshold_uses_only_prior_positive_hours(self):
+        debt=next(iter(DEBT))
+        events=[dict(timestamp=h*HOUR,debt=debt,paid_units=str(amount*10**DEBT[debt]))
+                for h,amount in enumerate([50000]*8+[26000,60000])]
+        self.assertEqual(forced_hours(events,[i*HOUR for i in range(10)]),{i*HOUR for i in [0,1,2,3,4,5,6,7,9]})
