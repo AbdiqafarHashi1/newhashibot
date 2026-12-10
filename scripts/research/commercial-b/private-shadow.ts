@@ -9,7 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { renderVipLifecycle } from '../../../supabase/functions/_shared/vip-engine/narration.ts';
 import type { LifecycleEvent } from '../../../supabase/functions/_shared/vip-engine/types.ts';
 
-type Batch = {version:number;observed_at?:string;events:LifecycleEvent[];reference_results:{setupId:string;outcome:'STOP'|'TP1';closedAt:number}[]};
+type Batch = {version:number;observed_at?:string;events:LifecycleEvent[];reference_results:{setupId:string;outcome:'STOP'|'TP1'|'TIME_EXIT';closedAt:number}[]};
 type Card = {key:string;at:number;text:string;parent?:string;expires?:number};
 type Ack = {messageId:string;providerTime:number};
 type Sender = (text:string)=>Promise<Ack>;
@@ -43,9 +43,9 @@ function cards(batch: Batch): Card[] {
   }
   for (const r of batch.reference_results) {
     if (!/^vip-v1:[\w-]+:[A-Z0-9]+USDT:(LONG|SHORT):\d+$/.test(r.setupId)) continue;
-    if (!['STOP','TP1'].includes(r.outcome)||!Number.isSafeInteger(r.closedAt)) throw Error('Invalid shadow outcome');
+    if (!['STOP','TP1','TIME_EXIT'].includes(r.outcome)||!Number.isSafeInteger(r.closedAt)) throw Error('Invalid shadow outcome');
     events.push({key:r.setupId+':PRIMARY_RESULT',at:r.closedAt,parent:r.setupId+':CONFIRMED',
-      text:`Reference outcome · ${r.outcome==='STOP'?'Stop reached':'Primary target reached'}\nFrom closed market candles.\nRef ${r.setupId}`});
+      text:`Reference outcome · ${r.outcome==='TIME_EXIT'?'Closed at the published time limit':r.outcome==='STOP'?'Stop reached':'Primary target reached'}\nFrom closed market candles.\nRef ${r.setupId}`});
   }
   return events;
 }

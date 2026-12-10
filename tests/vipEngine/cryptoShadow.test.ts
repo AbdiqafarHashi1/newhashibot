@@ -41,36 +41,65 @@ function fixtureFeed(): typeof fetch {
   };
 }
 
-test('the real scanner confirms the same private fixture in isolated shadow and publication arbitration', async () => {
-  const id = `vip-v1:CR-3:BTCUSDT:LONG:${at-hour}`;
-  const state = initialState();
-  state.at = at-quarter;
-  state.edge['BTCUSDT:CR-3']=Array.from({length:60},()=>({win:true,r:.85}));
-  state.pending[id]={id,symbol:'BTCUSDT',direction:'LONG',channel:'vip_crypto',strategy:'CR-3',
-    armedAt:at-hour,observationAt:at-quarter,age:0,public:true,
-    projected:{sl:90,tp1:110,tp2:117},params:{buffer:.5,volume:1.5,adx:25,tp1:.85},
-    setup:{level:98,entry:99,invalidation:94,rule:'Close above the fixture level'}};
-  const packets: any[]=[];
-  for (const mode of ['SHADOW','PUBLISH'] as const) {
-    const privateRun=mode==='SHADOW';
-    const db={
-      from(table:string) {
-        assert.equal(table,privateRun?'vip_engine_shadow_state':'vip_engine_state');
-        return {select:()=>({eq:()=>({single:async()=>({data:{version:7,state},error:null})})})};
+test('the scanner resolves an hourly basis watch through isolated shadow and only explicitly released publication', async () => {
+  const watchAt = at + WIDTH['1d'];
+  for (const scope of ['shadow', 'empty', 'released'] as const) {
+    const mode = scope === 'shadow' ? 'SHADOW' : 'PUBLISH';
+    let state = initialState();
+    let now = watchAt;
+    let packets: any[] = [];
+    let reads = 0;
+    const db = {
+      from(table: string) {
+        if (table === 'vip_crypto_signal_releases') return {
+          select: async () => ({ data: scope === 'released' ? [{ strategy_id: 'basis_shock' }] : [], error: null }),
+        };
+        assert.equal(table, mode === 'SHADOW' ? 'vip_engine_shadow_state' : 'vip_engine_state');
+        return { select: () => ({ eq: () => ({ single: async () => ({ data: { version: packets.length, state } }) }) }) };
       },
-      async rpc(name:string,packet:any) {
-        assert.equal(name,privateRun?'commit_vip_shadow_batch':'commit_vip_engine_batch');
-        packets.push(packet);
-        return {data:true,error:null};
+      async rpc(name: string, body: any) {
+        assert.equal(name, mode === 'SHADOW' ? 'commit_vip_shadow_batch' : 'commit_vip_engine_batch');
+        state = body.p_state;
+        packets.push(body);
+        return { data: true };
       },
     };
-    const batch=await runVipBatch(db,{crypto:true,forex:false,mode,now:at+1000,fetcher:fixtureFeed()});
-    assert.deepEqual(batch.errors,[]);
-    assert.ok(batch.confirmed>=1);
+    const feed: typeof fetch = async request => {
+      ++reads;
+      const url = new URL(String(request));
+      if (url.pathname.endsWith('exchangeInfo')) return Response.json({ symbols: [
+        { symbol: 'BTCUSDT', status: 'TRADING', contractType: 'PERPETUAL', quoteAsset: 'USDT' },
+      ] });
+      if (url.pathname.endsWith('ticker/24hr')) return Response.json([{ symbol: 'BTCUSDT', quoteVolume: 1e9, closeTime: now }]);
+      const width = WIDTH[url.searchParams.get('interval') as Timeframe];
+      const last = Math.floor(now / width) * width;
+      return Response.json(Array.from({ length: 241 }, (_, i) => {
+        const open = last - (240 - i) * width, close = open + width;
+        const base = 100 + (close - watchAt) / hour * .02;
+        const c = base - (url.hostname === 'fapi.binance.com' && close === watchAt ? .25 : 0);
+        return [open, c-.05, c+.08, c-.16, c, 1000, close-1, c*1000, 100, 600, c*600, 0];
+      }));
+    };
+    const scan = () => runVipBatch(db, { crypto: true, forex: false, mode, now: now + 500, fetcher: feed });
+    const first = await scan();
+    assert.deepEqual(first.errors, []);
+    now += hour;
+    const second = await scan();
+    assert.deepEqual(second.errors, []);
+    if (scope === 'empty') {
+      assert.equal(reads, 0);
+      assert.deepEqual(packets.flatMap(p => p.p_events), []);
+      continue;
+    }
+    const watch = packets[0].p_events.find((e: any) => e.signal_status === 'CONDITIONAL');
+    const confirmation = packets[1].p_events.find((e: any) => e.signal_status === 'CONFIRMED');
+    assert.equal(watch.strategy_id, 'basis_shock');
+    assert.equal(confirmation.parent_conditional_id, watch.conditional_id);
+    assert.equal(confirmation.grade, scope === 'released' ? 'A++' : undefined);
+    assert.ok(confirmation.entry_low < confirmation.entry_price && confirmation.entry_high > confirmation.entry_price);
+    assert.equal(confirmation.tp1, confirmation.tp2);
+    assert.equal(state.active[watch.conditional_id].expiresAt, now + WIDTH['1d']);
   }
-  assert.deepEqual(packets[0],packets[1]);
-  const confirmed=packets[0].p_events.find((e:any)=>e.signal_status==='CONFIRMED'&&e.parent_conditional_id===id);
-  assert.ok(confirmed && confirmed.sl<confirmed.entry_price && confirmed.tp1>confirmed.entry_price);
 });
 
 test('an old active reference recovers the first missing native close or stays unresolved when it is absent', async () => {

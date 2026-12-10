@@ -82,8 +82,8 @@ def partial_exit(rows, funding, side, entry, plan, first, fill_at, complete_hori
                 funding_r=float(side*carry/plan.width),side_notional_r=float((entry+cash)/plan.width))
 
 
-def trade(tape, offer, cfg, lag, end):
-    plan = geometry(offer, cfg)
+def trade(tape, offer, cfg, lag, end, *, plan=None):
+    plan = plan if plan is not None else geometry(offer, cfg)
     side = offer.side
     start = (offer.at-tape.start)//FIVE
     fill = start + lag//5
@@ -99,7 +99,7 @@ def trade(tape, offer, cfg, lag, end):
         return unavailable("gap_before_entry")
     adverse = 2 if side == 1 else 1
     favorable = 1 if side == 1 else 2
-    first_target = plan.entry + side*cfg.get("partial",cfg["target"])*plan.width
+    first_target = plan.entry + side*cfg["partial"]*plan.width if "partial" in cfg else plan.target
     for row in before:
         if side*row[adverse] <= side*plan.stop:
             return unavailable("invalidated_before_arrival")

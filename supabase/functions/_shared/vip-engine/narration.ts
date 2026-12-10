@@ -1,8 +1,31 @@
 import type { LifecycleEvent } from './types.ts';
 
+const signalNames: Record<string, string> = {
+  basis_shock: 'Spot/perpetual basis convergence', spot_breadth: 'Spot market leadership',
+  'SM-trend-pullback': 'Trend pullback', 'SM-range-rotation': 'Range rotation',
+  'SM-session-break': 'Opening range retest', 'SM-inside-flag': 'Flag continuation', 'SM-failed-extreme': 'Failed breakout reversal',
+};
+
 export function renderVipLifecycle(event: LifecycleEvent) {
   const price = (n: number) => Number(n.toPrecision(9));
   const heading = `HASHIBOT · ${event.symbol} · ${event.strategy_id}`;
+  if (event.signal_status !== 'CANCELLED' && event.management === 'FULL_TARGET') {
+    const { entry_low: low, entry_high: high, sl, tp1 } = event;
+    const side = event.direction === 'LONG' ? 1 : -1;
+    if (low === undefined || high === undefined || ![low, high, sl, tp1].every(v => Number.isFinite(v) && v > 0) ||
+        low > high || side * ((side === 1 ? low : high) - sl) <= 0 || side * (tp1 - (side === 1 ? high : low)) <= 0 ||
+        !event.exit_by || !Number.isFinite(Date.parse(event.exit_by))) throw Error('VIP_SIGNAL_TERMS_INVALID');
+    const title = 'HASHIBOT · ' + event.symbol + ' · ' + event.direction + (event.grade ? ' · ' + event.grade : '');
+    const market = 'Binance USD-M perpetual · ' + (signalNames[event.strategy_id] ?? event.strategy_id) + ' · ' + event.setup_frame;
+    const zone = 'Entry zone ' + price(low) + '–' + price(high) + ' · SL ' + price(sl) + ' · Full target ' + price(tp1);
+    if (event.signal_status === 'CONDITIONAL') return [
+      title, market, 'SETUP WATCH', event.trigger_condition, 'Projected ' + zone,
+      'Confirmation due ' + event.expires_at, 'Ref ' + event.conditional_id,
+    ].join('\n');
+    return [title, market, 'ENTRY CONFIRMED AT CANDLE CLOSE', zone,
+      'Enter within 15 minutes while price is in the zone and both levels are intact.',
+      'Close any remaining position at ' + event.exit_by, 'Ref ' + event.parent_conditional_id].join('\n');
+  }
   switch (event.signal_status) {
     case 'CONDITIONAL': {
       const window = event.expires_at ? 'Expires ' + event.expires_at.replace('T', ' ').replace('.000Z', ' UTC') :

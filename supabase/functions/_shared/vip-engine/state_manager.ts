@@ -4,6 +4,8 @@ import { btcReturn, exposureAllowed, FOREX_UNIVERSE, MIN_QUALITY, priceTargets, 
 import { atr, directional, sign } from './indicators.ts';
 import { strategiesCrypto } from './strategies_crypto.ts';
 import { strategiesFx } from './strategies_fx.ts';
+import { advanceSignalChannel, type SignalMode, type TrackedSignalWatch } from './signal_mode_channel.ts';
+import { signalReferenceExit } from './signal_mode.ts';
 import { WIDTH, type Bar, type Calendar, type CancelReason, type Context, type Direction, type LifecycleEvent,
   type Market, type Params, type Setup, type Strategy, type Targets, type Timeframe } from './types.ts';
 
@@ -12,13 +14,14 @@ const HOUR = WIDTH['1h'];
 const EXPIRY = 12;
 type Pending = Exposure & { id: string; strategy: string; armedAt: number; observationAt: number; age: number;
   setup: Setup; projected: Targets; public: boolean; params: Params };
-export type PublishedResult = { setupId: string; outcome: 'TP1' | 'STOP'; closedAt: number };
+export type PublishedResult = { setupId: string; outcome: 'TP1' | 'STOP' | 'TIME_EXIT'; closedAt: number; exitPrice?: number };
 type Position = Exposure & { strategy: string; entry: number; targets: Targets; openedAt: number;
-  lastAt: number; published: boolean; primaryDone: boolean };
+  lastAt: number; published: boolean; primaryDone: boolean; expiresAt?: number };
 export type EngineState = {
   at: number; pending: Record<string, Pending>; active: Record<string, Position>;
   cooldown: Record<string, number>; usedTheses: Record<string, number>; edge: Record<string, Outcome[]>;
   governance: Record<string, { shadow: boolean; trades: Outcome[] }>;
+  signalPending?: Record<string, TrackedSignalWatch>;
 };
 export const initialState = (): EngineState => ({
   at: 0, pending: {}, active: {}, cooldown: {}, usedTheses: {}, edge: {}, governance: {},
@@ -52,6 +55,7 @@ export type EngineInput = {
   at: number; markets: readonly Market[]; calendar?: Calendar;
   publication?: boolean; publishChannels?: ReadonlySet<Exposure['channel']>; selectedStrategies?: readonly Strategy[]; universe?: ReadonlySet<string>;
   parameters?: (strategy: Strategy, symbol: string) => Params;
+  signalMode?: SignalMode;
   /** Older closed crypto bars recovered for active reference positions only. */
   positionHistory?: ReadonlyMap<string, readonly Bar[]>;
   /** Price-unit round trip cost for primary outcome measurement. */
@@ -141,6 +145,16 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
       // A missing intraday bar leaves the order of any stop and target unobservable.
       if (b.at > input.at || !validBar(b) || !adjacent(p.symbol, p.channel, p.lastAt, b.at, WIDTH['15m'])) break;
       p.lastAt = b.at;
+      if (p.expiresAt !== undefined) {
+        const hit = signalReferenceExit(p.direction, p.targets.sl, p.targets.tp1, p.expiresAt, b);
+        if (!hit) continue;
+        const net = (side * (hit.price - p.entry) - .0008 * (p.entry + hit.price)) / Math.abs(p.entry - p.targets.sl);
+        // A chart reference includes modeled fees. Subscriber fills and funding are scored in the separate replay.
+        input.onOutcome?.({ win: net > 0, r: net, symbol: p.symbol, strategy: p.strategy, openedAt: p.openedAt, closedAt: b.at });
+        if (p.published && input.publication) results.push({ setupId: id, outcome: hit.outcome, closedAt: b.at, exitPrice: hit.price });
+        delete state.active[id];
+        break;
+      }
       const adverse = side * (side === 1 ? b.low : b.high), favorable = side * (side === 1 ? b.high : b.low);
       const effectiveStop = p.primaryDone ? p.entry : p.targets.sl;
       const stopped = adverse <= effectiveStop * side;
@@ -305,6 +319,11 @@ export function advance(previous: EngineState, input: EngineInput) {
     if (p.setup.thesisAt !== undefined) state.usedTheses[`${k}:${p.direction}`] = p.setup.thesisAt;
     state.active[p.id] = { channel: p.channel, symbol: p.symbol, direction: p.direction, strategy: p.strategy,
       entry: c.b.close * sign(p.direction), targets: plan, openedAt: at, lastAt: at, published: eligible, primaryDone: false };
+  }
+  if (input.signalMode) {
+    const closed = input.markets.map(m => ({ ...m, bars: bars.get(m.symbol)!,
+      spotHours: m.spotHours?.filter(b => b.at <= at) }));
+    advanceSignalChannel(state, { ...input, markets: closed }, input.signalMode, events);
   }
   return { state, events, results };
 }

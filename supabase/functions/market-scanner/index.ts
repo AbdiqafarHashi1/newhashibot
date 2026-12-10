@@ -2978,7 +2978,6 @@ Deno.serve(async (req: Request) => {
         try {
           const batch = await runVipBatch(supabase, { mode: vipMode,
             crypto: config.signal_enable_crypto, forex: config.signal_enable_forex,
-            cryptoBudget: Number(Deno.env.get("VIP_CRYPTO_SYMBOL_BUDGET")),
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') });
           const finished = new Date().toISOString();
           const status = batch.errors.length ? (batch.symbols ? 'Partial' : 'Failed') :

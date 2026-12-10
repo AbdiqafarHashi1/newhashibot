@@ -151,6 +151,56 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const free = renderCanonicalTruth(freeLegacy, 'free')[0].text;
     assert.match(free, /locked/);
     assert.doesNotMatch(free, /100|90|108.5/);
+
+    await db.exec(readFileSync('supabase/migrations/20261210020000_crypto_vip_signal_mode.sql', 'utf-8'));
+    const later = next + 2 * 86_400_000, confirmedAt = later + 3_600_000, deadline = confirmedAt + 86_400_000;
+    const iso = (t: number) => new Date(t).toISOString();
+    const freshId = 'vip-v1:basis_shock:BTCUSDT:LONG:' + later;
+    const terms = { management: 'FULL_TARGET', grade: 'A++', entry_low: 98, entry_high: 102, sl: 90, tp1: 120,
+      tp2: 120, setup_frame: '1h', exit_by: iso(deadline), strategy_id: 'basis_shock' };
+    const watch = { ...arms, ...terms, conditional_id: freshId, expires_at: iso(confirmedAt), timestamp_utc: iso(later) };
+    const signal = { ...btc[1], ...terms, parent_conditional_id: freshId, timestamp_utc: iso(confirmedAt) };
+    const version = async () => (await db.query<{version:number}>('select version from vip_engine_state')).rows[0].version;
+    const batch = async (state: object, events: object[], results: object[] = []) =>
+      (await db.query<{ok:boolean}>('select commit_vip_engine_batch($1,$2::jsonb,$3::jsonb,$4::jsonb) as ok',
+        [await version(), JSON.stringify(state), JSON.stringify(events), JSON.stringify(results)])).rows[0].ok;
+    const beforeGate = await version();
+    await assert.rejects(batch({ at: later }, [watch]), /RELEASE_REQUIRED/);
+    assert.equal(await version(), beforeGate);
+    await db.exec('set role service_role');
+    await assert.rejects(db.query("insert into vip_crypto_signal_releases values ('basis_shock','fixture')"), /permission denied/);
+    await db.exec('reset role');
+    // Only this in-memory database receives a release fixture.
+    await db.query("insert into vip_crypto_signal_releases values ('basis_shock','local integration fixture')");
+    await assert.rejects(batch({ at: later }, [{ ...watch, grade: undefined }]), /RELEASE_REQUIRED/);
+    await assert.rejects(batch({ at: later }, [{ ...watch, entry_low: 89 }]), /TERMS_INVALID/);
+    assert.ok(await batch({ at: later }, [watch]));
+    const activeSignal = { [freshId]: { openedAt: confirmedAt, lastAt: confirmedAt, published: true, primaryDone: false, expiresAt: deadline } };
+    assert.ok(await batch({ at: confirmedAt, active: activeSignal }, [signal]));
+    const sampleCard = (await samples()).rows.at(-1)!;
+    assert.deepEqual(Object.keys(sampleCard.payload).sort(), ['direction','kind','reference','symbol']);
+    const outcome = { setupId: freshId, outcome: 'TIME_EXIT', closedAt: deadline, exitPrice: 102.5 };
+    await assert.rejects(batch({ at: deadline, active: {} }, [], [{ ...outcome, closedAt: deadline-900000 }]), /OUTCOME_INVALID/);
+    assert.ok(await batch({ at: deadline, active: {} }, [], [outcome]));
+    assert.equal(await queued(freshId + ':PRIMARY_RESULT:vip_crypto'), 0);
+    await sent(freshId + ':CONFIRMED:vip_crypto');
+    assert.equal(await queued(freshId + ':PRIMARY_RESULT:vip_crypto'), 1);
+    assert.equal(await queued(freshId + ':FREE_RESULT:free'), 0);
+    await sent(freshId + ':FREE_PREVIEW:free');
+    assert.equal(await queued(freshId + ':FREE_RESULT:free'), 1);
+    const freeTime = (await samples()).rows.at(-1)!.payload;
+    assert.equal(freeTime.outcome, 'TIME_EXIT');
+    assert.doesNotMatch(renderCanonicalTruth({ ...resultTruth, payload: freeTime }, 'free')[0].text, /102\.5|120|98–102/);
+    await sent(freshId + ':PRIMARY_RESULT:vip_crypto');
+    const timed = (await db.query<any>('select * from my_crypto_vip_channel() where setup_id=$1', [freshId])).rows[0];
+    assert.deepEqual([timed.status, +timed.entry_low, +timed.entry_high, +timed.outcome_price], ['TIME_EXIT',98,102,102.5]);
+    assert.match(renderCanonicalTruth({ ...outcomeTruth, payload: { ...fact.payload, setup_id: freshId,
+      outcome: 'TIME_EXIT', level: 102.5 } }, 'vip_crypto')[0].text, /time limit · 102.5/);
+    const stillReleased = async () => (await db.query<{ok:boolean}>(
+      "select vip_crypto_entry_released($1,'CONFIRMED') as ok", [freshId])).rows[0].ok;
+    assert.equal(await stillReleased(), true);
+    await db.exec('delete from vip_crypto_signal_releases');
+    assert.equal(await stillReleased(), false);
   } finally {
     await db.close();
   }

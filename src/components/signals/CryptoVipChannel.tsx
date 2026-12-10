@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { usePreviewViewer } from '../../contexts/OwnerPreviewContext';
 import { supabase } from '../../lib/supabase';
 
-type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1';
+type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1' | 'TIME_EXIT';
 type ChannelRow = {
   setup_id: string; occurred_at: string; status: Status; symbol: string; direction: string;
   entry: number; stop_loss: number; target1: number; target2: number; detail: string | null; expires_at?: string | null;
+  entry_low?: number | null; entry_high?: number | null; exit_by?: string | null; outcome_price?: number | null;
 };
 const labels: Record<Status, string> = {
   CONDITIONAL: 'Watching', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', STOP: 'Stop reached', TP1: 'Primary target reached',
+  TIME_EXIT: 'Time limit reached',
 };
 const cancelReasons: Record<string, string> = {
   FRONT_RUN_TP1: 'Price reached the projected target before entry.',
@@ -57,12 +59,18 @@ export function CryptoVipChannel() {
         </div>
         <time className="text-xs text-zinc-400" dateTime={row.occurred_at}>{localTime.format(new Date(row.occurred_at))} EAT</time>
         {row.status === 'CANCELLED' ? <p className="mt-1 text-sm">{cancelReasons[row.detail ?? ''] ?? 'Closed without entry.'}</p> :
-          <p className="mt-1 text-sm">{row.status === 'CONDITIONAL' ? 'Projected entry' : 'Reference entry'} {price.format(row.entry)}
+          row.entry_low != null && row.entry_high != null ? <p className="mt-1 text-sm">
+            {row.status === 'CONDITIONAL' ? 'Projected entry zone ' : 'Entry zone '}{price.format(row.entry_low)}–{price.format(row.entry_high)}
+            {' · Stop '}{price.format(row.stop_loss)}{' · Full target '}{price.format(row.target1)}
+            {row.exit_by && <> · Exit by {localTime.format(new Date(row.exit_by))} EAT</>}
+          </p> : <p className="mt-1 text-sm">{row.status === 'CONDITIONAL' ? 'Projected entry' : 'Reference entry'} {price.format(row.entry)}
             {' · Stop '}{price.format(row.stop_loss)}{' · TP1 '}{price.format(row.target1)}{' · Optional TP2 '}{price.format(row.target2)}</p>}
         {row.status === 'CONDITIONAL' && <p className="mt-1 text-sm text-zinc-400">{row.detail}
           {row.expires_at && <> · Expires <time dateTime={row.expires_at}>{localTime.format(new Date(row.expires_at))} EAT</time></>}
         </p>}
-        {(row.status === 'STOP' || row.status === 'TP1') && <p className="mt-1 text-xs text-zinc-400">Reference outcome from closed market candles.</p>}
+        {['STOP','TP1','TIME_EXIT'].includes(row.status) && <p className="mt-1 text-xs text-zinc-400">
+          Reference outcome from closed market candles{row.outcome_price != null && <> · {price.format(row.outcome_price)}</>}.
+        </p>}
       </li>)}</ul>}
   </section>;
 }

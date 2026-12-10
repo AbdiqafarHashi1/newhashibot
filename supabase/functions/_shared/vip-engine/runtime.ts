@@ -2,15 +2,20 @@ import { conditionalWatchFeed } from '../conditional-watch-feed.ts';
 import { decodeNativeKline } from '../native-kline.ts';
 import { loadMT5Candles } from '../mt5-market-data-provider.ts';
 import { verifiedCalendarEvents } from '../watched-market-context.ts';
-import { cryptoUniverse, FOREX_UNIVERSE } from './arbitration_engine.ts';
+import { FOREX_UNIVERSE } from './arbitration_engine.ts';
+import { SIGNAL_FAMILIES, SIGNAL_SYMBOLS } from './signal_mode.ts';
+import { scanFamilies, type SignalMode } from './signal_mode_channel.ts';
+import { FLOW_FAMILIES } from './signal_mode_flow.ts';
+import { strategiesFx } from './strategies_fx.ts';
 import { advance, initialState, observePending, type EngineState, type PriceObservation } from './state_manager.ts';
 import { WIDTH, type Bar, type Calendar, type Market, type Timeframe } from './types.ts';
 
 const BINANCE = 'https://fapi.binance.com/fapi/v1';
 const frames = Object.keys(WIDTH) as Timeframe[];
-type SourceBar = Omit<Bar, 'at'> & { open_time: string };
+type SourceBar = Omit<Bar, 'at'> & { open_time: string; quote_volume?: number; taker_buy_quote_volume?: number };
 const toBars = (rows: readonly SourceBar[], tf: Timeframe): Bar[] => rows.map(({ open_time, ...b }) => ({
   open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, at: Date.parse(open_time) + WIDTH[tf],
+  quoteVolume: b.quote_volume, buyQuote: b.taker_buy_quote_volume,
 }));
 
 async function json(url: string, fetcher: typeof fetch) {
@@ -48,11 +53,6 @@ export function settledFunding(rows: unknown, symbol: string, at: number): Marke
   return { at: last.fundingTime, rate: Number(last.fundingRate), intervalHours: 8 };
 }
 
-async function funding(symbol: string, at: number, fetcher: typeof fetch): Promise<Market['funding']> {
-  const rows = await json(`${BINANCE}/fundingRate?symbol=${encodeURIComponent(symbol)}&startTime=${at - 24 * WIDTH['1h']}&endTime=${at}&limit=24`, fetcher);
-  return settledFunding(rows, symbol, at);
-}
-
 async function calendar(db: any, at: number): Promise<Calendar | undefined> {
   const { data, error } = await db.from('intelligence_events').select('created_at,metadata')
     .eq('market', 'forex').gte('created_at', new Date(at - WIDTH['1h'] / 2).toISOString())
@@ -68,10 +68,9 @@ async function calendar(db: any, at: number): Promise<Calendar | undefined> {
 
 type Mode = 'SHADOW' | 'PUBLISH';
 const cryptoCache = new Map<string, { period: number; rows: Bar[] }>();
-const fundingCache = new Map<string, NonNullable<Market['funding']>>();
 
 export async function runVipBatch(db: any, options: {
-  crypto: boolean; forex: boolean; mode: Mode; cryptoBudget?: number; feedIdentity?: string; now?: number; fetcher?: typeof fetch;
+  crypto: boolean; forex: boolean; mode: Mode; feedIdentity?: string; now?: number; fetcher?: typeof fetch;
 }) {
   const now = options.now ?? Date.now(), fetcher = options.fetcher ?? fetch;
   const at = Math.floor(now / WIDTH['15m']) * WIDTH['15m'];
@@ -113,24 +112,36 @@ export async function runVipBatch(db: any, options: {
 
   const errors: string[] = [];
   let eligible = new Set<string>();
-  if (options.crypto) {
+  const signalMode: SignalMode = { mode: options.mode };
+  if (!options.crypto) {
+    signalMode.researchFamilies = [];
+  } else if (!shadow) {
+    const { data, error } = await db.from('vip_crypto_signal_releases').select('strategy_id');
+    if (error) errors.push('VIP_SIGNAL_RELEASES_UNAVAILABLE');
+    else signalMode.releasedFamilies = (data ?? []).map((r: { strategy_id: string }) => r.strategy_id);
+  }
+  const families = scanFamilies(signalMode);
+  if (options.crypto && families.length) {
     try {
       const [exchange, tickers] = await Promise.all([json(`${BINANCE}/exchangeInfo`, fetcher), json(`${BINANCE}/ticker/24hr`, fetcher)]);
       const traded = new Set<string>(exchange.symbols.filter((s: any) => s.status === 'TRADING' &&
         s.contractType === 'PERPETUAL' && s.quoteAsset === 'USDT').map((s: any) => s.symbol));
-      eligible = new Set(cryptoUniverse(tickers.filter((t: any) => Number.isFinite(t.closeTime) &&
-        Math.abs(now - t.closeTime) < WIDTH['15m']).map((t: any) => ({
-        symbol: t.symbol, quoteVolume: Number(t.quoteVolume),
-      })), traded, options.cryptoBudget).filter(symbol => traded.has(symbol)));
+      const fresh = new Set(tickers.filter((t: any) => Number.isFinite(t.closeTime) &&
+        Math.abs(now - t.closeTime) < WIDTH['15m'] && Number(t.quoteVolume) > 0).map((t: any) => t.symbol));
+      eligible = new Set(SIGNAL_SYMBOLS.filter(s => traded.has(s) && fresh.has(s)));
     } catch {
       errors.push('VIP_CRYPTO_UNIVERSE_UNAVAILABLE');
     }
   }
   if (options.forex) for (const symbol of FOREX_UNIVERSE) eligible.add(symbol);
   const tracked = [...Object.values(previous.pending), ...Object.values(previous.active)];
-  const scanSymbols = [...new Set([...eligible, ...tracked.map(p => p.symbol)])];
+  const watched = Object.values(previous.signalPending ?? {}).map(w => w.plan.symbol);
+  const scanSymbols = [...new Set([...eligible, ...tracked.map(p => p.symbol), ...watched])];
   const markets = new Map(scanSymbols.map(symbol => [symbol, { symbol, bars: {} } as Market]));
-  const requests = scanSymbols.flatMap(symbol => frames.filter(tf => eligible.has(symbol) || tf === '15m')
+  const researchPrice = SIGNAL_FAMILIES.some(f => families.includes(f));
+  const hourlyFlow = at % WIDTH['1h'] === 0 && FLOW_FAMILIES.some(f => families.includes(f));
+  const requests = scanSymbols.flatMap(symbol => frames.filter(tf => tf === '15m' ||
+    eligible.has(symbol) && (!symbol.endsWith('USDT') || researchPrice && tf !== '1d' || hourlyFlow && tf === '1h'))
     .map(tf => ({ symbol, tf })));
   if (eligible.has('XAUUSD')) requests.push({ symbol: 'DXY', tf: '4h' });
 
@@ -162,20 +173,20 @@ export async function runVipBatch(db: any, options: {
     options.forex ? calendar(db, at).catch(() => undefined) : undefined,
   ]);
   if (options.forex && !calendarSnapshot) errors.push('VIP_FX_CALENDAR_UNAVAILABLE');
-  if (options.crypto) await pool([...eligible].filter(s => s.endsWith('USDT')), async symbol => {
-    try {
-      const cached = fundingCache.get(symbol);
-      const observation = cached && cached.at <= at && at < settlementBoundary(cached.at) + fundingPeriod
-        ? cached : await funding(symbol, at, fetcher);
-      if (observation) {
-        if (fundingCache.size >= 80) fundingCache.clear();
-        fundingCache.set(symbol, observation);
-        markets.get(symbol)!.funding = observation;
+  if (hourlyFlow) {
+    await pool([...eligible].filter(s => s.endsWith('USDT')), async symbol => {
+      try {
+        const spot = symbol === '1000PEPEUSDT' ? 'PEPEUSDT' : symbol;
+        const feed = await conditionalWatchFeed(db, spot, '1h', now, undefined, fetcher, 240, 'SPOT');
+        const rows = toBars(feed.candles, '1h').filter(b => b.at <= at);
+        if (rows.at(-1)?.at !== at) throw Error('STALE_SPOT_CLOSE');
+        markets.get(symbol)!.spotHours = spot === symbol ? rows : rows.map(b => ({ ...b,
+          open: 1000 * b.open, high: 1000 * b.high, low: 1000 * b.low, close: 1000 * b.close }));
+      } catch {
+        errors.push(`VIP_SPOT_HOURS_UNAVAILABLE:${symbol}`);
       }
-    } catch {
-      errors.push(`VIP_FUNDING_UNAVAILABLE:${symbol}`);
-    }
-  });
+    });
+  }
 
   const marketList = [...markets.values()];
   const positionHistory = new Map<string, Bar[]>();
@@ -213,6 +224,7 @@ export async function runVipBatch(db: any, options: {
     publishChannels.add('vip_crypto');
   if (options.forex && calendarSnapshot) publishChannels.add('vip_forex_gold');
   const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot, positionHistory,
+    selectedStrategies: strategiesFx, signalMode,
     publication: true, publishChannels, cost: (symbol, entry) => symbol.endsWith('USDT') ? entry * 0.0016 : 0 });
   const { data: committed, error: commitError } = await db.rpc(commit, {
     p_version: saved.version, p_state: advanced.state, p_events: advanced.events, p_results: advanced.results,
