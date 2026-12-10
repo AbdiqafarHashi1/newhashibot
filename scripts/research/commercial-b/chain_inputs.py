@@ -5,8 +5,9 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 from time import sleep
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
@@ -20,6 +21,20 @@ from qualify import lock
 BUCKET="https://aws-public-blockchain.s3.amazonaws.com"
 NS={"s":"http://s3.amazonaws.com/doc/2006-03-01/"}
 DATES={"development":("2022-10-01","2025-01-01"),"transfer":("2024-10-01","2026-10-01")}
+
+
+def retained_days():
+    verified={}
+    paths=[HERE/"chain-ETH-verified-blocks.json.gz", *sorted(HERE.glob("chain-ETH-blocks-*.json.gz"))]
+    for path in paths:
+        if not path.exists():
+            continue
+        for row in book(path.name)["days"]:
+            prior=verified.get(row["day"])
+            if prior is not None and prior!=row:
+                raise ValueError(f"Conflicting block histories for {row['day']}")
+            verified[row["day"]]=row
+    return verified
 
 
 class ColumnReader(io.RawIOBase):
@@ -133,33 +148,45 @@ def acquire(store,stage,asset):
         months=sorted({d[:7] for d in days})
         cache=store/"ethereum-burn"
         cache.mkdir(exist_ok=True)
-        retained=HERE/"chain-ETH-verified-blocks.json.gz"
-        if retained.exists():
-            for d in book(retained.name)["days"]:
-                key=hashlib.sha256(json.dumps(d["objects"],sort_keys=True).encode()).hexdigest()
-                path=cache/(key+".json")
-                if not path.exists():
-                    atomic_json(path,d)
+        saved=retained_days()
+        for row in (known or []):
+            if row["day"] in saved and saved[row["day"]]!=row:
+                raise ValueError("Complete source disagrees with a retained partition")
+            saved[row["day"]]=row
         def catalog_month(month):
             path=cache/f"catalog-{month}.json"
             if not path.exists():
                 atomic_json(path,inventory(month))
             return read_json(path)
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            listings=[obj for block in pool.map(catalog_month,months) for obj in block] if known is None else [o for d in known for o in d.get("objects",[])]
-        by_day={}
-        for obj in listings:
-            by_day.setdefault(obj["date"],[]).append(obj)
-        def extract(day):
-            items=by_day.get(day,[])
+        def extract(job):
+            day,items=job
             try:
                 return ethereum_day(cache,day,items)
-            except HTTPError as e:
-                if e.code!=404:
-                    raise
-                return dict(day=day,status="listed_partition_unavailable",objects=items)
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            values=list(pool.map(extract,days))
+            except (HTTPError,URLError,TimeoutError) as e:
+                return dict(day=day,status="archive_request_failed",error=str(e),objects=items)
+        values=[]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for month in months:
+                needed=[d for d in days if d.startswith(month)]
+                by_day={d:saved[d].get("objects",[]) for d in needed if d in saved}
+                if len(by_day)!=len(needed):
+                    try:
+                        objects=catalog_month(month)
+                    except (HTTPError,URLError,TimeoutError) as e:
+                        values.extend(dict(day=d,status="catalog_request_failed",error=str(e)) for d in needed if d not in saved)
+                        values.extend(saved[d] for d in needed if d in saved)
+                        continue
+                    for obj in objects:
+                        if obj["date"] not in saved:
+                            by_day.setdefault(obj["date"],[]).append(obj)
+                values.extend(saved[d] for d in needed if d in saved)
+                values.extend(pool.map(extract,[(d,by_day.get(d,[])) for d in needed if d not in saved]))
+                print("Checked partitions through",month,flush=True)
+        values.sort(key=lambda r:r["day"])
+        unavailable=[r for r in values if r["status"]!="verified"]
+        if unavailable:
+            atomic_json(cache/f"incomplete-{stage}.json",dict(missing=unavailable,total=len(values)))
+            raise ValueError(f"{len(unavailable)} Ethereum dates unavailable. Verified partitions are cached and later scoring is closed.")
         for prev,current in zip(values,values[1:]):
             if prev["status"]==current["status"]=="verified" and prev["last"]+1!=current["first"]:
                 raise ValueError("Missing Ethereum boundary blocks")
@@ -170,20 +197,24 @@ def acquire(store,stage,asset):
 def checkpoint(store):
     from run import write_gz
     dates=pd.date_range(*DATES["development"],freq="D",inclusive="left").strftime("%Y-%m-%d").tolist()
-    daily={}
+    daily=retained_days()
     for f in (store/"ethereum-burn").glob("*.json"):
-        if f.name.startswith("catalog-"):
+        if not re.fullmatch(r"[a-f0-9]{64}",f.stem):
             continue
         item=read_json(f)
         if item["day"] in dates and item["status"]=="verified":
+            if item["day"] in daily and daily[item["day"]]!=item:
+                raise ValueError("Cached Ethereum day differs from retained history")
             daily[item["day"]]=item
     matched=[daily[d] for d in dates if d in daily]
     missing=[d for d in dates if d not in daily]
     if not matched or not missing:
         raise ValueError("A partial checkpoint requires observed and unavailable days")
-    write_gz(HERE/"chain-ETH-verified-blocks.json.gz",dict(days=matched,requested=len(dates),
+    first=HERE/"chain-ETH-verified-blocks.json.gz"
+    path=first if not first.exists() or len(book(first.name)["days"])==len(matched) else HERE/f"chain-ETH-blocks-{len(matched):04d}.json.gz"
+    write_gz(path,dict(days=matched,requested=len(dates),
              first_missing=missing[0],missing_days=missing,stage="partial_development_inputs_only"))
-    print(len(matched),"verified days;",len(missing),"missing; first",missing[0],flush=True)
+    print(path.name,len(matched),"verified days;",len(missing),"missing; first",missing[0],flush=True)
 
 
 if __name__=="__main__":

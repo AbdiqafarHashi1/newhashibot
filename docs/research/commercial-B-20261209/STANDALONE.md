@@ -2,6 +2,25 @@
 
 **Crypto VIP remains unqualified.** The owner prefers 65–75% wins and accepts a lower win rate when payoff and consistency support it. Positive stressed expectancy, PF ≥1.5, monthly profitability and losing streaks govern economic selection. Cadence and acknowledged delivery are measured separately. Sparse profitable studies stay visible. No adaptive allocation or new publication rule was enabled.
 
+## Commercial intraday feasibility
+
+The forced-liquidation continuation pilot obtained 4,241 public snapshots across 14 matched contracts on July 1, 2025 using 68,325 compressed bytes. Twelve five-minute intervals met the size and concentration rule, six confirmed, and four passed the hourly and per-coin limits. At 15-minute arrival and $1,000 displayed size, DOGE and SOL reached target, a second SOL timed out at −0.111R, and the remaining DOGE was outside its published entry zone. The three completed references earned +3.466R after crossing the spread, 15bps per side and signed funding. Median holding was 2.89 hours. The one loss makes the day’s PF of 32.36 highly unstable. Preserve the rule as a sparse research lead. The registered four-close threshold for expanding this particular July pilot was missed. [Frozen quote protocol](FORCED-FLOW.md) · [Source identities and quote receipts](forced-pilot.json.gz)
+
+The two short screens reused dated, liquid perpetuals and cached five-minute trades. All rows include 15-minute subscriber arrival, 15bps on each side, signed funding, original entry zones, adverse stops, hourly direction limits and one active reference per coin. A reference could stay open for eight hours. The two calendar samples are disjoint and were previously used by other research. [Frozen mechanisms](INTRADAY-FEASIBILITY.md) · [June ledger](intraday-pilot.json.gz) · [Opposite-direction protocol](VALUE-TRAP.md) · [July ledger](value-trap-screen.json.gz)
+
+| Rule and 2025 dates | Net wins / closes | Closes/day | Median hold | Stressed PF | Net R/close | Longest losing streak |
+|---|---:|---:|---:|---:|---:|---:|
+| Market Profile rotation, June 2–15 | 8/41 | 2.93 | 2.92h | 0.136 | −0.814 | 12 |
+| Directional-change overshoot, June 2–15 | 122/317 | 22.64 | 5.08h | 0.625 | −0.245 | 9 |
+| Opposite-direction value trap, July 1–14 | 17/30 | 2.14 | 3.46h | 0.393 | −0.199 | 5 |
+| Original rotation control, July 1–14 | 8/18 | 1.29 | 5.96h | 1.534 | +0.318 | 6 |
+
+Directional change earned 0.022R gross per close and incurred 0.268R in stressed trading costs before funding. Its apparent frequency cannot supply profitable subscriber signals. The original rotation earned +5.731R in July despite a 44.4% win rate. Preserve that observation alongside the June loss. Across the 28 observed dates it earned −27.632R on 59 closes, PF 0.440. The value trap won more often and lost money in July. Neither direction earned a wider acquisition or portfolio reweighting.
+
+The U.S. Bitcoin ETF valuation-hour screen returned four confirmed setups across 242 full trading sessions. All four stopped at immediate and five-minute entry. At 15 minutes three had already invalidated and one was outside the zone. The matched earlier-hour control had one confirmation, also invalidated before 15-minute arrival. Retire this benchmark-flow rule for Crypto VIP. [Valuation-hour specification](BENCHMARK.md) · [Paired observations](benchmark-development.json.gz)
+
+## Other standalone discoveries
+
 | New independent mechanism | Development result at 15-minute arrival | Subsequent evidence | Decision |
 |---|---|---|---|
 | New-perpetual opening VWAP rejection | 16/29 net wins, PF 1.973, +0.474R per close in 2024 at 30bps per side | 20/74, PF 0.612, −0.298R per close across 522 first-observed contracts in January 2025–October 2026. Five profitable months of 22, longest losing streak 13 | Retire. The discovery return failed to transfer |
@@ -9,7 +28,7 @@
 | Spot plus matching quarterly delivery future | Two quoted setups across 16 BTC/ETH asset-expiries in 2023–24. Under the adverse two-leg model one missed and one lost 0.020R, including four fills and collateral financing | Zero qualifying quoted spreads in 14 subsequent asset-expiries through September 2026 | Retire at these executable prices, costs and capital requirements |
 | Bitcoin miner hash-rate recovery | Two stressed closes in 2023–24, both losses, −1.048R per close | Did not reach transfer | Preserve as small-sample negative evidence |
 | U.S. cash-market reopening after a weekend markdown, BTC and ETH tested separately | One BTC close lost 1.211R over 43 eligible 2024 weeks. One ETH close earned 0.456R over 19 eligible weeks | One ETH winner leaves the loss denominator and PF undefined | No nomination |
-| Ethereum execution-fee relief after a price shock | Zero completed trades on the contiguous verified development prefix | Full development pending. Retained 218 of 823 requested days, covering 1,555,372 actual blocks. April 29, 2023 is the first missing day | Preserve the source checkpoint. Full ETH profitability remains unknown |
+| Ethereum execution-fee relief after a price shock | Zero trades on the contiguous usable development prefix from January 1 through May 10, 2023 | Retained 221 of 823 requested network days and 1,576,815 actual blocks. May 8, 2023 is the first missing network day; the rule waits a further 48 hours after each day closes | Park for longer-horizon research. No commercial case for collecting 602 more days on this evidence |
 
 The new-contract catalog includes 930 historical ASCII USDT symbols and delistings. Of these, 131 had their first observed trading month in the discovery cohort. The rejection rule had seven profitable discovery months, two losing months and three flat. Its 12 otherwise price-observable entries or exits below the liquidity requirement matter. Including these price paths takes discovery PF from 1.973 to 1.467. The same sensitivity on 90 later closes gives PF 0.616. Native traded volume is a liquidity proxy. Actual side-specific quotes and customer fills remain unobserved. [Protocols and methodology sources](NEW-EDGES.md) · [Listing discovery](issue-development.json.gz) · [Frozen transfer](issue-transfer.json.gz) · [Dated-futures results](dated-transfer.json.gz) · [On-chain rules](CHAIN.md)
 
@@ -33,25 +52,17 @@ The economic selection trailed static by 0.0348R per calendar day. Its paired se
 
 ## Exact continuation
 
-Resume the missing Ethereum execution blocks from the verified columns in the partial receipt. The workspace returned HTTP 503 on both public S3 hostnames and an alternate public block archive. The partial run is bounded by the first missing network day and does not authorize a later fold. Use Python 3.12, pandas 2.2.3, numpy 2.3.5 and pyarrow 19.0.1 for the Ethereum extraction. Run these commands from the repository root.
+The tested intraday directions have closed decisions. Preserve the profitable spot-trend and relative-strength studies for swing-mode research with their original exits. Reproduce the newest commercial screens from the checkout with Python 3.12, pandas 2.2.3, numpy 2.3.5 and the established archive cache. The Ethereum checkpoint can be replayed directly from the retained block evidence without another network request. [Verified daily blocks](chain-ETH-blocks-0221.json.gz) · [Bounded on-chain result](chain-ETH-prefix-0221.json.gz)
 
 ```sh
 R=scripts/research/commercial-b
 CACHE=/absolute/path/to/vip-research-cache
-python "$R/edge_inputs.py" dated development --store "$CACHE"
-python "$R/edge_inputs.py" dated transfer --store "$CACHE"
-python "$R/edge_inputs.py" issues development --store "$CACHE"
-python "$R/new_issues.py" development --store "$CACHE"
-python "$R/edge_inputs.py" issues transfer --store "$CACHE"
-python "$R/new_issues.py" transfer --store "$CACHE"
-python "$R/dated_basis.py" development --store "$CACHE"
-python "$R/dated_basis.py" transfer --store "$CACHE"
-python "$R/chain_spot.py" development --asset BTC --store "$CACHE"
-python "$R/chain_spot.py" development --asset ETH --verified-prefix --store "$CACHE"
-python "$R/reopening.py" development --store "$CACHE"
+python "$R/intraday_feasibility.py" pilot --store "$CACHE"
+python "$R/value_trap.py" screen --store "$CACHE"
+python "$R/benchmark_flow.py" development --store "$CACHE"
+python "$R/forced_flow.py" pilot --store "$CACHE"
+python "$R/chain_spot.py" development --asset ETH --prefix-file chain-ETH-blocks-0221.json.gz --store "$CACHE"
 python "$R/verify_standalone.py" --store "$CACHE"
-python "$R/chain_inputs.py" development ETH --store "$CACHE"
-python "$R/chain_spot.py" development --asset ETH --store "$CACHE"
 ```
 
-Only a passing complete ETH receipt opens its registered later period. Public price windows through the stated cutoffs are spent development. November 27 through December 2 and the December 3–31, 2026 holdout stay sealed. Keep private-provider shadow testing separate from any subscriber claim. Actual paid cadence, fills and realized subscriber returns remain unmeasured.
+Full ETH profitability is unknown. Its saved extraction cursor can be used by a future longer-horizon study. November 27 through December 2 and the December 3–31, 2026 holdout stay sealed. The private receiver implementation is ready for a separately authorized shadow rehearsal. Actual paid cadence, fills and realized subscriber returns remain unmeasured.

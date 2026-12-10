@@ -2,7 +2,7 @@
 
 ## December 10 — Crypto VIP, draft PR 290
 
-Independent strategies take priority. The new-contract inventory short won 16/29 at stressed PF 1.973 in 2024 and 20/74 at PF 0.612 on later listings. Retire it and the failed opening-range breakout. No tested portfolio meets the revised economic goals. Ethereum fee-burn recovery has 218 verified input days and is the first unfinished standalone test. The scanner, private receiver and entitled dashboard remain staged for a separately authorized shadow rehearsal. [Outcomes and exact continuation](../research/commercial-B-20261209/STANDALONE.md) · [Product verification](../research/commercial-B-20261209/RESULTS.md)
+The forced-liquidation pilot generated four admissions and three quote-verified closes on one sampled date. Two won, for +3.466R after 15-minute arrival and 15bps per side. The most frequent new intraday rule produced 22.64 closes/day at PF 0.625. Market Profile rotation had PF 1.534 on its July control and 0.440 across both samples. The cadence portfolio averaged 4.73 modeled closes/day at PF 0.783. No portfolio earned commercial nomination. Park the sparse on-chain study after 221 verified network days. The scanner, private receiver and entitled dashboard are staged for a separately authorized shadow rehearsal. [Outcomes and continuation](../research/commercial-B-20261209/STANDALONE.md) · [Product verification](../research/commercial-B-20261209/RESULTS.md)
 
 ## December 9 — Commercial Mission 0 handoff
 

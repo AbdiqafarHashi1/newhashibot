@@ -1,6 +1,6 @@
 # Crypto VIP qualification checkpoint
 
-**The channel has no commercially qualified portfolio.** The latest research tests independent strategies before portfolio selection. New-contract inventory rejection reached PF 1.973 at 55.2% wins in 2024 and fell to PF 0.612 on later contracts. The latest economic gate has no win-rate veto. [Standalone results, retained profitable leads and continuation](STANDALONE.md) · [Revised qualification](PROFIT-FIRST.md)
+**The channel has no commercially qualified portfolio.** Forced-liquidation continuation earned +3.466R on three quote-verified closes on one historical date. Market Profile rotation had a profitable July control but PF 0.440 over both observed periods. The highest-frequency short-horizon rule reached 22.64 closes/day with negative stressed expectancy. The economic gate has no win-rate veto. [Standalone results, retained profitable leads and continuation](STANDALONE.md) · [Revised qualification](PROFIT-FIRST.md)
 
 
 ## Adaptive selection against the same static opportunities

@@ -94,10 +94,10 @@ def proposals(asset,daily,atr,network,a,b):
             pending=None
 
 
-def run(store,stage,only=None,partial=False):
+def run(store,stage,only=None,partial=False,prefix_file="chain-ETH-verified-blocks.json.gz"):
     first,last=map(stamp,FOLDS[stage])
     if partial:
-        retained=book("chain-ETH-verified-blocks.json.gz")
+        retained=book(prefix_file)
         last=min(last,stamp(retained["first_missing"])+3*DAY)
     if stage=="development":
         rules=[only] if only else sorted(CONFIG)
@@ -107,7 +107,7 @@ def run(store,stage,only=None,partial=False):
     receipts={}
     sources={f"dated-{stage}-inputs.json":checksum(HERE/f"dated-{stage}-inputs.json"),"CHAIN.md":checksum(HERE/"CHAIN.md")}
     for asset in rules:
-        source="chain-ETH-verified-blocks.json.gz" if partial else f"chain-{asset}-{stage}-inputs.json"
+        source=prefix_file if partial else f"chain-{asset}-{stage}-inputs.json"
         sources[source]=checksum(HERE/source)
         tape,daily,atr=price_data(store,asset,stage)
         network=(pd.Series({stamp(r["day"]):int(r["burn_wei"])/1e18 for r in retained["days"]
@@ -149,7 +149,8 @@ def run(store,stage,only=None,partial=False):
     filename=f"chain-{only}-{stage}.json.gz" if only else f"chain-{stage}.json.gz"
     result=dict(sources=sources,rules=receipts,advance=advance,provider_delivered=None)
     if partial:
-        filename="chain-ETH-prefix.json.gz"
+        filename=("chain-ETH-prefix.json.gz" if prefix_file=="chain-ETH-verified-blocks.json.gz"
+                  else prefix_file.replace("chain-ETH-blocks-","chain-ETH-prefix-"))
         result.update(advance=[],scope="incomplete development",decision_start=first,cutoff_exclusive=last)
     write_gz(HERE/filename,result)
 
@@ -159,8 +160,11 @@ if __name__=="__main__":
     p.add_argument("stage",choices=FOLDS)
     p.add_argument("--asset",choices=CONFIG)
     p.add_argument("--verified-prefix",action="store_true")
+    p.add_argument("--prefix-file",choices=[x.name for x in HERE.glob("chain-ETH-blocks-*.json.gz")],
+                   help="Use a newer retained partial source snapshot.")
     p.add_argument("--store",type=Path,required=True)
     a=p.parse_args()
-    if a.verified_prefix and (a.asset,a.stage)!=("ETH","development"):
+    if (a.verified_prefix or a.prefix_file) and (a.asset,a.stage)!=("ETH","development"):
         p.error("Only ETH development supports a verified prefix")
-    run(a.store.resolve(),a.stage,a.asset,a.verified_prefix)
+    run(a.store.resolve(),a.stage,a.asset,a.verified_prefix or bool(a.prefix_file),
+        a.prefix_file or "chain-ETH-verified-blocks.json.gz")
