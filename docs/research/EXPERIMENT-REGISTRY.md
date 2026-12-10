@@ -2,7 +2,16 @@
 
 ## December 10 — Crypto Prop Evaluation continuation
 
-The Binance/Coinbase broad spot attribution failed its full two-stage account gate. Preserve its matched parent, two filtered arms, 2025 year-end, complete benchmark and earlier-2024 paths under base and combined adverse fills. [Rules, results and input hashes](crypto-prop-evaluation-20261210/README.md)
+The Crypto Prop Evaluation continuation adds dated evidence for each discovery, frozen transfer and paired account comparison. Product selection remains Cell 47 V1. [Complete scorecard and source receipts](crypto-prop-evaluation-20261210/README.md) · [Reproduction and next checkpoint](crypto-prop-evaluation-20261210/CHECKPOINT.md)
+
+| Tested change | Historical decision |
+|---|---|
+| Broad Binance/Coinbase spot confirmation, measured OI and account positioning, monthly walk-forward estimators | Spot divergence produced 11 / 8 full / early on 20 benchmark purchases. The sole OI nominee lost 15.09R internally. None of eight walk-forward specifications cleared adverse discovery. |
+| Personal 4H pullback, six BTC-hedged relative-value portfolios and three unhedged follow-ups | Adding the Personal sleeve gave 41 / 25 on 116 rotating starts and 13 / 8 on 37 earlier starts. No hedged candidate passed discovery. The unhedged nominee lost money on both transfers. |
+| Aggregate liability at stressed stops and synchronized loss audit | Half-budget reached 97 / 5 and 8 / 2. Both original base hourly firm flags disappeared through the disputed hour on synchronized Binance minutes. Actual provider marks remain outstanding. |
+| US-session breakout, failed break and patient entry | All four 15-minute market-entry specifications lost net. The 1-minute resting retest lost 14.91R base and 24.78R under the shallow-touch adverse sensitivity. |
+| Opportunity-time regime rules, online priority and eligibility, execution-friction control, realized native exit labels | Fixed pool 39 / 24 on 116 benchmark starts, 12 / 10 on 37 earlier. Regime rules 52 / 21 and 9 / 5. Native rank 41 / 23 and 18 / 6. None of seven alternatives qualified across transfers and adverse costs. [Adaptive comparisons](crypto-prop-evaluation-20261210/README.md#adaptive-selection-within-each-phase) |
+| Local CFT lifecycle and native MT5 certification | Twelve phase/boundary fixtures, 14 matched drafts and five rejected export scenarios. Provider approval, terminal evidence and performance qualification remain open. |
 
 Updated 2026-12-08. Read with `../missions/MISSION-1-STATUS.md`. This is an index to retained evidence, not a new aggregate backtest. Entries below index relevant prior work; older research directories are not an assertion that every historical experiment has been re-audited. Append discoveries rather than repeating them. No obligation to preserve 21 configurations remains.
 

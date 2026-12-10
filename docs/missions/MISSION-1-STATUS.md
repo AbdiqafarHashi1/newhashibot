@@ -2,7 +2,7 @@
 
 ## December 10 — Crypto Prop Evaluation on PR 288
 
-The prespecified two-venue spot filter preserved eight day-30 passes on the 20-start benchmark and reduced full completions from 13 to 11. Earlier 2024 stayed at one of nine and zero by day 30. The next discovery generation tests positioning-led entries with measured open interest and long/short ratios on 2025. [Research, receipts and reproduction](../research/crypto-prop-evaluation-20261210/README.md)
+Evaluation remains unqualified. On 116 purchases staggered every five days, reserving half the stop budget completed 97 challenges and five by day 30. Earlier on 37 purchases it completed eight and two. The fixed five-engine comparison completed 39 / 24 and 12 / 10 in the same periods. Seven per-opportunity selection alternatives were compared with this fixed pool. Direction/breadth/volatility eligibility and both common-bracket and native-exit ranking failed to deliver repeatable gains in completion and speed. Keep Cell 47 V1 selected. The local operator now supports automatic, provider-confirmed demo phase progression and optional native MT5 entry certification. Cross-venue spot, positioning, walk-forward, four-hour swing, beta-hedged and unhedged relative value, US-session market and resting-entry receipts are retained. [Full results](../research/crypto-prop-evaluation-20261210/README.md) · [Continuation and tests](../research/crypto-prop-evaluation-20261210/CHECKPOINT.md)
 
 ## December 9 — Commercial Mission A research handoff
 
