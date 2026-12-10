@@ -119,7 +119,7 @@ function recordOutcome(state: EngineState, p: Position, bar: Bar, result: Outcom
   const k = key(p.symbol, p.strategy), groupKey = governanceKey(p);
   const group = state.governance[groupKey] ?? { shadow: false, trades: [] };
   group.trades = [...group.trades, result].slice(-40);
-  group.shadow = shadowMode(group.shadow, group.trades);
+  group.shadow = shadowMode(group.shadow, group.trades, p.channel === 'vip_crypto');
   state.governance[groupKey] = group;
   state.edge[k] = [...(state.edge[k] ?? []), result].slice(-60);
   input.onOutcome?.({ ...result, symbol: p.symbol, strategy: p.strategy, openedAt: p.openedAt, closedAt: bar.at });
@@ -140,7 +140,8 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
         const unit = Math.abs(p.entry - p.targets.sl);
         const cost = (input.cost?.(p.symbol, p.entry) ?? 0) / unit;
         const exit = stopped ? Math.min(b.open * side, p.targets.sl * side) : p.targets.tp1 * side;
-        recordOutcome(state, p, b, { win: !stopped, r: (exit - p.entry * side) / unit - cost }, input);
+        const netR = (exit - p.entry * side) / unit - cost;
+        recordOutcome(state, p, b, { win: p.channel === 'vip_crypto' ? netR > 0 : !stopped, r: netR }, input);
         if (p.published && input.publication) results.push({ setupId: id, outcome: stopped ? 'STOP' : 'TP1', closedAt: b.at });
         p.primaryDone = !stopped;
       }

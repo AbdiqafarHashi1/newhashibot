@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cryptoUniverse, exposureAllowed, priceTargets, shadowMode } from '../../supabase/functions/_shared/vip-engine/arbitration_engine.ts';
+import { cryptoUniverse, exposureAllowed, metrics, priceTargets, shadowMode } from '../../supabase/functions/_shared/vip-engine/arbitration_engine.ts';
 import { advance, initialState, observePending, strategies } from '../../supabase/functions/_shared/vip-engine/state_manager.ts';
 import { boundedParams, optimize } from '../../supabase/functions/_shared/vip-engine/optimizer.ts';
 import { WIDTH, type Bar, type Market, type Strategy } from '../../supabase/functions/_shared/vip-engine/types.ts';
@@ -32,6 +32,24 @@ const seed = (...symbols: string[]) => {
 };
 const step = (state: ReturnType<typeof initialState>, at: number, markets: Market[], selectedStrategies = [fake]) =>
   advance(state, { at, markets, selectedStrategies, publication: true });
+
+test('a primary target may realize a net reference loss and old target flags cannot inflate crypto quality', () => {
+  const state = initialState();
+  state.at = at;
+  state.active.tight = { channel: 'vip_crypto', symbol: 'BTCUSDT', direction: 'LONG', strategy: fake.id,
+    entry: 100, targets: { sl: 99.9, tp1: 100.085, tp2: 100.16 }, openedAt: at, lastAt: at,
+    published: true, primaryDone: false };
+  const after = { at: at + quarter, open: 100, high: 100.10, low: 99.99, close: 100.09, volume: 100 };
+  const result = advance(state, { at: at + quarter, markets: [market('BTCUSDT', [after])], publication: true,
+    selectedStrategies: [], cost: (_symbol, entry) => entry * .0016 });
+  assert.equal(result.results[0].outcome, 'TP1');
+  const trade = result.state.edge['BTCUSDT:' + fake.id][0];
+  assert.ok(trade.r < 0);
+  assert.equal(trade.win, false);
+  const legacy = [...Array(20).fill({ win: true, r: -.1 }), ...Array(20).fill({ win: true, r: .85 })];
+  assert.equal(metrics(legacy, true).winRate, .5);
+  assert.equal(shadowMode(false, legacy, true), true);
+});
 
 test('the registry has twelve distinct IDs and long/short symmetric stop and target geometry', () => {
   assert.equal(new Set(strategies.map(s => s.id)).size, 12);
