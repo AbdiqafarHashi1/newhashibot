@@ -37,6 +37,7 @@ test('same-millisecond quote ordering, unobserved marks and dated cross-currency
   const tie=[q(0,99.99,100),q(1,101,101.1),q(1,98,98.1)];
   assert.equal(runForexVipSubscriber(plan,policy,feed(tie),t+1).state,'TARGET');
   assert.equal(runForexVipSubscriber(plan,policy,feed([tie[0],tie[2],tie[1]]),t+1).state,'STOP');
+  assert.throws(()=>runForexVipSubscriber({...plan,symbol:'XAUJPY'},policy,{...feed(tie),symbol:'XAUJPY'},t+1),/INVALID_FOREX/);
   const cross={...plan,symbol:'EURGBP'};
   const f={...feed(tie),symbol:cross.symbol};
   assert.equal(runForexVipSubscriber(cross,policy,f,t+1).state,'CONVERSION_UNAVAILABLE');

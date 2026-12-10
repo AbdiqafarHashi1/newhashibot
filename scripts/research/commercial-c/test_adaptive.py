@@ -26,6 +26,28 @@ class AdaptiveTests(unittest.TestCase):
         self.assertTrue(np.isnan(regime_series(frame).efficiency.iloc[90]))
         self.assertTrue(np.isnan(regime_series(frame).vol_ratio.iloc[90]))
 
+    def test_gapped_baseline_uses_only_preceding_observed_atrs(self):
+        axis=np.arange(260)*15
+        p=pd.Series(np.linspace(100,110,len(axis)),index=axis)
+        frame=pd.DataFrame(dict(close=p,ask_close=p+.01,low=p-.1,high=p+.1))
+        frame.iloc[::64]=np.nan
+        self.assertTrue(np.isnan(regime_series(frame).vol_ratio.iloc[187]))
+        observed=regime_series(frame,True)
+        self.assertAlmostEqual(observed.vol_ratio.iloc[187],1.)
+        self.assertTrue(np.isnan(observed.vol_ratio.iloc[194]))
+        pd.testing.assert_frame_equal(observed.iloc[:188],regime_series(frame.iloc[:188],True))
+
+    def test_cautious_veto_counts_distinct_dates_and_separates_uncertain_and_negative(self):
+        o=replace(self.o,at=60000)
+        e=dict(self.e,at=o.at)
+        fits=estimate(o,[Label(replace(o,at=o.at-1440*d-i),(o.at-5)*60000,-.5)
+            for d in range(1,14) for i in range(3)],True)
+        self.assertEqual(fits["cell_days"],13)
+        self.assertEqual(fits["cell_se"],0)
+        self.assertEqual(select([e],{"A":o},{"A":fits},"cautious",set())[0],[])
+        for changed in ({"cell_days":7},{"cell_se":2.},{"support":11.9}):
+            self.assertEqual(select([e],{"A":o},{"A":dict(fits,**changed)},"cautious",set())[0],["A"])
+
     def test_label_requires_resolved_exits_or_observed_miss_and_full_embargo(self):
         event=dict(outcomes={"5_stress":{"state":"target","net_r":1.,"exit_time_bounds_ms":[1,2]},
                              "15_stress":{"state":"outside_entry_zone"}})

@@ -11,7 +11,7 @@ type Feed = { symbol: string; source: Source; feed_id: string; from_ms: number; 
 type Policy = { receipt_ms: number | null; delay_minutes: 0 | 5 | 15; costs: 'base' | 'stress' };
 type Fill = { at: number; price: number; rate: number };
 const minute = 60_000;
-const fx = /^(?:EUR|GBP|USD|CHF|CAD|AUD|NZD|JPY|XAU|XAG)(?:EUR|GBP|USD|CHF|CAD|AUD|NZD|JPY)$/;
+const fx = /^(?:(?:XAU|XAG)USD|(?:EUR|GBP|USD|CHF|CAD|AUD|NZD|JPY)(?:EUR|GBP|USD|CHF|CAD|AUD|NZD|JPY))$/;
 const pos = (n: number) => Number.isFinite(n) && n > 0;
 const paired = (q: {bid: number; ask: number}) => q && pos(q.bid) && pos(q.ask) && q.ask >= q.bid;
 const ny = new Intl.DateTimeFormat('en-US', {

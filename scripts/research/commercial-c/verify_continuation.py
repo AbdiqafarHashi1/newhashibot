@@ -87,6 +87,8 @@ def main():
     rows=0
     bundles=0
     for path in sorted(ROOT.glob("*.json.gz")):
+        if path.name.startswith("adaptive-"):
+            continue
         report=read(path)
         summary=read(path.with_name(path.name.removesuffix(".json.gz")+"-summary.json"))
         if "trials" in report:
@@ -144,11 +146,13 @@ def main():
             (pooled["win_rate"] or 0)>=.65 and all(b["rising"]["completed"]>=10 and b["flat_or_falling"]["completed"]>0 and
             b["rising"]["expectancy_r"]>b["flat_or_falling"]["expectancy_r"] and
             all(b["rising"]["scenarios"][k]["net_r"]>0 for k in ("5_stress","15_stress")) for b in position))
+    from verify_adaptive import verify
+    policies=verify(economics,near)
     if (ROOT/"SHA256SUMS").exists():
         for line in (ROOT/"SHA256SUMS").read_text().splitlines():
             expected,path=line.split(maxsplit=1)
             assert digest(Path(path))==expected,path
-    print(f"Verified {original} historical blobs, {bundles} ledgers, {discovery} discovery cells, {len(configs)-discovery} transfer cells, {rows} event rows and 500 parity comparisons.")
+    print(f"Verified {original} historical blobs, {bundles} strategy ledgers, {discovery} discovery cells, {len(configs)-discovery} transfer cells, {rows} event rows, {policies} policy-fold replays and 500 subscriber parity comparisons.")
 
 
 if __name__=="__main__":

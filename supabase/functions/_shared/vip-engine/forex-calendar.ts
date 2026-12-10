@@ -39,15 +39,17 @@ export async function readForexCalendar(db: any, at: number, dedicated: boolean)
   if (dedicated) {
     const { data, error } = await db.from('vip_fx_calendar_snapshots').select('received_at,source_as_of,available,events')
       .lt('batch_at', upper).gte('received_at', lower).lte('received_at', upper)
-      .order('received_at', { ascending: false }).limit(1);
+      .order('received_at', { ascending: false }).limit(101);
     if (error) throw Error('VIP_CALENDAR_QUERY_FAILED');
+    if (data?.length === 101 && data[0].received_at === data[100].received_at) return;
     return calendarAt((data ?? []).map((r: any) => ({ received: r.received_at, sourceTime: r.source_as_of,
       available: r.available, events: r.events })), at);
   }
   const { data, error } = await db.from('intelligence_events').select('created_at,metadata,freshness')
     .eq('market', 'forex').not('metadata->calendar_available', 'is', null).gte('created_at', lower)
-    .lte('created_at', upper).order('created_at', { ascending: false }).limit(100);
+    .lte('created_at', upper).order('created_at', { ascending: false }).limit(101);
   if (error) throw Error('VIP_CALENDAR_QUERY_FAILED');
+  if (data?.length === 101 && data[0].created_at === data[100].created_at) return;
   return calendarAt((data ?? []).map((r: any) => ({ received: r.created_at, sourceTime: r.freshness?.generated_at,
     available: r.metadata?.calendar_available, events: r.metadata?.high_impact_events })), at);
 }
