@@ -121,7 +121,11 @@ def prepare(store,fold):
     block="first" if fold=="discovery" else "later"
     m=read_json(HERE/"spot-flow-inputs.json")[block]
     p=load_panel(store,FOLDS[fold][1],{**m,"archives":[r for r in m["archives"] if r["kind"]!="spot"]})
-    s=spot_fields(store,p,m["archives"]);b=p.hours
+    return p, flow_streams(p,spot_fields(store,p,m["archives"]))
+
+
+def flow_streams(p,s):
+    b=p.hours
     c,h,l,o,q=(b[k] for k in ("close","high","low","open","quote_volume"))
     atr=(h.combine(c.shift(),np.maximum)-l.combine(c.shift(),np.minimum)).rolling(20).mean()
     spotflow=2*s["buy_quote"].rolling(3).sum()/s["quote"].rolling(3).sum()-1
@@ -155,7 +159,7 @@ def prepare(store,fold):
             offers=[Offer(int(c.index[i]),c.columns[j],side,float(c.iat[i,j]),float(atr.iat[i,j]),float(loc.iat[i,j]),
                          f,str(regime[i]),int(c.index[i])-HOUR) for i,j in zip(ii,jj)]
             out[f,side]=watch,offers
-    return p,out
+    return out
 
 
 def screen(store):

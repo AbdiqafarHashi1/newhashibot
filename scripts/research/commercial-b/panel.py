@@ -43,7 +43,7 @@ def load_panel(store, through, manifest=None):
     manifest = manifest if manifest is not None else read_json(HERE / "inputs.json")
     end = stamp(through)
     allowed = {(stamp(START),stamp(END)),(stamp(START),stamp("2025-09-01")),
-               (stamp("2025-11-01"),stamp("2026-03-01"))}
+               (stamp("2025-11-01"),stamp("2026-03-01")),(stamp("2026-02-01"),stamp("2026-09-01"))}
     start = stamp(manifest["start"])
     if (start,stamp(manifest["end_exclusive"])) not in allowed or not start < end <= stamp(manifest["end_exclusive"]):
         raise ValueError("Outside Mission B declaration")

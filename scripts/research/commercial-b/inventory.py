@@ -26,11 +26,15 @@ def prepare(store, fold):
     end = FOLDS[fold][1]
     source = read_json(HERE/"spot-flow-inputs.json")[block]
     tape = load_panel(store,end,{**source,"archives":[r for r in source["archives"] if r["kind"]!="spot"]})
+    return tape, inventory_streams(store,tape,read_json(HERE/f"inventory-{block}-inputs.json"),end)
+
+
+def inventory_streams(store,tape,records,end):
     hour = tape.hours["close"].index
     grid = np.arange(tape.start,stamp(end),FIVE)
     oi = pd.DataFrame(np.nan,index=grid,columns=tape.symbols)
     crowd = oi.copy()
-    for r in read_json(HERE/f"inventory-{block}-inputs.json"):
+    for r in records:
         day = stamp(r["date"])
         if day>=stamp(end) or r["status"]!="verified":
             continue
@@ -81,7 +85,7 @@ def prepare(store, fold):
                           float(loc.iat[i,j]+min(3,abs(z.iat[i-1,j]))/3),family,str(regime[i]),int(hour[i])-HOUR)
                     for i,j in zip(ii,jj)]
             streams[family,side]=watch,offers
-    return tape,streams
+    return streams
 
 
 def screen(store):
