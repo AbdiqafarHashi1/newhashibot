@@ -79,6 +79,7 @@ python "$C/payoff_static.py"
 python "$C/payoff_native.py" october2025
 python "$C/payoff_native.py" january2026
 python "$C/payoff_native.py" grade
+python "$C/payoff_opening_range.py"
 python "$C/verify_continuation.py"
 ```
 

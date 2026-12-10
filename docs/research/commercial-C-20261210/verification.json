@@ -39,6 +39,8 @@
       "scored_replication_weekdays": 35,
       "replication_distinct_confirmations": 405,
       "native_additional_confirmations": 31,
+      "legacy_opening_range_base_and_stress_plan_records": 90,
+      "legacy_opening_range_plans_inside_five_minute_entry_deadline": 0,
       "dealer_symbol_months": 28,
       "original_dealer_updates": 54710342,
       "binance_spot_symbol_months": 2,

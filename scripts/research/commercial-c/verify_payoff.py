@@ -6,6 +6,7 @@ from pathlib import Path
 from payoff_audit import audit
 from payoff_inputs import BLOCKS
 from payoff_native import grade as grade_native
+from payoff_opening_range import verify as verify_opening_range
 from payoff_portfolio import freeze, grade
 from payoff_static import run as evaluate_static
 from quotes import checksum
@@ -27,6 +28,9 @@ def verify():
     assert repl == saved("payoff-replication.json")
     native = grade_native(persist=False)
     assert native == saved("payoff-native.json")
+    opening = verify_opening_range(persist=False)
+    assert opening == saved("payoff-opening-range.json")
+    assert all(c["delay_seconds"]["300"]["within_original_deadline_upper_bound"] == 0 for c in opening["cases"].values())
 
     original = {r["definition_id"]: r for r in audit_result["rows"] if r["trial"] in audit_result["nominated_trials"]}
     discoveries = read_gz(REPORT / "payoff-discovery-paths.json.gz")["events"]
