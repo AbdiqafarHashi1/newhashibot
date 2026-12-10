@@ -148,11 +148,13 @@ def main():
             all(b["rising"]["scenarios"][k]["net_r"]>0 for k in ("5_stress","15_stress")) for b in position))
     from verify_adaptive import verify
     policies=verify(economics,near)
+    from ranking_bound import run as ranking_bound
+    assert ranking_bound(persist=False)==read(ROOT/"ranking-bound.json")
     if (ROOT/"SHA256SUMS").exists():
         for line in (ROOT/"SHA256SUMS").read_text().splitlines():
             expected,path=line.split(maxsplit=1)
             assert digest(Path(path))==expected,path
-    print(f"Verified {original} historical blobs, {bundles} strategy ledgers, {discovery} discovery cells, {len(configs)-discovery} transfer cells, {rows} event rows, {policies} policy-fold replays and 500 subscriber parity comparisons.")
+    print(f"Verified {original} historical blobs, {bundles} strategy ledgers, {discovery} discovery cells, {len(configs)-discovery} transfer cells, {rows} event rows, {policies} policy-fold replays, five exact ranking bounds and 500 subscriber parity comparisons.")
 
 
 if __name__=="__main__":
