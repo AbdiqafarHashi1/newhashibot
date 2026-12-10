@@ -68,9 +68,9 @@ def roster(month):
 
 def archive(task, cache, pinned=None):
     symbol, month, kind = task
-    suffix = "5m" if kind == "klines" else "fundingRate"
+    suffix = {"klines":"5m", "fundingRate":"fundingRate", "premiumIndexKlines":"1h"}[kind]
     name = f"{symbol}-{suffix}-{month}.zip"
-    path = f"{kind}/{symbol}/" + ("5m/" if kind == "klines" else "") + name
+    path = f"{kind}/{symbol}/" + (suffix+"/" if kind != "fundingRate" else "") + name
     url = f"{ARCHIVE}/{path}"
     record = dict(symbol=symbol, month=month, kind=kind, url=url)
     if pinned is not None:

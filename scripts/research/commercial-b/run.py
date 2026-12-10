@@ -21,7 +21,7 @@ def write_gz(path, value):
     path.write_bytes(gzip.compress(data, mtime=0))
 
 
-def experiment(gen):
+def experiment(gen, store=None):
     if gen == 1:
         return candidates(1), mechanisms
     if gen == 2:
@@ -30,6 +30,9 @@ def experiment(gen):
     if gen == 3:
         import generation3
         return generation3.candidates(), generation3.mechanisms
+    if gen == 4:
+        import generation4
+        return generation4.candidates(), lambda tape: generation4.mechanisms(tape,store)
     raise ValueError("Undefined generation")
 
 
@@ -39,7 +42,7 @@ def worker():
         packet = json.loads(line)
         if tape is None:
             tape = load_panel(Path(packet["store"]), FOLDS["discovery"][1])
-            _, build = experiment(packet.get("generation", 1))
+            _, build = experiment(packet.get("generation", 1), Path(packet["store"]))
             streams = build(tape)
         result, _ = evaluate(tape, streams, [packet["candidate"]], "discovery")
         print(json.dumps(result, allow_nan=False),flush=True)
@@ -53,6 +56,8 @@ def discovery(store, gen):
     sources = [src / name for name in ("acquire.py","panel.py","subscriber.py","strategies.py","run.py")]
     sources.extend(src.parent/"foundation"/name for name in ("campaign.py","data.py"))
     sources.extend(src / f"generation{i}.py" for i in range(2, gen + 1))
+    if gen == 4:
+        sources.append(src / "premium.py")
     code = {str(p.relative_to(ROOT)):checksum(p) for p in sources}
     dates = ["2025-05-01T00:00:00Z","2025-09-01T00:00:00Z"]
     adapter = "mission-B-closed-hour-v1"
@@ -61,6 +66,8 @@ def discovery(store, gen):
     context = dict(adapter=adapter, market="crypto", stage=3, code=code,
                    data={"inputs.json":checksum(HERE/"inputs.json")}, development_utc=dates,
                    runtimes=dict(python=platform.python_version(),numpy=np.__version__,pandas=pd.__version__))
+    if gen == 4:
+        context["data"]["premium-inputs.json"] = checksum(HERE/"premium-inputs.json")
     receipt = screen_prepared(plan,store,context,dict(store=str(store),generation=gen),["python",str(Path(__file__).relative_to(ROOT)),"worker"])
     rows = [read_json(store/"runs"/(r["trial"]+".json")) for r in receipt["results"]]
     write_gz(HERE/f"g{gen}-discovery.json.gz",dict(plan=receipt["plan"],context=context,rows=rows))
