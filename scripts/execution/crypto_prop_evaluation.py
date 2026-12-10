@@ -1,5 +1,8 @@
 """Drive one local CFT demo Evaluation through the existing account planner."""
 from copy import deepcopy
+import json
+from pathlib import Path
+import subprocess
 from crypto_prop_admin import fingerprint, identifier, number, plan, select_profile, snapshot_check
 from crypto_prop_profiles import selection
 
@@ -53,6 +56,27 @@ def promotion(state, s, ack, now):
         state["status"] = "TRADING"
     state["receipts"][event_id] = dict(ack)
     state["review"] = None
+
+
+def certify_entries(state, request, orders, now):
+    if "native_mt5" in request:
+        state["native_mt5_required"] = True
+    entries = [order for order in orders if order["action"] == "ENTRY"]
+    if not entries or not state.get("native_mt5_required"):
+        return []
+    if not isinstance(request.get("native_mt5"), dict):
+        raise ValueError("Enrolled Evaluation requires fresh native MT5 evidence for entries")
+    runner = Path(__file__).with_name("crypto-prop-evaluation-mt5.ts").resolve()
+    packet = dict(evidence=request["native_mt5"], snapshot=request["snapshot"], orders=entries,
+                  market=request["market"], now=now*1000)
+    try:
+        child = subprocess.run(["node", "--import", "tsx", str(runner)], cwd=runner.parents[2],
+                               input=json.dumps(packet, allow_nan=False), text=True, capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError("Native MT5 certification runner unavailable") from exc
+    if child.returncode:
+        raise ValueError("Native MT5 certification rejected the batch: "+child.stderr.strip())
+    return json.loads(child.stdout)
 
 
 def evaluate(saved, request, now):
@@ -137,5 +161,8 @@ def evaluate(saved, request, now):
     result = dict(mode="DEMO_PREVIEW", challenge_id=challenge, stage=state["planner"]["account_stage"],
                   status=state["status"], reason=reason, revision=state["revision"], review=state["review"],
                   orders=orders, dispatch_allowed=False)
+    certificates = certify_entries(state, request, orders, now)
+    if state.get("native_mt5_required"):
+        result["native_mt5_certificates"] = certificates
     state["result"] = result
     return state, result

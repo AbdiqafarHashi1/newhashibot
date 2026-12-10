@@ -1,5 +1,6 @@
 import sys
 import unittest
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import numpy as np
@@ -11,6 +12,7 @@ from pairs import trade
 from position_screen import align_snapshots
 from spot import classify, venue_scores
 from walk_forward import prior_labels
+from us_open import QUARTER, closeout, opportunity, sessions
 sys.path.insert(0, str(ROOT/"scripts/execution"))
 from crypto_prop_stop_budget import available_units, stop_cost
 
@@ -77,3 +79,31 @@ class ResearchTests(unittest.TestCase):
         self.assertGreater(stop_cost(1, 95, 98), 0.)
         self.assertGreater(stop_cost(-1, 104, 102), 0.)
         self.assertEqual(available_units(23000, 25000, 24500, [], 1, 100., 98., 1.), 0.)
+
+    def test_cash_session_calendar_observes_dst_mourning_and_early_closes(self):
+        utc_opens = [datetime.fromtimestamp(t, timezone.utc).strftime("%m-%d %H:%M")
+                     for t in sessions("2025-03-07", "2025-03-11")]
+        self.assertEqual(utc_opens, ["03-07 14:30", "03-10 13:30"])
+        self.assertEqual(list(sessions("2025-01-09","2025-01-10")), [])
+        self.assertEqual(list(sessions("2025-07-03","2025-07-05")), [])
+
+    def test_cash_open_uses_only_closed_bars_and_rejects_two_sided_sweeps(self):
+        bars = {t: dict(h=105, l=95, c=100, volume=10, taker_buy=7) for t in (0, QUARTER, 2*QUARTER)}
+        bars[2*QUARTER].update(h=110, l=100, c=108)
+        event = opportunity(bars, 0, "acceptance")
+        self.assertEqual((event["at"], event["side"], event["stop"]), (3*QUARTER, 1, 100))
+        bars[2*QUARTER].update(h=110, l=94, c=98, taker_buy=2)
+        self.assertIsNone(opportunity(bars, 0, "failed-break"))
+        bars[2*QUARTER]["l"] = 97
+        self.assertEqual(opportunity(bars, 0, "failed-break")["side"], -1)
+
+    def test_auction_ambiguous_bar_stops_first_and_late_gap_cancels(self):
+        symbol = "BTCUSDT"
+        tape = SimpleNamespace(funding={symbol: {}}, mark={symbol: {}})
+        event = dict(at=0, side=1, stop=99, symbol=symbol)
+        bars = {0:dict(o=100, h=110, l=97), QUARTER:dict(o=98, h=98, l=97)}
+        observed = closeout(bars,tape,event,3.,False)
+        self.assertEqual((observed["reason"], observed["ended"]), ("stop", QUARTER))
+        self.assertAlmostEqual(observed["net"], -1.)
+        self.assertAlmostEqual(observed["gross"]-observed["fees"]-observed["slippage"], observed["net"])
+        self.assertIsNone(closeout(bars,tape,event,3.,True))
