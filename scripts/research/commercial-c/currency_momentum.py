@@ -108,14 +108,15 @@ def ranked_week(vintages, day):
                       "returns_usd_per_currency": {c: float(r) for c, r in returns.items()}, "eligible": eligible}
 
 
-def price(phase):
+def price(phase, currencies=None, extra_protocol=None):
+    currencies = CURRENCIES if currencies is None else currencies
     source = REPORT / f"{phase}-momentum-inputs.json"
     manifest = json.loads(source.read_text())
     dealer = manifest["dealer"]
     months, start, end = PERIODS[phase]
     PANEL_PERIODS[phase] = (list(months), start, end)
     available = []
-    for symbol, _, _, _ in CURRENCIES.values():
+    for symbol, _, _, _ in currencies.values():
         for month in months:
             key = symbol + "-" + month
             if "archive_sha256" not in dealer[key]:
@@ -127,12 +128,12 @@ def price(phase):
     panel = Panel(phase, symbols=available)
     bars = {s: panel.bars(s, 5) for s in available}
     history = {s: prior_days(panel.quotes[s]) for s in available}
-    arms = {rule + "_" + c: [] for c in CURRENCIES for rule in RULES}
-    observations, funnels = [], {c: Counter() for c in CURRENCIES}
+    arms = {rule + "_" + c: [] for c in currencies for rule in RULES}
+    observations, funnels = [], {c: Counter() for c in currencies}
     for day in panel.daily:
         eligible, watch = ranked_week(manifest["vintages"], day)
         observations.append({"day": day, **watch})
-        for c, (symbol, _, hhmm, zone) in CURRENCIES.items():
+        for c, (symbol, _, hhmm, zone) in currencies.items():
             if c not in eligible:
                 funnels[c][watch["state"] if watch["state"] != "ranked" else "outside_rank"] += 1
                 continue
@@ -156,6 +157,9 @@ def price(phase):
     files = (source, REPORT / "CURRENCY-MOMENTUM.md")
     code = ("currency_momentum.py", "real_yield_study.py", "standalone_signals.py", "standalone_study.py",
             "market.py", "paper.py", "quotes.py", "ticks.py", "petroleum_sources.py")
+    if extra_protocol:
+        files += (REPORT / extra_protocol,)
+        code += ("aud_transfer.py",)
     receipt = {"phase": phase, "dates": panel.daily, "observations": observations, "funnels": funnels, "arms": arms,
                "source_hashes": {str(f): checksum(f) for f in files}, "code": {n: checksum(HERE/n) for n in code},
                "ordered_updates_in_requested_paths": counts}

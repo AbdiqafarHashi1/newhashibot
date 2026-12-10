@@ -8,7 +8,9 @@ from decimal import Decimal
 import numpy as np
 import pandas as pd
 
+from aud_transfer import decode_bundle
 from currency_momentum import CURRENCIES, friday_for, ranked_week
+from directional_screen import changes
 from petroleum_sources import numeric_table
 from real_yield_study import read_vintage, yield_shock
 from petroleum_study import oil_news
@@ -41,6 +43,23 @@ class CausalSignals(unittest.TestCase):
         changed=curve.copy()
         changed.loc["2025-09-15":]=999
         self.assertEqual(observed,curve_state(changed,at))
+
+    def test_price_event_closes_two_legs_and_resets_when_a_quote_bucket_is_missing(self):
+        path = pd.Series([100., 101., 103., 102., 101.8, 102.9, 103.5], index=range(0,35,5))
+        found = list(changes(path, 1.))
+        self.assertEqual([(at, side) for at,side,_,_ in found], [(25, 1)])
+        self.assertAlmostEqual(found[0][2], 2.)
+        self.assertAlmostEqual(found[0][3], .2)
+        self.assertEqual(found, list(changes(path.loc[:25], 1.)))
+        path.loc[20] = np.nan
+        self.assertEqual(list(changes(path, 1.)), [])
+
+    def test_joint_currency_download_rejects_a_single_wrong_vintage(self):
+        header = ["observation_date", *[s[1]+"_20260703" for s in CURRENCIES.values()]]
+        csv = ",".join(header) + "\n2026-06-26," + ",".join(["1.0"]*7)
+        self.assertEqual(decode_bundle(csv, "2026-07-03", "2026-05-07")["AUD"], [("2026-06-26","1.0")])
+        with self.assertRaises(ValueError):
+            decode_bundle(csv.replace("DEXJPUS_20260703","DEXJPUS_20261210"), "2026-07-03", "2026-05-07")
 
     def test_weekly_momentum_uses_prior_friday_inverts_usd_legs_and_rejects_boundary_ties(self):
         day, friday = "2025-09-08", "2025-09-05"
