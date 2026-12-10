@@ -169,4 +169,3 @@ if __name__ == "__main__":
                 scenarios = result["scenarios"]
                 print(name, scenarios["5"]["wins"], scenarios["5"]["completed"], scenarios["5"]["profit_factor"],
                       scenarios["5_stress"]["net_r"], scenarios["15_stress"]["net_r"])
-

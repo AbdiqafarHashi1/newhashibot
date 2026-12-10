@@ -174,4 +174,3 @@ if __name__ == "__main__":
             print(name, s["5"]["completed"], s["5"]["profit_factor"], s["5_stress"]["net_r"], s["15_stress"]["net_r"])
     else:
         (count if args.stage == "count" else price)(args.block)
-

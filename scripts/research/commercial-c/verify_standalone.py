@@ -43,7 +43,13 @@ def verify_paths():
     for path in files:
         ledger = read_gz(path)
         for source, expected in ledger["source_hashes"].items():
-            assert checksum(Path(source)) == expected, source
+            file = Path(source)
+            if checksum(file) != expected:
+                # Check the exact protocol used at pricing and its current substantive contents.
+                assert file.suffix == ".md", source
+                historical = subprocess.check_output(["git", "show", f"{revision_for(path)}:{source}"])
+                assert hashlib.sha256(historical).hexdigest() == expected, source
+                assert historical.rstrip(b"\n") == file.read_bytes().rstrip(b"\n"), source
         for code, expected in ledger["code"].items():
             assert source_code_hash(revision_for(path), code) == expected, (path.name, code)
         seen = set()
@@ -101,4 +107,3 @@ def verify():
 
 if __name__ == "__main__":
     verify()
-

@@ -95,4 +95,3 @@ if __name__ == "__main__":
         for name, r in grade()["arms"].items():
             s = r["scenarios"]
             print(name, s["5"]["completed"], s["5"]["profit_factor"], s["5_stress"]["net_r"], s["15_stress"]["net_r"])
-

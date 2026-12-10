@@ -183,4 +183,3 @@ if __name__ == "__main__":
         if not args.phase:
             parser.error("inputs and price require --phase")
         (inputs if args.stage == "inputs" else price)(args.phase)
-

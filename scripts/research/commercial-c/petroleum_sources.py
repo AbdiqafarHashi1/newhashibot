@@ -123,4 +123,3 @@ if __name__ == "__main__":
     args = parser.parse_args()
     result = (petroleum_inputs if args.source == "petroleum" else dealer_inputs)(args.phase)
     print(args.phase, args.source, len(result), flush=True)
-
