@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from petroleum_sources import numeric_table
+from real_yield_study import read_vintage, yield_shock
 from petroleum_study import oil_news
 from standalone_signals import FIELDS, at_local, checksum, concentrations, curve_state, edition, notional, prior_days
 
@@ -39,6 +40,19 @@ class CausalSignals(unittest.TestCase):
         changed=curve.copy()
         changed.loc["2025-09-15":]=999
         self.assertEqual(observed,curve_state(changed,at))
+
+    def test_real_yields_require_the_requested_vintage_and_a_strictly_past_window(self):
+        csv = "observation_date,DFII10_20250912\n2025-09-11,1.70"
+        self.assertEqual(read_vintage(csv, "2025-09-12", "2025-08-23"), [("2025-09-11", "1.70")])
+        with self.assertRaises(ValueError):
+            read_vintage(csv.replace("20250912", "20261210"), "2025-09-12", "2025-08-23")
+        with self.assertRaises(ValueError):
+            read_vintage(csv.replace("2025-09-11", "2025-09-15"), "2025-09-12", "2025-08-23")
+        dates = pd.bdate_range(end="2025-09-11", periods=6).strftime("%Y-%m-%d")
+        observations = list(zip(dates, ["1.60", "1.61", "1.62", "1.65", "1.65", "1.70"]))
+        facts, state = yield_shock({"observations": observations}, "2025-09-15")
+        self.assertEqual((facts["yield_change_pp"], state), (.1, "eligible"))
+        self.assertEqual(yield_shock({"observations": observations}, "2025-09-24")[1], "stale_or_future_observation")
 
     def test_petroleum_sources_require_dated_commercial_stocks_and_reconciled_change(self):
         sample = ('"STUB_1","10/3/2025","9/26/2025","Difference"\n'

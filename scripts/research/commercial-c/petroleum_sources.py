@@ -20,6 +20,11 @@ PERIODS.update({
     "spring": (("2026-03", "2026-04"), "2026-03-11", "2026-05-01"),
     "early_summer": (("2026-05", "2026-06"), "2026-05-12", "2026-07-01"),
 })
+INITIAL_PHASES = tuple(PERIODS)
+OIL_YEARS = ("oil_2023", "oil_2024")
+for year, first in ((2023, "01-11"), (2024, "01-10")):
+    PERIODS[f"oil_{year}"] = (tuple(f"{year}-{month:02d}" for month in range(1, 13)),
+                             f"{year}-{first}", f"{year+1}-01-01")
 ARCHIVE = "https://www.eia.gov/petroleum/supply/weekly/archive/"
 DIRECTORY = ROOT / "eia"
 
@@ -83,7 +88,11 @@ def petroleum_inputs(phase):
                 content = raw.decode("utf-8-sig")
             except UnicodeDecodeError:
                 content = raw.decode("cp1252")
-            row = {**row, **numeric_table(content, day)}
+            try:
+                values = numeric_table(content, day)
+            except ValueError as exc:
+                return day, {**row, "data_issue": str(exc)}
+            row = {**row, **values}
         return day, row
     with ThreadPoolExecutor(max_workers=4) as executor:
         result = dict(executor.map(load, dates))

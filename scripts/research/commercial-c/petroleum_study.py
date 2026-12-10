@@ -9,7 +9,7 @@ import pandas as pd
 
 from market import PERIODS as PANEL_PERIODS, Panel
 from payoff_portfolio import measure, paired_interval, pool
-from petroleum_sources import PERIODS
+from petroleum_sources import INITIAL_PHASES, OIL_YEARS, PERIODS
 from quotes import CACHE, HERE, atomic_json, checksum
 from session_study import read_gz
 from standalone_signals import at_local, event, prior_days, range_signals
@@ -31,6 +31,8 @@ def oil_news(editions, day, watch):
     if len(dates) != 7:
         return None, "incomplete_editions"
     rows = [editions[d] for d in dates]
+    if any(row.get("data_issue") for row in rows):
+        return None, "invalid_published_table"
     if not all(row.get("modified_ms") and row["modified_ms"] <= watch * 60_000
                and "change_million_bbl" in row for row in rows):
         return None, "missing_or_late_vintage"
@@ -93,6 +95,8 @@ def price(phase, method):
     panel = Panel(phase, symbols=[symbol])
     history = prior_days(panel.quotes[symbol])
     files = [dealer, REPORT / "FOLLOWUP.md"]
+    if phase in OIL_YEARS:
+        files.append(REPORT / "MACRO-TRANSFER.md")
     if method == "sterling":
         arms, reasons = range_signals(panel, symbol, history)
         observations = []
@@ -111,10 +115,14 @@ def price(phase, method):
     print(phase, method, reasons, counts, flush=True)
 
 
-def grade(persist=True):
+def grade(persist=True, oil_transfer=False):
     results = {}
     for method, (primary, control) in PAIRS.items():
-        phases = TRANSFER if method == "sterling" else tuple(PERIODS)
+        if oil_transfer and method != "petroleum":
+            continue
+        phases = OIL_YEARS if oil_transfer else TRANSFER if method == "sterling" else INITIAL_PHASES
+        if oil_transfer:
+            primary, control = control, primary
         arms = {primary: [], control: []}
         by_phase, hashes = {}, {}
         for phase in phases:
@@ -140,13 +148,14 @@ def grade(persist=True):
                            "positive_stress_each_block": all(by_phase[p][primary]["scenarios"][k]["net_r"] > 0
                                                             for p in phases for k in ("5_stress", "15_stress"))}
     if persist:
-        atomic_json(REPORT / "followup-results.json", results)
+        filename = "oil-transfer-results.json" if oil_transfer else "followup-results.json"
+        atomic_json(REPORT / filename, results)
     return results
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("price", "grade"))
+    parser.add_argument("stage", choices=("price", "grade", "grade-oil-transfer"))
     parser.add_argument("--phase", choices=PERIODS)
     parser.add_argument("--method", choices=PAIRS)
     args = parser.parse_args()
@@ -155,7 +164,7 @@ if __name__ == "__main__":
             parser.error("price requires both phase and method")
         price(args.phase, args.method)
     else:
-        for method, r in grade().items():
+        for method, r in grade(oil_transfer=args.stage == "grade-oil-transfer").items():
             for name, result in r["pooled"].items():
                 scenarios = result["scenarios"]
                 print(name, scenarios["5"]["wins"], scenarios["5"]["completed"], scenarios["5"]["profit_factor"],
