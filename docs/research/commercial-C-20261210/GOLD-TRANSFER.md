@@ -1,0 +1,5 @@
+# Gold order-flow transfer freeze
+
+The primary PAXG flow sleeve passed the generation 7 development gate with 52 completed five-minute Gold entries, 30 net wins, PF 1.294 and +6.095R. The opposite-flow control lost 7.136R. The EUR sleeve lost 31.116R on 109 completions. Applying PAXG flow as a filter to the original Gold reversals failed the incremental gate.
+
+Freeze the standalone PAXG follower, opposite-direction and price-only controls at 27d3430. Only these three cells advance. Restore the declared April–May block and replay their confirmations on ordered Exness XAUUSD ticks. Compare the standalone follower, the unchanged three-Gold and four-rule portfolios, and each portfolio plus the follower. Retain the original causal ranking, signed currency exposure grouping and tie-break, with every displaced signal identified. For a portfolio addition, require higher five-minute PF, positive five- and fifteen-minute stressed net R, and more five-minute completions than its matched control. The joint product criteria and independent evidence remain separate gates. Both blocks have prior use.
