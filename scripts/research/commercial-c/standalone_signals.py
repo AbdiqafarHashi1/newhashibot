@@ -182,7 +182,8 @@ def edition(row):
     changed.discard("")
     mask=(raw["Action type"].eq("NEWT") & raw["Event type"].eq("TRAD") & raw["Original Dissemination Identifier"].eq("")
           & raw["Strike price currency/currency pair"].eq("EUR/USD") & raw["Strike price notation"].eq("1")
-          & raw["UPI FISN"].isin(["NA/O Van Put EUR USD","NA/O Van Call EUR USD"]) & raw["Package indicator"].eq("false")
+          & raw["UPI FISN"].isin(["NA/O Van Put EUR USD","NA/O Van Call EUR USD"])
+          & raw["Package indicator"].str.strip().str.casefold().eq("false")
           & raw["First exercise date"].eq(raw["Expiration Date"]))
     fresh=raw[mask]
     executed=pd.to_datetime(fresh["Execution Timestamp"],format="mixed",utc=True,errors="coerce")

@@ -1,10 +1,16 @@
+import tempfile
 import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
 from decimal import Decimal
 
 import numpy as np
 import pandas as pd
 
-from standalone_signals import at_local, concentrations, curve_state, notional, prior_days
+from petroleum_sources import numeric_table
+from petroleum_study import oil_news
+from standalone_signals import FIELDS, at_local, checksum, concentrations, curve_state, edition, notional, prior_days
 
 
 class CausalSignals(unittest.TestCase):
@@ -33,6 +39,49 @@ class CausalSignals(unittest.TestCase):
         changed=curve.copy()
         changed.loc["2025-09-15":]=999
         self.assertEqual(observed,curve_state(changed,at))
+
+    def test_petroleum_sources_require_dated_commercial_stocks_and_reconciled_change(self):
+        sample = ('"STUB_1","10/3/2025","9/26/2025","Difference"\n'
+                  '"Crude Oil","827.246","823.246","4.000"\n'
+                  '"Commercial (Excluding SPR)","420.261","416.546","3.715"')
+        self.assertEqual(numeric_table(sample, "2025-10-08")["change_million_bbl"], 3.715)
+        with self.assertRaises(ValueError):
+            numeric_table(sample.replace("3.715", "7.000"), "2025-10-08")
+
+    def test_oil_signal_ignores_future_news_and_rejects_late_or_missing_weeks(self):
+        days = pd.date_range("2025-07-02", periods=9, freq="7D")
+        rows = {d.strftime("%Y-%m-%d"): {"modified_ms": 1, "week_ending": (d - pd.Timedelta(days=5)).strftime("%Y-%m-%d"),
+                                        "change_million_bbl": float(i)} for i, d in enumerate(days)}
+        day = "2025-08-13"
+        watch = at_local(day, "11:00", "America/New_York")
+        facts, state = oil_news(rows, day, watch)
+        self.assertEqual((state, facts["surprise_million_bbl"]), ("eligible", 3.5))
+        rows["2025-08-20"]["change_million_bbl"] = -999
+        self.assertEqual(oil_news(rows, day, watch)[0], facts)
+        rows[day]["modified_ms"] = watch * 60_000 + 1
+        self.assertEqual(oil_news(rows, day, watch)[1], "missing_or_late_vintage")
+        rows[day]["modified_ms"] = 1
+        rows["2025-08-06"]["week_ending"] = "2025-07-25"
+        self.assertEqual(oil_news(rows, day, watch)[1], "incomplete_inventory_weeks")
+
+    def test_dated_editions_accept_both_vendor_boolean_encodings(self):
+        base = {field: "" for field in FIELDS}
+        base.update({"Action type": "NEWT", "Event type": "TRAD", "UPI FISN": "NA/O Van Put EUR USD",
+                     "Event timestamp": "2025-09-10T12:01:00Z", "Execution Timestamp": "2025-09-10T12:00:00Z",
+                     "First exercise date": "2025-09-12", "Expiration Date": "2025-09-12",
+                     "Strike price currency/currency pair": "EUR/USD", "Strike price notation": "1",
+                     "Strike Price": "1.18", "Notional currency-Leg 1": "EUR", "Notional amount-Leg 1": "50000000"})
+        rows = [{**base, "Dissemination Identifier": str(i), "Package indicator": value}
+                for i, value in enumerate(("false", "FALSE", "true", "TRUE", ""))]
+        with tempfile.TemporaryDirectory() as tmp, patch("standalone_signals.CACHE", Path(tmp)):
+            directory = Path(tmp) / "fx-options"
+            directory.mkdir()
+            path = directory / "edition.zip"
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("edition.csv", pd.DataFrame(rows).to_csv(index=False))
+            _, prints = edition({"filename": path.name, "sha256": checksum(path),
+                                 "modified_ms": pd.Timestamp("2025-09-11", tz="UTC").value // 1_000_000})
+        self.assertEqual([row[0] for row in prints], ["0", "1"])
 
     def test_reports_count_distinct_surviving_originals_and_lower_bound_size(self):
         k=Decimal("1.15")
