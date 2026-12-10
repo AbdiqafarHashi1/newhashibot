@@ -13,18 +13,9 @@ from study import compressed
 from ticks import merge_ranges, read_ticks
 
 
-def main():
-    from quotes import CACHE, claim_usage, month_bounds
-
-    for m in ("2026-04", "2026-05"):
-        claim_usage(CACHE, "gold", *month_bounds(m), "development", "Mission-C")
-    panel = Panel("transfer")
-    replay = Replay(panel)
-    receipt = read_gz(REPORT / "flow-gold-transfer.json.gz")
-    manifest = [r for r in json.loads((OUT / "data-manifest.json").read_text())["inputs"]
-                if r["month"] in panel.months and r["symbol"] == "XAUUSD"]
-    sets = {t["candidate"]["rule"]: t["result"]["events"] for t in receipt["trials"]}
-    events = [e for batch in sets.values() for e in batch]
+def price_ordered(replay, events, manifest):
+    if not events:
+        return {}
     cfg = {"hold": 120, "target": 1.}
     ranges = merge_ranges([dict(e, key="flow") for e in events], {"flow": cfg})
     ticks = np.concatenate([read_ticks("XAUUSD", ranges, r) for r in sorted(manifest, key=lambda r: r["month"])])
@@ -38,6 +29,22 @@ def main():
             outcome = replay.trade(e, cfg, delay, stressed, True)
             changes[key] += int(outcome["state"] != e["outcomes"][key]["state"])
             e["outcomes"][key] = outcome
+    return dict(changes)
+
+
+def main():
+    from quotes import CACHE, claim_usage, month_bounds
+
+    for m in ("2026-04", "2026-05"):
+        claim_usage(CACHE, "gold", *month_bounds(m), "development", "Mission-C")
+    panel = Panel("transfer")
+    replay = Replay(panel)
+    receipt = read_gz(REPORT / "flow-gold-transfer.json.gz")
+    manifest = [r for r in json.loads((OUT / "data-manifest.json").read_text())["inputs"]
+                if r["month"] in panel.months and r["symbol"] == "XAUUSD"]
+    sets = {t["candidate"]["rule"]: t["result"]["events"] for t in receipt["trials"]}
+    events = [e for batch in sets.values() for e in batch]
+    changes = price_ordered(replay, events, manifest)
     frozen = read_gz(OUT / "events-transfer.json.gz")["events"]
     ordered = read_gz(OUT / "ticks-transfer.json.gz")["outcomes"]
     for e in frozen:
