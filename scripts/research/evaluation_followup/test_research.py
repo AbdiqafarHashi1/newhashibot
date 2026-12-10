@@ -8,6 +8,7 @@ import pandas as pd
 
 from paths import ROOT
 from adaptive import LAG, MEMORY, OnlineHistory, market_states, rule_priority
+from dex_flow import signed
 from evaluation_replay import HOUR
 from native_select import statistics
 from onchain import COLLATERAL, DEBT, POOL, TOPIC, forced_hours, normalized
@@ -184,3 +185,7 @@ class ResearchTests(unittest.TestCase):
         events=[dict(timestamp=h*HOUR,debt=debt,paid_units=str(amount*10**DEBT[debt]))
                 for h,amount in enumerate([50000]*8+[26000,60000])]
         self.assertEqual(forced_hours(events,[i*HOUR for i in range(10)]),{i*HOUR for i in [0,1,2,3,4,5,6,7,9]})
+
+    def test_pool_delta_decodes_both_directions_and_uint_boundaries(self):
+        for n in (-2**255,-1,0,123456789,2**255-1):
+            self.assertEqual(signed(f"{n%(1<<256):064x}"),n)
