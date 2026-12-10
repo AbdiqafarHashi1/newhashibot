@@ -1,5 +1,9 @@
 # Mission 1 experiment registry
 
+## December 10 — Independent profitability before portfolio selection
+
+Fifteen standalone methods covered auction profiles, four-hour spring tests, pre-FOMC and real-rate events, slow trends, deliverable futures, intrinsic price and volume clocks, launch price discovery and a liquid-market fixing pilot. Preserve the BNB 55-day breakout and first-day hedge-access short. Both earned positive cash after both cost schedules in 2024, 2025 and 2026, and both turned negative in every period after removing the best month. A joint fixed-risk replay produced zero early completions on all 116 benchmark and 37 earlier purchases. The 2025 third-day launch fade earned +21.99R adverse on 108 trades and lost 0.40R base in the earlier transfer. The BTC/ETH fixing pilot retired both contracts after 19 trades. Resume from the paired purchase receipts and frequency-first checkpoint. [Standalone scorecard, sources and reproduction](crypto-prop-standalone-20261210/README.md) · [Frozen discovery and transfer rules](crypto-prop-standalone-20261210/PROTOCOL.md)
+
 ## December 10 — Crypto Prop Evaluation continuation
 
 The Crypto Prop Evaluation continuation adds dated evidence for each discovery, frozen transfer and paired account comparison. Product selection remains Cell 47 V1. [Complete scorecard and source receipts](crypto-prop-evaluation-20261210/README.md) · [Reproduction and next checkpoint](crypto-prop-evaluation-20261210/CHECKPOINT.md)
