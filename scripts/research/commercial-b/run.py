@@ -9,11 +9,10 @@ import sys
 import numpy as np
 import pandas as pd
 
-from acquire import HERE, checksum, read_json
+from acquire import HERE, ROOT, checksum, read_json, screen_prepared
 from panel import load_panel
 from subscriber import evaluate, FOLDS
 from strategies import mechanisms, candidates
-from campaign import fingerprint, screen_prepared, ROOT
 
 
 def write_gz(path, value):

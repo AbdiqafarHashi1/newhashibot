@@ -11,8 +11,14 @@ from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "foundation"))
-from data import RESEARCH, atomic_json, checksum, claim_usage, materialize, read_json
+search_path = sys.path.copy()
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "foundation"))
+    from data import RESEARCH, ROOT, atomic_json, checksum, claim_usage, materialize, read_json
+    from campaign import screen_prepared
+finally:
+    # The legacy holdout validator imports from directories containing inspect.py and replay.py.
+    sys.path[:] = search_path
 
 HERE = RESEARCH / "commercial-B-20261209"
 START = "2025-05-01T00:00:00Z"
