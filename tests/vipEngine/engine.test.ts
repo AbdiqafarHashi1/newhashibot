@@ -136,7 +136,7 @@ test('optimizer clamps both bounds, reports the chronological split and rejects 
   assert.equal(result.holdout.count, 0);
 });
 
-test('FX confirmation pauses for high-impact USD, EUR and GBP releases and missing calendar evidence', () => {
+test('FX confirmation pauses for global releases, either currency leg and missing calendar evidence', () => {
   const fx: Strategy = { ...fake, channel: 'vip_forex_gold' };
   const marketName = 'XAUUSD';
   const open = market(marketName);
@@ -156,4 +156,12 @@ test('FX confirmation pauses for high-impact USD, EUR and GBP releases and missi
   const clear = advance(armed.state, { at: at + quarter, markets: [triggered], selectedStrategies: [fx],
     publication: true, calendar: { observedAt: at, events: [] } });
   assert.equal(clear.events[0].signal_status, 'CONFIRMED');
+  const jpy=advance(seed('EURJPY'),{at,markets:[market('EURJPY')],selectedStrategies:[fx],publication:true,
+    calendar:{observedAt:at,events:[]}});
+  const jpyClose=market('EURJPY',[bar(at+quarter,102,103,100,250)]);
+  for(const [currency,expected] of [['JPY',false],['CHF',true]] as const){
+    const tick=advance(jpy.state,{at:at+quarter,markets:[jpyClose],selectedStrategies:[fx],publication:true,
+      calendar:{observedAt:at,events:[{currency,at:at+quarter}]}});
+    assert.equal(tick.events.some(e=>e.signal_status==='CONFIRMED'),expected);
+  }
 });

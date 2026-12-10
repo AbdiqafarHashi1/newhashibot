@@ -2,7 +2,10 @@ import type { StrategyCandle } from './professional-strategies.ts';
 import { FOREX_RUNTIME_SYMBOLS, MT5_PROVIDER_MARKET_DATA_TIMEFRAMES } from "./forex-runtime-contracts.ts";
 import { admitClosedRuntimeCandles } from "./scanner-limits.ts";
 export const MT5_FOREX_SYMBOLS=new Set<string>(FOREX_RUNTIME_SYMBOLS),MT5_TIMEFRAMES=new Set<string>(MT5_PROVIDER_MARKET_DATA_TIMEFRAMES);
-export function normalizeMT5Timeframe(value:string){const normalized=value.trim().toLowerCase().replace("m1","1m").replace("m5","5m").replace("m15","15m").replace("m30","30m").replace("h1","1h").replace("h4","4h").replace("d1","1d");return MT5_TIMEFRAMES.has(normalized)?normalized:null}
+export function normalizeMT5Timeframe(value: string) {
+  const normalized = value.trim().toLowerCase().replace(/^([mhd])(\d+)$/, '$2$1');
+  return MT5_TIMEFRAMES.has(normalized) ? normalized : null;
+}
 export function canonicalMT5Symbol(value:string){const compact=value.toUpperCase().replace(/[^A-Z]/g,"");for(const symbol of MT5_FOREX_SYMBOLS)if(compact.includes(symbol))return symbol;return null}
 const minutes=(tf:string)=>tf.endsWith("m")?parseInt(tf):tf.endsWith("h")?parseInt(tf)*60:parseInt(tf)*1440;
 /** Loads only the configured owner-controlled scanner feed. Customer execution accounts are never eligible. */

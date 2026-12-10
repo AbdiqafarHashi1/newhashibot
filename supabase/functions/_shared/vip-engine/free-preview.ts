@@ -1,3 +1,5 @@
+import { FOREX_UNIVERSE } from './arbitration_engine.ts';
+
 const upgrade = 'Unlock full signals in VIP · $29/month or KES 3,500/30 days → https://hashibot.app/vip';
 
 function symbolName(symbol: unknown): string {
@@ -12,12 +14,13 @@ export function renderFreeVipSample(input: Record<string, unknown>, occurredAt: 
   const footer = `Ref ${input.reference}\n${upgrade}`;
   if (input.kind === 'PREVIEW' && (input.direction === 'LONG' || input.direction === 'SHORT')) {
     const time = Date.parse(occurredAt);
-    if (!Number.isFinite(time) || now - time >= 900_000) throw Error('FREE_SIGNAL_PREVIEW_STALE');
+    if (!Number.isFinite(time) || time > now || now - time >= 900_000) throw Error('FREE_SIGNAL_PREVIEW_STALE');
     return `HASHIBOT FREE · CONFIRMED SIGNAL PREVIEW\n${symbol} · ${input.direction}\n🔒 Entry, stop, and targets are locked.\n${footer}`;
   }
   if (input.kind === 'RESULT' && (input.outcome === 'TP1' || input.outcome === 'STOP')) {
     const result = input.outcome === 'TP1' ? 'TP1 reached' : 'Stopped out';
-    return `HASHIBOT FREE · SAMPLE RESULT\n${symbol} · ${result}\nTracked signal result from market prices.\n${footer}`;
+    const basis = (FOREX_UNIVERSE as readonly string[]).includes(symbol) ? 'Signal reference on the broker BID chart.' : 'Tracked signal result from market prices.';
+    return `HASHIBOT FREE · SAMPLE RESULT\n${symbol} · ${result}\n${basis}\n${footer}`;
   }
   throw Error('FREE_SIGNAL_SAMPLE_INVALID');
 }

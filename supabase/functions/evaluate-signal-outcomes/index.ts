@@ -1,4 +1,5 @@
 import {vipPaperPreviewRequest} from "../_shared/vip-paper-subscriber.ts";
+import {forexVipPaperPreviewRequest} from "../_shared/vip-forex-subscriber.ts";
 import { observedCryptoOutcome, outcomeExpiry, referencePriceField as numberField } from "../_shared/signal-outcome-observation.ts";
 import {signalReferenceR} from '../_shared/signal-level-outcomes.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -6,7 +7,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { publicSignalReference, renderProfessionalTelegramMessage, telegramTypeForSignalStatus } from "../_shared/professional-telegram.ts";
 import { paperIntentStatusForSignalStatus } from "../_shared/paper-trade-lifecycle.ts";
-import { loadMT5Candles } from "../_shared/mt5-market-data-provider.ts";
+import { loadMT5Candles, normalizeMT5Timeframe } from "../_shared/mt5-market-data-provider.ts";
+import { consecutiveMarketBars } from "../_shared/conditional-market.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,6 +37,7 @@ type SignalRow = Record<string, unknown> & {
 
 interface OutcomeCandle {
   open_time: string;
+  open: number;
   high: number;
   low: number;
   close: number;
@@ -157,27 +160,34 @@ async function mt5ForexPrice(sig: SignalRow, supabase: SupabaseClient): Promise<
   return null;
 }
 
+function candleWidth(timeframe: string) {
+  const tf = normalizeMT5Timeframe(timeframe);
+  return tf ? parseInt(tf) * (tf.endsWith("d") ? 86400000 : tf.endsWith("h") ? 3600000 : 60000) : NaN;
+}
+
 async function mt5ForexCandles(
   supabase: SupabaseClient,
   symbol: string,
   timeframe: string,
   sinceIso: string
 ): Promise<{ candles: OutcomeCandle[] | null; source: string; reason?: string }> {
-  const result = await loadMT5Candles(supabase, symbol, timeframe, 120);
+  const result = await loadMT5Candles(supabase, symbol, timeframe, 120, {vipAnalysis:true});
   if (result.error || !result.candles || result.candles.length === 0) {
     return { candles: null, source: "mt5_durable_candles", reason: result.error ?? "provider_data_unavailable" };
   }
-  const sinceMs = new Date(sinceIso).getTime();
+  const sinceMs = Date.parse(sinceIso), width = candleWidth(timeframe);
+  if (!Number.isFinite(sinceMs) || !Number.isFinite(width)) return {candles:null, source:"mt5_durable_candles", reason:"invalid_reference_clock"};
   const candles: OutcomeCandle[] = result.candles
     .map((c: any) => ({
       open_time: c.open_time,
+      open: Number(c.open),
       high: Number(c.high),
       low: Number(c.low),
       close: Number(c.close),
     }))
     .filter((c: OutcomeCandle) => Number.isFinite(c.high) && Number.isFinite(c.low) && Number.isFinite(c.close) && c.high >= c.low)
     .sort((a: OutcomeCandle, b: OutcomeCandle) => new Date(a.open_time).getTime() - new Date(b.open_time).getTime())
-    .filter((c: OutcomeCandle) => !Number.isFinite(sinceMs) || new Date(c.open_time).getTime() >= sinceMs - 60_000);
+    .filter((c: OutcomeCandle) => Date.parse(c.open_time) + width > sinceMs);
 
   if (candles.length === 0) return { candles: null, source: "mt5_durable_candles", reason: "insufficient_candles" };
   return { candles, source: "mt5_durable_candles" };
@@ -186,7 +196,7 @@ async function mt5ForexCandles(
 async function latestPrice(sig: SignalRow, supabase: SupabaseClient): Promise<{ price: number | null; source: string; reason?: string }> {
   const marketType = String(sig.market_type ?? "").toLowerCase();
   if (marketType === "crypto") return { price: await binancePrice(sig.symbol), source: "binance_latest_price" };
-  if (marketType === "forex") {
+  if (marketType === "forex" || marketType === "gold") {
     if (!parseBooleanEnv("SIGNAL_ENABLE_FOREX", false)) return { price: null, source: "mt5_durable_price", reason: "forex_disabled" };
     return { price: await mt5ForexPrice(sig, supabase), source: "mt5_durable_price" };
   }
@@ -234,29 +244,44 @@ function evaluateCandleAfterEntry(sig: SignalRow, candle: OutcomeCandle): { next
   return null;
 }
 
-function getForexOutcomeFromCandles(sig: SignalRow, candles: OutcomeCandle[]): CandleOutcomeResult {
+export function getForexOutcomeFromCandles(sig: SignalRow, candles: OutcomeCandle[], since: number): CandleOutcomeResult {
   const currentStatus = String(sig.status ?? "waiting");
   let entered = !["waiting", "new", "approved"].includes(currentStatus);
   let entryTriggered = false;
   let lastPrice: number | null = null;
 
+  const source = "mt5_durable_candles", width = candleWidth(String(sig.timeframe ?? "15m"));
+  const unresolved = (reason: string) => ({next_status:currentStatus, reason, price:null, source});
+  if (!Number.isFinite(width) || !Number.isFinite(since)) return unresolved("invalid_reference_clock");
+  let previous = Math.floor(since / width) * width - width;
+  const schedule = sig.symbol === "XAGUSD" ? "XAUUSD" : ["EURJPY","GBPJPY"].includes(sig.symbol) ? "EURUSD" : sig.symbol;
   for (const candle of candles) {
+    const openAt = Date.parse(candle.open_time);
+    if (openAt + width <= since) continue;
+    if (!consecutiveMarketBars(schedule, previous, openAt, width)) return unresolved("reference_candle_gap");
+    previous = openAt;
     lastPrice = candle.close;
+    const exit = evaluateCandleAfterEntry(sig, candle);
+    if (openAt < since) {
+      if (entered ? exit : entryTouched(sig, candle)) return unresolved("reference_boundary_order_unobserved");
+      continue;
+    }
     if (!entered) {
       if (!entryTouched(sig, candle)) continue;
       entered = true;
       entryTriggered = true;
+      if (exit && !entryTouched(sig, {...candle, high:candle.open, low:candle.open})) {
+        return unresolved("reference_entry_exit_order_unobserved");
+      }
     }
-
-    const exit = evaluateCandleAfterEntry(sig, candle);
-    if (exit) return { ...exit, source: "twelvedata_forex_candles" };
+    if (exit) return { ...exit, source };
   }
 
   if (entryTriggered && ["waiting", "new", "approved"].includes(currentStatus)) {
-    return { next_status: "active", reason: "candle_entry_trigger", price: lastPrice, source: "twelvedata_forex_candles" };
+    return { next_status: "active", reason: "candle_entry_trigger", price: lastPrice, source };
   }
 
-  return { next_status: currentStatus, reason: "no_change", price: lastPrice, source: "twelvedata_forex_candles" };
+  return { next_status: currentStatus, reason: "no_change", price: lastPrice, source };
 }
 
 function classifyExpiryCause(sig: SignalRow, price: number | null, candidate: Record<string, unknown> | null): { cause: string; evidence: Record<string, unknown> } {
@@ -360,6 +385,11 @@ Deno.serve(async (req: Request) => {
     const auth = await authorizeInternalOrAdmin(req, supabase);
     if (!auth.ok) return jsonResponse({ success: false, error: auth.error }, auth.status);
 
+    if (body.mode === "forex_vip_paper_preview") {
+      const result = forexVipPaperPreviewRequest(body, Deno.env.get("FOREX_VIP_PAPER_PREVIEW") === "true");
+      return jsonResponse(result.body, result.status);
+    }
+
     if (body.mode === "crypto_vip_paper_preview") {
       const result = vipPaperPreviewRequest(body, Deno.env.get("CRYPTO_VIP_PAPER_PREVIEW") === "true");
       return jsonResponse(result.body, result.status);
@@ -424,11 +454,12 @@ Deno.serve(async (req: Request) => {
         out.skipped_reasons.push("crypto_disabled");
         continue;
       }
-      if (marketType === "forex" && !signalEnableForex) {
+      const brokerMarket = marketType === "forex" || marketType === "gold";
+      if (brokerMarket && !signalEnableForex) {
         out.forex_skipped_count++;
         continue;
       }
-      if (!["crypto", "forex"].includes(marketType)) {
+      if (marketType !== "crypto" && !brokerMarket) {
         out.skipped++;
         out.skipped_reasons.push("unsupported_market_type");
         continue;
@@ -448,12 +479,13 @@ Deno.serve(async (req: Request) => {
       let next = currentStatus;
       let price: number | null = null;
       let reason = "no_change";
+      let observationSource: string | undefined;
 
       const expiry = outcomeExpiry(sig, currentStatus, Date.now());
       if (expiry) {
         next = "expired";
         reason = expiry;
-      } else if (marketType === "forex") {
+      } else if (brokerMarket) {
         const sinceForOutcome = ["active", "tp1_hit"].includes(currentStatus)
           ? String(sig.updated_at ?? sig.created_at ?? new Date().toISOString())
           : String(sig.created_at ?? new Date().toISOString());
@@ -463,7 +495,13 @@ Deno.serve(async (req: Request) => {
           out.skipped_reasons.push(candleResult.reason ?? "provider_data_unavailable");
           continue;
         }
-        const outcome = getForexOutcomeFromCandles(sig, candleResult.candles);
+        const outcome = getForexOutcomeFromCandles(sig, candleResult.candles, Date.parse(sinceForOutcome));
+        if (outcome.reason.startsWith("reference_") || outcome.reason === "invalid_reference_clock") {
+          out.price_unavailable++;
+          out.skipped_reasons.push(outcome.reason);
+          continue;
+        }
+        observationSource = outcome.source;
         next = outcome.next_status;
         price = outcome.price;
         reason = outcome.reason;
@@ -506,7 +544,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const paperStatus = paperIntentStatusForSignalStatus(next);
-      const message = `${eventLabel(next)} via ${finalReason} (source: ${source})`;
+      const message = `${eventLabel(next)} via ${finalReason}${observationSource ? " on " + observationSource : ""} (source: ${source})`;
       const details = ["tp1_hit", "tp2_hit", "sl_hit", "expired"].includes(next)
         ? formatOutcomeMessage(sig, next, price) : null;
       const { data: committed, error: commitError } = await supabase.rpc("commit_reference_signal_outcome", {

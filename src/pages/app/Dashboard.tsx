@@ -9,6 +9,7 @@ import {usePortalAccess} from '../../lib/portalAccess';
 import {supabase} from '../../lib/supabase';
 import type {Signal} from '../../lib/types';
 import {TelegramAccessCard} from './TelegramSetup';
+import {ForexChannelActivity} from '../../components/signals/ForexChannelActivity';
 
 const card='rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5';
 const primary='inline-flex rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-400';
@@ -46,8 +47,9 @@ function VipFeed(){
    {!current?<p className="py-3 text-sm text-zinc-400">Loading signals…</p>:current.error?<p role="alert" className="py-3 text-sm text-amber-200">The signal feed is temporarily unavailable.</p>:current.signals.length?current.signals.map(signal=><Link className="flex items-center justify-between gap-3 py-3 hover:text-blue-300" key={signal.id} to={'/app/signals/'+signal.id}>
     <span><strong>{signal.symbol}</strong><span className="ml-2 text-xs text-zinc-400">{signal.direction.toUpperCase()} · {signal.timeframe}</span></span>
     <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${signal.status==='waiting'?'bg-amber-500/10 text-amber-200':signal.status==='active'?'bg-blue-500/10 text-blue-200':'bg-emerald-500/10 text-emerald-200'}`}>{states[signal.status as keyof typeof states]}</span>
-   </Link>):<p className="py-3 text-sm text-zinc-400">No recent setups in this channel.</p>}
+   </Link>):<p className="py-3 text-sm text-zinc-400">No active trade plans.</p>}
   </div>
+  {market==='forex'&&<ForexChannelActivity/>}
  </section>;
 }
 
@@ -103,8 +105,9 @@ export default function Dashboard(){
     </div><button type="button" aria-expanded={renew} aria-controls="vip-renewal" className={primary} onClick={()=>setRenew(!renew)}>Renew via M-Pesa or card</button>
    </section>
    {renew&&<section id="vip-renewal" aria-label="Renew VIP access" className="grid gap-4 lg:grid-cols-2"><MpesaCheckout termDays={30}/><WhopCheckout product="HASHIBOT_VIP_SIGNALS"/></section>}
-   <div className="grid items-start gap-5 xl:grid-cols-[1.25fr_1fr]"><VipFeed/><section aria-label="Telegram VIP sync"><h2 className="mb-3 text-lg font-bold">Telegram VIP sync</h2><TelegramAccessCard compact/></section></div>
+   <div className="grid items-start gap-5 xl:grid-cols-[1.25fr_1fr]"><VipFeed key={subject?.id}/><section aria-label="Telegram VIP sync"><h2 className="mb-3 text-lg font-bold">Telegram VIP sync</h2><TelegramAccessCard compact/></section></div>
   </>}
+  {!access.loading&&!access.error&&!access.signals&&subject?.id&&<ForexChannelActivity key={subject.id} free/>}
   {showExecution&&subject?.id&&<BotWorkspace key={subject.id} owner={subject.id}/>}
   {!access.loading&&!access.error&&!access.signals&&!access.execution&&<section className={card}>
    <h2 className="text-xl font-bold">Choose your workspace</h2><p className="mt-2 text-sm text-zinc-400">Explore VIP signals or set up execution access.</p>

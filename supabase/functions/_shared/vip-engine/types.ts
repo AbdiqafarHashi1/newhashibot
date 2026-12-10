@@ -2,7 +2,7 @@ export const WIDTH = { '15m': 900_000, '1h': 3_600_000, '4h': 14_400_000, '1d': 
 export type Timeframe = keyof typeof WIDTH;
 export type Channel = 'vip_crypto' | 'vip_forex_gold';
 export type Direction = 'LONG' | 'SHORT';
-export type Bar = { at: number; open: number; high: number; low: number; close: number; volume: number };
+export type Bar = { at: number; open: number; high: number; low: number; close: number; volume: number; askLow?: number };
 export type Calendar = { observedAt: number; events: readonly { at: number; currency: string }[] };
 export type Market = {
   symbol: string; bars: Partial<Record<Timeframe, readonly Bar[]>>;
@@ -31,8 +31,8 @@ type Identity = { channel: Channel; strategy_id: string; symbol: string; directi
 export type CancelReason = 'FRONT_RUN_TP1' | 'EXPIRED' | 'CORRELATION_BLOCK';
 export type LifecycleEvent =
   | (Identity & Targets & { signal_status: 'CONDITIONAL'; conditional_id: string; trigger_condition: string;
-      projected_entry: number; quality_score: number; expiry_candles: 12; timestamp_utc: string })
+      projected_entry: number; quality_score: number; expiry_candles: number; timestamp_utc: string })
   | (Identity & Targets & { signal_status: 'CONFIRMED'; parent_conditional_id: string; entry_price: number;
       atr: number; regime_tag: string; quality_score: number; ranking_reason: string; timestamp_utc: string })
   | { signal_status: 'CANCELLED'; parent_conditional_id: string; symbol: string; strategy_id: string;
-      cancel_reason: CancelReason; timestamp_utc: string };
+      cancel_reason: CancelReason; observation?: 'ASK_UNAVAILABLE'; timestamp_utc: string };

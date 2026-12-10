@@ -67,6 +67,13 @@ export class TelegramCanonicalTransport implements PublicationTransport{
 export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
  if(p._publication_hold)throw Error(p._publication_hold);
+ if(t.eventType==='VIP_FX_REFERENCE_RESULT'){
+  if(audience!=='vip_forex_gold'||p.channel!==audience||p.kind!=='BID_CHART_REFERENCE'||
+     !/^[A-Z]{6}$/.test(p.symbol)||!['TP1','STOP'].includes(p.outcome)||typeof p.setup_id!=='string'||
+     !/^vip-v1:[A-Za-z0-9._:-]+$/.test(p.setup_id))throw Error('FX_REFERENCE_RESULT_INVALID');
+  const result=p.outcome==='TP1'?'Primary target reached':'Stop reached';
+  return [{text:`HASHIBOT · ${p.symbol}\n${result} on the broker BID chart.\nRef ${p.setup_id}`}];
+ }
  if(t.eventType==='VIP_FREE_SAMPLE'){
   if(audience!=='free')throw Error('FREE_SIGNAL_PUBLICATION_SCOPE_INVALID');
   return [{text:renderFreeVipSample(p,t.occurredAt),parseMode:'HTML' as const}];

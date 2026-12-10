@@ -13,6 +13,7 @@ import { usePreviewViewer } from '../../contexts/OwnerPreviewContext';
 import { accessStateDescription, accessStateLabel, getCustomerAccessState, hasFullSignalAccess } from '../../lib/customerAccess';
 import { formatEATTime, formatRelativeTime, getSignalFreshness } from '../../lib/timeUtils';
 import { signalSound } from '../../lib/signalSound';
+import { ForexChannelActivity } from '../../components/signals/ForexChannelActivity';
 
 function priceDecimals(signal: Signal) {
   if (signal.market_type === 'forex') {
@@ -29,7 +30,12 @@ function fmtSignalPrice(signal: Signal, value: number | null | undefined) {
 
 export default function ActiveSignals() {
   const { subject: user } = usePreviewViewer();
+  return user ? <SignalDesk key={user.id} userId={user.id} /> : null;
+}
+
+function SignalDesk({ userId }: { userId: string }) {
   const [signals, setSignals] = useState<Signal[]>([]);
+  const [entitled, setEntitled] = useState(false);
   const [sub, setSub] = useState<CustomerSubscription | null>(null);
   const [latestRequest, setLatestRequest] = useState<AccessRequest | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,19 +43,20 @@ export default function ActiveSignals() {
   const [soundEnabled, setSoundEnabled] = useState(signalSound.isEnabled());
 
   const fetchSignals = useCallback(() => {
-    if (!user) return;
     Promise.all([
       supabase.rpc('my_release1_customer_subscription'),
-      supabase.from('access_requests').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      supabase.rpc('has_product_entitlement', { p_user_id: userId, p_product_slug: 'crypto_signal_room' }),
+      supabase.from('access_requests').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('signals').select('*').in('status', ['waiting', 'active']).order('created_at', { ascending: false }),
-    ]).then(([subRes, reqRes, sigRes]) => {
+    ]).then(([subRes, productRes, reqRes, sigRes]) => {
+      setEntitled(!productRes.error && productRes.data === true);
       setSub(subRes.data ?? null);
       setLatestRequest(reqRes.data as AccessRequest | null);
       setSignals(sigRes.data ?? []);
       setLoading(false);
       setLastRefreshed(new Date());
     });
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     fetchSignals();
@@ -74,7 +81,7 @@ export default function ActiveSignals() {
   }, [fetchSignals]);
 
   const accessState = getCustomerAccessState(sub, latestRequest);
-  const hasAccess = hasFullSignalAccess(sub, latestRequest);
+  const hasAccess = entitled || hasFullSignalAccess(sub, latestRequest);
 
   const toggleSound = () => {
     const next = !soundEnabled;
@@ -90,6 +97,7 @@ export default function ActiveSignals() {
         <p className="text-sm text-zinc-500 mt-0.5">Package access is required for full active trade plans.</p>
       </div>
 
+      <ForexChannelActivity free />
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center max-w-xl mx-auto">
         <Lock size={28} className="text-zinc-700 mx-auto mb-3" />
         <div className="text-sm font-semibold mb-1">{accessStateLabel(accessState)}</div>
@@ -104,6 +112,7 @@ export default function ActiveSignals() {
 
   return (
     <AppLayout>
+      {hasAccess && <div className="mb-5"><ForexChannelActivity /></div>}
       {/* Live Scanner Banner & Sound Controls */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5">
         <div>

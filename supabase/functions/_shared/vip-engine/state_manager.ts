@@ -27,7 +27,7 @@ export const assetClass = (symbol: string) => /^XA[UG]USD$/.test(symbol) ? 'meta
 export const baseline = (strategy: Strategy, symbol: string): Params => ({
   buffer: assetClass(symbol) === 'metals' ? 0.75 : 0.5, volume: strategy.volume ?? 1.5, adx: 25, tp1: 0.85,
 });
-export type PriceObservation = { symbol: string; from: number; at: number; high: number; low: number };
+export type PriceObservation = { symbol: string; from: number; at: number; high: number; low: number; askLow?: number };
 
 /** Pending watches may be cancelled by a genuine price observation before the next candle closes. */
 export function observePending(previous: EngineState, quotes: readonly PriceObservation[], publication: boolean) {
@@ -38,7 +38,8 @@ export function observePending(previous: EngineState, quotes: readonly PriceObse
     const hit = quotes.find(q => q.symbol === p.symbol && q.from >= p.armedAt && q.at >= q.from &&
       q.at >= previous.at && q.at < previous.at + WIDTH['15m'] && Number.isFinite(q.high) &&
       Number.isFinite(q.low) && q.low > 0 && q.high >= q.low &&
-      (p.direction === 'LONG' ? q.high >= p.projected.tp1 : q.low <= p.projected.tp1));
+      (p.direction === 'LONG' ? q.high >= p.projected.tp1 : p.channel === 'vip_crypto' ? q.low <= p.projected.tp1 :
+        q.askLow !== undefined && q.askLow >= q.low && q.askLow <= p.projected.tp1));
     if (!hit) continue;
     changed = true;
     delete state.pending[p.id];
@@ -53,7 +54,8 @@ export type EngineInput = {
   publication?: boolean; publishChannels?: ReadonlySet<Exposure['channel']>; selectedStrategies?: readonly Strategy[]; universe?: ReadonlySet<string>;
   parameters?: (strategy: Strategy, symbol: string) => Params;
   /** Price-unit round trip cost for primary outcome measurement. */
-  cost?: (symbol: string, entry: number) => number;
+  cost?: (symbol: string, entry: number, exit: number, openedAt: number, closedAt: number) => number | undefined;
+  forexCostVersion?: string;
   /** Replay all exact triggers even when they lack published quality evidence. */
   onOutcome?: (sample: Outcome & { symbol: string; strategy: string; openedAt: number; closedAt: number }) => void;
   /** Optional local replay instrumentation. Counts before setup are evaluation windows. */
@@ -62,7 +64,10 @@ export type EngineInput = {
 const names = (p: Pending) => ({ channel: p.channel, strategy_id: p.strategy, symbol: p.symbol, direction: p.direction });
 const timestamp = (t: number) => new Date(t).toISOString();
 const key = (symbol: string, id: string) => `${symbol}:${id}`;
-const governanceKey = (p: { symbol: string; strategy: string }) => `${p.strategy}:${assetClass(p.symbol)}`;
+const evidenceKey = (base: string, symbol: string, input: EngineInput) =>
+  input.forexCostVersion && assetClass(symbol) !== 'crypto' ? `${base}:${input.forexCostVersion}` : base;
+const governanceKey = (p: { symbol: string; strategy: string }, input: EngineInput) =>
+  evidenceKey(`${p.strategy}:${assetClass(p.symbol)}`, p.symbol, input);
 const adjacent = (symbol: string, channel: Exposure['channel'], previous: number, now: number, width: number) =>
   channel === 'vip_crypto' ? now - previous === width :
     consecutiveMarketBars(symbol === 'XAGUSD' ? 'XAUUSD' : ['GBPJPY', 'EURJPY'].includes(symbol) ? 'EURUSD' : symbol,
@@ -107,14 +112,14 @@ function targets(c: Context, strategy: Strategy, entry: number, invalidation: nu
   return priceTargets(entry * side, stop * side, c.direction, c.params.tp1);
 }
 
-function newsAllows(calendar: Calendar | undefined, at: number) {
+function newsAllows(calendar: Calendar | undefined, at: number, symbol: string) {
   const window = HOUR / 2;
   return Boolean(calendar && calendar.observedAt <= at && at - calendar.observedAt <= window &&
-    !calendar.events.some(e => ['USD', 'EUR', 'GBP'].includes(e.currency) && Math.abs(e.at - at) <= window));
+    !calendar.events.some(e => ['USD', 'EUR', 'GBP', symbol.slice(0, 3), symbol.slice(3)].includes(e.currency) && Math.abs(e.at - at) <= window));
 }
 
 function recordOutcome(state: EngineState, p: Position, bar: Bar, result: Outcome, input: EngineInput) {
-  const k = key(p.symbol, p.strategy), groupKey = governanceKey(p);
+  const k = evidenceKey(key(p.symbol, p.strategy), p.symbol, input), groupKey = governanceKey(p, input);
   const group = state.governance[groupKey] ?? { shadow: false, trades: [] };
   group.trades = [...group.trades, result].slice(-40);
   group.shadow = shadowMode(group.shadow, group.trades);
@@ -136,9 +141,12 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
       const stopped = adverse <= effectiveStop * side;
       if (!p.primaryDone && (stopped || favorable >= p.targets.tp1 * side)) {
         const unit = Math.abs(p.entry - p.targets.sl);
-        const cost = (input.cost?.(p.symbol, p.entry) ?? 0) / unit;
         const exit = stopped ? Math.min(b.open * side, p.targets.sl * side) : p.targets.tp1 * side;
-        recordOutcome(state, p, b, { win: !stopped, r: (exit - p.entry * side) / unit - cost }, input);
+        const cost = input.cost ? input.cost(p.symbol, p.entry, exit * side, p.openedAt, b.at) : 0;
+        if (cost !== undefined && Number.isFinite(cost) && cost >= 0) {
+          const r = (exit - p.entry * side - cost) / unit;
+          recordOutcome(state, p, b, { win: r > 0, r }, input);
+        }
         if (p.published && input.publication) results.push({ setupId: id, outcome: stopped ? 'STOP' : 'TP1', closedAt: b.at });
         p.primaryDone = !stopped;
       }
@@ -164,11 +172,11 @@ export function advance(previous: EngineState, input: EngineInput) {
   updatePositions(state, bars, input, results);
   for (const [k, until] of Object.entries(state.cooldown)) if (until <= at) delete state.cooldown[k];
 
-  const cancel = (p: Pending, reason: CancelReason) => {
+  const cancel = (p: Pending, reason: CancelReason, observation?: 'ASK_UNAVAILABLE') => {
     input.onStage?.('CANCEL_' + reason, p.symbol, p.strategy, p.id);
     delete state.pending[p.id];
     if (p.public && input.publication === true) events.push({ signal_status: 'CANCELLED', parent_conditional_id: p.id, symbol: p.symbol,
-      strategy_id: p.strategy, cancel_reason: reason, timestamp_utc: timestamp(at) });
+      strategy_id: p.strategy, cancel_reason: reason, ...(observation && { observation }), timestamp_utc: timestamp(at) });
   };
   const rules = input.selectedStrategies ?? strategies;
   const candidates: Array<{ p: Pending; setup: Strategy; c: Context; targets: Targets; score: number }> = [];
@@ -187,8 +195,14 @@ export function advance(previous: EngineState, input: EngineInput) {
     // A close is the trigger. A prior high/low on that candle occurred no later than the trigger.
     const advanced = (observed?.[strategy.tf] ?? []).filter(b => b.at > p.armedAt);
     const watchdog = [...observations, ...advanced.filter(b => b.at > p.observationAt)];
-    if (watchdog.some(b => (side === 1 ? b.high >= p.projected.tp1 : b.low <= p.projected.tp1))) {
+    const brokerShort = side === -1 && p.channel === 'vip_forex_gold';
+    if (watchdog.some(b => side === 1 ? b.high >= p.projected.tp1 :
+      brokerShort ? b.askLow !== undefined && b.askLow >= b.low && b.askLow <= p.projected.tp1 : b.low <= p.projected.tp1)) {
       cancel(p, 'FRONT_RUN_TP1');
+      continue;
+    }
+    if (brokerShort && watchdog.some(b => b.low <= p.projected.tp1 && !(b.askLow !== undefined && b.askLow >= b.low))) {
+      cancel(p, 'EXPIRED', 'ASK_UNAVAILABLE');
       continue;
     }
     if (observations.length) p.observationAt = observations.at(-1)!.at;
@@ -227,25 +241,25 @@ export function advance(previous: EngineState, input: EngineInput) {
         if (!setup || setup.thesisAt !== undefined && (state.usedTheses[`${k}:${direction}`] ?? 0) >= setup.thesisAt) continue;
         const projected = targets(c, strategy, setup.entry, setup.invalidation);
         if (!projected) continue;
-        const score = quality(c, strategy, setup.entry, projected.tp1 * sign(direction), state.edge[k] ?? []);
+        const score = quality(c, strategy, setup.entry, projected.tp1 * sign(direction), state.edge[evidenceKey(k, m.symbol, input)] ?? []);
         const channel = strategy.channel;
         const id = `vip-v1:${strategy.id}:${m.symbol}:${direction}:${at}`;
         const p: Pending = { id, channel, symbol: m.symbol, direction, strategy: strategy.id, armedAt: at,
           observationAt: at, age: 0, projected, setup, params, public: false };
         p.public = canPublish(p) && score >= MIN_QUALITY &&
-          !state.governance[governanceKey(p)]?.shadow && (channel === 'vip_crypto' || newsAllows(input.calendar, at));
+          !state.governance[governanceKey(p, input)]?.shadow && (channel === 'vip_crypto' || newsAllows(input.calendar, at, m.symbol));
         state.pending[id] = p;
         input.onStage?.('CONDITIONAL_WATCH', m.symbol, strategy.id, id);
         if (p.public) events.push({ ...names(p), ...projected, signal_status: 'CONDITIONAL', conditional_id: id,
           trigger_condition: setup.rule, projected_entry: setup.entry * sign(direction), quality_score: score,
-          expiry_candles: 12, timestamp_utc: timestamp(at) });
+          expiry_candles: Math.min(EXPIRY, strategy.triggerBars ?? EXPIRY), timestamp_utc: timestamp(at) });
         consider(p, strategy, c);
       }
     }
   }
 
   function consider(p: Pending, strategy: Strategy, c: Context) {
-    if (strategy.channel === 'vip_forex_gold' && !newsAllows(input.calendar, at)) {
+    if (strategy.channel === 'vip_forex_gold' && !newsAllows(input.calendar, at, p.symbol)) {
       input.onStage?.('CALENDAR_HELD_CHECK', p.symbol, strategy.id, p.id);
       return;
     }
@@ -255,7 +269,8 @@ export function advance(previous: EngineState, input: EngineInput) {
     if (!plan) return;
     input.onStage?.('CONFIRMED_SETUP', p.symbol, strategy.id, p.id);
     candidates.push({ p, setup: strategy, c, targets: plan,
-      score: quality(c, strategy, c.b.close, plan.tp1 * sign(p.direction), state.edge[key(p.symbol, strategy.id)] ?? []) });
+      score: quality(c, strategy, c.b.close, plan.tp1 * sign(p.direction),
+        state.edge[evidenceKey(key(p.symbol, strategy.id), p.symbol, input)] ?? []) });
   }
 
   const selected = { vip_crypto: 0, vip_forex_gold: 0 };
@@ -266,11 +281,11 @@ export function advance(previous: EngineState, input: EngineInput) {
     const { p, c, score, targets: plan } = item;
     const k = key(p.symbol, p.strategy);
     const qualified = p.public && canPublish(p) && score >= MIN_QUALITY &&
-      !state.governance[governanceKey(p)]?.shadow;
+      !state.governance[governanceKey(p, input)]?.shadow;
     const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && exposureAllowed(p, live, btc);
     if (input.onStage) {
       const stage = eligible ? 'SELECTED_SIGNAL' : !canPublish(p) ? 'CHANNEL_HELD' :
-        state.governance[governanceKey(p)]?.shadow ? 'GOVERNANCE_HELD' : !p.public ? 'WATCH_NOT_PUBLIC' :
+        state.governance[governanceKey(p, input)]?.shadow ? 'GOVERNANCE_HELD' : !p.public ? 'WATCH_NOT_PUBLIC' :
         score < MIN_QUALITY ? 'CONFIRM_QUALITY_HELD' : completed.has(k) ? 'DUPLICATE' :
         selected[p.channel] >= 2 ? 'BATCH_LIMIT' : 'EXPOSURE_HELD';
       input.onStage(stage, p.symbol, p.strategy, p.id);

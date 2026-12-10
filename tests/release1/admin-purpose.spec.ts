@@ -60,6 +60,22 @@ for (const {product,shown,hidden} of [
    if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
    if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
    if(url.pathname.endsWith('/my_release1_customer_subscription'))return route.fulfill({body:'null',contentType:'application/json'});
+   const entitled=product==='VIP_SIGNALS';
+   if(url.pathname.endsWith('/has_product_entitlement'))return route.fulfill({json:entitled});
+   if(url.pathname.endsWith('/my_forex_vip_activity')){
+    expect(entitled).toBe(true);
+    const detail={symbol:'XAUUSD',strategy_id:'FX-1',direction:'LONG',signal_status:'CONDITIONAL',
+     trigger_condition:'Await the next close above 2301',entry:2301,sl:2280,tp1:2320,tp2:2340,expiry_candles:1};
+    return route.fulfill({json:[
+     {setup_id:'watch',occurred_at:'2026-02-10T10:00:00Z',detail},
+     {setup_id:'closed',occurred_at:'2026-02-10T10:15:00Z',detail:{symbol:'USDJPY',strategy_id:'FX-2',signal_status:'STOP'}},
+    ]});
+   }
+   if(url.pathname.endsWith('/my_forex_free_sample')){
+    expect(entitled).toBe(false);
+    return route.fulfill({json:[{reference:'abc123456789',symbol:'XAUUSD',direction:'LONG',confirmed_at:'2026-02-10T10:00:00Z',
+     outcome:'STOP',closed_at:'2026-02-10T11:00:00Z'}]});
+   }
    if(url.pathname.endsWith('/phase_h_entitlements')){
     expect(url.searchParams.get('customer_id')).toBe(`eq.${user.id}`);
     return route.fulfill({json:[{product_code:product,state:'ACTIVE',valid_until:'2099-01-01T00:00:00Z'}]});
@@ -70,6 +86,20 @@ for (const {product,shown,hidden} of [
   await expect(page.getByRole('heading',{name:shown,exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:hidden,exact:true})).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Visual Bridge',exact:true})).toHaveCount(0);
+  for(const route of ['/app/dashboard','/app/signals']){
+   if(route==='/app/signals')await page.goto(route);
+   const channel=page.getByRole('region',{name:product==='VIP_SIGNALS'?'Forex & metals channel updates':'Free Forex & metals sample'});
+   await expect(channel).toBeVisible();
+   await expect(channel.getByText(/Stop reached on BID chart/)).toBeVisible();
+   if(product==='VIP_SIGNALS'){
+    await expect(channel.getByText(/Await the next close above 2301/)).toBeVisible();
+    await expect(channel.getByText('Valid for 1 strategy candle.')).toBeVisible();
+    await expect(channel.getByText('2,280',{exact:true})).toBeVisible();
+   }else{
+    await expect(channel.getByText(/Ref abc123456789/)).toBeVisible();
+    await expect(channel.locator('dl')).toHaveCount(0);
+   }
+  }
   await page.goto('/app/bridge');
   await expect(page).toHaveURL(/\/app\/dashboard$/);
   await expect(page.getByRole('heading',{name:shown,exact:true})).toBeVisible();
