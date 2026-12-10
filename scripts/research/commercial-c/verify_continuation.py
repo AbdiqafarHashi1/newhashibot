@@ -12,6 +12,7 @@ from portfolio import select_events
 ROOT = Path("docs/research/commercial-C-20261210")
 OLD = ROOT.with_name("commercial-C-20261209")
 BASE = "d89ea90aef4eabfb496a73cb27f589bfb486e020"
+ARCHIVED_CONTINUATION = "b98d31f53cab0c98e1c102a92f9ae0392bc99ca8"
 SCENARIOS = ("0","5","15","5_stress","15_stress")
 
 
@@ -152,10 +153,19 @@ def main():
     assert ranking_bound(persist=False)==read(ROOT/"ranking-bound.json")
     from verify_payoff import verify as verify_payoff
     archived, subsets, confirmations=verify_payoff()
-    if (ROOT/"SHA256SUMS").exists():
-        for line in (ROOT/"SHA256SUMS").read_text().splitlines():
-            expected,path=line.split(maxsplit=1)
-            assert digest(Path(path))==expected,path
+    manifest = ROOT/"SHA256SUMS"
+    saved_manifest = subprocess.check_output(["git", "show", f"{ARCHIVED_CONTINUATION}:{manifest}"])
+    assert manifest.read_bytes() == saved_manifest
+    for line in saved_manifest.decode().splitlines():
+        expected, path = line.split(maxsplit=1)
+        # Recompute the immutable study inputs locally. Its evolving scanner and test
+        # implementations are identified by the exact source revision used at the time.
+        if path.startswith("docs/research/"):
+            actual = digest(Path(path))
+        else:
+            source = subprocess.check_output(["git", "show", f"{ARCHIVED_CONTINUATION}:{path}"])
+            actual = hashlib.sha256(source).hexdigest()
+        assert actual == expected, path
     print(f"Verified {original} historical blobs, {bundles} strategy ledgers, {discovery} discovery cells, {len(configs)-discovery} transfer cells, {rows} event rows, {policies} policy-fold replays, five exact ranking bounds and 500 subscriber parity comparisons.")
     print(f"Reconciled {archived} payoff decisions, {subsets} complementary subsets, 15 original portfolios and {confirmations} additional ordered confirmations.")
 

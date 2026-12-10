@@ -68,9 +68,9 @@ These are development simulations on 54 verified Exness Raw Spread symbol-month 
 
 ## Verification
 
-The current study retains eight compressed ledgers with 1,641 plan records and 5,526 settled delay/cost cases before portfolio grouping. These records include separate source and scanner versions of Gold. The scorecard verifier recomputes geometry, timestamps and net cash flow for settled paths, then rebuilds the grouped results. The earlier 247-trial discovery verifier, seven standalone scorecards and 289-trial payoff audit also passed.
+The current study retains eight compressed ledgers with 1,641 plan records and 5,526 settled delay/cost cases before portfolio grouping. These records include separate source and scanner versions of Gold. The scorecard verifier recomputes geometry, timestamps and net cash flow for settled paths, then rebuilds the grouped results. The earlier 247-trial discovery verifier, seven standalone scorecards, 289-trial payoff audit and 103 prior adaptive-policy folds also passed. Historical implementation hashes are checked at the archived PR revision, and retained data receipts are checked against the working files.
 
-All 114 targeted Node tests passed, including the separately run native PostgreSQL concurrency case. The Python research and MT5 suites passed 43 tests, and desktop and phone Chromium passed all four subscriber-view checks. The production web build and strict TypeScript check of the scanner, bridge input and subscriber code passed. The lifecycle tests use local PostgreSQL and injected transports. No broker or Telegram connection is required.
+All 116 targeted Node tests passed, including the authenticated paper endpoint and the separately run native PostgreSQL concurrency case. The Python research and MT5 suites passed 43 tests, and desktop and phone Chromium passed all four subscriber-view checks. The production web build, application type check and strict TypeScript check of the scanner, bridge input and subscriber code passed. The lifecycle tests use local PostgreSQL and injected transports. No broker or Telegram connection is required.
 
 ## Reproduction and next worker
 
@@ -80,9 +80,10 @@ From the repository root, verify the retained evidence without a broker connecti
 python scripts/research/commercial-c/signal_mode_study.py verify
 ```
 
-To reproduce from raw inputs, use the existing verified cache or restore these named development archives with the repo's Python research dependencies and Node 24. Restore only missing pinned files. Each block is independent.
+To reproduce from raw inputs, use the existing verified cache or restore these named development archives with the repo's Python research dependencies and Node 24. Install the repository lockfile for the TypeScript adapter. Restore only missing pinned files. Each block is independent.
 
 ```sh
+npm ci --no-audit --no-fund
 python scripts/research/commercial-c/quotes.py --months 2026-02 2026-03 2026-04 2026-05 \
   --symbols EURUSD GBPUSD USDJPY USDCAD USDCHF AUDUSD NZDUSD EURGBP EURJPY GBPJPY AUDJPY GBPCHF XAUUSD
 python scripts/research/commercial-c/signal_mode_gold.py restore

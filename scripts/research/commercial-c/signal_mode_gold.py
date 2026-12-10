@@ -67,7 +67,7 @@ def run(phase):
     temp.mkdir(parents=True, exist_ok=True)
     source, output = temp/'native-input.json.gz', temp/'native-output.json'
     compressed(source, dict(start=panel.start, end=panel.end, series=series))
-    subprocess.run(['node', str(HERE/'signal_mode_gold_scan.mjs'), str(source), str(output)], check=True)
+    subprocess.run(['node', '--import', 'tsx', str(HERE/'signal_mode_gold_scan.mjs'), str(source), str(output)], check=True)
     native = json.loads(output.read_text())
     original = {(e['at']*60000, e['side']): e for e in native['events']}
     rolling = {(e['at'], 1 if e['direction']=='LONG' else -1): e for e in native['sourceOffers']}

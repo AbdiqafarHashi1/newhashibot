@@ -246,7 +246,7 @@ def grade():
     root = Path('supabase/functions/_shared')
     files = [HERE/f for f in ('signal_mode_gold.py', 'signal_mode_gold_scan.mjs', 'signal_mode_scan.mjs',
         'signal_mode_study.py', 'subscriber-parity.mjs', 'native.mjs', 'ticks.py', 'paper.py', 'portfolio.py', 'standalone_study.py', 'market.py', 'quotes.py')]
-    files.extend(root/f for f in ('broker-strategy-families.ts', 'conditional-market.ts', 'vip-forex-subscriber.ts', 'vip-engine/types.ts',
+    files.extend(root/f for f in ('active-validation-runtime.ts', 'broker-strategy-families.ts', 'conditional-market.ts', 'vip-forex-subscriber.ts', 'vip-engine/types.ts',
         'vip-engine/indicators.ts', 'vip-engine/state_manager.ts', 'vip-engine/forex-gold-momentum.ts', 'vip-engine/forex-signal-mode.ts'))
     code = {str(p.relative_to(Path.cwd()) if p.is_absolute() else p): checksum(p) for p in files}
     return dict(subscriber_economic_discrepancies=len(subscriber['economic_discrepancies']), code_sha256=code, source_parity=parity, unavailable_archives={k:sorted(v) for k,v in unavailable.items()},

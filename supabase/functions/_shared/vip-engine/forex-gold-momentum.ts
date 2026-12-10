@@ -1,3 +1,4 @@
+import { calculateActiveIndicators } from '../active-validation-runtime.ts';
 import { BROKER_FAMILY_CANDIDATES, brokerFamilyId, evaluateBrokerFamily } from '../broker-strategy-families.ts';
 import type { StrategyCandle } from '../professional-strategies.ts';
 import { sign } from './indicators.ts';
@@ -8,8 +9,9 @@ const nativeRule = BROKER_FAMILY_CANDIDATES.find(rule => brokerFamilyId(rule) ==
 /** The frozen source supplies its own momentum trigger, recursive seed, venue checks and stop. */
 export function goldMomentumAt(candles: readonly StrategyCandle[], at: number): Market['goldMomentum'] {
   const closed = candles.filter(b => Date.parse(b.open_time) + WIDTH['1h'] <= at).slice(-240);
+  if (closed.length < 100) return;
   const candidate = evaluateBrokerFamily({ market: 'forex', symbol: 'XAUUSD', timeframe: '1h',
-    candles: closed, evaluated_at: new Date(at).toISOString() }, nativeRule);
+    candles: closed, indicators: calculateActiveIndicators(closed), evaluated_at: new Date(at).toISOString() }, nativeRule);
   if (candidate.status === 'candidate') return { at, direction: candidate.direction === 'buy' ? 'LONG' : 'SHORT',
     entry: candidate.entry_low, stop: candidate.stop_loss };
 }
