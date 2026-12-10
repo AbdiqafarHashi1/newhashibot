@@ -21,19 +21,29 @@ def write_gz(path, value):
     path.write_bytes(gzip.compress(data, mtime=0))
 
 
+def experiment(gen):
+    if gen == 1:
+        return candidates(1), mechanisms
+    if gen == 2:
+        import generation2
+        return generation2.candidates(), generation2.mechanisms
+    raise ValueError("Undefined generation")
+
+
 def worker():
     tape = streams = None
     for line in sys.stdin:
         packet = json.loads(line)
         if tape is None:
             tape = load_panel(Path(packet["store"]), FOLDS["discovery"][1])
-            streams = mechanisms(tape)
+            _, build = experiment(packet.get("generation", 1))
+            streams = build(tape)
         result, _ = evaluate(tape, streams, [packet["candidate"]], "discovery")
         print(json.dumps(result, allow_nan=False),flush=True)
 
 
 def discovery(store, gen):
-    configs = candidates(gen)
+    configs, _ = experiment(gen)
     if not configs:
         raise ValueError("Undefined generation")
     src = Path(__file__).resolve().parent
@@ -49,7 +59,7 @@ def discovery(store, gen):
     context = dict(adapter=adapter, market="crypto", stage=3, code=code,
                    data={"inputs.json":checksum(HERE/"inputs.json")}, development_utc=dates,
                    runtimes=dict(python=platform.python_version(),numpy=np.__version__,pandas=pd.__version__))
-    receipt = screen_prepared(plan,store,context,dict(store=str(store)),["python",str(Path(__file__).relative_to(ROOT)),"worker"])
+    receipt = screen_prepared(plan,store,context,dict(store=str(store),generation=gen),["python",str(Path(__file__).relative_to(ROOT)),"worker"])
     rows = [read_json(store/"runs"/(r["trial"]+".json")) for r in receipt["results"]]
     write_gz(HERE/f"g{gen}-discovery.json.gz",dict(plan=receipt["plan"],context=context,rows=rows))
     for family in plan["mechanisms"]:
