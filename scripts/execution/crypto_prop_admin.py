@@ -184,7 +184,7 @@ def bright_contract(profile, stage, snapshot, at):
     return equity, day_open, True, eligible, snapshot.get('provider_funded_entry_allowed') is True
 
 
-def plan(state, request, now, *, allow_live=False):
+def plan(state, request, now, *, allow_live=False, evaluation_target=None):
     if state is None:
         raise ValueError('Select a firm profile first')
     if state['firm_profile'] == 'CFT_BRIGHT_2STEP':
@@ -268,9 +268,13 @@ def plan(state, request, now, *, allow_live=False):
         elif balance-gross >= starting*(1+profile['static_floor_guard']):
             emit('PAYOUT_REVIEW',gross_profit=gross,month=month)
             state['month_lock'] = month
-    elif target is not None and phase_eligible and credited >= starting*target:
+    elif target is not None and phase_eligible and (
+            credited >= starting*target if evaluation_target is None else evaluation_target):
         if snapshot['positions']:
             flatten('EVALUATION_TARGET')
+        elif evaluation_target is not None and (snapshot['settlement_complete'] is not True
+                                                or credited < starting*target):
+            reason = 'WAIT_FOR_TARGET_SETTLEMENT'
         elif not state['stage_review']:
             emit('STAGE_REVIEW',target=target)
             state['stage_review'] = True
@@ -338,12 +342,20 @@ def plan(state, request, now, *, allow_live=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state', required=True, type=Path)
-    parser.add_argument('command', choices=('profiles','status','select','plan'))
+    parser.add_argument('command', choices=('profiles','status','select','plan','evaluation'))
     args = parser.parse_args()
     with exclusive(args.state):
         state = read_state(args.state)
         if args.command == 'profiles':
             result = load_profiles()
+        elif args.command == 'evaluation':
+            from crypto_prop_evaluation import evaluate
+            state, result = evaluate(state, json.load(sys.stdin), int(time()))
+            save_atomic(args.state,state)
+        elif state and state.get('kind') == 'CFT_DEMO_EVALUATION':
+            if args.command != 'status':
+                raise ValueError('Use the evaluation command for this challenge state')
+            result = state['result']
         elif args.command == 'status':
             fields = ('revision','firm_profile','account_stage','account_id','closed_sequence','pending_ids','resume_at')
             result = {key:state[key] for key in fields} if state else {}
