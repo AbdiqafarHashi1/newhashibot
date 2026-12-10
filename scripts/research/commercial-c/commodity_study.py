@@ -39,26 +39,43 @@ def oil_inputs(period):
     return old
 
 
-def normalized_move(prices):
+def observed_mean(values, n):
+    # Only adjacent observed bars contribute. Discard an estimate when its oldest input ages out.
+    clean = values.dropna()
+    mean = clean.rolling(n).mean().reindex(values.index).ffill()
+    oldest = pd.Series(clean.index, index=clean.index).shift(n - 1).reindex(values.index).ffill()
+    return mean.where(values.index - oldest < 7 * 1440)
+
+
+def normalized_move(prices, observed=False):
     changes = np.log(prices).diff()
-    scale = np.sqrt(3 * changes.shift(3).pow(2).rolling(24).mean())
-    return np.log(prices).diff(3) / scale.where(scale > 0)
+    squares = changes.pow(2)
+    variance = observed_mean(squares, 24) if observed else squares.rolling(24).mean()
+    scale = np.sqrt(3 * variance.shift(3))
+    return (np.log(prices).diff(3) / scale.where(scale > 0)).where(prices.rolling(4).count().eq(4))
 
 
-def events_for(panel, commodity, arm):
+def events_for(panel, commodity, arm, observed_hours=False):
     if commodity == "XAUUSD":
         price = panel.bars(commodity, 60).close
     else:
         price = aggregate(load_minutes(commodity, panel.months), 60).close.reindex(panel.bars("EURUSD", 60).index)
-    moves = normalized_move(price)
-    eur = normalized_move(price / panel.bars("EURUSD", 60).close)
+    moves = normalized_move(price, observed_hours)
+    eur = normalized_move(price / panel.bars("EURUSD", 60).close, observed_hours)
     names = session_names(price.index)
     later = session_names(price.index + 15)
     events, counts = [], Counter()
     for symbol, exposure in TARGETS[commodity]:
         h = panel.features(symbol, 60)
         m15 = panel.features(symbol, 15)
+        target_atr = h.atr
         warm = h.close.rolling(25).count().eq(25)
+        if observed_hours:
+            previous = h.close.shift()
+            tr = pd.concat([h.high - h.low, (h.high - previous).abs(), (h.low - previous).abs()], axis=1).max(axis=1)
+            tr = tr.where(previous.notna() & h.close.notna())
+            target_atr = observed_mean(tr, 12)
+            warm = tr.notna() & target_atr.gt(0)
         for direction in (1, -1):
             primary = arm != "usd_only"
             high = direction * moves > 1.5
@@ -80,7 +97,7 @@ def events_for(panel, commodity, arm):
                 if names[i] != later[i] or h.day.iat[i] != bar.day:
                     counts["expired_session"] += 1
                     continue
-                atr = h.atr.iat[i]
+                atr = target_atr.iat[i]
                 mid = (h.close.iat[i] + h.ask_close.iat[i]) / 2
                 if side * ((bar.low if side == 1 else bar.ask_high) - mid) <= -atr:
                     counts["invalidated"] += 1
@@ -90,7 +107,8 @@ def events_for(panel, commodity, arm):
                     continue
                 taken = -side if arm == "opposite" else side
                 risk = 1.5 * atr
-                events.append(dict(identity=f"commodity-v1:{commodity}:{arm}:{symbol}:{taken}:{at}",
+                version = "observed" if observed_hours else "v1"
+                events.append(dict(identity=f"commodity-{version}:{commodity}:{arm}:{symbol}:{taken}:{at}",
                                    symbol=symbol, side=taken, watch=watch, at=at, day=bar.day, session=names[i],
                                    entry=bar.ask_close if taken == 1 else bar.close, risk=risk,
                                    score=min(bar.activity, 3) - 4 * bar.spread / risk,
@@ -107,7 +125,7 @@ def worker():
             panel = Panel(packet["period"])
             replay = Replay(panel)
         c = packet["candidate"]
-        events, funnel = events_for(panel, c["source"], c["rule"])
+        events, funnel = events_for(panel, c["source"], c["rule"], c.get("observed_hours", False))
         for e in events:
             e["outcomes"] = {key: replay.trade(e, c, delay, stress, True) for key, delay, stress in SCENARIOS}
         kept, rejected = select_events(events)
@@ -121,10 +139,10 @@ def advances(summary):
             all(primary["scenarios"][k]["net_r"] > 0 for k in ("5_stress", "15_stress")))
 
 
-def run(period, symbol):
+def run(period, symbol, observed_hours=False):
     months, start, end = PERIODS[period]
     bounds = [month_bounds(months[0])[0], month_bounds(months[-1])[1]]
-    prefix = f"commodity-{symbol}"
+    prefix = ("observed-" if observed_hours else "") + f"commodity-{symbol}"
     if period == "transfer" and not advances(json.loads((REPORT / f"{prefix}-discovery-summary.json").read_text())):
         raise SystemExit("No transfer survivor")
     for market in ("fx", "gold"):
@@ -142,11 +160,16 @@ def run(period, symbol):
         if [local["archive_sha256"], local["rows_sha256"]] != expected:
             raise ValueError("Quote input mismatch: " + name)
     deps = [PROTOCOL, *[HERE / n for n in ("commodity_study.py", "session_study.py", "session_value.py", "score.py", "portfolio.py")]]
+    if observed_hours:
+        deps.append(REPORT / "OBSERVED-HOURS.md")
     context = dict(adapter="mission-c-commodity-fx-v1", stage=3, market="fx", development_utc=bounds,
                    code={**code_pins(), **{str(p.resolve().relative_to(Path.cwd())): checksum(p) for p in deps}},
                    data=pins, scoring=[start, end], period=period,
                    runtimes=dict(python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__))
     arms = [dict(source=symbol, rule=arm, hold=360, target=1.) for arm in ("dual_currency", "usd_only", "opposite")]
+    if observed_hours:
+        for c in arms:
+            c["observed_hours"] = True
     plan = dict(adapter=context["adapter"], mechanisms=[c["rule"] for c in arms], candidates=arms, development_utc=bounds,
                 screen_gates=dict(min_completed=30, expectancy_above_r=0, min_pf=1.20))
     run = screen_prepared(plan, CACHE, context, {"period": period}, ["python", "scripts/research/commercial-c/commodity_study.py", "worker"])
@@ -164,8 +187,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("phase", choices=("worker", "discovery", "transfer"))
     p.add_argument("--source", choices=TARGETS, default="XAUUSD")
+    p.add_argument("--observed-hours", action="store_true")
     args = p.parse_args()
     if args.phase == "worker":
         worker()
     else:
-        run(args.phase, args.source)
+        run(args.phase, args.source, args.observed_hours)

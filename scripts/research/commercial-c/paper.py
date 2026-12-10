@@ -1,6 +1,6 @@
 """Signal-level execution on the first observed arrival quote and subsequent bid/ask minute envelopes."""
 from collections import Counter
-from functools import lru_cache
+from functools import cached_property, lru_cache
 import json
 
 import numpy as np
@@ -42,8 +42,11 @@ class Replay:
         self.panel = panel
         self.times = {s: q.index.to_numpy() for s, q in panel.quotes.items()}
         self.values = {s: q.to_numpy() for s, q in panel.quotes.items()}
-        self.native = json.loads((CACHE / f"native-{panel.period}.json").read_text())["events"]
         self.fx = lru_cache(maxsize=250_000)(panel.quote_per_usd)
+
+    @cached_property
+    def native(self):
+        return json.loads((CACHE / f"native-{self.panel.period}.json").read_text())["events"]
 
     @lru_cache(maxsize=None)
     def entries(self, scope, rule, tf, stop):

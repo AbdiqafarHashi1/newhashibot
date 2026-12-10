@@ -87,12 +87,12 @@ def clock(index):
 
 
 class Panel:
-    def __init__(self, period):
+    def __init__(self, period, symbols=SYMBOLS):
         self.months, start, end = PERIODS[period]
         self.start, self.end = minutes(start), minutes(end)
         self.period = period
         self.daily = pd.bdate_range(start, pd.Timestamp(end) - pd.Timedelta(days=1)).strftime("%Y-%m-%d").tolist()
-        self.quotes = {s: load_minutes(s, self.months) for s in SYMBOLS}
+        self.quotes = {s: load_minutes(s, self.months) for s in symbols}
         self.grid_start = minutes(self.months[0] + "-01")
 
     @lru_cache(maxsize=None)
@@ -152,7 +152,7 @@ class Panel:
     @cached_property
     def coverage(self):
         table = {}
-        for s in SYMBOLS:
+        for s in self.quotes:
             a = aggregate(self.quotes[s], 5)
             clocks = clock(a.index)
             active = clocks[(clocks.london > 420) & (clocks.london <= 1020)]
