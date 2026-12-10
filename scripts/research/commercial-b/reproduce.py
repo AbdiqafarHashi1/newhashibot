@@ -38,14 +38,18 @@ def main(store, fresh):
             cache = temp / "fresh-trials"
             cache.mkdir()
             (cache / "objects").symlink_to(store / "objects", target_is_directory=True)
+            if (store / "quote-audit").is_dir():
+                (cache / "quote-audit").symlink_to(store / "quote-audit", target_is_directory=True)
             if (store / "dataset-usage.json").exists():
                 shutil.copyfile(store / "dataset-usage.json", cache / "dataset-usage.json")
         def stage(revision, module, args, names):
             # Only the newly created disposable clone is ever switched or edited.
             run(["git", "checkout", "--quiet", "--force", "--detach", revision], clone)
-            for manifest in ["inputs.json", "premium-inputs.json", "spot-flow-inputs.json"]:
+            for manifest in ["inputs.json", "premium-inputs.json", "spot-flow-inputs.json", "quote-inputs.json",
+                             "inventory-first-inputs.json", "inventory-later-inputs.json",
+                             "adaptive-inputs.json", "inventory-adaptive-inputs.json"]:
                 dst = clone / EVIDENCE / manifest
-                if not dst.exists():
+                if not dst.exists() and (ROOT / EVIDENCE / manifest).exists():
                     shutil.copyfile(ROOT / EVIDENCE / manifest, dst)
             for name in names:
                 (clone / EVIDENCE / name).unlink(missing_ok=True)
@@ -64,6 +68,15 @@ def main(store, fresh):
         stage("5aed6cd1", "spot_flow.py", ["discovery"], ["spot-flow-discovery.json.gz","spot-flow-nominees.json"])
         stage("36415fbb", "spot_flow.py", ["selection"], ["spot-flow-selection.json.gz","spot-flow-transfer-lock.json"])
         stage("0e05c1ae", "spot_flow.py", ["transfer"], ["spot-flow-transfer.json.gz"])
+        stage("b86a9300", "quote_audit.py", [], ["quote-audit.json.gz"])
+        stage("b766a42c", "pairs.py", [], ["pairs-discovery.json.gz"])
+        stage("17561a21", "inventory.py", ["discovery"], ["inventory-discovery.json.gz","inventory-nominees.json"])
+        stage("f527da18", "inventory.py", ["selection"], ["inventory-selection.json.gz","inventory-transfer-lock.json"])
+        stage("5d46f978", "inventory.py", ["transfer"], ["inventory-transfer.json.gz"])
+        stage("996358f9", "overlay.py", [], ["overlay.json.gz"])
+        stage("c23497ad", "adaptive.py", ["selection"], ["adaptive-selection.json.gz","adaptive-history.json.gz","adaptive-lock.json"])
+        stage("14976698", "adaptive.py", ["forward"], ["adaptive-internal.json.gz","adaptive-spring.json.gz",
+                                                     "adaptive-summer.json.gz","adaptive-decision.json"])
 
 
 if __name__ == "__main__":

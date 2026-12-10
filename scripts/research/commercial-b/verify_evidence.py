@@ -74,7 +74,9 @@ def verify(store=None):
           ("spot-flow-nominees.json","spot-flow-discovery.json.gz","discovery_sha256"),
           ("spot-flow-transfer-lock.json","spot-flow-selection.json.gz","selection_sha256"),
           ("inventory-nominees.json","inventory-discovery.json.gz","discovery_sha256"),
-          ("inventory-transfer-lock.json","inventory-selection.json.gz","selection_sha256")]
+          ("inventory-transfer-lock.json","inventory-selection.json.gz","selection_sha256"),
+          ("adaptive-lock.json","adaptive-history.json.gz","history_sha256"),
+          ("adaptive-lock.json","adaptive-selection.json.gz","selection_sha256")]
     for lock,child,key in pins:
         exact(load(lock)[key],sha(HERE/child),child)
     books=0
@@ -84,6 +86,23 @@ def verify(store=None):
         for book in data if isinstance(data,list) else [data]:
             verify_book(book)
             books+=1
+    shared=load("overlay.json.gz")["folds"]
+    for book in shared.values():
+        verify_book(book)
+        books+=1
+    for fold in ("selection","internal","spring","summer"):
+        sample=load(f"adaptive-{fold}.json.gz")
+        for e in sample["trace"]:
+            if e["trained_through"]>e["at"]-2*86_400_000:
+                raise ValueError("Future adaptive label exposed")
+        for book in sample["policies"].values():
+            verify_book(book)
+            books+=1
+        if fold in ("selection","internal"):
+            static=sample["policies"]["static"]
+            old=shared["selection" if fold=="selection" else "transfer"]
+            exact([x["signal_id"] for x in static["ledger"]],[x["signal_id"] for x in old["ledger"]],"matched static IDs")
+            exact(static["result"]["net_r"],old["result"]["net_r"],"matched static net R")
     pairbook=load("pairs-discovery.json.gz")
     for family in ("convergence","continuation"):
         book=pairbook[family]
@@ -98,7 +117,8 @@ def verify(store=None):
     if store:
         spot=load("spot-flow-inputs.json")
         objects=[*load("inputs.json")["archives"],*load("premium-inputs.json"),*spot["first"]["archives"],
-                 *spot["later"]["archives"],*load("inventory-first-inputs.json"),*load("inventory-later-inputs.json")]
+                 *spot["later"]["archives"],*load("inventory-first-inputs.json"),*load("inventory-later-inputs.json"),
+                 *load("adaptive-inputs.json")["archives"],*load("inventory-adaptive-inputs.json")]
         hashes={r["sha256"] for r in objects if r["status"]=="verified"}
         for digest in hashes:
             exact(sha(store/"objects"/digest),digest,"source object")
