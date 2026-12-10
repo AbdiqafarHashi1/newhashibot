@@ -4,6 +4,7 @@ from collections import Counter
 from functools import lru_cache
 import json
 from pathlib import Path
+import platform
 import re
 import sys
 from urllib.request import urlopen
@@ -199,7 +200,8 @@ def run(period):
     dep.append(REPORT/"PREMIUM-PROTOCOL.md")
     bounds = [month_bounds(months[0])[0],month_bounds(months[-1])[1]]
     ctx = dict(adapter="mission-c-perpetual-premium-v1",stage=3,market="gold",development_utc=bounds,period=period,
-        scoring=[start,end], data=sources,code={**code_pins(),**{str(p.resolve().relative_to(Path.cwd())):checksum(p) for p in dep}})
+        scoring=[start,end], data=sources,runtimes=dict(python=platform.python_version(),numpy=np.__version__,pandas=pd.__version__),
+        code={**code_pins(),**{str(p.resolve().relative_to(Path.cwd())):checksum(p) for p in dep}})
     plan=dict(adapter=ctx["adapter"],mechanisms=list(arms),candidates=[dict(rule=a,hold=120,target=1.) for a in arms],
         development_utc=bounds,screen_gates=dict(min_completed=30,expectancy_above_r=0,min_pf=1.20))
     runs=screen_prepared(plan,CACHE,ctx,dict(period=period,dealer=dealer),[sys.executable,str(HERE/"premium_study.py"),"worker"])
