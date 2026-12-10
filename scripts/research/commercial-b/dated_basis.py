@@ -20,7 +20,8 @@ YEAR = 365 * DAY
 COLUMNS = ["open","high","low","close","quote_volume"]
 
 
-def candles(store,record):
+def candles(store,record,*,spot_aggressor=False):
+    columns=COLUMNS
     if record["kind"]=="spot5m":
         obj=store/"objects"/record["sha256"]
         if checksum(obj)!=record["sha256"]:
@@ -39,7 +40,13 @@ def candles(store,record):
         full=d.end==(t+FIVE)*scale-1
         d,t=d.loc[full],t.loc[full]
         d=d.rename(columns={"quote":"quote_volume"})
+        if spot_aggressor:
+            if not d.buy_quote.between(0,d.quote_volume+1e-6).all():
+                raise ValueError("Invalid aggressive spot volume")
+            columns=[*COLUMNS,"buy_quote"]
     else:
+        if spot_aggressor:
+            raise ValueError("Aggressor volume requires a native spot archive")
         d=read_archive(store,record)
         t=d.open_time
         if not (d.close_time==t+FIVE-1).all():
@@ -48,7 +55,7 @@ def candles(store,record):
     low,high=int(first.timestamp()*1000),int((first+pd.offsets.MonthBegin()).timestamp()*1000)
     if not (t.between(low,high-1).all() and (t%FIVE==0).all() and t.is_monotonic_increasing and t.is_unique):
         raise ValueError("Unexpected contract time range")
-    frame=d[COLUMNS].set_axis(t)
+    frame=d[columns].set_axis(t)
     if not (np.isfinite(frame.to_numpy()).all() and (frame.low>0).all() and
             (frame.high>=frame[["open","close","low"]].max(axis=1)).all() and
             (frame.low<=frame[["open","close"]].min(axis=1)).all() and (frame.quote_volume>=0).all()):

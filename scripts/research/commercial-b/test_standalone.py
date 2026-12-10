@@ -4,6 +4,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
+from benchmark_flow import examine, session_days
 from chain_spot import proposals
 from dated_basis import hurdle, published, simulate
 from new_issues import signals
@@ -11,6 +12,19 @@ from panel import DAY, FIVE, HOUR
 
 
 class StandaloneRules(unittest.TestCase):
+    def test_benchmark_clock_and_aggressive_sell_imbalance(self):
+        dates=[d.isoformat() for d in session_days("2025-01-08","2025-01-11")]
+        self.assertEqual(dates,["2025-01-08","2025-01-10"])
+        bars=np.tile([100.,101.,97.,98.,200_000.,80_000.],(13,1))
+        bars[-1]=[98.,98.7,97.9,98.2,200_000.,100_000.]
+        status,setup=examine(bars)
+        self.assertEqual(status,"setup")
+        self.assertEqual(setup["target"],100.)
+        self.assertAlmostEqual(setup["risk"],1.2)
+        bars[:12,5]=115_000.
+        self.assertEqual(examine(bars)[0],"no_sell_imbalance")
+        self.assertEqual(examine(bars[:-1])[0],"missing_observation")
+
     def test_listing_vwap_uses_real_base_volume_and_closed_hour(self):
         units=27*12
         index=np.arange(units)*FIVE
