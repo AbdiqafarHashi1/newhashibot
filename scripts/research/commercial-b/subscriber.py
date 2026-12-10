@@ -37,7 +37,7 @@ def geometry(offer, cfg):
     return Geometry(offer.entry, offer.entry - offer.side*risk, offer.entry + offer.side*risk*cfg["target"], risk)
 
 
-def partial_exit(rows, funding, side, entry, plan, first, fill_at):
+def partial_exit(rows, funding, side, entry, plan, first, fill_at, complete_horizon):
     quantity = 1.
     cash = 0.
     carry = 0.
@@ -67,6 +67,8 @@ def partial_exit(rows, funding, side, entry, plan, first, fill_at):
             if quantity==.5 and side*(favorable-plan.target)>=0:
                 exit_price,status=plan.target,"partial_then_target"
             elif i==len(rows)-1:
+                if not complete_horizon:
+                    return dict(status="open_at_cutoff",until=fill_at+len(rows)*FIVE)
                 exit_price,status=close,"time_exit" if quantity==1 else "partial_then_time"
             else:
                 continue
@@ -109,8 +111,10 @@ def trade(tape, offer, cfg, lag, end):
     if side*(entry-plan.stop) <= 0 or side*(first_target-entry) <= 0 or abs(entry-plan.entry) > .35*plan.width:
         return unavailable("outside_entry_zone")
     rows = bars[fill:limit]
+    complete_horizon = limit == start + cfg["hours"]*12
     if "partial" in cfg:
-        return partial_exit(rows,tape.funding[offer.symbol][fill:limit],side,entry,plan,first_target,tape.start+fill*FIVE)
+        return partial_exit(rows,tape.funding[offer.symbol][fill:limit],side,entry,plan,first_target,
+                            tape.start+fill*FIVE,complete_horizon)
     stopped = side*rows[:,adverse] <= side*plan.stop
     hit = side*rows[:,favorable] >= side*plan.target
     gap = ~np.isfinite(rows).all(axis=1)
@@ -124,6 +128,8 @@ def trade(tape, offer, cfg, lag, end):
     elif hit[n]:
         exit_price, status = plan.target, "target"
     else:
+        if not complete_horizon:
+            return unavailable("open_at_cutoff")
         exit_price, status = rows[n,3], "time_exit"
     # A close at the end is before settlement at the following open.
     carry = tape.funding[offer.symbol][fill+1:fill+n+1]

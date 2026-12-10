@@ -17,6 +17,10 @@ from strategies import mechanisms, candidates
 
 def write_gz(path, value):
     data = json.dumps(value, sort_keys=True, separators=(",",":"), allow_nan=False).encode()
+    if path.exists():
+        if gzip.decompress(path.read_bytes()) != data:
+            raise ValueError(f"Frozen evidence differs: {path.name}. Replay in a separate checkout at its recorded revision.")
+        return
     path.write_bytes(gzip.compress(data, mtime=0))
 
 
