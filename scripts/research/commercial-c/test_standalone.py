@@ -8,6 +8,7 @@ from decimal import Decimal
 import numpy as np
 import pandas as pd
 
+from currency_momentum import CURRENCIES, friday_for, ranked_week
 from petroleum_sources import numeric_table
 from real_yield_study import read_vintage, yield_shock
 from petroleum_study import oil_news
@@ -40,6 +41,23 @@ class CausalSignals(unittest.TestCase):
         changed=curve.copy()
         changed.loc["2025-09-15":]=999
         self.assertEqual(observed,curve_state(changed,at))
+
+    def test_weekly_momentum_uses_prior_friday_inverts_usd_legs_and_rejects_boundary_ties(self):
+        day, friday = "2025-09-08", "2025-09-05"
+        self.assertEqual(friday_for("2025-09-12"), friday)
+        dates = pd.bdate_range(end="2025-09-04", periods=21).strftime("%Y-%m-%d")
+        moves = {"AUD": "1.10", "CAD": "1.25", "CHF": "1.25", "EUR": "1.04",
+                 "GBP": "1.04", "JPY": "0.80", "NZD": "0.90"}
+        vintages = {friday+"-"+c: {"observations": list(zip(dates, ["1"]*20+[moves[c]]))} for c in CURRENCIES}
+        eligible, info = ranked_week(vintages, day)
+        self.assertEqual(eligible, {"AUD": 1, "CAD": -1, "CHF": -1, "JPY": 1})
+        self.assertAlmostEqual(info["returns_usd_per_currency"]["JPY"], .25)
+        vintages[friday+"-CHF"]["observations"][-1] = (dates[-1], "1.000")
+        vintages[friday+"-GBP"]["observations"][-1] = (dates[-1], ".90")
+        self.assertEqual(ranked_week(vintages, day)[0], {"AUD": 1, "JPY": 1, "CAD": -1})
+        vintages["2025-09-12-JPY"] = {"observations": []}
+        self.assertEqual(ranked_week(vintages, day)[1]["vintage"], friday)
+        self.assertEqual(ranked_week({k:v for k,v in vintages.items() if k!=friday+"-CAD"}, day)[0], {})
 
     def test_real_yields_require_the_requested_vintage_and_a_strictly_past_window(self):
         csv = "observation_date,DFII10_20250912\n2025-09-11,1.70"

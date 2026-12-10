@@ -35,9 +35,9 @@ def vintage_for(day):
     return (pd.Timestamp(day) - pd.offsets.BDay()).strftime("%Y-%m-%d")
 
 
-def read_vintage(content, date, earliest):
+def read_vintage(content, date, earliest, series=SERIES, observations=6):
     reader = csv.reader(content.splitlines())
-    expected = [SERIES + "_" + date.replace("-", "")]
+    expected = [series + "_" + date.replace("-", "")]
     if next(reader, []) != ["observation_date", *expected]:
         raise ValueError("ALFRED returned a different series or vintage")
     values = {}
@@ -50,7 +50,7 @@ def read_vintage(content, date, earliest):
         if not value.is_finite():
             raise ValueError("Invalid real yield")
         values[row[0]] = str(value)
-    return sorted(values.items())[-6:]
+    return sorted(values.items())[-observations:]
 
 
 def inputs(phase):
