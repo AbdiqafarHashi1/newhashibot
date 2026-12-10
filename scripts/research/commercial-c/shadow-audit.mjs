@@ -19,14 +19,33 @@ function percentile(values,p){
   const sorted=values.toSorted((a,b)=>a-b);
   return sorted[Math.ceil(p*sorted.length)-1];
 }
-function statistics(trades){
-  const completed=trades.filter(t=>t.net_r!==null);
-  const wins=completed.filter(t=>t.net_r>0);
-  const profit=wins.reduce((v,t)=>v+t.net_r,0),loss=completed.reduce((v,t)=>v-Math.min(0,t.net_r),0);
-  return {completed:completed.length,wins:wins.length,net_r:profit-loss,
-    win_rate:completed.length?wins.length/completed.length:null,profit_factor:loss?profit/loss:null,
-    expectancy_r:completed.length?(profit-loss)/completed.length:null,
-    states:Object.fromEntries([...new Set(trades.map(t=>t.state))].sort().map(s=>[s,trades.filter(t=>t.state===s).length]))};
+export function shadowPayoff(trades) {
+  const closed = trades.filter(t => Number.isFinite(t.net_r)).toSorted((a, b) =>
+    a.exit_ms - b.exit_ms || a.signal_id.localeCompare(b.signal_id, 'en'));
+  const winners = closed.filter(t => t.net_r > 0);
+  const losers = closed.filter(t => t.net_r < 0);
+  const profit = winners.reduce((total, t) => total + t.net_r, 0);
+  const loss = losers.reduce((total, t) => total - t.net_r, 0);
+  const meanWin = winners.length ? profit / winners.length : null;
+  const meanLoss = losers.length ? -loss / losers.length : null;
+  let run = 0, longest = 0, equity = 0, peak = 0, drawdown = 0;
+  const settled = {};
+  for (const t of closed) {
+    run = t.net_r < 0 ? run + 1 : 0;
+    longest = Math.max(longest, run);
+    equity += t.net_r;
+    peak = Math.max(peak, equity);
+    drawdown = Math.max(drawdown, peak - equity);
+    const month = day(t.exit_ms).slice(0, 7);
+    settled[month] = (settled[month] ?? 0) + t.net_r;
+  }
+  return { entered: trades.filter(t => t.entry_ms !== null).length, completed: closed.length, wins: winners.length,
+    net_r: profit - loss, gross_gain_r: profit, gross_loss_r: loss, win_rate: closed.length ? winners.length / closed.length : null,
+    profit_factor: loss ? profit / loss : null, expectancy_r: closed.length ? (profit-loss) / closed.length : null,
+    mean_win_r: meanWin, mean_loss_r: meanLoss, realized_payoff_ratio: meanWin !== null && meanLoss !== null ? -meanWin / meanLoss : null,
+    longest_losing_run: closed.length ? longest : null, max_closed_drawdown_r: closed.length ? drawdown : null,
+    settled_net_r_by_month: settled,
+    states: Object.fromEntries([...new Set(trades.map(t => t.state))].sort().map(s => [s, trades.filter(t => t.state === s).length])) };
 }
 
 function declaredWindow(manifest){
@@ -103,16 +122,30 @@ export function auditShadow(manifest,lines){
     const priced=Object.fromEntries(scenarios.map(([key,delay,costs])=>[key,runForexVipSubscriber(
       plan,{receipt_ms:received,delay_minutes:delay,costs},feed,as_of_ms)]));
     if(priced['0'].entry_ms!==null)daily.modeled_actionable++;
-    results[id]={received_ms:received,scenarios:priced};
+    results[id]={confirmed_ms:plan.confirmed_ms,received_ms:received,scenarios:priced};
   }
   const all=Object.values(results),n=Object.keys(days).length;
   const transport={channels:totals,latency_ms:{median:percentile(lags,.5),p95:percentile(lags,.95)},
     observer_receipts_per_weekday:n?lags.length/n:null};
+  const summarize = records => Object.fromEntries(scenarios.map(([k]) => [k, shadowPayoff(records.map(r => r.scenarios[k]))]));
+  const simulated = summarize(all);
+  const months = [...new Set(Object.keys(days).map(d => d.slice(0, 7)))];
+  const monthly = Object.fromEntries(months.map(m => [m, summarize(all.filter(r => day(r.confirmed_ms).startsWith(m)))]));
+  const base = simulated['5'];
   return {evidence:kind,policy_revision,feed_id,from_day,to_day,as_of_ms,days,
     private_transport:kind==='supplied_private_observer_export'?transport:null,
     fixture_transport:kind==='offline_fixture'?transport:null,
     modeled_actionable_per_weekday:n?Object.values(days).reduce((v,d)=>v+d.modeled_actionable,0)/n:null,
-    simulated_subscriber:Object.fromEntries(scenarios.map(([k])=>[k,statistics(all.map(r=>r.scenarios[k]))])),results};
+    simulated_subscriber:simulated, simulated_by_confirmation_month:monthly,
+    paper_qualification_inputs: {
+      five_minute_entries_per_weekday: n ? base.entered / n : null,
+      five_minute_completions_per_weekday: n ? base.completed / n : null,
+      pf_at_least_1_5: base.completed ? base.gross_gain_r > 0 && base.gross_gain_r >= 1.5 * base.gross_loss_r : null,
+      preferred_win_rate_reached: base.completed ? base.win_rate >= .65 : null,
+      positive_stressed_expectancy: Object.fromEntries(['5_stress','15_stress'].map(k =>
+        [k, simulated[k].completed ? simulated[k].expectancy_r > 0 : null])),
+      monthly_base_profitability: Object.fromEntries(months.map(m => [m, monthly[m]['5'].completed ? monthly[m]['5'].net_r > 0 : null])),
+    }, results};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
