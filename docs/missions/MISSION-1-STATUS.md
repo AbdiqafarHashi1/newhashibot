@@ -1,5 +1,9 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 10 — Crypto VIP, draft PR 290
+
+The causal regime-ranking rule produced 442/1,044 net wins, PF 0.802 and −0.0703R per delayed close across the six forward development months. Keep the static and adaptive candidates offline. Private scanner isolation, receipt-gated results and the entitled dashboard are implemented for a later authorized rehearsal. The original holdouts remain sealed. [Research results and exact continuation](../research/commercial-B-20261209/RESULTS.md)
+
 ## December 9 — Commercial Mission 0 handoff
 
 Start A (Crypto Evaluation), B (Crypto VIP), C (Forex/Gold VIP on verified history) and D (separate Crypto Funded/Instant selections) in independent worktrees at the foundation PR head. E1/E2 follow when compute permits. F can audit the inputs now. Preserve the selected Cell 47 V1, protected rolling Funded and Personal 2% one-slot swing controls. Forex Prop remains suspended. No commercial product has passed independent qualification. [Product matrix](../research/commercial-foundation/README.md) · [Executable mission cards](../research/commercial-foundation/MISSIONS.md) · [Reproduction and next-worker checkpoint](../research/commercial-foundation/CHECKPOINT.md)

@@ -114,6 +114,28 @@ def verify(store=None):
                 verify_stats(rows,stats,int(cost))
     quotes=load("quote-audit.json.gz")
     exact(quotes["inputs_sha256"],sha(HERE/"quote-inputs.json"),"quote inputs")
+    carry=load("carry-capacity.json")
+    for fold in carry["folds"].values():
+        for arm in fold["arms"].values():
+            exact(len(arm["ledger"]),sum(arm["daily"].values()),"cash-and-carry daily admissions")
+    sweeps=load("sweep-quotes.json.gz")
+    for name,digest in sweeps["inputs"].items():
+        exact(sha(HERE/name),digest,name)
+    events={e["signal_id"]:e for sample in sweeps["contract_days"] for e in sample["events"]}
+    for name,book in sweeps["strategies"].items():
+        matched=[events[id] for id in book["ids"]]
+        exact(len({e["signal_id"] for e in matched}),len(matched),name)
+        for lag,arm in book["arms"].items():
+            rows=[e["arrivals"][lag] for e in matched]
+            exact(dict(Counter(r["status"] for r in rows)),arm["statuses"],name)
+            for fee,summary in arm["costs"].items():
+                values=[{"gross_r":r["net_r"][fee],"funding_r":0,"side_notional_r":0} for r in rows if "net_r" in r]
+                verify_stats(values,summary,0)
+            for e,r in zip(matched,rows):
+                if "net_r" in r:
+                    cost=.001*(r["entry"]+r["exit"])/abs(e["price"]-e["stop"])
+                    if not math.isclose(r["net_r"]["5"]-r["net_r"]["15"],cost,abs_tol=1e-10):
+                        raise ValueError("Displayed quote stress cost mismatch")
     if store:
         spot=load("spot-flow-inputs.json")
         objects=[*load("inputs.json")["archives"],*load("premium-inputs.json"),*spot["first"]["archives"],
@@ -122,10 +144,13 @@ def verify(store=None):
         hashes={r["sha256"] for r in objects if r["status"]=="verified"}
         for digest in hashes:
             exact(sha(store/"objects"/digest),digest,"source object")
-        for r in load("quote-inputs.json"):
-            if r["status"]=="verified":
-                exact(sha(store/"quote-audit"/f"{r['date']}-{r['symbol']}.csv.gz"),r["sha256"],r["url"])
-        print(f"Verified {len(hashes)} distinct exchange archive objects and {len(load('quote-inputs.json'))} quote-day files.")
+        microstructure=0
+        for folder,filename in [("quote-audit","quote-inputs.json"),("sweep-trades","sweep-inputs.json")]:
+            for r in load(filename):
+                if r["status"]=="verified":
+                    exact(sha(store/folder/f"{r['date']}-{r['symbol']}.csv.gz"),r["sha256"],r["url"])
+                    microstructure+=1
+        print(f"Verified {len(hashes)} distinct exchange archive objects and {microstructure} quote/trade-day files.")
     print(f"Verified {len(seen)} trial identities, {books} single-leg books and both pair ledgers at all six delay/cost settings.")
 
 

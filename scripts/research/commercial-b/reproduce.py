@@ -19,7 +19,7 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def main(store, fresh):
+def main(store, fresh, only=()):
     environment = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     def run(command, cwd):
         subprocess.run(command, cwd=cwd, env=environment, check=True)
@@ -38,11 +38,14 @@ def main(store, fresh):
             cache = temp / "fresh-trials"
             cache.mkdir()
             (cache / "objects").symlink_to(store / "objects", target_is_directory=True)
-            if (store / "quote-audit").is_dir():
-                (cache / "quote-audit").symlink_to(store / "quote-audit", target_is_directory=True)
+            for folder in ("quote-audit","sweep-trades"):
+                if (store / folder).is_dir():
+                    (cache / folder).symlink_to(store / folder, target_is_directory=True)
             if (store / "dataset-usage.json").exists():
                 shutil.copyfile(store / "dataset-usage.json", cache / "dataset-usage.json")
         def stage(revision, module, args, names):
+            if only and revision not in only:
+                return
             # Only the newly created disposable clone is ever switched or edited.
             run(["git", "checkout", "--quiet", "--force", "--detach", revision], clone)
             for manifest in ["inputs.json", "premium-inputs.json", "spot-flow-inputs.json", "quote-inputs.json",
@@ -77,11 +80,16 @@ def main(store, fresh):
         stage("c23497ad", "adaptive.py", ["selection"], ["adaptive-selection.json.gz","adaptive-history.json.gz","adaptive-lock.json"])
         stage("14976698", "adaptive.py", ["forward"], ["adaptive-internal.json.gz","adaptive-spring.json.gz",
                                                      "adaptive-summer.json.gz","adaptive-decision.json"])
+        stage("175d3390", "carry_capacity.py", [], ["carry-capacity.json"])
+        stage("e0e511e5", "sweep.py", [], ["sweep-quotes.json.gz"])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--fresh-trials", action="store_true", help="Reuse archive objects and rerun each trial")
+    parser.add_argument("--only-revision",action="append",default=[],choices=[*GENERATIONS,"a96bd987","2056d207",
+        "5aed6cd1","36415fbb","0e05c1ae","b86a9300","b766a42c","17561a21","f527da18","5d46f978","996358f9",
+        "c23497ad","14976698","175d3390","e0e511e5"],help="Replay only the named frozen stage; repeatable")
     args = parser.parse_args()
-    main(args.store, args.fresh_trials)
+    main(args.store, args.fresh_trials,args.only_revision)
