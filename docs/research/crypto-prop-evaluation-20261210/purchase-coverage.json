@@ -1,0 +1,1452 @@
+{
+  "benchmark": {
+    "cases": [
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1735689600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1736121600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1736553600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1736985600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1737417600
+      },
+      {
+        "base": [
+          "swing-added"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1737849600
+      },
+      {
+        "base": [
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "swing-added",
+          "swing-only"
+        ],
+        "combined": [
+          "swing-added",
+          "swing-only"
+        ],
+        "start": 1738281600
+      },
+      {
+        "base": [
+          "swing-only"
+        ],
+        "both": [
+          "swing-only"
+        ],
+        "combined": [
+          "budget-100",
+          "swing-only"
+        ],
+        "start": 1738713600
+      },
+      {
+        "base": [
+          "budget-100",
+          "shock-route",
+          "swing-only"
+        ],
+        "both": [
+          "budget-100",
+          "swing-only"
+        ],
+        "combined": [
+          "budget-100",
+          "swing-only"
+        ],
+        "start": 1739145600
+      },
+      {
+        "base": [
+          "budget-100",
+          "shock-route",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "budget-100",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-100",
+          "swing-added"
+        ],
+        "start": 1739577600
+      },
+      {
+        "base": [
+          "swing-only"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1740009600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1740441600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1740873600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1741305600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1741737600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1742169600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1742601600
+      },
+      {
+        "base": [
+          "shock-route",
+          "swing-only"
+        ],
+        "both": [
+          "swing-only"
+        ],
+        "combined": [
+          "swing-only"
+        ],
+        "start": 1743033600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1743465600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1743897600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1744329600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1744761600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "swing-added"
+        ],
+        "start": 1745193600
+      },
+      {
+        "base": [
+          "swing-only"
+        ],
+        "both": [
+          "swing-only"
+        ],
+        "combined": [
+          "swing-only"
+        ],
+        "start": 1745625600
+      },
+      {
+        "base": [
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "swing-added"
+        ],
+        "combined": [
+          "swing-added"
+        ],
+        "start": 1746057600
+      },
+      {
+        "base": [
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "swing-added",
+          "swing-only"
+        ],
+        "combined": [
+          "swing-added",
+          "swing-only"
+        ],
+        "start": 1746489600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1746921600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1747353600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1747785600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1748217600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1748649600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1749081600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1749513600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1749945600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "budget-100"
+        ],
+        "start": 1750377600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "budget-100",
+          "shock-route"
+        ],
+        "start": 1750809600
+      },
+      {
+        "base": [
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "swing-added"
+        ],
+        "combined": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1751241600
+      },
+      {
+        "base": [
+          "budget-100",
+          "budget-50",
+          "guarded",
+          "shock-route",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "budget-100",
+          "budget-50",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-100",
+          "budget-50",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1751673600
+      },
+      {
+        "base": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1752105600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "budget-100",
+          "budget-50",
+          "guarded",
+          "shock-route"
+        ],
+        "start": 1752537600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1752969600
+      },
+      {
+        "base": [
+          "guarded"
+        ],
+        "both": [
+          "guarded"
+        ],
+        "combined": [
+          "guarded"
+        ],
+        "start": 1753401600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "budget-100",
+          "guarded",
+          "shock-route"
+        ],
+        "start": 1753833600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "budget-100",
+          "shock-route"
+        ],
+        "start": 1754265600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1754697600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1755129600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1755561600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1755993600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1756425600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1756857600
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "shock-route"
+        ],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1757289600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "budget-100"
+        ],
+        "start": 1757721600
+      },
+      {
+        "base": [
+          "guarded"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1758153600
+      },
+      {
+        "base": [
+          "guarded"
+        ],
+        "both": [
+          "guarded"
+        ],
+        "combined": [
+          "guarded",
+          "shock-route"
+        ],
+        "start": 1758585600
+      },
+      {
+        "base": [
+          "guarded"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1759017600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1759449600
+      },
+      {
+        "base": [
+          "shock-route"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1759881600
+      },
+      {
+        "base": [
+          "budget-100"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1760313600
+      },
+      {
+        "base": [
+          "budget-100",
+          "swing-only"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1760745600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "guarded",
+          "swing-only"
+        ],
+        "start": 1761177600
+      },
+      {
+        "base": [
+          "guarded",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "guarded",
+          "swing-added",
+          "swing-only"
+        ],
+        "combined": [
+          "guarded",
+          "swing-added",
+          "swing-only"
+        ],
+        "start": 1761609600
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "swing-added",
+          "swing-only"
+        ],
+        "combined": [
+          "swing-added",
+          "swing-only"
+        ],
+        "start": 1762041600
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1762473600
+      },
+      {
+        "base": [
+          "swing-added"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1762905600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1763337600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1763769600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1764201600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1764633600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1765065600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1765497600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1765929600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1766361600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1766793600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1767225600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1767657600
+      },
+      {
+        "base": [
+          "guarded",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "guarded",
+          "swing-only"
+        ],
+        "combined": [
+          "guarded",
+          "shock-route",
+          "swing-only"
+        ],
+        "start": 1768089600
+      },
+      {
+        "base": [
+          "guarded",
+          "swing-added"
+        ],
+        "both": [
+          "guarded",
+          "swing-added"
+        ],
+        "combined": [
+          "guarded",
+          "swing-added"
+        ],
+        "start": 1768521600
+      },
+      {
+        "base": [
+          "budget-100"
+        ],
+        "both": [
+          "budget-100"
+        ],
+        "combined": [
+          "budget-100",
+          "guarded",
+          "swing-added"
+        ],
+        "start": 1768953600
+      },
+      {
+        "base": [
+          "budget-50",
+          "guarded",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "guarded",
+          "swing-added",
+          "swing-only"
+        ],
+        "combined": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added",
+          "swing-only"
+        ],
+        "start": 1769385600
+      },
+      {
+        "base": [
+          "budget-100",
+          "budget-50",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1769817600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1770249600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1770681600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1771113600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1771545600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1771977600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1772409600
+      },
+      {
+        "base": [
+          "budget-100",
+          "budget-50",
+          "shock-route"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1772841600
+      },
+      {
+        "base": [
+          "budget-100"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1773273600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1773705600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1774137600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1774569600
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1775001600
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route"
+        ],
+        "both": [
+          "guarded",
+          "shock-route"
+        ],
+        "combined": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1775433600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1775865600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1776297600
+      },
+      {
+        "base": [
+          "shock-route"
+        ],
+        "both": [
+          "shock-route"
+        ],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1776729600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1777161600
+      },
+      {
+        "base": [
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "shock-route"
+        ],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1777593600
+      },
+      {
+        "base": [
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "shock-route"
+        ],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1778025600
+      },
+      {
+        "base": [
+          "budget-100",
+          "swing-added"
+        ],
+        "both": [
+          "budget-100",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-100",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1778457600
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1778889600
+      },
+      {
+        "base": [
+          "budget-100",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "budget-100",
+          "shock-route"
+        ],
+        "combined": [
+          "budget-100",
+          "shock-route"
+        ],
+        "start": 1779321600
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "budget-100",
+          "shock-route",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-100",
+          "budget-50",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1779753600
+      },
+      {
+        "base": [
+          "budget-100",
+          "budget-50",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1780185600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1780617600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1781049600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1781481600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1781913600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1782345600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1782777600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1783209600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1783641600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1784073600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1784505600
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1784937600
+      },
+      {
+        "base": [
+          "swing-added"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1785369600
+      }
+    ],
+    "source_sha256": {
+      "budget-benchmark-100-base.json.gz": "3f55cca0a7e1af587cad2cb59b888e27edad1dcd79cd34429dcee8ab027eda03",
+      "budget-benchmark-100-combined.json.gz": "9863cfb083621762545a35936e9738f98da4ce47c87ac38077f008dd7aee6836",
+      "budget-benchmark-50-base.json.gz": "4085c64ba1ccd5ee7e92f71346ee86c7985aef7665948cd7abb42f0d5b328112",
+      "budget-benchmark-50-combined.json.gz": "30eced6cde2b8c8fa337ba67649ba7b3d8b55ee24e299c71b31660dabc1f1113",
+      "swing-benchmark-guarded-base.json.gz": "4dea77d4a8424fd77744de700d941fe347ec47126ed9d9755eaeaaee3ffe7994",
+      "swing-benchmark-guarded-combined.json.gz": "4db2c1c183ef463826c533ea1715ed66ba96457f9969bcb1eb608e783cd8e445",
+      "swing-benchmark-shock-route-base.json.gz": "25e6dab80a8e4ee056ebdd5a7820b2a2659ef83e466ad3260c2a66d9f7dd0631",
+      "swing-benchmark-shock-route-combined.json.gz": "1559a236601caec5ef3a24def053c77bc7e32470fb634c017e78fe253896c6ec",
+      "swing-benchmark-swing-added-base.json.gz": "b4f203b405ce466ff70668e2bcb7ef3aefc5a08c0284539de8b4487cdb344097",
+      "swing-benchmark-swing-added-combined.json.gz": "e2961b060579ee3896299738c133564fff06535808a56d403d60f1bf78201a26",
+      "swing-benchmark-swing-only-base.json.gz": "dd3990cc2195c867d2cdc3ac912b35a1353c71f05937ddf77f21d386d200fa47",
+      "swing-benchmark-swing-only-combined.json.gz": "e9a630ff05c2883b179bf5cc787398047ca55476e9ecc0b1b6eb1535a4ee491f"
+    },
+    "total": 116,
+    "upper_bound": {
+      "base": 43,
+      "both": 29,
+      "combined": 38
+    }
+  },
+  "prior": {
+    "cases": [
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "swing-added"
+        ],
+        "start": 1704067200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1704499200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1704931200
+      },
+      {
+        "base": [
+          "guarded",
+          "shock-route"
+        ],
+        "both": [
+          "shock-route"
+        ],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1705363200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1705795200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1706227200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "budget-100",
+          "shock-route"
+        ],
+        "start": 1706659200
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "guarded",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-50",
+          "guarded",
+          "swing-added"
+        ],
+        "start": 1707091200
+      },
+      {
+        "base": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "combined": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1707523200
+      },
+      {
+        "base": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "combined": [
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1707955200
+      },
+      {
+        "base": [
+          "budget-50",
+          "guarded",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "swing-added",
+          "swing-only"
+        ],
+        "combined": [
+          "swing-added",
+          "swing-only"
+        ],
+        "start": 1708387200
+      },
+      {
+        "base": [
+          "budget-50",
+          "guarded",
+          "shock-route",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "guarded",
+          "shock-route",
+          "swing-added",
+          "swing-only"
+        ],
+        "combined": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added",
+          "swing-only"
+        ],
+        "start": 1708819200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1709251200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "swing-added"
+        ],
+        "start": 1709683200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1710115200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1710547200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1710979200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1711411200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1711843200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1712275200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1712707200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1713139200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [
+          "shock-route"
+        ],
+        "start": 1713571200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1714003200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1714435200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1714867200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1715299200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1715731200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1716163200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1716595200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1717027200
+      },
+      {
+        "base": [],
+        "both": [],
+        "combined": [],
+        "start": 1717459200
+      },
+      {
+        "base": [
+          "swing-only"
+        ],
+        "both": [
+          "swing-only"
+        ],
+        "combined": [
+          "swing-only"
+        ],
+        "start": 1717891200
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "swing-only"
+        ],
+        "combined": [
+          "swing-only"
+        ],
+        "start": 1718323200
+      },
+      {
+        "base": [
+          "guarded",
+          "swing-added",
+          "swing-only"
+        ],
+        "both": [
+          "swing-only"
+        ],
+        "combined": [
+          "swing-only"
+        ],
+        "start": 1718755200
+      },
+      {
+        "base": [
+          "guarded"
+        ],
+        "both": [],
+        "combined": [],
+        "start": 1719187200
+      },
+      {
+        "base": [
+          "budget-100",
+          "guarded",
+          "shock-route",
+          "swing-added"
+        ],
+        "both": [
+          "shock-route",
+          "swing-added"
+        ],
+        "combined": [
+          "shock-route",
+          "swing-added"
+        ],
+        "start": 1719619200
+      }
+    ],
+    "source_sha256": {
+      "budget-prior-100-base.json.gz": "cf0d69375a4806a1168eeb59029b7f20c1151186fc40982bbcec87ebf8079ef2",
+      "budget-prior-100-combined.json.gz": "a808baee45c37e873bf6737f884607106e554fe8a3d9151c4ee179c04eece96e",
+      "budget-prior-50-base.json.gz": "da40d5da07594ab635a21d4d02e1e8e85d58570eee294bdb5c0ef4259c672f6a",
+      "budget-prior-50-combined.json.gz": "847fa4a6cda8a87a7490601a541d21f206dca4ebd2f2e349eec45dff5647ae0c",
+      "swing-prior-guarded-base.json.gz": "829d8f2fc3f15f5ec55a266e7df12a4539151d7bc8759a7fe395cb47a01d3b29",
+      "swing-prior-guarded-combined.json.gz": "f01f2a0bad49990f7847134699c225c605d545cad8d7431b4e2593b86fe70012",
+      "swing-prior-shock-route-base.json.gz": "8e9f4bb65dabb13e17e2765a7d23ecc990851cdba3e4b81bcb3ea45f66e9cac1",
+      "swing-prior-shock-route-combined.json.gz": "8d6ca909dc7dcb381735ff388d221aaec4e652d534b075f26e6abd80b09dfa6a",
+      "swing-prior-swing-added-base.json.gz": "5f9b43ef09b387b29214d0f68e03b42915eba5d212d853d4e7b36148e0cbf5d5",
+      "swing-prior-swing-added-combined.json.gz": "fa4de9f014ec9580d0a2ce71ce07eeab2acb6e5e9d8dfe342e1209f7c2744406",
+      "swing-prior-swing-only-base.json.gz": "ce9bd00bb5ff9632c44784b8fa9db913aa4860cae15bb45b56b6a496b2e295e0",
+      "swing-prior-swing-only-combined.json.gz": "f980943167230e21a033ef32b9e4adc0d839adeb61f2752ba9c2464bf36f6b18"
+    },
+    "total": 37,
+    "upper_bound": {
+      "base": 11,
+      "both": 10,
+      "combined": 17
+    }
+  }
+}

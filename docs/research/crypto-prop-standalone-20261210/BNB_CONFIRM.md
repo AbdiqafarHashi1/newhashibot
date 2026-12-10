@@ -1,0 +1,3 @@
+# Fixed BNB trend on older development data
+
+The unmodified BNB 55-day channel with a 20-day trailing exit made money at both costs in each of 2024, 2025 and 2026. It was chosen from ten contracts and has only 19 adverse trades. Keep the exact signal, stop, lot grid, fees and entry delay. Test only this BNB sleeve from January 1, 2021 through October 1, 2023 exclusive, with October–December 2020 warmup. Score the uninterrupted path and separate 2021, 2022 and first-nine-months-of-2023 starts. Include terminal exits, elapsed exposure, calendar concentration and a same-window costed long exposure comparison. This is an additional declared development check. Mission F retains the sealed interval.

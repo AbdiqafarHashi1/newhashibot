@@ -46,6 +46,26 @@ All three routes include protection intent in the normalized contract. C2 calls 
 
 A static guard latches the account, daily guards flatten and pause until a new provider day anchor, and the Funded loss streak only gates new entries. The planner emits a review only after a qualifying payout closes all inventory. The reviewer owns the firm's waiting periods and eligibility checks. For actual two-step progression it emits stage review, and the operator switches the stage after checking the provider.
 
+### Local CFT Evaluation lifecycle
+
+The `evaluation` command uses the selected Cell 47 planner and a dedicated state file for one $25,000 CFT two-step demo challenge. Submit a request with `expected_revision` (zero on enrollment), a fresh `snapshot`, and the ordinary `market` and `quotes` when making an entry decision. Save the returned revision and use the same state file after restart. An identical request replays its original result. [Runnable two-phase example](../../../scripts/research/evaluation_followup/test_evaluation.py)
+
+```bash
+python3 scripts/execution/crypto_prop_admin.py --state .tmp/evaluation-demo.json evaluation < request.json
+python3 scripts/execution/crypto_prop_admin.py --state .tmp/evaluation-demo.json status
+```
+
+| Additional snapshot field | Value from the bound demo account or challenge statement |
+|---|---|
+| `challenge_id`, `provider_program`, `provider_stage` | Stable purchase identity, `CFT_2STEP` and `PHASE_1` or `PHASE_2` |
+| `provider_status`, `provider_entries_allowed` | `ACTIVE`, `PASSED` or `BREACHED`, and the explicit current entry permission as a boolean |
+| `day_open_at`, `day_open_balance` | Latest 00:05 UTC anchor in Unix seconds and the provider's balance at that instant |
+| `liquidatable_equity`, `settlement_complete`, `gross_notional` | Equity after estimated close costs, settlement confirmation as a boolean, and gross open exposure in USD |
+
+The engine latches a liquidatable target, requests reduce-only closes and reconciles partial fills, open orders and settlement. A fully settled shortfall before review resumes the current phase. A booked $27,000 Phase 1 or $26,250 Phase 2 creates a review. After the provider confirms the review, supply a top-level `provider_confirmation` with `id`, `challenge_id`, `review_id`, `from_stage`, `to_stage`, `from_account_id`, `to_account_id` and `approved_at` in Unix seconds. For Phase 1 approval accompany it with the fresh, flat $25,000 Phase 2 opening snapshot. For Phase 2 supply `to_stage=COMPLETE` and the final flat, passed Phase 2 statement. Protection, duplicate detection and statement checks continue across restarts.
+
+To include native entry certification, set top-level `native_mt5` to an object on enrollment. For any later entry supply its `challenge_id`, the matching `connected_execution_accounts` row as `account`, and exported `mt5_accounts`, `mt5_symbol_specs` and `mt5_market_data_latest` row arrays. The operator's `snapshot.account_id` must be the bound execution account ID. The terminal, symbol mapping, bid/ask, lot grid and approved stage rules come from these rows. Supply observed exports from the authorized account service for a real review. The helper recomputes native signals, risk, size and bracket, then invokes the native MT5 draft and certification functions. It returns read-only quote, lots, risk ceiling and draft ID. Missing or rejected evidence prevents the batch from advancing. The committed fixture exercises this path with synthetic broker fields. [Entry certification](../../../scripts/execution/crypto-prop-evaluation-mt5.ts) · [Historical parity receipts](../../../docs/research/crypto-prop-evaluation-20261210/native-evaluation.json)
+
 ## Contract checks before connecting
 
 The Bright preset applies the requested 3.1% daily and 6.8% static internal guards within BrightFunded's published 4% daily and 8% static limits. The daily loss allowance uses the stage starting balance and is subtracted from the higher provider day-opening balance or equity. The draft checks both current balance and equity. Stage review requires three provider-verified profitable days, each requiring at least 0.5% net. Funded payout review waits at least 14 calendar days from the first trade in the current payout cycle. Funded news and other execution permissions must come from the verified provider snapshot. The preset covers the current Bright 2-Step terms. [BrightFunded rules](https://help.brightfunded.com/en/articles/18450320-2-step-bright-evaluation-rules)

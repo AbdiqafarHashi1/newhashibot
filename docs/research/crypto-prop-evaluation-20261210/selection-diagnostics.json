@@ -1,0 +1,272 @@
+{
+  "2024": {
+    "all_offers_settled": 314,
+    "collisions": 350,
+    "decision_files": {
+      "adaptive-native-prior-decisions.json.gz": "bb79c7cc3a6fd6ba8ddc54d3accf9d8a7c95300406b39320f8f495adf71f226d",
+      "adaptive-prior-decisions.json.gz": "d58c35910617230e2d7e0a315ed884f9f03e6040e5a4ee042165cab42049c9c4"
+    },
+    "policies": {
+      "context-eligible": {
+        "abstained": 187,
+        "decided": 127,
+        "improved": 10,
+        "mean_change_r": 0.11256101358673938,
+        "mean_top_r": -0.05487867865167894,
+        "median_change_r": -0.0036698955894713947,
+        "top_changed": 23,
+        "worsened": 13
+      },
+      "context-rank": {
+        "abstained": 0,
+        "decided": 314,
+        "improved": 17,
+        "mean_change_r": -0.009139684011852152,
+        "mean_top_r": -0.06749848751785686,
+        "median_change_r": -0.003323344036235021,
+        "top_changed": 41,
+        "worsened": 24
+      },
+      "friction-rank": {
+        "abstained": 0,
+        "decided": 314,
+        "improved": 128,
+        "mean_change_r": -0.07352997842418081,
+        "mean_top_r": -0.11524701760119398,
+        "median_change_r": 0.0035503871070687865,
+        "top_changed": 209,
+        "worsened": 81
+      },
+      "native-eligible": {
+        "abstained": 0,
+        "decided": 314,
+        "improved": 102,
+        "mean_change_r": -0.01610225474100489,
+        "mean_top_r": -0.07589464863913706,
+        "median_change_r": 0.002514374306477718,
+        "top_changed": 187,
+        "worsened": 85
+      },
+      "native-rank": {
+        "abstained": 0,
+        "decided": 314,
+        "improved": 102,
+        "mean_change_r": -0.01610225474100489,
+        "mean_top_r": -0.07589464863913706,
+        "median_change_r": 0.002514374306477718,
+        "top_changed": 187,
+        "worsened": 85
+      },
+      "recent-rank": {
+        "abstained": 0,
+        "decided": 314,
+        "improved": 20,
+        "mean_change_r": -0.20807648996421277,
+        "mean_top_r": -0.09612496842200857,
+        "median_change_r": -0.003323344036235021,
+        "top_changed": 45,
+        "worsened": 25
+      },
+      "rules": {
+        "abstained": 140,
+        "decided": 174,
+        "improved": 10,
+        "mean_change_r": -0.039919772108049444,
+        "mean_top_r": -0.12202573783005667,
+        "median_change_r": -0.010362901892494447,
+        "top_changed": 27,
+        "worsened": 17
+      },
+      "static": {
+        "abstained": 0,
+        "decided": 314,
+        "improved": 0,
+        "mean_change_r": null,
+        "mean_top_r": -0.06630508928700994,
+        "median_change_r": null,
+        "top_changed": 0,
+        "worsened": 0
+      }
+    }
+  },
+  "2025": {
+    "all_offers_settled": 434,
+    "collisions": 481,
+    "decision_files": {
+      "adaptive-benchmark-decisions.json.gz": "c71af7eeb5adfcbbbe66b3999ab7d0d610371686f879caeba6e2b45321bd36a8",
+      "adaptive-native-benchmark-decisions.json.gz": "33c7f86db97d446cf56d7a9d08f2c576e133baffa59f8211acfa0e61f143efd8"
+    },
+    "policies": {
+      "context-eligible": {
+        "abstained": 304,
+        "decided": 130,
+        "improved": 9,
+        "mean_change_r": -0.17424496406033219,
+        "mean_top_r": -0.04840682767384285,
+        "median_change_r": -0.0003925849487285138,
+        "top_changed": 19,
+        "worsened": 10
+      },
+      "context-rank": {
+        "abstained": 0,
+        "decided": 434,
+        "improved": 28,
+        "mean_change_r": 0.28708834582235077,
+        "mean_top_r": -0.04505722743259844,
+        "median_change_r": 0.001999719387951404,
+        "top_changed": 52,
+        "worsened": 24
+      },
+      "friction-rank": {
+        "abstained": 0,
+        "decided": 434,
+        "improved": 217,
+        "mean_change_r": 0.08813853591281894,
+        "mean_top_r": -0.011015539368410099,
+        "median_change_r": 0.006460006729683387,
+        "top_changed": 337,
+        "worsened": 120
+      },
+      "native-eligible": {
+        "abstained": 0,
+        "decided": 434,
+        "improved": 164,
+        "mean_change_r": 0.023300977794914707,
+        "mean_top_r": -0.06415357607594302,
+        "median_change_r": 0.003557952238813611,
+        "top_changed": 285,
+        "worsened": 121
+      },
+      "native-rank": {
+        "abstained": 0,
+        "decided": 434,
+        "improved": 164,
+        "mean_change_r": 0.023300977794914707,
+        "mean_top_r": -0.06415357607594302,
+        "median_change_r": 0.003557952238813611,
+        "top_changed": 285,
+        "worsened": 121
+      },
+      "recent-rank": {
+        "abstained": 0,
+        "decided": 434,
+        "improved": 24,
+        "mean_change_r": 0.30842109826678255,
+        "mean_top_r": -0.0488970586705952,
+        "median_change_r": 0.0034781577408149467,
+        "top_changed": 43,
+        "worsened": 19
+      },
+      "rules": {
+        "abstained": 194,
+        "decided": 240,
+        "improved": 13,
+        "mean_change_r": 0.058295165748573914,
+        "mean_top_r": -0.07177766754978485,
+        "median_change_r": -0.0009736617485680554,
+        "top_changed": 28,
+        "worsened": 15
+      },
+      "static": {
+        "abstained": 0,
+        "decided": 434,
+        "improved": 0,
+        "mean_change_r": null,
+        "mean_top_r": -0.07945490942052988,
+        "median_change_r": null,
+        "top_changed": 0,
+        "worsened": 0
+      }
+    }
+  },
+  "2026": {
+    "all_offers_settled": 310,
+    "collisions": 342,
+    "decision_files": {
+      "adaptive-benchmark-decisions.json.gz": "c71af7eeb5adfcbbbe66b3999ab7d0d610371686f879caeba6e2b45321bd36a8",
+      "adaptive-native-benchmark-decisions.json.gz": "33c7f86db97d446cf56d7a9d08f2c576e133baffa59f8211acfa0e61f143efd8"
+    },
+    "policies": {
+      "context-eligible": {
+        "abstained": 229,
+        "decided": 81,
+        "improved": 7,
+        "mean_change_r": 0.315896634321239,
+        "mean_top_r": 0.05034873034583993,
+        "median_change_r": 0.003039533335008726,
+        "top_changed": 12,
+        "worsened": 5
+      },
+      "context-rank": {
+        "abstained": 0,
+        "decided": 310,
+        "improved": 15,
+        "mean_change_r": -0.03057093798599126,
+        "mean_top_r": -0.08481842048059336,
+        "median_change_r": -0.010937836514133159,
+        "top_changed": 46,
+        "worsened": 31
+      },
+      "friction-rank": {
+        "abstained": 0,
+        "decided": 310,
+        "improved": 148,
+        "mean_change_r": -0.0378197637493758,
+        "mean_top_r": -0.10895190865397308,
+        "median_change_r": 0.004411291067118572,
+        "top_changed": 235,
+        "worsened": 87
+      },
+      "native-eligible": {
+        "abstained": 0,
+        "decided": 310,
+        "improved": 113,
+        "mean_change_r": -0.0295217015173208,
+        "mean_top_r": -0.09989973456192396,
+        "median_change_r": 0.0024810178487914003,
+        "top_changed": 206,
+        "worsened": 93
+      },
+      "native-rank": {
+        "abstained": 0,
+        "decided": 310,
+        "improved": 113,
+        "mean_change_r": -0.0295217015173208,
+        "mean_top_r": -0.09989973456192396,
+        "median_change_r": 0.0024810178487914003,
+        "top_changed": 206,
+        "worsened": 93
+      },
+      "recent-rank": {
+        "abstained": 0,
+        "decided": 310,
+        "improved": 14,
+        "mean_change_r": 0.08176630715441549,
+        "mean_top_r": -0.07105040790717355,
+        "median_change_r": -0.00366166705703308,
+        "top_changed": 35,
+        "worsened": 21
+      },
+      "rules": {
+        "abstained": 156,
+        "decided": 154,
+        "improved": 8,
+        "mean_change_r": -0.112134007372515,
+        "mean_top_r": -0.042975009461869114,
+        "median_change_r": 0.0032870978847416854,
+        "top_changed": 15,
+        "worsened": 7
+      },
+      "static": {
+        "abstained": 0,
+        "decided": 310,
+        "improved": 0,
+        "mean_change_r": null,
+        "mean_top_r": -0.0802820877471882,
+        "median_change_r": null,
+        "top_changed": 0,
+        "worsened": 0
+      }
+    }
+  }
+}
