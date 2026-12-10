@@ -17,6 +17,8 @@ Binance spot USDT and Coinbase Exchange USD contribute three liquid assets each.
 
 ## Reproduction
 
+The [positioning-led screen](POSITIONING.md) tested 24 entry/exit combinations. One cleared development, the stronger top-position absorption breakout with a 3R/72h bracket. It earned +21.36R base and +18.03R adverse over 180 development trades. On 139 internal trades it lost 15.09R base and 17.94R adverse. The earlier 142 trades returned +2.28R base and −20.81R adverse. It receives zero portfolio allocation. [Frozen nominee](position-freeze.json) · [Development trials](position-train-screen.json.gz) · [Internal](position-internal-screen.json.gz) · [Earlier period](position-prior-screen.json.gz)
+
 Restore the 760 benchmark and 360 prior perpetual objects and pinned V2 simulator using the [PR 288 setup](../commercial-A-20261209/CHECKPOINT.md#reproduction). The spot panel is in Git. From the repository root run the following commands.
 
 ```sh
