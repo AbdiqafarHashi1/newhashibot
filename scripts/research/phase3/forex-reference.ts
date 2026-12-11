@@ -2,6 +2,9 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {phase3ForexRules,evaluatePhase3ExnessReference} from '../../../supabase/functions/_shared/execution-entry-strategies.ts';
+import {brokerStrategyDefinitions} from '../../../supabase/functions/_shared/broker-strategy-families.ts';
+import {PERSONAL_FOREX_STRATEGIES} from '../../../supabase/functions/_shared/strategy-deployment-policy.ts';
+import {PROP_CURATED_STRATEGIES} from '../../../supabase/functions/_shared/strategy-placement-policy.ts';
 import {continuousDiscoveryHistory,scheduledBarClosed} from '../../../supabase/functions/_shared/conditional-market.ts';
 import {watchWidth} from '../../../supabase/functions/_shared/conditional-contract.ts';
 import type {StrategyCandle,StrategyEvaluationContext} from '../../../supabase/functions/_shared/professional-strategies.ts';
@@ -64,7 +67,9 @@ function metrics(trades:Trade[]){
  return {trades:trades.length,netR,winRate:trades.length?100*trades.filter(t=>t.netR>0).length/trades.length:null,profitFactor:grossLoss?grossWin/grossLoss:null,expectancyR:trades.length?netR/trades.length:null};
 }
 const results:any[]=[];
-for(const rule of phase3ForexRules()){
+const old=brokerStrategyDefinitions().filter(d=>d.config.allowed_symbols.includes(symbol));
+const candidates=[...phase3ForexRules().map(r=>({...r,prior:false,minimumHistory:120})),...old.map(d=>({id:d.id,label:d.id,tf:d.config.allowed_timeframes[0],symbols:d.config.allowed_symbols,hold:d.config.max_bars_in_trade,modes:[...(PERSONAL_FOREX_STRATEGIES as readonly string[]).includes(d.id)?['PERSONAL']:[],...(PROP_CURATED_STRATEGIES as readonly string[]).includes(d.id)?['PROP_EVALUATION','PROP_FUNDED']:[]],prior:true,minimumHistory:160}))];
+for(const rule of candidates){
  if(!rule.symbols.includes(symbol))continue;
  const tf=rule.tf as typeof TF[number],higher=tf==='5m'?'15m':tf==='15m'?'1h':'4h',width=watchWidth(tf),hw=watchWidth(higher),rows=bars.get(tf)!,htf=bars.get(higher)!;
  for(const month of MONTHS)for(const costScale of [1,2]){
@@ -72,18 +77,18 @@ for(const rule of phase3ForexRules()){
   const trades:Trade[]=[],reasons:Record<string,number>={};let candidates=0,cycles=0,excluded=0,occupied=0,until=0;
   for(let i=99;i<rows.length;i++){
    const at=ts(rows[i])+width;if(at<start||at>=end)continue;cycles++;
-   const h=upper(htf,at,hw),candles=continuousDiscoveryHistory(rows.slice(Math.max(0,i-119),i+1),width),higher_timeframe_candles=continuousDiscoveryHistory(htf.slice(Math.max(0,h-64),h),hw);
+   const h=upper(htf,at,hw),candles=continuousDiscoveryHistory(rows.slice(Math.max(0,i-rule.minimumHistory+1),i+1),width),higher_timeframe_candles=continuousDiscoveryHistory(htf.slice(Math.max(0,h-64),h),hw);
    const ctx={symbol,market:'forex',timeframe:tf,evaluated_at:new Date(at).toISOString(),candles,higher_timeframe_candles,indicators:{}} as StrategyEvaluationContext;
-   const d=evaluatePhase3ExnessReference(rule.id,ctx);
+   const d=rule.prior?old.find(d=>d.id===rule.id)!.evaluate(ctx):evaluatePhase3ExnessReference(rule.id,ctx);
    if(d.status!=='candidate'){const reason=d.rejection_reason||'REJECTED';reasons[reason]=(reasons[reason]||0)+1;continue;}
    candidates++;if(at<until){occupied++;continue;}
    const trade=settle(rule.id,at,rule.hold*width,d.direction==='buy'?1:-1,d.stop_loss,d.tp2,costScale,end);
    if(!trade){excluded++;continue;}trades.push(trade);until=trade.end;
   }
   if(!cycles)throw Error('EMPTY_STRATEGY_WINDOW:'+rule.id+':'+month);
-  const summary={id:rule.id,modes:rule.modes,month,costScale,cycles,candidates,excluded,occupied,reasons,...metrics(trades)};
+  const summary={id:rule.id,modes:rule.modes,prior:rule.prior,month,costScale,cycles,candidates,excluded,occupied,reasons,...metrics(trades)};
   results.push({...summary,ledger:trades});console.log(JSON.stringify(summary));
  }
 }
-if(results.length!==phase3ForexRules().length*MONTHS.length*2)throw Error('INCOMPLETE_PHASE3_REFERENCE_MATRIX');
+if(results.length!==candidates.length*MONTHS.length*2)throw Error('INCOMPLETE_PHASE3_REFERENCE_MATRIX');
 writeFileSync(out,JSON.stringify({symbol,sources,results,limitations:['Reference broker quote bars, not customer or prop firm execution','Next observed bar open, stop first when both levels touched, observed spread, scenario commission/slippage','Unresolved gaps and period-edge trades excluded and counted; this can bias results','September and October kept separate, no post-result selection; not a new sealed holdout','No swaps, economic calendar or order latency; not release or payout evidence']},null,2));

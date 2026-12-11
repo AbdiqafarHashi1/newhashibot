@@ -101,3 +101,25 @@ jobs:
           name: phase3-forex-reference-${{ matrix.symbol }}
           path: /tmp/phase3-fx/*.json
           if-no-files-found: warn
+  forex-mode-portfolios:
+    needs: forex-reference-screen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-forex-reference-*
+          path: /tmp/phase3-portfolio
+      - run: node --import tsx scripts/research/phase3/portfolio-reference.ts /tmp/phase3-portfolio /tmp/phase3-mode-portfolios.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-mode-portfolios
+          path: /tmp/phase3-mode-portfolios.json
+          if-no-files-found: warn
