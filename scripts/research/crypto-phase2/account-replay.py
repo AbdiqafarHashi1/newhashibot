@@ -100,4 +100,13 @@ for name,families in lineups.items():
   for mode in ('PERSONAL','EVALUATION','FUNDED','INSTANT'):
    for start,end in ((START,END),(START,START+30*D),(START+31*D,START+61*D),(START+61*D,START+91*D)):
     out.append(dict(lineup=name,**run(mode,families,start,end,fee,slip)))
-print(json.dumps({'scope':'development_only_three_USDM_assets','source_hashes':hashes,'offer_counts':dict(Counter(o['family'] for o in source['offers'])),'limitations':'15m trade-price proxy for equity, modeled taker/slippage and archived funding, conservative stop-first OHLC. Provider permissions, native marks, quantity rounding, settlement, payout eligibility and full watchlist not reproduced; payout_eligible_model is an internal target lock only. Evaluation resets simulated phase balance; no payout debit simulated. No test on held-out dates.','results':out},indent=2))
+# Continue each completed evaluation from its simulated flat funded-account transition.
+post_pass=[]
+for c in out:
+ if c['mode']!='EVALUATION' or not c['full_pass']:continue
+ at=int(dt.datetime.fromisoformat(c['full_pass']).timestamp()*1000);end=int(dt.datetime.fromisoformat(c['end']).timestamp()*1000)
+ # Next candle avoids double-counting an entry at the transition boundary.
+ start=at+Q
+ if start<end:
+  post_pass.append(dict(lineup=c['lineup'],evaluation_start=c['start'],evaluation_pass=c['full_pass'],**run('FUNDED',c['families'],start,end,c['fee_per_side'],c['slippage_per_side'])))
+print(json.dumps({'post_pass_funded':post_pass,'scope':'development_only_three_USDM_assets','source_hashes':hashes,'offer_counts':dict(Counter(o['family'] for o in source['offers'])),'limitations':'15m trade-price proxy for equity, modeled taker/slippage and archived funding, conservative stop-first OHLC. Provider permissions, native marks, quantity rounding, settlement, payout eligibility and full watchlist not reproduced; payout_eligible_model is an internal target lock only. Evaluation resets simulated phase balance; no payout debit simulated. No test on held-out dates.','results':out},indent=2))
