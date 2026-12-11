@@ -1,3 +1,4 @@
+import {customCryptoRule} from './crypto-custom-strategies.ts';
 import {executionCandidateModeAllowed} from './execution-entry-strategies.ts';
 import {personalRiskProfile,loadSmartGrowthHistory} from './personal-growth-policy.ts';
 import {loadProductEntryQuality} from './strategy-deployment-policy.ts';
@@ -24,6 +25,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  const at=Date.parse(now),observed=Date.parse(x.observed_at),context=x.context;
  await loadConfirmedEntry(db,signal,at);
  const reasons:string[]=[];
+ if(customCryptoRule(signal.strategy_id)&&!['demo','testnet'].includes(String(account.environment)))reasons.push('CUSTOM_CRYPTO_LIVE_NOT_CERTIFIED');
  if(!executionCandidateModeAllowed(signal.strategy_id,account.account_mode))reasons.push('STRATEGY_ACCOUNT_MODE_MISMATCH');
  if(provider==='MT5_PROP'&&(context?.prop_rules?.drawdown_model==='FTMO_2STEP_STATIC_INITIAL'||account.policy_overrides?.approved_prop_rules?.drawdown_model==='FTMO_2STEP_STATIC_INITIAL'))try{if(!isSourceBoundFtmoStaticRules(context?.prop_rules)||!isSourceBoundFtmoStaticRules(approvedPropAccountProfile(account)))throw Error('scope')}catch{reasons.push('CURRENT_APPROVED_STATIC_PROP_BASIS_REQUIRED')}
 
