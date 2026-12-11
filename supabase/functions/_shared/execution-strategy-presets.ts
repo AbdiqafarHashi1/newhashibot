@@ -1,3 +1,4 @@
+import {CUSTOM_CRYPTO_PROFILES} from './crypto-custom-mode-v2.ts';
 import {CUSTOM_CRYPTO_RULES} from './crypto-custom-strategies.ts';
 import {EXPANDED_GROWTH_ID,EXPANDED_GROWTH_20_ID} from './crypto-expanded-growth.ts';
 import {personalCryptoAggressiveDemoLineups} from './personal-crypto-aggressive-demo.ts';
@@ -59,7 +60,9 @@ export function executionCandidatePresets(provider:string,mode:string,available:
  ]:tier==='PROP_CHALLENGE_PASS'||tier==='PROP_FUNDED_INCOME'?[
   {id:'prop-session-candidates',label:tier==='PROP_CHALLENGE_PASS'?'Prop Challenge · session candidates':'Prop Funded · session candidates',ids:[fxTrend,fxRange,goldTrend]},
  ]:[];
+ const custom=['demo','testnet'].includes(environment??'')&&['BINANCE','BYBIT'].includes(provider.toUpperCase())?CUSTOM_CRYPTO_PROFILES.filter(p=>p.mode===mode&&available.includes(p.id)).map(p=>({id:p.id,label:p.label,ids:[p.id]})):[];
  return [
+  ...custom,
   ...(tier==='CRYPTO_PERSONAL'?standardSwing:[]),
   ...personalCryptoAggressiveDemoLineups(provider,environment??'',mode,available),
   ...choices.map(p=>({...p,ids:p.ids.filter(id=>available.includes(id))})).filter(p=>p.ids.length),
