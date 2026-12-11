@@ -1,0 +1,52 @@
+name: Phase 2 Personal replay
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths:
+      - .github/workflows/phase2-personal-repair.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  personal:
+    if: github.ref == 'refs/heads/release/crypto-execution-prop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python scripts/research/gold-turbo/restore_crypto_validation.py
+      - name: Expanded universe
+        run: |
+          mkdir -p /tmp/phase2-personal
+          node --import tsx scripts/research/crypto-phase2/expanded-offers.ts > /tmp/expanded-offers.json
+          python scripts/research/crypto-phase2/phase2_personal_screen.py /tmp/expanded-offers.json > /tmp/phase2-personal/expanded.json
+      - name: Long-window single engine
+        run: |
+          node --import tsx scripts/research/crypto-phase2/vip-execution-offers.ts > /tmp/long-offers.json
+          python scripts/research/crypto-phase2/phase2_personal_screen.py /tmp/long-offers.json > /tmp/phase2-personal/long-window.json
+      - name: Validate and report results
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for file in Path('/tmp/phase2-personal').glob('*.json'):
+              data=json.loads(file.read_text())
+              assert data['results']
+              print(file.name, len(data['results']), 'actual rows')
+              for row in data['results']:
+                  print(json.dumps({k:row[k] for k in ('families','watchlist','slots','start','end','trades','active_days','average_entries_per_calendar_day','net_return_pct','worst_sampled_dd_pct','fee_per_side','slippage_per_side')}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase2-personal-repaired
+          path: /tmp/phase2-personal/
+          if-no-files-found: warn

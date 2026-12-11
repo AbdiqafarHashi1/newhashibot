@@ -1,3 +1,6 @@
+import {enqueueOwnerPersonalTrials} from '../_shared/owner-crypto-personal-market.ts';
+import {drainOwnerPersonalTrials} from '../_shared/owner-crypto-personal-dispatch.ts';
+import {enqueueCustomPropDemo} from '../_shared/cell47-custom-market.ts';
 import {publishCell47MarketBatch} from '../_shared/cell47-market.ts';
 import {drainCell47Accounts} from '../_shared/cell47-dispatch.ts';
 import {refreshConfirmedEntryProvider} from '../_shared/confirmed-entry-provider-refresh.ts';
@@ -34,10 +37,16 @@ Deno.serve(async req=>{
      await publishCell47MarketBatch(db);
      const queued=await db.rpc('enqueue_cell47_account_intents');
      if(queued.error)throw Error('CELL47_QUEUE_UNAVAILABLE');
+     try{await enqueueCustomPropDemo(db);}catch(e){console.warn('CUSTOM_PROP_QUEUE_UNAVAILABLE',e instanceof Error?e.message:'UNKNOWN');}
      cell47=await drainCell47Accounts(db,{enableBybit:Deno.env.get('CELL47_BYBIT_EXECUTION_ENABLED')==='true',telegramToken:Deno.env.get('TELEGRAM_BOT_TOKEN')??''});
     }catch{cell47={state:'CELL47_DRAIN_UNAVAILABLE'};}
    }
-   result={authorizations,dispatches,cell47};
+   let ownerPersonal:unknown=null;
+   if(Deno.env.get('CELL47_NATIVE_ENABLED')==='true'){
+    try{await enqueueOwnerPersonalTrials(db);}catch(e){console.warn('OWNER_PERSONAL_QUEUE_UNAVAILABLE',e instanceof Error?e.message:'UNKNOWN');}
+    try{ownerPersonal=await drainOwnerPersonalTrials(db,{enableBybit:Deno.env.get('CELL47_BYBIT_EXECUTION_ENABLED')==='true'});}catch{ownerPersonal={state:'OWNER_PERSONAL_DRAIN_UNAVAILABLE'};}
+   }
+   result={authorizations,dispatches,cell47,ownerPersonal};
   }else{
    if(Object.keys(body).some(k=>!['customer_id','execution_account_id','signal_id','idempotency_key'].includes(k)))throw Error('CANONICAL_IDENTIFIERS_ONLY');
    result=await authorizeCanonicalAccountSignal(db,{customerId:body.customer_id,accountId:body.execution_account_id,signalId:body.signal_id,idempotencyKey:body.idempotency_key});

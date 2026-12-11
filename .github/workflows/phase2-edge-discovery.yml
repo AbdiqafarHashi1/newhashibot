@@ -1,0 +1,41 @@
+name: Phase 2 edge discovery
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths:
+      - .github/workflows/phase2-edge-discovery.yml
+      - scripts/research/mission1/phase2_edge_discovery.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase2-edge-discovery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  discovery:
+    if: github.ref == 'refs/heads/release/crypto-execution-prop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [10, 30]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and import research modules
+        run: |
+          python -m py_compile scripts/research/mission1/phase2_edge_discovery.py
+          cd scripts/research/mission1
+          python -c "import phase2_edge_discovery as d; assert len(d.EXTRA)==20 and len(d.NEW)==3"
+      - name: Execute frozen research and portfolio comparisons
+        run: python -u scripts/research/mission1/phase2_edge_discovery.py --width ${{ matrix.width }} --out /tmp/discovery/results.json
+      - name: Preserve research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-edge-discovery-${{ matrix.width }}
+          path: /tmp/discovery/
+          if-no-files-found: warn

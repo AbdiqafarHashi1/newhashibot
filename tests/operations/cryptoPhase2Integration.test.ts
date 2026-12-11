@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {evaluateVipExecutionScalp,VIP_EXECUTION_SCALP_ID,vipExecutionEntryDefinitions} from '../../supabase/functions/_shared/crypto-vip-execution-entry.ts';
+import {watchedStrategyCatalog} from '../../supabase/functions/_shared/watched-strategy-catalog.ts';
+import {executionCandidateModeAllowed,executionStrategyChoices} from '../../supabase/functions/_shared/execution-strategy-selection.ts';
+import {watchedCryptoInstrument} from '../../supabase/functions/_shared/strategy-runtime-parameters.ts';
+import {cell47Mt5QuoteQuantity,planCell47Entry} from '../../supabase/functions/_shared/cell47-planner.ts';
+import type {StrategyCandle,StrategyEvaluationContext} from '../../supabase/functions/_shared/professional-strategies.ts';
+const archive='docs/research/mission1-qualification-b-20261202/data/klines-SOLUSDT-15m-1746057600000-1754006400000.json.gz';
+const data=JSON.parse(gunzipSync(readFileSync(archive)).toString()) as number[][];
+const candles:StrategyCandle[]=data.slice(0,152).map(b=>({symbol:'SOLUSDT',market_type:'crypto',timeframe:'15m',open_time:new Date(+b[0]).toISOString(),open:+b[1],high:+b[2],low:+b[3],close:+b[4],volume:+b[5],source:'BINANCE_USDM_PUBLIC_API',instrument_type:'USDT_PERPETUAL'}));
+const ctx:StrategyEvaluationContext={symbol:'SOLUSDT',market:'crypto',timeframe:'15m',candles,evaluated_at:new Date(+data[151][0]+900000).toISOString(),indicators:{} as StrategyEvaluationContext['indicators']};
+test('shared VIP entry evaluator reaches the exact archived EMA confirmation and source 1.25R full target',()=>{
+ const r=evaluateVipExecutionScalp(ctx);
+ assert.equal(r.status,'candidate');assert.equal(r.direction,'buy');assert.equal(r.entry_low,150.48);
+ assert.ok(Math.abs(r.stop_loss-149.80785714285713)<1e-9);
+ assert.equal(r.tp1,r.tp2);assert.equal(r.risk_reward,1.25);
+ assert.equal(r.score_breakdown.source_strategy,'CR-EMA-SCALP');
+});
+test('scalp rejects stale, future, cross-venue and noncontiguous inputs',()=>{
+ const stale={...ctx,evaluated_at:new Date(Date.parse(ctx.evaluated_at)+90001).toISOString()};
+ assert.equal(evaluateVipExecutionScalp(stale).status,'rejected');
+ assert.equal(evaluateVipExecutionScalp({...ctx,candles:[...candles,{...candles.at(-1)!,open_time:new Date(+data[152][0]).toISOString()}]}).status,'rejected');
+ assert.equal(evaluateVipExecutionScalp({...ctx,candles:candles.filter((_,i)=>i!==145)}).status,'rejected');
+ assert.equal(evaluateVipExecutionScalp({...ctx,candles:candles.map(b=>({...b,instrument_type:'SPOT'}))}).status,'rejected');
+ assert.equal(evaluateVipExecutionScalp({...ctx,symbol:'BTCUSDT'}).status,'rejected');
+});
+test('execution catalogue routes shared rule only through an independent measured release and Personal scope',()=>{
+ const d=vipExecutionEntryDefinitions()[0],config={...d.config,enabled:true};
+ assert.equal(watchedStrategyCatalog([config]).find(x=>x.id===d.id)?.config.enabled,false);
+ const release={id:'test-only',strategy_id:d.id,state:'PROMOTED',release_kind:'FORWARD_DEMO',immutable_configuration:{minSignalGrade:'A',strategies:[{id:d.id,version:d.version,enabled:true,minScore:d.config.min_score,minRiskReward:d.config.min_rr,maxBarsInTrade:4,symbols:['SOLUSDT'],timeframes:['15m'],parameters:{entry_engine_version:1}}]}};
+ const defs=watchedStrategyCatalog([config],[release]);
+ assert.equal(defs.find(x=>x.id===d.id)?.config.config_source,'measured_release:test-only');
+ assert.equal(watchedCryptoInstrument(defs,'SOLUSDT','15m'),'USDT_PERPETUAL');
+ assert.equal(executionCandidateModeAllowed(VIP_EXECUTION_SCALP_ID,'PERSONAL'),true);
+ for(const mode of ['PROP_EVALUATION','PROP_FUNDED','PROP_INSTANT'])assert.equal(executionCandidateModeAllowed(VIP_EXECUTION_SCALP_ID,mode),false);
+ assert.ok(executionStrategyChoices('BINANCE','testnet').some(x=>x.id===d.id));
+ assert.ok(!executionStrategyChoices('BINANCE','live').some(x=>x.id===d.id));
+});
+test('actual MT5 quote and contract conversion reduce rather than enlarge approved stop budget',()=>{
+ const entry=planCell47Entry('CFT_2STEP',{symbol:'BTCUSDT',side:1,reference:100,stop:98,engine:'C1_FVG',fillRelative:false} as Parameters<typeof planCell47Entry>[1],{equity:25000,openSymbols:[],grossNotional:0},100,.01)!;
+ assert.ok(entry);
+ const base=cell47Mt5QuoteQuantity(entry,100,1,.01,.01,.01,.01,10000);
+ const worse=cell47Mt5QuoteQuantity(entry,100.3,1,.01,.01,.01,.01,10000);
+ const multiplier=cell47Mt5QuoteQuantity(entry,100.3,1,.01,.02,.01,.01,10000);
+ assert.ok(worse<base);assert.ok(multiplier<=worse/2+.01);
+ assert.throws(()=>cell47Mt5QuoteQuantity(entry,97,1,.01,.01,.01,.01,10000),/QUOTE_RISK_EVIDENCE/);
+});

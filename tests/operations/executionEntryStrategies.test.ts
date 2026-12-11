@@ -94,7 +94,8 @@ test('the eight evaluators require measured releases and are selectable for demo
   assert.equal(registered.config.enabled,true);
   assert.equal(registered.config.config_source,'measured_release:local-fixture');
   const provider=d.market==='crypto'?'BINANCE':'MT5_PERSONAL', env=d.market==='crypto'?'testnet':'demo';
-  assert.deepEqual(validateExecutionStrategySelection(provider,env,[d.id]),[d.id]);
+  if(d.id==='crypto.execution-first-retest-scalp')assert.throws(()=>validateExecutionStrategySelection(provider,env,[d.id]),/INVALID_ACCOUNT_STRATEGY_SELECTION/);
+  else assert.deepEqual(validateExecutionStrategySelection(provider,env,[d.id]),[d.id]);
   assert.ok(!executionStrategyChoices(provider,'live').some(c=>c.id===d.id));
  }
 });
@@ -115,7 +116,8 @@ test('live selectors require a promoted historical release and preserve provider
 });
 test('released strategy subsets populate only their compatible account presets',()=>{
  const scalp='crypto.execution-first-retest-scalp', fx='forex.execution-h1-trend-m15-pullback';
- assert.deepEqual(executionCandidatePresets('BINANCE','PERSONAL',[scalp]).map(p=>p.id),['crypto-turbo-candidates']);
+ assert.deepEqual(executionCandidatePresets('BINANCE','PERSONAL',[scalp]).map(p=>p.id),[]);
+ assert.ok(!executionStrategyChoices('BINANCE','testnet').some(c=>c.id===scalp));
  assert.deepEqual(executionCandidatePresets('MT5_PROP','PROP_EVALUATION',[fx,scalp])[0]?.ids,[fx]);
  assert.deepEqual(executionCandidatePresets('MT5_PROP','PROP_FUNDED',[fx])[0]?.ids,[fx]);
  assert.deepEqual(executionCandidatePresets('MT5_PROP','PROP_INSTANT',[fx]),[]);

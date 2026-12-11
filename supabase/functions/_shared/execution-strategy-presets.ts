@@ -1,3 +1,6 @@
+import {CUSTOM_CRYPTO_PROFILES} from './crypto-custom-mode-v2.ts';
+import {CUSTOM_CRYPTO_RULES} from './crypto-custom-strategies.ts';
+import {EXPANDED_GROWTH_ID,EXPANDED_GROWTH_20_ID} from './crypto-expanded-growth.ts';
 import {personalCryptoAggressiveDemoLineups} from './personal-crypto-aggressive-demo.ts';
 import {PERSONAL_CRYPTO_DEFAULT_STRATEGIES,PERSONAL_GROWTH_STRATEGIES} from './strategy-deployment-policy.ts';
 import {accountTierPreset,defaultTierStrategies} from './execution-tier-presets.ts';
@@ -40,13 +43,15 @@ export function executionCandidatePresets(provider:string,mode:string,available:
  const continuation='crypto.m1-swing-continuation-4h-v1';
  const [primary]=PERSONAL_CRYPTO_DEFAULT_STRATEGIES;
  const standardSwing=available.includes(continuation)&&['demo','testnet'].includes(environment??'')
-  ?[{id:'crypto-standard-swing-demo',label:'Crypto Standard demo · 4h pullback and continuation',ids:[primary,continuation]}]:[];
+  ?[{id:'crypto-standard-swing-demo',label:'Crypto Personal · 4H pullback + continuation demo',ids:[primary,continuation]}]:[];
  const fxTrend='forex.execution-h1-trend-m15-pullback', fxRange='forex.execution-london-failed-breakout';
  const goldTrend='gold.execution-dollar-confirmed-pullback';
  const choices=tier==='CRYPTO_PERSONAL'?[
+  ...CUSTOM_CRYPTO_RULES.filter(r=>r.mode==='PERSONAL'&&['demo','testnet'].includes(environment??'')).map(r=>({id:r.id,label:r.label+' (measured demo only)',ids:[r.id]})),
+  ...(['demo','testnet'].includes(environment??'')?[{id:'crypto-expanded-20-demo',label:'Crypto Personal · H4 / 20 assets (measured demo only)',ids:[EXPANDED_GROWTH_20_ID]},{id:'crypto-expanded-growth-demo',label:'Crypto Personal · H4 / 10 assets (measured demo only)',ids:[EXPANDED_GROWTH_ID]}]:[]),
   {id:'crypto-standard-candidates',label:'Crypto · daily breakout candidate',ids:[cryptoDaily]},
-  {id:'crypto-aggressive-candidates',label:'Crypto Aggressive · VWAP intraday candidate',ids:[cryptoVwap]},
-  {id:'crypto-turbo-candidates',label:'Crypto Turbo · five-minute scalp candidate',ids:['crypto.execution-first-retest-scalp']},
+  {id:'crypto-aggressive-candidates',label:'Crypto Personal · VWAP intraday candidate',ids:[cryptoVwap]},
+
  ]:tier==='FOREX_PERSONAL'?[
   {id:'forex-standard-candidates',label:'Forex & Gold Standard · trend candidates',ids:[fxTrend,goldTrend]},
   {id:'forex-aggressive-candidates',label:'Forex & Gold Aggressive · session and trend candidates',ids:[fxTrend,fxRange,goldTrend]},
@@ -55,7 +60,9 @@ export function executionCandidatePresets(provider:string,mode:string,available:
  ]:tier==='PROP_CHALLENGE_PASS'||tier==='PROP_FUNDED_INCOME'?[
   {id:'prop-session-candidates',label:tier==='PROP_CHALLENGE_PASS'?'Prop Challenge · session candidates':'Prop Funded · session candidates',ids:[fxTrend,fxRange,goldTrend]},
  ]:[];
+ const custom=['demo','testnet'].includes(environment??'')&&['BINANCE','BYBIT'].includes(provider.toUpperCase())?CUSTOM_CRYPTO_PROFILES.filter(p=>p.mode===mode&&available.includes(p.id)).map(p=>({id:p.id,label:p.label,ids:[p.id]})):[];
  return [
+  ...custom,
   ...(tier==='CRYPTO_PERSONAL'?standardSwing:[]),
   ...personalCryptoAggressiveDemoLineups(provider,environment??'',mode,available),
   ...choices.map(p=>({...p,ids:p.ids.filter(id=>available.includes(id))})).filter(p=>p.ids.length),

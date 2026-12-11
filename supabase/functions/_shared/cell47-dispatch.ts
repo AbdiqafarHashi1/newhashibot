@@ -1,6 +1,7 @@
+import {allowsDemoPropSignal,trialRiskCeiling,isInstantDemo,instantDemoDecision,instantDemoRisk} from './cell47-demo-engine-selection.ts';
 import {certifyCell47Mt5Entry,prepareCell47Mt5Draft} from './cell47-mt5.ts';
 import {cell47Selection} from './cell47-profile.ts';
-import {cell47AccountPlan,planCell47Entry,type Cell47AccountSnapshot} from './cell47-planner.ts';
+import {cell47AccountPlan,planCell47Entry,cell47ReservedStopRisk,cell47ExecutionRisk,type Cell47AccountSnapshot} from './cell47-planner.ts';
 import {flattenCell47BybitPosition,ownedCell47Bybit,prepareCell47BybitOrder,reconcileCell47BybitOrder} from './cell47-bybit.ts';
 import {cell47TelegramMessage} from './cell47-telegram.ts';
 
@@ -29,12 +30,12 @@ export async function sendCell47ManualIntent(db:any,token:string,id:string,reque
  return {success:true};
 }
 
-async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Promise<Cell47AccountSnapshot>{
+export async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Promise<Cell47AccountSnapshot&{openStopRiskCash:number;peakEquity:number}>{
  const fresh=new Date(now-90_000).toISOString(),day=new Date(now).toISOString().slice(0,10);
  const [proof,tracking,closed,settlements]=await Promise.all([
   db.from('execution_account_runtime_proof').select('observed_at,account_state')
     .eq('customer_id',a.customer_id).eq('provider',a.provider).eq('account_id',a.account_id)
-    .eq('execution_instance_id',a.execution_instance_id).eq('credential_ref',a.credential_ref)
+    .eq('execution_instance_id',a.execution_instance_id).eq('credential_ref',a.credential_ref).eq('environment',a.environment)
     .eq('monitor_status','healthy').gte('observed_at',fresh).lte('observed_at',new Date(now).toISOString()).maybeSingle(),
   db.from('account_observed_risk_tracking').select('*').eq('execution_account_id',a.id).eq('customer_id',a.customer_id).maybeSingle(),
   db.from('account_closed_provider_outcomes').select('closed_at,net_pnl,currency')
@@ -52,6 +53,14 @@ async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Prom
  const inFlight=items.filter(i=>['CLAIMED','DISPATCHED','UNCERTAIN'].includes(i.state));
  const positions=raw.positions.filter((p:any)=>Math.abs(Number(p.size??p.quantity))>0);
  if(positions.some((p:any)=>!items.some(i=>i.signal.symbol===p.symbol)))throw Error('CELL47_UNOWNED_ACCOUNT_EXPOSURE');
+ // Missing stops must block new entries, not reconciliation of existing orders.
+ const openStopRiskCash=positions.length?(()=>{
+   try{return cell47ReservedStopRisk(positions.map((p:any)=>{
+     const side=String(p.side).toUpperCase();
+     if(!['BUY','SELL'].includes(side)||Number(p.position_idx??p.positionIdx)!==0)throw Error('CELL47_OPEN_STOP_EVIDENCE_REQUIRED');
+     return {side:side==='BUY'?1:-1,mark:Number(p.markPrice??p.mark_price),stop:Number(p.stopLoss??p.stop_loss),units:Number(p.size??p.quantity)};
+   }));}catch{return NaN;}
+ })():0;
  const booked=[...closed.data,...(settlements.data??[]).map((x:any)=>x.venue_execution?.settlement).filter((x:any)=>x?.source==='BYBIT_CLOSED_PNL')];
  const daily=new Map<string,number>();
  for(const x of booked){const d=x.closed_at.slice(0,10);daily.set(d,(daily.get(d)??0)+Number(x.net_pnl));}
@@ -60,9 +69,9 @@ async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Prom
  const credited=[...daily.values()].reduce((sum,pnl)=>sum+(pnl>0?Math.min(pnl,cap):pnl),0);
  const notional=positions.reduce((sum:number,p:any)=>sum+Math.abs(Number(p.positionValue??p.notional??(Number(p.size??p.quantity)*Number(p.markPrice??p.mark_price)))),0);
  return {
-  equity:Number(t.last_equity),balance:Number(t.last_balance),startingBalance:opening,dayOpenBalance:Number(t.daily_starting_balance),
+  equity:Number(t.last_equity),balance:Number(t.last_balance),peakEquity:Number(t.total_peak_equity),startingBalance:opening,dayOpenBalance:Number(t.daily_starting_balance),
   openSymbols:[...new Set<string>([...items,...positions].map(x=>String(x.signal?.symbol??x.symbol)))],
-  grossNotional:notional,pendingEntries:inFlight.length+raw.open_orders.filter((o:any)=>!(o.reduceOnly===true||o.reduceOnly==='true'||o.reduce_only===true||o.reduce_only==='true')).length,
+  grossNotional:notional,openStopRiskCash,pendingEntries:inFlight.length+raw.open_orders.filter((o:any)=>!(o.reduceOnly===true||o.reduceOnly==='true'||o.reduce_only===true||o.reduce_only==='true')).length,
   fundedReduced:false,recentClosed:booked.map((x:any)=>({net:Number(x.net_pnl),closedAt:Date.parse(x.closed_at)})),
   bookedMonthProfit:[...daily].filter(([d])=>d.slice(0,7)===day.slice(0,7)).reduce((sum,[,pnl])=>sum+pnl,0),
   monthEnd:false,monthLocked:false,now,creditedEvaluationProfit:credited,
@@ -71,8 +80,8 @@ async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Prom
 
 export async function drainCell47Accounts(db:any,options:{telegramToken:string;enableBybit:boolean;request?:typeof fetch},now=Date.now()){
  const request=options.request??fetch;
- const pending=await db.from('cell47_account_intents').select('*').eq('state','PENDING').order('boundary').order('priority').order('execution_account_id').limit(25);
- const open=await db.from('cell47_account_intents').select('*').in('state',['CLAIMED','DISPATCHED','PLACED','UNCERTAIN']).limit(250);
+ const pending=await db.from('cell47_account_intents').select('*').eq('state','PENDING').not('signal','cs','{"owner_personal_trial":true}').order('boundary').order('priority').order('execution_account_id').limit(25);
+ const open=await db.from('cell47_account_intents').select('*').in('state',['CLAIMED','DISPATCHED','PLACED','UNCERTAIN']).not('signal','cs','{"owner_personal_trial":true}').limit(250);
  if(pending.error||open.error)throw Error('CELL47_INTENT_LOOKUP_FAILED');
  const items:any[]=open.data??[],accounts=new Map<string,any>(),observedAccounts=new Set<string>();
  const result:{id:string;state:string}[]=[];
@@ -88,7 +97,7 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
   const tracked=await db.rpc('track_current_provider_risk',{p_customer:a.customer_id,p_account:a.id});
   if(tracked.error||tracked.data?.state!=='READY')continue;
   observedAccounts.add(a.id);
-  if(r.account_stage==='FUNDED'){
+  if(r.account_stage==='FUNDED'&&!isInstantDemo(a)){
    const funded=await db.rpc('observe_cell47_funded',{p_account:a.id,p_revision:r.profile_revision});
    if(funded.error||!funded.data)continue;
    cycles.set(a.id,funded.data);
@@ -114,8 +123,16 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
     observedAccounts.add(a.id);
    }
    const bybit=profile.adapter==='BYBIT_API';
+   if(item.state==='PENDING'&&item.signal?.custom_demo===true&&(!(now-Date.parse(item.boundary)>=0)||now-Date.parse(item.boundary)>=90000)){
+    await db.from('cell47_account_intents').update({state:'EXPIRED',reason:'CUSTOM_SETUP_STALE',updated_at:timestamp}).eq('id',item.id).eq('state','PENDING');continue;
+   }
+   if(item.state==='PENDING'&&!allowsDemoPropSignal(a,item.signal)){
+    await db.from('cell47_account_intents').update({state:'BLOCKED',reason:'DEMO_ENGINE_NOT_SELECTED',updated_at:timestamp}).eq('id',item.id).eq('state','PENDING');continue;
+   }
+   const instant=isInstantDemo(a);
+   if(r.demo_product==='INSTANT'&&!instant&&item.state==='PENDING')throw Error('INSTANT_DEMO_SCOPE_REQUIRED');
    const cycle=cycles.get(a.id);
-   if(accountStage==='FUNDED'&&!cycle&&item.state==='PENDING')throw Error('CELL47_FUNDED_LEDGER_NOT_READY');
+   if(accountStage==='FUNDED'&&!isInstantDemo(a)&&!cycle&&item.state==='PENDING')throw Error('CELL47_FUNDED_LEDGER_NOT_READY');
    if(profile.adapter==='MT5_BRIDGE'){
     if(item.state!=='PENDING')continue;
     const tracking=await db.from('account_observed_risk_tracking').select('*').eq('execution_account_id',a.id).eq('customer_id',a.customer_id).maybeSingle();
@@ -134,22 +151,30 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
     if(cycle?.cooldown_until&&Date.parse(cycle.cooldown_until)>now)throw Error('CELL47_FUNDED_LOSS_COOLDOWN');
     const peers=items.filter(i=>i.execution_account_id===a.id);
     const openSymbols=peers.map(i=>String(i.signal.symbol));
-    let grossNotional=0;
+    let grossNotional=0,openStopRiskCash=0;
     for(const position of snap.positions){
      if(!peers.some(i=>i.venue_execution?.payload?.symbol===position.symbol&&i.state==='PLACED'))
       throw Error('CELL47_MT5_UNOWNED_ACCOUNT_EXPOSURE');
-     const spec=await db.from('mt5_symbol_specs').select('contract_size').eq('account_id',a.provider_account_identity)
+     const spec=await db.from('mt5_symbol_specs').select('contract_size,tick_size,tick_value,quote_to_account_conversion').eq('account_id',a.provider_account_identity)
       .eq('broker_symbol',position.symbol).maybeSingle();
      const notional=Number(position.quantity)*Number(position.current_price)*Number(spec.data?.contract_size);
      if(spec.error||!Number.isFinite(notional)||notional<=0)throw Error('CELL47_MT5_NOTIONAL_EVIDENCE_REQUIRED');
      grossNotional+=notional;
+     const side=String(position.side).toUpperCase(),mark=Number(position.current_price),stop=Number(position.sl),lots=Number(position.quantity);
+     const tick=Number(spec.data?.tick_size),tickValue=Number(spec.data?.tick_value),conversion=Number(spec.data?.quote_to_account_conversion);
+     if(!['BUY','SELL'].includes(side)||![tick,tickValue,conversion].every(x=>Number.isFinite(x)&&x>0))throw Error('CELL47_OPEN_STOP_EVIDENCE_REQUIRED');
+     const rawRisk=cell47ReservedStopRisk([{side:side==='BUY'?1:-1,mark,stop,units:lots*tickValue/tick}]);
+     openStopRiskCash+=rawRisk;
+     if(!Number.isFinite(openStopRiskCash))throw Error('CELL47_OPEN_STOP_EVIDENCE_REQUIRED');
     }
     const facts={equity:Number(snap.equity),balance:Number(snap.balance),startingBalance:Number(r.initial_balance),
       dayOpenBalance:Number(track.daily_starting_balance),openSymbols,grossNotional,pendingEntries:0,bookedMonthProfit:0,
       fundedReduced:cycle?.funded_reduced===true,recentClosed:[],monthEnd:false,monthLocked:false,now};
     const risk=cell47AccountPlan(firm,accountStage,facts);
     if(risk.action!=='ENTER')throw Error(risk.reason);
-    const entry=planCell47Entry(firm,item.signal,facts,Number(item.signal.reference),risk.risk);
+    const cappedRisk=cell47ExecutionRisk(firm,facts,risk.risk,openStopRiskCash);
+    if(!(cappedRisk>0))throw Error('CELL47_DRAWDOWN_HEADROOM_EXHAUSTED');
+    const entry=planCell47Entry(firm,item.signal,facts,Number(item.signal.reference),cappedRisk);
     if(!entry)throw Error('CELL47_MT5_ENTRY_INVALID');
     const draft=await prepareCell47Mt5Draft(db,a,entry,now);
     const command=certifyCell47Mt5Entry(a,item,draft,entry,facts.equity,now);
@@ -173,14 +198,15 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
     let flattenReason=existingLocks.data?.[0]?.reason??(cycle?.state==='CLOSING'?'PAYOUT_HARVEST':undefined);
     const accountSnapshot=await ownedSnapshot(db,a,r,siblings,now).catch(()=>null);
     if(accountSnapshot&&!flattenReason){
-     const guard=cell47AccountPlan(firm,accountStage,{...accountSnapshot,pendingEntries:0});
-     if(guard.action==='FLATTEN'&&['STATIC_GUARD','DAILY_LOSS_GUARD','DAILY_PROFIT_CAP','EVALUATION_TARGET'].includes(guard.reason)){
+     const guard=isInstantDemo(a)?instantDemoDecision({...accountSnapshot,pendingEntries:0}):cell47AccountPlan(firm,accountStage,{...accountSnapshot,pendingEntries:0});
+     if(guard.action==='FLATTEN'&&['STATIC_GUARD','DAILY_LOSS_GUARD','DAILY_PROFIT_CAP','EVALUATION_TARGET','INSTANT_DEMO_TARGET','INSTANT_DEMO_EXPOSURE_LIMIT','INSTANT_DEMO_TARGET'].includes(guard.reason)){
       const scope=guard.reason.startsWith('DAILY_')?timestamp.slice(0,10):'STAGE';
       const locked=await db.from('cell47_account_locks').upsert({execution_account_id:a.id,profile_revision:r.profile_revision,scope,reason:guard.reason},{onConflict:'execution_account_id,profile_revision,scope',ignoreDuplicates:true});
       if(locked.error)throw Error('CELL47_GUARD_LOCK_NOT_PERSISTED');
       flattenReason=guard.reason;
      }
     }
+    if(!flattenReason&&item.signal?.custom_demo===true&&Number(item.venue_execution?.maximumHoldMs)>0&&now-Date.parse(item.boundary)>=Number(item.venue_execution.maximumHoldMs))flattenReason='CUSTOM_MAXIMUM_HOLD';
     if(flattenReason){
      const closed=await flattenCell47BybitPosition(venue,item);
      if(closed.state==='CLOSED'){
@@ -196,7 +222,7 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
     result.push({id:item.id,state:observed.state});
     continue;
    }
-   if(accountStage==='FUNDED'){
+   if(accountStage==='FUNDED'&&!isInstantDemo(a)){
     if(!cycle)throw Error('CELL47_FUNDED_LEDGER_REQUIRED');
     if(cycle.state!=='ACTIVE')throw Error('CELL47_PAYOUT_LOCK');
     if(cycle.cooldown_until&&Date.parse(cycle.cooldown_until)>now)throw Error('CELL47_FUNDED_LOSS_COOLDOWN');
@@ -205,20 +231,24 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
    if(locks.error||locks.data?.length)throw Error('CELL47_GUARD_LOCKED');
    const observedSnapshot=await ownedSnapshot(db,a,r,siblings,now);
    const snapshot={...observedSnapshot,fundedReduced:cycle?.funded_reduced===true};
-   const decision=cell47AccountPlan(firm,accountStage,snapshot);
+   const decision=isInstantDemo(a)?instantDemoDecision(snapshot):cell47AccountPlan(firm,accountStage,snapshot);
    if(decision.action!=='ENTER'){
-    if(decision.action==='FLATTEN'&&['STATIC_GUARD','DAILY_LOSS_GUARD','DAILY_PROFIT_CAP','EVALUATION_TARGET'].includes(decision.reason)){
+    if(decision.action==='FLATTEN'&&['STATIC_GUARD','DAILY_LOSS_GUARD','DAILY_PROFIT_CAP','EVALUATION_TARGET','INSTANT_DEMO_TARGET','INSTANT_DEMO_EXPOSURE_LIMIT','INSTANT_DEMO_TARGET'].includes(decision.reason)){
      const scope=decision.reason.startsWith('DAILY_')?timestamp.slice(0,10):'STAGE';
      const locked=await db.from('cell47_account_locks').upsert({execution_account_id:a.id,profile_revision:r.profile_revision,scope,reason:decision.reason},{onConflict:'execution_account_id,profile_revision,scope',ignoreDuplicates:true});
      if(locked.error)throw Error('CELL47_GUARD_LOCK_NOT_PERSISTED');
     }
     throw Error(decision.reason);
    }
-   const entry=planCell47Entry(firm,item.signal,snapshot,Number(item.signal.reference),decision.risk);
+   const requested=trialRiskCeiling(a,item.signal,decision.risk);
+   const cappedRisk=isInstantDemo(a)?instantDemoRisk(snapshot,requested):cell47ExecutionRisk(firm,snapshot,requested,snapshot.openStopRiskCash);
+   if(!(cappedRisk>0))throw Error('CELL47_DRAWDOWN_HEADROOM_EXHAUSTED');
+   const entry=planCell47Entry(firm,item.signal,snapshot,Number(item.signal.reference),cappedRisk);
    if(!entry)throw Error('CELL47_PORTFOLIO_SLOT_OR_ENTRY_INVALID');
+   if(isInstantDemo(a)){const room=.25*snapshot.startingBalance-snapshot.grossNotional;entry.quantity=Math.min(entry.quantity,Math.max(0,room)/Math.max(entry.reference,entry.fill)/1.01);if(!(entry.quantity>0))throw Error('INSTANT_DEMO_EXPOSURE_LIMIT');}
    const venue=bybit?await ownedCell47Bybit(db,a,request):null;
-   const plan=venue?await prepareCell47BybitOrder(venue,item.id,entry):{entry};
-   const claim=bybit?await db.rpc('authorize_cell47_bybit_entry',{p_intent:item.id,p_equity:snapshot.equity,p_risk_pct:decision.risk*100,p_execution:plan})
+   const plan=venue?await prepareCell47BybitOrder(venue,item.id,entry,instant?Math.max(0,.25*snapshot.startingBalance-snapshot.grossNotional):undefined):{entry};
+   const claim=bybit?await db.rpc('authorize_cell47_bybit_entry',{p_intent:item.id,p_equity:snapshot.equity,p_risk_pct:cappedRisk*100,p_execution:plan})
     :await db.rpc('claim_cell47_account_intent',{p_intent:item.id});
    if(claim.error||!claim.data)throw Error('CELL47_INTENT_NOT_CLAIMED');
    if(!venue){

@@ -1,0 +1,18 @@
+name: Personal demo migration identity
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths: [.github/workflows/phase2-personal-demo-migration-name.yml]
+permissions:
+  contents: read
+jobs:
+  migration-name:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+      - run: |
+          supabase migration new owner_crypto_personal_demo
+          ls supabase/migrations/*_owner_crypto_personal_demo.sql

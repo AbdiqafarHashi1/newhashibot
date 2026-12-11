@@ -1,6 +1,6 @@
 import {createMt5EntryCommand} from './mt5-phase-e-execution.ts';
 import type {Cell47Symbol} from './cell47-profile.ts';
-import {cell47VenueQuantity,type planCell47Entry} from './cell47-planner.ts';
+import {cell47Mt5QuoteQuantity,type planCell47Entry} from './cell47-planner.ts';
 
 export async function prepareCell47Mt5Draft(db:any,account:any,entry:NonNullable<ReturnType<typeof planCell47Entry>>,now:number){
   if(account.provider!=='MT5_PROP')throw Error('CELL47_MT5_ACCOUNT_REQUIRED');
@@ -19,7 +19,8 @@ export async function prepareCell47Mt5Draft(db:any,account:any,entry:NonNullable
   const price=Number(entry.side===1?m.ask:m.bid),bid=Number(m.bid),ask=Number(m.ask);
   if(!(ask>=bid&&bid>0)||Math.abs(price/entry.reference-1)>.0035||(ask-bid)/entry.reference>.0035)
     throw Error('CELL47_MT5_BASIS_SPREAD_GUARD');
-  const lots=cell47VenueQuantity(entry.quantity,Number(s.contract_size),Number(s.volume_step),Number(s.volume_min),Number(s.volume_max),entry.runner);
+  if(s.account_currency!=='USD')throw Error('CELL47_MT5_QUOTE_RISK_EVIDENCE_REQUIRED');
+  const lots=cell47Mt5QuoteQuantity(entry,price,Number(s.contract_size),Number(s.tick_size),Number(s.tick_value),Number(s.volume_step),Number(s.volume_min),Number(s.volume_max));
   return {mt5AccountId:broker.data.id,bridgeId:broker.data.bridge_id,canonicalSymbol:terminalSymbol,
     venueSymbol:s.broker_symbol,terminal:broker.data,fillPolicy:s.fill_policies?.includes('fok')?'FOK':'IOC',approvedLotsPreview:lots,quote:price,stopLoss:entry.stop,takeProfit1:entry.takeProfit,
     takeProfit2:entry.runner?0:entry.takeProfit,runnerSymbol:entry.runner?entry.symbol:null};
