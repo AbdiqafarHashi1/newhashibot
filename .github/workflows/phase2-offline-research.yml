@@ -1,0 +1,35 @@
+name: Phase 2 offline research
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths:
+      - .github/workflows/phase2-offline-research.yml
+      - scripts/research/mission1/phase2_provider_cohort_screen.py
+      - scripts/research/crypto-phase2/phase2_personal_screen.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase2-research-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cohort:
+    if: github.ref == 'refs/heads/release/crypto-execution-prop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile the screen
+        run: python -m py_compile scripts/research/mission1/phase2_provider_cohort_screen.py
+      - name: Replay the 90-day provider-profile cohorts
+        run: python -u scripts/research/mission1/phase2_provider_cohort_screen.py --download --out /tmp/phase2-results/provider-cohorts.json
+      - name: Retain results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-provider-cohorts
+          path: /tmp/phase2-results/
+          if-no-files-found: warn
