@@ -12,7 +12,7 @@ interface Sample { reference: string; symbol: string; direction: string; confirm
 const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const prices = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 6 });
 const labels: Record<string, string> = { CONDITIONAL: 'Conditional watch', CONFIRMED: 'Confirmed entry', CANCELLED: 'Cancelled',
-  TP1: 'Primary target reached on BID chart', STOP: 'Stop reached on BID chart', TRAIL_STOP:'Trailing stop reached', REGIME_EXIT:'Daily trend exit', TIME_EXIT:'Time limit reached', TIME: 'Scheduled time exit on BID chart' };
+  UNRESOLVED: 'Reference outcome unavailable', TP1: 'Primary target reached on BID chart', STOP: 'Stop reached on BID chart', TRAIL_STOP:'Trailing stop reached', REGIME_EXIT:'Daily trend exit', TIME_EXIT:'Time limit reached', TIME: 'Scheduled time exit on BID chart' };
 const reasons: Record<string, string> = { EXPIRED: 'Setup window expired', FRONT_RUN_TP1: 'Projected target reached before entry',
   CORRELATION_BLOCK: 'Channel exposure or selection limit' };
 
