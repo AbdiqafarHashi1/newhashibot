@@ -12,7 +12,7 @@ const core=['BTCUSDT','ETHUSDT','SOLUSDT'] as const;
 const liquid=[...core,'BNBUSDT','XRPUSDT','DOGEUSDT','AVAXUSDT','LINKUSDT','SUIUSDT','ADAUSDT'];
 const row=(name:string,label:string,mode:CustomCryptoMode,pattern:Pattern,tf:Frame,higher:Frame,symbols:readonly string[],hold:number,reward:number,firstReward:number,maxAtr:number,family:Profile['family']):Profile=>({id:'crypto.custom-'+name+'-v2',label,mode,pattern,tf,higher,symbols,hold,reward,firstReward,maxAtr,family});
 export const CUSTOM_CRYPTO_PROFILES:readonly Profile[]=Object.freeze([
- row('personal-sr','Personal · support/resistance rejection','PERSONAL','SR_REJECTION','5m','1h',liquid,18,2.5,1,2.4,'REVERSAL'),
+ row('personal-sr','Personal · support/resistance rejection','PERSONAL','SR_REJECTION','5m','15m',liquid,18,2.5,1,2.4,'REVERSAL'),
  row('personal-impulse','Personal · momentum impulse retest','PERSONAL','IMPULSE_RETEST','15m','1h',liquid,16,3,1.25,2.5,'TREND'),
  row('evaluation-breakout','Evaluation · volatility expansion','PROP_EVALUATION','VOLATILITY_BREAKOUT','1h','4h',liquid,24,2.5,1.25,2.8,'BREAKOUT'),
  row('evaluation-retest','Evaluation · trend breakout retest','PROP_EVALUATION','TREND_RETEST','1h','4h',liquid,24,2.5,1.25,2.5,'TREND'),
