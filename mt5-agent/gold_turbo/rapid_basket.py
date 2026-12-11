@@ -7,7 +7,7 @@ from .strategy_contracts import common_rejection
 
 def rapid_child_plan(book, snapshot, now_ms):
     plan=book.base_plan
-    if book.state!='OPEN' or book.config.rapid_children<=1 or len(book.orders)>=book.config.rapid_children:
+    if plan.strategy_version!='0.2.0-rapid-research' or book.state!='OPEN' or book.config.rapid_children<=1 or len(book.orders)>=book.config.rapid_children:
         return None
     if now_ms>plan.expires_at_ms or common_rejection(snapshot,now_ms,1000):
         return None
