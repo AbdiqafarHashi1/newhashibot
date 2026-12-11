@@ -1,3 +1,4 @@
+import {vipExecutionEntryDefinitions} from './crypto-vip-execution-entry.ts';
 import {executionEntryDefinitions} from './execution-entry-strategies.ts';
 export {executionCandidateModeAllowed} from './execution-entry-strategies.ts';
 import {COST_POSITIVE_CONFIG_IDS} from './cost-positive-configs.ts';
@@ -7,7 +8,7 @@ import {cryptoShortDefinitions} from './crypto-short-families.ts';
 import {brokerStrategyDefinitions} from './broker-strategy-families.ts';
 import {launchStrategyDefinitions} from './launch-strategy-families.ts';
 const newDemoSelections=[
- ...executionEntryDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),
+ ...[...executionEntryDefinitions(),...vipExecutionEntryDefinitions()].map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),
  {id:'crypto.m1-swing-continuation-4h-v1',label:'Crypto 4h swing continuation',market:'CRYPTO',demoOnly:true},
 ];
 export const isExecutionCandidateSelection=(id:string)=>newDemoSelections.some(d=>d.id===id);
