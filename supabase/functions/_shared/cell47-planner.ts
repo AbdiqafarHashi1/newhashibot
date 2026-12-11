@@ -50,6 +50,19 @@ export function planCell47Entry(preset:Cell47Preset,signal:Cell47Signal,s:Pick<C
     takeProfit:fill+side*(runner?1.5:1.35)*Math.abs(fill-stop),runner};
 }
 
+/** Bound quantity again at the final venue quote. A different tick value, contract
+ * multiplier or adverse quote must never increase the modeled stop-loss budget. */
+export function cell47Mt5QuoteQuantity(entry:NonNullable<ReturnType<typeof planCell47Entry>>,price:number,contractSize:number,tickSize:number,tickValue:number,step:number,minimum:number,maximum:number){
+ if(![price,contractSize,tickSize,tickValue,entry.quantity,entry.fill,entry.stop].every(x=>Number.isFinite(x)&&x>0)||![1,-1].includes(entry.side)||entry.side*(price-entry.stop)<=0)throw Error('CELL47_MT5_QUOTE_RISK_EVIDENCE_REQUIRED');
+ const side=entry.side,exit=entry.stop*(1-side*.0005),modelDistance=side*(entry.fill-exit)+.0006*(entry.fill+exit);
+ const liveFill=price*(1+side*.0005),liveDistance=side*(liveFill-exit)+.0006*(liveFill+exit);
+ if(!(modelDistance>0&&liveDistance>0))throw Error('CELL47_MT5_QUOTE_RISK_EVIDENCE_REQUIRED');
+ const budget=entry.quantity*modelDistance,cashLossPerLot=liveDistance*tickValue/tickSize;
+ const units=Math.min(entry.quantity,budget/cashLossPerLot*contractSize);
+ if(!Number.isFinite(units)||units<=0)throw Error('CELL47_MT5_QUOTE_RISK_EVIDENCE_REQUIRED');
+ return cell47VenueQuantity(units,contractSize,step,minimum,maximum,entry.runner);
+}
+
 export function cell47VenueQuantity(units:number,contractSize:number,step:number,minimum:number,maximum:number,split:boolean){
   if(![units,contractSize,step,minimum,maximum].every(Number.isFinite)||Math.min(units,contractSize,step,minimum)<=0||maximum<minimum)throw Error('CELL47_VENUE_QUANTITY_INPUT_REQUIRED');
   const perStep=step*(split?2:1);
