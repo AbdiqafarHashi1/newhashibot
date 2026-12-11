@@ -22,3 +22,13 @@ test('settled cycle needs qualifying days for first payout review, never payout 
  assert.equal(result.payoutReview,true);
  assert.equal(result.riskPct,0);
 });
+
+test('a locked Instant cycle can later become eligible for review without restarting trading',()=>{
+ const locked={...s,state:'PAYOUT_LOCKED' as const};
+ const settled={...o,balance:10310,equity:10310,bookedCycleProfit:310};
+ const verified={...e,qualifyingDays:['2026-12-09','2026-12-10','2026-12-11']};
+ const r=previewHyroInstant(locked,settled,verified,now);
+ assert.equal(r.payoutReview,true);assert.equal(r.riskPct,0);assert.equal(r.action,'HOLD');
+ assert.equal(previewHyroInstant(locked,{...settled,pendingOrders:1},verified,now).payoutReview,false);
+ assert.equal(previewHyroInstant(locked,{...settled,bookedCycleProfit:200},verified,now).payoutReview,false);
+});
