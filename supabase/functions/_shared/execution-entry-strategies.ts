@@ -1,3 +1,4 @@
+import {customCryptoProfile} from './crypto-custom-mode-v2.ts';
 import {customCryptoRule} from './crypto-custom-strategies.ts';
 import {isExpandedGrowthId} from './crypto-expanded-growth.ts';
 import {cryptoModeProfile} from './crypto-mode-entries.ts';
@@ -161,6 +162,7 @@ function evaluate(rule: Rule, ctx: StrategyEvaluationContext): LegacyStrategyRes
 }
 
 export function executionEntryProfile(id: string) {
+  const custom=customCryptoProfile(id);if(custom)return {family:custom.family};
   if(id===VIP_EXECUTION_SCALP_ID||isExpandedGrowthId(id))return {family:'TREND' as const};
   const custom=customCryptoRule(id);if(custom)return {family:custom.family};
   const rule=rules.find(r=>r.id===id);
@@ -168,6 +170,7 @@ export function executionEntryProfile(id: string) {
 }
 
 export function executionCandidateModeAllowed(id:string, mode:string){
+ const custom=customCryptoProfile(id);if(custom)return custom.mode===mode;
  // Failed research identities are not executable on any account. A new
  // qualified revision must explicitly change this gate and its release scope.
  if(cryptoModeProfile(id))return false;
