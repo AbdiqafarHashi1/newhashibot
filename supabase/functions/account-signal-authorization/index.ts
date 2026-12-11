@@ -1,3 +1,4 @@
+import {enqueueCustomPropDemo} from '../_shared/cell47-custom-market.ts';
 import {publishCell47MarketBatch} from '../_shared/cell47-market.ts';
 import {drainCell47Accounts} from '../_shared/cell47-dispatch.ts';
 import {refreshConfirmedEntryProvider} from '../_shared/confirmed-entry-provider-refresh.ts';
@@ -34,6 +35,7 @@ Deno.serve(async req=>{
      await publishCell47MarketBatch(db);
      const queued=await db.rpc('enqueue_cell47_account_intents');
      if(queued.error)throw Error('CELL47_QUEUE_UNAVAILABLE');
+     try{await enqueueCustomPropDemo(db);}catch(e){console.warn('CUSTOM_PROP_QUEUE_UNAVAILABLE',e instanceof Error?e.message:'UNKNOWN');}
      cell47=await drainCell47Accounts(db,{enableBybit:Deno.env.get('CELL47_BYBIT_EXECUTION_ENABLED')==='true',telegramToken:Deno.env.get('TELEGRAM_BOT_TOKEN')??''});
     }catch{cell47={state:'CELL47_DRAIN_UNAVAILABLE'};}
    }
