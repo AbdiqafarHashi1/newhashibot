@@ -9,6 +9,7 @@ import { strategiesFx } from './strategies_fx.ts';
 import { advanceSignalChannel, type SignalMode, type TrackedSignalWatch } from './signal_mode_channel.ts';
 import { signalReferenceExit } from './signal_mode.ts';
 import { signalEntryWindow } from './forex-signal-mode.ts';
+import { vipCandidate,type CandidateGate } from './unified-arbitration.ts';
 import { WIDTH, type Bar, type Calendar, type CancelReason, type Context, type Direction, type EntryWindow, type LifecycleEvent,
   type Market, type Params, type Setup, type Strategy, type Targets, type Timeframe } from './types.ts';
 
@@ -65,6 +66,7 @@ export type EngineInput = {
   parameters?: (strategy: Strategy, symbol: string) => Params;
   signalMode?: SignalMode; clockWidth?: number; signalModeEntries?: boolean;
   strategyEligible?: (strategy:string,symbol:string)=>boolean;
+  candidateGate?:CandidateGate;
   /** Older closed crypto bars recovered for active reference positions only. */
   positionHistory?: ReadonlyMap<string, readonly Bar[]>;
   /** Price-unit round trip cost for primary outcome measurement. */
@@ -395,7 +397,8 @@ export function advance(previous: EngineState, input: EngineInput) {
     const requiredScalp=input.signalMode?.mode==='PUBLISH'&&item.setup.id==='CR-EMA-SCALP';
     const qualified = p.public && canPublish(p) && (!requiredScalp||Boolean(scalp)) && (input.signalModeEntries && item.setup.signalMode || score >= MIN_QUALITY &&
       !state.governance[governanceKey(p, input)]?.shadow);
-    const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && (!input.signalModeEntries || !live.some(x=>x.symbol===p.symbol)) && exposureAllowed(p, live, btc);
+    const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && (!input.signalModeEntries || !live.some(x=>x.symbol===p.symbol)) && exposureAllowed(p, live, btc) &&
+      (!input.candidateGate || input.candidateGate(vipCandidate(p.id,p.symbol,p.channel,p.direction,'legacy',reference,plan.sl,plan.tp1,marketBySymbol.get(p.symbol)?.bars[item.setup.tf]?.filter(b=>b.at<=at)??[])));
     if (input.onStage) {
       const stage = eligible ? 'SELECTED_SIGNAL' : !canPublish(p) ? 'CHANNEL_HELD' :
         state.governance[governanceKey(p, input)]?.shadow ? 'GOVERNANCE_HELD' : !p.public ? 'WATCH_NOT_PUBLIC' :
