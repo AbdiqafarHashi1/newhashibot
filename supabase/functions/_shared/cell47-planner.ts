@@ -57,3 +57,31 @@ export function cell47VenueQuantity(units:number,contractSize:number,step:number
   if(quantity===0||quantity>maximum||quantity/(split?2:1)+1e-12<minimum)throw Error('CELL47_VENUE_MINIMUM_QUANTITY');
   return quantity;
 }
+
+/** Additional execution-time safety envelope, distinct from the preserved historical
+ * Cell 47 research sizing. Use actual owned provider positions, not signal counts.
+ * Unrealized mark-to-stop loss is a further equity loss, not the original entry risk.
+ */
+export type Cell47OpenStop={side:1|-1;mark:number;stop:number;units:number};
+export function cell47ReservedStopRisk(positions:readonly Cell47OpenStop[]){
+ let total=0;
+ for(const p of positions){
+  if(![p.mark,p.stop,p.units].every(n=>Number.isFinite(n)&&n>0)||![1,-1].includes(p.side)||p.side*(p.mark-p.stop)<=0)
+   throw Error('CELL47_OPEN_STOP_EVIDENCE_REQUIRED');
+  const adverse=p.stop*(1-p.side*.0005);
+  total+=p.units*(Math.max(0,p.side*(p.mark-adverse))+.0006*adverse);
+ }
+ if(!Number.isFinite(total))throw Error('CELL47_OPEN_STOP_EVIDENCE_REQUIRED');
+ return total;
+}
+export function cell47ExecutionRisk(preset:Cell47Preset,s:Cell47AccountSnapshot,requestedRisk:number,openStopRiskCash:number){
+ const p=CELL47_PRESETS[preset];
+ if(![s.equity,s.startingBalance,s.dayOpenBalance,requestedRisk,openStopRiskCash].every(Number.isFinite)||
+   Math.min(s.equity,s.startingBalance,s.dayOpenBalance,requestedRisk)<=0||openStopRiskCash<0)throw Error('CELL47_HEADROOM_EVIDENCE_REQUIRED');
+ const dailyBasis=p.providerRules||p.adapter==='BYBIT_API'||s.fixedDailyLossBasis?s.startingBalance:s.dayOpenBalance;
+ const dailyFloor=s.dayOpenBalance+p.dailyLoss*dailyBasis,staticFloor=s.startingBalance*(1+p.staticLoss);
+ // Reserve 10% of the remaining loss cushion for rounding and execution variation.
+ // This is not a guarantee against gaps or slippage.
+ const room=.9*Math.min(s.equity-dailyFloor,s.equity-staticFloor)-openStopRiskCash;
+ return Math.max(0,Math.min(requestedRisk,room/s.equity));
+}
