@@ -164,7 +164,7 @@ export default function Home() {
                 </div>
                 <div>
                   <h3 className="text-lg font-extrabold text-white">VIP Signal Room</h3>
-                  <p className="text-xs text-zinc-400 mt-1">Forex (Gold/FX) & Crypto signals with exact Entry, SL & TP.</p>
+                  <p className="text-xs text-zinc-400 mt-1">Crypto and Gold trade setups, Forex market analysis and clear entry and exit plans.</p>
                 </div>
                 <div>
                   <div className="text-xl font-bold text-white">
@@ -177,11 +177,11 @@ export default function Home() {
                 <ul className="space-y-2 text-xs text-zinc-300">
                   <li className="flex items-center gap-2">
                     <Check size={13} className="text-emerald-400 shrink-0" />
-                    <span>Real-time Telegram & Dashboard delivery</span>
+                    <span>Telegram alerts & dashboard history</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check size={13} className="text-emerald-400 shrink-0" />
-                    <span>Defined entry zones, SL, TP1 & TP2</span>
+                    <span>Entry zones, stops, targets or trailing exits</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check size={13} className="text-emerald-400 shrink-0" />
@@ -557,7 +557,7 @@ export default function Home() {
           {[
             {
               title: 'One Shared Signal Truth',
-              desc: 'Every subscriber sees the exact same qualified signals with immutable evidence records and precise entry zones.',
+              desc: 'Subscribers receive the same channel setups, entry plans and recorded trade updates.',
               icon: CheckCircle2,
             },
             {
