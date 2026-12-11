@@ -12,6 +12,9 @@ const newDemoSelections=[
  ...[...expandedGrowthDefinitions(),...executionEntryDefinitions(),...vipExecutionEntryDefinitions()].map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),
  {id:'crypto.m1-swing-continuation-4h-v1',label:'Crypto 4h swing continuation',market:'CRYPTO',demoOnly:true},
 ];
+/** Retired product entry stays in research and historical position reconciliation. */
+export const RETIRED_CRYPTO_EXECUTION_IDS:readonly string[]=['crypto.execution-first-retest-scalp'];
+export const isRetiredCryptoExecutionSelection=(id:string)=>RETIRED_CRYPTO_EXECUTION_IDS.includes(id);
 export const isExecutionCandidateSelection=(id:string)=>newDemoSelections.some(d=>d.id===id);
 export const EXECUTION_STRATEGY_CHOICES=[...newDemoSelections,...['crypto.micro-scalper','crypto.quick-scalp','crypto.compression-breakout','crypto.swing-continuation'].map(id=>({id,label:id.replace('crypto.','').replaceAll('-',' '),market:'CRYPTO',demoOnly:false})),...['forex.micro-scalper','forex.swing-continuation','forex.london-breakout','forex.new-york-continuation','forex.trend-pullback','gold.volatility-breakout'].map(id=>({id,label:id.replaceAll('-',' '),market:'FOREX',demoOnly:false})),...complementaryDefinitions().filter(d=>COST_POSITIVE_CONFIG_IDS.includes(d.id)).map(d=>({id:d.id,label:d.id,market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),...goldFrontierDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'FOREX',demoOnly:true})),...brokerStrategyDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'FOREX',demoOnly:true})),...cryptoShortDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:'CRYPTO',demoOnly:true})),...launchStrategyDefinitions().map(d=>({id:d.id,label:d.legacyName.replaceAll('_',' '),market:'CRYPTO',demoOnly:true}))];
 type EntryRelease = {
@@ -47,7 +50,7 @@ export function enabledScannerEntryReleases(releaseIds:readonly string[],configs
 export function executionStrategyChoices(provider:string,environment:string,liveReleasedIds:readonly string[]=[]){
  const market=provider.toUpperCase().startsWith('MT5')?'FOREX':'CRYPTO';
  const sandbox=['demo','testnet'].includes(environment);
- return EXECUTION_STRATEGY_CHOICES.filter(c=>(COST_POSITIVE_CONFIG_IDS.includes(c.id)||isExecutionCandidateSelection(c.id))&&
+ return EXECUTION_STRATEGY_CHOICES.filter(c=>!isRetiredCryptoExecutionSelection(c.id)&&(COST_POSITIVE_CONFIG_IDS.includes(c.id)||isExecutionCandidateSelection(c.id))&&
   c.market===market&&!(environment==='live'&&c.id===EXPANDED_GROWTH_ID)&&(environment==='live'?isExecutionCandidateSelection(c.id)&&liveReleasedIds.includes(c.id):sandbox));
 }
 
