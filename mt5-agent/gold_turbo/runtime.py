@@ -16,6 +16,7 @@ from .basket import BasketBook, BasketConfig, BasketEnvelope, BrokerFacts
 from .strategy_contracts import EntryPlan
 from .management import PositionObservation, manage_position
 from .arbitration import regime_fit
+from .rapid_basket import rapid_child_plan
 
 FACTORIES={c.strategy_id:c for c in (MicroScalper,MomentumScalper,RangeScalper,TrendScalper,BasketScalper)}
 MAGIC=886006
@@ -100,8 +101,9 @@ class GoldTurboRuntime:
                   'worker_id':self.scope['worker_id'],'execution_account_id':self.scope['execution_account_id'],'environment':'demo','account_mode':'PERSONAL','server':self.scope['server']}
         if any(value.get(k)!=v for k,v in expected.items()):raise ValueError('TURBO_LEASE_SCOPE_MISMATCH')
         if not value['issued_at_ms']<=now<value['expires_at_ms']<=min(now+30000,value['subscription_until_ms']):raise ValueError('TURBO_LEASE_EXPIRED')
-        bounds={'risk_pct':(.01,.5),'daily_loss_pct':(1,2),'total_loss_pct':(1,10),
-                'max_open_risk_pct':(.01,2),'max_margin_pct':(1,30),'basket_target_pct':(.05,1),
+        rapid=value.get('execution_style')=='RAPID_BASKET'
+        bounds={'risk_pct':(.01,2 if rapid else .5),'daily_loss_pct':(1,4 if rapid else 2),'total_loss_pct':(1,20 if rapid else 10),
+                'max_open_risk_pct':(.01,4 if rapid else 2),'max_margin_pct':(1,30),'basket_target_pct':(.05,1),
                 'session_profit_lock_pct':(.1,20),'session_trailing_pct':(.1,5)}
         for key,(low,high) in bounds.items():
             v=value.get(key)
@@ -112,6 +114,9 @@ class GoldTurboRuntime:
         if value.get('selection_mode','CUSTOM') not in ('SINGLE','CUSTOM','ADAPTIVE') or (value.get('selection_mode')=='SINGLE' and len(value.get('strategy_ids',[]))!=1):raise ValueError('TURBO_SELECTION_MODE_INVALID')
         if value.get('profit_exit_mode','EQUITY_TARGET') not in ('EQUITY_TARGET','STRATEGY_EXITS'):raise ValueError('TURBO_PROFIT_EXIT_MODE_INVALID')
         if value.get('momentum_entry_variant','BASELINE_RETEST') not in ('BASELINE_RETEST','SESSION_BREAKOUT'):raise ValueError('TURBO_MOMENTUM_VARIANT_INVALID')
+        if value.get('execution_style','ORIGINAL') not in ('ORIGINAL','RAPID_BASKET'):raise ValueError('TURBO_EXECUTION_STYLE')
+        if value.get('execution_style')=='RAPID_BASKET':
+            if value.get('strategy_ids')!=[BasketScalper.strategy_id] or type(value.get('rapid_children')) is not int or not 1<=value['rapid_children']<=5 or not isinstance(value.get('rapid_child_lots'),(int,float)) or isinstance(value['rapid_child_lots'],bool) or not .01<=value['rapid_child_lots']<=.1:raise ValueError('TURBO_RAPID_CONFIG')
         if not value.get('strategy_ids') or any(s not in FACTORIES for s in value['strategy_ids']) or value.get('hedge_enabled') is not False or value.get('expiry_policy')!='CLOSE':raise ValueError('TURBO_CONFIGURATION_UNSUPPORTED')
         self.subscription_until=value['subscription_until_ms'];self.revoked=False
         self.lease=json.loads(json.dumps(value))
@@ -224,7 +229,7 @@ class GoldTurboRuntime:
             self._history_at=0
             self.save()
 
-    def _size(self,plan,spec,a,lease,budget):
+    def _size(self,plan,spec,a,lease,budget,lot_cap=None):
         if not any(p in spec['fill_policies'] for p in ('ioc','fok')):return None
         minimum=spec['volume_min'];conversion=spec['quote_to_account_conversion']
         entry=spec['ask'] if plan.side=='LONG' else spec['bid']
@@ -239,7 +244,7 @@ class GoldTurboRuntime:
         margin_room=min(max(0,a['free_margin']-pending_margin),max(0,a['equity']*lease['max_margin_pct']/100-a.get('margin',0)-pending_margin))
         unit_margin=small['margin']/minimum
         if not math.isfinite(unit_margin) or unit_margin<=0:return None
-        raw=min(budget/unit,spec['volume_max'],margin_room/unit_margin)
+        raw=min(budget/unit,spec['volume_max'],margin_room/unit_margin,lot_cap if lot_cap is not None else spec['volume_max'])
         if raw<minimum:return None
         step=Decimal(str(spec['volume_step']));lots=float((Decimal(str(raw))/step).to_integral_value(rounding=ROUND_FLOOR)*step)
         calc=self.client.gold_turbo_native_cost(spec['broker_symbol'],plan.side,lots,entry,plan.stop)
@@ -293,6 +298,26 @@ class GoldTurboRuntime:
         event['event_id']=hashlib.sha256(json.dumps(event,sort_keys=True).encode()).hexdigest()
         fd=os.open(self.path.with_suffix('.events.jsonl'),os.O_WRONLY|os.O_CREAT|os.O_APPEND,0o600)
         with os.fdopen(fd,'a',encoding='utf8') as f:f.write(json.dumps(event,allow_nan=False)+'\n')
+
+    def _send_reserved(self,active,order,plan,lots,native_budget,spec,lease,now,admission=None):
+        comment='ht:'+order.order_id[:24]
+        self.links[order.order_id]={'book_id':active.envelope.basket_id,'comment':comment,'symbol':spec['broker_symbol'],'status':'SENDING'}
+        if admission is not None:
+            engine,decision,underlying=admission
+            self.seen_opportunities.add(plan.opportunity_id);self.seen_opportunities.add(underlying);engine.record_admission(decision,now)
+        self.save()  # write-ahead: a timeout/crash never repeats this send
+        fresh_account=self._identity()
+        if self.revoked or self.lease is not lease or self.clock()>=lease['expires_at_ms'] or self.clock()>plan.expires_at_ms or not self._guard(fresh_account,lease,self.clock()):
+            active.cancel_confirmed(order.order_id,now);self.links[order.order_id]['status']='CANCELLED_BEFORE_SEND';self.save();return
+        result=self.client.place_order(dict(symbol=spec['broker_symbol'],side='buy' if plan.side=='LONG' else 'sell',volume=lots,
+            sl=plan.stop,tp=plan.target,comment=comment,magic=MAGIC,action='market',fill_policy='ioc' if 'ioc' in spec['fill_policies'] else 'fok',authorized_risk_amount=native_budget))
+        link=self.links[order.order_id];link['status']='UNCERTAIN';link['provider_order_id']=result.get('provider_order_id')
+        final_reject=(result.get('success') is False and (result.get('retcode') in (10004,10006,10013,10014,10015,10016,10018,10019) or result.get('error_code') in ('APPROVED_VOLUME_NOT_PROVIDER_EXACT','ATTACHED_SL_TP_REQUIRED','APPROVED_FILL_POLICY_UNAVAILABLE','NATIVE_ENTRY_EXCEEDS_APPROVED_RISK','NATIVE_RISK_EVIDENCE_REQUIRED')))
+        if final_reject:
+            active.cancel_confirmed(order.order_id,now);link['status']='REJECTED'
+        else:active.entry_uncertain(order.order_id,now)
+        self._history_at=0;self.save()
+        self.last_reason='ENTRY_SUBMISSION_RECONCILIATION_REQUIRED'
 
     def _candidates(self,snap,costs,lease,now):
         candidates=[]
@@ -388,6 +413,24 @@ class GoldTurboRuntime:
         if any(link['status'] in ('SENDING','UNCERTAIN') for link in self.links.values()):
             self.last_reason='ENTRY_SUBMISSION_RECONCILIATION_REQUIRED';return
         costs=ExecutionCosts(spec['contract_size'],lease['commission_quote_per_lot_per_side'],lease['slippage_quote_per_side'],spec['tick_size'],'Account-admin configured quote-currency costs; live spread observed')
+        rapid=lease.get('execution_style')=='RAPID_BASKET'
+        if rapid:
+            # Only one rapid basket at a time; never stack unrelated or losing entries.
+            active_rapid=[b for b in self.books.values() if b.state!='CLOSED']
+            if active_rapid:
+                book=active_rapid[0]
+                if len(active_rapid)!=1 or book.config.rapid_children<=1:return
+                plan=rapid_child_plan(book,snap,now)
+                if plan is None:return
+                headroom=min(available,book.envelope.risk_allowance_money-book.committed_risk(facts),a['equity']*lease['risk_pct']/100,self.guard['day_equity']*lease['daily_loss_pct']/100-(self.guard['day_equity']-a['equity']))
+                if headroom<=0:return
+                sized=self._size(plan,spec,a,lease,headroom,book.config.rapid_child_lots)
+                if sized is None:return
+                lots,native_budget=sized
+                try:order=book.reserve(plan,lots,facts,now,leg_key='rapid:'+str(len(book.orders)))
+                except ValueError as e:self.last_reason=str(e);return
+                self._send_reserved(book,order,plan,lots,native_budget,spec,lease,now)
+                return
         for sid,engine,decision in self._candidates(snap,costs,lease,now):
             if not decision.plan or decision.opportunity_id in self.seen_opportunities:continue
             plan=decision.plan
@@ -395,21 +438,25 @@ class GoldTurboRuntime:
             if underlying in self.seen_opportunities:continue
             if any(p['symbol']==spec['broker_symbol'] and ((p['side']=='buy')!=(plan.side=='LONG')) for p in positions):continue
             equity_usd=a['equity']/spec['quote_to_account_conversion']
-            pct=min(lease['risk_pct'],.25 if equity_usd<=500 else .20 if equity_usd<=5000 else .15)
+            pct=lease['risk_pct'] if rapid else min(lease['risk_pct'],.25 if equity_usd<=500 else .20 if equity_usd<=5000 else .15)
             headroom=min(a['equity']*pct/100,available,
                          self.guard['day_equity']*lease['daily_loss_pct']/100-(self.guard['day_equity']-a['equity']))
             if headroom<=0:continue
             active=next((b for b in self.books.values() if sid==BasketScalper.strategy_id and b.base_plan.strategy_id==sid and b.state=='OPEN' and b.base_side==plan.side),None)
             allocation=min(headroom,(active.envelope.risk_allowance_money-active.committed_risk(facts)) if active else headroom)
-            if sid==BasketScalper.strategy_id:allocation=min(allocation,(active.envelope.risk_allowance_money if active else headroom)*.5)
-            sized=self._size(plan,spec,a,lease,allocation)
+            if rapid:
+                plan=replace(plan,expires_at_ms=now+8000,maximum_hold_ms=min(plan.maximum_hold_ms,180000))
+                decision=replace(decision,plan=plan)
+                allocation=min(allocation,headroom/lease['rapid_children'])
+            elif sid==BasketScalper.strategy_id:allocation=min(allocation,(active.envelope.risk_allowance_money if active else headroom)*.5)
+            sized=self._size(plan,spec,a,lease,allocation,lease['rapid_child_lots'] if rapid else None)
             if sized is None:continue
             lots,native_budget=sized
             new_book=active is None
             if new_book:
                 bid=hashlib.sha256((self.scope['account_id']+plan.opportunity_id).encode()).hexdigest()
                 env=BasketEnvelope(self.scope['owner_id'],self.scope['account_id'],bid,self.scope['account_id'],now,self.subscription_until,a['equity'],headroom,a['equity']*lease['max_margin_pct']/100,spec['volume_max'],a['currency'])
-                active=BasketBook(plan,env,facts,now,BasketConfig(profit_target_equity_pct=lease['basket_target_pct'],maximum_age_ms=plan.maximum_hold_ms,profit_exit_mode=lease.get('profit_exit_mode','EQUITY_TARGET') if sid!=BasketScalper.strategy_id else 'EQUITY_TARGET'))
+                active=BasketBook(plan,env,facts,now,BasketConfig(profit_target_equity_pct=lease['basket_target_pct'],maximum_age_ms=plan.maximum_hold_ms,profit_exit_mode=lease.get('profit_exit_mode','EQUITY_TARGET') if sid!=BasketScalper.strategy_id else 'EQUITY_TARGET',maximum_positions=lease['rapid_children'] if rapid else None,maximum_orders=lease['rapid_children'] if rapid else 5000,rapid_children=lease['rapid_children'] if rapid else 1,rapid_child_lots=lease['rapid_child_lots'] if rapid else .01))
                 self.books[bid]=active
             try:order=active.reserve(plan,lots,facts,now)
             except ValueError as error:
@@ -420,22 +467,7 @@ class GoldTurboRuntime:
                 if new_book:self.books.pop(active.envelope.basket_id,None)
                 self.last_reason=str(error)
                 continue
-            comment='ht:'+order.order_id[:24]
-            self.links[order.order_id]={'book_id':active.envelope.basket_id,'comment':comment,'symbol':spec['broker_symbol'],'status':'SENDING'}
-            self.seen_opportunities.add(plan.opportunity_id);self.seen_opportunities.add(underlying);engine.record_admission(decision,now)
-            self.save()  # write-ahead: a timeout/crash never repeats this send
-            fresh_account=self._identity()
-            if self.revoked or self.lease is not lease or self.clock()>=lease['expires_at_ms'] or self.clock()>plan.expires_at_ms or not self._guard(fresh_account,lease,self.clock()):
-                active.cancel_confirmed(order.order_id,now);self.links[order.order_id]['status']='CANCELLED_BEFORE_SEND';self.save();return
-            result=self.client.place_order(dict(symbol=spec['broker_symbol'],side='buy' if plan.side=='LONG' else 'sell',volume=lots,
-                sl=plan.stop,tp=plan.target,comment=comment,magic=MAGIC,action='market',fill_policy='ioc' if 'ioc' in spec['fill_policies'] else 'fok',authorized_risk_amount=native_budget))
-            link=self.links[order.order_id];link['status']='UNCERTAIN';link['provider_order_id']=result.get('provider_order_id')
-            final_reject=(result.get('success') is False and (result.get('retcode') in (10004,10006,10013,10014,10015,10016,10018,10019) or result.get('error_code') in ('APPROVED_VOLUME_NOT_PROVIDER_EXACT','ATTACHED_SL_TP_REQUIRED','APPROVED_FILL_POLICY_UNAVAILABLE','NATIVE_ENTRY_EXCEEDS_APPROVED_RISK','NATIVE_RISK_EVIDENCE_REQUIRED')))
-            if final_reject:
-                active.cancel_confirmed(order.order_id,now);link['status']='REJECTED'
-            else:active.entry_uncertain(order.order_id,now)
-            self._history_at=0;self.save()
-            self.last_reason='ENTRY_SUBMISSION_RECONCILIATION_REQUIRED'
+            self._send_reserved(active,order,plan,lots,native_budget,spec,lease,now,(engine,decision,underlying))
             break  # account facts must be re-observed before another reservation
 
     def start(self):
