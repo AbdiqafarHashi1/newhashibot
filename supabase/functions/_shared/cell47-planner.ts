@@ -1,3 +1,4 @@
+import {demoCustomRule} from './cell47-demo-engine-selection.ts';
 import {CELL47_PRESETS,cell47Risk,cell47SlotAvailable,type Cell47Preset,type Cell47Stage} from './cell47-profile.ts';
 import type {Cell47Signal} from './cell47-signals.ts';
 
@@ -36,7 +37,7 @@ export function cell47AccountPlan(preset:Cell47Preset,stage:Cell47Stage,s:Cell47
   return decision('ENTER','ENTRY_ALLOWED');
 }
 
-export function planCell47Entry(preset:Cell47Preset,signal:Cell47Signal,s:Pick<Cell47AccountSnapshot,'openSymbols'|'equity'|'grossNotional'>,reference:number,risk:number){
+export function planCell47Entry(preset:Cell47Preset,signal:Omit<Cell47Signal,'engine'>&{engine:string;rewardR?:number;firstRewardR?:number;maximumHoldMs?:number},s:Pick<Cell47AccountSnapshot,'openSymbols'|'equity'|'grossNotional'>,reference:number,risk:number){
   if(!cell47SlotAvailable(preset,signal.symbol,s.openSymbols)||!Number.isFinite(reference)||reference<=0)return null;
   const {side}=signal, fill=reference*(1+side*.0005);
   const stop=signal.fillRelative?fill-side*signal.stop:signal.stop;
@@ -45,9 +46,14 @@ export function planCell47Entry(preset:Cell47Preset,signal:Cell47Signal,s:Pick<C
   if(stop<=0||side*(fill-stop)<=0)return null;
   const quantity=Math.min(s.equity*risk/distance,(10*s.equity-s.grossNotional)/fill);
   if(!(quantity>0))return null;
-  const runner=signal.engine==='C2_DONCHIAN';
+  const runner=signal.engine==='C2_DONCHIAN',custom=demoCustomRule(signal.engine);
+  const reward=custom?('rr' in custom?custom.rr:custom.reward):runner?1.5:1.35;
+  const firstReward=custom&&'firstReward' in custom?custom.firstReward:reward;
+  const partial=!!custom&&firstReward<reward;
+  const hold=custom?custom.hold*({'5m':300000,'15m':900000,'1h':3600000,'4h':14400000}[custom.tf]):undefined;
+  if(custom&&(signal.rewardR!==reward||Math.abs(Number(signal.firstRewardR)-firstReward)>1e-7||signal.maximumHoldMs!==hold))return null;
   return {symbol:signal.symbol,engine:signal.engine,side,reference,fill,stop,quantity,risk,
-    takeProfit:fill+side*(runner?1.5:1.35)*Math.abs(fill-stop),runner};
+    takeProfit:fill+side*reward*Math.abs(fill-stop),runner,reward,firstReward,partial,maximumHoldMs:hold};
 }
 
 /** Bound quantity again at the final venue quote. A different tick value, contract
