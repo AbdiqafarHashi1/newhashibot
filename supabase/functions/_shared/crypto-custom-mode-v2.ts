@@ -56,7 +56,7 @@ export function evaluateCustomCrypto(id:string,ctx:StrategyEvaluationContext):Le
  const p=customCryptoProfile(id),now=Date.parse(ctx.evaluated_at);
  if(!p||ctx.market!=='crypto'||ctx.timeframe!==p.tf||!p.symbols.includes(ctx.symbol)||!Number.isFinite(now)||Object.keys(ctx.strategy_parameters??{}).length)return reject('CUSTOM_CRYPTO_SCOPE');
  const b=checked(ctx.candles,ctx.symbol,p.tf,now),h=checked(ctx.higher_timeframe_candles??[],ctx.symbol,p.higher,now);
- if(!b.length||!h.length||now-b.at(-1)!.at>90000||now-h.at(-1)!.at>=widths[p.higher])return reject('CUSTOM_CRYPTO_FRESH_NATIVE_CONTEXT_REQUIRED');
+ if(!b.length||!h.length||ctx.candles[0]?.source!==ctx.higher_timeframe_candles?.[0]?.source||now-b.at(-1)!.at>90000||now-h.at(-1)!.at>=widths[p.higher])return reject('CUSTOM_CRYPTO_FRESH_NATIVE_CONTEXT_REQUIRED');
  const a=atr(b.slice(0,-1));if(!(a>0))return reject('CUSTOM_CRYPTO_ATR');
  const entry=b.at(-1)!.close,matches:{side:1|-1;stop:number}[]=[];
  for(const side of [1,-1] as const){
