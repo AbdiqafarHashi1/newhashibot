@@ -156,7 +156,7 @@ def summarize(t,name):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--days',default='06,14,22');p.add_argument('--start-hour',type=int,default=8);p.add_argument('--end-hour',type=int,default=16);p.add_argument('--cadence-ms',type=int,default=5000);p.add_argument('--capitals',default='100,500,1000,25000');p.add_argument('--native-quote-bars',action='store_true');p.add_argument('--research-risk-pct',type=float,choices=[1,2,3,5]);p.add_argument('--research-strategy-exits',action='store_true');p.add_argument('--research-momentum-variant',choices=['BASELINE_RETEST','SESSION_BREAKOUT']);p.add_argument('--research-basket-target-pct',type=float,choices=[.2,.4]);p.add_argument('--lineups',default='');p.add_argument('--slippage',type=float,default=.02);p.add_argument('--output',type=Path,default=ROOT/'.tmp/gold-turbo-baseline.json');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--days',default='06,14,22');p.add_argument('--start-hour',type=int,default=8);p.add_argument('--end-hour',type=int,default=16);p.add_argument('--cadence-ms',type=int,default=5000);p.add_argument('--capitals',default='100,500,1000,25000');p.add_argument('--native-quote-bars',action='store_true');p.add_argument('--research-risk-pct',type=float,choices=[1,2,3,5]);p.add_argument('--research-strategy-exits',action='store_true');p.add_argument('--research-momentum-variant',choices=['BASELINE_RETEST','SESSION_BREAKOUT']);p.add_argument('--research-basket-target-pct',type=float,choices=[.2,.4]);p.add_argument('--rapid-basket',action='store_true');p.add_argument('--scenario-leverage',type=int,choices=[100,400,500],default=100);p.add_argument('--lineups',default='');p.add_argument('--slippage',type=float,default=.02);p.add_argument('--output',type=Path,default=ROOT/'.tmp/gold-turbo-baseline.json');a=p.parse_args()
     execution_source_hashes={str(v.relative_to(AGENT_ROOT)):hashlib.sha256(v.read_bytes()).hexdigest() for v in sorted((AGENT_ROOT/'gold_turbo').glob('*.py'))}
     execution_protocol=json.loads((AGENT_ROOT/'PERSONAL_RESEARCH_ONLY.json').read_text()) if a.research_risk_pct is not None else None
     execution_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -177,11 +177,14 @@ def main():
     for name,(ids,mode) in LINEUPS.items():
         if name not in selected:continue
         for cap in map(float,a.capitals.split(',')):
-            t=ScenarioTerminal(cap,slip=a.slippage);r,lease=runtime(t,ids,mode,Path(temp.name)/f'{name}-{cap}');
+            t=ScenarioTerminal(cap,slip=a.slippage,leverage=a.scenario_leverage);r,lease=runtime(t,ids,mode,Path(temp.name)/f'{name}-{cap}');
             if a.research_risk_pct is not None:lease.update(risk_pct=a.research_risk_pct,daily_loss_pct=15,total_loss_pct=60,max_open_risk_pct=15,max_margin_pct=50,session_profit_lock_pct=20,session_trailing_pct=5)
             if a.research_basket_target_pct is not None:lease['basket_target_pct']=a.research_basket_target_pct
             if a.research_strategy_exits:lease['profit_exit_mode']='STRATEGY_EXITS'
             if a.research_momentum_variant:lease['momentum_entry_variant']=a.research_momentum_variant
+            if a.rapid_basket:
+                if ids!=[IDS[4]] or a.research_risk_pct is not None:raise ValueError('RAPID_REQUIRES_SINGLE_BASKET_PROFILE')
+                lease.update(execution_style='RAPID_BASKET',rapid_children=5,rapid_child_lots=.01,risk_pct=1,daily_loss_pct=4,total_loss_pct=20,max_open_risk_pct=2)
             cases.append((name,t,r,lease))
     eng=None;session=-1;count=0;next_step=0;refresh=-1;quote_count=0;start=time.monotonic();last_progress=start
     with zipfile.ZipFile(archive) as z:
@@ -221,6 +224,11 @@ def main():
     if a.research_risk_pct is not None:result['assumptions'].update(risk_per_decision_pct=a.research_risk_pct,daily_loss_pct=15,peak_loss_pct=60,max_open_risk_pct=15,max_margin_pct=50,session_profit_lock_pct=20,session_trailing_pct=5)
     if a.research_basket_target_pct is not None:result['assumptions']['basket_target_pct']=a.research_basket_target_pct
     result['assumptions'].update(non_flagship_profit_exit_mode='STRATEGY_EXITS' if a.research_strategy_exits else 'EQUITY_TARGET',standalone_momentum_variant=a.research_momentum_variant or 'BASELINE_RETEST')
+    result['assumptions']['leverage']=a.scenario_leverage
+    if a.rapid_basket:
+        result['assumptions'].update(execution_style='RAPID_BASKET',risk_per_decision_pct=1,daily_loss_pct=4,peak_loss_pct=20,max_open_risk_pct=2,rapid_children=5,rapid_child_lots=.01,close_request_after_ms=3000,basket_deadline_ms=5000)
+        for row,(_,t,_,_) in zip(rows,cases):
+            exits=[f for f in t.fills if f['entry']==1];row['max_holding_ms']=max((f['holding_ms'] for f in exits),default=None);row['exits_over_five_seconds']=sum(f['holding_ms']>5000 for f in exits)
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n');print('SAVED',a.output,round(time.monotonic()-start,1),flush=True)
 
 
