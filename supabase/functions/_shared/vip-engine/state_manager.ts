@@ -422,6 +422,10 @@ export function advance(previous: EngineState, input: EngineInput) {
       cancel(p, qualified ? 'CORRELATION_BLOCK' : 'EXPIRED');
     }
     delete state.pending[p.id];
+    // The coordinated discovery pass does not create private reference positions
+    // for rejected proposals. In the commit pass this also prevents a rejected
+    // direction of the same strategy from consuming the selected direction's slot.
+    if(input.candidateGate&&!eligible)continue;
     if (completed.has(k)) continue;
     completed.add(k);
     input.onReferencePlan?.({ id: p.id, symbol: p.symbol, direction: p.direction, strategy: p.strategy,
