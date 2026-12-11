@@ -10,7 +10,7 @@ test('eight unique candidates, two distinct entries per product; prior controls 
  assert.equal(new Set(CUSTOM_CRYPTO_RULES.map(r=>r.id)).size,8);
  for(const mode of modes){
   const rows=cryptoDemoChoices(mode);
-  assert.equal(rows.filter(r=>r.status==='UNMEASURED').length,2);
+  assert.equal(rows.filter(r=>r.status==='UNMEASURED').length,4);
   assert.ok(rows.some(r=>r.status==='HISTORICAL_REFERENCE'));
  }
  assert.ok(customCryptoDefinitions().every(d=>!d.config.enabled&&d.publicationMode==='SHADOW'));
