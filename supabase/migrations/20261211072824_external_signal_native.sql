@@ -135,8 +135,11 @@ begin
      channel_name:=p->>'channel';direction:=p->>'direction';entry:=(p->>'entry')::numeric;initial:=(p->>'initialStop')::numeric;
      if not coalesce(p->>'id'=setup and p->>'strategy'=strategy and p->>'symbol'=sym and r->>'version'='1.0.0'
        and r->>'management'='NATIVE_REFERENCE' and r->>'channel'=channel_name and r->>'direction'=direction
-       and closed>(p->>'lastAt')::bigint and closed<=boundary and mod(closed,300000)=0 and px>0
-       and outcome in ('TP1','STOP','REGIME_EXIT','TIME_EXIT','TRAIL_UPDATE')
+       and closed>(p->>'lastAt')::bigint and closed<=boundary and mod(closed,300000)=0
+       and (outcome in ('TP1','STOP','REGIME_EXIT','TIME_EXIT','TRAIL_UPDATE') and px>0
+         or outcome='UNRESOLVED' and closed=boundary and px is null and not (r ? 'netR')
+           and r->>'reason' in ('MISSING_REFERENCE_BARS','MISSING_INDICATOR_HISTORY')
+           and (p->>'gapSince')::bigint+3600000<=closed)
        and (outcome='TRAIL_UPDATE' and channel_name='vip_crypto' and px>(p->>'stop')::numeric and (p_state#>>array['positions',position_key,'stop'])::numeric=px
          or outcome<>'TRAIL_UPDATE' and coalesce(p_state#>>array['positions',position_key,'id'],'')<>setup),false)
        then raise exception 'NATIVE_OUTCOME_INVALID'; end if;
@@ -146,7 +149,7 @@ begin
        setup||case when outcome='TRAIL_UPDATE' then ':TRAIL:'||closed else ':PRIMARY_RESULT' end,
        'VIP_NATIVE_REFERENCE_RESULT',observed,jsonb_strip_nulls(jsonb_build_object(
        'channel',channel_name,'setup_id',setup,'symbol',sym,'strategy_id',strategy,'strategy_version','1.0.0','direction',direction,
-       'outcome',outcome,'level',px,'entry',entry,'initial_stop',initial,'net_r',r->'netR')));
+       'outcome',outcome,'level',px,'entry',entry,'initial_stop',initial,'net_r',r->'netR','reason',r->>'reason')));
      if outcome<>'TRAIL_UPDATE' then
        select signal_event_id into preview from vip_free_samples where setup_id=setup and channel=channel_name;
        if found then perform enqueue_vip_free_sample(setup||':FREE_RESULT',observed,jsonb_build_object(
@@ -245,7 +248,8 @@ language sql stable security definer set search_path=public,pg_temp as $$
     from recent cross join lateral jsonb_array_elements(reference_results) r where r->>'outcome'<>'TRAIL_UPDATE' group by 1,2
   ), customer as (
     select plan.payload#>>'{lifecycle,strategy_id}' id,plan.payload#>>'{lifecycle,strategy_version}' v,
-      count(*) filter(where e.event_type='VIP_CONDITIONAL') entries,count(*) filter(where e.event_type<>'VIP_CONDITIONAL') exits,
+      count(*) filter(where e.event_type='VIP_CONDITIONAL') entries,count(*) filter(where e.event_type<>'VIP_CONDITIONAL' and e.payload->>'outcome'<>'UNRESOLVED') exits,
+      count(*) filter(where e.payload->>'outcome'='UNRESOLVED') missing,
       count(e.payload->>'net_r') scored,sum((e.payload->>'net_r')::numeric) net,
       sum(greatest((e.payload->>'net_r')::numeric,0))/nullif(-sum(least((e.payload->>'net_r')::numeric,0)),0) pf,max(e.occurred_at) last_seen
     from canonical_lifecycle_events e join canonical_lifecycle_events plan on plan.event_key=(e.payload->>'setup_id')||':CONFIRMED'
@@ -258,7 +262,7 @@ language sql stable security definer set search_path=public,pg_temp as $$
           and d.message_part=0 and d.state='DELIVERED' and nullif(d.telegram_message_id,'') is not null) group by 1,2
   )
   select s.strategy_id,s.version,coalesce(t.n,0),coalesce(r.n,0),coalesce(r.scored,0),r.net,r.pf,
-    coalesce(c.entries,0),coalesce(c.exits,0),coalesce(r.missing,0),coalesce(c.scored,0),c.net,c.pf,greatest(t.last_seen,r.last_seen,c.last_seen)
+    coalesce(c.entries,0),coalesce(c.exits,0),coalesce(r.missing,0)+coalesce(c.missing,0),coalesce(c.scored,0),c.net,c.pf,greatest(t.last_seen,r.last_seen,c.last_seen)
   from vip_signal_strategy_controls s left join private_events t on (s.strategy_id,s.version)=(t.id,t.v)
     left join private_results r on (s.strategy_id,s.version)=(r.id,r.v) left join customer c on (s.strategy_id,s.version)=(c.id,c.v)
   where is_admin() order by 1;
@@ -359,3 +363,49 @@ update public.vip_signal_strategy_controls r set release_status='ELIGIBLE',enabl
  publication_enabled=true,shadow_enabled=false,evidence_ref='docs/research/external-strategies/OWNER-PUBLICATION.md',
  updated_at=clock_timestamp(),updated_by=null
 from scope s where r.strategy_id=s.id and r.version='1.0.0' and r.release_status<>'REJECTED' and s.symbols<@r.reviewed_symbols;
+
+
+create or replace function public.my_crypto_free_sample()
+returns table(reference text, symbol text, direction text, confirmed_at timestamptz, outcome text, closed_at timestamptz)
+language sql stable security definer set search_path=public,pg_temp as $$
+  select preview.payload->>'reference', preview.payload->>'symbol', preview.payload->>'direction', preview.occurred_at,
+    closed.outcome, closed.occurred_at
+  from public.vip_free_samples s
+  join public.canonical_lifecycle_events preview on preview.event_key=s.setup_id||':FREE_PREVIEW'
+    and preview.event_type='VIP_FREE_SAMPLE' and preview.payload->>'kind'='PREVIEW'
+  join public.signal_publication_work pw on pw.entity_type='lifecycle_event' and pw.entity_id=preview.id
+    and pw.event_version=preview.event_version and pw.destination='free' and pw.status='sent' and exists(select 1 from canonical_telegram_delivery_parts d where d.publication_work_id=pw.id and d.message_part=0 and d.state='DELIVERED' and nullif(d.telegram_message_id,'') is not null)
+  left join lateral (
+    select r.payload->>'outcome' as outcome,r.occurred_at from public.canonical_lifecycle_events r
+    join public.signal_publication_work rw on rw.entity_type='lifecycle_event' and rw.entity_id=r.id
+      and rw.event_version=r.event_version and rw.destination='free' and rw.status='sent' and exists(select 1 from canonical_telegram_delivery_parts d where d.publication_work_id=rw.id and d.message_part=0 and d.state='DELIVERED' and nullif(d.telegram_message_id,'') is not null)
+    where r.event_key=s.setup_id||':FREE_RESULT' and r.event_type='VIP_FREE_SAMPLE'
+      and r.payload->>'kind'='RESULT' and r.payload->>'reference'=preview.payload->>'reference'
+      and r.payload->>'outcome' in ('TP1','STOP','TIME_EXIT','TRAIL_STOP','REGIME_EXIT','UNRESOLVED') and r.occurred_at<=now()
+  ) closed on true
+  where s.channel='vip_crypto' and preview.occurred_at<=now() and auth.uid() is not null
+  order by s.sample_day desc limit 1;
+$$;
+
+
+create or replace function public.my_forex_free_sample()
+returns table(reference text, symbol text, direction text, confirmed_at timestamptz, outcome text, closed_at timestamptz)
+language sql stable security definer set search_path=public,pg_temp as $$
+  select preview.payload->>'reference', preview.payload->>'symbol', preview.payload->>'direction', preview.occurred_at,
+    closed.outcome, closed.occurred_at
+  from public.vip_free_samples s
+  join public.canonical_lifecycle_events preview on preview.event_key=s.setup_id||':FREE_PREVIEW'
+    and preview.event_type='VIP_FREE_SAMPLE' and preview.payload->>'kind'='PREVIEW'
+  join public.signal_publication_work pw on pw.entity_type='lifecycle_event' and pw.entity_id=preview.id
+    and pw.event_version=preview.event_version and pw.destination='free' and pw.status='sent' and vip_first_part_received(pw.id)
+  left join lateral (
+    select r.payload->>'outcome' as outcome,r.occurred_at from public.canonical_lifecycle_events r
+    join public.signal_publication_work rw on rw.entity_type='lifecycle_event' and rw.entity_id=r.id
+      and rw.event_version=r.event_version and rw.destination='free' and rw.status='sent' and vip_first_part_received(rw.id)
+    where r.event_key=s.setup_id||':FREE_RESULT' and r.event_type='VIP_FREE_SAMPLE'
+      and r.payload->>'kind'='RESULT' and r.payload->>'reference'=preview.payload->>'reference'
+      and r.payload->>'outcome' in ('TP1','STOP','TIME','UNRESOLVED') and r.occurred_at<=now()
+  ) closed on true
+  where s.channel='vip_forex_gold' and preview.occurred_at<=now() and auth.uid() is not null
+  order by s.sample_day desc limit 1;
+$$;
