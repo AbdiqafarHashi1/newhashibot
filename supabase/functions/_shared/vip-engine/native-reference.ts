@@ -192,11 +192,11 @@ export function advanceNative(previous:NativeState,input:NativeInput){
         events.push({...terms(id,symbol,w.direction,at,w.entry,w.stop,w.target,null),signal_status:'CONDITIONAL',
           conditional_id:watch.id,projected_entry:w.entry,expires_at:time(w.expires),trigger_condition:'Wait for price to reclaim the breakout level inside the entry zone.'});
       }else{
-        const evaluate=id==='FX-EXT-STOCH'?goldStochasticSource:yenLondonSource;
         const last=state.lastSignal[nativeKey(id,symbol)];
         const p:FxSourceSetup|undefined=id.startsWith('FX-EXT-GOLD-')
           ? archivedGoldSource(id as ArchivedGoldRule,symbol,rows,last,get('FX_BID',symbol,'1h')?.bars)
-          : evaluate(symbol,rows,last);
+          : id==='FX-EXT-STOCH'?goldStochasticSource(symbol,rows,last)
+          : yenLondonSource(symbol,rows,last,id==='FX-EXT-LONDON-M5'?'M5_WIDE':'M15');
         if(p)confirm(id,symbol,p.direction,p.entry,p.stop,p.target,p.timeStopMinutes===null?null:at+p.timeStopMinutes*60000,p.rule);
       }
     }
