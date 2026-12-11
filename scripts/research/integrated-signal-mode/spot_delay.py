@@ -58,6 +58,29 @@ def metrics(rows):
                 net_r=sum(values),expectancy_r=sum(values)/len(values) if values else None,
                 drawdown_r=dd,monthly_r=monthly,excluded=len(rows)-len(values))
 
+def spot_arrivals(rows,tape,delay,bps):
+    out=[]
+    for r in rows:
+        s=r['symbol']; bars=tape[s+'/'+r['entryTimeUTC'][:10]]['bars']; i=delay//5
+        ref=float(r['entry']); stop=float(r['initialStop']); unit=ref-stop
+        entry=bars[i][0]; exit_price=float(r['exit']); reason=r['reason']
+        record=dict(symbol=s,stage=r['stage'],opened=r['entryTimeUTC'],closed=r['exitKnownAtUTC'],reason=reason)
+        if abs(bars[0][0]-ref)>0.000001: raise ValueError('Spot reference open mismatch: '+str(record))
+        if reason=='DECLARED_STAGE_END_LIQUIDATION': record['status']='OPEN_AT_STAGE_END'
+        elif any(b[2]<=stop for b in bars[:i]) or entry<=stop: record['status']='STOP_BEFORE_ENTRY'
+        elif abs(entry-ref)>.35*unit: record['status']='OUTSIDE_ZONE'
+        else:
+            if reason=='TREND_EXIT_NEXT_OPEN':
+                end=tape[s+'/'+r['exitKnownAtUTC'][:10]]['bars']
+                if abs(end[0][0]-exit_price)>.000001: raise ValueError('Regime exit mismatch')
+                # Standing protection remains active until the delayed manual regime exit.
+                # The retained ledger has no final trail on a regime exit. Unknown adverse paths
+                # are bounded separately by conservatively using the lowest observed bid proxy.
+                exit_price=min([end[i][0],*[b[2] for b in end[:i]]])
+            record.update(status='CLOSED',entry=entry,exit=exit_price,r=(exit_price-entry-entry*bps/10000)/unit)
+        out.append(record)
+    return out
+
 def main(restore):
     rows=[r for r in csv.DictReader(SOURCE.open()) if r['symbol'] in ('BTCUSDT','ETHUSDT')]
     keys={r['symbol']+'/'+r['entryTimeUTC'][:10] for r in rows}
@@ -71,26 +94,7 @@ def main(restore):
     assert set(tape)==keys
     results={}; latest={}
     for delay,bps in [(0,26),(5,26),(15,26),(5,39),(15,39)]:
-        out=[]
-        for r in rows:
-            s=r['symbol']; bars=tape[s+'/'+r['entryTimeUTC'][:10]]['bars']; i=delay//5
-            ref=float(r['entry']); stop=float(r['initialStop']); unit=ref-stop
-            entry=bars[i][0]; exit_price=float(r['exit']); reason=r['reason']
-            record=dict(symbol=s,stage=r['stage'],opened=r['entryTimeUTC'],closed=r['exitKnownAtUTC'],reason=reason)
-            if abs(bars[0][0]-ref)>0.000001: raise ValueError('Spot reference open mismatch: '+str(record))
-            if reason=='DECLARED_STAGE_END_LIQUIDATION': record['status']='OPEN_AT_STAGE_END'
-            elif any(b[2]<=stop for b in bars[:i]) or entry<=stop: record['status']='STOP_BEFORE_ENTRY'
-            elif abs(entry-ref)>.35*unit: record['status']='OUTSIDE_ZONE'
-            else:
-                if reason=='TREND_EXIT_NEXT_OPEN':
-                    end=tape[s+'/'+r['exitKnownAtUTC'][:10]]['bars']
-                    if abs(end[0][0]-exit_price)>.000001: raise ValueError('Regime exit mismatch')
-                    # Standing protection remains active until the delayed manual regime exit.
-                    # The retained ledger has no final trail on a regime exit. Unknown adverse paths
-                    # are bounded separately by conservatively using the lowest observed bid proxy.
-                    exit_price=min([end[i][0],*[b[2] for b in end[:i]]])
-                record.update(status='CLOSED',entry=entry,exit=exit_price,r=(exit_price-entry-entry*bps/10000)/unit)
-            out.append(record)
+        out=spot_arrivals(rows,tape,delay,bps)
         groups={key:metrics([r for r in out if (symbol=='ALL' or r['symbol']==symbol) and (stage=='ALL' or r['stage']==stage)])
                 for symbol in ['ALL','BTCUSDT','ETHUSDT'] for stage in ['ALL',*STAGES] for key in [symbol+'/'+stage]}
         results[f'{delay}m/{bps}bps']=groups

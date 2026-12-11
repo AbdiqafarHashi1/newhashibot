@@ -2,6 +2,7 @@ import { allowedStrategy, cryptoWatchlist, forexWatchlist, liquidCryptoWatchlist
 import { advanceSpotTrend, lastClosedSpotQuarter, spotClosingWatch, spotHistory, type SpotEvent, type SpotResult } from './spot-trend.ts';
 import { DAILY_TREND_ID, DAILY_SYMBOLS } from '../daily-trend-contract.ts';
 import { ALT_CANDIDATE_ID } from '../crypto-relative-strength-contract.ts';
+import { trendRetestRule } from './trend-retest.ts';
 import { fxPractical } from './practical-strategies.ts';
 import { conditionalWatchFeed } from '../conditional-watch-feed.ts';
 import { decodeNativeKline } from '../native-kline.ts';
@@ -121,8 +122,11 @@ export async function runVipBatch(db: any, options: {
   if (!Array.isArray(readControls.data) || readControls.error) errors.push('VIP_SIGNAL_CONTROLS_UNAVAILABLE');
   const allows = (rule:string,symbol:string) => allowedStrategy(controls,options.mode,rule,symbol);
   const research = options.forex && options.mode === 'SHADOW' && options.forexResearchShadow === true;
-  const signalRules = options.forex ? [...signalModeStrategies, goldMomentumSignal, ...fxPractical].filter(rule =>
-    (research || !shadow) && signalCatalog[rule.id]?.symbols.some(s => allows(rule.id,s))) : [];
+  const currencyRules = [...signalModeStrategies, goldMomentumSignal, ...fxPractical,
+    trendRetestRule('vip_forex_gold',false,'break'), trendRetestRule('vip_forex_gold',true)];
+  const signalRules = [...(options.forex && (research || !shadow) ? currencyRules : []),
+    ...(options.crypto ? [trendRetestRule('vip_crypto',false)] : [])]
+    .filter(rule => signalCatalog[rule.id]?.symbols.some(s => allows(rule.id,s)));
   const halfHours = signalRules.some(rule => rule.tf === '30m');
   const scanGoldMomentum = signalRules.includes(goldMomentumSignal);
   let eligible = new Set<string>();
@@ -147,7 +151,7 @@ export async function runVipBatch(db: any, options: {
       errors.push('VIP_CRYPTO_UNIVERSE_UNAVAILABLE');
     }
   }
-  if (options.forex && signalRules.length && quarterClose) for (const symbol of forexWatchlist(options.silver === true)) eligible.add(symbol);
+  if (options.forex && signalRules.some(r=>r.channel==='vip_forex_gold') && quarterClose) for (const symbol of forexWatchlist(options.silver === true)) eligible.add(symbol);
   if (options.forex && !quarterClose && signalRules.some(rule => rule.tf==='5m')) eligible.add('XAUUSD');
   const tracked = [...Object.values(previous.pending), ...Object.values(previous.active)];
   const watched = Object.values(previous.signalPending ?? {}).map(w => w.plan.symbol);
@@ -166,16 +170,17 @@ export async function runVipBatch(db: any, options: {
     if(!quarterClose)return false;
     if(tf==='15m' && (trackedSymbols.has(symbol)||watched.includes(symbol)||fxConversions.has(symbol)))return true;
     if(!eligible.has(symbol))return false;
-    if(symbol.endsWith('USDT'))return tf==='15m'||researchPrice && tf!=='1d'||
+    if(symbol.endsWith('USDT'))return tf==='15m'||signalRules.some(r=>r.id==='CR-EMA-SCALP') && (symbol==='BTCUSDT' && tf==='1h' ||
+        allows('CR-EMA-SCALP',symbol) && (tf==='4h' || tf==='1h'))||researchPrice && tf!=='1d'||
       hourlyFlow && tf==='1h' && (SIGNAL_SYMBOLS as readonly string[]).includes(symbol)||
       tf==='4h' && at%WIDTH['4h']===0 && allows('swing_continuation',symbol);
     const rules=signalRules.filter(r=>allows(r.id,symbol));
-    return rules.some(r=>tf==='15m'||r.tf===tf||tf==='4h' && ['FX-BALANCE','FX-IMBALANCE'].includes(r.id)||
+    return rules.some(r=>tf==='15m'||r.tf===tf||tf==='4h' && ['FX-BALANCE','FX-IMBALANCE','FX-H1-TREND-RETEST'].includes(r.id)||
       tf==='1h' && ['FX-IMBALANCE','FX-SESSION-HOUR'].includes(r.id));
   }
   const requests=scanSymbols.flatMap(symbol=>frames.filter(tf=>needsFrame(symbol,tf)).map(tf=>({symbol,tf:tf as Timeframe})));
   if(signalRules.some(r=>r.tf==='5m') || tracked.some(p=>'frame' in p && p.frame==='5m'))requests.push({symbol:'XAUUSD',tf:'5m'});
-  const needCalendar = options.forex && signalRules.length>0;
+  const needCalendar = options.forex && signalRules.some(r=>r.channel==='vip_forex_gold');
   const [, calendarSnapshot] = await Promise.all([
     pool(requests, async ({ symbol, tf }) => {
       try {
@@ -284,12 +289,12 @@ export async function runVipBatch(db: any, options: {
     forexRelease: (strategy, symbol) => allows(strategy,symbol) &&
       markets.get(symbol)?.bars[signalCatalog[strategy]?.frame==='5m'?'5m':'15m']?.at(-1)?.at===at,
     selectedStrategies: signalRules,
-    cost: (symbol, entry, exit, opened, closed) => symbol.endsWith('USDT') ? entry * 0.0016 :
+    cost: (symbol, entry, exit, opened, closed) => symbol.endsWith('USDT') ? (entry + exit) * 0.0008 :
       forexChartCost(symbol, entry, exit, opened, closed, pair => markets.get(pair)?.bars['15m'] ?? []) });
   const events = advanced.events.map(e => {
     const spec=signalCatalog[e.strategy_id];
     return spec ? {...e,strategy_version:SIGNAL_VERSION,track:spec.track,expected_holding:spec.hold,
-      ...(e.signal_status==='CONFIRMED' && {entry_expires_at:new Date(e.entry_window?.entry_deadline_ms ?? at+15*60_000).toISOString()})} : e;
+      ...(e.signal_status==='CONFIRMED' && {entry_expires_at:new Date(e.entry_window?.entry_deadline_ms ?? at+(e.management==='FULL_TARGET'?16:15)*60_000).toISOString()})} : e;
   });
   const results = advanced.results.map(r=>{
     const p=previous.active[r.setupId];

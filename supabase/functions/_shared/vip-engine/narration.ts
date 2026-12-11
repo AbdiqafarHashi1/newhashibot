@@ -25,7 +25,7 @@ export function renderVipLifecycle(event: LifecycleEvent) {
       'Confirmation due ' + event.expires_at, 'Ref ' + event.conditional_id,
     ].join('\n');
     return [title, market, 'ENTRY CONFIRMED AT CANDLE CLOSE', zone,
-      'Enter within 15 minutes while price is in the zone and both levels are intact.',
+      event.entry_expires_at ? 'Enter before '+utc(Date.parse(event.entry_expires_at))+' while the zone and levels are intact.' : 'Enter within 15 minutes while price is in the zone and both levels are intact.',
       'Close any remaining position at ' + event.exit_by, 'Ref ' + event.parent_conditional_id].join('\n');
   }
   switch (event.signal_status) {

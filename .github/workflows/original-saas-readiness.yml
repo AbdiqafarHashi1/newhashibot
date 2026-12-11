@@ -29,6 +29,7 @@ jobs:
       - run: npm run typecheck:account-authorization
       - run: npm run build
       - run: npm run test:release1-engineering
+      - run: npm run test:signal-mode
       - run: npm run test:conditional-signals
       - run: npm run test:mission2
       - run: npm run typecheck:mission2

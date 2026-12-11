@@ -18,6 +18,10 @@ export const signalCatalog: Record<string, Spec> = {
   swing_continuation: { label: 'H4 swing continuation', symbols: majors, frame: '4h', hold: 'Up to 6 days', track: 'SWING' },
   'crypto.daily-ema-trend': { label: 'BTC/ETH spot trend', symbols: ['BTCUSDT','ETHUSDT'], frame: '1d', hold: 'Days to weeks, until the daily trail or regime exit', track: 'SWING' },
   'crypto.alt-relative-strength-v1': { label: 'Altcoin relative strength', symbols: ['BNBUSDT','SOLUSDT','XRPUSDT'], frame: '1h', hold: 'Up to 24 hours', track: 'INTRADAY' },
+  'CR-EMA-SCALP': { label: 'M15 EMA pullback and reclaim', symbols: ['SOLUSDT'], frame: '15m', hold: 'Up to 60 minutes', track: 'SCALP' },
+  'FX-EMA-SCALP': { label: 'M15 EMA pullback and reclaim', symbols: poundsYen, frame: '15m', hold: 'Up to 60 minutes', track: 'SCALP' },
+  'FX-H1-TREND-RETEST': { label: 'H4 trend and hourly breakout retest', symbols: poundsYen, frame: '1h', hold: 'Up to 36 hours', track: 'SWING' },
+  'FX-H1-PULLBACK': { label: 'Currency H1 structural pullback', symbols: poundsYen, frame: '1h', hold: 'Up to 4 hours', track: 'INTRADAY' },
   'CR-COMPRESSION': { label: 'M15 compression breakout', symbols: majors, frame: '15m', hold: 'Up to 45 minutes', track: 'SCALP' },
   'FX-GOLD-H1-MOMENTUM': { label: 'Gold H1 momentum', symbols: gold, frame: '1h', hold: 'Up to 2 hours', track: 'INTRADAY' },
   'FX-GOLD-M5-PULLBACK': { label: 'Gold M5 trend pullback', symbols: gold, frame: '5m', hold: 'Typically 8–12 minutes in sampled blocks, up to 2 hours', track: 'SCALP' },
@@ -30,6 +34,11 @@ export const signalCatalog: Record<string, Spec> = {
   'FX-COMPRESSION': { label: 'M15 compression breakout', symbols: poundsYen, frame: '15m', hold: 'Up to 45 minutes', track: 'SCALP' },
   'FX-H4-CHANNEL': { label: 'H4 channel breakout', symbols: poundsYen, frame: '4h', hold: 'Up to 48 hours', track: 'SWING' },
 };
+export const customerSignalSymbols: Readonly<Record<string,readonly string[]>> = {
+  'crypto.daily-ema-trend':['ETHUSDT'], basis_shock:['AAVEUSDT'], spot_breadth:['DOGEUSDT'],
+  'FX-GOLD-H1-MOMENTUM':['XAUUSD'],
+};
+
 export type SignalControl = { strategy_id: string; version: string; enabled_symbols: string[]; publication_symbols: string[]; shadow_enabled: boolean;
   publication_enabled: boolean; release_status: 'PRIVATE' | 'ELIGIBLE' | 'REJECTED' };
 
@@ -37,7 +46,7 @@ export function allowedStrategy(controls: readonly SignalControl[], mode: 'SHADO
   const spec = signalCatalog[strategy];
   return Boolean(spec?.symbols.includes(symbol) && controls.some(c => c.strategy_id === strategy && c.version === SIGNAL_VERSION &&
     c.enabled_symbols.includes(symbol) && (mode === 'SHADOW' ? c.shadow_enabled && c.release_status !== 'REJECTED' :
-      c.publication_enabled && c.release_status === 'ELIGIBLE' && c.publication_symbols.includes(symbol))));
+      customerSignalSymbols[strategy]?.includes(symbol) && c.publication_enabled && c.release_status === 'ELIGIBLE' && c.publication_symbols.includes(symbol))));
 }
 
 export function liquidCryptoWatchlist(tickers: readonly {symbol:string;quoteVolume:number}[], traded: ReadonlySet<string>, budget = 15) {

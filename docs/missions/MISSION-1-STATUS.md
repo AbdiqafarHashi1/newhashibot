@@ -1,5 +1,9 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## Final Signal Mode on PR 291
+
+The two authorized rounds are closed. Version 1.0.0 has four ordinary customer scopes across the two channels. ETHUSDT Spot trend, AAVEUSDT basis shock and DOGEUSDT spot breadth form Crypto VIP. XAUUSD H1 momentum forms Forex & Gold VIP. The portfolios produced 0.62 confirmations per calendar day and 0.84 per weekday, respectively. Currency pullbacks, SOL scalp and slower swings have private controls. The branch is prepared for owner review with publication paused. Preserve the remaining holdouts and use the release runbook for any later activation. [Final scorecard](../research/integrated-signal-mode/FINAL-RELEASE.md) · [Release runbook](../release1/DEPLOYMENT_RUNBOOK.md#integrated-signal-mode-activation)
+
 ## Integrated Signal Mode release, December 11, 2026
 
 Release branch `release/integrated-signal-mode` combines Forex & Gold #289 (`d8988e16`) and Crypto #290 (`0e0486ab`). The customer shortlist is ETHUSDT daily spot trend v1.0.0. All switches start paused. The two-hourly-plus-H4 Crypto book settled 5.17/day at PF 1.07. Six-block Gold H1 settled 0.75/weekday at PF 1.28. The integrated three-rule Gold book lost in both additional blocks. The final holdouts are reserved. The next operator action is project restoration and the inventory in the activation runbook. Enable the reviewed private scopes before measuring connected delivery. [Qualification and per-strategy evidence](../research/integrated-signal-mode/RESULTS.md) · [Activation runbook](../release1/DEPLOYMENT_RUNBOOK.md)

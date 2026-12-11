@@ -159,26 +159,46 @@ test('runtime scans only Gold range dependencies and never publishes a private s
 
 test('queued Forex entries and Free samples need an eligible strategy or an acknowledged matching preview', async () => {
   const base='vip-v1:FX-GOLD-H1-MOMENTUM:XAUUSD:LONG:'+at;
-  let previewSent=false;
+  let parentSent=false, partAcknowledged=false, publication=false;
   const origin={event_type:'VIP_FREE_SAMPLE',event_version:1,id:'canon',occurred_at:iso(at),event_key:base+':FREE_PREVIEW',
     payload:{kind:'PREVIEW',symbol:'XAUUSD',direction:'LONG',reference:'abc123456789'} as Record<string,unknown>};
-  const db={from(table:string){
+  const db={rpc(name:string,args:{p_work?:string}){
+    if(name==='vip_first_part_received'){
+      assert.equal(args.p_work,'parent-work');
+      return {data:partAcknowledged};
+    }
+    assert.equal(name,'vip_forex_preview_released');
+    return {data:publication};
+  },from(table:string){
     let priorKey='';
     const q:any={select:()=>q,or:()=>q,limit:()=>q,eq:(k:string,v:string)=>{if(k==='event_key')priorKey=v;return q;},
       maybeSingle:()=>({data:table==='canonical_lifecycle_events'?structuredClone(origin)
-        : previewSent && priorKey===base+':FREE_PREVIEW:free'?{id:'delivered'}:null})};
+        : parentSent && [base+':FREE_PREVIEW:free',base+':CONFIRMED:vip_forex_gold'].includes(priorKey)?{id:'parent-work'}:null})};
     return q;
   }};
   const store=new SupabasePublicationStore(db);
   const claim={id:'work',entityId:'canon',eventVersion:1,leaseToken:'fixture',attemptCount:1,customerId:null,entityType:'lifecycle_event',
     eventType:'VIP_FREE_SAMPLE',destination:'free' as const};
   assert.equal((await store.loadTruth(claim))!.payload._publication_hold,'VIP_STRATEGY_NOT_ADMITTED');
+  publication=true;
+  assert.equal((await store.loadTruth(claim))!.payload._publication_hold,undefined);
+  publication=false;
   origin.event_key=base+':FREE_RESULT';
   origin.payload={...origin.payload,kind:'RESULT',outcome:'TIME'};
   assert.equal((await store.loadTruth(claim))!.payload._publication_hold,'FREE_PREVIEW_UNDELIVERED');
-  previewSent=true;
+  parentSent=true;
+  assert.equal((await store.loadTruth(claim))!.payload._publication_hold,'FREE_PREVIEW_UNDELIVERED');
+  partAcknowledged=true;
   const released=await store.loadTruth(claim);
   assert.match(renderCanonicalTruth(released!,'free')[0].text,/Scheduled time exit/);
+  origin.event_type='VIP_FX_REFERENCE_RESULT';
+  origin.event_key=base+':PRIMARY_RESULT';
+  origin.payload={kind:'BID_CHART_REFERENCE',channel:'vip_forex_gold',setup_id:base,symbol:'XAUUSD',outcome:'STOP'};
+  const resultClaim={...claim,eventType:origin.event_type,destination:'vip_forex_gold' as const};
+  partAcknowledged=false;
+  assert.equal((await store.loadTruth(resultClaim))!.payload._publication_hold,'FOREX_CONFIRMATION_UNDELIVERED');
+  partAcknowledged=true;
+  assert.match(renderCanonicalTruth((await store.loadTruth(resultClaim))!,'vip_forex_gold')[0].text,/Stop reached/);
   origin.event_type='VIP_CONDITIONAL';
   origin.event_key=base+':CONFIRMED';
   origin.payload={channel:'vip_forex_gold',lifecycle:{symbol:'XAUUSD',strategy_id:goldMomentumSignal.id,signal_status:'CONFIRMED'}};

@@ -61,19 +61,35 @@ export const fxPractical: Strategy[] = [
       if (c.b.close > high(c.p.slice(-20))) return {entry:c.b.close,level:c.b.close,invalidation:c.b.close-2*c.atr,
         rule:'H4 closed outside the preceding 20-bar channel.'};
     } },
+  { channel:'vip_forex_gold', id:'FX-H1-PULLBACK', tf:'1h', regime:'HOURLY_TREND_PULLBACK', fxPairsOnly:true,
+    triggerBars:1, signalMode:fixed(240,.75),
+    setup(c) {
+      const f=pullbackFeatures(c.rows,WIDTH['1h']), prior=pullbackFeatures(c.p,WIDTH['1h']);
+      if (!f || !londonLiquid(c.at) || !goldWatch(f,'pullback') ||
+          prior && londonLiquid(c.at-WIDTH['1h']) && goldWatch(prior,'pullback')) return;
+      return {entry:c.b.close,level:c.b.low,invalidation:c.b.low-.35*f.atr,
+        rule:'Next H1 candle holds the pullback and closes above its fast average in the outer 40% in the trade direction.'};
+    },
+    confirm(c,s,age) {
+      const f=pullbackFeatures(c.rows,WIDTH['1h']);
+      if (!f || age!==1 || c.b.low<=s.invalidation || c.b.close<=c.b.open ||
+          c.b.close<=f.fast || c.b.close<=c.b.low+.6*(c.b.high-c.b.low)) return;
+      return Math.min(c.b.close-.8*f.atr,Math.min(s.level,c.b.low)-.15*f.atr);
+    },
+  },
   ...(['pullback','band'] as const).map((kind): Strategy => ({
     channel:'vip_forex_gold', symbol:'XAUUSD', tf:'5m', regime:kind==='band'?'BAND_REENTRY':'TREND_PULLBACK', triggerBars:1,
     id:kind==='band'?'FX-GOLD-M5-BAND':'FX-GOLD-M5-PULLBACK', signalMode:fixed(120,kind==='band'?1.5:.75),
     setup(c) {
-      const f = goldFeatures(c.rows);
+      const f = pullbackFeatures(c.rows,WIDTH['5m']);
       if (!f || !londonLiquid(c.at) || !goldWatch(f,kind)) return;
-      const prior=goldFeatures(c.p);
+      const prior=pullbackFeatures(c.p,WIDTH['5m']);
       if (prior && goldWatch(prior,kind)) return;
       return {entry:c.b.close,level:c.b.low,invalidation:c.b.low-.35*f.atr,rule:kind==='band'?
         'Next M5 candle closes back inside the band in the trade direction.':'Next M5 candle recovers the fast average and closes in the outer 40%.'};
     },
     confirm(c,s,age) {
-      const f=goldFeatures(c.rows);
+      const f=pullbackFeatures(c.rows,WIDTH['5m']);
       if (!f || age!==1 || !londonLiquid(c.at) || c.b.low<=s.invalidation || c.b.close<=c.b.open) return;
       if (!(kind==='band'?c.b.close>f.band:c.b.close>f.fast && c.b.close>c.b.low+.6*(c.b.high-c.b.low))) return;
       return Math.min(c.b.close-.8*f.atr,Math.min(s.level,c.b.low)-.15*f.atr);
@@ -86,15 +102,15 @@ function londonLiquid(at: number) {
   const p=Object.fromEntries(london.formatToParts(at).map(x=>[x.type,x.value]));
   return !['Sat','Sun'].includes(p.weekday) && +p.hour>=7 && +p.hour<17;
 }
-function goldFeatures(rows: readonly Bar[]) {
+function pullbackFeatures(rows: readonly Bar[], width: number) {
   const data=rows.slice(-25);
-  if (data.length!==25 || data.some((b,i)=>i>0 && b.at-data[i-1].at!==5*minute)) return;
+  if (data.length!==25 || data.some((b,i)=>i>0 && b.at-data[i-1].at!==width)) return;
   const closes=data.map(b=>b.close), fast=mean(closes.slice(-8)), center=mean(closes.slice(-16));
   const atr=mean(data.slice(-12).map((b,i)=>Math.max(b.high,closes[i+12])-Math.min(b.low,closes[i+12])));
   if (!(atr>0)) return;
   const band=center-2*Math.sqrt(mean(closes.slice(-16).map(v=>(v-center)**2)));
   return {b:data[24],atr,fast,band,trend:(fast-mean(closes.slice(-24)))/atr};
 }
-function goldWatch(f: NonNullable<ReturnType<typeof goldFeatures>>, kind: 'band'|'pullback') {
+function goldWatch(f: NonNullable<ReturnType<typeof pullbackFeatures>>, kind: 'band'|'pullback') {
   return kind==='band'? f.b.close<f.band && Math.abs(f.trend)<.8 : f.trend>.4 && f.b.low<f.fast && f.b.close<f.b.open;
 }

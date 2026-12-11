@@ -52,7 +52,7 @@ test('the scanner resolves an hourly basis watch through isolated shadow and onl
     const db = {
       from(table: string) {
         if (table==='vip_signal_strategy_controls') return {select:async()=>({data:scope==='empty'?[]:[{
-          strategy_id:'basis_shock',version:'1.0.0',enabled_symbols:['BTCUSDT'],publication_symbols:['BTCUSDT'],
+          strategy_id:'basis_shock',version:'1.0.0',enabled_symbols:['AAVEUSDT'],publication_symbols:['AAVEUSDT'],
           shadow_enabled:true,publication_enabled:scope==='released',release_status:scope==='released'?'ELIGIBLE':'PRIVATE'}]})};
         if (table === 'vip_crypto_signal_releases') return {
           select: async () => ({ data: scope === 'released' ? [{ strategy_id: 'basis_shock' }] : [], error: null }),
@@ -71,9 +71,9 @@ test('the scanner resolves an hourly basis watch through isolated shadow and onl
       ++reads;
       const url = new URL(String(request));
       if (url.pathname.endsWith('exchangeInfo')) return Response.json({ symbols: [
-        { symbol: 'BTCUSDT', status: 'TRADING', contractType: 'PERPETUAL', quoteAsset: 'USDT' },
+        { symbol: 'AAVEUSDT', status: 'TRADING', contractType: 'PERPETUAL', quoteAsset: 'USDT' },
       ] });
-      if (url.pathname.endsWith('ticker/24hr')) return Response.json([{ symbol: 'BTCUSDT', quoteVolume: 1e9, closeTime: now }]);
+      if (url.pathname.endsWith('ticker/24hr')) return Response.json([{ symbol: 'AAVEUSDT', quoteVolume: 1e9, closeTime: now }]);
       const width = WIDTH[url.searchParams.get('interval') as Timeframe];
       const last = Math.floor(now / width) * width;
       return Response.json(Array.from({ length: 241 }, (_, i) => {
@@ -98,7 +98,7 @@ test('the scanner resolves an hourly basis watch through isolated shadow and onl
     const confirmation = packets[1].p_events.find((e: any) => e.signal_status === 'CONFIRMED');
     assert.equal(watch.strategy_id, 'basis_shock');
     assert.equal(confirmation.parent_conditional_id, watch.conditional_id);
-    assert.equal(confirmation.grade, scope === 'released' ? 'A++' : undefined);
+    assert.equal(confirmation.grade, undefined);
     assert.ok(confirmation.entry_low < confirmation.entry_price && confirmation.entry_high > confirmation.entry_price);
     assert.equal(confirmation.tp1, confirmation.tp2);
     assert.equal(state.active[watch.conditional_id].expiresAt, now + WIDTH['1d']);

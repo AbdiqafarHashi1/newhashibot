@@ -1,5 +1,7 @@
 # Signal Mode release 1.0.0
 
+The initial review below records the five-minute subscriber study. The final two-round review updated ordinary publication eligibility on this branch. [Current release, portfolios and instrument scopes](FINAL-RELEASE.md)
+
 **ETHUSDT daily spot trend is eligible for ordinary Crypto VIP publication. Forex & Gold has no customer-eligible strategy in this release.** Both channels start paused. The release contains 21 versioned catalogue entries, including rejected rules with their evidence. Five actionable entries per channel per day remains a commercial target. The supported customer strategy historically closed about seven times a year.
 
 ## Customer release

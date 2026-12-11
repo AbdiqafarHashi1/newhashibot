@@ -1,5 +1,9 @@
 # Mission 1 experiment registry
 
+## December 11, 2026 · Final Signal Mode ordinary-entry review
+
+Round 1 recovered existing instruments and screened a trend scalp and a currency swing on existing data. Round 2 selected configurations before chronological validation. AAVE basis, DOGE breadth and Gold H1 joined ETH Spot for ordinary publication. SOL scalp had a positive May and negative June. The selected USDJPY scalp lost on March validation. The final customer books, private dispositions, execution sensitivities and source identities are retained. The owner closed discovery at round two. [Protocol](integrated-signal-mode/FINAL-PROTOCOL.md) · [Evidence and reproduction](integrated-signal-mode/FINAL-RELEASE.md)
+
 ## December 11, 2026 · Integrated Signal Mode
 
 The bounded review recovered the two PR histories, repriced the native BTC/ETH daily strategy on 166 vendor-verified arrival days, matched all 129 entries and 125 natural exits, exercised the combined hourly and H4 Crypto rule book, and used the exact integrated scanner on two pinned Gold dealer periods. ETHUSDT alone met the daily subscriber qualification. Both new M15 compression rules lost at ordinary costs. The H4 FX swing has two settled examples. Forward work starts with the recorded instrument-specific private controls. [Protocol](integrated-signal-mode/PROTOCOL.md) · [Results, costs, risks and repeat commands](integrated-signal-mode/RESULTS.md)

@@ -25,7 +25,7 @@ const localTime = new Intl.DateTimeFormat('en-KE', {
 export function CryptoVipChannel() {
   const { subject } = usePreviewViewer();
   const owner = subject?.id;
-  const [feed, setFeed] = useState<{ owner: string; rows: ChannelRow[]; error: boolean }>();
+  const [feed, setFeed] = useState<{ owner: string; rows: ChannelRow[]; error: boolean; context?: string }>();
   useEffect(() => {
     if (!owner) return;
     let active = true;
@@ -34,8 +34,10 @@ export function CryptoVipChannel() {
       if (loading || !owner) return;
       loading = true;
       try {
-        const { data, error } = await supabase.rpc('my_crypto_vip_channel');
-        if (active) setFeed({ owner, rows: error ? [] : data ?? [], error: Boolean(error) });
+        const [signals, context] = await Promise.allSettled([supabase.rpc('my_crypto_vip_channel'),supabase.rpc('my_vip_market_context',{p_market:'crypto'})]);
+        const result=signals.status==='fulfilled' ? signals.value : undefined;
+        const section=context.status==='fulfilled' && !context.value.error ? context.value.data?.[0]?.body : undefined;
+        if (active) setFeed({ owner, rows:result?.data ?? [], error:!result || Boolean(result.error),context:section });
       } catch {
         if (active) setFeed({ owner, rows: [], error: true });
       } finally {
@@ -48,7 +50,9 @@ export function CryptoVipChannel() {
   }, [owner]);
 
   const current = feed?.owner === owner ? feed : undefined;
-  return <section aria-label="Crypto VIP channel" className="my-4 rounded-xl border border-zinc-800 p-4">
+  return <>{current?.context && <section aria-label="Spot market context" className="my-4 rounded-xl border border-zinc-800 p-4">
+    <h3 className="font-semibold">Spot market context</h3><p className="mt-2 whitespace-pre-line text-sm">{current.context}</p>
+  </section>}<section aria-label="Crypto VIP channel" className="my-4 rounded-xl border border-zinc-800 p-4">
     <h3 className="font-semibold">Crypto VIP channel</h3>
     {!current ? <p className="mt-2 text-sm text-zinc-400">Loading channel updates…</p> :
       current.error ? <p role="alert" className="mt-2 text-sm text-amber-200">Channel updates are unavailable.</p> :
@@ -75,5 +79,5 @@ export function CryptoVipChannel() {
           Reference outcome from closed market candles{row.outcome_price != null && <> · {price.format(row.outcome_price)}</>}.
         </p>}
       </li>)}</ul>}
-  </section>;
+  </section></>;
 }

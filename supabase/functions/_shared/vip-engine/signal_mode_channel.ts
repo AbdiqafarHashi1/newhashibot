@@ -23,10 +23,10 @@ export function scanFamilies(policy: SignalMode): readonly Family[] {
   return [...FLOW_FAMILIES, ...SIGNAL_FAMILIES].filter(f => released.has(f));
 }
 
-function terms(p: ConfirmedPlan, confirmedAt: number, released: boolean) {
+function terms(p: ConfirmedPlan, confirmedAt: number) {
   return { channel: 'vip_crypto' as const, symbol: p.symbol, direction: p.direction, strategy_id: p.family,
     entry_low: p.low, entry_high: p.high, sl: p.stop, tp1: p.target, tp2: p.target, management: 'FULL_TARGET' as const,
-    setup_frame: 'frame' in p ? p.frame : flowPlan(p) ? '1h' : SIGNAL_FRAMES[p.family], ...(released && !('holdMinutes' in p) ? { grade: 'A++' as const } : {}),
+    setup_frame: 'frame' in p ? p.frame : flowPlan(p) ? '1h' : SIGNAL_FRAMES[p.family],
     exit_by: new Date(confirmedAt + ('holdMinutes' in p ? p.holdMinutes*60000 : WIDTH['1d'])).toISOString() };
 }
 
@@ -91,9 +91,9 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
   const selectedIds = new Set(selected.map(c => c.id));
   for (const c of candidates) if (!selectedIds.has(c.id) && !('holdMinutes' in c.plan)) cancel(c.plan, 'CORRELATION_BLOCK');
   for (const { plan: p, close } of selected) {
-    if ('holdMinutes' in p) events.push({...terms(p,at,policy.mode==='PUBLISH'),signal_status:'CONDITIONAL',
+    if ('holdMinutes' in p) events.push({...terms(p,at),signal_status:'CONDITIONAL',
       conditional_id:p.id,projected_entry:p.entry,trigger_condition:p.reason,expiry_candles:1,expires_at:timestamp,timestamp_utc:timestamp});
-    events.push({ ...terms(p, at, policy.mode === 'PUBLISH'), signal_status: 'CONFIRMED', parent_conditional_id: p.id,
+    events.push({ ...terms(p, at), signal_status: 'CONFIRMED', parent_conditional_id: p.id,
       entry_price: close, atr: p.atr, regime_tag: p.family, ranking_reason: 'One confirmed reference per coin',
       timestamp_utc: timestamp });
     state.active[p.id] = { channel: 'vip_crypto', symbol: p.symbol, direction: p.direction, strategy: p.family,
@@ -109,7 +109,7 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
       if (policy.allows?.(p.family,p.symbol)===false) continue;
       const due = at + watchWidth(p);
       pending[p.id] = { plan: p, observedAt: at };
-      events.push({ ...terms(p, due, policy.mode === 'PUBLISH'), signal_status: 'CONDITIONAL', conditional_id: p.id,
+      events.push({ ...terms(p, due), signal_status: 'CONDITIONAL', conditional_id: p.id,
         projected_entry: p.entry, trigger_condition: instruction(p), expiry_candles: 1,
         expires_at: new Date(due).toISOString(), timestamp_utc: timestamp });
     }

@@ -59,6 +59,10 @@ for (const {product,shown,hidden} of [
    const url=new URL(route.request().url());
    if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
    if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
+   if(url.pathname.endsWith('/my_vip_market_context')){
+    expect(product).toBe('VIP_SIGNALS');
+    return route.fulfill({json:[{body:route.request().postDataJSON().p_market==='crypto'?'ETHUSDT support 2400 · resistance 2700':'GBPUSD support 1.28 · resistance 1.32'}]});
+   }
    if(url.pathname.endsWith('/my_crypto_vip_channel'))return route.fulfill({json:[{
     setup_id:'vip-v1:crypto.daily-ema-trend:ETHUSDT:LONG:1748908800000',symbol:'ETHUSDT',direction:'LONG',
     status:'TRAIL_UPDATE',track:'SWING',management:'DAILY_SPOT_TRAIL',occurred_at:'2025-06-03T00:00:00Z',
@@ -110,6 +114,8 @@ for (const {product,shown,hidden} of [
   if(product==='VIP_SIGNALS'){
    await page.getByRole('button',{name:'Crypto',exact:true}).click();
    const feed=page.getByRole('region',{name:'Crypto VIP channel'});
+   await expect(page.getByRole('region',{name:'Spot market context'})).toContainText('ETHUSDT support 2400');
+   await expect(feed).not.toContainText('resistance 2700');
    const trail=feed.getByRole('listitem').filter({hasText:'Daily protective trail'});
    await expect(trail).toContainText('Current protective stop 2580');await expect(trail).toContainText('Entry window closed');
    await expect(trail).not.toContainText(/TP1|Full target|TP2/);
@@ -129,6 +135,7 @@ for (const {product,shown,hidden} of [
    await expect(channel).toBeVisible();
    await expect(channel.getByText(/Stop reached on BID chart/)).toBeVisible();
    if(product==='VIP_SIGNALS'){
+    await expect(page.getByRole('region',{name:'Currency and gold levels'})).toContainText('GBPUSD support 1.28');
     await expect(channel.getByText('BID close 2,301.25')).toBeVisible();
     await expect(channel.getByText(/Entry zone 2,299–2,303 until.*14:16 EAT.*16:00 EAT/)).toBeVisible();
     await expect(channel.getByText(/Await the next close above 2301/)).toBeVisible();
@@ -156,7 +163,8 @@ test('Signal Mode admin controls separate reviewed symbols and private evidence'
   let saved:any;
   await page.route('**/*.supabase.co/**',route=>{
     const path=new URL(route.request().url()).pathname;
-    if(path.endsWith('/vip_signal_strategy_controls'))return route.fulfill({json:[row,{...row,strategy_id:'basis_shock',release_status:'PRIVATE',publication_symbols:[]}]});
+    if(path.endsWith('/vip_signal_strategy_controls'))return route.fulfill({json:[row,{...row,strategy_id:'basis_shock',reviewed_symbols:['AAVEUSDT','BTCUSDT'],enabled_symbols:['AAVEUSDT'],publication_symbols:['AAVEUSDT']},
+      {...row,strategy_id:'CR-EMA-SCALP',reviewed_symbols:['SOLUSDT'],enabled_symbols:['SOLUSDT'],release_status:'PRIVATE',publication_symbols:[]}]});
     if(path.endsWith('/configure_vip_signal_strategy')){saved=route.request().postDataJSON();return route.fulfill({json:null});}
     return route.fulfill({json:[]});
   });
@@ -168,5 +176,8 @@ test('Signal Mode admin controls separate reviewed symbols and private evidence'
   await eth.getByRole('button',{name:'Save strategy'}).click();
   await expect.poll(()=>saved).toMatchObject({p_id:'crypto.daily-ema-trend',p_version:'1.0.0',p_symbols:['ETHUSDT'],p_publish:true,p_shadow:true});
   const basis=controls.locator('details').filter({hasText:'Basis shock'});await basis.locator('summary').click();
-  await expect(basis.getByLabel('Customer publication')).toBeDisabled();
+  await expect(basis).toContainText('Eligible for publication · AAVEUSDT');
+  await expect(basis.getByLabel('Customer publication')).toBeEnabled();
+  const scalp=controls.locator('details').filter({hasText:'M15 EMA pullback and reclaim'});await scalp.locator('summary').click();
+  await expect(scalp.getByLabel('Customer publication')).toBeDisabled();
 });

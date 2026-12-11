@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { renderCanonicalTruth } from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
-import { allowedStrategy, cryptoWatchlist, forexWatchlist, liquidCryptoWatchlist, signalCatalog } from '../../supabase/functions/_shared/vip-engine/release-catalog.ts';
+import { allowedStrategy, customerSignalSymbols, cryptoWatchlist, forexWatchlist, liquidCryptoWatchlist, signalCatalog } from '../../supabase/functions/_shared/vip-engine/release-catalog.ts';
 import { advanceSpotTrend, spotClosingWatch, type SpotEvent } from '../../supabase/functions/_shared/vip-engine/spot-trend.ts';
 import { runVipBatch } from '../../supabase/functions/_shared/vip-engine/runtime.ts';
 import { initialState } from '../../supabase/functions/_shared/vip-engine/state_manager.ts';
@@ -33,7 +33,7 @@ test('both PR migration chains preserve gated target-free plans, receipts and im
     for(const file of ['20261205090000_vip_signal_arbitration.sql','20261210010000_crypto_vip_shadow_and_results.sql',
       '20261210020000_crypto_vip_signal_mode.sql','20261210090000_vip_fx_calendar_snapshots.sql',
       '20261210091000_forex_vip_channel_activity.sql','20261210100000_forex_vip_entry_window.sql',
-      '20261211050528_integrated_signal_mode.sql'])await db.exec(migration(file));
+      '20261211050528_integrated_signal_mode.sql','20261211061000_final_signal_release.sql'])await db.exec(migration(file));
     const rows=async(sql:string,args:any[]=[]) => (await db.query<any>(sql,args)).rows;
     const id='crypto.daily-ema-trend',day=WIDTH['1d'],at=Math.floor(Date.now()/day)*day-2*day;
     const sym='ETHUSDT',setup=['vip-v1',id,sym,'LONG',at].join(':');
@@ -52,7 +52,7 @@ test('both PR migration chains preserve gated target-free plans, receipts and im
     // Fetch full PostgreSQL timestamp precision, matching PostgREST over the wire.
     const revision=async()=> (await rows('select updated_at::text rev from vip_signal_strategy_controls where strategy_id=$1',[id]))[0].rev;
     const options=await rows('select * from vip_signal_strategy_controls order by strategy_id');
-    assert.deepEqual(options.filter(r=>r.release_status==='ELIGIBLE').map(r=>[r.strategy_id,r.publication_symbols]),[[id,['ETHUSDT']]]);
+    assert.deepEqual(Object.fromEntries(options.filter(r=>r.release_status==='ELIGIBLE').map(r=>[r.strategy_id,r.publication_symbols])), customerSignalSymbols);
     assert.deepEqual(options.map(r=>r.strategy_id).sort(),Object.keys(signalCatalog).sort());
     assert.ok(options.every(r=>!r.publication_enabled&&!r.shadow_enabled));
     assert.equal((await commit(0,at+300000,{},events,[],true))[0].ok,true);
@@ -99,8 +99,10 @@ test('both PR migration chains preserve gated target-free plans, receipts and im
     const sample=(await free())[0];assert.equal(sample.outcome,'TRAIL_STOP');assert.equal(sample.entry,undefined);
     const report=(await rows('select * from vip_signal_forward_performance()')).find(r=>r.strategy_id===id);
     assert.equal(Number(report.customer_confirmations),1);assert.equal(Number(report.customer_outcomes),1);assert.equal(Number(report.customer_scored),1);assert.equal(Number(report.customer_net_r),.974);
+    await exerciseOrdinaryRelease(db,at+2*day,ack);
     await db.exec("set fixture.viewer_id='22222222-2222-2222-2222-222222222222';set fixture.admin='no'");
-    assert.deepEqual(await vip(),[]);assert.deepEqual(await rows('select * from vip_signal_forward_performance()'),[]);
+    assert.deepEqual(await vip(),[]);assert.deepEqual(await rows("select * from my_vip_market_context('crypto')"),[]);
+    assert.deepEqual(await rows('select * from vip_signal_forward_performance()'),[]);
     await db.exec('set role authenticated');
     assert.deepEqual(await rows('select * from vip_signal_strategy_controls'),[]);
     await assert.rejects(rows('select * from vip_engine_shadow_batches'),/permission denied/);
@@ -168,3 +170,57 @@ test('scanner carries the 23:45 spot watch into one midnight confirmation and st
   publish=false;now+=day;await scan();
   assert.equal(packets[2].p_events.length,0);assert.equal(packets[2].p_results[0].outcome,'TRAIL_STOP');assert.ok(!state.spotTrend?.[symbol]);
 });
+
+async function exerciseOrdinaryRelease(db: PGlite, start: number, ack: (key:string)=>Promise<void>) {
+  const query=async(sql:string,args:any[]=[]) => (await db.query<any>(sql,args)).rows;
+  let version=4;
+  const post=(at:number,active:object,events:any[],results:any[]=[])=>query(
+    'select commit_vip_engine_batch($1,$2,$3,$4) ok',[version,JSON.stringify({at,active}),JSON.stringify(events),JSON.stringify(results)]);
+  const enabled=async(id:string,symbol:string,on:boolean)=>query(
+    'select configure_vip_signal_strategy(strategy_id,version,$2,true,$3,updated_at) from vip_signal_strategy_controls where strategy_id=$1',
+    [id,[symbol],on]);
+  for(const [i,[id,symbol,channel]] of [['basis_shock','AAVEUSDT','vip_crypto'],['spot_breadth','DOGEUSDT','vip_crypto'],
+    ['FX-GOLD-H1-MOMENTUM','XAUUSD','vip_forex_gold']].entries()) {
+    const crypto=channel==='vip_crypto',at=start+i*4*WIDTH['1h']+WIDTH['15m'];
+    const setup='vip-v1:'+id+':'+symbol+':LONG:'+at;
+    const end=at+(crypto?24:2)*WIDTH['1h'];
+    const plan={channel,symbol,direction:'LONG',strategy_id:id,strategy_version:'1.0.0',track:'INTRADAY',
+      timestamp_utc:new Date(at).toISOString(),sl:90,tp1:110,tp2:110,
+      ...(crypto&&{management:'FULL_TARGET',entry_low:96.5,entry_high:103.5,exit_by:new Date(end).toISOString()})};
+    const w={zone_low:96.5,zone_high:103.5,entry_deadline_ms:at+960000,exit_ms:end};
+    const events=[{...plan,signal_status:'CONDITIONAL',conditional_id:setup,projected_entry:100,expiry_candles:1},
+      {...plan,signal_status:'CONFIRMED',parent_conditional_id:setup,entry_price:100,...(!crypto&&{entry_window:w})}];
+    const active={[setup]:{channel,symbol,direction:'LONG',strategy:id,version:'1.0.0',entry:100,targets:{sl:90,tp1:110,tp2:110},published:true,
+      primaryDone:false,openedAt:at,lastAt:at,...(crypto?{expiresAt:end}:{entryWindow:w})}};
+    await assert.rejects(post(at,active,events),/RELEASE_REQUIRED/);
+    await enabled(id,symbol,true);
+    if(crypto) {
+      await assert.rejects(post(at,active,events.map(e=>({...e,grade:'A++'}))),/RELEASE_REQUIRED/);
+      await assert.rejects(post(at,active,events.map(e=>({...e,symbol:'BTCUSDT'}))),/RELEASE_REQUIRED/);
+    }
+    assert.equal((await post(at,active,events))[0].ok,true);version++;
+    const gate=()=>query(crypto?"select vip_crypto_entry_released($1,'CONFIRMED') ok":"select vip_forex_preview_released($1,'XAUUSD') ok",[setup]);
+    assert.equal((await gate())[0].ok,true);
+    if (!crypto) {
+      await query("update signal_publication_work set status='sent' where event_key=$1",[setup+':CONFIRMED:'+channel]);
+      assert.equal((await query('select * from my_forex_vip_activity()')).some(row=>row.setup_id===setup),false);
+      await query("update signal_publication_work set status='pending' where event_key=$1",[setup+':CONFIRMED:'+channel]);
+    }
+    await ack(setup+':CONFIRMED:'+channel);
+    await enabled(id,symbol,false);
+    assert.equal((await gate())[0].ok,false);
+    const r={setupId:setup,outcome:'STOP',closedAt:at+WIDTH['15m'],exitPrice:90,version:'1.0.0',strategy:id,symbol,netR:-1.01};
+    assert.equal((await post(r.closedAt,{},[],[r]))[0].ok,true);version++;
+    await ack(setup+':PRIMARY_RESULT:'+channel);
+    const report=(await query('select * from vip_signal_forward_performance() where strategy_id=$1',[id]))[0];
+    assert.equal(Number(report.customer_scored),1);assert.ok(Number(report.customer_net_r)<-1);
+  }
+  const editorial={source_ids:['fixture-source'],compliance_state:'APPROVED',audience:'vip',market_scope:['crypto'],content_type:'WATCHLIST_UPDATE',
+    sections:[{heading:'Spot market context',body:'BTCUSDT support 80 · resistance 120'}]};
+  const key='final-fixture-editorial';
+  await query("select enqueue_canonical_lifecycle_event($1,'EDITORIAL',1,null,null,null,null,now(),$2,array['vip_crypto'])",
+    [key,JSON.stringify({editorial})]);
+  assert.deepEqual(await query("select * from my_vip_market_context('crypto')"),[]);
+  await ack(key+':vip_crypto');
+  assert.equal((await query("select * from my_vip_market_context('crypto')"))[0].body,editorial.sections[0].body);
+}

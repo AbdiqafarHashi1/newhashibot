@@ -1,0 +1,1086 @@
+{
+  "version": "2facc8be9dd27a6f19d899d5fccbc7beb8b9913a16f5ff2c3184c9ae61ac6558",
+  "sources": {
+    "GBPUSD-5m-2026-02.json.gz": "9bcfabdf78fbede6ba78328610c1dc827a491a2583b8872c17f5c3ceb60d05b5",
+    "GBPUSD-5m-2026-03.json.gz": "92b031d0cc56e293c4447ee3331618a2046a00a7e7d5feca89a6356f0e7f3680",
+    "USDJPY-5m-2026-02.json.gz": "f5a0614cc88f15a081d1c46d71006e1edec67046be708ef10307b88777e5b02b",
+    "USDJPY-5m-2026-03.json.gz": "5b7df20e42a0aca4b5365fe5e58a0b0317c19f44a673ed3a3e5c13f50228966b",
+    "klines-BTCUSDT-15m-1746057600000-1754006400000.json.gz": "b01fd880bd7c512afd008ba07fb061c42beda8b37022e61020b8393598ac74ae",
+    "funding-BTCUSDT-rates-1746057600000-1754006400000.json.gz": "942daad5deca8299f55f3d0e471c57a903ab083a56a029d495123ff244337603",
+    "klines-ETHUSDT-15m-1746057600000-1754006400000.json.gz": "70c4de9d5320bbef09a8cf679ce36095257ce24787eccebdc695b7863b9d4eb7",
+    "funding-ETHUSDT-rates-1746057600000-1754006400000.json.gz": "e7eec4008b50e9a81b1c5d467f9ea929e6422c32fea1c5949466744099caf7ca",
+    "klines-SOLUSDT-15m-1746057600000-1754006400000.json.gz": "a3a4fba30f9e8205837c6c729866ae4fd1398af707a13850599c7d6d9b3c8be7",
+    "funding-SOLUSDT-rates-1746057600000-1754006400000.json.gz": "ab662603df396fbf76a4f6e047187b21d56884b9789ea1188bb5b2ab5c613042",
+    "BTCUSDT-5m-2025-05.json": "84b5c9488489e62b62c114921f29dba941852298905cce90360078244ccef047",
+    "BTCUSDT-5m-2025-06.json": "fd0479d94acd51a76fb7e66d8a0552917145efb2e1bd9d89811c106db13c1379",
+    "BTCUSDT-5m-2025-07.json": "45d416c49649a726633325b855048f5478a96886b15066e84b78d6d876ae632b",
+    "ETHUSDT-5m-2025-05.json": "166be15ad30abf42a60ea563ded25b01cdd27454f814b6df024dd0ddeb6290ea",
+    "ETHUSDT-5m-2025-06.json": "8b42673ce2d63afc18f1d70544b171e85f1a696c821c2df9ba51340d9535382e",
+    "ETHUSDT-5m-2025-07.json": "11523431d49527a90bbc342e11bb44bf2f100ac2ae8c65e4b7fad12b71025ee8",
+    "SOLUSDT-5m-2025-05.json": "27de26afcbd81352e339689b8595347bfeb9fb42e7323e2de4a10ebc103d955e",
+    "SOLUSDT-5m-2025-06.json": "4a4099fb175b96097bd2464e65f1cb72ebc70bc1bbeded0ca6ed13ca2ad36bc7",
+    "SOLUSDT-5m-2025-07.json": "9fa8eff4d00afee43ef16251cbad4e690d6bfa85707fbd33239f0900166d2426"
+  },
+  "stage": "screen",
+  "results": {
+    "GBPUSD/scalp": {
+      "baseline": {
+        "watches": 47,
+        "plans": 12,
+        "days": 13,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 12,
+            "wins": 4,
+            "win_rate": 0.3333333333333333,
+            "pf": 0.4681335885719466,
+            "net_r": -3.2165261094422037,
+            "expectancy_r": -0.268043842453517,
+            "dd_r": 3.8111787919754656,
+            "confirmations_per_day": 0.9230769230769231,
+            "closes_per_day": 0.9230769230769231,
+            "states": {
+              "time": 7,
+              "stop": 4,
+              "target": 1
+            }
+          },
+          "5m/ordinary": {
+            "closes": 11,
+            "wins": 3,
+            "win_rate": 0.2727272727272727,
+            "pf": 0.2130637372880406,
+            "net_r": -4.863914758987236,
+            "expectancy_r": -0.44217406899883965,
+            "dd_r": 5.424681116389302,
+            "confirmations_per_day": 0.9230769230769231,
+            "closes_per_day": 0.8461538461538461,
+            "states": {
+              "time": 7,
+              "stop": 4,
+              "expired_zone": 1
+            }
+          },
+          "15m/ordinary": {
+            "closes": 8,
+            "wins": 1,
+            "win_rate": 0.125,
+            "pf": 0.10319630280265323,
+            "net_r": -4.235168028744291,
+            "expectancy_r": -0.5293960035930364,
+            "dd_r": 4.722514015028997,
+            "confirmations_per_day": 0.9230769230769231,
+            "closes_per_day": 0.6153846153846154,
+            "states": {
+              "time": 5,
+              "stop": 3,
+              "expired_zone": 3,
+              "barrier_before_entry": 1
+            }
+          },
+          "0m/adverse": {
+            "closes": 12,
+            "wins": 4,
+            "win_rate": 0.3333333333333333,
+            "pf": 0.27332928293258707,
+            "net_r": -5.605049062078539,
+            "expectancy_r": -0.4670874218398782,
+            "dd_r": 6.027974435212861,
+            "confirmations_per_day": 0.9230769230769231,
+            "closes_per_day": 0.9230769230769231,
+            "states": {
+              "time": 7,
+              "stop": 4,
+              "target": 1
+            }
+          },
+          "5m/adverse": {
+            "closes": 11,
+            "wins": 2,
+            "win_rate": 0.18181818181818182,
+            "pf": 0.10084244576789958,
+            "net_r": -7.111953230710571,
+            "expectancy_r": -0.6465412027918701,
+            "dd_r": 7.500988890250608,
+            "confirmations_per_day": 0.9230769230769231,
+            "closes_per_day": 0.8461538461538461,
+            "states": {
+              "time": 7,
+              "stop": 4,
+              "expired_zone": 1
+            }
+          },
+          "15m/adverse": {
+            "closes": 8,
+            "wins": 1,
+            "win_rate": 0.125,
+            "pf": 0.05167135127531304,
+            "net_r": -5.792379147895592,
+            "expectancy_r": -0.724047393486949,
+            "dd_r": 6.10798709464824,
+            "confirmations_per_day": 0.9230769230769231,
+            "closes_per_day": 0.6153846153846154,
+            "states": {
+              "time": 5,
+              "stop": 3,
+              "expired_zone": 3,
+              "barrier_before_entry": 1
+            }
+          }
+        }
+      }
+    },
+    "GBPUSD/swing": {
+      "baseline": {
+        "watches": 7,
+        "plans": 1,
+        "days": 13,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "0m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          }
+        }
+      }
+    },
+    "USDJPY/scalp": {
+      "baseline": {
+        "watches": 49,
+        "plans": 8,
+        "days": 13,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 8,
+            "wins": 3,
+            "win_rate": 0.375,
+            "pf": 1.1889799121429918,
+            "net_r": 0.5227519926074222,
+            "expectancy_r": 0.06534399907592778,
+            "dd_r": 1.6212802908683461,
+            "confirmations_per_day": 0.6153846153846154,
+            "closes_per_day": 0.6153846153846154,
+            "states": {
+              "time": 3,
+              "target": 3,
+              "stop": 2
+            }
+          },
+          "5m/ordinary": {
+            "closes": 8,
+            "wins": 4,
+            "win_rate": 0.5,
+            "pf": 1.204279005890795,
+            "net_r": 0.5394175902076254,
+            "expectancy_r": 0.06742719877595317,
+            "dd_r": 1.550635834067839,
+            "confirmations_per_day": 0.6153846153846154,
+            "closes_per_day": 0.6153846153846154,
+            "states": {
+              "time": 3,
+              "target": 3,
+              "stop": 2
+            }
+          },
+          "15m/ordinary": {
+            "closes": 5,
+            "wins": 1,
+            "win_rate": 0.2,
+            "pf": 1.0386928907500004,
+            "net_r": 0.04787737620989452,
+            "expectancy_r": 0.009575475241978904,
+            "dd_r": 0.858275561114461,
+            "confirmations_per_day": 0.6153846153846154,
+            "closes_per_day": 0.38461538461538464,
+            "states": {
+              "time": 3,
+              "stop": 1,
+              "target": 1,
+              "expired_zone": 3
+            }
+          },
+          "0m/adverse": {
+            "closes": 8,
+            "wins": 3,
+            "win_rate": 0.375,
+            "pf": 0.7687768849666607,
+            "net_r": -0.7931887388050186,
+            "expectancy_r": -0.09914859235062733,
+            "dd_r": 2.246390891239024,
+            "confirmations_per_day": 0.6153846153846154,
+            "closes_per_day": 0.6153846153846154,
+            "states": {
+              "time": 3,
+              "target": 3,
+              "stop": 2
+            }
+          },
+          "5m/adverse": {
+            "closes": 8,
+            "wins": 3,
+            "win_rate": 0.375,
+            "pf": 0.7621037384404166,
+            "net_r": -0.7765506835482265,
+            "expectancy_r": -0.09706883544352832,
+            "dd_r": 2.1311916762013556,
+            "confirmations_per_day": 0.6153846153846154,
+            "closes_per_day": 0.6153846153846154,
+            "states": {
+              "time": 3,
+              "target": 3,
+              "stop": 2
+            }
+          },
+          "15m/adverse": {
+            "closes": 5,
+            "wins": 1,
+            "win_rate": 0.2,
+            "pf": 0.6701073962492955,
+            "net_r": -0.5613141351931465,
+            "expectancy_r": -0.1122628270386293,
+            "dd_r": 1.136813985855133,
+            "confirmations_per_day": 0.6153846153846154,
+            "closes_per_day": 0.38461538461538464,
+            "states": {
+              "time": 3,
+              "stop": 1,
+              "target": 1,
+              "expired_zone": 3
+            }
+          }
+        }
+      }
+    },
+    "USDJPY/swing": {
+      "baseline": {
+        "watches": 5,
+        "plans": 1,
+        "days": 13,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "0m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.07692307692307693,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 1
+            }
+          }
+        }
+      }
+    },
+    "BTCUSDT/scalp": {
+      "baseline": {
+        "watches": 92,
+        "plans": 23,
+        "days": 31,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 23,
+            "wins": 7,
+            "win_rate": 0.30434782608695654,
+            "pf": 0.3471047667948913,
+            "net_r": -7.577368785479315,
+            "expectancy_r": -0.32945081675997023,
+            "dd_r": 8.297416849326464,
+            "confirmations_per_day": 0.7419354838709677,
+            "closes_per_day": 0.7419354838709677,
+            "states": {
+              "time": 17,
+              "stop": 3,
+              "target": 3
+            }
+          },
+          "5m/ordinary": {
+            "closes": 22,
+            "wins": 6,
+            "win_rate": 0.2727272727272727,
+            "pf": 0.34611312011253015,
+            "net_r": -7.169583445230168,
+            "expectancy_r": -0.3258901566013713,
+            "dd_r": 7.542937818211304,
+            "confirmations_per_day": 0.7419354838709677,
+            "closes_per_day": 0.7096774193548387,
+            "states": {
+              "time": 16,
+              "stop": 3,
+              "target": 3,
+              "expired_zone": 1
+            }
+          },
+          "15m/ordinary": {
+            "closes": 13,
+            "wins": 3,
+            "win_rate": 0.23076923076923078,
+            "pf": 0.25581377138956446,
+            "net_r": -5.285279699956754,
+            "expectancy_r": -0.4065599769197503,
+            "dd_r": 6.3160919760921725,
+            "confirmations_per_day": 0.7419354838709677,
+            "closes_per_day": 0.41935483870967744,
+            "states": {
+              "time": 11,
+              "target": 1,
+              "stop": 1,
+              "expired_zone": 7,
+              "barrier_before_entry": 3
+            }
+          },
+          "0m/adverse": {
+            "closes": 23,
+            "wins": 5,
+            "win_rate": 0.21739130434782608,
+            "pf": 0.15756358658117062,
+            "net_r": -13.312857054875915,
+            "expectancy_r": -0.5788198719511267,
+            "dd_r": 13.639647235294424,
+            "confirmations_per_day": 0.7419354838709677,
+            "closes_per_day": 0.7419354838709677,
+            "states": {
+              "time": 17,
+              "stop": 3,
+              "target": 3
+            }
+          },
+          "5m/adverse": {
+            "closes": 22,
+            "wins": 5,
+            "win_rate": 0.22727272727272727,
+            "pf": 0.16411672290228294,
+            "net_r": -12.530967131665289,
+            "expectancy_r": -0.5695894150756949,
+            "dd_r": 12.56418762088907,
+            "confirmations_per_day": 0.7419354838709677,
+            "closes_per_day": 0.7096774193548387,
+            "states": {
+              "time": 16,
+              "stop": 3,
+              "target": 3,
+              "expired_zone": 1
+            }
+          },
+          "15m/adverse": {
+            "closes": 13,
+            "wins": 3,
+            "win_rate": 0.23076923076923078,
+            "pf": 0.12086091995667846,
+            "net_r": -8.292893776901948,
+            "expectancy_r": -0.6379149059155345,
+            "dd_r": 8.867335125155886,
+            "confirmations_per_day": 0.7419354838709677,
+            "closes_per_day": 0.41935483870967744,
+            "states": {
+              "time": 11,
+              "target": 1,
+              "stop": 1,
+              "expired_zone": 7,
+              "barrier_before_entry": 3
+            }
+          }
+        }
+      }
+    },
+    "ETHUSDT/scalp": {
+      "baseline": {
+        "watches": 209,
+        "plans": 71,
+        "days": 31,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 71,
+            "wins": 37,
+            "win_rate": 0.5211267605633803,
+            "pf": 0.95389210696496,
+            "net_r": -1.0887573303334572,
+            "expectancy_r": -0.015334610286386722,
+            "dd_r": 5.478513162926063,
+            "confirmations_per_day": 2.2903225806451615,
+            "closes_per_day": 2.2903225806451615,
+            "states": {
+              "time": 42,
+              "stop": 12,
+              "target": 17
+            }
+          },
+          "5m/ordinary": {
+            "closes": 65,
+            "wins": 32,
+            "win_rate": 0.49230769230769234,
+            "pf": 0.932513934275584,
+            "net_r": -1.3008224177064642,
+            "expectancy_r": -0.02001265258009945,
+            "dd_r": 5.25117129033031,
+            "confirmations_per_day": 2.2903225806451615,
+            "closes_per_day": 2.096774193548387,
+            "states": {
+              "time": 40,
+              "stop": 10,
+              "target": 15,
+              "barrier_before_entry": 3,
+              "expired_zone": 3
+            }
+          },
+          "15m/ordinary": {
+            "closes": 50,
+            "wins": 22,
+            "win_rate": 0.44,
+            "pf": 0.7291978044156082,
+            "net_r": -4.369114394986758,
+            "expectancy_r": -0.08738228789973515,
+            "dd_r": 7.724662518438128,
+            "confirmations_per_day": 2.2903225806451615,
+            "closes_per_day": 1.6129032258064515,
+            "states": {
+              "time": 35,
+              "stop": 6,
+              "target": 9,
+              "expired_zone": 13,
+              "barrier_before_entry": 8
+            }
+          },
+          "0m/adverse": {
+            "closes": 71,
+            "wins": 29,
+            "win_rate": 0.4084507042253521,
+            "pf": 0.5444965005900749,
+            "net_r": -13.883720170282498,
+            "expectancy_r": -0.1955453545110211,
+            "dd_r": 14.894888484526646,
+            "confirmations_per_day": 2.2903225806451615,
+            "closes_per_day": 2.2903225806451615,
+            "states": {
+              "time": 42,
+              "stop": 12,
+              "target": 17
+            }
+          },
+          "5m/adverse": {
+            "closes": 65,
+            "wins": 23,
+            "win_rate": 0.35384615384615387,
+            "pf": 0.5065324476643842,
+            "net_r": -12.860943718001872,
+            "expectancy_r": -0.19786067258464418,
+            "dd_r": 14.72238806468049,
+            "confirmations_per_day": 2.2903225806451615,
+            "closes_per_day": 2.096774193548387,
+            "states": {
+              "time": 40,
+              "stop": 10,
+              "target": 15,
+              "barrier_before_entry": 3,
+              "expired_zone": 3
+            }
+          },
+          "15m/adverse": {
+            "closes": 50,
+            "wins": 15,
+            "win_rate": 0.3,
+            "pf": 0.3910396152518503,
+            "net_r": -13.031130875884365,
+            "expectancy_r": -0.2606226175176873,
+            "dd_r": 15.239547312884564,
+            "confirmations_per_day": 2.2903225806451615,
+            "closes_per_day": 1.6129032258064515,
+            "states": {
+              "time": 35,
+              "stop": 6,
+              "target": 9,
+              "expired_zone": 13,
+              "barrier_before_entry": 8
+            }
+          }
+        }
+      }
+    },
+    "SOLUSDT/scalp": {
+      "baseline": {
+        "watches": 236,
+        "plans": 64,
+        "days": 31,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 64,
+            "wins": 36,
+            "win_rate": 0.5625,
+            "pf": 1.3262032124561287,
+            "net_r": 6.201257886797246,
+            "expectancy_r": 0.09689465448120697,
+            "dd_r": 5.259847406631997,
+            "confirmations_per_day": 2.064516129032258,
+            "closes_per_day": 2.064516129032258,
+            "states": {
+              "time": 40,
+              "target": 17,
+              "stop": 7
+            }
+          },
+          "5m/ordinary": {
+            "closes": 60,
+            "wins": 35,
+            "win_rate": 0.5833333333333334,
+            "pf": 1.4515743322800891,
+            "net_r": 7.596377849827865,
+            "expectancy_r": 0.1266062974971311,
+            "dd_r": 5.334153772077682,
+            "confirmations_per_day": 2.064516129032258,
+            "closes_per_day": 1.935483870967742,
+            "states": {
+              "time": 38,
+              "target": 15,
+              "stop": 7,
+              "barrier_before_entry": 2,
+              "expired_zone": 2
+            }
+          },
+          "15m/ordinary": {
+            "closes": 41,
+            "wins": 27,
+            "win_rate": 0.6585365853658537,
+            "pf": 2.4344285051064336,
+            "net_r": 10.158583268551963,
+            "expectancy_r": 0.2477703236232186,
+            "dd_r": 2.8629516378133477,
+            "confirmations_per_day": 2.064516129032258,
+            "closes_per_day": 1.3225806451612903,
+            "states": {
+              "time": 28,
+              "target": 10,
+              "stop": 3,
+              "barrier_before_entry": 6,
+              "expired_zone": 17
+            }
+          },
+          "0m/adverse": {
+            "closes": 64,
+            "wins": 31,
+            "win_rate": 0.484375,
+            "pf": 0.781348960604752,
+            "net_r": -5.337852840439551,
+            "expectancy_r": -0.08340395063186798,
+            "dd_r": 9.40647318168623,
+            "confirmations_per_day": 2.064516129032258,
+            "closes_per_day": 2.064516129032258,
+            "states": {
+              "time": 40,
+              "target": 17,
+              "stop": 7
+            }
+          },
+          "5m/adverse": {
+            "closes": 60,
+            "wins": 31,
+            "win_rate": 0.5166666666666667,
+            "pf": 0.8621150059841339,
+            "net_r": -2.983725026694201,
+            "expectancy_r": -0.049728750444903345,
+            "dd_r": 8.222646693436864,
+            "confirmations_per_day": 2.064516129032258,
+            "closes_per_day": 1.935483870967742,
+            "states": {
+              "time": 38,
+              "target": 15,
+              "stop": 7,
+              "barrier_before_entry": 2,
+              "expired_zone": 2
+            }
+          },
+          "15m/adverse": {
+            "closes": 41,
+            "wins": 22,
+            "win_rate": 0.5365853658536586,
+            "pf": 1.3268535601973614,
+            "net_r": 3.2125986137630225,
+            "expectancy_r": 0.07835606375031762,
+            "dd_r": 3.959561945078897,
+            "confirmations_per_day": 2.064516129032258,
+            "closes_per_day": 1.3225806451612903,
+            "states": {
+              "time": 28,
+              "target": 10,
+              "stop": 3,
+              "barrier_before_entry": 6,
+              "expired_zone": 17
+            }
+          }
+        }
+      }
+    },
+    "fx_pool/scalp": {
+      "baseline": {
+        "watches": 96,
+        "plans": 20,
+        "days": 13,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 20,
+            "wins": 7,
+            "win_rate": 0.35,
+            "pf": 0.6943685165631805,
+            "net_r": -2.6937741168347813,
+            "expectancy_r": -0.13468870584173906,
+            "dd_r": 3.979938411276069,
+            "confirmations_per_day": 1.5384615384615385,
+            "closes_per_day": 1.5384615384615385,
+            "states": {
+              "time": 10,
+              "stop": 6,
+              "target": 4
+            }
+          },
+          "5m/ordinary": {
+            "closes": 19,
+            "wins": 7,
+            "win_rate": 0.3684210526315789,
+            "pf": 0.5097729393765571,
+            "net_r": -4.324497168779612,
+            "expectancy_r": -0.22760511414629536,
+            "dd_r": 4.925844597513409,
+            "confirmations_per_day": 1.5384615384615385,
+            "closes_per_day": 1.4615384615384615,
+            "states": {
+              "time": 10,
+              "stop": 6,
+              "target": 3,
+              "expired_zone": 1
+            }
+          },
+          "15m/ordinary": {
+            "closes": 13,
+            "wins": 2,
+            "win_rate": 0.15384615384615385,
+            "pf": 0.2974206414835299,
+            "net_r": -4.187290652534397,
+            "expectancy_r": -0.3220992809641844,
+            "dd_r": 4.674636638819103,
+            "confirmations_per_day": 1.5384615384615385,
+            "closes_per_day": 1,
+            "states": {
+              "time": 8,
+              "stop": 4,
+              "target": 1,
+              "expired_zone": 6,
+              "barrier_before_entry": 1
+            }
+          },
+          "0m/adverse": {
+            "closes": 20,
+            "wins": 7,
+            "win_rate": 0.35,
+            "pf": 0.4258442218974212,
+            "net_r": -6.3982378008835585,
+            "expectancy_r": -0.3199118900441779,
+            "dd_r": 6.82116317401788,
+            "confirmations_per_day": 1.5384615384615385,
+            "closes_per_day": 1.5384615384615385,
+            "states": {
+              "time": 10,
+              "stop": 6,
+              "target": 4
+            }
+          },
+          "5m/adverse": {
+            "closes": 19,
+            "wins": 5,
+            "win_rate": 0.2631578947368421,
+            "pf": 0.2940187357445234,
+            "net_r": -7.888503914258798,
+            "expectancy_r": -0.4151844165399367,
+            "dd_r": 8.277539573798835,
+            "confirmations_per_day": 1.5384615384615385,
+            "closes_per_day": 1.4615384615384615,
+            "states": {
+              "time": 10,
+              "stop": 6,
+              "target": 3,
+              "expired_zone": 1
+            }
+          },
+          "15m/adverse": {
+            "closes": 13,
+            "wins": 2,
+            "win_rate": 0.15384615384615385,
+            "pf": 0.18641408910957738,
+            "net_r": -6.35369328308874,
+            "expectancy_r": -0.4887456371606723,
+            "dd_r": 6.669301229841388,
+            "confirmations_per_day": 1.5384615384615385,
+            "closes_per_day": 1,
+            "states": {
+              "time": 8,
+              "stop": 4,
+              "target": 1,
+              "expired_zone": 6,
+              "barrier_before_entry": 1
+            }
+          }
+        }
+      }
+    },
+    "fx_pool/swing": {
+      "baseline": {
+        "watches": 12,
+        "plans": 2,
+        "days": 13,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.15384615384615385,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 2
+            }
+          },
+          "5m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.15384615384615385,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 2
+            }
+          },
+          "15m/ordinary": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.15384615384615385,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 2
+            }
+          },
+          "0m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.15384615384615385,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 2
+            }
+          },
+          "5m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.15384615384615385,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 2
+            }
+          },
+          "15m/adverse": {
+            "closes": 0,
+            "wins": 0,
+            "win_rate": null,
+            "pf": null,
+            "net_r": 0,
+            "expectancy_r": null,
+            "dd_r": 0,
+            "confirmations_per_day": 0.15384615384615385,
+            "closes_per_day": 0,
+            "states": {
+              "unresolved_gap_or_cutoff": 2
+            }
+          }
+        }
+      }
+    },
+    "crypto_pool/scalp": {
+      "baseline": {
+        "watches": 537,
+        "plans": 157,
+        "days": 31,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 157,
+            "wins": 79,
+            "win_rate": 0.5031847133757962,
+            "pf": 0.933848820623958,
+            "net_r": -3.5873428585946483,
+            "expectancy_r": -0.02284931757066655,
+            "dd_r": 9.20463733078535,
+            "confirmations_per_day": 5.064516129032258,
+            "closes_per_day": 5.064516129032258,
+            "states": {
+              "time": 99,
+              "stop": 22,
+              "target": 36
+            }
+          },
+          "5m/ordinary": {
+            "closes": 146,
+            "wins": 72,
+            "win_rate": 0.4931506849315068,
+            "pf": 0.9622853146702157,
+            "net_r": -1.7749274767938834,
+            "expectancy_r": -0.012157037512286873,
+            "dd_r": 9.354361726101724,
+            "confirmations_per_day": 5.064516129032258,
+            "closes_per_day": 4.709677419354839,
+            "states": {
+              "time": 94,
+              "stop": 20,
+              "target": 32,
+              "barrier_before_entry": 5,
+              "expired_zone": 6
+            }
+          },
+          "15m/ordinary": {
+            "closes": 103,
+            "wins": 51,
+            "win_rate": 0.49514563106796117,
+            "pf": 0.9782645396495739,
+            "net_r": -0.658976447698703,
+            "expectancy_r": -0.006397829589307796,
+            "dd_r": 7.517079724781276,
+            "confirmations_per_day": 5.064516129032258,
+            "closes_per_day": 3.3225806451612905,
+            "states": {
+              "time": 74,
+              "stop": 10,
+              "target": 19,
+              "expired_zone": 37,
+              "barrier_before_entry": 17
+            }
+          },
+          "0m/adverse": {
+            "closes": 157,
+            "wins": 64,
+            "win_rate": 0.40764331210191085,
+            "pf": 0.5254910889851254,
+            "net_r": -33.54559837984213,
+            "expectancy_r": -0.2136662317187397,
+            "dd_r": 35.04180437679209,
+            "confirmations_per_day": 5.064516129032258,
+            "closes_per_day": 5.064516129032258,
+            "states": {
+              "time": 99,
+              "stop": 22,
+              "target": 36
+            }
+          },
+          "5m/adverse": {
+            "closes": 146,
+            "wins": 58,
+            "win_rate": 0.3972602739726027,
+            "pf": 0.534789733022369,
+            "net_r": -29.16538425150907,
+            "expectancy_r": -0.19976290583225392,
+            "dd_r": 30.341867181198552,
+            "confirmations_per_day": 5.064516129032258,
+            "closes_per_day": 4.709677419354839,
+            "states": {
+              "time": 94,
+              "stop": 20,
+              "target": 32,
+              "barrier_before_entry": 5,
+              "expired_zone": 6
+            }
+          },
+          "15m/adverse": {
+            "closes": 103,
+            "wins": 39,
+            "win_rate": 0.3786407766990291,
+            "pf": 0.5287045362240173,
+            "net_r": -19.163256838496064,
+            "expectancy_r": -0.18605103726695207,
+            "dd_r": 21.85823724784413,
+            "confirmations_per_day": 5.064516129032258,
+            "closes_per_day": 3.3225806451612905,
+            "states": {
+              "time": 74,
+              "stop": 10,
+              "target": 19,
+              "expired_zone": 37,
+              "barrier_before_entry": 17
+            }
+          }
+        }
+      }
+    }
+  },
+  "choices": {
+    "USDJPY/scalp": "baseline",
+    "ETHUSDT/scalp": "baseline",
+    "SOLUSDT/scalp": "baseline"
+  }
+}
