@@ -21,7 +21,7 @@ export default function AISignals() {
           </h1>
 
           <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-2xl mx-auto">
-            Systematic market scanning, rule-based strategy evaluation, and centralized arbitration deliver precise trading setups directly to your Telegram and HashiBot Dashboard.
+            Follow rule-based Crypto and Gold setups, Forex market analysis and important price levels in Telegram and your HashiBot dashboard.
           </p>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -48,20 +48,20 @@ export default function AISignals() {
           <div className="text-xs font-bold uppercase tracking-wider text-blue-400">Systematic Generation</div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">Signal Decision Pipeline</h2>
           <p className="text-xs sm:text-sm text-zinc-400 max-w-xl mx-auto">
-            Every signal passes through an 8-stage verification process before dispatch.
+            From market analysis to a confirmed setup, delivery and recorded outcome.
           </p>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
           {[
-            { step: '1', name: 'Market Data', detail: 'Real-time WebSocket tick feeds' },
+            { step: '1', name: 'Market Data', detail: 'Market prices and closed candles' },
             { step: '2', name: 'Scanner', detail: 'Multi-timeframe structure scan' },
-            { step: '3', name: 'Strategies', detail: 'Compression & pullback evaluation' },
-            { step: '4', name: 'Qualification', detail: '7-factor grading thresholds' },
-            { step: '5', name: 'Arbitration', detail: 'Deterministic winner selection' },
-            { step: '6', name: 'Signal Truth', detail: 'Immutable record saved' },
+            { step: '3', name: 'Strategies', detail: 'Strategy-specific market conditions' },
+            { step: '4', name: 'Qualification', detail: 'Entry and release checks' },
+            { step: '5', name: 'Arbitration', detail: 'Select distinct opportunities' },
+            { step: '6', name: 'Signal Truth', detail: 'Record the original trade plan' },
             { step: '7', name: 'Delivery', detail: 'Dashboard & Telegram dispatch' },
-            { step: '8', name: 'Outcome Track', detail: 'Verified TP/SL performance log' },
+            { step: '8', name: 'Outcome Track', detail: 'Reference outcomes and trade updates' },
           ].map((item) => (
             <div key={item.step} className="bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 space-y-1">
               <span className="text-[10px] font-bold text-blue-400 font-mono">STEP {item.step}</span>
@@ -78,7 +78,7 @@ export default function AISignals() {
           <div className="text-center space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-blue-400">Signal Format & Anatomy</div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">What A HashiBot Signal Looks Like</h2>
-            <p className="text-xs text-zinc-400">Every signal provides exact parameters, stop losses, profit targets, and evidence reasoning.</p>
+            <p className="text-xs text-zinc-400">Each confirmed setup includes direction, an entry plan, a protective stop, and targets or an appropriate trailing or time-based exit.</p>
           </div>
 
           {/* Signal Card Component */}
@@ -175,12 +175,12 @@ export default function AISignals() {
             },
             {
               title: 'Instant Telegram Notifications',
-              desc: 'High-priority notifications delivered directly to your phone via Telegram within milliseconds of signal approval.',
+              desc: 'Receive selected signals and important trade updates directly on Telegram.',
               icon: Bell,
             },
             {
               title: 'Transparent Performance Audit',
-              desc: 'Every signal is logged to public history upon generation and tracked until SL exit or TP target achievement.',
+              desc: 'Follow delivered signals and their reference outcomes, including targets, stops and scheduled or trailing exits.',
               icon: BarChart3,
             },
           ].map((item) => {
