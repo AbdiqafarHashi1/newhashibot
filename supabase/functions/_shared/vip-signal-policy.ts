@@ -1,4 +1,3 @@
-import {PERSONAL_FOREX_STRATEGIES} from './strategy-deployment-policy.ts';
 import {COST_POSITIVE_CONFIG_IDS} from './cost-positive-configs.ts';
 // Separate the Crypto Signal product roster from Personal Execution.
 // This preserves the current membership; adding a Personal strategy never publishes it.
@@ -10,7 +9,11 @@ export const CRYPTO_VIP_CONFIG_IDS:readonly string[]=Object.freeze([
 ]);
 export const CRYPTO_VIP_SOURCE_POLICY='crypto-vip-source-v1' as const;
 export const CRYPTO_VIP_TP1_FRACTION=.5;
-export const VIP_CONFIG_IDS=[...CRYPTO_VIP_CONFIG_IDS,...PERSONAL_FOREX_STRATEGIES];
+// Frozen reference lineup for historical cards and the browser ledger. New Forex delivery also
+// requires a strategy/instrument release in forex-vip-releases, independent of Personal Execution.
+export const VIP_CONFIG_IDS=[...CRYPTO_VIP_CONFIG_IDS,
+  'gold.native-momentum-15-48-2-5', 'gold.native-band-reentry-15-48-3-5',
+  'forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008', 'forex.native-band-reentry-60-12-2-5'];
 export const VIP_EXCLUDED_STRATEGIES=new Set(COST_POSITIVE_CONFIG_IDS.filter(id=>!VIP_CONFIG_IDS.includes(id)));
 // Classification snapshot: the 1,159 recovered closed source trades. No public probability claims.
 const INTRADAY=new Set(['crypto.native-vwap-reclaim-5-24-2-1.5-dogeusdt-h12-v0.006','crypto.native-failed-breakout-15-48-3-1.5-ltcusdt-h24-v0.006','forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008','forex.native-squeeze-15-48-2-3-usdjpy-h12']);

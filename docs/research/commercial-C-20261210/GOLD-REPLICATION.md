@@ -1,0 +1,5 @@
+# Frozen follow-up on the Gold sleeve
+
+Ordered April–May quotes yielded 35/56 net wins on the unchanged PAXG follower, PF 1.660 and +12.755R. Adding it to the four frozen rules gave 184 completions versus 159 and PF 1.109 versus 1.044, but fifteen-minute stressed return fell from −10.651R to −11.075R. The predeclared portfolio addition failed.
+
+Carry only the standalone follower, its matched opposite-direction and price-only controls unchanged to the previously used July and September development blocks. Use original whole-month Exness and Binance PAXGUSDT inputs, score July 6 through August 1 exclusive and September 8 through September 30 exclusive, and censor exits at block end. Compute ordered-quote outcomes for all three arms, five-/fifteen-minute stress and block uncertainty. No parameter changes or new portfolio subsets. Evaluate whether the primary remains positive at both stressed delays on each block. Record all failures. Targets for the combined channel still apply. No request for an independent allocation or a connected customer send follows from these diagnostic tests.

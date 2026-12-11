@@ -1,0 +1,5 @@
+# Commodity volatility across observed sessions
+
+Generation 8 made zero watches on both inputs. Each commodity had 848 complete H1 bars in the discovery score interval. Its longest uninterrupted run was 23, shorter than the 28 required by the first protocol. AUDJPY had the same limit. There was no economic result to interpret.
+
+Retain the failed definitions. The replacement estimates volatility from the most recent 24 **adjacent observed one-hour returns** ending at least three hours before the watch, all within the last seven calendar days. Require four consecutive closes for the actual three-hour impulse and a valid observed preceding watch decision. Compute target ATR from the most recent twelve adjacent observed true ranges within seven days, and require the current and preceding target hours. Missing bars give no return, true range, signal or execution mark. The estimator does not classify closures or fill data gaps. Keep every other rule, control, regime, cost and gate fixed. Reuse the same declared inputs. This generation tests the commodity transmission hypothesis under a clock that the feeds actually support.

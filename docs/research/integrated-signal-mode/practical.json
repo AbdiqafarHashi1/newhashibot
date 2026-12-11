@@ -1,0 +1,1872 @@
+{
+  "sources": {
+    "GBPUSD-5m-2026-02.json.gz": "9bcfabdf78fbede6ba78328610c1dc827a491a2583b8872c17f5c3ceb60d05b5",
+    "GBPUSD-5m-2026-03.json.gz": "92b031d0cc56e293c4447ee3331618a2046a00a7e7d5feca89a6356f0e7f3680",
+    "USDJPY-5m-2026-02.json.gz": "f5a0614cc88f15a081d1c46d71006e1edec67046be708ef10307b88777e5b02b",
+    "USDJPY-5m-2026-03.json.gz": "5b7df20e42a0aca4b5365fe5e58a0b0317c19f44a673ed3a3e5c13f50228966b",
+    "klines-BTCUSDT-15m-1746057600000-1754006400000.json.gz": "b01fd880bd7c512afd008ba07fb061c42beda8b37022e61020b8393598ac74ae",
+    "funding-BTCUSDT-rates-1746057600000-1754006400000.json.gz": "942daad5deca8299f55f3d0e471c57a903ab083a56a029d495123ff244337603",
+    "klines-ETHUSDT-15m-1746057600000-1754006400000.json.gz": "70c4de9d5320bbef09a8cf679ce36095257ce24787eccebdc695b7863b9d4eb7",
+    "funding-ETHUSDT-rates-1746057600000-1754006400000.json.gz": "e7eec4008b50e9a81b1c5d467f9ea929e6422c32fea1c5949466744099caf7ca",
+    "klines-SOLUSDT-15m-1746057600000-1754006400000.json.gz": "a3a4fba30f9e8205837c6c729866ae4fd1398af707a13850599c7d6d9b3c8be7",
+    "funding-SOLUSDT-rates-1746057600000-1754006400000.json.gz": "ab662603df396fbf76a4f6e047187b21d56884b9789ea1188bb5b2ab5c613042"
+  },
+  "books": {
+    "CR-COMPRESSION": {
+      "all": {
+        "0m/ordinary": {
+          "plans": 1773,
+          "closes": 1770,
+          "wins": 496,
+          "net_r": -637.1969213906269,
+          "pf": 0.27995309282215325,
+          "expectancy_r": -0.3599982606726706,
+          "drawdown_r": 637.9993974526806,
+          "days": 92,
+          "closes_per_day": 19.23913043478261,
+          "days_with_five": 92,
+          "monthly_r": {
+            "2025-05": -194.2998956745099,
+            "2025-06": -204.32216307388268,
+            "2025-07": -238.5748626422335
+          },
+          "states": {
+            "time": 1419,
+            "target": 108,
+            "stop": 243,
+            "unresolved_gap_or_cutoff": 3
+          }
+        },
+        "0m/adverse": {
+          "plans": 1773,
+          "closes": 1770,
+          "wins": 325,
+          "net_r": -1155.2137150027972,
+          "pf": 0.11808987137822187,
+          "expectancy_r": -0.6526631158207894,
+          "drawdown_r": 1155.5042365081736,
+          "days": 92,
+          "closes_per_day": 19.23913043478261,
+          "days_with_five": 92,
+          "monthly_r": {
+            "2025-05": -345.95862277801126,
+            "2025-06": -379.508002781659,
+            "2025-07": -429.7470894431287
+          },
+          "states": {
+            "time": 1419,
+            "target": 108,
+            "stop": 243,
+            "unresolved_gap_or_cutoff": 3
+          }
+        },
+        "5m/ordinary": {
+          "plans": 1773,
+          "closes": 1627,
+          "wins": 453,
+          "net_r": -567.097168123435,
+          "pf": 0.25902776225310586,
+          "expectancy_r": -0.34855388329651815,
+          "drawdown_r": 567.7359492410568,
+          "days": 92,
+          "closes_per_day": 17.684782608695652,
+          "days_with_five": 92,
+          "monthly_r": {
+            "2025-05": -178.34479718035197,
+            "2025-06": -174.65524761341487,
+            "2025-07": -214.09712332966856
+          },
+          "states": {
+            "time": 1348,
+            "barrier_before_entry": 52,
+            "stop": 205,
+            "expired_zone": 91,
+            "target": 74,
+            "unresolved_gap_or_cutoff": 3
+          }
+        },
+        "5m/adverse": {
+          "plans": 1773,
+          "closes": 1627,
+          "wins": 289,
+          "net_r": -1036.508717760585,
+          "pf": 0.10194681438667136,
+          "expectancy_r": -0.6370674356242071,
+          "drawdown_r": 1036.7187150724128,
+          "days": 92,
+          "closes_per_day": 17.684782608695652,
+          "days_with_five": 92,
+          "monthly_r": {
+            "2025-05": -317.16548074193804,
+            "2025-06": -327.03558023520065,
+            "2025-07": -392.3076567834446
+          },
+          "states": {
+            "time": 1348,
+            "barrier_before_entry": 52,
+            "stop": 205,
+            "expired_zone": 91,
+            "target": 74,
+            "unresolved_gap_or_cutoff": 3
+          }
+        },
+        "15m/ordinary": {
+          "plans": 1773,
+          "closes": 1128,
+          "wins": 309,
+          "net_r": -370.2324076110596,
+          "pf": 0.2243919585671454,
+          "expectancy_r": -0.32822021951335073,
+          "drawdown_r": 370.9232055447467,
+          "days": 92,
+          "closes_per_day": 12.26086956521739,
+          "days_with_five": 91,
+          "monthly_r": {
+            "2025-05": -115.92907179641142,
+            "2025-06": -120.84542746867402,
+            "2025-07": -133.45790834597378
+          },
+          "states": {
+            "time": 1007,
+            "barrier_before_entry": 103,
+            "expired_zone": 539,
+            "stop": 95,
+            "target": 26,
+            "unresolved_gap_or_cutoff": 3
+          }
+        },
+        "15m/adverse": {
+          "plans": 1773,
+          "closes": 1128,
+          "wins": 166,
+          "net_r": -686.8897905136308,
+          "pf": 0.08004921647446493,
+          "expectancy_r": -0.6089448497461266,
+          "drawdown_r": 687.1319975028781,
+          "days": 92,
+          "closes_per_day": 12.26086956521739,
+          "days_with_five": 91,
+          "monthly_r": {
+            "2025-05": -209.96993964908737,
+            "2025-06": -222.66148331641574,
+            "2025-07": -254.2583675481275
+          },
+          "states": {
+            "time": 1007,
+            "barrier_before_entry": 103,
+            "expired_zone": 539,
+            "stop": 95,
+            "target": 26,
+            "unresolved_gap_or_cutoff": 3
+          }
+        }
+      },
+      "symbols": {
+        "BTCUSDT": {
+          "0m/ordinary": {
+            "plans": 621,
+            "closes": 620,
+            "wins": 119,
+            "net_r": -356.391817548306,
+            "pf": 0.1257380307458434,
+            "expectancy_r": -0.5748255121746871,
+            "drawdown_r": 356.4801204203687,
+            "days": 92,
+            "closes_per_day": 6.739130434782608,
+            "days_with_five": 86,
+            "monthly_r": {
+              "2025-05": -112.18353906462774,
+              "2025-06": -113.79800007701816,
+              "2025-07": -130.41027840666018
+            },
+            "states": {
+              "time": 492,
+              "stop": 94,
+              "target": 34,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "0m/adverse": {
+            "plans": 621,
+            "closes": 620,
+            "wins": 54,
+            "net_r": -638.5308793628776,
+            "pf": 0.03127174484092853,
+            "expectancy_r": -1.0298885151014154,
+            "drawdown_r": 638.5308793628776,
+            "days": 92,
+            "closes_per_day": 6.739130434782608,
+            "days_with_five": 86,
+            "monthly_r": {
+              "2025-05": -197.6574819718203,
+              "2025-06": -207.99288631161266,
+              "2025-07": -232.8805110794451
+            },
+            "states": {
+              "time": 492,
+              "stop": 94,
+              "target": 34,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/ordinary": {
+            "plans": 621,
+            "closes": 569,
+            "wins": 104,
+            "net_r": -319.83059909391386,
+            "pf": 0.10870781497192782,
+            "expectancy_r": -0.562092441289831,
+            "drawdown_r": 320.12906623304104,
+            "days": 92,
+            "closes_per_day": 6.184782608695652,
+            "days_with_five": 79,
+            "monthly_r": {
+              "2025-05": -97.58138274596769,
+              "2025-06": -102.38697510076271,
+              "2025-07": -119.86224124718375
+            },
+            "states": {
+              "time": 467,
+              "stop": 79,
+              "expired_zone": 32,
+              "barrier_before_entry": 19,
+              "target": 23,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/adverse": {
+            "plans": 621,
+            "closes": 569,
+            "wins": 43,
+            "net_r": -576.3930373903203,
+            "pf": 0.024682677095034206,
+            "expectancy_r": -1.0129930358353607,
+            "drawdown_r": 576.3930373903203,
+            "days": 92,
+            "closes_per_day": 6.184782608695652,
+            "days_with_five": 79,
+            "monthly_r": {
+              "2025-05": -175.45627681208117,
+              "2025-06": -185.75328058715985,
+              "2025-07": -215.1834799910791
+            },
+            "states": {
+              "time": 467,
+              "stop": 79,
+              "expired_zone": 32,
+              "barrier_before_entry": 19,
+              "target": 23,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/ordinary": {
+            "plans": 621,
+            "closes": 400,
+            "wins": 71,
+            "net_r": -208.2728502997013,
+            "pf": 0.08565449773921018,
+            "expectancy_r": -0.5206821257492532,
+            "drawdown_r": 208.59110199682925,
+            "days": 92,
+            "closes_per_day": 4.3478260869565215,
+            "days_with_five": 43,
+            "monthly_r": {
+              "2025-05": -64.38896952268539,
+              "2025-06": -67.02933419964427,
+              "2025-07": -76.85454657737164
+            },
+            "states": {
+              "time": 357,
+              "stop": 35,
+              "expired_zone": 176,
+              "barrier_before_entry": 44,
+              "target": 8,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/adverse": {
+            "plans": 621,
+            "closes": 400,
+            "wins": 19,
+            "net_r": -382.0483416512431,
+            "pf": 0.015209457461503406,
+            "expectancy_r": -0.9551208541281078,
+            "drawdown_r": 382.0483416512431,
+            "days": 92,
+            "closes_per_day": 4.3478260869565215,
+            "days_with_five": 43,
+            "monthly_r": {
+              "2025-05": -118.3853496209942,
+              "2025-06": -121.41694191632082,
+              "2025-07": -142.24605011392805
+            },
+            "states": {
+              "time": 357,
+              "stop": 35,
+              "expired_zone": 176,
+              "barrier_before_entry": 44,
+              "target": 8,
+              "unresolved_gap_or_cutoff": 1
+            }
+          }
+        },
+        "ETHUSDT": {
+          "0m/ordinary": {
+            "plans": 559,
+            "closes": 558,
+            "wins": 174,
+            "net_r": -138.37329805963205,
+            "pf": 0.4199354947149223,
+            "expectancy_r": -0.24798082089539794,
+            "drawdown_r": 138.37329805963205,
+            "days": 92,
+            "closes_per_day": 6.065217391304348,
+            "days_with_five": 77,
+            "monthly_r": {
+              "2025-05": -32.26929825177867,
+              "2025-06": -47.10111255049311,
+              "2025-07": -59.00288725736033
+            },
+            "states": {
+              "time": 441,
+              "stop": 71,
+              "target": 46,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "0m/adverse": {
+            "plans": 559,
+            "closes": 558,
+            "wins": 126,
+            "net_r": -263.2759985948379,
+            "pf": 0.20679910573257793,
+            "expectancy_r": -0.47182078601225436,
+            "drawdown_r": 263.2759985948379,
+            "days": 92,
+            "closes_per_day": 6.065217391304348,
+            "days_with_five": 77,
+            "monthly_r": {
+              "2025-05": -63.768938778005015,
+              "2025-06": -92.99404381127134,
+              "2025-07": -106.51301600556187
+            },
+            "states": {
+              "time": 441,
+              "stop": 71,
+              "target": 46,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/ordinary": {
+            "plans": 559,
+            "closes": 513,
+            "wins": 156,
+            "net_r": -127.43778979410651,
+            "pf": 0.3823779724840931,
+            "expectancy_r": -0.24841674423802437,
+            "drawdown_r": 127.43778979410651,
+            "days": 92,
+            "closes_per_day": 5.576086956521739,
+            "days_with_five": 74,
+            "monthly_r": {
+              "2025-05": -37.0833385567278,
+              "2025-06": -38.78957074022754,
+              "2025-07": -51.56488049715125
+            },
+            "states": {
+              "time": 418,
+              "expired_zone": 26,
+              "stop": 63,
+              "barrier_before_entry": 19,
+              "target": 32,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/adverse": {
+            "plans": 559,
+            "closes": 513,
+            "wins": 113,
+            "net_r": -239.05184334909382,
+            "pf": 0.17749500568924984,
+            "expectancy_r": -0.465987998731177,
+            "drawdown_r": 239.05184334909382,
+            "days": 92,
+            "closes_per_day": 5.576086956521739,
+            "days_with_five": 74,
+            "monthly_r": {
+              "2025-05": -65.54485428106396,
+              "2025-06": -77.24693101582383,
+              "2025-07": -96.26005805220595
+            },
+            "states": {
+              "time": 418,
+              "expired_zone": 26,
+              "stop": 63,
+              "barrier_before_entry": 19,
+              "target": 32,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/ordinary": {
+            "plans": 559,
+            "closes": 354,
+            "wins": 112,
+            "net_r": -82.61260275940684,
+            "pf": 0.3315327628723969,
+            "expectancy_r": -0.2333689343486069,
+            "drawdown_r": 82.61260275940684,
+            "days": 92,
+            "closes_per_day": 3.847826086956522,
+            "days_with_five": 31,
+            "monthly_r": {
+              "2025-05": -23.834225562918977,
+              "2025-06": -29.327460160676598,
+              "2025-07": -29.450917035811237
+            },
+            "states": {
+              "time": 312,
+              "expired_zone": 168,
+              "barrier_before_entry": 36,
+              "stop": 32,
+              "target": 10,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/adverse": {
+            "plans": 559,
+            "closes": 354,
+            "wins": 64,
+            "net_r": -158.12862106708602,
+            "pf": 0.13407541227669822,
+            "expectancy_r": -0.44669101996351984,
+            "drawdown_r": 158.12862106708602,
+            "days": 92,
+            "closes_per_day": 3.847826086956522,
+            "days_with_five": 31,
+            "monthly_r": {
+              "2025-05": -42.46782932903764,
+              "2025-06": -56.32492719571633,
+              "2025-07": -59.335864542332
+            },
+            "states": {
+              "time": 312,
+              "expired_zone": 168,
+              "barrier_before_entry": 36,
+              "stop": 32,
+              "target": 10,
+              "unresolved_gap_or_cutoff": 1
+            }
+          }
+        },
+        "SOLUSDT": {
+          "0m/ordinary": {
+            "plans": 593,
+            "closes": 592,
+            "wins": 203,
+            "net_r": -142.4318057826879,
+            "pf": 0.40340494859476667,
+            "expectancy_r": -0.2405942665248106,
+            "drawdown_r": 144.134742571586,
+            "days": 92,
+            "closes_per_day": 6.434782608695652,
+            "days_with_five": 84,
+            "monthly_r": {
+              "2025-05": -49.84705835810342,
+              "2025-06": -43.423050446371334,
+              "2025-07": -49.16169697821304
+            },
+            "states": {
+              "target": 28,
+              "time": 486,
+              "stop": 78,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "0m/adverse": {
+            "plans": 593,
+            "closes": 592,
+            "wins": 145,
+            "net_r": -253.4068370450827,
+            "pf": 0.20522314315818235,
+            "expectancy_r": -0.42805208960318025,
+            "drawdown_r": 254.60946111456164,
+            "days": 92,
+            "closes_per_day": 6.434782608695652,
+            "days_with_five": 84,
+            "monthly_r": {
+              "2025-05": -84.53220202818575,
+              "2025-06": -78.52107265877514,
+              "2025-07": -90.35356235812182
+            },
+            "states": {
+              "target": 28,
+              "time": 486,
+              "stop": 78,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/ordinary": {
+            "plans": 593,
+            "closes": 545,
+            "wins": 193,
+            "net_r": -119.82877923541449,
+            "pf": 0.40135463118327386,
+            "expectancy_r": -0.21986931969800824,
+            "drawdown_r": 120.32255691761283,
+            "days": 92,
+            "closes_per_day": 5.923913043478261,
+            "days_with_five": 74,
+            "monthly_r": {
+              "2025-05": -43.68007587765662,
+              "2025-06": -33.4787017724246,
+              "2025-07": -42.6700015853334
+            },
+            "states": {
+              "barrier_before_entry": 14,
+              "time": 463,
+              "stop": 63,
+              "target": 19,
+              "expired_zone": 33,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/adverse": {
+            "plans": 593,
+            "closes": 545,
+            "wins": 133,
+            "net_r": -221.0638370211693,
+            "pf": 0.18891787184605774,
+            "expectancy_r": -0.40562171930489777,
+            "drawdown_r": 221.27383433299724,
+            "days": 92,
+            "closes_per_day": 5.923913043478261,
+            "days_with_five": 74,
+            "monthly_r": {
+              "2025-05": -76.16434964879275,
+              "2025-06": -64.03536863221724,
+              "2025-07": -80.86411874015928
+            },
+            "states": {
+              "barrier_before_entry": 14,
+              "time": 463,
+              "stop": 63,
+              "target": 19,
+              "expired_zone": 33,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/ordinary": {
+            "plans": 593,
+            "closes": 374,
+            "wins": 126,
+            "net_r": -79.34695455195116,
+            "pf": 0.3701426543442213,
+            "expectancy_r": -0.21215763249184802,
+            "drawdown_r": 80.50946615936346,
+            "days": 92,
+            "closes_per_day": 4.065217391304348,
+            "days_with_five": 35,
+            "monthly_r": {
+              "2025-05": -27.705876710807047,
+              "2025-06": -24.488633108353095,
+              "2025-07": -27.15244473279098
+            },
+            "states": {
+              "barrier_before_entry": 23,
+              "expired_zone": 195,
+              "time": 338,
+              "stop": 28,
+              "target": 8,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/adverse": {
+            "plans": 593,
+            "closes": 374,
+            "wins": 83,
+            "net_r": -146.71282779530168,
+            "pf": 0.16686822311197277,
+            "expectancy_r": -0.39228028822273175,
+            "drawdown_r": 147.13542967091263,
+            "days": 92,
+            "closes_per_day": 4.065217391304348,
+            "days_with_five": 35,
+            "monthly_r": {
+              "2025-05": -49.11676069905547,
+              "2025-06": -44.91961420437865,
+              "2025-07": -52.67645289186755
+            },
+            "states": {
+              "barrier_before_entry": 23,
+              "expired_zone": 195,
+              "time": 338,
+              "stop": 28,
+              "target": 8,
+              "unresolved_gap_or_cutoff": 1
+            }
+          }
+        }
+      },
+      "confirmations_sha256": "cc148529e4c0eaff3fc904ac2c71d7cae18dd67d907271e923b00fec90e9557c"
+    },
+    "FX-COMPRESSION": {
+      "all": {
+        "0m/ordinary": {
+          "plans": 258,
+          "closes": 252,
+          "wins": 87,
+          "net_r": -54.44921586611621,
+          "pf": 0.4169373879534376,
+          "expectancy_r": -0.21606831692903258,
+          "drawdown_r": 55.443766359368134,
+          "days": 42,
+          "closes_per_day": 6,
+          "days_with_five": 37,
+          "monthly_r": {
+            "2026-02": -17.490623313951286,
+            "2026-03": -36.95859255216491
+          },
+          "states": {
+            "time": 210,
+            "stop": 35,
+            "expired_zone": 1,
+            "target": 7,
+            "unresolved_gap_or_cutoff": 5
+          }
+        },
+        "0m/adverse": {
+          "plans": 258,
+          "closes": 252,
+          "wins": 57,
+          "net_r": -116.31708396984506,
+          "pf": 0.16834935299771014,
+          "expectancy_r": -0.4615757300390677,
+          "drawdown_r": 116.87077130417389,
+          "days": 42,
+          "closes_per_day": 6,
+          "days_with_five": 37,
+          "monthly_r": {
+            "2026-02": -47.056480888326746,
+            "2026-03": -69.26060308151821
+          },
+          "states": {
+            "time": 210,
+            "stop": 35,
+            "expired_zone": 1,
+            "target": 7,
+            "unresolved_gap_or_cutoff": 5
+          }
+        },
+        "5m/ordinary": {
+          "plans": 258,
+          "closes": 234,
+          "wins": 83,
+          "net_r": -49.59612867463683,
+          "pf": 0.3958770902525522,
+          "expectancy_r": -0.21194926784032833,
+          "drawdown_r": 51.12107849533273,
+          "days": 42,
+          "closes_per_day": 5.571428571428571,
+          "days_with_five": 32,
+          "monthly_r": {
+            "2026-02": -15.191702866861299,
+            "2026-03": -34.40442580777556
+          },
+          "states": {
+            "time": 198,
+            "expired_zone": 15,
+            "stop": 31,
+            "target": 5,
+            "unresolved_gap_or_cutoff": 5,
+            "barrier_before_entry": 4
+          }
+        },
+        "5m/adverse": {
+          "plans": 258,
+          "closes": 234,
+          "wins": 49,
+          "net_r": -106.72653029602542,
+          "pf": 0.15333656223635808,
+          "expectancy_r": -0.45609628331634794,
+          "drawdown_r": 107.81060262878613,
+          "days": 42,
+          "closes_per_day": 5.571428571428571,
+          "days_with_five": 32,
+          "monthly_r": {
+            "2026-02": -42.76875595929337,
+            "2026-03": -63.95777433673191
+          },
+          "states": {
+            "time": 198,
+            "expired_zone": 15,
+            "stop": 31,
+            "target": 5,
+            "unresolved_gap_or_cutoff": 5,
+            "barrier_before_entry": 4
+          }
+        },
+        "15m/ordinary": {
+          "plans": 258,
+          "closes": 178,
+          "wins": 63,
+          "net_r": -34.57774658545135,
+          "pf": 0.3466283184946892,
+          "expectancy_r": -0.19425700328905254,
+          "drawdown_r": 36.01605847085606,
+          "days": 42,
+          "closes_per_day": 4.238095238095238,
+          "days_with_five": 20,
+          "monthly_r": {
+            "2026-02": -12.453864516111423,
+            "2026-03": -22.123882069339935
+          },
+          "states": {
+            "time": 161,
+            "expired_zone": 62,
+            "target": 2,
+            "unresolved_gap_or_cutoff": 5,
+            "stop": 15,
+            "barrier_before_entry": 13
+          }
+        },
+        "15m/adverse": {
+          "plans": 258,
+          "closes": 178,
+          "wins": 32,
+          "net_r": -77.53313713469663,
+          "pf": 0.1119803922265234,
+          "expectancy_r": -0.43557942210503725,
+          "drawdown_r": 78.17936638522706,
+          "days": 42,
+          "closes_per_day": 4.238095238095238,
+          "days_with_five": 20,
+          "monthly_r": {
+            "2026-02": -34.9799882626586,
+            "2026-03": -42.55314887203801
+          },
+          "states": {
+            "time": 161,
+            "expired_zone": 62,
+            "target": 2,
+            "unresolved_gap_or_cutoff": 5,
+            "stop": 15,
+            "barrier_before_entry": 13
+          }
+        }
+      },
+      "symbols": {
+        "GBPUSD": {
+          "0m/ordinary": {
+            "plans": 133,
+            "closes": 131,
+            "wins": 51,
+            "net_r": -26.434510490655605,
+            "pf": 0.4704863699027914,
+            "expectancy_r": -0.20179015641721834,
+            "drawdown_r": 28.038307272379072,
+            "days": 42,
+            "closes_per_day": 3.119047619047619,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -8.841447211429518,
+              "2026-03": -17.593063279226087
+            },
+            "states": {
+              "time": 104,
+              "stop": 22,
+              "expired_zone": 1,
+              "target": 5,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "0m/adverse": {
+            "plans": 133,
+            "closes": 131,
+            "wins": 34,
+            "net_r": -60.488646260976026,
+            "pf": 0.18653167186827618,
+            "expectancy_r": -0.4617453913051605,
+            "drawdown_r": 60.86050071880737,
+            "days": 42,
+            "closes_per_day": 3.119047619047619,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -26.85595806792315,
+              "2026-03": -33.63268819305289
+            },
+            "states": {
+              "time": 104,
+              "stop": 22,
+              "expired_zone": 1,
+              "target": 5,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/ordinary": {
+            "plans": 133,
+            "closes": 121,
+            "wins": 45,
+            "net_r": -22.40349752866757,
+            "pf": 0.4756294524587304,
+            "expectancy_r": -0.18515287213774853,
+            "drawdown_r": 24.499657793643003,
+            "days": 42,
+            "closes_per_day": 2.880952380952381,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -6.46546432990694,
+              "2026-03": -15.938033198760623
+            },
+            "states": {
+              "time": 98,
+              "expired_zone": 9,
+              "stop": 19,
+              "target": 4,
+              "unresolved_gap_or_cutoff": 1,
+              "barrier_before_entry": 2
+            }
+          },
+          "5m/adverse": {
+            "plans": 133,
+            "closes": 121,
+            "wins": 28,
+            "net_r": -53.55059238004311,
+            "pf": 0.19047406194902103,
+            "expectancy_r": -0.44256687917391,
+            "drawdown_r": 54.27829827548631,
+            "days": 42,
+            "closes_per_day": 2.880952380952381,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -22.81137766203432,
+              "2026-03": -30.73921471800881
+            },
+            "states": {
+              "time": 98,
+              "expired_zone": 9,
+              "stop": 19,
+              "target": 4,
+              "unresolved_gap_or_cutoff": 1,
+              "barrier_before_entry": 2
+            }
+          },
+          "15m/ordinary": {
+            "plans": 133,
+            "closes": 88,
+            "wins": 34,
+            "net_r": -15.118053760120377,
+            "pf": 0.43327679239021094,
+            "expectancy_r": -0.1717960654559134,
+            "drawdown_r": 17.53652135051098,
+            "days": 42,
+            "closes_per_day": 2.0952380952380953,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -6.625802375234213,
+              "2026-03": -8.492251384886163
+            },
+            "states": {
+              "time": 77,
+              "expired_zone": 35,
+              "target": 2,
+              "unresolved_gap_or_cutoff": 1,
+              "stop": 9,
+              "barrier_before_entry": 9
+            }
+          },
+          "15m/adverse": {
+            "plans": 133,
+            "closes": 88,
+            "wins": 19,
+            "net_r": -37.94288055435096,
+            "pf": 0.14159868785987828,
+            "expectancy_r": -0.4311690972085336,
+            "drawdown_r": 38.33642501218234,
+            "days": 42,
+            "closes_per_day": 2.0952380952380953,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -20.053586999738783,
+              "2026-03": -17.889293554612166
+            },
+            "states": {
+              "time": 77,
+              "expired_zone": 35,
+              "target": 2,
+              "unresolved_gap_or_cutoff": 1,
+              "stop": 9,
+              "barrier_before_entry": 9
+            }
+          }
+        },
+        "USDJPY": {
+          "0m/ordinary": {
+            "plans": 125,
+            "closes": 121,
+            "wins": 36,
+            "net_r": -28.0147053754606,
+            "pf": 0.35542967239671536,
+            "expectancy_r": -0.23152649070628595,
+            "drawdown_r": 28.658186263311013,
+            "days": 42,
+            "closes_per_day": 2.880952380952381,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -8.64917610252176,
+              "2026-03": -19.365529272938847
+            },
+            "states": {
+              "time": 106,
+              "stop": 13,
+              "unresolved_gap_or_cutoff": 4,
+              "target": 2
+            }
+          },
+          "0m/adverse": {
+            "plans": 125,
+            "closes": 121,
+            "wins": 23,
+            "net_r": -55.82843770886893,
+            "pf": 0.14770910746925398,
+            "expectancy_r": -0.46139204718073495,
+            "drawdown_r": 56.30567696120532,
+            "days": 42,
+            "closes_per_day": 2.880952380952381,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -20.20052282040359,
+              "2026-03": -35.627914888465334
+            },
+            "states": {
+              "time": 106,
+              "stop": 13,
+              "unresolved_gap_or_cutoff": 4,
+              "target": 2
+            }
+          },
+          "5m/ordinary": {
+            "plans": 125,
+            "closes": 113,
+            "wins": 38,
+            "net_r": -27.192631145969294,
+            "pf": 0.3093327389887348,
+            "expectancy_r": -0.24064275350415304,
+            "drawdown_r": 28.01833953381978,
+            "days": 42,
+            "closes_per_day": 2.6904761904761907,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -8.726238536954362,
+              "2026-03": -18.466392609014942
+            },
+            "states": {
+              "time": 100,
+              "stop": 12,
+              "unresolved_gap_or_cutoff": 4,
+              "expired_zone": 6,
+              "barrier_before_entry": 2,
+              "target": 1
+            }
+          },
+          "5m/adverse": {
+            "plans": 125,
+            "closes": 113,
+            "wins": 21,
+            "net_r": -53.1759379159822,
+            "pf": 0.11232710984049712,
+            "expectancy_r": -0.47058352138037346,
+            "drawdown_r": 53.83538371037474,
+            "days": 42,
+            "closes_per_day": 2.6904761904761907,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -19.957378297259062,
+              "2026-03": -33.218559618723155
+            },
+            "states": {
+              "time": 100,
+              "stop": 12,
+              "unresolved_gap_or_cutoff": 4,
+              "expired_zone": 6,
+              "barrier_before_entry": 2,
+              "target": 1
+            }
+          },
+          "15m/ordinary": {
+            "plans": 125,
+            "closes": 90,
+            "wins": 29,
+            "net_r": -19.45969282533098,
+            "pf": 0.2585585886659303,
+            "expectancy_r": -0.21621880917034422,
+            "drawdown_r": 20.505707239497394,
+            "days": 42,
+            "closes_per_day": 2.142857142857143,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -5.828062140877213,
+              "2026-03": -13.631630684453768
+            },
+            "states": {
+              "time": 84,
+              "expired_zone": 27,
+              "stop": 6,
+              "unresolved_gap_or_cutoff": 4,
+              "barrier_before_entry": 4
+            }
+          },
+          "15m/adverse": {
+            "plans": 125,
+            "closes": 90,
+            "wins": 13,
+            "net_r": -39.59025658034567,
+            "pf": 0.08161083757880323,
+            "expectancy_r": -0.4398917397816185,
+            "drawdown_r": 40.3665014401588,
+            "days": 42,
+            "closes_per_day": 2.142857142857143,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -14.926401262919823,
+              "2026-03": -24.66385531742586
+            },
+            "states": {
+              "time": 84,
+              "expired_zone": 27,
+              "stop": 6,
+              "unresolved_gap_or_cutoff": 4,
+              "barrier_before_entry": 4
+            }
+          }
+        }
+      },
+      "confirmations_sha256": "747e71c0700f1a4a1951280e25116501cf997e3fa774485bc0eca9530527bad9"
+    },
+    "FX-H4-CHANNEL": {
+      "all": {
+        "0m/ordinary": {
+          "plans": 5,
+          "closes": 2,
+          "wins": 2,
+          "net_r": 0.3850927172513803,
+          "pf": null,
+          "expectancy_r": 0.19254635862569014,
+          "drawdown_r": 0,
+          "days": 42,
+          "closes_per_day": 0.047619047619047616,
+          "days_with_five": 0,
+          "monthly_r": {
+            "2026-02": 0,
+            "2026-03": 0.3850927172513803
+          },
+          "states": {
+            "unresolved_gap_or_cutoff": 3,
+            "reopen_time": 2
+          }
+        },
+        "0m/adverse": {
+          "plans": 5,
+          "closes": 2,
+          "wins": 2,
+          "net_r": 0.18837922446423677,
+          "pf": null,
+          "expectancy_r": 0.09418961223211839,
+          "drawdown_r": 0,
+          "days": 42,
+          "closes_per_day": 0.047619047619047616,
+          "days_with_five": 0,
+          "monthly_r": {
+            "2026-02": 0,
+            "2026-03": 0.18837922446423677
+          },
+          "states": {
+            "unresolved_gap_or_cutoff": 3,
+            "reopen_time": 2
+          }
+        },
+        "5m/ordinary": {
+          "plans": 5,
+          "closes": 2,
+          "wins": 2,
+          "net_r": 0.31223571738980616,
+          "pf": null,
+          "expectancy_r": 0.15611785869490308,
+          "drawdown_r": 0,
+          "days": 42,
+          "closes_per_day": 0.047619047619047616,
+          "days_with_five": 0,
+          "monthly_r": {
+            "2026-02": 0,
+            "2026-03": 0.31223571738980616
+          },
+          "states": {
+            "unresolved_gap_or_cutoff": 3,
+            "reopen_time": 2
+          }
+        },
+        "5m/adverse": {
+          "plans": 5,
+          "closes": 2,
+          "wins": 2,
+          "net_r": 0.11553728528888614,
+          "pf": null,
+          "expectancy_r": 0.05776864264444307,
+          "drawdown_r": 0,
+          "days": 42,
+          "closes_per_day": 0.047619047619047616,
+          "days_with_five": 0,
+          "monthly_r": {
+            "2026-02": 0,
+            "2026-03": 0.11553728528888614
+          },
+          "states": {
+            "unresolved_gap_or_cutoff": 3,
+            "reopen_time": 2
+          }
+        },
+        "15m/ordinary": {
+          "plans": 5,
+          "closes": 2,
+          "wins": 2,
+          "net_r": 0.29829249625079635,
+          "pf": null,
+          "expectancy_r": 0.14914624812539817,
+          "drawdown_r": 0,
+          "days": 42,
+          "closes_per_day": 0.047619047619047616,
+          "days_with_five": 0,
+          "monthly_r": {
+            "2026-02": 0,
+            "2026-03": 0.29829249625079635
+          },
+          "states": {
+            "unresolved_gap_or_cutoff": 2,
+            "reopen_time": 2,
+            "expired_zone": 1
+          }
+        },
+        "15m/adverse": {
+          "plans": 5,
+          "closes": 2,
+          "wins": 2,
+          "net_r": 0.10158464835817342,
+          "pf": null,
+          "expectancy_r": 0.05079232417908671,
+          "drawdown_r": 0,
+          "days": 42,
+          "closes_per_day": 0.047619047619047616,
+          "days_with_five": 0,
+          "monthly_r": {
+            "2026-02": 0,
+            "2026-03": 0.10158464835817342
+          },
+          "states": {
+            "unresolved_gap_or_cutoff": 2,
+            "reopen_time": 2,
+            "expired_zone": 1
+          }
+        }
+      },
+      "symbols": {
+        "GBPUSD": {
+          "0m/ordinary": {
+            "plans": 3,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.22300553049619667,
+            "pf": null,
+            "expectancy_r": 0.22300553049619667,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.22300553049619667
+            },
+            "states": {
+              "unresolved_gap_or_cutoff": 2,
+              "reopen_time": 1
+            }
+          },
+          "0m/adverse": {
+            "plans": 3,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.14597285742304655,
+            "pf": null,
+            "expectancy_r": 0.14597285742304655,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.14597285742304655
+            },
+            "states": {
+              "unresolved_gap_or_cutoff": 2,
+              "reopen_time": 1
+            }
+          },
+          "5m/ordinary": {
+            "plans": 3,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.15849275348107048,
+            "pf": null,
+            "expectancy_r": 0.15849275348107048,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.15849275348107048
+            },
+            "states": {
+              "unresolved_gap_or_cutoff": 2,
+              "reopen_time": 1
+            }
+          },
+          "5m/adverse": {
+            "plans": 3,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.0814794371445354,
+            "pf": null,
+            "expectancy_r": 0.0814794371445354,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.0814794371445354
+            },
+            "states": {
+              "unresolved_gap_or_cutoff": 2,
+              "reopen_time": 1
+            }
+          },
+          "15m/ordinary": {
+            "plans": 3,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.1612379780349225,
+            "pf": null,
+            "expectancy_r": 0.1612379780349225,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.1612379780349225
+            },
+            "states": {
+              "unresolved_gap_or_cutoff": 2,
+              "reopen_time": 1
+            }
+          },
+          "15m/adverse": {
+            "plans": 3,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.08422383800746762,
+            "pf": null,
+            "expectancy_r": 0.08422383800746762,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.08422383800746762
+            },
+            "states": {
+              "unresolved_gap_or_cutoff": 2,
+              "reopen_time": 1
+            }
+          }
+        },
+        "USDJPY": {
+          "0m/ordinary": {
+            "plans": 2,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.16208718675518358,
+            "pf": null,
+            "expectancy_r": 0.16208718675518358,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.16208718675518358
+            },
+            "states": {
+              "reopen_time": 1,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "0m/adverse": {
+            "plans": 2,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.04240636704119023,
+            "pf": null,
+            "expectancy_r": 0.04240636704119023,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.04240636704119023
+            },
+            "states": {
+              "reopen_time": 1,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/ordinary": {
+            "plans": 2,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.1537429639087357,
+            "pf": null,
+            "expectancy_r": 0.1537429639087357,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.1537429639087357
+            },
+            "states": {
+              "reopen_time": 1,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "5m/adverse": {
+            "plans": 2,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.03405784814435074,
+            "pf": null,
+            "expectancy_r": 0.03405784814435074,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.03405784814435074
+            },
+            "states": {
+              "reopen_time": 1,
+              "unresolved_gap_or_cutoff": 1
+            }
+          },
+          "15m/ordinary": {
+            "plans": 2,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.13705451821587386,
+            "pf": null,
+            "expectancy_r": 0.13705451821587386,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.13705451821587386
+            },
+            "states": {
+              "reopen_time": 1,
+              "expired_zone": 1
+            }
+          },
+          "15m/adverse": {
+            "plans": 2,
+            "closes": 1,
+            "wins": 1,
+            "net_r": 0.0173608103507058,
+            "pf": null,
+            "expectancy_r": 0.0173608103507058,
+            "drawdown_r": 0,
+            "days": 42,
+            "closes_per_day": 0.023809523809523808,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": 0,
+              "2026-03": 0.0173608103507058
+            },
+            "states": {
+              "reopen_time": 1,
+              "expired_zone": 1
+            }
+          }
+        }
+      },
+      "confirmations_sha256": "28b3c6bf4550326ed873c599c24182912cb0f5369ec032985e41b9203cd10813"
+    },
+    "FX-COMPRESSION+FX-H4-CHANNEL": {
+      "all": {
+        "0m/ordinary": {
+          "plans": 248,
+          "closes": 239,
+          "wins": 85,
+          "net_r": -49.57212155952058,
+          "pf": 0.4319824052004618,
+          "expectancy_r": -0.20741473455866352,
+          "drawdown_r": 50.5666720527725,
+          "days": 42,
+          "closes_per_day": 5.690476190476191,
+          "days_with_five": 35,
+          "monthly_r": {
+            "2026-02": -18.15875003150844,
+            "2026-03": -31.41337152801213
+          },
+          "states": {
+            "time": 197,
+            "stop": 33,
+            "expired_zone": 1,
+            "target": 7,
+            "unresolved_gap_or_cutoff": 8,
+            "reopen_time": 2
+          }
+        },
+        "0m/adverse": {
+          "plans": 248,
+          "closes": 239,
+          "wins": 56,
+          "net_r": -108.25725399513135,
+          "pf": 0.17359680410571848,
+          "expectancy_r": -0.45295922173695125,
+          "drawdown_r": 108.81094132946018,
+          "days": 42,
+          "closes_per_day": 5.690476190476191,
+          "days_with_five": 35,
+          "monthly_r": {
+            "2026-02": -47.495975544815224,
+            "2026-03": -60.761278450316055
+          },
+          "states": {
+            "time": 197,
+            "stop": 33,
+            "expired_zone": 1,
+            "target": 7,
+            "unresolved_gap_or_cutoff": 8,
+            "reopen_time": 2
+          }
+        },
+        "5m/ordinary": {
+          "plans": 248,
+          "closes": 222,
+          "wins": 80,
+          "net_r": -46.08885109498494,
+          "pf": 0.4026654465459335,
+          "expectancy_r": -0.20760743736479703,
+          "drawdown_r": 47.61380091568084,
+          "days": 42,
+          "closes_per_day": 5.285714285714286,
+          "days_with_five": 30,
+          "monthly_r": {
+            "2026-02": -16.058312790525246,
+            "2026-03": -30.03053830445973
+          },
+          "states": {
+            "time": 186,
+            "expired_zone": 14,
+            "stop": 29,
+            "target": 5,
+            "unresolved_gap_or_cutoff": 8,
+            "barrier_before_entry": 4,
+            "reopen_time": 2
+          }
+        },
+        "5m/adverse": {
+          "plans": 248,
+          "closes": 222,
+          "wins": 48,
+          "net_r": -100.25608900140665,
+          "pf": 0.15523308539003525,
+          "expectancy_r": -0.45160400451084076,
+          "drawdown_r": 101.34016133416736,
+          "days": 42,
+          "closes_per_day": 5.285714285714286,
+          "days_with_five": 30,
+          "monthly_r": {
+            "2026-02": -43.40675366921689,
+            "2026-03": -56.84933533218966
+          },
+          "states": {
+            "time": 186,
+            "expired_zone": 14,
+            "stop": 29,
+            "target": 5,
+            "unresolved_gap_or_cutoff": 8,
+            "barrier_before_entry": 4,
+            "reopen_time": 2
+          }
+        },
+        "15m/ordinary": {
+          "plans": 248,
+          "closes": 172,
+          "wins": 62,
+          "net_r": -33.21858814065215,
+          "pf": 0.3437752818515196,
+          "expectancy_r": -0.1931313263991404,
+          "drawdown_r": 34.65690002605686,
+          "days": 42,
+          "closes_per_day": 4.095238095238095,
+          "days_with_five": 17,
+          "monthly_r": {
+            "2026-02": -12.94640993595871,
+            "2026-03": -20.27217820469345
+          },
+          "states": {
+            "time": 154,
+            "expired_zone": 56,
+            "target": 2,
+            "unresolved_gap_or_cutoff": 7,
+            "stop": 14,
+            "barrier_before_entry": 13,
+            "reopen_time": 2
+          }
+        },
+        "15m/adverse": {
+          "plans": 248,
+          "closes": 172,
+          "wins": 32,
+          "net_r": -74.63130459765317,
+          "pf": 0.10917571827402901,
+          "expectancy_r": -0.4339029337072859,
+          "drawdown_r": 75.2775338481836,
+          "days": 42,
+          "closes_per_day": 4.095238095238095,
+          "days_with_five": 17,
+          "monthly_r": {
+            "2026-02": -35.2438840641853,
+            "2026-03": -39.387420533467875
+          },
+          "states": {
+            "time": 154,
+            "expired_zone": 56,
+            "target": 2,
+            "unresolved_gap_or_cutoff": 7,
+            "stop": 14,
+            "barrier_before_entry": 13,
+            "reopen_time": 2
+          }
+        }
+      },
+      "symbols": {
+        "GBPUSD": {
+          "0m/ordinary": {
+            "plans": 128,
+            "closes": 124,
+            "wins": 49,
+            "net_r": -24.18299620676588,
+            "pf": 0.478308805213404,
+            "expectancy_r": -0.19502416295778935,
+            "drawdown_r": 25.786792988489346,
+            "days": 42,
+            "closes_per_day": 2.9523809523809526,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -9.509573928986674,
+              "2026-03": -14.673422277779201
+            },
+            "states": {
+              "time": 98,
+              "stop": 20,
+              "expired_zone": 1,
+              "target": 5,
+              "unresolved_gap_or_cutoff": 3,
+              "reopen_time": 1
+            }
+          },
+          "0m/adverse": {
+            "plans": 128,
+            "closes": 124,
+            "wins": 32,
+            "net_r": -56.690097275543145,
+            "pf": 0.18680750033824023,
+            "expectancy_r": -0.4571782038350254,
+            "drawdown_r": 57.06195173337449,
+            "days": 42,
+            "closes_per_day": 2.9523809523809526,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -27.29545272441163,
+              "2026-03": -29.39464455113153
+            },
+            "states": {
+              "time": 98,
+              "stop": 20,
+              "expired_zone": 1,
+              "target": 5,
+              "unresolved_gap_or_cutoff": 3,
+              "reopen_time": 1
+            }
+          },
+          "5m/ordinary": {
+            "plans": 128,
+            "closes": 114,
+            "wins": 43,
+            "net_r": -20.307509102794366,
+            "pf": 0.482217367014904,
+            "expectancy_r": -0.17813604476135408,
+            "drawdown_r": 22.403669367769798,
+            "days": 42,
+            "closes_per_day": 2.7142857142857144,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -7.332074253570887,
+              "2026-03": -12.975434849223468
+            },
+            "states": {
+              "time": 92,
+              "expired_zone": 9,
+              "stop": 17,
+              "target": 4,
+              "unresolved_gap_or_cutoff": 3,
+              "barrier_before_entry": 2,
+              "reopen_time": 1
+            }
+          },
+          "5m/adverse": {
+            "plans": 128,
+            "closes": 114,
+            "wins": 26,
+            "net_r": -49.90751455452086,
+            "pf": 0.1893843616684204,
+            "expectancy_r": -0.43778521539053383,
+            "drawdown_r": 50.63522044996405,
+            "days": 42,
+            "closes_per_day": 2.7142857142857144,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -23.449375371957835,
+              "2026-03": -26.45813918256304
+            },
+            "states": {
+              "time": 92,
+              "expired_zone": 9,
+              "stop": 17,
+              "target": 4,
+              "unresolved_gap_or_cutoff": 3,
+              "barrier_before_entry": 2,
+              "reopen_time": 1
+            }
+          },
+          "15m/ordinary": {
+            "plans": 128,
+            "closes": 84,
+            "wins": 33,
+            "net_r": -14.28308919407849,
+            "pf": 0.42460376618677653,
+            "expectancy_r": -0.17003677611998202,
+            "drawdown_r": 17.158862425420164,
+            "days": 42,
+            "closes_per_day": 2,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -7.1183477950815,
+              "2026-03": -7.164741398996992
+            },
+            "states": {
+              "time": 73,
+              "expired_zone": 32,
+              "target": 2,
+              "unresolved_gap_or_cutoff": 3,
+              "stop": 8,
+              "barrier_before_entry": 9,
+              "reopen_time": 1
+            }
+          },
+          "15m/adverse": {
+            "plans": 128,
+            "closes": 84,
+            "wins": 18,
+            "net_r": -36.202968694179916,
+            "pf": 0.1341902592727062,
+            "expectancy_r": -0.4309877225497609,
+            "drawdown_r": 36.5965131520113,
+            "days": 42,
+            "closes_per_day": 2,
+            "days_with_five": 0,
+            "monthly_r": {
+              "2026-02": -20.317482801265484,
+              "2026-03": -15.885485892914435
+            },
+            "states": {
+              "time": 73,
+              "expired_zone": 32,
+              "target": 2,
+              "unresolved_gap_or_cutoff": 3,
+              "stop": 8,
+              "barrier_before_entry": 9,
+              "reopen_time": 1
+            }
+          }
+        },
+        "USDJPY": {
+          "0m/ordinary": {
+            "plans": 120,
+            "closes": 115,
+            "wins": 36,
+            "net_r": -25.3891253527547,
+            "pf": 0.3794992779015057,
+            "expectancy_r": -0.22077500306743217,
+            "drawdown_r": 26.032606240605112,
+            "days": 42,
+            "closes_per_day": 2.738095238095238,
+            "days_with_five": 2,
+            "monthly_r": {
+              "2026-02": -8.64917610252176,
+              "2026-03": -16.739949250232943
+            },
+            "states": {
+              "time": 99,
+              "stop": 13,
+              "unresolved_gap_or_cutoff": 5,
+              "target": 2,
+              "reopen_time": 1
+            }
+          },
+          "0m/adverse": {
+            "plans": 120,
+            "closes": 115,
+            "wins": 24,
+            "net_r": -51.56715671958813,
+            "pf": 0.15856937552611453,
+            "expectancy_r": -0.4484100584312011,
+            "drawdown_r": 52.044395971924516,
+            "days": 42,
+            "closes_per_day": 2.738095238095238,
+            "days_with_five": 2,
+            "monthly_r": {
+              "2026-02": -20.20052282040359,
+              "2026-03": -31.366633899184528
+            },
+            "states": {
+              "time": 99,
+              "stop": 13,
+              "unresolved_gap_or_cutoff": 5,
+              "target": 2,
+              "reopen_time": 1
+            }
+          },
+          "5m/ordinary": {
+            "plans": 120,
+            "closes": 108,
+            "wins": 37,
+            "net_r": -25.781341992190608,
+            "pf": 0.3204236514442422,
+            "expectancy_r": -0.23871612955732044,
+            "drawdown_r": 26.607050380041095,
+            "days": 42,
+            "closes_per_day": 2.5714285714285716,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -8.726238536954362,
+              "2026-03": -17.055103455236253
+            },
+            "states": {
+              "time": 94,
+              "stop": 12,
+              "unresolved_gap_or_cutoff": 5,
+              "expired_zone": 5,
+              "barrier_before_entry": 2,
+              "target": 1,
+              "reopen_time": 1
+            }
+          },
+          "5m/adverse": {
+            "plans": 120,
+            "closes": 108,
+            "wins": 22,
+            "net_r": -50.3485744468857,
+            "pf": 0.11841732534514868,
+            "expectancy_r": -0.46619050413783053,
+            "drawdown_r": 51.00802024127824,
+            "days": 42,
+            "closes_per_day": 2.5714285714285716,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -19.957378297259062,
+              "2026-03": -30.391196149626655
+            },
+            "states": {
+              "time": 94,
+              "stop": 12,
+              "unresolved_gap_or_cutoff": 5,
+              "expired_zone": 5,
+              "barrier_before_entry": 2,
+              "target": 1,
+              "reopen_time": 1
+            }
+          },
+          "15m/ordinary": {
+            "plans": 120,
+            "closes": 88,
+            "wins": 29,
+            "net_r": -18.935498946573674,
+            "pf": 0.2660005445243539,
+            "expectancy_r": -0.21517612439288267,
+            "drawdown_r": 19.981513360740088,
+            "days": 42,
+            "closes_per_day": 2.0952380952380953,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -5.828062140877213,
+              "2026-03": -13.107436805696459
+            },
+            "states": {
+              "time": 81,
+              "expired_zone": 24,
+              "stop": 6,
+              "unresolved_gap_or_cutoff": 4,
+              "barrier_before_entry": 4,
+              "reopen_time": 1
+            }
+          },
+          "15m/adverse": {
+            "plans": 120,
+            "closes": 88,
+            "wins": 14,
+            "net_r": -38.42833590347327,
+            "pf": 0.08425047655984301,
+            "expectancy_r": -0.4366856352667417,
+            "drawdown_r": 39.2045807632864,
+            "days": 42,
+            "closes_per_day": 2.0952380952380953,
+            "days_with_five": 1,
+            "monthly_r": {
+              "2026-02": -14.926401262919823,
+              "2026-03": -23.501934640553458
+            },
+            "states": {
+              "time": 81,
+              "expired_zone": 24,
+              "stop": 6,
+              "unresolved_gap_or_cutoff": 4,
+              "barrier_before_entry": 4,
+              "reopen_time": 1
+            }
+          }
+        }
+      },
+      "confirmations_sha256": "766b30d98f4696220bc6c75cfd718c7aa8c393a969f835191ebcab7fa8343c64"
+    }
+  },
+  "calendar": "FX entries conditional on a clear calendar; historical event snapshots unavailable.",
+  "basis": "M5 OHLC arrivals, observed FX bid/ask, stop first within a bar, gaps unresolved. Official M5 Binance USD-M archives matched to native M15. Funding charged at settlement bar end."
+}

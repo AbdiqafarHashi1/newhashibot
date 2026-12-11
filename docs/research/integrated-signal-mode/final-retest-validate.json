@@ -1,0 +1,141 @@
+{
+  "version": "2facc8be9dd27a6f19d899d5fccbc7beb8b9913a16f5ff2c3184c9ae61ac6558",
+  "sources": {
+    "GBPUSD-5m-2026-02.json.gz": "9bcfabdf78fbede6ba78328610c1dc827a491a2583b8872c17f5c3ceb60d05b5",
+    "GBPUSD-5m-2026-03.json.gz": "92b031d0cc56e293c4447ee3331618a2046a00a7e7d5feca89a6356f0e7f3680",
+    "USDJPY-5m-2026-02.json.gz": "f5a0614cc88f15a081d1c46d71006e1edec67046be708ef10307b88777e5b02b",
+    "USDJPY-5m-2026-03.json.gz": "5b7df20e42a0aca4b5365fe5e58a0b0317c19f44a673ed3a3e5c13f50228966b",
+    "klines-BTCUSDT-15m-1746057600000-1754006400000.json.gz": "b01fd880bd7c512afd008ba07fb061c42beda8b37022e61020b8393598ac74ae",
+    "funding-BTCUSDT-rates-1746057600000-1754006400000.json.gz": "942daad5deca8299f55f3d0e471c57a903ab083a56a029d495123ff244337603",
+    "klines-ETHUSDT-15m-1746057600000-1754006400000.json.gz": "70c4de9d5320bbef09a8cf679ce36095257ce24787eccebdc695b7863b9d4eb7",
+    "funding-ETHUSDT-rates-1746057600000-1754006400000.json.gz": "e7eec4008b50e9a81b1c5d467f9ea929e6422c32fea1c5949466744099caf7ca",
+    "klines-SOLUSDT-15m-1746057600000-1754006400000.json.gz": "a3a4fba30f9e8205837c6c729866ae4fd1398af707a13850599c7d6d9b3c8be7",
+    "funding-SOLUSDT-rates-1746057600000-1754006400000.json.gz": "ab662603df396fbf76a4f6e047187b21d56884b9789ea1188bb5b2ab5c613042",
+    "BTCUSDT-5m-2025-05.json": "84b5c9488489e62b62c114921f29dba941852298905cce90360078244ccef047",
+    "BTCUSDT-5m-2025-06.json": "fd0479d94acd51a76fb7e66d8a0552917145efb2e1bd9d89811c106db13c1379",
+    "BTCUSDT-5m-2025-07.json": "45d416c49649a726633325b855048f5478a96886b15066e84b78d6d876ae632b",
+    "ETHUSDT-5m-2025-05.json": "166be15ad30abf42a60ea563ded25b01cdd27454f814b6df024dd0ddeb6290ea",
+    "ETHUSDT-5m-2025-06.json": "8b42673ce2d63afc18f1d70544b171e85f1a696c821c2df9ba51340d9535382e",
+    "ETHUSDT-5m-2025-07.json": "11523431d49527a90bbc342e11bb44bf2f100ac2ae8c65e4b7fad12b71025ee8",
+    "SOLUSDT-5m-2025-05.json": "27de26afcbd81352e339689b8595347bfeb9fb42e7323e2de4a10ebc103d955e",
+    "SOLUSDT-5m-2025-06.json": "4a4099fb175b96097bd2464e65f1cb72ebc70bc1bbeded0ca6ed13ca2ad36bc7",
+    "SOLUSDT-5m-2025-07.json": "9fa8eff4d00afee43ef16251cbad4e690d6bfa85707fbd33239f0900166d2426"
+  },
+  "stage": "validate",
+  "results": {
+    "USDJPY/scalp": {
+      "break": {
+        "watches": 78,
+        "plans": 17,
+        "days": 22,
+        "arms": {
+          "0m/ordinary": {
+            "closes": 17,
+            "wins": 6,
+            "win_rate": 0.35294117647058826,
+            "pf": 0.44760437242401907,
+            "net_r": -4.654920866550372,
+            "expectancy_r": -0.27381887450296305,
+            "dd_r": 5.534420588840507,
+            "confirmations_per_day": 0.7727272727272727,
+            "closes_per_day": 0.7727272727272727,
+            "states": {
+              "time": 11,
+              "target": 2,
+              "stop": 4
+            }
+          },
+          "5m/ordinary": {
+            "closes": 15,
+            "wins": 5,
+            "win_rate": 0.3333333333333333,
+            "pf": 0.4321028906831067,
+            "net_r": -3.6730970672590364,
+            "expectancy_r": -0.2448731378172691,
+            "dd_r": 5.185099861442842,
+            "confirmations_per_day": 0.7727272727272727,
+            "closes_per_day": 0.6818181818181818,
+            "states": {
+              "time": 11,
+              "target": 2,
+              "stop": 2,
+              "expired_zone": 1,
+              "barrier_before_entry": 1
+            }
+          },
+          "15m/ordinary": {
+            "closes": 9,
+            "wins": 5,
+            "win_rate": 0.5555555555555556,
+            "pf": 1.2206055780708822,
+            "net_r": 0.5833123603875396,
+            "expectancy_r": 0.0648124844875044,
+            "dd_r": 2.6441414831320236,
+            "confirmations_per_day": 0.7727272727272727,
+            "closes_per_day": 0.4090909090909091,
+            "states": {
+              "target": 2,
+              "time": 6,
+              "stop": 1,
+              "expired_zone": 7,
+              "barrier_before_entry": 1
+            }
+          },
+          "0m/adverse": {
+            "closes": 17,
+            "wins": 5,
+            "win_rate": 0.29411764705882354,
+            "pf": 0.2542756690753645,
+            "net_r": -7.906966749516376,
+            "expectancy_r": -0.4651156911480221,
+            "dd_r": 8.21046180179496,
+            "confirmations_per_day": 0.7727272727272727,
+            "closes_per_day": 0.7727272727272727,
+            "states": {
+              "time": 11,
+              "target": 2,
+              "stop": 4
+            }
+          },
+          "5m/adverse": {
+            "closes": 15,
+            "wins": 4,
+            "win_rate": 0.26666666666666666,
+            "pf": 0.21744411664120905,
+            "net_r": -6.5091657516358445,
+            "expectancy_r": -0.4339443834423896,
+            "dd_r": 6.724960257078858,
+            "confirmations_per_day": 0.7727272727272727,
+            "closes_per_day": 0.6818181818181818,
+            "states": {
+              "time": 11,
+              "target": 2,
+              "stop": 2,
+              "expired_zone": 1,
+              "barrier_before_entry": 1
+            }
+          },
+          "15m/adverse": {
+            "closes": 9,
+            "wins": 4,
+            "win_rate": 0.4444444444444444,
+            "pf": 0.6488354589507507,
+            "net_r": -1.237389231045129,
+            "expectancy_r": -0.13748769233834768,
+            "dd_r": 3.383223288379722,
+            "confirmations_per_day": 0.7727272727272727,
+            "closes_per_day": 0.4090909090909091,
+            "states": {
+              "target": 2,
+              "time": 6,
+              "stop": 1,
+              "expired_zone": 7,
+              "barrier_before_entry": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "choices": {}
+}

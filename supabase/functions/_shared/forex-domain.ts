@@ -81,13 +81,13 @@ function sessionWindow(at: Date, timeZone: string, startHour: number, endHour: n
 
 export interface ForexSessionContext { primary: ForexSessionName; active: readonly ForexSessionName[]; overlap: boolean; marketOpen: boolean; weekend: boolean; holiday: boolean; volatility: "closed" | "low" | "normal" | "high"; reason: string | null; }
 
-/** UTC weekly boundary plus an injected ISO-date holiday calendar. The caller owns the
+/** New York 17:00 weekly boundary plus a UTC ISO-date holiday calendar. The caller owns the
  * authoritative annual holiday feed; this pure engine remains deterministic and testable. */
 export function forexSessionContext(at: string | Date, holidays: readonly string[] = []): ForexSessionContext {
   const date = typeof at === "string" ? new Date(at) : at;
   if (!Number.isFinite(date.getTime())) return { primary: "CLOSED", active: [], overlap: false, marketOpen: false, weekend: false, holiday: false, volatility: "closed", reason: "invalid_time" };
-  const utc = zonedParts(date, "UTC"), clock = utc.hour + utc.minute / 60;
-  const weekend = utc.weekday === "Sat" || (utc.weekday === "Fri" && clock >= 22) || (utc.weekday === "Sun" && clock < 22);
+  const ny = zonedParts(date, "America/New_York");
+  const weekend = ny.weekday === "Sat" || (ny.weekday === "Fri" && ny.hour >= 17) || (ny.weekday === "Sun" && ny.hour < 17);
   const holiday = holidays.includes(date.toISOString().slice(0, 10));
   if (weekend || holiday) return { primary: "CLOSED", active: [], overlap: false, marketOpen: false, weekend, holiday, volatility: "closed", reason: holiday ? "market_holiday" : "weekly_close" };
   const active: ForexSessionName[] = [];

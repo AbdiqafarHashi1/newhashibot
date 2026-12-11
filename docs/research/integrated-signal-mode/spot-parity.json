@@ -1,0 +1,128 @@
+{
+  "sources": [
+    {
+      "symbol": "BTCUSDT",
+      "file": "BTCUSDT-DEVELOPMENT-0.json",
+      "rawSha256": "66c6c45e9f3b6a5e25a1f3391cba9499f745704b91a211f4675717b51f8d95d2",
+      "rows": 1000,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "file": "BTCUSDT-DEVELOPMENT-1.json",
+      "rawSha256": "32fd7c65b98697863402b91cf9d3a4a64f4730c9f823e117aae526dda048286e",
+      "rows": 461,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "file": "BTCUSDT-VALIDATION-0.json",
+      "rawSha256": "067de9f0797b91220111e60f9179c2353257b6b8c039fad47c2ea3f1b9e23d89",
+      "rows": 1000,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "file": "BTCUSDT-VALIDATION-1.json",
+      "rawSha256": "dada49d6746ad3094b6a4874e69f1627d2d2bcea8c2addf9a639043b507ad6e8",
+      "rows": 96,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "file": "BTCUSDT-RECENT_EXTENSION-0.json",
+      "rawSha256": "254b0d9fe9abfec7ec86043d04f023cda851fec023571acb93290c5198477fac",
+      "rows": 638,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "file": "ETHUSDT-DEVELOPMENT-0.json",
+      "rawSha256": "26150b4969bbf41dd2edd524d5d1c22a3be1e244293c1db67c7cebe44c392a43",
+      "rows": 1000,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "file": "ETHUSDT-DEVELOPMENT-1.json",
+      "rawSha256": "06e9898508ff8d228d6624172e202f2ae09facbafe053193fef8a5ec2f2eed8d",
+      "rows": 461,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "file": "ETHUSDT-VALIDATION-0.json",
+      "rawSha256": "30669e470d16ed1cd6c7e41ea96b702c0a6c03f9ee4a7c10aba31d1887472f77",
+      "rows": 1000,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "file": "ETHUSDT-VALIDATION-1.json",
+      "rawSha256": "df24f3c7874dec4661a00e7a363e50b440aa669265f06e9371494ad83298cd62",
+      "rows": 96,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "file": "ETHUSDT-RECENT_EXTENSION-0.json",
+      "rawSha256": "60d08b620e90b748a186db4900f858ef32069eb4331cf816ec814b34b2ac8765",
+      "rows": 638,
+      "origin": "https://data-api.binance.vision/api/v3/klines",
+      "vendorChecksum": false
+    }
+  ],
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "stage": "DEVELOPMENT",
+      "matched_entries": 31,
+      "matched_natural_exits": 31,
+      "stage_end_censored": 0
+    },
+    {
+      "symbol": "BTCUSDT",
+      "stage": "VALIDATION",
+      "matched_entries": 23,
+      "matched_natural_exits": 22,
+      "stage_end_censored": 1
+    },
+    {
+      "symbol": "BTCUSDT",
+      "stage": "RECENT_EXTENSION",
+      "matched_entries": 13,
+      "matched_natural_exits": 12,
+      "stage_end_censored": 1
+    },
+    {
+      "symbol": "ETHUSDT",
+      "stage": "DEVELOPMENT",
+      "matched_entries": 27,
+      "matched_natural_exits": 27,
+      "stage_end_censored": 0
+    },
+    {
+      "symbol": "ETHUSDT",
+      "stage": "VALIDATION",
+      "matched_entries": 23,
+      "matched_natural_exits": 22,
+      "stage_end_censored": 1
+    },
+    {
+      "symbol": "ETHUSDT",
+      "stage": "RECENT_EXTENSION",
+      "matched_entries": 12,
+      "matched_natural_exits": 11,
+      "stage_end_censored": 1
+    }
+  ]
+}

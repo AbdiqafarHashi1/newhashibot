@@ -1,0 +1,74 @@
+[
+  {
+    "symbol": "BTCUSDT",
+    "name": "BTCUSDT-5m-2025-05.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-05.zip",
+    "archive_sha256": "073da284f178e72777abbfbcf79faa99fcf77bd69c4a678938abbf6cd7d14f5b",
+    "rows_sha256": "84b5c9488489e62b62c114921f29dba941852298905cce90360078244ccef047",
+    "rows": 8928
+  },
+  {
+    "symbol": "BTCUSDT",
+    "name": "BTCUSDT-5m-2025-06.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-06.zip",
+    "archive_sha256": "da39c04e24a90c87406b9030e1aaf376655ad59d4bc0496f38e4162a9babf514",
+    "rows_sha256": "fd0479d94acd51a76fb7e66d8a0552917145efb2e1bd9d89811c106db13c1379",
+    "rows": 8640
+  },
+  {
+    "symbol": "BTCUSDT",
+    "name": "BTCUSDT-5m-2025-07.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-07.zip",
+    "archive_sha256": "2cea4750d51d9c064d674ec8d0d8d1f39448960284272fdc74698562c873bf0f",
+    "rows_sha256": "45d416c49649a726633325b855048f5478a96886b15066e84b78d6d876ae632b",
+    "rows": 8928
+  },
+  {
+    "symbol": "ETHUSDT",
+    "name": "ETHUSDT-5m-2025-05.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-05.zip",
+    "archive_sha256": "478f3a5333295e8a28864ed3561f5597acdc9d2017077d2e9850ea30e435d2a6",
+    "rows_sha256": "166be15ad30abf42a60ea563ded25b01cdd27454f814b6df024dd0ddeb6290ea",
+    "rows": 8928
+  },
+  {
+    "symbol": "ETHUSDT",
+    "name": "ETHUSDT-5m-2025-06.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-06.zip",
+    "archive_sha256": "a546295240e8786b3f48670ae5e24f79381b338af97ed904de02adc73c03ce83",
+    "rows_sha256": "8b42673ce2d63afc18f1d70544b171e85f1a696c821c2df9ba51340d9535382e",
+    "rows": 8640
+  },
+  {
+    "symbol": "ETHUSDT",
+    "name": "ETHUSDT-5m-2025-07.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-07.zip",
+    "archive_sha256": "fd2af89a8b6dfddd3a2769bb5bd0244454340487a513ba99c86bb7425979c4d6",
+    "rows_sha256": "11523431d49527a90bbc342e11bb44bf2f100ac2ae8c65e4b7fad12b71025ee8",
+    "rows": 8928
+  },
+  {
+    "symbol": "SOLUSDT",
+    "name": "SOLUSDT-5m-2025-05.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-05.zip",
+    "archive_sha256": "7529a74ab947967b3e197b19bae8f2f8a44b5631e356613317e6e074e7b57770",
+    "rows_sha256": "27de26afcbd81352e339689b8595347bfeb9fb42e7323e2de4a10ebc103d955e",
+    "rows": 8928
+  },
+  {
+    "symbol": "SOLUSDT",
+    "name": "SOLUSDT-5m-2025-06.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-06.zip",
+    "archive_sha256": "556c4bf5500f8e38cadd89239cf1b8f7cf84c66846e17d783b7e7d3f691978f3",
+    "rows_sha256": "4a4099fb175b96097bd2464e65f1cb72ebc70bc1bbeded0ca6ed13ca2ad36bc7",
+    "rows": 8640
+  },
+  {
+    "symbol": "SOLUSDT",
+    "name": "SOLUSDT-5m-2025-07.json",
+    "url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-07.zip",
+    "archive_sha256": "7c3e09670eaa371e8575989bab8c0e73552f44ff390743ab9bea85550f0643ed",
+    "rows_sha256": "9fa8eff4d00afee43ef16251cbad4e690d6bfa85707fbd33239f0900166d2426",
+    "rows": 8928
+  }
+]
