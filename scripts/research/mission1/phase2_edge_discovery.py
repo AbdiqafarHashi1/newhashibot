@@ -111,6 +111,84 @@ def funded_candidate(tape,offers,trail,start,end,profile):
 def rows_for(offers,universe,engines):
     return {at:[s for s in g if s.symbol in universe and s.engine in engines] for at,g in offers.items()}
 
+PERSONAL_H4='H4_PULLBACK_HOURLY_PROXY'
+def personal_h4(tape,symbols):
+    out=defaultdict(list)
+    for symbol in symbols:
+        bars=aggregate(list(tape.trade[symbol].values()),4)
+        closes=[b['c'] for b in bars];fast=ema(closes,48);slow=ema(closes,144)
+        # Match the original first-observation recursive ATR seed.
+        widths=[]
+        for i,b in enumerate(bars):
+            tr=max(b['h']-b['l'],abs(b['h']-closes[i-1]),abs(b['l']-closes[i-1])) if i else b['h']-b['l']
+            widths.append(widths[-1]+(tr-widths[-1])/14 if i else tr)
+            at=b['t']+4*data.HOUR
+            if i<143 or not START<=at<END or widths[i]<=0:continue
+            side=1 if fast[i]-slow[i]>.5*widths[i] and b['l']<fast[i]<b['c'] and b['c']>b['o'] else -1 if fast[i]-slow[i]<-.5*widths[i] and b['h']>fast[i]>b['c'] and b['c']<b['o'] else 0
+            if side:out[at].append(Signal(symbol,PERSONAL_H4,side,1.5*widths[i],True))
+    return out
+class PersonalProxy(campaign.Campaign):
+    def __init__(self,*args,slots,risk):
+        super().__init__(*args)
+        self.slots=slots;self.risk=risk;self._entry_risk=risk
+        self.max_hold={}
+    def fixed_reward(self,engine):return 5. if engine==PERSONAL_H4 else REWARD[engine]
+    def runner_policy(self,engine):return None
+    def break_even_trigger(self,engine):return None
+    def btc_blocks(self,signal):return False
+    def risk_fraction(self,equity):return self._entry_risk
+    def enter(self,signal,quotes,marks):
+        if len(self.positions)>=self.slots:return
+        equity=self.equity(marks,'o')
+        if equity<=0:return
+        floor=max(campaign.CAPITAL*.8,self.peak*.8,self.day_open*.94)
+        reserve=sum(p.quantity*(max(0.,p.signal.side*(marks[s]['o']-p.stop*(1-p.signal.side*campaign.SLIP)))+campaign.TAKER*p.stop) for s,p in self.positions.items())
+        self._entry_risk=min(self.risk,max(0.,.8*(equity-floor)-reserve)/equity)
+        if self._entry_risk<=0:return
+        super().enter(signal,quotes,marks)
+    def observe(self,value,at,peak=True):
+        self.last_equity=value
+        if peak:self.peak=max(self.peak,value)
+        self.drawdown=max(self.drawdown,(self.peak-value)/self.peak)
+        if value<=max(campaign.CAPITAL*.8,self.peak*.8):
+            self.failure='PERSONAL_PEAK_GUARD';self.failure_at=at;self.failure_equity=value
+        elif value<=self.day_open*.94:self.paused=True
+    def step(self,at):
+        self.at=at
+        quotes,marks=self.tape.prices(at)
+        self.month=campaign.iso(at)[:7];day=at//DAY
+        if self.day!=day:self.day,self.day_open,self.paused=day,self.equity(marks,'o'),False
+        self.fund(marks);self.opening_stops(quotes)
+        for sym,p in list(self.positions.items()):
+            if at-p.opened>=(192*4*data.HOUR if p.signal.engine==PERSONAL_H4 else 72*data.HOUR):self.exit(sym,quotes[sym]['o'],at,'TIME')
+        self.observe(self.equity(marks,'o'),at)
+        if self.failure:return
+        if self.paused:self.flatten(quotes,'o',at,'DAILY_GUARD')
+        else:
+            for signal in self.signals.get(at,()):self.enter(signal,quotes,marks)
+        self.observe(self.adverse_bound(quotes,marks),at+data.HOUR,peak=False)
+        if self.failure:return
+        self.interval_exits(quotes,at+data.HOUR)
+        self.observe(self.equity(marks,'c'),at+data.HOUR)
+        self.monthly['ending_balance']=self.balance;self.monthly['ending_equity']=self.last_equity
+def personal_screen(tape,novel,trail,ordered,widths):
+    h4=personal_h4(tape,ordered)
+    rows=[]
+    for width in widths:
+        universe=set(ordered[:width])
+        for name in (PERSONAL_H4,*NEW):
+            offers=rows_for(h4 if name==PERSONAL_H4 else novel,universe,(name,))
+            for slots in (1,2):
+                for cost,slip in [('base',.0005),('adverse',.001)]:
+                    campaign.TAKER,campaign.SLIP=.0006,slip
+                    for label,a,b in [('2025',START,data.epoch('2026-01-01')),('2026',data.epoch('2026-01-01'),END)]:
+                        account=PersonalProxy(tape,offers,trail,a,b,'FUNDED',slots=slots,risk=.02 if name==PERSONAL_H4 else .01)
+                        x=account.run()
+                        days=len({e['at']//DAY for e in x['entries']})
+                        row={'book':name,'width':width,'slots':slots,'cost':cost,'period':label,'entries':len(x['entries']),'active_days':days,'entries_per_day':len(x['entries'])/((b-a)/DAY),'marked_return_pct':100*(x['equity']/campaign.CAPITAL-1),'drawdown_pct':100*x['drawdown'],'failure':x['failure'],'months':x['months']}
+                        rows.append(row);print('PERSONAL',name,width,slots,cost,label,row['entries'],row['marked_return_pct'],row['drawdown_pct'],flush=True)
+    return rows
+
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--width',type=int,choices=(10,30),required=True);ap.add_argument('--out',required=True);args=ap.parse_args()
     symbols=tuple(SYMBOL_UNIVERSE)+EXTRA[:args.width-10]
@@ -191,5 +269,7 @@ def main():
             row={'book':book,'cost':cost,'width':args.width,'starts':len(cohort),'by30':sum(x['days_to_review'] is not None and x['days_to_review']<=30 for x in cohort),'by90':sum(x['days_to_review'] is not None for x in cohort),'cohorts':cohort}
             instant.append(row);print('INSTANT',book,cost,args.width,row['by30'],row['by90'],row['starts'],flush=True)
     output.with_name(output.stem+'-instant.json').write_text(json.dumps(instant,allow_nan=False))
+    personal=personal_screen(tape,novel,trail,ordered,(3,10) if args.width==10 else (15,20,30))
+    output.with_name(output.stem+'-personal.json').write_text(json.dumps({'results':personal,'limitations':'Hourly-marked research proxy; H4 stop relative to fill, not exact 15m release parity. No mixed product, no provider execution.'},allow_nan=False))
 
 if __name__=='__main__':main()
