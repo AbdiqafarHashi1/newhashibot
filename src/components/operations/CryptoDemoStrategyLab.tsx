@@ -8,7 +8,7 @@ type Account={id:string;customer_id:string;provider:string;environment?:string;a
 export function CryptoDemoStrategyLab({account,mode}:{account:Account;mode:CustomCryptoMode}){
  const choices=cryptoDemoChoices(mode);
  const [selected,setSelected]=useState(choices[0]?.id??''),[symbol,setSymbol]=useState(choices[0]?.symbols[0]??'');
- const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[result,setResult]=useState<any>(null);
+ const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[result,setResult]=useState<{decision:string;symbol:string;timeframe:string;reason:string;entry?:number;stop?:number;target?:number;reward_r?:number;first_target?:number;partial_fraction?:number;reference_source:string;observed_at:string}|null>(null);
  const choice=choices.find(c=>c.id===selected)??choices[0];
  const sandbox=['demo','testnet'].includes(account.environment??'');
  async function preview(){
