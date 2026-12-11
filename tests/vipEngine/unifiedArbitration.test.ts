@@ -21,6 +21,11 @@ test('capacity limits and exact-score ties remain deterministic',()=>{
  assert.equal(selected.size,6);assert.equal(selected.has('n0'),false);assert.equal(selected.has('l0'),false);
  assert.deepEqual([...selectVipCandidates([c('z',80),c('a',80,'legacy')])],['a']);
 });
+test('a capacity-blocked first choice does not discard an eligible alternative',()=>{
+ const native=Array.from({length:4},(_,i)=>c('n'+i,95-i,'native','COIN'+i));
+ const picks=selectVipCandidates([...native,c('n-low',80),c('l-fallback',75,'legacy')]);
+ assert.equal(picks.has('n-low'),false);assert.equal(picks.has('l-fallback'),true);
+});
 test('native and legacy candidates are collected before either commits',async()=>{
  const trace:string[]=[];const n=c('n',55),l=c('l',90,'legacy');
  const r=await coordinateVipBatches(async a=>{
