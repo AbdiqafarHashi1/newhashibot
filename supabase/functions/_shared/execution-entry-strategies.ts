@@ -1,3 +1,4 @@
+import {cryptoModeProfile} from './crypto-mode-entries.ts';
 import {VIP_EXECUTION_SCALP_ID} from './crypto-vip-execution-entry.ts';
 import { atr, completeWindow, day, directional, ema, high, low, mean, vwap } from './vip-engine/indicators.ts';
 import { consecutiveMarketBars } from './conditional-market.ts';
@@ -164,6 +165,9 @@ export function executionEntryProfile(id: string) {
 }
 
 export function executionCandidateModeAllowed(id:string, mode:string){
+ // Failed research identities are not executable on any account. A new
+ // qualified revision must explicitly change this gate and its release scope.
+ if(cryptoModeProfile(id))return false;
  if(id===VIP_EXECUTION_SCALP_ID)return mode==='PERSONAL';
  if(!rules.some(r=>r.id===id)&&id!=='crypto.m1-swing-continuation-4h-v1')return true;
  if(mode==='PERSONAL')return true;
