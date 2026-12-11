@@ -109,7 +109,7 @@ export default function Dashboard(){
    {renew&&<section id="vip-renewal" aria-label="Renew VIP access" className="grid gap-4 lg:grid-cols-2"><MpesaCheckout termDays={30}/><WhopCheckout product="HASHIBOT_VIP_SIGNALS"/></section>}
    <div className="grid items-start gap-5 xl:grid-cols-[1.25fr_1fr]"><VipFeed key={subject?.id}/><section aria-label="Telegram VIP sync"><h2 className="mb-3 text-lg font-bold">Telegram VIP sync</h2><TelegramAccessCard compact/></section></div>
   </>}
-  {!access.loading&&!access.error&&!access.signals&&subject?.id&&<ForexChannelActivity key={subject.id} free/>}
+  {!access.loading&&!access.error&&!access.signals&&subject?.id&&<><ForexChannelActivity free crypto/><ForexChannelActivity free/></>}
   {showExecution&&subject?.id&&<BotWorkspace key={subject.id} owner={subject.id}/>}
   {!access.loading&&!access.error&&!access.signals&&!access.execution&&<section className={card}>
    <h2 className="text-xl font-bold">Choose your workspace</h2><p className="mt-2 text-sm text-zinc-400">Explore VIP signals or set up execution access.</p>

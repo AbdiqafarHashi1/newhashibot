@@ -60,6 +60,11 @@ for (const {product,shown,hidden} of [
    if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
    if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
    if(url.pathname.endsWith('/my_crypto_vip_channel'))return route.fulfill({json:[{
+    setup_id:'vip-v1:crypto.daily-ema-trend:ETHUSDT:LONG:1748908800000',symbol:'ETHUSDT',direction:'LONG',
+    status:'TRAIL_UPDATE',track:'SWING',management:'DAILY_SPOT_TRAIL',occurred_at:'2025-06-03T00:00:00Z',
+    entry:2500,entry_low:2480,entry_high:2520,stop_loss:2400,target1:null,target2:null,outcome_price:2580,
+    expected_holding:'Days to weeks',entry_expires_at:'2025-06-01T00:16:00Z',
+   },{
     setup_id:'vip-v1:CR-3:BTCUSDT:LONG:1748948400000',symbol:'BTCUSDT',direction:'LONG',
     status:'STOP',occurred_at:'2025-06-03T13:00:00Z',entry:100,stop_loss:95,target1:105,target2:108,detail:null,
    },{
@@ -83,6 +88,11 @@ for (const {product,shown,hidden} of [
      {setup_id:'closed',occurred_at:'2026-02-10T10:15:00Z',detail:{symbol:'USDJPY',strategy_id:'FX-2',signal_status:'STOP'}},
     ]});
    }
+   if(url.pathname.endsWith('/my_crypto_free_sample')){
+    expect(entitled).toBe(false);
+    return route.fulfill({json:[{reference:'abc987123456',symbol:'ETHUSDT',direction:'LONG',confirmed_at:'2026-02-09T00:00:00Z',
+      outcome:'TRAIL_STOP',closed_at:'2026-02-16T00:00:00Z'}]});
+   }
    if(url.pathname.endsWith('/my_forex_free_sample')){
     expect(entitled).toBe(false);
     return route.fulfill({json:[{reference:'abc123456789',symbol:'XAUUSD',direction:'LONG',confirmed_at:'2026-02-10T10:00:00Z',
@@ -100,11 +110,15 @@ for (const {product,shown,hidden} of [
   if(product==='VIP_SIGNALS'){
    await page.getByRole('button',{name:'Crypto',exact:true}).click();
    const feed=page.getByRole('region',{name:'Crypto VIP channel'});
+   const trail=feed.getByRole('listitem').filter({hasText:'Daily protective trail'});
+   await expect(trail).toContainText('Current protective stop 2580');await expect(trail).toContainText('Entry window closed');
+   await expect(trail).not.toContainText(/TP1|Full target|TP2/);
    await expect(feed).toContainText('BTCUSDT · LONG');
    await expect(feed).toContainText('Stop reached');
    await expect(feed).toContainText('Reference entry 100 · Stop 95 · TP1 105');
    await expect(feed).toContainText('Next 15m close above 80.');
    await expect(feed.locator('time[datetime="2025-06-03T13:15:00Z"]')).toContainText('16:15 EAT');
+   await page.getByRole('button',{name:'Forex & Gold',exact:true}).click();
   }else{
    await expect(page.getByRole('region',{name:'Crypto VIP channel'})).toHaveCount(0);
   }
@@ -121,6 +135,8 @@ for (const {product,shown,hidden} of [
     await expect(channel.getByText('Valid for 1 strategy candle.')).toBeVisible();
     await expect(channel.getByText('2,280',{exact:true}).first()).toBeVisible();
    }else{
+    const locked=page.getByRole('region',{name:'Free Crypto sample'});
+    await expect(locked).toContainText('Trailing stop reached');await expect(locked).not.toContainText(/Entry zone|2400|2580/);
     await expect(channel.getByText(/Ref abc123456789/)).toBeVisible();
     await expect(channel.locator('dl')).toHaveCount(0);
     await expect(channel.getByText(/BID close|Entry zone/)).toHaveCount(0);
@@ -132,3 +148,25 @@ for (const {product,shown,hidden} of [
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  });
 }
+
+test('Signal Mode admin controls separate reviewed symbols and private evidence',async({page})=>{
+  await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','admin-shell'));
+  const row={strategy_id:'crypto.daily-ema-trend',version:'1.0.0',release_status:'ELIGIBLE',reviewed_symbols:['BTCUSDT','ETHUSDT'],
+    enabled_symbols:['BTCUSDT','ETHUSDT'],publication_symbols:['ETHUSDT'],shadow_enabled:false,publication_enabled:false,updated_at:'2026-12-01T00:00:00Z'};
+  let saved:any;
+  await page.route('**/*.supabase.co/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith('/vip_signal_strategy_controls'))return route.fulfill({json:[row,{...row,strategy_id:'basis_shock',release_status:'PRIVATE',publication_symbols:[]}]});
+    if(path.endsWith('/configure_vip_signal_strategy')){saved=route.request().postDataJSON();return route.fulfill({json:null});}
+    return route.fulfill({json:[]});
+  });
+  await page.goto('/admin/strategies');
+  const controls=page.getByRole('region',{name:'Signal Mode strategies'});
+  const eth=controls.locator('details').filter({hasText:'BTC/ETH spot trend'});await eth.locator('summary').click();
+  await expect(eth).toContainText('Eligible for publication · ETHUSDT');await eth.getByLabel('BTCUSDT').uncheck();
+  await eth.getByLabel('Private forward testing').check();await eth.getByLabel('Customer publication').check();
+  await eth.getByRole('button',{name:'Save strategy'}).click();
+  await expect.poll(()=>saved).toMatchObject({p_id:'crypto.daily-ema-trend',p_version:'1.0.0',p_symbols:['ETHUSDT'],p_publish:true,p_shadow:true});
+  const basis=controls.locator('details').filter({hasText:'Basis shock'});await basis.locator('summary').click();
+  await expect(basis.getByLabel('Customer publication')).toBeDisabled();
+});

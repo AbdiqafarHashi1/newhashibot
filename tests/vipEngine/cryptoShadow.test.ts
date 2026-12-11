@@ -51,6 +51,9 @@ test('the scanner resolves an hourly basis watch through isolated shadow and onl
     let reads = 0;
     const db = {
       from(table: string) {
+        if (table==='vip_signal_strategy_controls') return {select:async()=>({data:scope==='empty'?[]:[{
+          strategy_id:'basis_shock',version:'1.0.0',enabled_symbols:['BTCUSDT'],publication_symbols:['BTCUSDT'],
+          shadow_enabled:true,publication_enabled:scope==='released',release_status:scope==='released'?'ELIGIBLE':'PRIVATE'}]})};
         if (table === 'vip_crypto_signal_releases') return {
           select: async () => ({ data: scope === 'released' ? [{ strategy_id: 'basis_shock' }] : [], error: null }),
         };
@@ -113,7 +116,7 @@ test('an old active reference recovers the first missing native close or stays u
     let packet: any;
     let queries = 0;
     const db = {
-      from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { version: 3, state } }) }) }) }),
+      from: (table:string) => table==='vip_signal_strategy_controls' ? {select:()=>({data:[]})} : ({ select: () => ({ eq: () => ({ single: async () => ({ data: { version: 3, state } }) }) }) }),
       rpc: async (_name: string, body: any) => { packet = body; return { data: true }; },
     };
     const normal = fixtureFeed();

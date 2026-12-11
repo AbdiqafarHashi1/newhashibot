@@ -1,4 +1,6 @@
-export const WIDTH = { '15m': 900_000, '30m': 1_800_000, '1h': 3_600_000, '4h': 14_400_000, '1d': 86_400_000 } as const;
+import type { StrategyCandle } from '../professional-strategies.ts';
+import type { SignalTrack } from './release-catalog.ts';
+export const WIDTH = { '5m': 300_000, '15m': 900_000, '30m': 1_800_000, '1h': 3_600_000, '4h': 14_400_000, '1d': 86_400_000 } as const;
 export type Timeframe = keyof typeof WIDTH;
 export type Channel = 'vip_crypto' | 'vip_forex_gold';
 export type Direction = 'LONG' | 'SHORT';
@@ -7,6 +9,7 @@ export type Bar = { at: number; open: number; high: number; low: number; close: 
 export type Calendar = { observedAt: number; events: readonly { at: number; currency: string }[] };
 export type Market = {
   symbol: string; bars: Partial<Record<Timeframe, readonly Bar[]>>;
+  h4Candles?: readonly StrategyCandle[]; altCandles?: readonly StrategyCandle[]; btcAltCandles?: readonly StrategyCandle[];
   goldMomentum?: { at: number; direction: Direction; entry: number; stop: number };
   dxy?: readonly Bar[]; funding?: { at: number; rate: number; intervalHours: number }; spotHours?: readonly Bar[];
 };
@@ -35,7 +38,7 @@ export type EntryWindow = { zone_low: number; zone_high: number; entry_deadline_
 export type Targets = { sl: number; tp1: number; tp2: number };
 export type SignalTerms = { entry_low: number; entry_high: number; management: 'FULL_TARGET';
   exit_by: string; setup_frame: string; grade?: 'A++' };
-type Identity = { channel: Channel; strategy_id: string; symbol: string; direction: Direction };
+type Identity = { strategy_version?: string; track?: SignalTrack; expected_holding?: string; entry_expires_at?: string; channel: Channel; strategy_id: string; symbol: string; direction: Direction };
 export type CancelReason = 'FRONT_RUN_TP1' | 'EXPIRED' | 'CORRELATION_BLOCK';
 export type LifecycleEvent =
   | (Identity & Targets & Partial<SignalTerms> & { signal_status: 'CONDITIONAL'; conditional_id: string; trigger_condition: string;

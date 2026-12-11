@@ -22,7 +22,7 @@ export function audienceAllows(claim:PublicationClaim,truth:CanonicalPublication
   if(claim.eventType==='VIP_FREE_SAMPLE')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&claim.destination==='free';
   if(claim.eventType==='VIP_FX_REFERENCE_RESULT')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
     claim.destination==='vip_forex_gold'&&truth.payload.channel===claim.destination&&truth.payload.kind==='BID_CHART_REFERENCE';
-  if(claim.eventType==='VIP_CRYPTO_REFERENCE_OUTCOME')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
+  if(['VIP_CRYPTO_REFERENCE_OUTCOME','VIP_SPOT_MANAGEMENT'].includes(claim.eventType))return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
     claim.destination==='vip_crypto'&&truth.payload.channel==='vip_crypto';
   if(claim.eventType==='VIP_CONDITIONAL')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
     (claim.destination==='vip_crypto'||claim.destination==='vip_forex_gold')&&truth.payload.channel===claim.destination;

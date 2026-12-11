@@ -127,12 +127,14 @@ test('one admitted Gold fixture carries its entry contract through VIP, masked F
   assert.deepEqual(replay(closed.state,win.exit_ms+2*quarter,complete).results,[]);
 });
 
-test('runtime commits a partial Gold scan with missing cross and DXY data and zero publication', async () => {
+test('runtime scans only Gold range dependencies and never publishes a private strategy', async () => {
   const names = ['15m','1h','4h','1d'] as const;
   const coverage = {XAUUSD:[...names]};
   const writes: any[] = [];
   let expectedCommit = '';
   const db = {from(table:string) {
+    if(table==='vip_signal_strategy_controls')return {select:()=>({data:[{strategy_id:'FX-BALANCE',version:'1.0.0',
+      enabled_symbols:['XAUUSD'],publication_symbols:[],shadow_enabled:true,publication_enabled:false,release_status:'PRIVATE'}]})};
     let tf:typeof names[number]='15m';
     const q:any={select:()=>q,eq:(k:string,v:any)=>{if(k==='timeframe')tf=v; return q;},not:()=>q,gte:()=>q,lte:()=>q,
       order:()=>q,is:()=>q,single:()=>({data:{version:3,state:initialState()}}),
@@ -146,9 +148,9 @@ test('runtime commits a partial Gold scan with missing cross and DXY data and ze
   for(const mode of ['SHADOW','PUBLISH'] as const){
     expectedCommit = mode === 'SHADOW' ? 'commit_vip_shadow_batch' : 'commit_vip_engine_batch';
     const result=await runVipBatch(db,{mode,forex:true,crypto:false,now:at,forexResearchShadow:true});
-    assert.equal(result.symbols,1);
-    assert.equal(result.candles,mode==='SHADOW'?450:400);
-    assert.ok(result.errors.includes('VIP_CANDLES_UNAVAILABLE:DXY:4h'));
+    assert.equal(result.symbols,mode==='SHADOW'?1:0);
+    assert.equal(result.candles,mode==='SHADOW'?250:0);
+    assert.deepEqual(result.errors,[]);
     assert.ok(!result.errors.some(e=>e.includes(':XAUUSD:')));
     assert.deepEqual(writes.at(-1).p_events,[]);
     assert.deepEqual(writes.at(-1).p_results,[]);

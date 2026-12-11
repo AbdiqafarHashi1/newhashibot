@@ -1,5 +1,9 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## Integrated Signal Mode release, December 11, 2026
+
+Release branch `release/integrated-signal-mode` combines Forex & Gold #289 (`d8988e16`) and Crypto #290 (`0e0486ab`). The customer shortlist is ETHUSDT daily spot trend v1.0.0. All switches start paused. The two-hourly-plus-H4 Crypto book settled 5.17/day at PF 1.07. Six-block Gold H1 settled 0.75/weekday at PF 1.28. The integrated three-rule Gold book lost in both additional blocks. The final holdouts are reserved. The next operator action is project restoration and the inventory in the activation runbook. Enable the reviewed private scopes before measuring connected delivery. [Qualification and per-strategy evidence](../research/integrated-signal-mode/RESULTS.md) · [Activation runbook](../release1/DEPLOYMENT_RUNBOOK.md)
+
 ## December 10 — Forex and Gold VIP Signal Mode on PR #289
 
 Five new standalone rules and two existing entries were tested on verified dealer quotes. Hourly Gold momentum was the single source nominee. The integrated scanner settled 90 ordinary five-minute simulations on 112 weekdays, with 47 wins, PF 1.35, +4.89R and 0.80 fills per day. April–May transfer was −0.09R at PF 0.99. The higher-frequency FX rule reached 5.21 fills per day on transfer at PF 0.49. Zero A++ releases. The draft includes scoped feed recovery, the subscriber entry contract and acknowledgement-linked outcomes. Recheck the saved scorecard before further research. Final windows remain sealed. [Results, reproduction and next-worker instructions](../research/forex-vip-strategy-layer/RESULTS.md) · [Draft PR](https://github.com/AbdiqafarHashi1/newhashibot/pull/289)

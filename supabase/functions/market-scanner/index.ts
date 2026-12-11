@@ -2966,9 +2966,10 @@ Deno.serve(async (req: Request) => {
     try {
       const result = await withScannerLease(supabase, async () => {
         const vipMode = Deno.env.get('VIP_ARBITRATION_MODE');
-        if ((vipMode !== 'SHADOW' && vipMode !== 'PUBLISH') || Deno.env.get('CONDITIONAL_SIGNALS_ENABLED') === 'FALSE') {
+        if (vipMode !== 'SHADOW' && vipMode !== 'PUBLISH') {
           return runScanPipeline(supabase, config, runType, existingRunId, runSource);
         }
+        if (Deno.env.get('CONDITIONAL_SIGNALS_ENABLED') === 'FALSE') return {success:true,skipped:true,reason:'vip_signal_mode_paused'};
         const started = Date.now();
         const { data: run, error: runError } = existingRunId
           ? await supabase.from('scanner_runs').update({ status: 'running' }).eq('id', existingRunId).select('id').single()
@@ -2976,14 +2977,25 @@ Deno.serve(async (req: Request) => {
               run_type: runType, source: runSource ?? 'admin_manual', is_automatic: runType === 'scheduled' }).select('id').single();
         if (runError || !run) throw Error('VIP_SCANNER_RUN_UNAVAILABLE');
         try {
-          const batch = await runVipBatch(supabase, { mode: vipMode,
+          const settings = {
             crypto: config.signal_enable_crypto, forex: config.signal_enable_forex,
+            silver: Deno.env.get("VIP_INCLUDE_SILVER") === "TRUE",
             cryptoBudget: Number(Deno.env.get("VIP_CRYPTO_SYMBOL_BUDGET")),
             calendarUrl: Deno.env.get('VIP_FX_CALENDAR_URL'),
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
-            feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') });
+            feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') };
+          const batch = await runVipBatch(supabase, { ...settings, mode: vipMode });
+          let forward;
+          if (vipMode === 'PUBLISH') {
+            try {
+              forward = await runVipBatch(supabase, { ...settings, mode: 'SHADOW' });
+              batch.errors.push(...forward.errors.map(error => 'SHADOW:'+error));
+            } catch (error) {
+              batch.errors.push('SHADOW:'+(error instanceof Error ? error.message : 'VIP_BATCH_FAILED'));
+            }
+          }
           const finished = new Date().toISOString();
-          const status = batch.errors.length ? (batch.symbols ? 'Partial' : 'Failed') :
+          const status = batch.errors.length ? (batch.symbols || forward?.symbols || batch.errors.every(e=>e.startsWith('SHADOW:')) ? 'Partial' : 'Failed') :
             batch.confirmed ? 'Completed' : 'CompletedNoTrade';
           const { error: finishError } = await supabase.from('scanner_runs').update({ status, finished_at: finished,
             symbols_scanned: batch.symbols, candles_fetched: batch.candles, signals_created: vipMode === 'SHADOW' ? 0 : batch.confirmed,
@@ -2992,7 +3004,7 @@ Deno.serve(async (req: Request) => {
           if (finishError) throw Error('VIP_SCANNER_RUN_UPDATE_FAILED');
           await updateHeartbeat(supabase, runType, config.scan_interval_minutes, config.schedule_enabled, finished, status === 'Failed');
           return { success: status !== 'Failed', run_id: run.id, status, mode: vipMode, symbols_scanned: batch.symbols,
-            candles_fetched: batch.candles, signals_created: vipMode === 'SHADOW' ? 0 : batch.confirmed, vip_batch: batch };
+            candles_fetched: batch.candles, signals_created: vipMode === 'SHADOW' ? 0 : batch.confirmed, vip_batch: batch, private_forward: forward };
         } catch (failure) {
           await supabase.from('scanner_runs').update({ status: 'Failed', finished_at: new Date().toISOString(),
             error_message: failure instanceof Error ? failure.message : 'VIP_BATCH_FAILED' }).eq('id', run.id);

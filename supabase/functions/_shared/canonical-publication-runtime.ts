@@ -1,6 +1,7 @@
 import { forexVipReleaseEligible } from './forex-vip-releases.ts';
 import { FOREX_UNIVERSE } from './vip-engine/forex-universe.ts';
 import { renderFreeConditionalSample, renderFreeVipSample } from './vip-engine/free-preview.ts';
+import { renderSpotTrend, type SpotEvent } from './vip-engine/spot-trend.ts';
 import { renderVipLifecycle } from './vip-engine/narration.ts';
 import { WIDTH, type LifecycleEvent } from './vip-engine/types.ts';
 import {loadProductEntryQuality,productEntryQuality} from './strategy-deployment-policy.ts';
@@ -17,10 +18,14 @@ import {renderTelegramTemplate,splitMessageSafely} from "./telegram-templates.ts
 const safeTransportError=(error:unknown)=>String(error instanceof Error?error.message:error).replace(/https?:\/\/\S+/g,"[redacted]").replace(/bot[0-9]+:[A-Za-z0-9_-]+/g,"bot[redacted]").slice(0,300);
 const rowClaim=(r:any):PublicationClaim=>({id:r.id,entityType:r.entity_type,entityId:r.entity_id,eventType:r.event_type,eventVersion:Number(r.event_version),destination:r.destination,customerId:r.customer_id,attemptCount:Number(r.attempt_count),leaseToken:r.lease_token});
 export class SupabasePublicationStore implements PublicationStore{
- constructor(private db:any){}
+ constructor(private db:any,private signalMode=(globalThis as {Deno?:{env:{get:(key:string)=>string|undefined}}}).Deno?.env.get('VIP_ARBITRATION_MODE')){}
+ private productLane(c:PublicationClaim){return ['SHADOW','PUBLISH'].includes(this.signalMode??'') &&
+   ['vip','vip_crypto','vip_forex_gold','free'].includes(c.destination);}
+
  async claim(i:{workerId:string;limit:number;leaseSeconds:number;maxAttempts:number}){const {data,error}=await this.db.rpc("claim_signal_publication_work",{p_worker:i.workerId,p_limit:i.limit,p_lease_seconds:i.leaseSeconds,p_max_attempts:i.maxAttempts});if(error)throw error;const ready:PublicationClaim[]=[];for(const row of data??[]){const c=rowClaim(row);if(c.eventType==='EDITORIAL'&&['free','vip','vip_crypto','vip_forex_gold'].includes(c.destination)){const truth=await this.loadTruth(c);const checked=truth?.payload?.editorial?validateEditorialPublication(truth.payload.editorial as any):{valid:false};if(!checked.valid){await this.finishClaim({claim:c,state:'SUPPRESSED',reason:'EDITORIAL_STALE_OR_INVALID'});continue;}const r=await this.db.rpc('reserve_editorial_channel_slot',{p_work:c.id,p_lease:c.leaseToken});if(r.error)throw r.error;if(r.data?.allowed!==true){await this.finishClaim({claim:c,state:'RETRY',reason:'EDITORIAL_CHANNEL_COOLDOWN',nextAttemptAt:r.data?.next_attempt_at??new Date(Date.now()+7200000).toISOString()});continue;}}ready.push(c);}return ready}
  async loadTruth(c:PublicationClaim):Promise<CanonicalPublicationTruth|null>{
-  if(c.entityType==="signal"){const {data,error}=await this.db.from("signals").select("*").eq("id",c.entityId).maybeSingle();if(error)throw error;if(!data)return null;if(['vip','vip_crypto','vip_forex_gold'].includes(c.destination)&&!await loadProductEntryQuality(this.db,data))data._publication_hold='PRODUCT_ENTRY_QUALITY_REQUIRED';if(['free','vip','vip_forex_gold'].includes(c.destination)&&['SIGNAL_QUALIFIED','SIGNAL_ACTIVATED'].includes(c.eventType)&&['forex','gold','metals'].includes(data.market_type)&&!forexVipReleaseEligible(data.strategy_id??data.strategy_name,data.symbol))data._publication_hold='VIP_STRATEGY_NOT_ADMITTED';try{await loadPublishableSignal(this.db,data.id)}catch(error){data._publication_hold=error instanceof Error?error.message:"SIGNAL_QUALIFICATION_UNAVAILABLE"}return{entityType:"signal",entityId:data.id,eventType:c.eventType,eventVersion:c.eventVersion,occurredAt:data.updated_at??data.created_at,customerId:null,payload:Object.freeze({...data})}}
+  if(c.entityType==="signal"){const {data,error}=await this.db.from("signals").select("*").eq("id",c.entityId).maybeSingle();if(error)throw error;if(!data)return null;if(this.productLane(c)&&['SIGNAL_QUALIFIED','SIGNAL_ACTIVATED'].includes(c.eventType))
+    data._publication_hold='VERSIONED_SIGNAL_MODE_ENTRY_REQUIRED';if(['vip','vip_crypto','vip_forex_gold'].includes(c.destination)&&!await loadProductEntryQuality(this.db,data))data._publication_hold='PRODUCT_ENTRY_QUALITY_REQUIRED';if(['free','vip','vip_forex_gold'].includes(c.destination)&&['SIGNAL_QUALIFIED','SIGNAL_ACTIVATED'].includes(c.eventType)&&['forex','gold','metals'].includes(data.market_type)&&!forexVipReleaseEligible(data.strategy_id??data.strategy_name,data.symbol))data._publication_hold='VIP_STRATEGY_NOT_ADMITTED';try{await loadPublishableSignal(this.db,data.id)}catch(error){data._publication_hold=error instanceof Error?error.message:"SIGNAL_QUALIFICATION_UNAVAILABLE"}return{entityType:"signal",entityId:data.id,eventType:c.eventType,eventVersion:c.eventVersion,occurredAt:data.updated_at??data.created_at,customerId:null,payload:Object.freeze({...data})}}
   const table=c.entityType==="lifecycle_event"?"canonical_lifecycle_events":c.entityType==="account_event"?"execution_event_logs":c.entityType==="certification"?"customer_certification_events":null;if(!table)return null;let query=this.db.from(table).select("*");query=c.entityType==="lifecycle_event"?query.eq("event_type",c.eventType).eq("event_version",c.eventVersion).or(`execution_id.eq.${c.entityId},signal_id.eq.${c.entityId},id.eq.${c.entityId}`):query.eq("id",c.entityId);const {data,error}=await query.maybeSingle();if(error)throw error;if(!data)return null;if(c.entityType==="lifecycle_event"&&data.signal_id&&["free","vip","vip_crypto","vip_forex_gold"].includes(c.destination)){
    const {data:parent,error:parentError}=await this.db.from("signal_publication_work").select("id").eq("entity_type","signal").eq("entity_id",data.signal_id).eq("destination",c.destination).eq("status","sent").limit(1).maybeSingle();
    if(parentError||!parent)data.payload={...(data.payload??{}),_publication_hold:"QUALIFIED_INITIAL_PUBLICATION_REQUIRED"};
@@ -29,12 +34,21 @@ export class SupabasePublicationStore implements PublicationStore{
     ['CONDITIONAL','CONFIRMED'].includes(data.payload?.lifecycle?.signal_status);
   const freeEntry=data.event_type==='VIP_FREE_SAMPLE'&&data.payload?.kind==='PREVIEW'&&
     /^[A-Z0-9]+USDT$/.test(data.payload?.symbol??'');
+  if(this.productLane(c) && this.signalMode==='SHADOW' && (data.event_type==='VIP_CONDITIONAL' &&
+     ['CONDITIONAL','CONFIRMED'].includes(data.payload?.lifecycle?.signal_status)||data.event_type==='VIP_FREE_SAMPLE' && data.payload?.kind==='PREVIEW'))
+    data.payload._publication_hold='SIGNAL_MODE_PRIVATE';
   if(c.entityType==='lifecycle_event'&&(vipEntry||freeEntry)){
     const setup=freeEntry?String(data.event_key??'').replace(/:FREE_PREVIEW$/,''):data.payload.setup_id;
     const released=await this.db.rpc('vip_crypto_entry_released',{p_setup:setup,
       p_status:freeEntry?'CONFIRMED':data.payload.lifecycle.signal_status});
     if(released.error)throw released.error;
     if(released.data!==true)data.payload._publication_hold='VIP_SIGNAL_MODE_RELEASE_REQUIRED';
+  }
+  if(c.entityType==='lifecycle_event'&&data.event_type==='VIP_SPOT_MANAGEMENT'&&data.payload?.outcome==='TRAIL_UPDATE'){
+    const newer=await this.db.from('canonical_lifecycle_events').select('id').eq('event_type','VIP_SPOT_MANAGEMENT')
+      .contains('payload',{setup_id:data.payload.setup_id}).gt('occurred_at',data.occurred_at).limit(1).maybeSingle();
+    if(newer.error)throw newer.error;
+    if(newer.data)data.payload._publication_hold='TRAIL_UPDATE_SUPERSEDED';
   }
   if(c.entityType==='lifecycle_event'&&data.event_type==='VIP_CONDITIONAL'){
    const event=data.payload?.lifecycle;
@@ -69,6 +83,7 @@ export class SupabasePublicationStore implements PublicationStore{
    const {data:latest,error:setupError}=await this.db.from("conditional_signal_setups").select("state").eq("id",data.payload?.setup_id).maybeSingle();
    const state=data.payload?.state,current=latest?.state;
    data.payload={...(data.payload??{}),_prior_product_delivery:false};
+   if(this.productLane(c)&&['WAITING','ARMED','ACTIVE'].includes(state?.status))data.payload._publication_hold='VERSIONED_SIGNAL_MODE_ENTRY_REQUIRED';
    const heldFx = data.payload.market_type==='forex' && ['free','vip','vip_forex_gold'].includes(c.destination) && !forexVipReleaseEligible(state?.strategy,state?.symbol);
    if((heldFx || ['vip','vip_crypto','vip_forex_gold'].includes(c.destination))&&state&&!['WAITING','ARMED'].includes(state.status)&&data.payload?.setup_id&&(heldFx||!VIP_CONFIG_IDS.includes(state.strategy)||!productEntryQuality(state.strategy,state,data.occurred_at??data.created_at))){
     const history=await this.db.from('canonical_lifecycle_events').select('id').eq('event_type','CONDITIONAL_SETUP').contains('payload',{setup_id:data.payload.setup_id}).lt('occurred_at',data.occurred_at??data.created_at).order('occurred_at',{ascending:false}).limit(100);
@@ -105,10 +120,21 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
   const result=p.outcome==='TIME'?`Scheduled time exit at ${Number(p.exit_price.toPrecision(9))}`:p.outcome==='TP1'?'Primary target reached':'Stop reached';
   return [{text:`HASHIBOT · ${p.symbol}\n${result} on the broker BID chart.\nRef ${p.setup_id}`}];
  }
+ if(t.eventType==='VIP_SPOT_MANAGEMENT'){
+  const valid=['TRAIL_UPDATE','TRAIL_STOP','REGIME_EXIT'].includes(p.outcome) && p.strategy_version==='1.0.0' &&
+    p.direction==='LONG' && ['ETHUSDT','BTCUSDT'].includes(p.symbol) &&
+    new RegExp('^vip-v1:crypto\\.daily-ema-trend:'+p.symbol+':LONG:[0-9]+$').test(p.setup_id) &&
+    [p.level,p.entry,p.initial_stop].every(v=>Number.isFinite(v)&&v>0) && p.initial_stop<p.entry;
+  if(audience!=='vip_crypto'||p.channel!=='vip_crypto'||!valid)throw Error('VIP_SPOT_MANAGEMENT_INVALID');
+  const level=Number(p.level.toPrecision(9));
+  const description=p.outcome==='TRAIL_UPDATE'?'Raise the protective stop to '+level+' for the next daily candle.':
+    (p.outcome==='TRAIL_STOP'?'Trailing stop reached':'Daily trend exit')+' at '+level+'. Reference entry '+Number(p.entry.toPrecision(9))+'.';
+  return [{text:'HASHIBOT · '+p.symbol+' · SWING · Binance Spot\n'+description+'\nClosed-candle reference. Subscriber fills and costs can differ.\nRef '+p.setup_id}];
+ }
  if(t.eventType==='VIP_CRYPTO_REFERENCE_OUTCOME'){
   if(audience!=='vip_crypto'||p.channel!=='vip_crypto'||!['STOP','TP1','TIME_EXIT'].includes(p.outcome)||
      !/^[A-Z0-9]+USDT$/.test(p.symbol)||!['LONG','SHORT'].includes(p.direction)||
-     !/^vip-v1:[A-Za-z0-9_-]+:[A-Z0-9]+USDT:(LONG|SHORT):[0-9]+$/.test(p.setup_id)||
+     !/^vip-v1:[A-Za-z0-9_.-]+:[A-Z0-9]+USDT:(LONG|SHORT):[0-9]+$/.test(p.setup_id)||
      !Number.isFinite(p.level)||p.level<=0)throw Error('VIP_REFERENCE_OUTCOME_INVALID');
   const level=Number(p.level.toPrecision(9));
   const description=p.outcome==='TIME_EXIT'?'Closed at the published time limit':p.outcome==='TP1'?'Primary target reached':'Stop reached';
@@ -122,8 +148,16 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
   const event=p.lifecycle as LifecycleEvent | undefined;
   if(!event||p.channel!==audience||!['vip_crypto','vip_forex_gold'].includes(audience)||
      (event.signal_status!=='CANCELLED'&&event.channel!==audience))throw Error('CONDITIONAL_PUBLICATION_SCOPE_INVALID');
-  if(event.signal_status==='CONFIRMED'&&Date.now()-Date.parse(event.timestamp_utc)>=WIDTH['15m'])throw Error('VIP_ENTRY_REFERENCE_STALE');
-  const copy=renderVipLifecycle(event)+(audience==='vip_crypto'?'\n\n'+VIP_RISK_FOOTER:'');
+  if(event.signal_status==='CONDITIONAL'&&p.lifecycle.management==='DAILY_SPOT_TRAIL'&&
+      !(Date.parse(event.timestamp_utc)<=Date.now()&&Date.now()<Date.parse(event.expires_at??'')))throw Error('VIP_ENTRY_REFERENCE_STALE');
+  if(event.signal_status==='CONFIRMED'){
+    const start=Date.parse(event.timestamp_utc);
+    const deadline=event.entry_expires_at ? Date.parse(event.entry_expires_at) : event.entry_window?.entry_deadline_ms ?? start+WIDTH['15m'];
+    const now=Date.now();
+    if(!(Number.isFinite(start)&&start<=now&&now<deadline&&deadline<=start+16*60_000))throw Error('VIP_ENTRY_REFERENCE_STALE');
+  }
+  const rendered=p.lifecycle.management==='DAILY_SPOT_TRAIL'?renderSpotTrend(p.lifecycle as SpotEvent):renderVipLifecycle(event);
+  const copy=rendered+(audience==='vip_crypto'?'\n\n'+VIP_RISK_FOOTER:'');
   if(!subscriberCopySafe(copy))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
   return splitMessageSafely(copy.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),4000)
    .map(text=>({text,parseMode:'HTML' as const}));

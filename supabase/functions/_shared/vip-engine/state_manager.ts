@@ -1,4 +1,6 @@
-import { consecutiveMarketBars } from '../conditional-market.ts';
+import type { SpotPositions, SpotWatch } from './spot-trend.ts';
+import { SIGNAL_VERSION } from './release-catalog.ts';
+import { consecutiveMarketBars, scheduledBarClosed } from '../conditional-market.ts';
 import { btcReturn, exposureAllowed, FOREX_UNIVERSE, MIN_QUALITY, priceTargets, quality, shadowMode,
   type Exposure, type Outcome } from './arbitration_engine.ts';
 import { atr, directional, sign } from './indicators.ts';
@@ -16,13 +18,16 @@ const EXPIRY = 12;
 type Pending = Exposure & { id: string; strategy: string; armedAt: number; observationAt: number; age: number;
   setup: Setup; projected: Targets; public: boolean; params: Params };
 export type PublishedResult = { setupId: string; outcome: 'TP1' | 'STOP' | 'TIME_EXIT'; closedAt: number; exitPrice?: number }
-  | { setupId: string; outcome: 'TIME'; closedAt: number; exitPrice: number };
+  | { setupId: string; outcome: 'TIME'; closedAt: number; exitPrice: number }
+  | { setupId: string; outcome: 'UNRESOLVED'; closedAt: number; reason:'MISSING_REFERENCE_BARS' };
 type Position = Exposure & { strategy: string; entry: number; targets: Targets; openedAt: number;
-  lastAt: number; published: boolean; primaryDone: boolean; entryWindow?: EntryWindow; expiresAt?: number };
+  lastAt: number; published: boolean; primaryDone: boolean; entryWindow?: EntryWindow; expiresAt?: number; version?: string; frame?: '5m'|'15m' };
 export type EngineState = {
   at: number; pending: Record<string, Pending>; active: Record<string, Position>;
   cooldown: Record<string, number>; usedTheses: Record<string, number>; edge: Record<string, Outcome[]>;
   governance: Record<string, { shadow: boolean; trades: Outcome[] }>;
+  spotTrend?: SpotPositions;
+  spotWatches?: Record<string,SpotWatch>;
   signalPending?: Record<string, TrackedSignalWatch>;
 };
 export const initialState = (): EngineState => ({
@@ -58,7 +63,8 @@ export type EngineInput = {
   at: number; markets: readonly Market[]; calendar?: Calendar;
   publication?: boolean; publishChannels?: ReadonlySet<Exposure['channel']>; selectedStrategies?: readonly Strategy[]; universe?: ReadonlySet<string>;
   parameters?: (strategy: Strategy, symbol: string) => Params;
-  signalMode?: SignalMode;
+  signalMode?: SignalMode; clockWidth?: number; signalModeEntries?: boolean;
+  strategyEligible?: (strategy:string,symbol:string)=>boolean;
   /** Older closed crypto bars recovered for active reference positions only. */
   positionHistory?: ReadonlyMap<string, readonly Bar[]>;
   /** Price-unit round trip cost for primary outcome measurement. */
@@ -153,7 +159,8 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
   for (const [id, p] of Object.entries(state.active)) {
     if (p.published && p.entryWindow && !input.publication) continue;
     const side = sign(p.direction);
-    const recent = universe.get(p.symbol)?.['15m'] ?? [];
+    const frame=p.frame ?? '15m';
+    const recent = universe.get(p.symbol)?.[frame] ?? [];
     const recovered = input.positionHistory?.get(p.symbol);
     const latest = recovered?.at(-1)?.at;
     const path = recovered?.length && latest !== undefined
@@ -161,8 +168,21 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
       : recent;
     for (const b of path) {
       if (b.at <= p.lastAt) continue;
+      // If a private swing's deadline falls inside the scheduled closure, settle on the first
+      // observed reopening price only when every intervening market bar is accounted for.
+      if (input.signalMode?.mode==='SHADOW' && p.strategy==='FX-H4-CHANNEL' && p.entryWindow && b.at>p.entryWindow.exit_ms &&
+          b.at<=input.at && validBar(b) && scheduledBarClosed('EURUSD',p.entryWindow.exit_ms-WIDTH[frame],WIDTH[frame]) &&
+          adjacent(p.symbol,p.channel,p.lastAt,b.at,WIDTH[frame])) {
+        const opened=b.at-WIDTH[frame], cost=input.cost?.(p.symbol,p.entry,b.open,p.openedAt,opened);
+        if (cost!==undefined && Number.isFinite(cost) && cost>=0) {
+          const r=(side*(b.open-p.entry)-cost)/Math.abs(p.entry-p.targets.sl);
+          recordOutcome(state,p,b,{win:r>0,r},input);
+        }
+        results.push({setupId:id,outcome:'TIME',closedAt:opened,exitPrice:b.open});
+        delete state.active[id]; break;
+      }
       // A missing intraday bar leaves the order of any stop and target unobservable.
-      if ((p.entryWindow && b.at > p.entryWindow.exit_ms) || b.at > input.at || !validBar(b) || !adjacent(p.symbol, p.channel, p.lastAt, b.at, WIDTH['15m'])) break;
+      if ((p.entryWindow && b.at > p.entryWindow.exit_ms) || b.at > input.at || !validBar(b) || !adjacent(p.symbol, p.channel, p.lastAt, b.at, WIDTH[frame])) break;
       p.lastAt = b.at;
       if (p.expiresAt !== undefined) {
         const hit = signalReferenceExit(p.direction, p.targets.sl, p.targets.tp1, p.expiresAt, b);
@@ -203,6 +223,13 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
         break;
       }
     }
+    // The private journal must preserve missing outcomes without occupying a symbol forever.
+    // Allow one additional day for the normal feed to recover its exact path.
+    if (state.active[id] && input.signalMode?.mode==='SHADOW' && p.published && p.entryWindow &&
+        input.at>=p.entryWindow.exit_ms+WIDTH['1d']) {
+      results.push({setupId:id,outcome:'UNRESOLVED',closedAt:input.at,reason:'MISSING_REFERENCE_BARS'});
+      delete state.active[id];
+    }
     // Keep delivered positions available for a contiguous backfill after a feed outage.
     if (!p.published && p.entryWindow && input.at >= p.entryWindow.exit_ms) delete state.active[id];
   }
@@ -211,7 +238,7 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
 /** One sealed UTC 15-minute window; process all assets before any confirmation is selected. */
 export function advance(previous: EngineState, input: EngineInput) {
   const { at } = input;
-  if (!Number.isSafeInteger(at) || at <= 0 || at % WIDTH['15m']) throw Error('VIP_BATCH_BOUNDARY_REQUIRED');
+  if (!Number.isSafeInteger(at) || at <= 0 || at % (input.clockWidth ?? WIDTH['15m'])) throw Error('VIP_BATCH_BOUNDARY_REQUIRED');
   const events: LifecycleEvent[] = [];
   const results: PublishedResult[] = [];
   if (previous.at >= at) return { state: previous, events, results };
@@ -236,14 +263,15 @@ export function advance(previous: EngineState, input: EngineInput) {
   const canScan = (symbol: string, strategy: Strategy) => (!input.universe || input.universe.has(symbol)) &&
     (strategy.channel === 'vip_crypto' ? /^[A-Z0-9]+USDT$/.test(symbol) :
       (FOREX_UNIVERSE as readonly string[]).includes(symbol)) && (!strategy.symbol || strategy.symbol === symbol) &&
-    (!strategy.signalMode || symbol !== 'XAGUSD') && (!strategy.fxPairsOnly || assetClass(symbol) === 'forex');
+    (!strategy.signalMode || symbol !== 'XAGUSD') && (!strategy.fxPairsOnly || assetClass(symbol) === 'forex') && (input.strategyEligible?.(strategy.id,symbol) ?? true);
 
   for (const p of Object.values(state.pending)) {
     const market = marketBySymbol.get(p.symbol), strategy = rules.find(s => s.id === p.strategy);
-    if (!strategy) { cancel(p, 'EXPIRED'); continue; }
+    if (strategy && strategy.tf!=='5m' && at%WIDTH['15m']!==0) continue;
+    if (!strategy || !canScan(p.symbol,strategy) && input.strategyEligible) { cancel(p, 'EXPIRED'); continue; }
     if (strategy.signalMode && at > p.armedAt + WIDTH[strategy.tf]) { cancel(p, 'EXPIRED'); continue; }
     const observed = bars.get(p.symbol);
-    const observations = (observed?.['15m'] ?? []).filter(b => b.at > p.observationAt);
+    const observations = (observed?.[strategy.tf==='5m'?'5m':'15m'] ?? []).filter(b => b.at > p.observationAt);
     const side = sign(p.direction);
     if (p.channel === 'vip_crypto' && observations.some((b, i) =>
       b.at - (i ? observations[i - 1].at : p.observationAt) !== WIDTH['15m'])) {
@@ -313,8 +341,8 @@ export function advance(previous: EngineState, input: EngineInput) {
         const id = `vip-v1:${strategy.id}:${m.symbol}:${direction}:${at}`;
         const p: Pending = { id, channel, symbol: m.symbol, direction, strategy: strategy.id, armedAt: at,
           observationAt: at, age: 0, projected, setup, params, public: false };
-        p.public = canPublish(p) && score >= MIN_QUALITY &&
-          !state.governance[governanceKey(p, input)]?.shadow && (channel === 'vip_crypto' || newsAllows(input.calendar, at, m.symbol));
+        p.public = canPublish(p) && (input.signalModeEntries && strategy.signalMode || score >= MIN_QUALITY &&
+          !state.governance[governanceKey(p, input)]?.shadow) && (channel === 'vip_crypto' || newsAllows(input.calendar, at, m.symbol));
         input.onDecision?.({ stage: 'watch', id, strategy: strategy.id, score, decision: p.public ? 'admitted' :
           !canPublish(p) ? 'channel' : score < MIN_QUALITY ? 'quality' : state.governance[governanceKey(p, input)]?.shadow ? 'governance' : 'channel' });
         state.pending[id] = p;
@@ -351,9 +379,9 @@ export function advance(previous: EngineState, input: EngineInput) {
   for (const item of candidates) {
     const { p, c, score, targets: plan } = item;
     const k = key(p.symbol, p.strategy);
-    const qualified = p.public && canPublish(p) && score >= MIN_QUALITY &&
-      !state.governance[governanceKey(p, input)]?.shadow;
-    const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && exposureAllowed(p, live, btc);
+    const qualified = p.public && canPublish(p) && (input.signalModeEntries && item.setup.signalMode || score >= MIN_QUALITY &&
+      !state.governance[governanceKey(p, input)]?.shadow);
+    const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && (!input.signalModeEntries || !live.some(x=>x.symbol===p.symbol)) && exposureAllowed(p, live, btc);
     if (input.onStage) {
       const stage = eligible ? 'SELECTED_SIGNAL' : !canPublish(p) ? 'CHANNEL_HELD' :
         state.governance[governanceKey(p, input)]?.shadow ? 'GOVERNANCE_HELD' : !p.public ? 'WATCH_NOT_PUBLIC' :
@@ -386,7 +414,7 @@ export function advance(previous: EngineState, input: EngineInput) {
     if (p.setup.thesisAt !== undefined) state.usedTheses[`${k}:${p.direction}`] = p.setup.thesisAt;
     state.active[p.id] = { channel: p.channel, symbol: p.symbol, direction: p.direction, strategy: p.strategy,
       entry: reference, targets: plan, openedAt: at, lastAt: at, published: eligible, primaryDone: false,
-      ...(entryWindow && { entryWindow }) };
+      ...(entryWindow && { entryWindow }), ...(input.signalModeEntries && {version:SIGNAL_VERSION,frame:item.setup.tf==='5m'?'5m':'15m'}) };
   }
   if (input.signalMode) {
     const closed = input.markets.map(m => ({ ...m, bars: bars.get(m.symbol)!,

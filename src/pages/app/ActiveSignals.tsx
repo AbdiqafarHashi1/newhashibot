@@ -98,7 +98,7 @@ function SignalDesk({ userId }: { userId: string }) {
         <p className="text-sm text-zinc-500 mt-0.5">Package access is required for full active trade plans.</p>
       </div>
 
-      <ForexChannelActivity free />
+      <ForexChannelActivity free crypto /><ForexChannelActivity free />
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-8 text-center max-w-xl mx-auto">
         <Lock size={28} className="text-zinc-700 mx-auto mb-3" />
         <div className="text-sm font-semibold mb-1">{accessStateLabel(accessState)}</div>

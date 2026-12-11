@@ -1,0 +1,560 @@
+{
+  "sources": {
+    "october2025-gold-control.json.gz": "d697574a58c6d4ed716e18732c9549d287f01f3cb697470a5a052f88918a6143",
+    "january2026-gold-control.json.gz": "46e86dc50cf4edabc76a26c3fdbbf4e364df678196dd7e9789d8e660db1671e1",
+    "discovery-gold-control.json.gz": "3c93d32492f236166ee3876fddd56801ee7274d0abf3aa1598720dc69a68e076",
+    "discovery-paths.json.gz": "5a02b560e2c6a0f4d9e747c31ff60970be67a55e4cc9d193ee3f62362302858c",
+    "transfer-gold-control.json.gz": "41bf5fe9430db047e018186d9515b27648063317b871ccb9e1aacb0d8049b77c",
+    "transfer-paths.json.gz": "45701d19aefac89e70cf36638d84ace46b5e85fc07f5e323cd90af739968ebd9",
+    "june-gold-control.json.gz": "b990ec31ed7469c3101b1ac955167711355f88907244fd8af420a8aee1374a72",
+    "july-gold-control.json.gz": "f3915eb86adf0191c899ff792149cbc112b9f1e66f037ead1ad76d77ed4b16a7"
+  },
+  "books": {
+    "h1_all": {
+      "0": {
+        "plans": 123,
+        "closes": 112,
+        "net_r": 3.800223804744531,
+        "pf": 1.2150280255903798,
+        "expectancy_r": 0.03393056968521903,
+        "wins": 56,
+        "drawdown_r": 2.2014942806363256,
+        "weekdays": 147,
+        "closes_per_weekday": 0.7619047619047619,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2025-10": 0.4084693003586329,
+          "2026-01": -1.0968301381607906,
+          "2026-02": -0.14415340925390974,
+          "2026-03": 4.533647453159884,
+          "2026-04": -1.0263750629783408,
+          "2026-05": 0.6347807622354307,
+          "2026-06": 1.293116015935343,
+          "2026-07": -0.8024311165517185
+        },
+        "states": {
+          "time": 95,
+          "target": 14,
+          "missing_arrival": 4,
+          "unresolved_gap": 7,
+          "stop": 3
+        }
+      },
+      "5": {
+        "plans": 123,
+        "closes": 110,
+        "net_r": 4.656264292737042,
+        "pf": 1.2781424182182255,
+        "expectancy_r": 0.04232967538851856,
+        "wins": 58,
+        "drawdown_r": 2.0996860890136633,
+        "weekdays": 147,
+        "closes_per_weekday": 0.7482993197278912,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2025-10": 0.46729751842380446,
+          "2026-01": -0.7047394804076734,
+          "2026-02": -0.12721755122706685,
+          "2026-03": 4.523277416526497,
+          "2026-04": -0.7998021413178724,
+          "2026-05": 0.7059518775565427,
+          "2026-06": 1.1542694515029628,
+          "2026-07": -0.5627727983201523
+        },
+        "states": {
+          "outside_entry_zone": 2,
+          "time": 93,
+          "target": 14,
+          "missing_arrival": 4,
+          "unresolved_gap": 7,
+          "stop": 3
+        }
+      },
+      "15": {
+        "plans": 123,
+        "closes": 105,
+        "net_r": 1.6343035307907627,
+        "pf": 1.1059450825150212,
+        "expectancy_r": 0.015564795531340598,
+        "wins": 51,
+        "drawdown_r": 2.918341209434009,
+        "weekdays": 147,
+        "closes_per_weekday": 0.7142857142857143,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2025-10": -0.2594868409275648,
+          "2026-01": -0.3033363518208586,
+          "2026-02": -0.21084769477155602,
+          "2026-03": 4.407335623137552,
+          "2026-04": -2.163984658998086,
+          "2026-05": 0.5346104525064884,
+          "2026-06": 0.5516091291087672,
+          "2026-07": -0.921596127443979
+        },
+        "states": {
+          "time": 92,
+          "outside_entry_zone": 5,
+          "missing_arrival": 4,
+          "unresolved_gap": 7,
+          "target": 10,
+          "invalid_before_arrival": 2,
+          "stop": 3
+        }
+      },
+      "5_stress": {
+        "plans": 123,
+        "closes": 110,
+        "net_r": 4.4085353342650535,
+        "pf": 1.261522588897009,
+        "expectancy_r": 0.04007759394786412,
+        "wins": 58,
+        "drawdown_r": 2.1138094912211143,
+        "weekdays": 147,
+        "closes_per_weekday": 0.7482993197278912,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2025-10": 0.447470139846905,
+          "2026-01": -0.7319344723758062,
+          "2026-02": -0.1438358198936296,
+          "2026-03": 4.4934732603746355,
+          "2026-04": -0.8547016979397378,
+          "2026-05": 0.6723308067221152,
+          "2026-06": 1.1315723556015966,
+          "2026-07": -0.605839238071026
+        },
+        "states": {
+          "outside_entry_zone": 2,
+          "time": 93,
+          "target": 14,
+          "missing_arrival": 4,
+          "unresolved_gap": 7,
+          "stop": 3
+        }
+      },
+      "15_stress": {
+        "plans": 123,
+        "closes": 105,
+        "net_r": 1.3973858748193795,
+        "pf": 1.089874599611737,
+        "expectancy_r": 0.013308436903041709,
+        "wins": 51,
+        "drawdown_r": 3.0641559124690296,
+        "weekdays": 147,
+        "closes_per_weekday": 0.7142857142857143,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2025-10": -0.27825173664854985,
+          "2026-01": -0.32829065793051176,
+          "2026-02": -0.22746596343811865,
+          "2026-03": 4.379590637305078,
+          "2026-04": -2.21068616542126,
+          "2026-05": 0.500989381672061,
+          "2026-06": 0.5289120332074011,
+          "2026-07": -0.9674116539267212
+        },
+        "states": {
+          "time": 92,
+          "outside_entry_zone": 5,
+          "missing_arrival": 4,
+          "unresolved_gap": 7,
+          "target": 10,
+          "invalid_before_arrival": 2,
+          "stop": 3
+        }
+      }
+    },
+    "h1_common": {
+      "0": {
+        "plans": 72,
+        "closes": 65,
+        "net_r": 3.9978997431630643,
+        "pf": 1.4337168755886378,
+        "expectancy_r": 0.06150614989481638,
+        "wins": 32,
+        "drawdown_r": 1.7959389011796674,
+        "weekdays": 75,
+        "closes_per_weekday": 0.8666666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": -0.14415340925390974,
+          "2026-03": 4.533647453159884,
+          "2026-04": -1.0263750629783408,
+          "2026-05": 0.6347807622354307
+        },
+        "states": {
+          "time": 54,
+          "missing_arrival": 2,
+          "target": 10,
+          "unresolved_gap": 5,
+          "stop": 1
+        }
+      },
+      "5": {
+        "plans": 72,
+        "closes": 65,
+        "net_r": 4.302209601538101,
+        "pf": 1.4841220380647704,
+        "expectancy_r": 0.06618784002366308,
+        "wins": 35,
+        "drawdown_r": 1.8576949732328933,
+        "weekdays": 75,
+        "closes_per_weekday": 0.8666666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": -0.12721755122706685,
+          "2026-03": 4.523277416526497,
+          "2026-04": -0.7998021413178724,
+          "2026-05": 0.7059518775565427
+        },
+        "states": {
+          "time": 54,
+          "missing_arrival": 2,
+          "target": 10,
+          "unresolved_gap": 5,
+          "stop": 1
+        }
+      },
+      "15": {
+        "plans": 72,
+        "closes": 61,
+        "net_r": 2.5671137218743985,
+        "pf": 1.3253874807158046,
+        "expectancy_r": 0.04208383150613768,
+        "wins": 30,
+        "drawdown_r": 2.6555875837080953,
+        "weekdays": 75,
+        "closes_per_weekday": 0.8133333333333334,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": -0.21084769477155602,
+          "2026-03": 4.407335623137552,
+          "2026-04": -2.163984658998086,
+          "2026-05": 0.5346104525064884
+        },
+        "states": {
+          "time": 53,
+          "missing_arrival": 2,
+          "target": 7,
+          "invalid_before_arrival": 2,
+          "unresolved_gap": 5,
+          "outside_entry_zone": 2,
+          "stop": 1
+        }
+      },
+      "5_stress": {
+        "plans": 72,
+        "closes": 65,
+        "net_r": 4.167266549263384,
+        "pf": 1.4657081427266163,
+        "expectancy_r": 0.06411179306559052,
+        "wins": 35,
+        "drawdown_r": 1.8731775205131709,
+        "weekdays": 75,
+        "closes_per_weekday": 0.8666666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": -0.1438358198936296,
+          "2026-03": 4.4934732603746355,
+          "2026-04": -0.8547016979397378,
+          "2026-05": 0.6723308067221152
+        },
+        "states": {
+          "time": 54,
+          "missing_arrival": 2,
+          "target": 10,
+          "unresolved_gap": 5,
+          "stop": 1
+        }
+      },
+      "15_stress": {
+        "plans": 72,
+        "closes": 61,
+        "net_r": 2.4424278901177616,
+        "pf": 1.3071006401414498,
+        "expectancy_r": 0.040039801477340355,
+        "wins": 30,
+        "drawdown_r": 2.7001687918984727,
+        "weekdays": 75,
+        "closes_per_weekday": 0.8133333333333334,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": -0.22746596343811865,
+          "2026-03": 4.379590637305078,
+          "2026-04": -2.21068616542126,
+          "2026-05": 0.500989381672061
+        },
+        "states": {
+          "time": 53,
+          "missing_arrival": 2,
+          "target": 7,
+          "invalid_before_arrival": 2,
+          "unresolved_gap": 5,
+          "outside_entry_zone": 2,
+          "stop": 1
+        }
+      }
+    },
+    "rotation_common": {
+      "0": {
+        "plans": 19,
+        "closes": 14,
+        "net_r": 1.989776557777268,
+        "pf": 1.2996525368707619,
+        "expectancy_r": 0.14212689698409056,
+        "wins": 7,
+        "drawdown_r": 5.63062557709968,
+        "weekdays": 75,
+        "closes_per_weekday": 0.18666666666666668,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.5446394704859114,
+          "2026-03": -3.244618885716582,
+          "2026-04": 2.43932504201229,
+          "2026-05": 1.250430930995648
+        },
+        "states": {
+          "target": 7,
+          "stop": 6,
+          "unresolved_gap": 5,
+          "time": 1
+        }
+      },
+      "5": {
+        "plans": 19,
+        "closes": 11,
+        "net_r": 2.6591512702822477,
+        "pf": 1.597881830699674,
+        "expectancy_r": 0.24174102457111343,
+        "wins": 6,
+        "drawdown_r": 4.447620137862968,
+        "weekdays": 75,
+        "closes_per_weekday": 0.14666666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.4510246284484352,
+          "2026-03": -1.3050575728245357,
+          "2026-04": 1.3485701133649441,
+          "2026-05": 1.1646141012934044
+        },
+        "states": {
+          "target": 6,
+          "stop": 4,
+          "unresolved_gap": 4,
+          "outside_entry_zone": 4,
+          "time": 1
+        }
+      },
+      "15": {
+        "plans": 19,
+        "closes": 5,
+        "net_r": 1.484660524420623,
+        "pf": 1.7046263350901036,
+        "expectancy_r": 0.2969321048841246,
+        "wins": 3,
+        "drawdown_r": 2.107018217294948,
+        "weekdays": 75,
+        "closes_per_weekday": 0.06666666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.4474233841756257,
+          "2026-03": -1.091671249981487,
+          "2026-04": 0.0,
+          "2026-05": 1.128908390226484
+        },
+        "states": {
+          "target": 3,
+          "outside_entry_zone": 11,
+          "unresolved_gap": 3,
+          "stop": 2
+        }
+      },
+      "5_stress": {
+        "plans": 19,
+        "closes": 11,
+        "net_r": 2.6020865138050606,
+        "pf": 1.5816546520354837,
+        "expectancy_r": 0.2365533194368237,
+        "wins": 6,
+        "drawdown_r": 4.473593574295561,
+        "weekdays": 75,
+        "closes_per_weekday": 0.14666666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.4155880464644708,
+          "2026-03": -1.3157945966553195,
+          "2026-04": 1.3432195040749428,
+          "2026-05": 1.159073559920966
+        },
+        "states": {
+          "target": 6,
+          "stop": 4,
+          "unresolved_gap": 4,
+          "outside_entry_zone": 4,
+          "time": 1
+        }
+      },
+      "15_stress": {
+        "plans": 19,
+        "closes": 5,
+        "net_r": 1.4470857293863306,
+        "pf": 1.6809960179314847,
+        "expectancy_r": 0.28941714587726614,
+        "wins": 3,
+        "drawdown_r": 2.124954759327128,
+        "weekdays": 75,
+        "closes_per_weekday": 0.06666666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.4207404601705285,
+          "2026-03": -1.0970225796382438,
+          "2026-04": 0.0,
+          "2026-05": 1.1233678488540457
+        },
+        "states": {
+          "target": 3,
+          "outside_entry_zone": 11,
+          "unresolved_gap": 3,
+          "stop": 2
+        }
+      }
+    },
+    "h1_and_rotation_common": {
+      "0": {
+        "plans": 88,
+        "closes": 76,
+        "net_r": 8.282974213353498,
+        "pf": 1.610715162654891,
+        "expectancy_r": 0.10898650280728286,
+        "wins": 39,
+        "drawdown_r": 2.7137486054244055,
+        "weekdays": 75,
+        "closes_per_weekday": 1.0133333333333334,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.4004860612320016,
+          "2026-03": 3.584326479856468,
+          "2026-04": 1.4129499790339495,
+          "2026-05": 1.8852116932310787
+        },
+        "states": {
+          "target": 17,
+          "time": 54,
+          "missing_arrival": 2,
+          "stop": 5,
+          "unresolved_gap": 10
+        }
+      },
+      "5": {
+        "plans": 88,
+        "closes": 74,
+        "net_r": 8.14716464669704,
+        "pf": 1.6706347217331738,
+        "expectancy_r": 0.11009681954996,
+        "wins": 41,
+        "drawdown_r": 2.605668882697346,
+        "weekdays": 75,
+        "closes_per_weekday": 0.9866666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.3238070772213686,
+          "2026-03": 4.4040236185786545,
+          "2026-04": 0.5487679720470716,
+          "2026-05": 1.870565978849947
+        },
+        "states": {
+          "target": 16,
+          "time": 54,
+          "missing_arrival": 2,
+          "stop": 4,
+          "unresolved_gap": 9,
+          "outside_entry_zone": 3
+        }
+      },
+      "15": {
+        "plans": 88,
+        "closes": 64,
+        "net_r": 5.292204536712466,
+        "pf": 1.6044093898492806,
+        "expectancy_r": 0.08269069588613229,
+        "wins": 33,
+        "drawdown_r": 2.6555875837080962,
+        "weekdays": 75,
+        "closes_per_weekday": 0.8533333333333334,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.23657568940407,
+          "2026-03": 4.556094663573511,
+          "2026-04": -2.163984658998086,
+          "2026-05": 1.6635188427329726
+        },
+        "states": {
+          "target": 10,
+          "time": 52,
+          "outside_entry_zone": 12,
+          "missing_arrival": 2,
+          "unresolved_gap": 8,
+          "stop": 2,
+          "invalid_before_arrival": 2
+        }
+      },
+      "5_stress": {
+        "plans": 88,
+        "closes": 74,
+        "net_r": 7.96128969311933,
+        "pf": 1.6509696753992857,
+        "expectancy_r": 0.10758499585296391,
+        "wins": 41,
+        "drawdown_r": 2.6289348721786423,
+        "weekdays": 75,
+        "closes_per_weekday": 0.9866666666666667,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.271752226570842,
+          "2026-03": 4.369615293770202,
+          "2026-04": 0.48851780613520485,
+          "2026-05": 1.8314043666430815
+        },
+        "states": {
+          "target": 16,
+          "time": 54,
+          "missing_arrival": 2,
+          "stop": 4,
+          "unresolved_gap": 9,
+          "outside_entry_zone": 3
+        }
+      },
+      "15_stress": {
+        "plans": 88,
+        "closes": 64,
+        "net_r": 5.13607676509573,
+        "pf": 1.5815583768774322,
+        "expectancy_r": 0.08025119945462078,
+        "wins": 33,
+        "drawdown_r": 2.7001687918984727,
+        "weekdays": 75,
+        "closes_per_weekday": 0.8533333333333334,
+        "days_with_five": 0,
+        "monthly_r": {
+          "2026-02": 1.19327449673241,
+          "2026-03": 4.529131203258473,
+          "2026-04": -2.21068616542126,
+          "2026-05": 1.6243572305261065
+        },
+        "states": {
+          "target": 10,
+          "time": 52,
+          "outside_entry_zone": 12,
+          "missing_arrival": 2,
+          "unresolved_gap": 8,
+          "stop": 2,
+          "invalid_before_arrival": 2
+        }
+      }
+    }
+  },
+  "combined_admissions": {
+    "FX-BALANCE": 17,
+    "FX-GOLD-H1-MOMENTUM": 71
+  },
+  "combined_policy": "One XAUUSD reservation until the published deadline; conservative occupancy sensitivity on shared dates, calendar clearance assumed."
+}

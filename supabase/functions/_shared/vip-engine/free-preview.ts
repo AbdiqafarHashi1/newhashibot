@@ -15,10 +15,10 @@ export function renderFreeVipSample(input: Record<string, unknown>, occurredAt: 
   if (input.kind === 'PREVIEW' && (input.direction === 'LONG' || input.direction === 'SHORT')) {
     const time = Date.parse(occurredAt);
     if (!Number.isFinite(time) || time > now || now - time >= 900_000) throw Error('FREE_SIGNAL_PREVIEW_STALE');
-    return `HASHIBOT FREE · CONFIRMED SIGNAL PREVIEW\n${symbol} · ${input.direction}\n🔒 Entry, stop, and targets are locked.\n${footer}`;
+    return `HASHIBOT FREE · CONFIRMED SIGNAL PREVIEW\n${symbol} · ${input.direction}\n🔒 Entry and exit levels are locked.\n${footer}`;
   }
-  if (input.kind === 'RESULT' && (input.outcome === 'TP1' || input.outcome === 'STOP' || input.outcome === 'TIME' || input.outcome === 'TIME_EXIT')) {
-    const result = input.outcome === 'TIME_EXIT' ? 'Closed at the published time limit' : input.outcome === 'TIME' ? 'Scheduled time exit' : input.outcome === 'TP1' ? 'TP1 reached' : 'Stopped out';
+  if (input.kind === 'RESULT' && (input.outcome === 'TP1' || input.outcome === 'STOP' || input.outcome === 'TIME' || input.outcome === 'TIME_EXIT' || input.outcome === 'TRAIL_STOP' || input.outcome === 'REGIME_EXIT')) {
+    const result = input.outcome === 'TRAIL_STOP' ? 'Trailing stop reached' : input.outcome === 'REGIME_EXIT' ? 'Daily trend exit' : input.outcome === 'TIME_EXIT' ? 'Closed at the published time limit' : input.outcome === 'TIME' ? 'Scheduled time exit' : input.outcome === 'TP1' ? 'TP1 reached' : 'Stopped out';
     const basis = (FOREX_UNIVERSE as readonly string[]).includes(symbol) ? 'Signal reference on the broker BID chart.' : 'Tracked signal result from market prices.';
     return `HASHIBOT FREE · SAMPLE RESULT\n${symbol} · ${result}\n${basis}\n${footer}`;
   }
@@ -33,7 +33,7 @@ export function renderFreeConditionalSample(state: Record<string, unknown>) {
     case 'WAITING':
     case 'ARMED':
     case 'ACTIVE':
-      return `HASHIBOT FREE · SETUP PREVIEW\nToday’s Free selection\n${symbol} · ${direction}\n🔒 Entry, stop, and targets are locked.\n${upgrade}`;
+      return `HASHIBOT FREE · SETUP PREVIEW\nToday’s Free selection\n${symbol} · ${direction}\n🔒 Entry and exit levels are locked.\n${upgrade}`;
     case 'EXPIRED':
     case 'INVALIDATED':
       return `HASHIBOT FREE · SAMPLE RESULT\n${symbol} · Closed without entry.\n${upgrade}`;

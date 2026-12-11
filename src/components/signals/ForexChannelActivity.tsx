@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { usePreviewViewer } from '../../contexts/OwnerPreviewContext';
 import { supabase } from '../../lib/supabase';
 
 interface Activity {
   setup_id: string; occurred_at: string;
-  detail: { signal_status: string; symbol: string; direction?: string; strategy_id: string; trigger_condition?: string;
+  detail: { track?:string; expected_holding?:string; signal_status: string; symbol: string; direction?: string; strategy_id: string; trigger_condition?: string;
     cancel_reason?: string; observation?: string; expiry_candles?: number; exit_price?: number; entry?: number; sl?: number; tp1?: number; tp2?: number;
     entry_window?: { zone_low: number; zone_high: number; entry_deadline_ms: number; exit_ms: number } };
 }
@@ -11,11 +12,15 @@ interface Sample { reference: string; symbol: string; direction: string; confirm
 const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const prices = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 6 });
 const labels: Record<string, string> = { CONDITIONAL: 'Conditional watch', CONFIRMED: 'Confirmed entry', CANCELLED: 'Cancelled',
-  TP1: 'Primary target reached on BID chart', STOP: 'Stop reached on BID chart', TIME: 'Scheduled time exit on BID chart' };
+  TP1: 'Primary target reached on BID chart', STOP: 'Stop reached on BID chart', TRAIL_STOP:'Trailing stop reached', REGIME_EXIT:'Daily trend exit', TIME_EXIT:'Time limit reached', TIME: 'Scheduled time exit on BID chart' };
 const reasons: Record<string, string> = { EXPIRED: 'Setup window expired', FRONT_RUN_TP1: 'Projected target reached before entry',
   CORRELATION_BLOCK: 'Channel exposure or selection limit' };
 
-export function ForexChannelActivity({ free = false }: { free?: boolean }) {
+export function ForexChannelActivity({ free = false, crypto = false }: { free?: boolean; crypto?:boolean }) {
+  const {subject}=usePreviewViewer();
+  return subject?.id ? <ActivityFeed key={subject.id+String(free)+String(crypto)} free={free} crypto={crypto}/> : null;
+}
+function ActivityFeed({free,crypto}:{free:boolean;crypto:boolean}) {
   const [rows, setRows] = useState<Activity[]>([]);
   const [sample, setSample] = useState<Sample | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -25,7 +30,7 @@ export function ForexChannelActivity({ free = false }: { free?: boolean }) {
     const load = async () => {
       const id = ++request;
       try {
-        const result = await supabase.rpc(free ? 'my_forex_free_sample' : 'my_forex_vip_activity');
+        const result = await supabase.rpc(free ? crypto?'my_crypto_free_sample':'my_forex_free_sample' : 'my_forex_vip_activity');
         if (!active || id !== request) return;
         if (result.error) throw result.error;
         if (free) setSample(result.data?.[0] ?? null);
@@ -41,8 +46,8 @@ export function ForexChannelActivity({ free = false }: { free?: boolean }) {
     const timer = window.setInterval(refresh, 30000);
     window.addEventListener('focus', refresh);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
-  }, [free]);
-  const title = free ? 'Free Forex & metals sample' : 'Forex & metals channel updates';
+  }, [free,crypto]);
+  const title = free ? crypto?'Free Crypto sample':'Free Forex & metals sample' : 'Forex & metals channel updates';
   if (status === 'ready' && (free ? !sample : !rows.length)) return null;
   return <section aria-label={title} className="rounded-xl border border-zinc-800 p-4">
     <h3 className="font-semibold">{title}</h3>
@@ -50,13 +55,13 @@ export function ForexChannelActivity({ free = false }: { free?: boolean }) {
       : status === 'loading' ? <p role="status" className="mt-2 text-sm text-zinc-400">Loading channel updates…</p>
       : free && sample ? <div className="mt-2 text-sm">
         <strong>{sample.symbol} · {sample.direction}</strong>
-        <p>{sample.outcome ? labels[sample.outcome] : 'Confirmed · entry, stop and targets locked'}</p>
+        <p>{sample.outcome ? crypto && sample.outcome==='TP1'?'Primary target reached':crypto && sample.outcome==='STOP'?'Stop reached':labels[sample.outcome] : 'Confirmed · entry and exit levels locked'}</p>
         <p className="text-zinc-400">{time.format(new Date(sample.closed_at ?? sample.confirmed_at))} EAT · Ref {sample.reference}</p>
       </div> : <ul className="mt-2 divide-y divide-zinc-800">{rows.map(({ setup_id, occurred_at, detail: d }) =>
         <li key={setup_id} className="space-y-1 py-3 text-sm">
           <div className="flex flex-wrap justify-between gap-2"><strong>{d.symbol}{d.direction && ' · ' + d.direction}</strong>
             <time className="text-zinc-400" dateTime={occurred_at}>{time.format(new Date(occurred_at))} EAT</time></div>
-          <p>{labels[d.signal_status] ?? d.signal_status} · {d.strategy_id}</p>
+          <p>{labels[d.signal_status] ?? d.signal_status} · {d.strategy_id}{d.track&&' · '+d.track}{d.expected_holding&&' · '+d.expected_holding}</p>
           {d.signal_status === 'TIME' && typeof d.exit_price === 'number' && <p>BID close {prices.format(d.exit_price)}</p>}
           {d.trigger_condition && <p className="text-zinc-300">{d.trigger_condition}</p>}
           {d.entry_window && <p>Entry zone {prices.format(d.entry_window.zone_low)}–{prices.format(d.entry_window.zone_high)}

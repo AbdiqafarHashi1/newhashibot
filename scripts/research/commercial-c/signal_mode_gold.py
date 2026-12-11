@@ -39,11 +39,11 @@ def restore():
         prepare(('XAUUSD', month), {}, pinned)
 
 
-def run(phase):
+def run(phase, pinned_inputs=None, report=REPORT, protocol=REPORT/'FOLLOWUP.md'):
     if phase in LATER:
         month, start, end = LATER[phase]
         PERIODS[phase] = ([month], start, end)
-    manifest, records = inputs(phase)
+    manifest, records = pinned_inputs or inputs(phase)
     panel = Panel(phase, symbols=[])
     dealer, unavailable, months = {}, [], []
     for month in panel.months:
@@ -102,8 +102,8 @@ def run(phase):
                 win['zone_low'], win['zone_high'], win['entry_deadline_ms'], win['exit_ms'])
             scanned.append(row)
     ordered_price(panel, events + scanned, dealer)
-    compressed(REPORT/f'{phase}-gold-control.json.gz', dict(dates=panel.daily, manifest_sha256=checksum(manifest),
-               archives={k:r['archive_sha256'] for k,r in dealer.items()}, protocol_sha256=checksum(REPORT/'FOLLOWUP.md'),
+    compressed(report/f'{phase}-gold-control.json.gz', dict(dates=panel.daily, manifest_sha256=checksum(manifest),
+               archives={k:r['archive_sha256'] for k,r in dealer.items()}, protocol_sha256=checksum(protocol),
                native=native['stats']['gold.native-momentum-60-24-2-5'], scanner_funnel=native['counts'],
                unavailable=unavailable, source_parity=parity,
                rolling_source_offers=native['sourceOffers'], events=events, scanned=scanned))

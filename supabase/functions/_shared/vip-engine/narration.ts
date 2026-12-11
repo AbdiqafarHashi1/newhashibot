@@ -8,7 +8,8 @@ const signalNames: Record<string, string> = {
 
 export function renderVipLifecycle(event: LifecycleEvent) {
   const price = (n: number) => Number(n.toPrecision(9));
-  const heading = `HASHIBOT · ${event.symbol} · ${event.strategy_id}`;
+  const duration = 'track' in event && event.track ? ' · '+event.track+(event.expected_holding ? ' · '+event.expected_holding : '') : '';
+  const heading = `HASHIBOT · ${event.symbol} · ${event.strategy_id}` + duration;
   const utc = (at: number) => new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   if (event.signal_status !== 'CANCELLED' && event.management === 'FULL_TARGET') {
     const { entry_low: low, entry_high: high, sl, tp1 } = event;
@@ -16,7 +17,7 @@ export function renderVipLifecycle(event: LifecycleEvent) {
     if (low === undefined || high === undefined || ![low, high, sl, tp1].every(v => Number.isFinite(v) && v > 0) ||
         low > high || side * ((side === 1 ? low : high) - sl) <= 0 || side * (tp1 - (side === 1 ? high : low)) <= 0 ||
         !event.exit_by || !Number.isFinite(Date.parse(event.exit_by))) throw Error('VIP_SIGNAL_TERMS_INVALID');
-    const title = 'HASHIBOT · ' + event.symbol + ' · ' + event.direction + (event.grade ? ' · ' + event.grade : '');
+    const title = 'HASHIBOT · ' + event.symbol + ' · ' + event.direction + (event.grade ? ' · ' + event.grade : '') + duration;
     const market = 'Binance USD-M perpetual · ' + (signalNames[event.strategy_id] ?? event.strategy_id) + ' · ' + event.setup_frame;
     const zone = 'Entry zone ' + price(low) + '–' + price(high) + ' · SL ' + price(sl) + ' · Full target ' + price(tp1);
     if (event.signal_status === 'CONDITIONAL') return [
