@@ -1,3 +1,4 @@
+import {CUSTOM_CRYPTO_PROFILES,customCryptoProfile,evaluateCustomCrypto as evaluateCustomCryptoV2} from './crypto-custom-mode-v2.ts';
 /** On-demand, account-scoped, read-only strategy preview. No order endpoints.
  * Binance public candles are reference data, not the connected provider quote.
  */
@@ -10,9 +11,10 @@ import type {StrategyCandle,StrategyEvaluationContext} from './professional-stra
 const h4s=[...expandedGrowthDefinitions(),...launchStrategyDefinitions().filter(d=>d.id===launchFamilyId(LAUNCH_CANDIDATES[4]))];
 const cell47='crypto.preview-cell47-v1';
 export function cryptoDemoChoices(mode:CustomCryptoMode){
+ const revised=CUSTOM_CRYPTO_PROFILES.filter(r=>r.mode===mode).map(r=>({id:r.id,label:r.label+' · V2 partial target',tf:r.tf,symbols:[...r.symbols],riskCeilingPct:mode==='PERSONAL'?2:mode==='PROP_EVALUATION'?1.25:mode==='PROP_FUNDED'?.5:.35,status:'UNMEASURED'}));
  const custom=CUSTOM_CRYPTO_RULES.filter(r=>r.mode===mode).map(r=>({id:r.id,label:r.label,tf:r.tf,symbols:[...r.symbols],riskCeilingPct:r.riskCeilingPct,status:'UNMEASURED'}));
- if(mode==='PERSONAL')return [...custom,...h4s.map(d=>({id:d.id,label:d.id===EXPANDED_GROWTH_20_ID?'Previous H4 pullback · 20 assets':d.id===EXPANDED_GROWTH_ID?'Previous H4 pullback · 10 assets':'Previous H4 pullback · core assets',tf:'4h',symbols:d.id===EXPANDED_GROWTH_20_ID?d.config.allowed_symbols:d.id===EXPANDED_GROWTH_ID?d.config.allowed_symbols:['BTCUSDT','ETHUSDT','SOLUSDT'],riskCeilingPct:1,status:'HISTORICAL_REFERENCE'}))];
- return [...custom,{id:cell47,label:'Previous Cell47 · C1/C2/C6',tf:'1h',symbols:[...CELL47_SYMBOLS],riskCeilingPct:mode==='PROP_EVALUATION'?1.25:mode==='PROP_FUNDED'?.5:.35,status:'HISTORICAL_REFERENCE'}];
+ if(mode==='PERSONAL')return [...revised,...custom,...h4s.map(d=>({id:d.id,label:d.id===EXPANDED_GROWTH_20_ID?'Previous H4 pullback · 20 assets':d.id===EXPANDED_GROWTH_ID?'Previous H4 pullback · 10 assets':'Previous H4 pullback · core assets',tf:'4h',symbols:d.id===EXPANDED_GROWTH_20_ID?d.config.allowed_symbols:d.id===EXPANDED_GROWTH_ID?d.config.allowed_symbols:['BTCUSDT','ETHUSDT','SOLUSDT'],riskCeilingPct:1,status:'HISTORICAL_REFERENCE'}))];
+ return [...revised,...custom,{id:cell47,label:'Previous Cell47 · C1/C2/C6',tf:'1h',symbols:[...CELL47_SYMBOLS],riskCeilingPct:mode==='PROP_EVALUATION'?1.25:mode==='PROP_FUNDED'?.5:.35,status:'HISTORICAL_REFERENCE'}];
 }
 export function previewAccountMode(a:any,requested:unknown):CustomCryptoMode{
  const p=String(a.provider).toUpperCase(),mode=String(a.account_mode),stage=a.policy_overrides?.approved_prop_rules?.account_stage;
@@ -62,13 +64,13 @@ export async function previewCryptoDemo(a:any,body:Record<string,unknown>,now=Da
   if(!(target>0))return {...base,decision:'NO_TRADE',reason:'INVALID_TARGET'};
   return {...base,decision:s.side===1?'BUY':'SELL',entry,stop,target,engine:s.engine,reason:s.engine==='C2_DONCHIAN'?'TP1 reference only; native runner is separately managed.':'Reference setup only'};
  }
- const rule=customCryptoRule(id),d=h4s.find(x=>x.id===id);
+ const revised=customCryptoProfile(id),rule=customCryptoRule(id),d=h4s.find(x=>x.id===id);
  const boundary=Math.floor(now/step(choice.tf))*step(choice.tf);
  if(now-boundary>90000)return {...base,decision:'NO_TRADE',reason:'WAIT_FOR_NEXT_CLOSED_BAR'};
- const rows=await candles(symbol,choice.tf,boundary,rule?240:960,request);
- const higher=rule?await candles(symbol,rule.higher,boundary,240,request):[];
+ const rows=await candles(symbol,choice.tf,boundary,rule||revised?240:960,request);
+ const higher=rule||revised?await candles(symbol,(revised??rule)!.higher,boundary,240,request):[];
  const ctx:StrategyEvaluationContext={symbol,market:'crypto',timeframe:choice.tf,candles:rows,higher_timeframe_candles:higher,evaluated_at:new Date(boundary).toISOString(),indicators:{} as StrategyEvaluationContext['indicators']};
- const r=rule?evaluateCustomCrypto(id,ctx):d!.evaluate(ctx);
+ const r=revised?evaluateCustomCryptoV2(id,ctx):rule?evaluateCustomCrypto(id,ctx):d!.evaluate(ctx);
  return {...base,decision:r.status==='candidate'?r.direction==='buy'?'BUY':'SELL':'NO_TRADE',reason:r.reason,
- ...(r.status==='candidate'?{entry:r.entry_low,stop:r.stop_loss,target:r.tp2,reward_r:r.risk_reward,maximum_hold_bars:rule?.hold??d?.config.max_bars_in_trade}:{}),expires_at:new Date(boundary+90000).toISOString()};
+ ...(r.status==='candidate'?{entry:r.entry_low,stop:r.stop_loss,target:r.tp2,first_target:r.tp1,partial_fraction:r.tp1===r.tp2?0:.5,reward_r:r.risk_reward,maximum_hold_bars:revised?.hold??rule?.hold??d?.config.max_bars_in_trade}:{}),expires_at:new Date(boundary+90000).toISOString()};
 }
