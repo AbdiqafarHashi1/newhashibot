@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from statistics import median
 import crypto_prop_2step_campaign as campaign
+import crypto_prop_2step_data as data_module
 from crypto_prop_2step_data import epoch, load_campaign, main as download
 from crypto_prop_equity_ramp_replay import SprintOnly
 from crypto_prop_profiles import load_profiles
@@ -56,8 +57,8 @@ def main():
     p.add_argument('--out',required=True)
     p.add_argument('--smoke',action='store_true')
     args=p.parse_args()
-    # The archived loader expects 2024 warm-up and complete monthly funding/mark inputs.
-    # Only the declared START..END interval is replayed; no new December data.
+    # Do not even retrieve the disputed November or sealed December windows.
+    data_module.MONTHS=tuple(m for m in data_module.MONTHS if m < '2026-11')
     if args.download:download(SYMBOL_UNIVERSE)
     source,manifest=load_campaign(SYMBOL_UNIVERSE,variable_funding=True)
     tape=campaign.Tape(source,SYMBOL_UNIVERSE)
