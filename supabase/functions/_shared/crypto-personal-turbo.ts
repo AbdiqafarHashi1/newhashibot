@@ -102,10 +102,12 @@ export type TurboCommand={action:'HOLD'|'RECONCILE'|'REDUCE'|'AMEND_STOP'|'FLATT
  * A mark crossing a target is a request to reduce, never a fabricated fill. */
 export function manageTurboBasket(p:TurboPosition,mark:number,now:number,accountLock=false):TurboCommand{
  const {plan}=p,side=plan.side;
- if(!positive(mark)||!positive(p.actualEntry)||!positive(p.filledQty)||!finite(p.remainingQty)||p.remainingQty<0||p.remainingQty>p.filledQty||p.filledQty>plan.qty+1e-9||
+ if(!Number.isSafeInteger(now)||![1,-1].includes(side)||!positive(plan.qty)||!positive(plan.stop)||!positive(plan.tp1)||!positive(plan.tp2)||!positive(plan.firstQty)||plan.firstQty>plan.qty||!positive(mark)||!positive(p.actualEntry)||!positive(p.filledQty)||!finite(p.remainingQty)||p.remainingQty<0||p.remainingQty>p.filledQty||p.filledQty>plan.qty+1e-9||
     !finite(p.partialFilledQty)||p.partialFilledQty<0||p.partialFilledQty>p.filledQty-p.remainingQty+1e-9||!Number.isSafeInteger(p.verifiedAt)||now-p.verifiedAt<0||now-p.verifiedAt>60_000||p.pendingCommand)return {action:'RECONCILE',reason:'FRESH_OWNED_FILL_AND_ORDER_RECEIPTS_REQUIRED'};
  if(p.remainingQty===0)return {action:'HOLD',reason:'CLOSED'};
- const command=(action:TurboCommand['action'],reason:string,extra:Partial<TurboCommand>={}):TurboCommand=>({action,reason,id:plan.id+':'+reason+':'+p.remainingQty,...extra});
+ // Repeated reconciliation yields the same key, but a later tighter stop
+ // or remaining partial amount is a genuinely different amendment.
+ const command=(action:TurboCommand['action'],reason:string,extra:Partial<TurboCommand>={}):TurboCommand=>({action,reason,id:[plan.id,reason,p.remainingQty,extra.stop??'',extra.quantity??''].join(':'),...extra});
  if(accountLock||now>=plan.deadline)return command('FLATTEN',accountLock?'ACCOUNT_LOCK':'TIME_EXIT',{quantity:p.remainingQty});
  if(!positive(p.workingStop??0))return command('FLATTEN','NATIVE_PROTECTION_MISSING',{quantity:p.remainingQty});
  if(side*(mark-p.workingStop!)<=0)return command('FLATTEN','STOP_CROSSED',{quantity:p.remainingQty});
