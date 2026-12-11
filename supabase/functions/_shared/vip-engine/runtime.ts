@@ -16,6 +16,7 @@ import { scanFamilies, type SignalMode } from './signal_mode_channel.ts';
 import { FLOW_FAMILIES } from './signal_mode_flow.ts';
 import { advance, initialState, observePending, type EngineState, type PriceObservation } from './state_manager.ts';
 import { WIDTH, type Bar, type Market, type Timeframe } from './types.ts';
+import { vipCandidate,type CandidateGate,type BatchArbitration } from './unified-arbitration.ts';
 
 const BINANCE = 'https://fapi.binance.com/fapi/v1';
 const frames = ['15m', '1h', '4h', '1d'] as const;
@@ -74,10 +75,11 @@ export function intrabarFxQuote(symbol: string, lineage: any, at: number, now: n
 type Mode = 'SHADOW' | 'PUBLISH';
 const cryptoCache = new Map<string, { period: number; rows: Bar[] }>();
 
+export type VipBatchStats={at:number;symbols:number;candles:number;events:number;confirmed:number;errors:string[];skipped:boolean};
 export async function runVipBatch(db: any, options: {
   crypto: boolean; forex: boolean; mode: Mode; cryptoBudget?: number; feedIdentity?: string; calendarUrl?: string;
-  silver?: boolean; forexResearchShadow?: boolean; now?: number; fetcher?: typeof fetch; nativeOccupied?: readonly string[];
-}) {
+  silver?: boolean; forexResearchShadow?: boolean; now?: number; fetcher?: typeof fetch; nativeOccupied?: readonly string[]; arbitration?:BatchArbitration<VipBatchStats>;
+}):Promise<VipBatchStats> {
   const now = options.now ?? Date.now(), fetcher = options.fetcher ?? fetch;
   const shadow = options.mode === 'SHADOW';
   const stepWidth = shadow ? WIDTH['5m'] : WIDTH['15m'];
@@ -121,7 +123,8 @@ export async function runVipBatch(db: any, options: {
   const controls: SignalControl[] = Array.isArray(readControls.data) && !readControls.error ? readControls.data : [];
   if (!Array.isArray(readControls.data) || readControls.error) errors.push('VIP_SIGNAL_CONTROLS_UNAVAILABLE');
   const nativeOccupied=new Set(options.nativeOccupied??[]);
-  const allows = (rule:string,symbol:string) => !nativeOccupied.has(symbol==='1000PEPEUSDT'?'PEPEUSDT':symbol) && allowedStrategy(controls,options.mode,rule,symbol);
+  const allows = (rule:string,symbol:string) => !nativeOccupied.has(symbol==='1000PEPEUSDT'?'PEPEUSDT':symbol) &&
+    (rule===DAILY_TREND_ID||!previous.spotTrend?.[symbol]) && allowedStrategy(controls,options.mode,rule,symbol);
   const research = options.forex && options.mode === 'SHADOW' && options.forexResearchShadow === true;
   const currencyRules = [...signalModeStrategies, goldMomentumSignal, ...fxPractical,
     trendRetestRule('vip_forex_gold',false,'break'), trendRetestRule('vip_forex_gold',true)];
@@ -281,9 +284,15 @@ export async function runVipBatch(db: any, options: {
   if (options.crypto && !errors.includes('VIP_CRYPTO_UNIVERSE_UNAVAILABLE'))
     publishChannels.add('vip_crypto');
   if (options.forex && calendarSnapshot) publishChannels.add('vip_forex_gold');
+  // Freeze daily source observations across proposal and commit passes.
+  const spotHistoryCache=new Map<string,ReturnType<typeof spotHistory>>();
+  const quarterCache=new Map<string,ReturnType<typeof lastClosedSpotQuarter>>();
+  const historyFor=(symbol:string)=>{let v=spotHistoryCache.get(symbol);if(!v){v=spotHistory(symbol,at,fetcher);spotHistoryCache.set(symbol,v);}return v;};
+  const quarterFor=(symbol:string)=>{let v=quarterCache.get(symbol);if(!v){v=lastClosedSpotQuarter(symbol,at,fetcher);quarterCache.set(symbol,v);}return v;};
+  const finish=async(candidateGate?:CandidateGate,preview=false):Promise<VipBatchStats>=>{
   const measured = new Map<string,number>();
   const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot, positionHistory, signalMode,
-    publication: true, clockWidth: stepWidth, publishChannels,
+    publication: true, clockWidth: stepWidth, publishChannels,candidateGate,
     strategyEligible: allows, signalModeEntries:true,
     onOutcome: o => measured.set([o.strategy,o.symbol,o.openedAt].join(':'),o.r),
     forexCostVersion: forexChartCostVersion,
@@ -311,7 +320,7 @@ export async function runVipBatch(db: any, options: {
     const boundary=Math.floor(at/WIDTH['1d'])*WIDTH['1d'];
     if (enabled && at%WIDTH['1d']===WIDTH['1d']-WIDTH['15m'] && !spots[symbol] && !priorWatch) {
       try {
-        const [history,last]=await Promise.all([spotHistory(symbol,at,fetcher),lastClosedSpotQuarter(symbol,at,fetcher)]);
+        const [history,last]=await Promise.all([historyFor(symbol),quarterFor(symbol)]);
         spotRows+=history.candles.length+1;spotSymbols++;
         const watch=spotClosingWatch(symbol,history,at,last);
         if(watch){spotWatches[symbol]=watch;spotEvents.push(watch);}
@@ -328,9 +337,14 @@ export async function runVipBatch(db: any, options: {
     if (priorWatch && (!enabled || at>Date.parse(priorWatch.expires_at)))cancelWatch();
     if (!(enabled && at===boundary) && !(spots[symbol] && spots[symbol].lastDaily<boundary)) continue;
     try {
-      const history=await spotHistory(symbol,at,fetcher);
+      const history=await historyFor(symbol);
       spotRows+=history.candles.length; spotSymbols++;
-      const update=advanceSpotTrend(spots,symbol,history,at,enabled);
+      const occupiedHere=candidateGate&&Object.values(advanced.state.active).some(p=>p.published&&!p.primaryDone&&p.symbol===symbol);
+      const update=advanceSpotTrend(spots,symbol,history,at,enabled&&!occupiedHere);
+      const confirmed=update.events.find(e=>e.signal_status==='CONFIRMED');
+      if(confirmed&&candidateGate&&!candidateGate(vipCandidate(confirmed.parent_conditional_id,symbol,'vip_crypto','LONG','legacy',confirmed.entry_price,confirmed.sl,null,history.candles.map(b=>({at:Date.parse(b.open_time)+WIDTH['1d'],open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume}))))){
+        delete spots[symbol];update.events.length=0;
+      }
       if(spotWatches[symbol] && at===Date.parse(spotWatches[symbol].expires_at)){
         if(update.events.some(e=>e.signal_status==='CONFIRMED')){
           spotEvents.push(...update.events.filter(e=>e.signal_status!=='CONDITIONAL'));
@@ -342,12 +356,17 @@ export async function runVipBatch(db: any, options: {
   }
   if(Object.keys(spotWatches).length || advanced.state.spotWatches)advanced.state.spotWatches=spotWatches;
   if (Object.keys(spots).length || advanced.state.spotTrend) advanced.state.spotTrend=spots;
+  if(!preview){
   const { data: committed, error: commitError } = await db.rpc(commit, {
     p_version: saved.version, p_state: advanced.state, p_events: [...events,...spotEvents], p_results: [...results,...spotResults],
   });
   if (commitError || committed !== true) throw Error('VIP_ENGINE_BATCH_COMMIT_FAILED');
+  }
   return { at, symbols: marketList.filter(m => Object.values(m.bars).some(rows=>rows.length)).length+spotSymbols,
     candles: spotRows+marketList.reduce((total, m) => total + Object.values(m.bars).reduce((n, rows) => n + rows.length, 0), 0),
     events: events.length+spotEvents.length, confirmed: [...events,...spotEvents].filter(e => e.signal_status === 'CONFIRMED').length,
     errors: errors.sort(), skipped: false };
+  };
+  if(options.arbitration){const preview=await finish(options.arbitration.collect,true);options.arbitration.defer(gate=>finish(gate));return preview;}
+  return finish();
 }

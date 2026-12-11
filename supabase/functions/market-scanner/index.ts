@@ -29,6 +29,7 @@ import {drainProductionAccountAuthorizations} from '../_shared/production-accoun
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runVipBatch } from '../_shared/vip-engine/runtime.ts';
 import { runNativeSignalBatch } from '../_shared/vip-engine/native-runtime.ts';
+import { coordinateVipBatches } from '../_shared/vip-engine/unified-arbitration.ts';
 import { withScannerLease } from "../_shared/scanner-lease.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
@@ -2986,12 +2987,12 @@ Deno.serve(async (req: Request) => {
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') };
           const runCombined=async(mode:'SHADOW'|'PUBLISH')=>{
-            let native:Awaited<ReturnType<typeof runNativeSignalBatch>>;
-            try { native=await runNativeSignalBatch(supabase,{...settings,mode}); }
-            catch(e) { native={symbols:0,candles:0,events:0,confirmed:0,occupied:[],errors:[e instanceof Error?e.message:'NATIVE_BATCH_FAILED']}; }
-            const result=await runVipBatch(supabase,{...settings,mode,nativeOccupied:native.occupied});
+            const now=Date.now();
+            const {native,legacy:result,proposed,selected}=await coordinateVipBatches(
+              arbitration=>runNativeSignalBatch(supabase,{...settings,mode,now,arbitration}),
+              (nativeOccupied,arbitration)=>runVipBatch(supabase,{...settings,mode,now,nativeOccupied,arbitration}));
             return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
-              events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native};
+              events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native,arbitration:{proposed,selected}};
           };
           const batch = await runCombined(vipMode);
           let forward;

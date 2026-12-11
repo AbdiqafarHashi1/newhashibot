@@ -3,6 +3,7 @@ import { externalSpotRules, originalSpotROI, publishedSpotDecisions } from './pu
 import { goldStochasticSource, yenLondonSource, archivedGoldSource, type ArchivedGoldRule, type FxSourceSetup } from './published-fx-rules.ts';
 import { nativeSignalCatalog,nativeSpec,nativeKey,NATIVE_VERSION } from './native-catalog.ts';
 import { WIDTH,type Bar,type Direction,type Channel } from './types.ts';
+import { vipCandidate,type CandidateGate } from './unified-arbitration.ts';
 
 const FIVE=WIDTH['5m'], fee=.001;
 export const NATIVE_GAP_GRACE_MS=60*60_000;
@@ -76,7 +77,7 @@ export function srRetestWatch(rows:readonly Bar[],symbol:string):Omit<NativeWatc
 }
 export type NativeInput={at:number;series:readonly NativeSeries[];allows:(id:string,symbol:string)=>boolean;
   occupied?:ReadonlySet<string>;fxCalendarClear?:(symbol:string)=>boolean;fxAdjacent?:(symbol:string,prev:number,next:number)=>boolean;
-  fxCost?:(symbol:string,entry:number,exit:number,openedAt:number,closedAt:number)=>number|undefined;maxNew?:number};
+  fxCost?:(symbol:string,entry:number,exit:number,openedAt:number,closedAt:number)=>number|undefined;maxNew?:number;candidateGate?:CandidateGate};
 export function advanceNative(previous:NativeState,input:NativeInput){
   const {at}=input;
   if(!Number.isSafeInteger(at)||at<=0||at%FIVE)throw Error('NATIVE_CLOCK');
@@ -162,12 +163,15 @@ export function advanceNative(previous:NativeState,input:NativeInput){
       if(latestTrail!==undefined)result(p,'TRAIL_UPDATE',latestTrail,p.stop);
     }
   }
+  // Missing/stale bars must not silently release an existing live reference.
+  for(const p of Object.values(state.positions))occupied.add(p.symbol);
   let added=0;const limit=input.maxNew??4;
   function confirm(id:string,symbol:string,direction:Direction,entry:number,stop:number,target:number|null,deadline:number|null,reason:string,watch?:NativeWatch){
     if(added>=limit||occupied.has(symbol)||!input.allows(id,symbol)||!validPlan(entry,stop,target,direction))return false;
     const spec=nativeSpec(id)!;const k=nativeKey(id,symbol);
     if(state.positions[k]||state.lastSignal[k]===at)return false;
     const setupId=watch?.id??['vip-v1',id,symbol,direction,at].join(':');
+    if(input.candidateGate&&!input.candidateGate(vipCandidate(setupId,symbol,channel(id),direction,'native',entry,stop,target,get(spec.venue,symbol,spec.frame)?.bars??[])))return false;
     const p:NativePosition={id:setupId,strategy:id,symbol,channel:channel(id),direction,entry,initialStop:stop,stop,target,deadline,
       openedAt:at,lastAt:at,peak:entry,version:NATIVE_VERSION};
     const t=terms(id,symbol,direction,at,entry,stop,target,deadline);
