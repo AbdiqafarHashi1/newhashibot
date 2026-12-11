@@ -32,12 +32,18 @@ P='PERSONAL_4H_PULLBACK';S='swing_continuation';E='CR-EMA-SCALP';O='ORB15_SOURCE
 lineups={'growth':[P], 'vip_swing':[P,S], 'vip_mixed':[P,S,E], 'orb':[O], 'vip_orb':[P,S,E,O], 'turbo':['TURBO_TREND_RECLAIM','TURBO_RANGE_SWEEP','TURBO_COMPRESSION_BREAK']}
 iso=lambda at:dt.datetime.fromtimestamp(at/1000,dt.timezone.utc).isoformat()
 
-def run(mode,lineup,start,end,fee,slip,account_target=False,universe=None,risk_scale=1.0,max_slots=2):
- assert 0<risk_scale<=1 and max_slots in (1,2)
+def run(mode,lineup,start,end,fee,slip,account_target=False,universe=None,risk_scale=1.0,max_slots=2,personal=None):
+ assert 0<risk_scale<=1 and max_slots in (1,2,3)
+ assert personal is None or mode=='PERSONAL'
+ if personal is not None:
+  assert .01<=personal['risk']<=.03 and .04<=personal['aggregate']<=.06 and personal['aggregate']>=personal['risk'] and personal['reward'] in (2,3,5)
+  assert personal['max_drawdown'] in (.20,.30) and max_slots in (2,3)
+ else:assert max_slots in (1,2)
  universe=set(symbols if universe is None else universe)
  assert universe and universe<=set(symbols)
  initial=5000 if mode=='PERSONAL' else 25000;balance=peak=day_start=initial;cycle_start=initial;dd=0;daily_peak=0;day=None;stage=1;stage_dates=[];payouts=[];pos={};trades=[];counts=Counter();blocked=Counter();lock=False;day_lock=False;cycle_lock=False;month=None;monthly={};days=Counter();gross_fees=0;funding=0;terminal=None;first_pass=None
  daily,overall,slots=(.06,.20,2) if mode=='PERSONAL' else (.038,.085,2) if mode in ('EVALUATION','FUNDED') else (.03,.05,2)
+ if personal is not None:overall,slots=personal['max_drawdown'],max_slots
  def equity(m):return balance+sum(x['side']*(m[s]-x['entry'])*x['qty'] for s,x in pos.items())
  def close(s,price,reason,at):
   nonlocal balance,gross_fees
@@ -77,7 +83,10 @@ def run(mode,lineup,start,end,fee,slip,account_target=False,universe=None,risk_s
    # Model a 30-day/monthly cycle lock only. No fabricated provider payout/debit or automatic reset.
   guard(op,at);next_stage(op,at)
   if not(lock or day_lock or cycle_lock):
-   rows=[o for o in by_time.get(at,[]) if o['family'] in lineup and o['symbol'] in universe];groups=defaultdict(list)
+   rows=[o for o in by_time.get(at,[]) if o['family'] in lineup and o['symbol'] in universe]
+   if personal is not None:
+    rows=[dict(o,target=o['reference']+o['side']*personal['reward']*abs(o['reference']-o['stop'])) for o in rows]
+   groups=defaultdict(list)
    for o in rows:groups[o['symbol']].append(o)
    ordered=[]
    for s,g in groups.items():
@@ -91,7 +100,13 @@ def run(mode,lineup,start,end,fee,slip,account_target=False,universe=None,risk_s
     if abs(op[s]-ref)>.35*abs(ref-stop) or loss<=0 or rr<.35 or side*(target-entry)<=0:blocked['cost_or_entry']+=1;continue
     e=equity(op);used=sum(x['qty']*(max(0,x['side']*(op[k]-x['stop']*(1-x['side']*slip)))+fee*x['stop']) for k,x in pos.items());floor=(max(initial*(1-overall),peak*(1-overall)) if mode=='PERSONAL' else min(initial,max(initial*(1-overall),peak-initial*overall)) if mode=='INSTANT' else initial*(1-overall))
     risk=.02 if mode=='PERSONAL' and o['family'] in (P,S) else .005 if mode=='PERSONAL' else (.022 if stage==1 else .0195) if mode=='EVALUATION' and e>=1.02*initial else (.0165 if stage==1 else .0145) if mode=='EVALUATION' else .0055 if mode=='FUNDED' and e>=initial*.964 else .0025 if mode=='FUNDED' else .0035
-    room=.9*min(e-floor,e-(day_start-(day_start if mode=='PERSONAL' else initial)*daily))-used;max_open=(.04 if mode in ('PERSONAL','EVALUATION') else .011 if mode=='FUNDED' else .007)*e-used
+    if personal is not None:risk=personal['risk']
+    room=.9*min(e-floor,e-(day_start-(day_start if mode=='PERSONAL' else initial)*daily))-used;max_open=(personal['aggregate'] if personal is not None else .04 if mode in ('PERSONAL','EVALUATION') else .011 if mode=='FUNDED' else .007)*e-used
+    if personal is not None:
+     # Same-direction exposure is one risk budget; do not count correlated
+     # positions as independent risk. Reserve all existing stops above.
+     same=sum(x['qty']*(max(0,x['side']*(op[k]-x['stop']*(1-x['side']*slip)))+fee*x['stop']) for k,x in pos.items() if x['side']==side)
+     max_open=min(max_open,min(personal['aggregate'],.045)*e-same)
     budget=min(e*risk*risk_scale,room,max_open);notional=sum(x['qty']*op[k] for k,x in pos.items());qty=min(budget/loss,(3*e-notional)/entry)
     if qty*entry<5 or qty<=0:blocked['headroom']+=1;continue
     f=entry*qty*fee;balance-=f;gross_fees+=f;pos[s]=dict(o,entry=entry,qty=qty,fee=f,funding=0);counts[o['family']]+=1;days[key]+=1
