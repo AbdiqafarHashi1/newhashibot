@@ -1,3 +1,4 @@
+import {allowsDemoPropSignal,trialRiskCeiling,demoPropMode} from './cell47-demo-engine-selection.ts';
 import {certifyCell47Mt5Entry,prepareCell47Mt5Draft} from './cell47-mt5.ts';
 import {cell47Selection} from './cell47-profile.ts';
 import {cell47AccountPlan,planCell47Entry,cell47ReservedStopRisk,cell47ExecutionRisk,type Cell47AccountSnapshot} from './cell47-planner.ts';
@@ -122,6 +123,9 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
     observedAccounts.add(a.id);
    }
    const bybit=profile.adapter==='BYBIT_API';
+   if(item.state==='PENDING'&&!allowsDemoPropSignal(a,item.signal)){
+    await db.from('cell47_account_intents').update({state:'BLOCKED',reason:'DEMO_ENGINE_NOT_SELECTED',updated_at:timestamp}).eq('id',item.id).eq('state','PENDING');continue;
+   }
    const cycle=cycles.get(a.id);
    if(accountStage==='FUNDED'&&!cycle&&item.state==='PENDING')throw Error('CELL47_FUNDED_LEDGER_NOT_READY');
    if(profile.adapter==='MT5_BRIDGE'){
@@ -197,6 +201,7 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
       flattenReason=guard.reason;
      }
     }
+    if(!flattenReason&&item.signal?.custom_demo===true&&Number(item.venue_execution?.maximumHoldMs)>0&&now-Date.parse(item.boundary)>=Number(item.venue_execution.maximumHoldMs))flattenReason='CUSTOM_MAXIMUM_HOLD';
     if(flattenReason){
      const closed=await flattenCell47BybitPosition(venue,item);
      if(closed.state==='CLOSED'){
@@ -230,7 +235,7 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
     }
     throw Error(decision.reason);
    }
-   const cappedRisk=cell47ExecutionRisk(firm,snapshot,decision.risk,snapshot.openStopRiskCash);
+   const cappedRisk=cell47ExecutionRisk(firm,snapshot,trialRiskCeiling(a,item.signal,decision.risk),snapshot.openStopRiskCash);
    if(!(cappedRisk>0))throw Error('CELL47_DRAWDOWN_HEADROOM_EXHAUSTED');
    const entry=planCell47Entry(firm,item.signal,snapshot,Number(item.signal.reference),cappedRisk);
    if(!entry)throw Error('CELL47_PORTFOLIO_SLOT_OR_ENTRY_INVALID');
