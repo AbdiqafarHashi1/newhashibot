@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { usePreviewViewer } from '../../contexts/OwnerPreviewContext';
 import { supabase } from '../../lib/supabase';
 
-type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1' | 'TIME_EXIT' | 'TRAIL_UPDATE' | 'TRAIL_STOP' | 'REGIME_EXIT';
+type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1' | 'TIME_EXIT' | 'TRAIL_UPDATE' | 'TRAIL_STOP' | 'REGIME_EXIT' | 'UNRESOLVED';
 type ChannelRow = {
   setup_id: string; occurred_at: string; status: Status; symbol: string; direction: string;
   entry: number; stop_loss: number; target1: number | null; target2: number | null; track?: string; expected_holding?: string; management?: string; entry_expires_at?: string; detail: string | null; expires_at?: string | null;
@@ -10,7 +10,7 @@ type ChannelRow = {
 };
 const labels: Record<Status, string> = {
   CONDITIONAL: 'Watching', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', STOP: 'Stop reached', TP1: 'Primary target reached',
-  TIME_EXIT: 'Time limit reached', TRAIL_UPDATE:'Protective stop raised', TRAIL_STOP:'Trailing stop reached', REGIME_EXIT:'Daily trend exit',
+  UNRESOLVED: 'Reference outcome unavailable', TIME_EXIT: 'Time limit reached', TRAIL_UPDATE:'Protective stop raised', TRAIL_STOP:'Trailing stop reached', REGIME_EXIT:'Daily trend exit',
 };
 const cancelReasons: Record<string, string> = {
   FRONT_RUN_TP1: 'Price reached the projected target before entry.',
