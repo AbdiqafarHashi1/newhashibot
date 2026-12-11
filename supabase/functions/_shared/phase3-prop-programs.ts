@@ -23,12 +23,13 @@ export type Phase3Evidence={
 export function phase3PropReview(s:Phase3Evidence){
  const p=PHASE3_PROP_PROGRAMS[s.program],instant=s.stage==='INSTANT',evaluation=s.stage==='PHASE_1'||s.stage==='PHASE_2';
  const base={dispatchAllowed:false as const,provider:s.program};
+ const unavailable={...base,state:'EVIDENCE_REQUIRED',riskHeadroom:0,maximumFloor:null,dailyFloor:null,growth:null,quickStrikePct:null,consistencyPct:null,quickStrikeWarning:false,internalObjectivePct:null,requiresProviderReview:true};
  if(!p||instant!==(p.targets.length===0)||!['PHASE_1','PHASE_2','FUNDED','INSTANT'].includes(s.stage)||
  ![s.initial,s.balance,s.equity,s.dayOpenBalance,s.highestBookedBalance,s.cycleStartBalance,s.netCycleProfit,s.bestDayProfit,s.quickStrikeProfit,s.openRisk,s.now,s.observedAt,s.elapsedDays].every(Number.isFinite)||
  Math.min(s.initial,s.balance,s.equity,s.dayOpenBalance,s.cycleStartBalance)<=0||s.highestBookedBalance<Math.max(s.initial,s.balance)||
  s.bestDayProfit<0||s.quickStrikeProfit<0||s.openRisk<0||s.elapsedDays<0||!s.providerAccountId||s.providerAccountId!==s.accountId||
  !s.contractVerified||!s.historyComplete||s.now<s.observedAt||s.now-s.observedAt>60000||
- ![s.profitableDaysAtOnePct,s.tradingDays,s.openPositions,s.pendingOrders].every(x=>Number.isInteger(x)&&x>=0))return {...base,state:'EVIDENCE_REQUIRED',riskHeadroom:0};
+ ![s.profitableDaysAtOnePct,s.tradingDays,s.openPositions,s.pendingOrders].every(x=>Number.isInteger(x)&&x>=0))return unavailable;
  const maximumFloor=p.floor==='STATIC'?s.initial*(1-p.total/100):p.floor==='BOOKED_TRAILING'?s.highestBookedBalance-s.initial*p.total/100:Math.min(s.initial,s.highestBookedBalance-s.initial*p.total/100);
  const dailyFloor=p.daily===null?null:s.dayOpenBalance-s.initial*p.daily/100;
  const floor=Math.max(maximumFloor,dailyFloor??-Infinity);
