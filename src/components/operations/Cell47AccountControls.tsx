@@ -1,3 +1,4 @@
+import {CryptoDemoStrategyLab} from './CryptoDemoStrategyLab';
 import {useCallback,useEffect,useState} from 'react';
 import { CELL47_PRESETS, CELL47_STAGES, type Cell47Preset } from '../../../supabase/functions/_shared/cell47-profile';
 import { supabase } from '../../lib/supabase';
@@ -9,6 +10,7 @@ export interface Cell47Account {
   customer_id:string;
   provider:string;
   account_mode?:string;
+  environment?:string;
   policy_overrides?:{approved_prop_rules?:{firm_profile?:string;account_stage?:string;initial_balance?:number}};
 }
 
@@ -64,6 +66,7 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
     {selectedProfile&&selectedStage&&<div className="rounded border border-zinc-700 p-3 text-xs leading-5 text-zinc-300">{preset==='CFT_2STEP'?(stage==='FUNDED'?'Retained protected Cell47 funded control; sustainable harvest and verified debit accounting, not forced 5% monthly returns.':'Retained Cell47 C1/C2/C6, 10 assets; existing execution headroom cap and two-slot limits.') : preset==='HYRO_BYBIT_2STEP'?'Retained three-engine demo control; 12h session persistence addition is a research candidate only, not an approved strategy or provider contract.':preset==='BREAKOUT_1STEP_MANUAL'?'Manual-only One-Step route; research does not support automated enrollment.':'Legacy profile retained.'}</div>}
     {selectedProfile&&selectedStage&&<div className="rounded bg-zinc-900 p-3 text-xs leading-6 text-zinc-300">{target!==undefined?`Evaluation target: ${(target*100).toFixed(0)}%`:`Existing funded harvest: ${(selectedProfile.harvest.mid_month*100).toFixed(0)}% mid-month / ${(selectedProfile.harvest.month_end_min*100).toFixed(0)}% month-end minimum`} · Internal daily lock: {Math.abs(selectedProfile.dailyLoss*100).toFixed(1)}% · Internal static lock: {Math.abs(selectedProfile.staticLoss*100).toFixed(1)}% · Slots: {selectedProfile.slots}. Provider confirmation and recertification remain required.</div>}
     <button type="button" disabled={busy||!preset||preset!=='PERSONAL'&&(!selectedProfile||!selectedStage||selectedProfile.risk[selectedStage]===undefined||!(Number(balance)>0&&Number(balance)<=25000))} onClick={()=>void save()} className="rounded border border-cyan-700 px-3 py-2 text-sm disabled:opacity-50">Save preset</button></>}
+    {account.account_mode!=='PERSONAL'&&<CryptoDemoStrategyLab key={account.id+':'+view+':'+(profile?.account_stage??account.account_mode)} account={account} mode={view==='INSTANT'?'PROP_INSTANT':profile?.account_stage==='FUNDED'||account.account_mode==='PROP_FUNDED'?'PROP_FUNDED':'PROP_EVALUATION'}/>}
     {notice&&<p role="status" className="text-sm text-amber-200">{notice}</p>}
   </section>;
 }
