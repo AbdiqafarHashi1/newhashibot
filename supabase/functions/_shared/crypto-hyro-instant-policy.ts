@@ -23,6 +23,10 @@ export function previewHyroInstant(s:CycleState,o:CycleObservation,e:HyroInstant
  if(r.action==='PREVIEW_ENTRY'&&(e.usedMargin>=s.initialBalance*.25||e.grossNotional>=2*s.initialBalance))return hold('HYRO_ENTRY_EXPOSURE_LIMIT');
  const days=new Set(e.qualifyingDays).size;
  const eligibleGross=Math.max(0,Math.min(o.bookedCycleProfit,s.initialBalance*.05));
- return {...r,payoutReview:r.state==='PAYOUT_LOCKED'&&r.reason==='PAYOUT_REVIEW_REQUIRED'&&
- (e.firstPayoutCompleted||days>=3)&&eligibleGross*e.verifiedPayoutSplit>=25};
+ const flat=o.positions===0&&o.pendingOrders===0;
+ const settled=Math.min(o.bookedCycleProfit,o.balance-s.cycleStartBalance,o.equity-s.cycleStartBalance)>=.03*s.cycleStartBalance;
+ // Previously locked accounts can acquire verified eligibility later, without reopening entries.
+ const review=r.state==='PAYOUT_LOCKED'&&['PAYOUT_REVIEW_REQUIRED','PAYOUT_CYCLE_LOCKED'].includes(r.reason)&&flat&&settled&&
+ (e.firstPayoutCompleted||days>=3)&&eligibleGross*e.verifiedPayoutSplit>=25;
+ return {...r,payoutReview:review};
 }
