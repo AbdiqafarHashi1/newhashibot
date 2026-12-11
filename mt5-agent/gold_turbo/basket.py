@@ -93,6 +93,8 @@ class BasketConfig:
     maximum_facts_age_ms: int = 2000
     maximum_positions: object = None
     maximum_orders: int = 5000
+    rapid_children: int = 1
+    rapid_child_lots: float = .01
     hedge_enabled: bool = False
     hedge_maximum_ratio: float = .50
     hedge_cost_budget_money: float = 0.0
@@ -104,6 +106,8 @@ class BasketConfig:
             positive(getattr(self, name), 'BASKET_CONFIG_INVALID:'+name)
         for name in ('maximum_age_ms', 'maximum_facts_age_ms', 'maximum_orders', 'hedge_maximum_duration_ms'):
             integer(getattr(self, name), 'BASKET_CONFIG_TIME_INVALID:'+name, 1)
+        integer(self.rapid_children, 'RAPID_CHILDREN_INVALID', 1)
+        if self.rapid_children>5 or not .01<=self.rapid_child_lots<=.1:raise ValueError('RAPID_CHILD_LIMIT_INVALID')
         if self.maximum_positions is not None:
             integer(self.maximum_positions, 'BASKET_POSITION_CAP_INVALID', 1)
         nonnegative(self.hedge_cost_budget_money, 'HEDGE_COST_BUDGET_INVALID')
