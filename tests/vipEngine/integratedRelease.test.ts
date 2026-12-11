@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { renderCanonicalTruth } from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
+import { nativeSignalCatalog } from '../../supabase/functions/_shared/vip-engine/native-catalog.ts';
 import { allowedStrategy, customerSignalSymbols, cryptoWatchlist, forexWatchlist, liquidCryptoWatchlist, signalCatalog } from '../../supabase/functions/_shared/vip-engine/release-catalog.ts';
 import { advanceSpotTrend, spotClosingWatch, type SpotEvent } from '../../supabase/functions/_shared/vip-engine/spot-trend.ts';
 import { runVipBatch } from '../../supabase/functions/_shared/vip-engine/runtime.ts';
@@ -52,9 +53,13 @@ test('both PR migration chains preserve gated target-free plans, receipts and im
     // Fetch full PostgreSQL timestamp precision, matching PostgREST over the wire.
     const revision=async()=> (await rows('select updated_at::text rev from vip_signal_strategy_controls where strategy_id=$1',[id]))[0].rev;
     const options=await rows('select * from vip_signal_strategy_controls order by strategy_id');
-    assert.deepEqual(Object.fromEntries(options.filter(r=>r.release_status==='ELIGIBLE').map(r=>[r.strategy_id,r.publication_symbols])), customerSignalSymbols);
+    const ownerScope={...customerSignalSymbols,...Object.fromEntries(Object.entries(nativeSignalCatalog).map(([id,s])=>[id,s.symbols]))};
+    assert.equal(Object.keys(ownerScope).length,21);
+    assert.deepEqual(Object.fromEntries(options.filter(r=>r.release_status==='ELIGIBLE').map(r=>[r.strategy_id,r.publication_symbols])),ownerScope);
     assert.deepEqual(options.map(r=>r.strategy_id).sort(),Object.keys(signalCatalog).sort());
-    assert.ok(options.every(r=>!r.publication_enabled&&!r.shadow_enabled));
+    assert.ok(options.every(r=>r.publication_enabled===(r.release_status==='ELIGIBLE')&&!r.shadow_enabled));
+    // Test revocation and authenticated review from an explicitly paused fixture, not production defaults.
+    await db.exec("update vip_signal_strategy_controls set publication_enabled=false; update vip_signal_strategy_controls set release_status='PRIVATE',publication_symbols='{}' where strategy_id='EXT-SPOT-PowerTower'");
     assert.equal((await commit(0,at+300000,{},events,[],true))[0].ok,true);
     assert.equal((await rows('select * from signal_publication_work')).length,0);
     await assert.rejects(commit(0,at,{[sym]:pos},events),/VIP_SIGNAL_MODE_RELEASE_REQUIRED/);
