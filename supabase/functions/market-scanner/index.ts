@@ -28,6 +28,7 @@ import {measuredRuntimeConfiguration} from "../_shared/measured-strategy-runtime
 import {drainProductionAccountAuthorizations} from '../_shared/production-account-authorization.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runVipBatch } from '../_shared/vip-engine/runtime.ts';
+import { runNativeSignalBatch } from '../_shared/vip-engine/native-runtime.ts';
 import { withScannerLease } from "../_shared/scanner-lease.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
@@ -2984,11 +2985,19 @@ Deno.serve(async (req: Request) => {
             calendarUrl: Deno.env.get('VIP_FX_CALENDAR_URL'),
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') };
-          const batch = await runVipBatch(supabase, { ...settings, mode: vipMode });
+          const runCombined=async(mode:'SHADOW'|'PUBLISH')=>{
+            let native:Awaited<ReturnType<typeof runNativeSignalBatch>>;
+            try { native=await runNativeSignalBatch(supabase,{...settings,mode}); }
+            catch(e) { native={symbols:0,candles:0,events:0,confirmed:0,occupied:[],errors:[e instanceof Error?e.message:'NATIVE_BATCH_FAILED']}; }
+            const result=await runVipBatch(supabase,{...settings,mode,nativeOccupied:native.occupied});
+            return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
+              events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native};
+          };
+          const batch = await runCombined(vipMode);
           let forward;
           if (vipMode === 'PUBLISH') {
             try {
-              forward = await runVipBatch(supabase, { ...settings, mode: 'SHADOW' });
+              forward = await runCombined('SHADOW');
               batch.errors.push(...forward.errors.map(error => 'SHADOW:'+error));
             } catch (error) {
               batch.errors.push('SHADOW:'+(error instanceof Error ? error.message : 'VIP_BATCH_FAILED'));
