@@ -69,5 +69,12 @@ test('private trend scalp arms on the pullback, confirms on the next closed quar
   history.push(bar(40,109.21,confirmed.tp1+.1,109,confirmed.tp1));
   assert.deepEqual(advance(trigger.state,input(history)).results.map(r=>r.outcome),['TP1']);
   assert.equal(allowedStrategy([{strategy_id:rule.id,version:'1.0.0',enabled_symbols:[symbol],publication_symbols:[symbol],
-    shadow_enabled:true,publication_enabled:true,release_status:'ELIGIBLE'}],'PUBLISH',rule.id,symbol),false);
+    shadow_enabled:true,publication_enabled:true,release_status:'ELIGIBLE'}],'PUBLISH',rule.id,symbol),true);
+  const publishInput=(rows:Bar[])=>({...input(rows),signalMode:{mode:'PUBLISH' as const,allows:()=>true}});
+  const pubWatch=advance(initialState(),publishInput(history.slice(0,-2)));
+  const pubTrigger=advance(pubWatch.state,publishInput(history.slice(0,-1)));
+  const pub=pubTrigger.events.find(e=>e.signal_status==='CONFIRMED');assert.ok(pub);
+  assert.equal(pub.management,'FULL_TARGET');assert.equal(pub.entry_window,undefined);
+  assert.equal(Date.parse(pub.exit_by!),history.at(-2)!.at+WIDTH['1h']);
+  assert.equal(advance(pubTrigger.state,publishInput(history)).results[0]?.outcome,'TP1');
 });
