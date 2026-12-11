@@ -42,7 +42,7 @@ export function phase3PropReview(s:Phase3Evidence){
  const quickRatio=s.quickStrikeProfit===0?0:s.netCycleProfit>0?100*s.quickStrikeProfit/s.netCycleProfit:Infinity;
  const consistency=s.netCycleProfit>0?100*s.bestDayProfit/s.netCycleProfit:Infinity;
  const compliance=p.quickStrike&&quickRatio>=30;
- const target=evaluation?p.targets[s.stage==='PHASE_1'?0:1]:null;
+ const target=evaluation?(p.targets[s.stage==='PHASE_1'?0:1]??null):null;
  let eligible=false;
  if(evaluation)eligible=flat&&target!==null&&s.balance>=s.initial*(1+target/100)&&s.tradingDays>=p.days;
  else if(s.program==='FUNDEDNEXT_STELLAR_INSTANT')eligible=flat&&((growth>=5&&s.eodConfirmed)||(growth>=1&&s.elapsedDays>=14));
