@@ -47,3 +47,39 @@ test('preview scope requires matching demo account; no request is sent for inval
  assert.equal(result.dispatch_allowed,false);
  assert.equal(result.decision,'NO_TRADE');
 });
+
+import {buildCell47AccountSelection} from '../../supabase/functions/_shared/prop-account-profile.ts';
+import {demoPropChoices,allowsDemoPropSignal,isInstantDemo,instantDemoDecision,instantDemoRisk,trialRiskCeiling} from '../../supabase/functions/_shared/cell47-demo-engine-selection.ts';
+import {planCell47Entry} from '../../supabase/functions/_shared/cell47-planner.ts';
+test('normal engine setup persists the selected original or new strategy; owner demo only',()=>{
+ const a={id:'account',customer_id:'owner',provider:'bybit',environment:'demo',account_mode:'PROP_EVALUATION'};
+ const id=demoPropChoices('PROP_EVALUATION').find(x=>x.id.startsWith('crypto.custom-'))!.id;
+ const rules=buildCell47AccountSelection(a,'HYRO_BYBIT_2STEP','PHASE_1',10000,[id],'owner');
+ assert.deepEqual(rules.strategy_lineup,[id]);
+ const scoped={...a,policy_overrides:{approved_prop_rules:rules}};
+ const signal={engine:id,symbol:'BTCUSDT',custom_version:id,fillRelative:false};
+ assert.equal(allowsDemoPropSignal(scoped,signal),true);
+ assert.equal(allowsDemoPropSignal(scoped,{...signal,custom_version:'other'}),false);
+ assert.equal(allowsDemoPropSignal(scoped,{engine:'C1_FVG'}),false);
+ assert.equal(allowsDemoPropSignal({...scoped,environment:'live'},signal),false);
+ assert.equal(trialRiskCeiling(scoped,signal,.022),.0125);
+ assert.throws(()=>buildCell47AccountSelection(a,'HYRO_BYBIT_2STEP','PHASE_1',10000,[id],'different'),/OWNER_BYBIT_DEMO/);
+ assert.throws(()=>buildCell47AccountSelection(a,'HYRO_BYBIT_2STEP','FUNDED',10000,[id],'owner'),/DEMO_STRATEGY_SELECTION/);
+});
+test('Instant uses its separate loss, exposure and target policy; cannot inherit funded risk',()=>{
+ const a={id:'account',customer_id:'owner',provider:'bybit',environment:'demo',account_mode:'PROP_FUNDED'};
+ const id=demoPropChoices('PROP_INSTANT').find(x=>x.id.startsWith('crypto.custom-'))!.id;
+ const rules=buildCell47AccountSelection(a,'HYRO_BYBIT_2STEP','FUNDED',10000,[id],'owner',true);
+ const scoped={...a,policy_overrides:{approved_prop_rules:rules}};
+ assert.equal(isInstantDemo(scoped),true);
+ assert.equal(isInstantDemo({...scoped,environment:'live'}),false);
+ assert.equal(rules.demo_product,'INSTANT');
+ assert.equal(rules.risk_per_trade,.0035);
+ const snapshot={startingBalance:10000,dayOpenBalance:10000,equity:10000,balance:10000,pendingEntries:0,grossNotional:0,recentClosed:[],now:0,openStopRiskCash:0};
+ assert.equal(instantDemoDecision(snapshot).action,'ENTER');
+ assert.equal(instantDemoRisk(snapshot,.0125),.0035);
+ assert.equal(instantDemoDecision({...snapshot,equity:9749}).reason,'DAILY_LOSS_GUARD');
+ assert.equal(instantDemoDecision({...snapshot,equity:9549,dayOpenBalance:9600}).reason,'STATIC_GUARD');
+ assert.equal(instantDemoDecision({...snapshot,equity:10300,balance:10300}).reason,'INSTANT_DEMO_TARGET');
+ assert.equal(instantDemoDecision({...snapshot,grossNotional:2501}).action,'FLATTEN');
+});
