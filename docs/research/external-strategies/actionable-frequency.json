@@ -1,0 +1,41 @@
+{
+  "scope": "AVAILABLE_ARCHIVE_NATIVE_LANE_ONLY",
+  "period": "2026-02-01 through 2026-03-31 UTC",
+  "sources": {
+    "docs/research/mission1-forex-20261203/data/GBPUSD-5m-2026-02.json.gz": 5749,
+    "docs/research/mission1-forex-20261203/data/GBPUSD-5m-2026-03.json.gz": 6352,
+    "docs/research/mission1-forex-20261203/data/USDJPY-5m-2026-02.json.gz": 5746,
+    "docs/research/mission1-forex-20261203/data/USDJPY-5m-2026-03.json.gz": 6354
+  },
+  "calendarAssumption": "Clear for all archived bars; historical calendar unavailable",
+  "symbols": [
+    "GBPUSD",
+    "USDJPY"
+  ],
+  "watchlistCoverage": {
+    "forex": 2,
+    "forexTotal": 13,
+    "spot": 0,
+    "spotTotal": 15
+  },
+  "weekdays": 42,
+  "confirmations": 8,
+  "confirmationsPerWeekday": 0.19047619047619047,
+  "closed": 6,
+  "cancelled": 3,
+  "stillOpen": 2,
+  "unresolvedWatches": 0,
+  "gapBatches": 11535,
+  "counts": {
+    "FX-EXT-SR-RETEST:GBPUSD": 2,
+    "FX-EXT-SR-RETEST:USDJPY": 4,
+    "FX-EXT-LONDON:USDJPY": 2
+  },
+  "days": {
+    "2026-02-02": 1,
+    "2026-02-03": 3,
+    "2026-02-04": 1,
+    "2026-02-05": 3
+  },
+  "limitations": "Reference lifecycle frequency only; no P&L optimization, broker fills, release approval or combined legacy+native inference."
+}
