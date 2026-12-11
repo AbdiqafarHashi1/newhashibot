@@ -15,6 +15,7 @@ from crypto_prop_2step_data import epoch, load_campaign, main as download
 from crypto_prop_equity_ramp_replay import SprintOnly
 from crypto_prop_profiles import load_profiles
 from crypto_prop_ten_coin import SYMBOL_UNIVERSE, ENGINES, raw_lineup, macro_filter, DAY
+from phase2_hyro_instant_screen import screen as instant_screen, qualifying_trade
 
 # Exclude the previously disputed November and sealed December windows from this new screen.
 START = epoch('2025-01-01')
@@ -68,6 +69,7 @@ def main():
     starts=STARTS[:2] if args.smoke else STARTS
     months=MONTH_STARTS[:2] if args.smoke else MONTH_STARTS
     assert args.smoke or len(starts)>=60
+    assert qualifying_trade(1250,12.5) and qualifying_trade(1250,-12.5) and not qualifying_trade(1250,12.49) and not qualifying_trade(1249,100)
     results=[]
     for cost,(fee,slip) in COSTS.items():
         campaign.TAKER,campaign.SLIP=fee,slip
@@ -85,7 +87,8 @@ def main():
                          'evaluation':summarize(ev,len(profile['eval_targets'])),'evaluation_cohorts':ev,
                          'funded_monthly':{'starts':len(fo),'with_modeled_withdrawal':sum(bool(x['model_withdrawals']) for x in fo),
                                            'failure_count':sum(bool(x['failure']) for x in fo)},
-                         'funded_cohorts':fo}
+                         'funded_cohorts':fo,
+                         'funded_continuous':funded_row(tape,offers,trail,START,END,funded) if not args.smoke else None}
                     results.append(row)
                     print(firm,book,width,cost,row['evaluation'],row['funded_monthly'],flush=True)
     result={'schema':'phase2-cell47-cohort-screen/v1','scope':'reused market research only','smoke':args.smoke,
@@ -94,6 +97,8 @@ def main():
                            'Provider profile proxies, not current contract parity; no authoritative min-day, reset, consistency, exposure or payout eligibility evidence.',
                            'Breakout is one-step, not a new two-step offer. No commercial automation authorization established.',
                            'Modeled withdrawals are not actual payouts. No promotion. Overlapping dates are not independent trials.',
-                           'No 15/20/30-asset or Instant qualification in this first screen.']}
+                           'No 15/20/30-asset or provider qualification in this first screen.']}
     output=Path(args.out);output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(result,indent=2,allow_nan=False))
+    instant=instant_screen(tape,all_offers,trail,months,END,PORTFOLIOS,COSTS)
+    output.with_name('hyro-instant-first-cycle.json').write_text(json.dumps(instant,indent=2,allow_nan=False))
 if __name__=='__main__':main()
