@@ -1,5 +1,4 @@
 import {EXPANDED_GROWTH_ID} from './crypto-expanded-growth.ts';
-import {VIP_EXECUTION_SCALP_ID} from './crypto-vip-execution-entry.ts';
 import {personalCryptoAggressiveDemoLineups} from './personal-crypto-aggressive-demo.ts';
 import {PERSONAL_CRYPTO_DEFAULT_STRATEGIES,PERSONAL_GROWTH_STRATEGIES} from './strategy-deployment-policy.ts';
 import {accountTierPreset,defaultTierStrategies} from './execution-tier-presets.ts';
@@ -60,7 +59,6 @@ export function executionCandidatePresets(provider:string,mode:string,available:
  ]:[];
  return [
   ...(tier==='CRYPTO_PERSONAL'?standardSwing:[]),
-  ...(tier==='CRYPTO_PERSONAL'&&['demo','testnet'].includes(environment??'')&&available.includes(continuation)&&available.includes(VIP_EXECUTION_SCALP_ID)?[{id:'crypto-mixed-demo',label:'Crypto Personal · H4 pullback + SOL continuation + M15 EMA demo',ids:[primary,continuation,VIP_EXECUTION_SCALP_ID]}]:[]),
   ...personalCryptoAggressiveDemoLineups(provider,environment??'',mode,available),
   ...choices.map(p=>({...p,ids:p.ids.filter(id=>available.includes(id))})).filter(p=>p.ids.length),
  ];
