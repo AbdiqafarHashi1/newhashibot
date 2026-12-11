@@ -34,13 +34,14 @@ export function selectVipCandidates(proposals:readonly VipCandidate[]):ReadonlyS
  const groups=new Map<string,VipCandidate[]>();
  for(const c of proposals){const k=c.channel+':'+canonicalVipSymbol(c.symbol);groups.set(k,[...(groups.get(k)??[]),c]);}
  const ranked=[...groups.values()].filter(g=>g.every(c=>c.direction===g[0].direction))
-   .map(g=>g.slice().sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id))[0])
-   .sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
- const chosen=new Set<string>();let native=0;const legacy:Record<Channel,number>={vip_crypto:0,vip_forex_gold:0};
+   .flat().sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+ const chosen=new Set<string>(),occupied=new Set<string>();let native=0;const legacy:Record<Channel,number>={vip_crypto:0,vip_forex_gold:0};
  for(const c of ranked){
+   const symbolKey=c.channel+':'+canonicalVipSymbol(c.symbol);
+   if(occupied.has(symbolKey))continue;
    if(c.lane==='native'){if(native>=4)continue;native++;}
    else {if(legacy[c.channel]>=2)continue;legacy[c.channel]++;}
-   chosen.add(c.id);
+   chosen.add(c.id);occupied.add(symbolKey);
  }
  return chosen;
 }
