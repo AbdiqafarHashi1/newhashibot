@@ -53,7 +53,7 @@ export function planCell47Entry(preset:Cell47Preset,signal:Omit<Cell47Signal,'en
   const hold=custom?custom.hold*({'5m':300000,'15m':900000,'1h':3600000,'4h':14400000}[custom.tf]):undefined;
   if(custom&&(signal.rewardR!==reward||Math.abs(Number(signal.firstRewardR)-firstReward)>1e-7||signal.maximumHoldMs!==hold))return null;
   return {symbol:signal.symbol,engine:signal.engine,side,reference,fill,stop,quantity,risk,
-    takeProfit:fill+side*reward*Math.abs(fill-stop),runner,reward,firstReward,partial,maximumHoldMs:hold};
+    takeProfit:fill+side*reward*Math.abs(fill-stop),runner,...(custom?{reward,firstReward,partial,maximumHoldMs:hold}:{})};
 }
 
 /** Bound quantity again at the final venue quote. A different tick value, contract
