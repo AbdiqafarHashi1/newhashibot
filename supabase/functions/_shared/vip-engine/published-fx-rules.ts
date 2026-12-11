@@ -42,21 +42,23 @@ export function goldStochasticSource(symbol:string,rows:readonly Bar[],lastSigna
   if(target<=0)return;
   return {at:b.at,symbol,direction:side,entry:b.close,stop,target,timeStopMinutes:null,rule:'Stochastic reset and trend continuation'};
 }
-/** The inspected upstream London strategy is M15, USDJPY only, not M5.
+/** The inspected source class defaults to M15; the current live profile is M5 wide-window, USDJPY only.
  * No artificial TP is added. Caller enforces one entry per UTC day.
  */
-export function yenLondonSource(symbol:string,rows:readonly Bar[],lastSignalAt?:number):FxSourceSetup|undefined{
-  if(symbol!=='USDJPY'||rows.length<13||!closed(rows,m15))return;
-  const b=rows[rows.length-1],open=b.at-m15,date=new Date(open),hour=date.getUTCHours();
+export function yenLondonSource(symbol:string,rows:readonly Bar[],lastSignalAt?:number,variant:'M15'|'M5_WIDE'='M15'):FxSourceSetup|undefined{
+  // Current upstream live config uses M5, 07–12 UTC, and at least 36 Asian bars.
+  const width=variant==='M5_WIDE'?300000:m15,minAsia=variant==='M5_WIDE'?36:12,endHour=variant==='M5_WIDE'?12:10;
+  if(symbol!=='USDJPY'||rows.length<minAsia+1||!closed(rows,width))return;
+  const b=rows[rows.length-1],open=b.at-width,date=new Date(open),hour=date.getUTCHours();
   const start=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate());
-  if(hour<7||hour>=10||lastSignalAt!==undefined&&Math.floor((lastSignalAt-m15)/86400000)===Math.floor(open/86400000))return;
-  const asia=rows.filter(x=>x.at-m15>=start&&x.at<=start+7*3600000);
-  if(asia.length<12)return;
-  const h=high(asia),l=low(asia),width=h-l;
-  if(!(width>0))return;
+  if(hour<7||hour>=endHour||lastSignalAt!==undefined&&Math.floor((lastSignalAt-width)/86400000)===Math.floor(open/86400000))return;
+  const asia=rows.filter(x=>x.at-width>=start&&x.at<=start+7*3600000);
+  if(asia.length<minAsia)return;
+  const h=high(asia),l=low(asia),rangeWidth=h-l;
+  if(!(rangeWidth>0))return;
   const direction=b.close>h?'LONG':b.close<l?'SHORT':null;
   if(!direction)return;
-  const stop=b.close+(direction==='LONG'?-1:1)*width*.5;
+  const stop=b.close+(direction==='LONG'?-1:1)*rangeWidth*.5;
   if(!(stop>0))return;
   return {at:b.at,symbol,direction,entry:b.close,stop,target:null,timeStopMinutes:360,rule:'First UTC London break of the Asian range'};
 }
