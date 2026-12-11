@@ -123,7 +123,8 @@ export async function runVipBatch(db: any, options: {
   const controls: SignalControl[] = Array.isArray(readControls.data) && !readControls.error ? readControls.data : [];
   if (!Array.isArray(readControls.data) || readControls.error) errors.push('VIP_SIGNAL_CONTROLS_UNAVAILABLE');
   const nativeOccupied=new Set(options.nativeOccupied??[]);
-  const allows = (rule:string,symbol:string) => !nativeOccupied.has(symbol==='1000PEPEUSDT'?'PEPEUSDT':symbol) && allowedStrategy(controls,options.mode,rule,symbol);
+  const allows = (rule:string,symbol:string) => !nativeOccupied.has(symbol==='1000PEPEUSDT'?'PEPEUSDT':symbol) &&
+    (rule===DAILY_TREND_ID||!previous.spotTrend?.[symbol]) && allowedStrategy(controls,options.mode,rule,symbol);
   const research = options.forex && options.mode === 'SHADOW' && options.forexResearchShadow === true;
   const currencyRules = [...signalModeStrategies, goldMomentumSignal, ...fxPractical,
     trendRetestRule('vip_forex_gold',false,'break'), trendRetestRule('vip_forex_gold',true)];
