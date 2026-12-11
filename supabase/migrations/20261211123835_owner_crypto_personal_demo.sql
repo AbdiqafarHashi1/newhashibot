@@ -108,3 +108,125 @@ begin
 end$$;
 revoke all on function public.claim_owner_crypto_personal_entry(uuid,numeric,numeric,jsonb) from public,anon,authenticated;
 grant execute on function public.claim_owner_crypto_personal_entry(uuid,numeric,numeric,jsonb) to service_role;
+
+-- Preserve all ordinary production paths; route only explicitly saved owner trials separately.
+create or replace function public.set_customer_account_runtime(p_actor_id uuid,p_customer_id uuid,p_account_id uuid,p_control text) returns jsonb
+language plpgsql security definer set search_path=public as $$
+declare a connected_execution_accounts;qualified jsonb;product text;begin
+ if auth.role() is distinct from 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED';end if;
+ if p_actor_id is distinct from p_customer_id and not exists(select 1 from profiles where id=p_actor_id and role='admin') then raise exception 'ACCOUNT_CONTROL_ACCESS_DENIED';end if;
+ if p_control not in('START','RESUME','PAUSE_NEW_ENTRIES','STOP_AFTER_FLAT','MANAGE_ONLY') then raise exception 'UNSUPPORTED_ACCOUNT_CONTROL';end if;
+ select * into a from connected_execution_accounts where id=p_account_id and customer_id=p_customer_id for update;if not found then raise exception 'ACCOUNT_OWNERSHIP_REQUIRED';end if;
+ if p_control in('START','RESUME') then
+  if a.policy_overrides ? 'owner_crypto_personal_trial' then
+   if p_actor_id<>a.customer_id or public.owner_crypto_personal_permitted(a.id) is distinct from true then raise exception 'OWNER_PERSONAL_CURRENT_CONSENT_REQUIRED';end if;
+  elsif public.execution_environment_permitted(a.id) is distinct from true then raise exception 'CURRENT_ENVIRONMENT_AUTHORIZATION_REQUIRED';end if;
+  if a.enabled is distinct from true or upper(a.provider_health) is distinct from 'HEALTHY' or a.last_synchronized_at is null or a.last_synchronized_at<now()-interval '60 seconds' or a.last_synchronized_at>now()+interval '5 seconds' then raise exception 'CURRENT_PROVIDER_HEALTH_REQUIRED';end if;
+  -- Demo forward testing produces certification evidence; it cannot require a completed round trip beforehand.
+  if not exists(select 1 from execution_entitlement_bindings b join phase_h_entitlements e on e.id=b.entitlement_id and e.customer_id=b.customer_id join commerce_payment_attempts p on p.id=e.source_payment_id and p.customer_id=e.customer_id and p.state='SUCCEEDED' where b.execution_account_id=a.id and b.customer_id=a.customer_id and b.state='ACTIVE' and e.state='ACTIVE' and e.product_code='FOUNDING_AUTO_EXECUTION' and e.execution_account_id=a.id and e.valid_until>now()) and not exists(select 1 from phase_h_entitlements e join execution_entitlement_bindings b on b.entitlement_id=e.id and b.customer_id=e.customer_id where b.execution_account_id=a.id and b.customer_id=a.customer_id and b.state='ACTIVE' and e.state='ACTIVE' and e.source in('OWNER_DEMO','OWNER_LIVE') and e.execution_account_id=a.id and e.valid_until>now() and exists(select 1 from profiles p where p.id=a.customer_id and p.role='admin')) then raise exception 'VERIFIED_ACCOUNT_PAYMENT_REQUIRED';end if;
+  if not exists(select 1 from account_brain_assignments b where b.execution_account_id=a.id and b.customer_id=a.customer_id and b.superseded_at is null and b.policy_version=a.policy_version) then raise exception 'CURRENT_BRAIN_REQUIRED';end if;
+  if not exists(select 1 from risk_acknowledgements r where r.customer_id=a.customer_id and r.execution_account_id=a.id) then raise exception 'RISK_ACKNOWLEDGEMENT_REQUIRED';end if;
+  if exists(select 1 from phase_n_account_operations_safe x where x.account_id=a.id and (x.submission_uncertain or x.open_protection_incident)) then raise exception 'ACCOUNT_RECONCILIATION_REQUIRED';end if;
+  if a.policy_overrides ? 'owner_crypto_personal_trial' then
+   if exists(select 1 from cell47_account_intents i where i.execution_account_id=a.id and i.state in('CLAIMED','DISPATCHED','UNCERTAIN')) then raise exception 'ACCOUNT_RECONCILIATION_REQUIRED';end if;
+   update connected_execution_accounts set runtime_control=p_control,execution_enabled=true,updated_at=clock_timestamp() where id=a.id;
+   insert into phase_h_audit_events(customer_id,execution_account_id,actor_id,event_type,safe_metadata) values(a.customer_id,a.id,p_actor_id,'ACCOUNT_RUNTIME_CONTROL',jsonb_build_object('control',p_control,'bundle','OWNER_CRYPTO_PERSONAL_TRIAL','protection_unchanged',true));
+   return jsonb_build_object('execution_account_id',a.id,'runtime_control',p_control,'protection_enabled',true);
+  end if;
+  if a.policy_overrides->'approved_prop_rules'->>'bundle'='CELL47_CRYPTO_PROP' then
+   if a.policy_overrides->'approved_prop_rules'->>'policy_version' is distinct from a.policy_version
+    or a.policy_overrides->'approved_prop_rules'->>'profile_revision' is null
+    or not ((a.provider='MT5_PROP' and a.environment='demo' and a.policy_overrides->'approved_prop_rules'->>'firm_profile' in('CFT_2STEP','BRIGHT_2STEP'))
+        or (a.provider='bybit' and a.environment in('demo','live') and a.policy_overrides->'approved_prop_rules'->>'firm_profile'='HYRO_BYBIT_2STEP'))
+   then raise exception 'CELL47_APPROVED_ACCOUNT_REQUIRED';end if;
+   if a.provider='MT5_PROP' then
+    update mt5_accounts m set execution_enabled=true,operational=true where m.id::text=a.provider_account_identity
+     and m.user_id=a.customer_id and m.credential_ref=a.credential_ref and m.provider_health='healthy'
+     and m.last_heartbeat_at>clock_timestamp()-interval '45 seconds' and exists(select 1 from mt5_bridge_registry b
+      where b.bridge_id=m.bridge_id and b.revoked_at is null and b.lease_expires_at>clock_timestamp() and b.status in('online','healthy'));
+    if not found then raise exception 'CURRENT_PAIRED_TERMINAL_REQUIRED';end if;
+   end if;
+   update connected_execution_accounts set runtime_control='START',execution_enabled=true,updated_at=now() where id=a.id;
+   insert into phase_h_audit_events(customer_id,execution_account_id,actor_id,event_type,safe_metadata)
+    values(a.customer_id,a.id,p_actor_id,'ACCOUNT_RUNTIME_CONTROL',jsonb_build_object('control',p_control,'bundle','CELL47_CRYPTO_PROP','protection_unchanged',true));
+   return jsonb_build_object('execution_account_id',a.id,'runtime_control','START','protection_enabled',true);
+  end if;
+  product:=case when upper(a.provider) like 'MT5%' then 'FOREX_' else 'CRYPTO_' end||case when a.account_mode='PERSONAL' then 'PERSONAL' else 'PROP' end;
+  select result_summary->'qualifiedSet' into qualified from backtest_runs where mode_slug='qualification_campaign' and status='completed' and result_summary->'qualifiedSet'->>'id'=product||'_QUALIFIED_SET' order by created_at desc limit 1;
+  if qualified->>'setVersion' is null or jsonb_array_length(coalesce(qualified->'entries','[]'::jsonb))=0 then raise exception 'QUALIFIED_STRATEGY_SET_REQUIRED';end if;
+  insert into customer_execution_strategy_bindings(execution_account_id,customer_id,product,qualified_set_id,qualified_set_version,state,activated_by) values(a.id,a.customer_id,product,qualified->>'id',qualified->>'setVersion','ACTIVE',p_actor_id)
+  on conflict(execution_account_id) do update set qualified_set_id=excluded.qualified_set_id,qualified_set_version=excluded.qualified_set_version,state='ACTIVE',activated_by=excluded.activated_by,updated_at=now();
+  if upper(a.provider) like 'MT5%' then
+   update mt5_accounts m set execution_enabled=true,operational=true where m.id::text=a.provider_account_identity and m.user_id=a.customer_id and m.credential_ref=a.credential_ref
+   and m.provider_health='healthy' and m.last_heartbeat_at>clock_timestamp()-interval '45 seconds'
+   and exists(select 1 from mt5_bridge_registry b where b.bridge_id=m.bridge_id and b.revoked_at is null and b.lease_expires_at>clock_timestamp() and b.status in('online','healthy'));
+   if not found then raise exception 'CURRENT_PAIRED_TERMINAL_REQUIRED';end if;
+  end if;
+  perform public.provision_forward_adoption_policy(a.id,p_actor_id);
+ end if;
+ update connected_execution_accounts set runtime_control=p_control,execution_enabled=case when p_control in('START','RESUME') then true else execution_enabled end,updated_at=now() where id=a.id and customer_id=a.customer_id;
+ insert into phase_h_audit_events(customer_id,execution_account_id,actor_id,event_type,safe_metadata) values(a.customer_id,a.id,p_actor_id,'ACCOUNT_RUNTIME_CONTROL',jsonb_build_object('control',p_control,'protection_unchanged',true));
+ return jsonb_build_object('execution_account_id',a.id,'runtime_control',p_control,'protection_enabled',true);
+end$$;
+
+create or replace function public.claim_account_dispatch(p_limit integer default 10) returns setof public.account_signal_authorization_jobs
+language plpgsql security invoker set search_path=public,pg_temp as $$begin
+ if auth.role() is distinct from 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED';end if;
+ update account_signal_authorization_jobs set dispatch_state='UNKNOWN',last_error='DISPATCH_RESULT_REQUIRES_RECONCILIATION' where dispatch_state='CLAIMED' and dispatch_claimed_at<clock_timestamp()-interval '2 minutes';
+ update account_signal_authorization_jobs j set dispatch_state='EXPIRED' from signals s where j.signal_id=s.id and j.dispatch_state='PENDING' and (s.expires_at<=clock_timestamp() or s.status<>'active');
+ return query update account_signal_authorization_jobs j set dispatch_state='CLAIMED',dispatch_claimed_at=clock_timestamp() where j.id in(
+ select x.id from account_signal_authorization_jobs x join execution_account_policy_decisions d on d.id=x.decision_id and d.execution_account_id=x.execution_account_id and d.customer_id=x.customer_id
+ join signals s on s.id=x.signal_id join connected_execution_accounts a on a.id=x.execution_account_id and a.customer_id=x.customer_id
+ where x.state='RECORDED' and x.dispatch_state='PENDING' and d.decision in('ALLOW','REDUCE') and s.status='active' and s.expires_at>clock_timestamp()
+ and not (coalesce(a.policy_overrides,'{}'::jsonb) ? 'owner_crypto_personal_trial') and a.enabled and a.execution_enabled and a.runtime_control in('START','RESUME') and public.execution_environment_permitted(a.id) is true
+ and not exists(select 1 from account_signal_authorization_jobs busy where busy.execution_account_id=x.execution_account_id and busy.dispatch_state in('CLAIMED','UNKNOWN'))
+ and not exists(select 1 from account_signal_authorization_jobs earlier where earlier.execution_account_id=x.execution_account_id and earlier.dispatch_state='PENDING' and earlier.state='RECORDED' and (earlier.updated_at,earlier.id)<(x.updated_at,x.id))
+ order by x.updated_at,x.id for update of x skip locked limit least(greatest(p_limit,1),25)
+ ) returning j.*;
+end$$;
+
+create or replace function public.enqueue_production_account_authorizations() returns integer
+language plpgsql security definer set search_path=public,pg_temp as $$
+declare added integer;
+begin
+  if auth.role() is distinct from 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
+  update account_signal_authorization_jobs j
+    set state='RECORDED',last_error='SIGNAL_NO_LONGER_EXECUTABLE',updated_at=clock_timestamp()
+    from signals s
+    where s.id=j.signal_id and j.state='PENDING'
+      and (s.expires_at<=clock_timestamp() or s.status not in('waiting','active'));
+
+  insert into account_signal_authorization_jobs(customer_id,execution_account_id,signal_id,policy_version)
+    select a.customer_id,a.id,s.id,a.policy_version
+    from connected_execution_accounts a
+    join signals s on (
+      (upper(a.provider) in ('BINANCE','BYBIT') and a.account_mode='PERSONAL' and s.market_type='crypto')
+      or
+      (s.market_type='forex' and (
+        (upper(a.provider) in ('MT5','MT5_PERSONAL') and a.account_mode='PERSONAL')
+        or (upper(a.provider) in ('MT5','MT5_PROP') and a.account_mode in ('PROP_EVALUATION','PROP_FUNDED'))
+      ))
+    )
+    where a.enabled and a.execution_enabled and a.runtime_control in('START','RESUME')
+      and a.policy_overrides->'approved_prop_rules'->>'bundle' is distinct from 'CELL47_CRYPTO_PROP'
+      and not (coalesce(a.policy_overrides,'{}'::jsonb) ? 'owner_crypto_personal_trial')
+      and a.policy_profile_id is not null and a.policy_version is not null
+      and public.execution_environment_permitted(a.id) is true
+      and s.mode_slug='conditional_execution'
+      and exists(select 1 from conditional_execution_links l where l.signal_id=s.id and l.state='PROJECTED')
+      and s.source='scanner' and s.signal_identity is not null and s.status='active' and s.expires_at>now()
+    on conflict(execution_account_id,signal_id,policy_version) do nothing;
+  get diagnostics added=row_count;
+  return added + public.enqueue_cell47_account_intents();
+end;
+$$;
+
+create or replace function public.revoke_customer_live_permission(p_actor uuid,p_account uuid) returns jsonb language plpgsql security invoker set search_path=public,pg_temp as $$begin
+ if auth.role() is distinct from 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED';end if;
+ if not exists(select 1 from connected_execution_accounts where id=p_account and customer_id=p_actor and environment='live') then raise exception 'OWN_LIVE_ACCOUNT_REQUIRED';end if;
+ update connected_execution_accounts set execution_enabled=false,runtime_control='MANAGE_ONLY',updated_at=clock_timestamp() where id=p_account and customer_id=p_actor;
+ update connected_execution_accounts set policy_overrides=policy_overrides #- '{owner_crypto_personal_trial,live_consent}' where id=p_account and customer_id=p_actor and policy_overrides ? 'owner_crypto_personal_trial';
+ update account_live_permissions set revoked_at=clock_timestamp() where execution_account_id=p_account and customer_id=p_actor;
+ insert into phase_h_audit_events(customer_id,execution_account_id,actor_id,event_type,safe_metadata) values(p_actor,p_account,p_actor,'LIVE_ENTRY_PERMISSION_REVOKED','{"protection_unchanged":true}');
+ return jsonb_build_object('execution_enabled',false,'protection_unchanged',true);
+end$$;
