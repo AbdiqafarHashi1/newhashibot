@@ -34,7 +34,7 @@ async function readSpot(symbol:string,frame:NativeSeries['frame'],at:number,limi
     rows=[...page,...rows];end=page[0].at-width-1;
     if(raw.length<Math.min(remaining,1000))break;
   }
-  if(rows.at(-1)?.at!==boundary||rows.some((b,i)=>i>0&&b.at-rows[i-1].at!==width))throw Error('NATIVE_SPOT_HISTORY_GAP');
+  if(rows.at(-1)?.at!==boundary||rows.some((b,i)=>i>0&&b.at<=rows[i-1].at))throw Error('NATIVE_SPOT_HISTORY_GAP');
   let nextOpen:number|undefined;
   if(at===boundary){
     const params=new URLSearchParams({symbol,interval:frame,startTime:String(boundary),limit:'1'});
@@ -51,8 +51,8 @@ async function readSpot(symbol:string,frame:NativeSeries['frame'],at:number,limi
 function toBar(b:{open_time:string;open:number;high:number;low:number;close:number;volume:number},frame:Timeframe):Bar{
   return {at:Date.parse(b.open_time)+WIDTH[frame],open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume};
 }
-async function readFx(db:any,symbol:string,frame:NativeSeries['frame'],at:number,options:NativeRuntimeOptions):Promise<NativeSeries>{
-  const r=await loadMT5Candles(db,symbol,frame,240,{now:options.now??Date.now(),feedIdentity:options.feedIdentity,vipAnalysis:true});
+async function readFx(db:any,symbol:string,frame:NativeSeries['frame'],at:number,options:NativeRuntimeOptions,limit=240):Promise<NativeSeries>{
+  const r=await loadMT5Candles(db,symbol,frame,limit,{now:options.now??Date.now(),feedIdentity:options.feedIdentity,vipAnalysis:true});
   if(r.error)throw Error('NATIVE_FX_FEED_UNAVAILABLE');
   return {symbol,venue:'FX_BID',frame,bars:r.candles.map(b=>toBar(b,frame)).filter(b=>b.at<=at)};
 }
@@ -87,14 +87,14 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
     const k=[venue,symbol,frame].join(':'),old=requests.get(k);
     requests.set(k,{symbol,venue,frame,limit:Math.max(limit,old?.limit??0)});
   };
-  for(const p of active){const spec=nativeSpec(p.strategy);if(!spec)continue;add(p.symbol,spec.venue,'5m');if(spec.source)add(p.symbol,spec.venue,spec.frame,Math.max(240,spec.warmup+8));}
+  for(const p of active){const spec=nativeSpec(p.strategy);if(!spec)continue;add(p.symbol,spec.venue,'5m',Math.min(720,Math.max(240,Math.ceil((at-p.lastAt)/step)+2)));if(spec.source)add(p.symbol,spec.venue,spec.frame,Math.max(240,spec.warmup+8));}
   for(const p of watching){const spec=nativeSpec(p.strategy);if(spec)add(p.symbol,spec.venue,'5m');}
   for(const [id,spec] of Object.entries(nativeSignalCatalog))if(at%WIDTH[spec.frame]===0)for(const symbol of spec.symbols)if(allowed(id,symbol))
     { add(symbol,spec.venue,spec.frame,Math.max(240,spec.warmup+8));if(id==='FX-EXT-GOLD-MOMENTUM')add(symbol,'FX_BID','1h'); }
   if(!requests.size&&!active.length&&!watching.length)return out;
   const series:NativeSeries[]=[];
   await pool([...requests.values()],async({symbol,venue,frame,limit})=>{
-    try{series.push(venue==='SPOT'?await readSpot(symbol,frame,at,limit,options.fetcher??fetch):await readFx(db,symbol,frame,at,options));}
+    try{series.push(venue==='SPOT'?await readSpot(symbol,frame,at,limit,options.fetcher??fetch):await readFx(db,symbol,frame,at,options,limit));}
     catch(e){out.errors.push('NATIVE_DATA:'+symbol+':'+frame+':'+(e instanceof Error?e.message:'UNAVAILABLE'));}
   });
   const fx=[...requests.values()].some(r=>r.venue==='FX_BID');
