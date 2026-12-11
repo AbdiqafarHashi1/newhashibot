@@ -44,13 +44,13 @@ export async function prepareCell47BybitOrder(venue:Venue,intentId:string,entry:
   const liveFill=price*(1+entry.side*.0005),liveDistance=stressedDistance(liveFill,stop);
   if(!(liveDistance>0))throw Error('CELL47_BYBIT_INVALID_PROTECTION');
   const safeUnits=Math.min(entry.quantity,entry.quantity*stressedDistance(entry.fill,entry.stop)/liveDistance);
-  const qty=cell47VenueQuantity(safeUnits,1,step,min,Number(lot.maxMktOrderQty),entry.runner);
+  const qty=cell47VenueQuantity(safeUnits,1,step,min,Number(lot.maxMktOrderQty),entry.runner||entry.partial);
   const minNotional=Number(lot.minNotionalValue);
-  if(!(minNotional>0)||qty*price<minNotional||entry.runner&&qty*price/2<minNotional)throw Error('CELL47_BYBIT_MIN_NOTIONAL');
-  const tp=cell47TickPrice(liveFill+entry.side*(entry.runner?1.5:1.35)*Math.abs(liveFill-stop),tick,side==='Sell');
+  if(!(minNotional>0)||qty*price<minNotional||(entry.runner||entry.partial)&&qty*price/2<minNotional)throw Error('CELL47_BYBIT_MIN_NOTIONAL');
+  const tp=cell47TickPrice(liveFill+entry.side*(entry.reward??(entry.runner?1.5:1.35))*Math.abs(liveFill-stop),tick,side==='Sell');
   if(entry.side*(price-stop)<=0||entry.side*(tp-price)<=0)throw Error('CELL47_BYBIT_INVALID_PROTECTION');
   return {
-    qty,step,min,tick,side,stop,runner:entry.runner,best:price,
+    qty,step,min,tick,side,stop,runner:entry.runner,best:price,...(entry.partial?{partial:true,firstReward:entry.firstReward}:{}),...(entry.maximumHoldMs?{maximumHoldMs:entry.maximumHoldMs}:{}),
     order:{...market(entry.symbol),orderType:'Market',side,qty:String(qty),positionIdx:0,
       orderLinkId:cell47BybitOrderId(intentId,'e'),stopLoss:String(stop),slTriggerBy:'MarkPrice',tpslMode:'Full',
       ...(entry.runner?{}:{takeProfit:String(tp),tpTriggerBy:'MarkPrice'}),
@@ -78,6 +78,7 @@ export async function reconcileCell47BybitOrder(venue:Venue,item:any,now:number,
   if(positions.list.some((row:any)=>Number(row.size)>0&&(row.positionIdx!==0||row.side!==p.side)))throw Error('CELL47_BYBIT_POSITION_SCOPE_MISMATCH');
   const position=positions.list.find((row:any)=>row.symbol===symbol&&row.positionIdx===0&&row.side===p.side&&Number(row.size)>0);
   if(!position){
+    if(p.partial){const leg=await orderProof(venue,symbol,cell47BybitOrderId(item.id,'p'));if(leg&&['New','PartiallyFilled','Untriggered'].includes(leg.orderStatus)){await venue.post('/v5/order/cancel',{...market(symbol),orderLinkId:cell47BybitOrderId(item.id,'p')});return {state:item.state,execution:p};}}
     const settlement=await readCell47BybitSettlement(venue,item,proof,now);
     return {state:'CLOSED',execution:{...p,filled:true,settlement}};
   }
@@ -86,7 +87,26 @@ export async function reconcileCell47BybitOrder(venue:Venue,item:any,now:number,
   if(!p.runner){
     const target=Number(position.takeProfit);
     if(!(target>0)||side*(target-entry)<=0)throw Error('CELL47_BYBIT_NATIVE_TARGET_REQUIRED');
-    return {state:'PLACED',execution:{...p,protection_verified:true}};
+    if(!p.partial)return {state:'PLACED',execution:{...p,protection_verified:true}};
+    const link=cell47BybitOrderId(item.id,'p'),half=cell47VenueQuantity(fills,1,p.step,p.min,p.qty,true)/2;
+    if(Math.abs(2*half-fills)>p.step/100)throw Error('CUSTOM_PROP_PARTIAL_EXACT_HALF_REQUIRED');
+    const leg=await orderProof(venue,symbol,link);
+    if(!leg&&Math.abs(size-fills)<p.step/100){
+      const price=cell47TickPrice(entry+side*p.firstReward*Math.abs(entry-p.stop),p.tick,side===-1);
+      // If TP1 is already crossed, use an owned reduce-only market leg.
+      const crossed=side*(mark-price)>=0;
+      await venue.post('/v5/order/create',{...market(symbol),side:side===1?'Sell':'Buy',orderType:crossed?'Market':'Limit',...(crossed?{}:{price:String(price),timeInForce:'GTC'}),qty:String(half),positionIdx:0,reduceOnly:true,orderLinkId:link});
+      return {state:'PLACED',execution:{...p,protection_verified:false}};
+    }
+    const valid=leg&&(leg.reduceOnly===true||leg.reduceOnly==='true')&&leg.side===(side===1?'Sell':'Buy');
+    if(valid&&confirmedBybitTp1(leg,{symbol,orderLinkId:link})&&Math.abs(size-half)<p.step/100&&Math.abs(Number(leg.cumExecQty)-half)<p.step/100){
+      const be=cell47TickPrice(entry,p.tick,side===-1);
+      if(side*(be-stop)>p.tick/2){
+        if(side*(mark-be)<=0){await venue.post('/v5/order/create',{...market(symbol),side:side===1?'Sell':'Buy',positionIdx:0,orderType:'Market',qty:String(size),reduceOnly:true,orderLinkId:cell47BybitOrderId(item.id,'x')});}
+        else await venue.post('/v5/position/trading-stop',{...market(symbol),positionIdx:0,tpslMode:'Full',slTriggerBy:'MarkPrice',stopLoss:String(be)});
+      }
+    }
+    return {state:'PLACED',execution:{...p,protection_verified:!!valid&&['New','PartiallyFilled','Filled'].includes(leg.orderStatus)}};
   }
   const execution={...p,best:side*Math.max(side*p.best,side*mark)};
   const link=cell47BybitOrderId(item.id,'p');
@@ -143,6 +163,7 @@ export async function flattenCell47BybitPosition(venue:Venue,item:any) {
   await venue.post('/v5/order/cancel',{...market(symbol),orderLinkId:p.order.orderLinkId});
   return {state:'PENDING' as const,execution:p};
  }
+ if(p.partial){const leg=await orderProof(venue,symbol,cell47BybitOrderId(item.id,'p'));if(leg&&['New','PartiallyFilled','Untriggered'].includes(leg.orderStatus)){await venue.post('/v5/order/cancel',{...market(symbol),orderLinkId:cell47BybitOrderId(item.id,'p')});return {state:'PENDING' as const,execution:p};}}
  const positions=await venue.get('/v5/position/list',market(symbol));
  if(!Array.isArray(positions.list)||positions.nextPageCursor)throw Error('CELL47_BYBIT_POSITION_EVIDENCE_REQUIRED');
  const live=positions.list.filter((row:any)=>Number(row.size)>0);
