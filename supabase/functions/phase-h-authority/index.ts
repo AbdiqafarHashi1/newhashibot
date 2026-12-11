@@ -155,8 +155,9 @@ Deno.serve(async req=>{
     return reply({state:'SAVED',data});
    }
    if(action==='admin_account_controls'&&Object.hasOwn(body,'firm_profile')){
-    const base=buildCell47AccountSelection(a,body.firm_profile,body.account_stage,body.stage_starting_balance,body.strategy_lineup,user.id);
-    const picked=body.demo_strategy_ids!==undefined?validateDemoPropSelection(a,base,body.demo_strategy_ids,body.demo_product==='INSTANT'):base;
+    const instant=body.demo_product==='INSTANT';
+    const base=buildCell47AccountSelection(a,body.firm_profile,body.account_stage,body.stage_starting_balance,instant?undefined:body.strategy_lineup,user.id);
+    const picked=instant?validateDemoPropSelection(a,base,body.strategy_lineup,true,user.id):base;
     const {data,error}=await service.rpc('admin_set_cell47_account_controls',{p_actor:user.id,p_customer:customer,p_account:account,p_rules:picked});
     if(error)return reply({state:'BLOCKED',reason:error.message},409);
     return reply({state:'SAVED',data});
