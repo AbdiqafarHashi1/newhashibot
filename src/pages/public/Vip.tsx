@@ -4,7 +4,7 @@ import { CommerceLayout } from '../../components/layout/CommerceLayout';
 import { MpesaCheckout } from '../../components/commerce/MpesaCheckout';
 import { WhopCheckout } from '../../components/commerce/WhopCheckout';
 
-const benefits = ['Qualified setups', 'Precise entries', 'Stop / invalidation', 'Multi-level targets', 'Lifecycle management', 'Two private VIP channels', 'Forex + Gold + Crypto'];
+const benefits = ['Actionable setups', 'Entry zones', 'Protective stops', 'Targets or trailing exits', 'Trade updates', 'Two private VIP channels', 'Forex + Gold + Crypto'];
 
 export default function Vip() {
   return <CommerceLayout>
@@ -13,20 +13,20 @@ export default function Vip() {
       <div className="relative mx-auto max-w-4xl text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-blue-300"><Sparkles size={13}/> HashiBot VIP Signals</div>
         <h1 className="mt-4 text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl">Trade the setup.<br/><span className="text-blue-400">Skip the noise.</span></h1>
-        <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-6 text-zinc-300 sm:text-base sm:leading-7">Every qualified Forex, Gold and Crypto setup — complete with levels, context and updates delivered through two included private Telegram channels: VIP Forex & Gold and VIP Crypto. Join either or both with the same entitlement.</p>
+        <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-6 text-zinc-300 sm:text-base sm:leading-7">One membership, two Telegram channels. Follow Crypto and Gold trade setups, Forex market analysis, key price levels and trade updates. Each channel shares actionable entries as opportunities arise.</p>
         <div className="mx-auto mt-6 max-w-sm"><WhopCheckout product="HASHIBOT_VIP_SIGNALS" compact/></div>
         <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-zinc-500"><LockKeyhole size={12}/> $29/month through Whop · cancel according to your checkout terms</p>
       </div>
     </section>
 
-    <div role="status" className="mx-auto max-w-3xl px-4 py-5 text-sm text-amber-200">Each setup includes context, conditions and follow-ups. Current checkout availability appears with your payment method. Historical research does not guarantee future returns.</div>
+    <div className="mx-auto max-w-3xl px-4 py-5 text-center text-sm text-zinc-400">Conditional setups, entry zones, protective stops and follow-ups in one clear format. Signal frequency varies with market conditions.</div>
     <SignalDemo />
 
     <section id="vip-purchase" className="border-b border-zinc-800 bg-zinc-900/30 px-4 py-10 sm:px-6"><div className="mx-auto max-w-5xl"><div className="text-center"><p className="text-xs font-black uppercase tracking-widest text-emerald-400">Choose your VIP term</p><h2 className="mt-2 text-3xl font-black text-white">Kenya or international</h2><p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Kenya: KES 3,500 for 30 days through M-Pesa. International: USD 29 per month through Whop. M-Pesa renewal requires a new verified payment.</p></div><div className="mt-7 grid gap-4 lg:grid-cols-2"><MpesaCheckout termDays={30}/><WhopCheckout product="HASHIBOT_VIP_SIGNALS"/></div></div></section>
 
 
 
-    <section className="mx-auto max-w-5xl px-4 py-9 sm:px-6"><div className="grid overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/50 md:grid-cols-[1.15fr_.85fr]"><div className="p-5 sm:p-7"><p className="text-[11px] font-bold uppercase tracking-[.16em] text-blue-400">Everything you need to act</p><h2 className="mt-2 text-2xl font-extrabold text-white">The complete setup, at a glance.</h2><div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3">{benefits.map(item => <div key={item} className="flex gap-2 text-sm text-zinc-300"><CheckCircle className="mt-0.5 shrink-0 text-emerald-400" size={15}/>{item}</div>)}</div></div><div className="border-t border-zinc-800 bg-zinc-950/60 p-5 md:border-l md:border-t-0 sm:p-7"><ShieldCheck className="text-blue-400" size={22}/><h2 className="mt-3 text-xl font-extrabold text-white">Qualified, not crowded</h2><p className="mt-3 text-sm leading-6 text-zinc-400">HashiBot filters structure, liquidity, volatility, timing and risk. You receive the setups that pass — formatted to scan quickly and manage responsibly.</p><p className="mt-4 text-xs text-zinc-600">Signals are informational and never guarantee a result.</p></div></div></section>
+    <section className="mx-auto max-w-5xl px-4 py-9 sm:px-6"><div className="grid overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/50 md:grid-cols-[1.15fr_.85fr]"><div className="p-5 sm:p-7"><p className="text-[11px] font-bold uppercase tracking-[.16em] text-blue-400">Everything you need to act</p><h2 className="mt-2 text-2xl font-extrabold text-white">The complete setup, at a glance.</h2><div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3">{benefits.map(item => <div key={item} className="flex gap-2 text-sm text-zinc-300"><CheckCircle className="mt-0.5 shrink-0 text-emerald-400" size={15}/>{item}</div>)}</div></div><div className="border-t border-zinc-800 bg-zinc-950/60 p-5 md:border-l md:border-t-0 sm:p-7"><ShieldCheck className="text-blue-400" size={22}/><h2 className="mt-3 text-xl font-extrabold text-white">Clarity over noise</h2><p className="mt-3 text-sm leading-6 text-zinc-400">HashiBot follows rule-based strategies and market conditions. Receive selected opportunities, clear trade levels and useful updates without unnecessary alerts.</p><p className="mt-4 text-xs text-zinc-600">Trading involves risk. Signals are informational, and returns are not guaranteed.</p></div></div></section>
 
     <section className="mx-auto max-w-4xl px-4 py-9 text-center sm:px-6"><h2 className="text-2xl font-extrabold text-white sm:text-3xl">Ready for the full signal stream?</h2><a href="#vip-purchase" className="mt-5 inline-flex rounded-xl bg-blue-600 px-7 py-3 text-sm font-bold text-white">Choose your VIP term</a><p className="mt-4 text-xs text-zinc-500">Prefer to start with Free? <Link to="/free" className="text-zinc-300 underline">Join Free</Link></p></section>
   </CommerceLayout>;
