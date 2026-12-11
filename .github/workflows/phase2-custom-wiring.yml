@@ -7,6 +7,9 @@ on:
       - supabase/functions/_shared/crypto-custom-strategies.ts
       - supabase/functions/_shared/crypto-custom-demo-preview.ts
       - tests/operations/cryptoCustomStrategies.test.ts
+      - tests/operations/ownerCryptoPersonalTrial.test.ts
+      - supabase/functions/_shared/owner-crypto-personal-*.ts
+      - supabase/migrations/*_owner_crypto_personal_demo.sql
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +25,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Structural checks only
-        run: node --import tsx --test tests/operations/cryptoCustomStrategies.test.ts tests/operations/cryptoExpandedGrowth.test.ts tests/operations/cryptoPropHeadroom.test.ts tests/operations/cryptoHyroInstantPolicy.test.ts
+        run: node --import tsx --test tests/operations/ownerCryptoPersonalTrial.test.ts tests/operations/cryptoCustomStrategies.test.ts tests/operations/cryptoExpandedGrowth.test.ts tests/operations/cryptoPropHeadroom.test.ts tests/operations/cryptoHyroInstantPolicy.test.ts
+      - run: npm run typecheck
       - name: Build account UI
         run: npm run build
