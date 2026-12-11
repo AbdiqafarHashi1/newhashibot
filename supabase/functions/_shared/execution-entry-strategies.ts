@@ -1,3 +1,4 @@
+import {EXPANDED_GROWTH_ID} from './crypto-expanded-growth.ts';
 import {cryptoModeProfile} from './crypto-mode-entries.ts';
 import {VIP_EXECUTION_SCALP_ID} from './crypto-vip-execution-entry.ts';
 import { atr, completeWindow, day, directional, ema, high, low, mean, vwap } from './vip-engine/indicators.ts';
@@ -159,7 +160,7 @@ function evaluate(rule: Rule, ctx: StrategyEvaluationContext): LegacyStrategyRes
 }
 
 export function executionEntryProfile(id: string) {
-  if(id===VIP_EXECUTION_SCALP_ID)return {family:'TREND' as const};
+  if(id===VIP_EXECUTION_SCALP_ID||id===EXPANDED_GROWTH_ID)return {family:'TREND' as const};
   const rule=rules.find(r=>r.id===id);
   return rule?{family:rule.family}:undefined;
 }
@@ -168,7 +169,7 @@ export function executionCandidateModeAllowed(id:string, mode:string){
  // Failed research identities are not executable on any account. A new
  // qualified revision must explicitly change this gate and its release scope.
  if(cryptoModeProfile(id))return false;
- if(id===VIP_EXECUTION_SCALP_ID)return mode==='PERSONAL';
+ if(id===VIP_EXECUTION_SCALP_ID||id===EXPANDED_GROWTH_ID)return mode==='PERSONAL';
  if(!rules.some(r=>r.id===id)&&id!=='crypto.m1-swing-continuation-4h-v1')return true;
  if(mode==='PERSONAL')return true;
  return ['PROP_EVALUATION','PROP_FUNDED'].includes(mode)&&!id.startsWith('crypto.')&&!id.endsWith('-scalp');
