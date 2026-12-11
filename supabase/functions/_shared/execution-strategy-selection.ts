@@ -1,3 +1,4 @@
+import {expandedGrowthDefinitions,expandedGrowthReleaseScope,EXPANDED_GROWTH_ID} from './crypto-expanded-growth.ts';
 import {vipExecutionEntryDefinitions} from './crypto-vip-execution-entry.ts';
 import {executionEntryDefinitions} from './execution-entry-strategies.ts';
 export {executionCandidateModeAllowed} from './execution-entry-strategies.ts';
@@ -8,7 +9,7 @@ import {cryptoShortDefinitions} from './crypto-short-families.ts';
 import {brokerStrategyDefinitions} from './broker-strategy-families.ts';
 import {launchStrategyDefinitions} from './launch-strategy-families.ts';
 const newDemoSelections=[
- ...[...executionEntryDefinitions(),...vipExecutionEntryDefinitions()].map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),
+ ...[...expandedGrowthDefinitions(),...executionEntryDefinitions(),...vipExecutionEntryDefinitions()].map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),
  {id:'crypto.m1-swing-continuation-4h-v1',label:'Crypto 4h swing continuation',market:'CRYPTO',demoOnly:true},
 ];
 export const isExecutionCandidateSelection=(id:string)=>newDemoSelections.some(d=>d.id===id);
@@ -25,6 +26,7 @@ type EntryRelease = {
 };
 export function selectableEntryReleases(releases:readonly EntryRelease[],environment:string){
  return releases.filter(r=>{
+  if(r.strategy_id===EXPANDED_GROWTH_ID&&(environment==='live'||!expandedGrowthReleaseScope(r)))return false;
   const config=r.immutable_configuration;
   const frozen=Array.isArray(config?.strategies)?config.strategies.find(s=>s.id===r.strategy_id&&s.enabled===true):undefined;
   return r.state==='PROMOTED'&&(r.release_kind==='HISTORICAL'||environment!=='live'&&r.release_kind==='FORWARD_DEMO')&&
@@ -46,7 +48,7 @@ export function executionStrategyChoices(provider:string,environment:string,live
  const market=provider.toUpperCase().startsWith('MT5')?'FOREX':'CRYPTO';
  const sandbox=['demo','testnet'].includes(environment);
  return EXECUTION_STRATEGY_CHOICES.filter(c=>(COST_POSITIVE_CONFIG_IDS.includes(c.id)||isExecutionCandidateSelection(c.id))&&
-  c.market===market&&(environment==='live'?isExecutionCandidateSelection(c.id)&&liveReleasedIds.includes(c.id):sandbox));
+  c.market===market&&!(environment==='live'&&c.id===EXPANDED_GROWTH_ID)&&(environment==='live'?isExecutionCandidateSelection(c.id)&&liveReleasedIds.includes(c.id):sandbox));
 }
 
 export function validateExecutionStrategySelection(provider:string,environment:string,value:unknown,liveReleasedIds:readonly string[]=[]){
