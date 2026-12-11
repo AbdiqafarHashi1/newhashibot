@@ -1,0 +1,33 @@
+name: Phase 2 focused recovery
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths:
+      - .github/workflows/phase2-focused-recovery.yml
+      - scripts/research/mission1/phase2_recovery.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    if: github.ref == 'refs/heads/release/crypto-execution-prop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify research imports
+        run: |
+          cd scripts/research/mission1
+          python -m py_compile phase2_recovery.py
+          python -c "import phase2_recovery"
+      - name: Compare bounded account policies
+        run: python -u scripts/research/mission1/phase2_recovery.py --out /tmp/recovery/results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase2-focused-recovery
+          path: /tmp/recovery/
+          if-no-files-found: warn
