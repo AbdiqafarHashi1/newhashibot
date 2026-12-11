@@ -1,11 +1,10 @@
 import {demoPropChoices} from '../../../supabase/functions/_shared/cell47-demo-engine-selection';
-import {LEGACY_CELL47_LINEUP,nativeDemoLineupOptions} from '../../../supabase/functions/_shared/cell47-custom-lineup';
+import {CELL47_ENGINES as LEGACY_CELL47_LINEUP} from '../../../supabase/functions/_shared/cell47-profile';
 import {CryptoDemoStrategyLab} from './CryptoDemoStrategyLab';
 import {useCallback,useEffect,useState} from 'react';
 import { CELL47_PRESETS, CELL47_STAGES, type Cell47Preset } from '../../../supabase/functions/_shared/cell47-profile';
 import { supabase } from '../../lib/supabase';
 import { adminRequestError } from '../../lib/adminRequestError';
-import { HYRO_INSTANT_LIMITS } from '../../../supabase/functions/_shared/crypto-hyro-instant-policy';
 
 export interface Cell47Account {
   id:string;
@@ -33,7 +32,7 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
   });
   const sandbox=provider==='BYBIT'&&account.environment==='demo';
   const customDemo=sandbox&&(view==='INSTANT'||preset==='HYRO_BYBIT_2STEP');
-  const lineupOptions=view==='INSTANT'?demoPropChoices('PROP_INSTANT'):[...LEGACY_CELL47_LINEUP.map(id=>({id,label:id.replaceAll('_',' ')})),...(customDemo?nativeDemoLineupOptions(stage):[])];
+  const lineupOptions=customDemo?demoPropChoices(view==='INSTANT'?'PROP_INSTANT':stage==='FUNDED'?'PROP_FUNDED':'PROP_EVALUATION'):LEGACY_CELL47_LINEUP.map(id=>({id,label:id.replaceAll('_',' ')}));
   const selectedLineup=lineup.filter(id=>lineupOptions.some(x=>x.id===id));
   const selectedProfile=presets.includes(preset as Cell47Preset)?CELL47_PRESETS[preset as Cell47Preset]:undefined;
   const selectedStage=CELL47_STAGES.find(name=>name===stage);
@@ -44,7 +43,7 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
     try {
       const {data,error}=await supabase.functions.invoke('phase-h-authority',{body:{
         action:'admin_account_controls',customer_id:account.customer_id,execution_account_id:account.id,
-        firm_profile:view==='INSTANT'?'HYRO_BYBIT_2STEP':preset,account_stage:view==='INSTANT'?'FUNDED':stage,stage_starting_balance:Number(balance),strategy_lineup:customDemo?selectedLineup:[...LEGACY_CELL47_LINEUP],demo_product:view,
+        firm_profile:view==='INSTANT'?'HYRO_BYBIT_2STEP':preset,account_stage:view==='INSTANT'?'FUNDED':stage,stage_starting_balance:Number(balance),...(customDemo?{strategy_lineup:selectedLineup,demo_product:view}:{}),
       }});
       if(error||data?.state!=='SAVED')throw Error(await adminRequestError(data,error));
       await onSaved();
@@ -55,8 +54,8 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
   return <section className="space-y-3 rounded-lg border border-zinc-700 p-4">
     <h3 className="font-semibold text-zinc-100">Crypto Prop · account configuration</h3>
     <p className="text-xs text-amber-200">New provider scope: CFT, HyroTrader and Breakout. Breakout Two-Step is legacy-only (closed to new purchases September 2026); its existing manual One-Step adapter is not automated. Hyro and Breakout restrict third-party strategies. No provider onboarding or trading permission is implied by this selector.</p>
-    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Crypto Prop product"><button type="button" aria-pressed={view==='TWO_STEP'} onClick={()=>setView('TWO_STEP')} className={`rounded border p-2 text-sm ${view==='TWO_STEP'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Evaluation / Funded</button><button type="button" aria-pressed={view==='INSTANT'} onClick={()=>setView('INSTANT')} className={`rounded border p-2 text-sm ${view==='INSTANT'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Instant</button></div>
-    {view==='INSTANT'?<div className="space-y-2 rounded border border-amber-800 p-3 text-sm"><p className="font-medium text-amber-200">Instant · Bybit demo simulation</p><p className="text-xs text-zinc-400">Selected research candidate: Cell47 + 12h session persistence. 8/20 modeled 30-day target reviews at base costs, 7/20 adverse; 12/20 and 9/20 within 90 days. This four-engine variant is not connected to the dispatcher.</p><p>Internal cycle target: 3% · static loss floor: {HYRO_INSTANT_LIMITS.totalLossPct}% · daily loss ceiling: {HYRO_INSTANT_LIMITS.dailyLossPct}%.</p><p className="text-xs text-zinc-400">Isolated demo only, not a purchased Hyro Instant account. No official payout or live authorization. Internal loss limits 2.5% daily and 4.5% static; stop at booked 3% gain.</p></div>:<>
+    <div className="grid grid-cols-2 gap-2" role="group" aria-label="Crypto Prop product"><button type="button" aria-pressed={view==='TWO_STEP'} onClick={()=>{setView('TWO_STEP');setLineup([...LEGACY_CELL47_LINEUP]);}} className={`rounded border p-2 text-sm ${view==='TWO_STEP'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Evaluation / Funded</button><button type="button" aria-pressed={view==='INSTANT'} onClick={()=>{setView('INSTANT');setLineup([...LEGACY_CELL47_LINEUP]);}} className={`rounded border p-2 text-sm ${view==='INSTANT'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Instant</button></div>
+    {view==='INSTANT'?<div className="space-y-2 rounded border border-amber-800 p-3 text-sm"><p className="font-medium text-amber-200">Instant · Bybit demo simulation</p><p className="text-xs text-zinc-400">Choose the original or custom Instant strategy lineup for an isolated Bybit demo. The new strategies are unmeasured.</p><p>Internal target 3% · static loss guard 4.5% · daily guard 2.5% · risk ceiling 0.35% · conservative exposure cap 25% of starting balance.</p><p className="text-xs text-zinc-400">Isolated demo only, not a purchased Hyro Instant account. No official payout or live authorization. Internal loss limits 2.5% daily and 4.5% static; stop at booked 3% gain.</p></div>:<>
     <div className="grid gap-3 md:grid-cols-3">
       <label className="text-sm">Firm Preset<select className="mt-1 block w-full rounded bg-zinc-900 p-2" value={preset} onChange={event=>{setPreset(event.target.value);setLineup([...LEGACY_CELL47_LINEUP]);if(event.target.value==='BREAKOUT_1STEP_MANUAL'&&stage==='PHASE_2')setStage('PHASE_1');}}>
         <option value="">Select preset</option>
