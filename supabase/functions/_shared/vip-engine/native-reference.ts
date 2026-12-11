@@ -1,6 +1,6 @@
 /** Shared reference signal lifecycle, never an exchange order or subscriber account. */
 import { externalSpotRules, originalSpotROI, publishedSpotDecisions } from './published-spot-rules.ts';
-import { goldStochasticSource, yenLondonSource, type FxSourceSetup } from './published-fx-rules.ts';
+import { goldStochasticSource, yenLondonSource, archivedGoldSource, type ArchivedGoldRule, type FxSourceSetup } from './published-fx-rules.ts';
 import { nativeSignalCatalog,nativeSpec,nativeKey,NATIVE_VERSION } from './native-catalog.ts';
 import { WIDTH,type Bar,type Direction,type Channel } from './types.ts';
 
@@ -193,7 +193,10 @@ export function advanceNative(previous:NativeState,input:NativeInput){
           conditional_id:watch.id,projected_entry:w.entry,expires_at:time(w.expires),trigger_condition:'Wait for price to reclaim the breakout level inside the entry zone.'});
       }else{
         const evaluate=id==='FX-EXT-STOCH'?goldStochasticSource:yenLondonSource;
-        const p:FxSourceSetup|undefined=evaluate(symbol,rows,state.lastSignal[nativeKey(id,symbol)]);
+        const last=state.lastSignal[nativeKey(id,symbol)];
+        const p:FxSourceSetup|undefined=id.startsWith('FX-EXT-GOLD-')
+          ? archivedGoldSource(id as ArchivedGoldRule,symbol,rows,last,get('FX_BID',symbol,'1h')?.bars)
+          : evaluate(symbol,rows,last);
         if(p)confirm(id,symbol,p.direction,p.entry,p.stop,p.target,p.timeStopMinutes===null?null:at+p.timeStopMinutes*60000,p.rule);
       }
     }
