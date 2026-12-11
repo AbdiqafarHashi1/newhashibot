@@ -4,17 +4,20 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {turboCandidates,planTurboBasket,manageTurboBasket,TURBO_DEMO_POLICY,type TurboPlan,type TurboPosition,type TurboSymbol,type TurboCosts} from '../../../supabase/functions/_shared/crypto-personal-turbo.ts';
 import type {Bar} from '../../../supabase/functions/_shared/vip-engine/types.ts';
-const dir='docs/research/mission1-qualification-b-20261202/data',start=1746057600000,end=1754006400000,width=900000;
-const symbols=['BTCUSDT','ETHUSDT','SOLUSDT'] as const;
+const native5=process.argv.includes('--doge-native5');
+const dir=native5?'docs/research/personal-edge-20261127/data':'docs/research/mission1-qualification-b-20261202/data',start=native5?1793491200000:1746057600000,end=native5?1795737600000:1754006400000,width=native5?300000:900000;
+const frame=native5?5:15;
+const symbols:readonly TurboSymbol[]=native5?['DOGEUSDT']:['BTCUSDT','ETHUSDT','SOLUSDT'];
 const sources:Record<string,string>={},data=new Map<TurboSymbol,Bar[]>(),funding=new Map<number,{symbol:TurboSymbol;rate:number;mark:number}[]>();
 function read(path:string){const raw=readFileSync(path);sources[path]=createHash('sha256').update(raw).digest('hex');return JSON.parse(gunzipSync(raw).toString());}
 for(const symbol of symbols){
- const rows:unknown[][]=read(dir+'/klines-'+symbol+'-15m-'+start+'-'+end+'.json.gz');
+ const sourceStart=native5?1793404800000:start;
+ const rows:unknown[][]=read(dir+'/klines-'+symbol+'-'+frame+'m-'+sourceStart+'-'+end+'.json.gz').filter((r:unknown[])=>Number(r[0])>=start);
  const bars=rows.map(r=>({at:Number(r[0])+width,open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5])}));
  if(bars.length!==(end-start)/width||bars.some((b,i)=>b.at!==start+(i+1)*width||![b.open,b.high,b.low,b.close,b.volume].every(Number.isFinite)||b.low<=0||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||b.volume<0))throw Error('INVALID_ARCHIVE');
  data.set(symbol,bars);
  const fees=read(dir+'/funding-'+symbol+'-rates-'+start+'-'+end+'.json.gz') as {fundingTime:number;fundingRate:string;markPrice:string}[];
- for(const f of fees){const at=Number(f.fundingTime);if(!Number.isSafeInteger(at)||at<start||at>=end||!Number.isFinite(Number(f.fundingRate))||!(Number(f.markPrice)>0))throw Error('INVALID_FUNDING');const list=funding.get(at)??[];list.push({symbol,rate:Number(f.fundingRate),mark:Number(f.markPrice)});funding.set(at,list);}
+ for(const f of fees){const at=Number(f.fundingTime);if(!Number.isSafeInteger(at)||at<start||at>=end||!Number.isFinite(Number(f.fundingRate))||!(Number(f.markPrice)>0))throw Error('INVALID_FUNDING');if(at%width>1000)throw Error('UNEXPECTED_FUNDING_TIMESTAMP');const boundary=at-at%width,list=funding.get(boundary)??[];list.push({symbol,rate:Number(f.fundingRate),mark:Number(f.markPrice)});funding.set(boundary,list);}
 }
 type Basket={plan:TurboPlan;remaining:number;partial:number;stop:number;peak:number;net:number};
 function replay(exit:'QUICK'|'PARTIAL_RUNNER',costs:TurboCosts){
@@ -33,12 +36,12 @@ function replay(exit:'QUICK'|'PARTIAL_RUNNER',costs:TurboCosts){
   if(equity()<=peak*(1-policy.peakLossPct/100))peakLocked=true;
   if(equity()<=dayStart*(1-policy.dailyLossPct/100))locked=true;
   if(locked||peakLocked)for(const b of [...active.values()])settle(b,b.remaining,data.get(b.plan.symbol)![i].open,'ACCOUNT_LOCK');
-  const candidates=symbols.flatMap(s=>turboCandidates(s,15,at,data.get(s)!.slice(i-80,i))).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+  const candidates=symbols.flatMap(s=>turboCandidates(s,frame,at,data.get(s)!.slice(i-80,i))).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
   opportunities+=candidates.length;
   if(!locked&&!peakLocked)for(const setup of candidates){
    if(active.has(setup.symbol))continue;
    const mark=data.get(setup.symbol)![i].open;
-   const plan=planTurboBasket(setup,{accountId:'offline-pilot',provider:'BINANCE',environment:'TESTNET',mode:'PERSONAL',equity:equity(),dayStartEquity:dayStart,peakEquity:Math.max(peak,equity()),observedAt:at,ownedExposure:true,pendingOrders:0,baskets:[...active.values()].map(b=>{const m=data.get(b.plan.symbol)![i].open;return {symbol:b.plan.symbol,remainingRiskCash:b.remaining*(Math.max(0,b.plan.side*(m-b.stop*(1-b.plan.side*costs.slippage)))+costs.fee*b.stop),notional:b.remaining*m};})},{at,bid:mark*.9999,ask:mark*1.0001,step:setup.symbol==='SOLUSDT'?.01:.001,minQty:setup.symbol==='SOLUSDT'?.01:.001,maxQty:1e9,minNotional:5},at,policy,costs);
+   const plan=planTurboBasket(setup,{accountId:'offline-pilot',provider:'BINANCE',environment:'TESTNET',mode:'PERSONAL',equity:equity(),dayStartEquity:dayStart,peakEquity:Math.max(peak,equity()),observedAt:at,ownedExposure:true,pendingOrders:0,baskets:[...active.values()].map(b=>{const m=data.get(b.plan.symbol)![i].open;return {symbol:b.plan.symbol,remainingRiskCash:b.remaining*(Math.max(0,b.plan.side*(m-b.stop*(1-b.plan.side*costs.slippage)))+costs.fee*b.stop),notional:b.remaining*m};})},{at,bid:mark*.9999,ask:mark*1.0001,step:setup.symbol==='DOGEUSDT'?1:setup.symbol==='SOLUSDT'?.01:.001,minQty:setup.symbol==='DOGEUSDT'?1:setup.symbol==='SOLUSDT'?.01:.001,maxQty:1e9,minNotional:5},at,policy,costs);
    if(!plan)continue;
    const fee=plan.entry*plan.qty*costs.fee;cash-=fee;fees+=fee;admissions++;entries[day]=(entries[day]??0)+1;count(plan.family);
    active.set(plan.symbol,{plan,remaining:plan.qty,partial:0,stop:plan.stop,peak:plan.entry,net:-fee});
@@ -64,4 +67,4 @@ function replay(exit:'QUICK'|'PARTIAL_RUNNER',costs:TurboCosts){
  let previous=5000;const monthReturns=Object.fromEntries(Object.entries(monthly).map(([m,v])=>{const r=(v/previous-1)*100;previous=v;return [m,r];}));
  return {exit,costs,opportunities,admissions,settled:trades.length,activeDays:Object.keys(entries).length,daysWithAtLeastTwo:Object.values(entries).filter(n=>n>=2).length,netReturnPct:(cash/5000-1)*100,winRatePct:trades.length?100*trades.filter(t=>t.net>0).length/trades.length:null,profitFactor:losses?gains/losses:null,maxSampledDrawdownPct:drawdown*100,peakLocked,fees,fundingPaid:fund,monthReturns,familyEntries:stats};
 }
-console.log(JSON.stringify({scope:'DEVELOPMENT_ONLY_15M_OHLC',start:new Date(start).toISOString(),end:new Date(end).toISOString(),symbols,warmupBars:80,sources,assumptions:'Three archived symbols; modeled 2bps total spread, illustrative quantity filters, fee and slippage per side, observed funding events, conservative stop-first OHLC, no executable quotes or fills. Marked drawdown only; not a 5m or independent holdout test.',results:[{fee:.0005,slippage:.001},{fee:.0005,slippage:.0001},{fee:.0002,slippage:.0001},{fee:0,slippage:0}].flatMap(costs=>[replay('QUICK',costs),replay('PARTIAL_RUNNER',costs)])},null,2));
+console.log(JSON.stringify({scope:native5?'DEVELOPMENT_ONLY_DOGE_NATIVE_5M':'DEVELOPMENT_ONLY_15M_OHLC',start:new Date(start).toISOString(),end:new Date(end).toISOString(),symbols,warmupBars:80,sources,assumptions:'Archived native USD-M candles; modeled 2bps total spread, illustrative quantity filters, fee and slippage per side, observed funding events, conservative stop-first OHLC, no executable quotes or fills. Marked drawdown only; not independent qualification.',results:[{fee:.0005,slippage:.001},{fee:.0005,slippage:.0001},{fee:.0002,slippage:.0001},{fee:0,slippage:0}].flatMap(costs=>[replay('QUICK',costs),replay('PARTIAL_RUNNER',costs)])},null,2));
