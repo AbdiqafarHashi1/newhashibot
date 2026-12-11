@@ -25,7 +25,7 @@ export function cell47TickPrice(price:number,tick:number,roundUp:boolean){
   if(steps<=0)throw Error('CELL47_BYBIT_TICK_PRICE');
   return Number((steps*tick).toPrecision(14));
 }
-export async function prepareCell47BybitOrder(venue:Venue,intentId:string,entry:NonNullable<ReturnType<typeof planCell47Entry>>){
+export async function prepareCell47BybitOrder(venue:Venue,intentId:string,entry:NonNullable<ReturnType<typeof planCell47Entry>>,maximumNotional?:number){
   const [instruments,tickers]=await Promise.all([
     venue.get('/v5/market/instruments-info',market(entry.symbol)),
     venue.get('/v5/market/tickers',market(entry.symbol)),
@@ -43,7 +43,8 @@ export async function prepareCell47BybitOrder(venue:Venue,intentId:string,entry:
   };
   const liveFill=price*(1+entry.side*.0005),liveDistance=stressedDistance(liveFill,stop);
   if(!(liveDistance>0))throw Error('CELL47_BYBIT_INVALID_PROTECTION');
-  const safeUnits=Math.min(entry.quantity,entry.quantity*stressedDistance(entry.fill,entry.stop)/liveDistance);
+  if(maximumNotional!==undefined&&!(Number.isFinite(maximumNotional)&&maximumNotional>0))throw Error('INSTANT_DEMO_EXPOSURE_LIMIT');
+  const safeUnits=Math.min(entry.quantity,entry.quantity*stressedDistance(entry.fill,entry.stop)/liveDistance,maximumNotional===undefined?Infinity:.9*maximumNotional/liveFill);
   const qty=cell47VenueQuantity(safeUnits,1,step,min,Number(lot.maxMktOrderQty),entry.runner||entry.partial);
   const minNotional=Number(lot.minNotionalValue);
   if(!(minNotional>0)||qty*price<minNotional||(entry.runner||entry.partial)&&qty*price/2<minNotional)throw Error('CELL47_BYBIT_MIN_NOTIONAL');
