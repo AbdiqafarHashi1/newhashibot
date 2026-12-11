@@ -42,3 +42,13 @@ test('Crypto Standard swing demo preset adds released continuation to the existi
   assert.deepEqual(executionCandidatePresets(provider,'PERSONAL',[continuation],'live'),[]);
  }
 });
+
+test('mixed Personal demo requires both measured supplementary releases and cannot leak to live or Prop',()=>{
+ const a='crypto.m1-swing-continuation-4h-v1',b='crypto.execution-vip-ema-scalp-v1';
+ const mixed=(mode:string,environment:string,ids:string[])=>executionCandidatePresets('BINANCE',mode,ids,environment).find(p=>p.id==='crypto-mixed-demo');
+ assert.equal(mixed('PERSONAL','testnet',[a]),undefined);
+ assert.equal(mixed('PERSONAL','testnet',[b]),undefined);
+ assert.deepEqual(mixed('PERSONAL','testnet',[a,b])?.ids,['crypto.launch-trend-pullback-48-1.5-5',a,b]);
+ assert.equal(mixed('PERSONAL','live',[a,b]),undefined);
+ assert.equal(mixed('PROP_EVALUATION','testnet',[a,b]),undefined);
+});
