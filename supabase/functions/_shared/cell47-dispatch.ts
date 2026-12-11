@@ -123,9 +123,14 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
     observedAccounts.add(a.id);
    }
    const bybit=profile.adapter==='BYBIT_API';
+   if(item.state==='PENDING'&&item.signal?.custom_demo===true&&(!(now-Date.parse(item.boundary)>=0)||now-Date.parse(item.boundary)>=90000)){
+    await db.from('cell47_account_intents').update({state:'EXPIRED',reason:'CUSTOM_SETUP_STALE',updated_at:timestamp}).eq('id',item.id).eq('state','PENDING');continue;
+   }
    if(item.state==='PENDING'&&!allowsDemoPropSignal(a,item.signal)){
     await db.from('cell47_account_intents').update({state:'BLOCKED',reason:'DEMO_ENGINE_NOT_SELECTED',updated_at:timestamp}).eq('id',item.id).eq('state','PENDING');continue;
    }
+   const instant=isInstantDemo(a);
+   if(r.demo_product==='INSTANT'&&!instant&&item.state==='PENDING')throw Error('INSTANT_DEMO_SCOPE_REQUIRED');
    const cycle=cycles.get(a.id);
    if(accountStage==='FUNDED'&&!isInstantDemo(a)&&!cycle&&item.state==='PENDING')throw Error('CELL47_FUNDED_LEDGER_NOT_READY');
    if(profile.adapter==='MT5_BRIDGE'){
@@ -194,7 +199,7 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
     const accountSnapshot=await ownedSnapshot(db,a,r,siblings,now).catch(()=>null);
     if(accountSnapshot&&!flattenReason){
      const guard=isInstantDemo(a)?instantDemoDecision({...accountSnapshot,pendingEntries:0}):cell47AccountPlan(firm,accountStage,{...accountSnapshot,pendingEntries:0});
-     if(guard.action==='FLATTEN'&&['STATIC_GUARD','DAILY_LOSS_GUARD','DAILY_PROFIT_CAP','EVALUATION_TARGET','INSTANT_DEMO_TARGET'].includes(guard.reason)){
+     if(guard.action==='FLATTEN'&&['STATIC_GUARD','DAILY_LOSS_GUARD','DAILY_PROFIT_CAP','EVALUATION_TARGET','INSTANT_DEMO_TARGET','INSTANT_DEMO_EXPOSURE_LIMIT','INSTANT_DEMO_TARGET'].includes(guard.reason)){
       const scope=guard.reason.startsWith('DAILY_')?timestamp.slice(0,10):'STAGE';
       const locked=await db.from('cell47_account_locks').upsert({execution_account_id:a.id,profile_revision:r.profile_revision,scope,reason:guard.reason},{onConflict:'execution_account_id,profile_revision,scope',ignoreDuplicates:true});
       if(locked.error)throw Error('CELL47_GUARD_LOCK_NOT_PERSISTED');
@@ -228,7 +233,7 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
    const snapshot={...observedSnapshot,fundedReduced:cycle?.funded_reduced===true};
    const decision=isInstantDemo(a)?instantDemoDecision(snapshot):cell47AccountPlan(firm,accountStage,snapshot);
    if(decision.action!=='ENTER'){
-    if(decision.action==='FLATTEN'&&['STATIC_GUARD','DAILY_LOSS_GUARD','DAILY_PROFIT_CAP','EVALUATION_TARGET','INSTANT_DEMO_TARGET'].includes(decision.reason)){
+    if(decision.action==='FLATTEN'&&['STATIC_GUARD','DAILY_LOSS_GUARD','DAILY_PROFIT_CAP','EVALUATION_TARGET','INSTANT_DEMO_TARGET','INSTANT_DEMO_EXPOSURE_LIMIT','INSTANT_DEMO_TARGET'].includes(decision.reason)){
      const scope=decision.reason.startsWith('DAILY_')?timestamp.slice(0,10):'STAGE';
      const locked=await db.from('cell47_account_locks').upsert({execution_account_id:a.id,profile_revision:r.profile_revision,scope,reason:decision.reason},{onConflict:'execution_account_id,profile_revision,scope',ignoreDuplicates:true});
      if(locked.error)throw Error('CELL47_GUARD_LOCK_NOT_PERSISTED');
@@ -242,7 +247,7 @@ export async function drainCell47Accounts(db:any,options:{telegramToken:string;e
    if(!entry)throw Error('CELL47_PORTFOLIO_SLOT_OR_ENTRY_INVALID');
    if(isInstantDemo(a)){const room=.25*snapshot.startingBalance-snapshot.grossNotional;entry.quantity=Math.min(entry.quantity,Math.max(0,room)/Math.max(entry.reference,entry.fill)/1.01);if(!(entry.quantity>0))throw Error('INSTANT_DEMO_EXPOSURE_LIMIT');}
    const venue=bybit?await ownedCell47Bybit(db,a,request):null;
-   const plan=venue?await prepareCell47BybitOrder(venue,item.id,entry):{entry};
+   const plan=venue?await prepareCell47BybitOrder(venue,item.id,entry,instant?Math.max(0,.25*snapshot.startingBalance-snapshot.grossNotional):undefined):{entry};
    const claim=bybit?await db.rpc('authorize_cell47_bybit_entry',{p_intent:item.id,p_equity:snapshot.equity,p_risk_pct:cappedRisk*100,p_execution:plan})
     :await db.rpc('claim_cell47_account_intent',{p_intent:item.id});
    if(claim.error||!claim.data)throw Error('CELL47_INTENT_NOT_CLAIMED');
