@@ -29,6 +29,9 @@ create policy native_review_admin_read on public.vip_native_release_reviews for 
 with ids(id) as (values ('EXT-SPOT-UniversalMACD'),('EXT-SPOT-PowerTower'),('EXT-SPOT-ADXMomentum'),('EXT-SPOT-Supertrend'),('EXT-SPOT-MultiMa'),('EXT-SPOT-ReinforcedAverageStrategy')),
 scopes(id,symbols) as (
  select id,array['BTCUSDT','ETHUSDT','SOLUSDT','PEPEUSDT','XRPUSDT','DOGEUSDT','SUIUSDT','ADAUSDT','AAVEUSDT','TAOUSDT','BNBUSDT','LINKUSDT','AVAXUSDT','LTCUSDT','BCHUSDT'] from ids
+ union all select 'FX-EXT-GOLD-MOMENTUM',array['XAUUSD']
+ union all select 'FX-EXT-GOLD-VWAP',array['XAUUSD']
+ union all select 'FX-EXT-GOLD-SBR',array['XAUUSD']
  union all select 'FX-EXT-STOCH',array['XAUUSD']
  union all select 'FX-EXT-LONDON',array['USDJPY']
  union all select 'FX-EXT-SR-RETEST',array['GBPUSD','EURUSD','USDJPY','AUDUSD']
@@ -43,7 +46,7 @@ returns void language plpgsql security definer set search_path=public,pg_temp as
 declare r public.vip_signal_strategy_controls%rowtype;
 begin
  if auth.uid() is null or not coalesce(is_admin(),false) then raise exception 'ADMIN_REQUIRED'; end if;
- if p_id not in ('EXT-SPOT-UniversalMACD','EXT-SPOT-PowerTower','EXT-SPOT-ADXMomentum','EXT-SPOT-Supertrend','EXT-SPOT-MultiMa','EXT-SPOT-ReinforcedAverageStrategy','FX-EXT-STOCH','FX-EXT-LONDON','FX-EXT-SR-RETEST')
+ if p_id not in ('EXT-SPOT-UniversalMACD','EXT-SPOT-PowerTower','EXT-SPOT-ADXMomentum','EXT-SPOT-Supertrend','EXT-SPOT-MultiMa','EXT-SPOT-ReinforcedAverageStrategy','FX-EXT-STOCH','FX-EXT-LONDON','FX-EXT-SR-RETEST','FX-EXT-GOLD-MOMENTUM','FX-EXT-GOLD-VWAP','FX-EXT-GOLD-SBR')
     then raise exception 'NATIVE_REVIEW_SCOPE'; end if;
  select * into r from vip_signal_strategy_controls where strategy_id=p_id and version=p_version for update;
  if not found or r.updated_at is distinct from p_updated_at then raise exception 'SIGNAL_CONFIGURATION_CHANGED'; end if;
@@ -83,7 +86,7 @@ begin
      setup:=coalesce(e->>'conditional_id',e->>'parent_conditional_id');
      observed:=(e->>'timestamp_utc')::timestamptz;position_key:=strategy||':'||sym;
      if kind not in ('CONDITIONAL','CONFIRMED','CANCELLED') or kind is null or
-        strategy not in ('EXT-SPOT-UniversalMACD','EXT-SPOT-PowerTower','EXT-SPOT-ADXMomentum','EXT-SPOT-Supertrend','EXT-SPOT-MultiMa','EXT-SPOT-ReinforcedAverageStrategy','FX-EXT-STOCH','FX-EXT-LONDON','FX-EXT-SR-RETEST') or
+        strategy not in ('EXT-SPOT-UniversalMACD','EXT-SPOT-PowerTower','EXT-SPOT-ADXMomentum','EXT-SPOT-Supertrend','EXT-SPOT-MultiMa','EXT-SPOT-ReinforcedAverageStrategy','FX-EXT-STOCH','FX-EXT-LONDON','FX-EXT-SR-RETEST','FX-EXT-GOLD-MOMENTUM','FX-EXT-GOLD-VWAP','FX-EXT-GOLD-SBR') or
         e->>'management' is distinct from 'NATIVE_REFERENCE' or e->>'channel' is distinct from channel_name
         or e->>'strategy_version' is distinct from '1.0.0' or direction not in ('LONG','SHORT') or direction is null
         or observed is distinct from to_timestamp(boundary/1000.0) or e ? 'grade'
