@@ -28,7 +28,7 @@ export async function enqueueCustomPropDemo(db:any,now=Date.now(),request:typeof
  if(now-at<5000||now-at>90000)return 0;
  const active=await db.from('connected_execution_accounts').select('*').eq('provider','bybit').eq('environment','demo').eq('enabled',true).eq('execution_enabled',true).eq('policy_overrides->approved_prop_rules->>bundle','CELL47_CRYPTO_PROP').in('runtime_control',['START','RESUME']).limit(100);
  if(active.error)throw Error('CUSTOM_PROP_ACCOUNT_LOOKUP');
- const selected=(active.data??[]).filter((a:any)=>Array.isArray(a.policy_overrides?.approved_prop_rules?.demo_strategy_ids));
+ const selected=(active.data??[]).filter((a:any)=>a.policy_overrides?.approved_prop_rules?.custom_demo_owner===a.customer_id&&Array.isArray(a.policy_overrides?.approved_prop_rules?.strategy_lineup));
  if(!selected.length)return 0;
  const timestamp=new Date(at).toISOString();
  const cache=new Map<string,Promise<StrategyCandle[]>>();
@@ -36,7 +36,7 @@ export async function enqueueCustomPropDemo(db:any,now=Date.now(),request:typeof
  const jobs=new Map<string,{id:string;symbol:string;accounts:any[]}>();
  for(const a of selected){
   const r=a.policy_overrides.approved_prop_rules;
-  for(const id of r.demo_strategy_ids){
+  for(const id of r.strategy_lineup){
    const rule=demoCustomRule(id);
    if(!rule||rule.mode!==demoPropMode(r)||at%steps[rule.tf]!==0)continue;
    for(const symbol of rule.symbols){
@@ -56,7 +56,7 @@ export async function enqueueCustomPropDemo(db:any,now=Date.now(),request:typeof
    if(result.status!=='candidate')continue;
    const side=result.direction==='buy'?1:-1,dist=side*(result.entry_low-result.stop_loss);
    if(!(dist>0))continue;
-   const signal={engine:job.id,symbol:job.symbol,side,stop:result.stop_loss,fillRelative:false,reference:result.entry_low,rewardR:result.risk_reward,firstRewardR:side*(result.tp1-result.entry_low)/dist,maximumHoldMs:r.hold*steps[r.tf],custom_demo:true};
+   const signal={engine:job.id,symbol:job.symbol,side,stop:result.stop_loss,fillRelative:false,reference:result.entry_low,rewardR:result.risk_reward,firstRewardR:side*(result.tp1-result.entry_low)/dist,maximumHoldMs:r.hold*steps[r.tf],custom_demo:true,custom_version:job.id};
    for(const a of job.accounts){
     if(!allowsDemoPropSignal(a,signal))continue;
     offers.push({execution_account_id:a.id,customer_id:a.customer_id,boundary:timestamp,profile_revision:a.policy_overrides.approved_prop_rules.profile_revision,signal,priority:100+offers.length});
