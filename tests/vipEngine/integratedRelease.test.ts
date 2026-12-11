@@ -33,7 +33,7 @@ test('both PR migration chains preserve gated target-free plans, receipts and im
     for(const file of ['20261205090000_vip_signal_arbitration.sql','20261210010000_crypto_vip_shadow_and_results.sql',
       '20261210020000_crypto_vip_signal_mode.sql','20261210090000_vip_fx_calendar_snapshots.sql',
       '20261210091000_forex_vip_channel_activity.sql','20261210100000_forex_vip_entry_window.sql',
-      '20261211050528_integrated_signal_mode.sql','20261211061000_final_signal_release.sql'])await db.exec(migration(file));
+      '20261211050528_integrated_signal_mode.sql','20261211061000_final_signal_release.sql','20261211072824_external_signal_native.sql'])await db.exec(migration(file));
     const rows=async(sql:string,args:any[]=[]) => (await db.query<any>(sql,args)).rows;
     const id='crypto.daily-ema-trend',day=WIDTH['1d'],at=Math.floor(Date.now()/day)*day-2*day;
     const sym='ETHUSDT',setup=['vip-v1',id,sym,'LONG',at].join(':');
@@ -100,6 +100,42 @@ test('both PR migration chains preserve gated target-free plans, receipts and im
     const report=(await rows('select * from vip_signal_forward_performance()')).find(r=>r.strategy_id===id);
     assert.equal(Number(report.customer_confirmations),1);assert.equal(Number(report.customer_outcomes),1);assert.equal(Number(report.customer_scored),1);assert.equal(Number(report.customer_net_r),.974);
     await exerciseOrdinaryRelease(db,at+2*day,ack);
+    const nativeId='EXT-SPOT-PowerTower',nativeSymbol='DOGEUSDT',nativeAt=at+7200000;
+    const nativeSetup=['vip-v1',nativeId,nativeSymbol,'LONG',nativeAt].join(':');
+    const nativeKey=nativeId+':'+nativeSymbol;
+    const nativePos={id:nativeSetup,strategy:nativeId,symbol:nativeSymbol,direction:'LONG',channel:'vip_crypto',
+      entry:100,initialStop:71.2,stop:71.2,target:null,deadline:null,openedAt:nativeAt,lastAt:nativeAt,peak:100,version:'1.0.0'};
+    const nativePlan={management:'NATIVE_REFERENCE',channel:'vip_crypto',strategy_id:nativeId,strategy_version:'1.0.0',
+      symbol:nativeSymbol,instrument:'SPOT',direction:'LONG',track:'INTRADAY',expected_holding:'Native exit',setup_frame:'5m',
+      entry_low:95,entry_high:105,sl:71.2,timestamp_utc:new Date(nativeAt).toISOString(),native_terms:{indicator_exit:true}};
+    const nativeEvents=[{...nativePlan,signal_status:'CONDITIONAL',conditional_id:nativeSetup,projected_entry:100,trigger_condition:'Source rule',
+      expires_at:new Date(nativeAt+300000).toISOString()},
+      {...nativePlan,signal_status:'CONFIRMED',parent_conditional_id:nativeSetup,entry_price:100,entry_expires_at:new Date(nativeAt+300000).toISOString()}];
+    const nativeCommit=(v:number,t:number,positions:object,events:object[],results:object[]=[],mode='PUBLISH')=>rows(
+      'select commit_native_vip_signal_batch($1,$2,$3::jsonb,$4::jsonb,$5::jsonb) ok',
+      [mode,v,JSON.stringify({at:t,positions,watches:{},lastSignal:{}}),JSON.stringify(events),JSON.stringify(results)]);
+    const nativeRevision=async()=> (await rows('select updated_at::text rev from vip_signal_strategy_controls where strategy_id=$1',[nativeId]))[0].rev;
+    const review=async()=>rows('select review_native_vip_strategy($1,$2,$3,$4,$5)',[nativeId,'1.0.0',[nativeSymbol],
+      'Fixture review of native scope only, not performance evidence.',await nativeRevision()]);
+    await assert.rejects(nativeCommit(0,nativeAt,{[nativeKey]:nativePos},nativeEvents),/NATIVE_PUBLICATION_REVIEW_REQUIRED/);
+    await db.exec("set fixture.admin='no'");
+    await assert.rejects(review(),/ADMIN_REQUIRED/);
+    await db.exec("set fixture.admin='yes'");
+    await review();
+    assert.equal((await rows('select publication_enabled from vip_signal_strategy_controls where strategy_id=$1',[nativeId]))[0].publication_enabled,false);
+    const nativeConfigure=async(enabled:boolean)=>rows('select configure_vip_signal_strategy($1,$2,$3,true,$4,$5)',
+      [nativeId,'1.0.0',[nativeSymbol],enabled,await nativeRevision()]);
+    await nativeConfigure(true);
+    assert.equal((await nativeCommit(0,nativeAt,{[nativeKey]:nativePos},nativeEvents))[0].ok,true);
+    assert.equal((await nativeCommit(0,nativeAt,{[nativeKey]:nativePos},nativeEvents))[0].ok,false);
+    assert.equal((await rows("select vip_crypto_entry_released($1,'CONFIRMED') ok",[nativeSetup]))[0].ok,true);
+    await ack(nativeSetup+':CONFIRMED:vip_crypto');
+    await nativeConfigure(false);
+    assert.equal((await nativeCommit(1,nativeAt+300000,{},[],[{management:'NATIVE_REFERENCE',setupId:nativeSetup,
+      strategy:nativeId,symbol:nativeSymbol,version:'1.0.0',channel:'vip_crypto',direction:'LONG',outcome:'STOP',
+      closedAt:nativeAt+300000,exitPrice:71.2,netR:-1}]))[0].ok,true);
+    await ack(nativeSetup+':PRIMARY_RESULT:vip_crypto');
+    assert.ok((await vip()).some(r=>r.symbol===nativeSymbol&&r.management==='NATIVE_REFERENCE'&&r.status==='STOP'));
     await db.exec("set fixture.viewer_id='22222222-2222-2222-2222-222222222222';set fixture.admin='no'");
     assert.deepEqual(await vip(),[]);assert.deepEqual(await rows("select * from my_vip_market_context('crypto')"),[]);
     assert.deepEqual(await rows('select * from vip_signal_forward_performance()'),[]);
