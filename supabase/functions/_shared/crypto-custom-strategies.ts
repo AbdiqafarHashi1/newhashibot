@@ -10,7 +10,7 @@ type Rule={id:string;label:string;mode:CustomCryptoMode;pattern:Pattern;tf:Frame
 const core=['BTCUSDT','ETHUSDT','SOLUSDT'] as const;
 const liquid=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','LINKUSDT','AVAXUSDT','ADAUSDT','DOGEUSDT','LTCUSDT'] as const;
 export const CUSTOM_CRYPTO_RULES:readonly Rule[]=[
- {id:'crypto.custom-personal-sr-sweep-v1',label:'Personal · support/resistance sweep',mode:'PERSONAL',pattern:'SWEEP',tf:'5m',higher:'1h',symbols:liquid,rr:2.2,hold:18,stopMax:2.4,riskCeilingPct:2,family:'REVERSAL'},
+ {id:'crypto.custom-personal-sr-sweep-v1',label:'Personal · support/resistance sweep',mode:'PERSONAL',pattern:'SWEEP',tf:'5m',higher:'15m',symbols:liquid,rr:2.2,hold:18,stopMax:2.4,riskCeilingPct:2,family:'REVERSAL'},
  {id:'crypto.custom-personal-impulse-v1',label:'Personal · momentum continuation',mode:'PERSONAL',pattern:'IMPULSE',tf:'15m',higher:'1h',symbols:EXPANDED_GROWTH_20_SYMBOLS,rr:3,hold:24,stopMax:3,riskCeilingPct:2,family:'TREND'},
  {id:'crypto.custom-evaluation-compression-v1',label:'Two-Step · volatility expansion',mode:'PROP_EVALUATION',pattern:'COMPRESSION',tf:'1h',higher:'4h',symbols:liquid,rr:2.5,hold:36,stopMax:2.8,riskCeilingPct:1.25,family:'BREAKOUT'},
  {id:'crypto.custom-evaluation-break-retest-v1',label:'Two-Step · confirmed breakout retest',mode:'PROP_EVALUATION',pattern:'RETEST',tf:'1h',higher:'4h',symbols:liquid,rr:2.2,hold:30,stopMax:2.5,riskCeilingPct:1.25,family:'TREND'},
