@@ -42,7 +42,21 @@ def prepare(symbol,months,warm,start,end,out):
         opening={int(x[0]):float(x[1]) for x in marks}
         for x in rows:
             raw=int(x[0]);at=round(raw/3600000)*3600000
-            assert abs(raw-at)<=60000 and start<=at<end and at in opening
+            assert abs(raw-at)<=60000 and start<=at<end, f'{symbol} {m} invalid funding timestamp {raw}'
+            if at not in opening:
+                # Use the same checksum-verified daily archive recovery as the
+                # existing hourly loader, never interpolate a settlement mark.
+                day=datetime.fromtimestamp(at/1000,timezone.utc).date().isoformat()
+                name=f'{symbol}-1h-{day}.zip'
+                path=data.OUT/'final-native'/'markPriceKlines'/name
+                url=f'{data.URL.replace("/monthly","/daily")}/markPriceKlines/{symbol}/1h/{name}'
+                data.retrieve_path(path,url)
+                daily,digest=data.checked_csv(path,url)
+                hashes[f'{symbol}-mark-supplement-{day}']=digest
+                matches=[b for b in daily if int(b[0])==at]
+                assert len(matches)==1, f'{symbol} {day} missing verified funding mark {at}'
+                opening[at]=float(matches[0][1])
+            assert math.isfinite(opening[at]) and opening[at]>0, f'{symbol} {m} invalid funding mark {at}'
             rate=float(x[2]);assert math.isfinite(rate)
             funding.append(dict(fundingTime=at,fundingRate=rate,markPrice=opening[at],symbol=symbol,interval=float(x[1])))
     assert funding and funding[0]['fundingTime']==start and end-funding[-1]['fundingTime']<=8*3600000
