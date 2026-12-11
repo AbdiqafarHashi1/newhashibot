@@ -1,3 +1,4 @@
+import {phase3ForexRules} from './execution-entry-strategies.ts';
 import {CUSTOM_CRYPTO_PROFILES} from './crypto-custom-mode-v2.ts';
 import {CUSTOM_CRYPTO_RULES} from './crypto-custom-strategies.ts';
 import {EXPANDED_GROWTH_ID,EXPANDED_GROWTH_20_ID} from './crypto-expanded-growth.ts';
@@ -39,6 +40,7 @@ export function executionStrategyPresets(provider:string,environment:string,mode
 /** Released candidate lineups. Existing defaults remain independently selectable. */
 export function executionCandidatePresets(provider:string,mode:string,available:readonly string[],environment?:string){
  const tier=accountTierPreset(provider,mode);
+ const phase3=provider.toUpperCase().startsWith('MT5')?phase3ForexRules().filter(r=>r.modes?.includes(mode)&&available.includes(r.id)).map(r=>({id:r.id,label:r.label+' (measured release)',ids:[r.id]})):[];
  const cryptoDaily='crypto.execution-daily-channel', cryptoVwap='crypto.execution-vwap-trend-pullback';
  const continuation='crypto.m1-swing-continuation-4h-v1';
  const [primary]=PERSONAL_CRYPTO_DEFAULT_STRATEGIES;
@@ -62,6 +64,7 @@ export function executionCandidatePresets(provider:string,mode:string,available:
  ]:[];
  const custom=['demo','testnet'].includes(environment??'')&&['BINANCE','BYBIT'].includes(provider.toUpperCase())?CUSTOM_CRYPTO_PROFILES.filter(p=>p.mode===mode&&available.includes(p.id)).map(p=>({id:p.id,label:p.label,ids:[p.id]})):[];
  return [
+  ...phase3,
   ...custom,
   ...(tier==='CRYPTO_PERSONAL'?standardSwing:[]),
   ...personalCryptoAggressiveDemoLineups(provider,environment??'',mode,available),
