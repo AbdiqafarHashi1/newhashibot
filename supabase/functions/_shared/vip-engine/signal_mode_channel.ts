@@ -1,4 +1,5 @@
 import { SIGNAL_VERSION } from './release-catalog.ts';
+import { vipCandidate } from './unified-arbitration.ts';
 import { cryptoFixedOffers, type FixedOffer } from './practical-strategies.ts';
 import type { EngineInput, EngineState } from './state_manager.ts';
 import { confirmSignalWatch, RELEASED_SIGNAL_FAMILIES, selectSignalEntries, SIGNAL_FAMILIES, SIGNAL_FRAMES,
@@ -87,7 +88,7 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
     }
   }
   const occupied = new Set(Object.values(state.active).filter(p => p.published && !p.primaryDone).map(p => p.symbol));
-  const selected = selectSignalEntries(candidates, occupied);
+  const selected = selectSignalEntries(input.candidateGate?candidates.filter(c=>!occupied.has(c.symbol)&&input.candidateGate!(vipCandidate(c.id,c.symbol,'vip_crypto',c.direction,'legacy',c.close,c.plan.stop,c.plan.target,markets.find(m=>m.symbol===c.symbol)?.bars['15m']??[]))):candidates, occupied);
   const selectedIds = new Set(selected.map(c => c.id));
   for (const c of candidates) if (!selectedIds.has(c.id) && !('holdMinutes' in c.plan)) cancel(c.plan, 'CORRELATION_BLOCK');
   for (const { plan: p, close } of selected) {
