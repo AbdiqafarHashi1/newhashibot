@@ -1,3 +1,4 @@
+import {previewCryptoDemo} from '../_shared/crypto-custom-demo-preview.ts';
 import {buildCell47AccountSelection} from '../_shared/prop-account-profile.ts';
 import {CRYPTO_AGGRESSIVE_PULLBACK,personalCryptoAggressiveDemoLimits} from '../_shared/personal-crypto-aggressive-demo.ts';
 import {watchedStrategyCatalog} from '../_shared/watched-strategy-catalog.ts';
@@ -86,12 +87,15 @@ Deno.serve(async req=>{
    if(propPhase)await configurePropDraftStage(service,subjectId,String(data.execution_account_id),propPhase);
    return reply({state:"DRAFT",data},201);
   }
-  if(action==='admin_apply_crypto_aggressive_demo'||action==='admin_apply_tier_preset'||action==='admin_account_strategies'||action==='admin_account_policy'||action==='admin_assign_brain'||action==='admin_account_detail'||action==='admin_account_controls'||action==='admin_strategy_choices'){
+  if(action==='admin_apply_crypto_aggressive_demo'||action==='admin_apply_tier_preset'||action==='admin_account_strategies'||action==='admin_account_policy'||action==='admin_assign_brain'||action==='admin_account_detail'||action==='admin_account_controls'||action==='admin_strategy_choices'||action==='admin_crypto_demo_preview'){
    const {data:profile,error:roleError}=await service.from('profiles').select('role').eq('id',user.id).maybeSingle();
    if(roleError||profile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);
    const customer=String(body.customer_id??''),account=String(body.execution_account_id??'');
    const {data:a,error:accountError}=await service.from('connected_execution_accounts').select('*').eq('id',account).eq('customer_id',customer).maybeSingle();
    if(accountError||!a)return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);
+   if(action==='admin_crypto_demo_preview'){
+    try{return reply({state:'PREVIEW',data:await previewCryptoDemo(a,body)});}catch(e){return reply({state:'BLOCKED',reason:e instanceof Error?e.message:'CRYPTO_DEMO_PREVIEW_FAILED'},409);}
+   }
    if(action==='admin_apply_crypto_aggressive_demo'){
     const limits=personalCryptoAggressiveDemoLimits(String(a.provider),String(a.environment),String(a.account_mode));
     if(!limits)return reply({state:'BLOCKED',reason:'CRYPTO_AGGRESSIVE_DEMO_ACCOUNT_REQUIRED'},409);
