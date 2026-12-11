@@ -6,9 +6,9 @@ declare a connected_execution_accounts; proof execution_account_runtime_proof; r
 begin
  if auth.role() is distinct from 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
  select * into a from connected_execution_accounts where id=p_account and customer_id=p_actor for update;
- if not found or a.provider<>'bybit' or a.account_mode<>'PERSONAL' or a.environment not in('demo','live')
+ if not found or a.provider<>'bybit' or a.account_mode<>'PERSONAL' or a.environment not in('demo','live') or a.policy_version is null or a.credential_ref is null or a.credentials_verified_at is null
  or not exists(select 1 from profiles where id=p_actor and role='admin') then raise exception 'OWNER_BYBIT_PERSONAL_REQUIRED'; end if;
- if a.execution_enabled or a.runtime_control in('START','RESUME') then raise exception 'PAUSE_ENTRIES_BEFORE_SWITCH'; end if;
+ if a.runtime_control not in('PAUSE_NEW_ENTRIES','MANAGE_ONLY','STOP_AFTER_FLAT','EMERGENCY_STOP') then raise exception 'PAUSE_ENTRIES_BEFORE_SWITCH'; end if;
  if jsonb_typeof(p_lineup) is distinct from 'array' or jsonb_array_length(p_lineup) not between 1 and 7
  or (select count(distinct value) from jsonb_array_elements_text(p_lineup))<>jsonb_array_length(p_lineup)
  or exists(select 1 from jsonb_array_elements_text(p_lineup) x(id) where id not in(
@@ -45,7 +45,7 @@ begin
  select * into a from connected_execution_accounts where id=p_account and customer_id=p_actor for update;
  if not found or a.provider<>'bybit' or a.environment<>'live' or a.account_mode<>'PERSONAL' or a.execution_enabled or a.credentials_verified_at is null or not exists(select 1 from profiles where id=p_actor and role='admin') then raise exception 'OWN_PAUSED_LIVE_ACCOUNT_REQUIRED';end if;
  r:=a.policy_overrides->'owner_crypto_personal_trial';
- if p_confirmation is distinct from 'ENABLE LIVE EXECUTION' or r->>'bundle' is distinct from 'OWNER_CRYPTO_PERSONAL_TRIAL' or p_max_equity is null or p_max_equity<=0 or p_max_equity::text in('NaN','Infinity','-Infinity') or p_max_risk is null or p_max_risk not between .1 and .25 or (r->>'risk_pct')::numeric>p_max_risk then raise exception 'EXPLICIT_BOUNDED_LIVE_CONSENT_REQUIRED';end if;
+ if p_confirmation is distinct from 'ENABLE LIVE EXECUTION' or r->>'bundle' is distinct from 'OWNER_CRYPTO_PERSONAL_TRIAL' or p_max_equity is null or p_max_equity<=0 or p_max_equity::text in('NaN','Infinity','-Infinity') or p_max_risk is null or p_max_risk::text in('NaN','Infinity','-Infinity') or p_max_risk not between .1 and .25 or (r->>'risk_pct')::numeric>p_max_risk then raise exception 'EXPLICIT_BOUNDED_LIVE_CONSENT_REQUIRED';end if;
  select * into d from connected_execution_accounts where id=p_demo and customer_id=p_actor and provider='bybit' and environment='demo' and account_mode='PERSONAL';
  if not found then raise exception 'MATCHING_OWN_DEMO_ACCOUNT_REQUIRED';end if;
  dr:=d.policy_overrides->'owner_crypto_personal_trial';
@@ -53,7 +53,8 @@ begin
  select jsonb_object_agg(x.id,(select i.id::text from cell47_account_intents i where i.execution_account_id=d.id and i.customer_id=p_actor and i.profile_revision::text=dr->>'profile_revision' and i.signal->>'engine'=x.id and i.signal->>'owner_personal_trial'='true' and i.state='CLOSED' and i.venue_execution->>'protection_verified'='true' and i.venue_execution#>>'{settlement,source}'='BYBIT_CLOSED_PNL' and i.venue_execution#>>'{settlement,closed_at}' is not null and (i.venue_execution#>>'{settlement,closed_at}')::timestamptz>clock_timestamp()-interval '30 days' order by i.updated_at desc limit 1)) into evidence from jsonb_array_elements_text(r->'strategy_lineup') x(id);
  if evidence is null or exists(select 1 from jsonb_each(evidence) where value='null'::jsonb) then raise exception 'PROTECTED_DEMO_ROUND_TRIP_PER_STRATEGY_REQUIRED';end if;
  exp:=clock_timestamp()+interval '30 days';
- select e.id into access_id from phase_h_entitlements e join execution_entitlement_bindings b on b.entitlement_id=e.id and b.customer_id=e.customer_id where e.customer_id=p_actor and b.execution_account_id=a.id and b.state='ACTIVE' and e.execution_account_id=a.id and e.source='OWNER_LIVE' and e.state='ACTIVE' and e.valid_until>=exp limit 1;
+ select e.id,least(exp,e.valid_until) into access_id,exp from phase_h_entitlements e join execution_entitlement_bindings b on b.entitlement_id=e.id and b.customer_id=e.customer_id where e.customer_id=p_actor and b.execution_account_id=a.id and b.state='ACTIVE' and e.execution_account_id=a.id and e.source='OWNER_LIVE' and e.state='ACTIVE' and e.valid_until>clock_timestamp() limit 1;
+ if exp is null then exp:=clock_timestamp()+interval '30 days';end if;
  if access_id is null then
   if exists(select 1 from phase_h_entitlements e where e.customer_id=p_actor and e.execution_account_id=a.id and e.state in('ACTIVE','TRIAL','GRACE','PENDING')) then raise exception 'EXISTING_ACCOUNT_ACCESS_REQUIRES_REVIEW';end if;
   insert into phase_h_entitlements(customer_id,product_code,state,source,valid_from,valid_until,account_limit,feature_permissions,execution_account_id,grant_reason) values(p_actor,'FOUNDING_AUTO_EXECUTION','ACTIVE','OWNER_LIVE',now(),exp,1,'{"execution":true}',a.id,'OWNER_NATIVE_PERSONAL_TRIAL') returning id into access_id;
@@ -100,7 +101,7 @@ begin
  if not found or not a.enabled or not a.execution_enabled or a.runtime_control not in('START','RESUME') or lower(a.provider_health) is distinct from 'healthy' or not public.owner_crypto_personal_permitted(a.id,p_equity) then return false;end if;
  r:=a.policy_overrides->'owner_crypto_personal_trial';
  select * into t from account_observed_risk_tracking where execution_account_id=a.id and customer_id=a.customer_id;
- if not found or t.continuity_state<>'OBSERVED' or t.last_observed_at not between clock_timestamp()-interval '60 seconds' and clock_timestamp() or t.last_equity<>p_equity or p_equity<=0 or p_risk_pct not between .000001 and (r->>'risk_pct')::numeric then return false;end if;
+ if not found or t.continuity_state<>'OBSERVED' or t.last_observed_at not between clock_timestamp()-interval '60 seconds' and clock_timestamp() or t.last_equity<>p_equity or p_equity is null or p_equity<=0 or p_equity::text in('NaN','Infinity','-Infinity') or p_risk_pct is null or p_risk_pct::text in('NaN','Infinity','-Infinity') or p_risk_pct not between .000001 and (r->>'risk_pct')::numeric then return false;end if;
  if i.profile_revision::text is distinct from r->>'profile_revision' or not (r->'strategy_lineup' ? (i.signal->>'engine')) or i.signal->>'custom_version' is distinct from i.signal->>'engine' or i.boundary not between clock_timestamp()-interval '90 seconds' and clock_timestamp() or p_execution#>>'{order,orderLinkId}' is distinct from 'c47e'||replace(i.id::text,'-','') or p_execution#>>'{order,symbol}' is distinct from i.signal->>'symbol' or coalesce((p_execution->>'qty')::numeric,0)<=0 or coalesce((p_execution->>'stop')::numeric,0)<=0 then return false;end if;
  if exists(select 1 from cell47_account_locks l where l.execution_account_id=a.id and l.profile_revision=i.profile_revision and l.scope in('STAGE',to_char(now() at time zone 'UTC','YYYY-MM-DD'))) or exists(select 1 from cell47_account_intents j where j.execution_account_id=a.id and j.state in('CLAIMED','DISPATCHED','UNCERTAIN')) or (select count(*) from cell47_account_intents j where j.execution_account_id=a.id and j.state='PLACED')>=2 or exists(select 1 from cell47_account_intents j where j.execution_account_id=a.id and j.state='PLACED' and j.signal->>'symbol'=i.signal->>'symbol') then return false;end if;
  update cell47_account_intents set state='UNCERTAIN',venue_execution=p_execution,updated_at=clock_timestamp() where id=i.id and state='PENDING';
