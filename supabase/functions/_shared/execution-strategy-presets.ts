@@ -1,3 +1,4 @@
+import {EXPANDED_GROWTH_ID} from './crypto-expanded-growth.ts';
 import {personalCryptoAggressiveDemoLineups} from './personal-crypto-aggressive-demo.ts';
 import {PERSONAL_CRYPTO_DEFAULT_STRATEGIES,PERSONAL_GROWTH_STRATEGIES} from './strategy-deployment-policy.ts';
 import {accountTierPreset,defaultTierStrategies} from './execution-tier-presets.ts';
@@ -44,6 +45,7 @@ export function executionCandidatePresets(provider:string,mode:string,available:
  const fxTrend='forex.execution-h1-trend-m15-pullback', fxRange='forex.execution-london-failed-breakout';
  const goldTrend='gold.execution-dollar-confirmed-pullback';
  const choices=tier==='CRYPTO_PERSONAL'?[
+  ...(['demo','testnet'].includes(environment??'')?[{id:'crypto-expanded-growth-demo',label:'Crypto Personal · expanded growth demo',ids:[EXPANDED_GROWTH_ID]}]:[]),
   {id:'crypto-standard-candidates',label:'Crypto · daily breakout candidate',ids:[cryptoDaily]},
   {id:'crypto-aggressive-candidates',label:'Crypto Aggressive · VWAP intraday candidate',ids:[cryptoVwap]},
   {id:'crypto-turbo-candidates',label:'Crypto Turbo · five-minute scalp candidate',ids:['crypto.execution-first-retest-scalp']},
