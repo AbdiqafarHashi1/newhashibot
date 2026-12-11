@@ -6,11 +6,12 @@ import { loadMT5Candles } from '../mt5-market-data-provider.ts';
 import { consecutiveMarketBars } from '../conditional-market.ts';
 import { readForexCalendar,captureForexCalendar } from './forex-calendar.ts';
 import { forexChartCost } from './forex-reference-cost.ts';
+import type { BatchArbitration,CandidateGate } from './unified-arbitration.ts';
 
 type Control={strategy_id:string;version:string;enabled_symbols:string[];publication_symbols:string[];shadow_enabled:boolean;publication_enabled:boolean;release_status:string};
 type Mode='SHADOW'|'PUBLISH';
-export type NativeRuntimeOptions={mode:Mode;crypto:boolean;forex:boolean;now?:number;fetcher?:typeof fetch;feedIdentity?:string;calendarUrl?:string;cryptoBudget?:number};
-type BatchStats={symbols:number;candles:number;events:number;confirmed:number;errors:string[];occupied:string[]};
+export type NativeRuntimeOptions={mode:Mode;crypto:boolean;forex:boolean;now?:number;fetcher?:typeof fetch;feedIdentity?:string;calendarUrl?:string;cryptoBudget?:number;arbitration?:BatchArbitration<BatchStats>};
+export type BatchStats={symbols:number;candles:number;events:number;confirmed:number;errors:string[];occupied:string[]};
 const step=WIDTH['5m'];
 const venue='https://data-api.binance.vision/api/v3/klines';
 const cache=new Map<string,NativeSeries>();
@@ -105,15 +106,25 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
   const canonical=(s:string)=>s==='1000PEPEUSDT'?'PEPEUSDT':s;
   for(const p of Object.values(prior.active??{}) as Array<{symbol:string;published:boolean;primaryDone:boolean}>)if(p.published&&!p.primaryDone)occupied.add(canonical(p.symbol));
   for(const sym of Object.keys(prior.spotTrend??{}))occupied.add(canonical(sym));
-  const advanced=advanceNative(previous,{at,series,allows:allowed,occupied,
+  const evaluate=(candidateGate?:CandidateGate)=>advanceNative(previous,{at,series,allows:allowed,occupied,candidateGate,
     fxCalendarClear:symbol=>Boolean(calendar&&calendar.observedAt<=at&&at-calendar.observedAt<=1800000&&
       !calendar.events.some(e=>['USD','EUR','GBP',symbol.slice(0,3),symbol.slice(3)].includes(e.currency)&&Math.abs(e.at-at)<=1800000)),
     fxAdjacent:(symbol,prev,next)=>consecutiveMarketBars(symbol,prev-step,next-step,step),
     fxCost:(symbol,entry,exit,opened,closed)=>forexChartCost(symbol,entry,exit,opened,closed,()=>[]),maxNew:4});
+  const finish=async(candidateGate?:CandidateGate):Promise<BatchStats>=>{
+  const advanced=evaluate(candidateGate);
   const r=await db.rpc('commit_native_vip_signal_batch',{p_mode:options.mode,p_version:saved.data.version,p_state:advanced.state,p_events:advanced.events,p_results:advanced.results});
   if(r.error||r.data!==true)throw Error('NATIVE_SIGNAL_BATCH_COMMIT_FAILED');
   out.symbols=new Set(series.map(s=>s.symbol)).size;out.candles=series.reduce((n,s)=>n+s.bars.length,0);
   out.events=advanced.events.length;out.confirmed=advanced.events.filter(e=>e.signal_status==='CONFIRMED').length;
   out.errors.push(...advanced.gaps);out.occupied=[...new Set(Object.values(advanced.state.positions).map(p=>p.symbol))];
   return out;
+  };
+  if(options.arbitration){
+    const preview=evaluate(options.arbitration.collect);
+    out.occupied=[...new Set(Object.values(preview.state.positions).map(p=>p.symbol))];
+    options.arbitration.defer(finish);
+    return out;
+  }
+  return finish();
 }
