@@ -60,6 +60,8 @@ class RapidScalper:
         w15=next((w for w in snapshot.windows if w.seconds==15 and w.available),None)
         if not m1 or not m5 or not w5 or not w15 or not m1.indicators.atr14 or len(m5.usable_completed)<6 or w5.observations<5:
             return reject(self.strategy_id,now_ms,'RAPID_CONTEXT_REQUIRED')
+        if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in (w5.directional_persistence,w5.velocity,w5.move,w15.move,w15.low_bid,w15.high_bid)):
+            return reject(self.strategy_id,now_ms,'RAPID_TICK_FEATURES_REQUIRED')
         atr=m1.indicators.atr14
         tick=snapshot.latest_tick
         price=tick.bid
@@ -71,8 +73,8 @@ class RapidScalper:
                 continue
             model=None;extreme=None
             # Directional impulse after aligned 15-second movement and M5 structure.
-            if context_direction(m5)==sign and sign*w15.move>.18*atr and sign*w5.acceleration>=0:
-                model='RAPID_TICK_IMPULSE';extreme=w5.low_bid if sign==1 else w5.high_bid
+            if context_direction(m5)==sign and sign*w15.move>.18*atr and w5.acceleration is not None and sign*w5.acceleration>=0:
+                model='RAPID_TICK_IMPULSE';extreme=price-sign*.15*atr
             # Independent reversal: actual touch/sweep of a prior closed M5 level,
             # then a strong five-second reclaim after opposite 15-second pressure.
             level=support if sign==1 else resistance
