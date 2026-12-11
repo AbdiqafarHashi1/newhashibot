@@ -28,7 +28,7 @@ export default function FAQ() {
       id: 'sig-1',
       category: 'Signal Mode',
       q: 'How are signals delivered?',
-      a: 'Signals and follow-ups use Telegram and your customer dashboard. Each setup includes its trading track, entry conditions, stop and targets. Delivery depends on the connected service.',
+      a: 'Receive trade setups and updates through Telegram and your customer dashboard. Each confirmed setup includes its trading track, entry conditions, protective stop and targets or a trailing exit. Signal frequency varies with market conditions.',
     },
     {
       id: 'sig-2',
@@ -80,7 +80,7 @@ export default function FAQ() {
       id: 'risk-1',
       category: 'Risk & Disclaimers',
       q: 'Are profits guaranteed?',
-      a: 'No. Trading financial markets carries substantial risk of loss. HashiBot provides software tools and structured market signals, but does not guarantee profitability.',
+      a: 'No. HashiBot provides market analysis, structured trade setups and software tools. Trading involves risk, and returns are not guaranteed.',
     },
   ];
 
