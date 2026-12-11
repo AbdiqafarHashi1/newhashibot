@@ -1,0 +1,37 @@
+name: Phase 2 trend ensemble
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths:
+      - .github/workflows/phase2-ensemble-screen.yml
+      - scripts/research/mission1/phase2_ensemble_screen.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ensemble:
+    if: github.ref == 'refs/heads/release/crypto-execution-prop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [10, 30]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Import and compile
+        run: |
+          cd scripts/research/mission1
+          python -m py_compile phase2_ensemble_screen.py
+          python -c "import phase2_ensemble_screen as s; assert s.HORIZONS == (12,24,48,96)"
+      - name: Run validated breadth and trend comparisons
+        run: python -u scripts/research/mission1/phase2_ensemble_screen.py --width ${{ matrix.width }} --out /tmp/ensemble/results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase2-trend-ensemble-${{ matrix.width }}
+          path: /tmp/ensemble/
+          if-no-files-found: warn
