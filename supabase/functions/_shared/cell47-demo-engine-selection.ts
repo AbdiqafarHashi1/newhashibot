@@ -58,6 +58,7 @@ export function instantDemoDecision(s:{equity:number;balance:number;startingBala
  if(recent.length===3&&recent.every(x=>x.net<0)&&s.now-recent[0].closedAt<48*3600000)return d('HOLD','INSTANT_DEMO_COOLDOWN');
  // Conservative full-notional-as-margin bound for an isolated demo. No
  // assumptions about leverage or provider-specific margin discounts.
+ if(s.grossNotional>.25*s.startingBalance)return d('FLATTEN','INSTANT_DEMO_EXPOSURE_LIMIT');
  if(s.grossNotional>=.25*s.startingBalance)return d('HOLD','INSTANT_DEMO_EXPOSURE_LIMIT');
  return d('ENTER','INSTANT_DEMO_ENTRY');
 }
