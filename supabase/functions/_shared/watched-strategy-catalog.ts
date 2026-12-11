@@ -1,4 +1,4 @@
-import {expandedGrowthDefinitions,expandedGrowthReleaseScope,EXPANDED_GROWTH_ID} from './crypto-expanded-growth.ts';
+import {expandedGrowthDefinitions,expandedGrowthReleaseScope,isExpandedGrowthId} from './crypto-expanded-growth.ts';
 import {cryptoModeEntryDefinitions} from './crypto-mode-entries.ts';
 import {vipExecutionEntryDefinitions} from './crypto-vip-execution-entry.ts';
 import {executionEntryDefinitions} from './execution-entry-strategies.ts';
@@ -44,7 +44,7 @@ export function watchedStrategyCatalog(configurations:readonly any[]=[],releases
   ...[{id:'crypto.trend-pullback',name:'CryptoTrendPullback',evaluate:evaluateCryptoTrendPullback},{id:'crypto.reversal-exhaustion',name:'ReversalExhaustion',evaluate:evaluateReversalExhaustion}].map(c=>({id:c.id,version:'0.1.0-research',legacyName:c.name,market:'crypto' as const,lifecycle:'RESEARCH' as const,publicationMode:'SHADOW' as const,certification:'RESEARCH' as const,config:{...RESEARCH_STRATEGY_CONFIG,strategy_name:c.name},evaluate:c.evaluate}))];
  const seen=new Set(core.map(d=>d.id));
  for(const d of research){if(seen.has(d.id))throw Error(`DUPLICATE_WATCH_STRATEGY:${d.id}`);seen.add(d.id);
-  const current=configurations.find(r=>r.strategy_name===d.legacyName), scopedReleases=d.id===EXPANDED_GROWTH_ID?releases.filter(expandedGrowthReleaseScope):[...releases],cfg=measuredRuntimeConfiguration(d.legacyName,{...d.config,...current,config_source:current?'db':'missing'},[...scopedReleases],'A',{id:d.id,version:d.version});
+  const current=configurations.find(r=>r.strategy_name===d.legacyName), scopedReleases=isExpandedGrowthId(d.id)?releases.filter(expandedGrowthReleaseScope):[...releases],cfg=measuredRuntimeConfiguration(d.legacyName,{...d.config,...current,config_source:current?'db':'missing'},[...scopedReleases],'A',{id:d.id,version:d.version});
   const released=cfg.enabled===true&&cfg.config_source?.startsWith('measured_release:');
   core.push({...d,certification:released?'PRODUCTION':d.certification,lifecycle:released?'ENABLED':'DISABLED',publicationMode:released?'LIVE':'SHADOW',config:released?cfg:{...d.config,enabled:false}});
  }
