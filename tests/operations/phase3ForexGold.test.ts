@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {executionEntryDefinitions,phase3ForexRules,executionCandidateModeAllowed} from '../../supabase/functions/_shared/execution-entry-strategies.ts';
+import {executionEntryDefinitions,phase3ForexRules,executionCandidateModeAllowed,evaluatePhase3ExnessReference} from '../../supabase/functions/_shared/execution-entry-strategies.ts';
 import {phase3ForexReleaseScope,executionStrategyChoices,selectableEntryReleases} from '../../supabase/functions/_shared/execution-strategy-selection.ts';
 import {watchedStrategyCatalog} from '../../supabase/functions/_shared/watched-strategy-catalog.ts';
 import {goldTurboDraft,validateGoldTurboConfig} from '../../supabase/functions/_shared/gold-turbo-admin.ts';
@@ -34,6 +34,10 @@ test('custom personal rejection supports native bidirectionality and rejects sta
  const mirror=(a:readonly StrategyCandle[])=>a.map(b=>({...b,open:200-b.open,close:200-b.close,high:200-b.low,low:200-b.high}));
  assert.equal(d.evaluate({...ctx,candles:mirror(candles),higher_timeframe_candles:mirror(ctx.higher_timeframe_candles!)}).direction,'sell');
  assert.equal(d.evaluate({...ctx,candles:candles.map(b=>({...b,source:'TEST_NATIVE'}))}).rejection_reason,'CUSTOM_FOREX_BROKER_NATIVE_REQUIRED');
+ const exness={...ctx,candles:candles.map(b=>({...b,source:'EXNESS_BROKER_BID_ASK'})),higher_timeframe_candles:ctx.higher_timeframe_candles!.map(b=>({...b,source:'EXNESS_BROKER_BID_ASK'}))};
+ assert.equal(d.evaluate(exness).rejection_reason,'CUSTOM_FOREX_BROKER_NATIVE_REQUIRED');
+ assert.equal(evaluatePhase3ExnessReference(id,exness).status,'candidate');
+ assert.equal(evaluatePhase3ExnessReference(id,ctx).rejection_reason,'CUSTOM_FOREX_BROKER_NATIVE_REQUIRED');
  assert.equal(d.evaluate({...ctx,evaluated_at:new Date(end+91000).toISOString()}).status,'rejected');
 });
 const a={provider:'MT5_PERSONAL',environment:'demo',account_mode:'PERSONAL'};

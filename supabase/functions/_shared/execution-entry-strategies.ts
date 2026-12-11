@@ -149,7 +149,7 @@ const rules: readonly Rule[] = [
 
 export const GOLD_DOLLAR_EXECUTION_ID = 'gold.execution-dollar-confirmed-pullback';
 
-function evaluate(rule: Rule, ctx: StrategyEvaluationContext): LegacyStrategyResult {
+function evaluate(rule: Rule, ctx: StrategyEvaluationContext, historicalExness=false): LegacyStrategyResult {
   const now=Date.parse(ctx.evaluated_at), width=watchWidth(rule.tf);
   if (!rule.symbols.includes(ctx.symbol) || ctx.market!==rule.market || ctx.timeframe!==rule.tf || !Number.isFinite(now))
     return rejection('EXECUTION_SCOPE_MISMATCH');
@@ -161,7 +161,7 @@ function evaluate(rule: Rule, ctx: StrategyEvaluationContext): LegacyStrategyRes
   // DXY uses broker-native H1. Invert it independently of the traded instrument.
   const reference=rule.id===GOLD_DOLLAR_EXECUTION_ID ? closedRows(ctx.reference_candles??[],'DXY','1h',now) : [];
   if(rule.id===GOLD_DOLLAR_EXECUTION_ID && (reference.length<51 || now-last(reference).at>=H)) return rejection('FRESH_DXY_CONTEXT_REQUIRED');
-  if(rule.modes){const raw=[...ctx.candles,...(ctx.higher_timeframe_candles??[])];if(raw.some(b=>!b.source?.toLowerCase().startsWith('mt5')))return rejection('CUSTOM_FOREX_BROKER_NATIVE_REQUIRED');}
+  if(rule.modes){const raw=[...ctx.candles,...(ctx.higher_timeframe_candles??[])];if(raw.some(b=>historicalExness?b.source!=='EXNESS_BROKER_BID_ASK':!b.source?.toLowerCase().startsWith('mt5')))return rejection('CUSTOM_FOREX_BROKER_NATIVE_REQUIRED');}
   const volatility=atr(bars);
   if (!(volatility>0)) return rejection('EXECUTION_ATR_UNAVAILABLE');
   const matches=(['LONG','SHORT'] as const).flatMap(direction=>{
@@ -211,3 +211,9 @@ export function executionEntryDefinitions(): StrategyDefinition[] {
 }
 
 export const phase3ForexRules=()=>rules.filter(r=>r.modes).map(({entry,...r})=>r);
+
+/** Offline reference-price research only. Production definitions never call this function. */
+export function evaluatePhase3ExnessReference(id:string,ctx:StrategyEvaluationContext):LegacyStrategyResult {
+ const rule=rules.find(r=>r.id===id&&r.modes&&r.market==='forex');
+ return rule?evaluate(rule,ctx,true):rejection('PHASE3_REFERENCE_SCOPE_MISMATCH');
+}
