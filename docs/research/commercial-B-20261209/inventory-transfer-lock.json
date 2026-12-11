@@ -1,0 +1,1 @@
+{"configs": [{"family": "crowd_unwind", "hours": 24, "target": 2.0, "width": 4.0}, {"family": "oi_absorption", "hours": 24, "target": 2.0, "width": 4.0}], "selection_sha256": "6a9cea7d67091087c1b340b9d174dee7f45ba912de38a4b865fdd7cbf430a0c7"}

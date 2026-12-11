@@ -17,8 +17,9 @@ export function cryptoUniverse(tickers: readonly { symbol: string; quoteVolume: 
 }
 
 export type Outcome = { win: boolean; r: number };
-export function metrics(results: readonly Outcome[]) {
-  const wins = results.filter(r => r.win).length;
+export function metrics(results: readonly Outcome[], netWins = false) {
+  // Older crypto rows stored the target-touch flag alongside their actual cost-adjusted R.
+  const wins = results.filter(r => netWins ? r.r > 0 : r.win).length;
   const total = results.reduce((sum, r) => sum + r.r, 0);
   const grossProfit = results.reduce((sum, r) => sum + Math.max(r.r, 0), 0);
   const grossLoss = results.reduce((sum, r) => sum + Math.max(-r.r, 0), 0);
@@ -26,9 +27,9 @@ export function metrics(results: readonly Outcome[]) {
     profitFactor: grossLoss ? grossProfit / grossLoss : grossProfit ? Infinity : 0 };
 }
 
-export function shadowMode(previous: boolean, outcomes: readonly Outcome[]) {
+export function shadowMode(previous: boolean, outcomes: readonly Outcome[], netWins = false) {
   if (outcomes.length < 40) return previous;
-  const { winRate, expectancy } = metrics(outcomes.slice(-40));
+  const { winRate, expectancy } = metrics(outcomes.slice(-40), netWins);
   return previous ? !(winRate > 0.65 && expectancy > 0.18) : winRate < 0.60 || expectancy < 0.10;
 }
 
@@ -36,7 +37,7 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
 export function quality(c: Context, strategy: Strategy, entry: number, tp1: number, history: readonly Outcome[]) {
   const h4 = c.bars('4h'), daily = c.bars('1d');
-  const edge = metrics(history.slice(-60));
+  const edge = metrics(history.slice(-60), strategy.channel === 'vip_crypto');
   const historical = edge.count
     ? (20 * clamp(edge.winRate) + 20 * clamp(edge.expectancy / 0.40)) * edge.count / 60
     : 0;

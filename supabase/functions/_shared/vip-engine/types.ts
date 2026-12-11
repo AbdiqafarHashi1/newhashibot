@@ -2,12 +2,13 @@ export const WIDTH = { '15m': 900_000, '30m': 1_800_000, '1h': 3_600_000, '4h': 
 export type Timeframe = keyof typeof WIDTH;
 export type Channel = 'vip_crypto' | 'vip_forex_gold';
 export type Direction = 'LONG' | 'SHORT';
-export type Bar = { at: number; open: number; high: number; low: number; close: number; volume: number; askLow?: number };
+export type Bar = { at: number; open: number; high: number; low: number; close: number; volume: number;
+  askLow?: number; quoteVolume?: number; buyQuote?: number };
 export type Calendar = { observedAt: number; events: readonly { at: number; currency: string }[] };
 export type Market = {
   symbol: string; bars: Partial<Record<Timeframe, readonly Bar[]>>;
   goldMomentum?: { at: number; direction: Direction; entry: number; stop: number };
-  dxy?: readonly Bar[]; funding?: { at: number; rate: number; intervalHours: number };
+  dxy?: readonly Bar[]; funding?: { at: number; rate: number; intervalHours: number }; spotHours?: readonly Bar[];
 };
 export type Params = { buffer: number; volume: number; adx: number; tp1: number };
 export type Setup = {
@@ -32,12 +33,14 @@ export type Strategy = {
 };
 export type EntryWindow = { zone_low: number; zone_high: number; entry_deadline_ms: number; exit_ms: number };
 export type Targets = { sl: number; tp1: number; tp2: number };
+export type SignalTerms = { entry_low: number; entry_high: number; management: 'FULL_TARGET';
+  exit_by: string; setup_frame: string; grade?: 'A++' };
 type Identity = { channel: Channel; strategy_id: string; symbol: string; direction: Direction };
 export type CancelReason = 'FRONT_RUN_TP1' | 'EXPIRED' | 'CORRELATION_BLOCK';
 export type LifecycleEvent =
-  | (Identity & Targets & { signal_status: 'CONDITIONAL'; conditional_id: string; trigger_condition: string;
-      projected_entry: number; quality_score: number; expiry_candles: number; timestamp_utc: string })
-  | (Identity & Targets & { signal_status: 'CONFIRMED'; parent_conditional_id: string; entry_price: number; entry_window?: EntryWindow;
-      atr: number; regime_tag: string; quality_score: number; ranking_reason: string; timestamp_utc: string })
+  | (Identity & Targets & Partial<SignalTerms> & { signal_status: 'CONDITIONAL'; conditional_id: string; trigger_condition: string;
+      projected_entry: number; quality_score?: number; expiry_candles: number; expires_at?: string; timestamp_utc: string })
+  | (Identity & Targets & Partial<SignalTerms> & { signal_status: 'CONFIRMED'; parent_conditional_id: string; entry_price: number; entry_window?: EntryWindow;
+      atr: number; regime_tag: string; quality_score?: number; ranking_reason: string; timestamp_utc: string })
   | { signal_status: 'CANCELLED'; parent_conditional_id: string; symbol: string; strategy_id: string;
       cancel_reason: CancelReason; observation?: 'ASK_UNAVAILABLE'; timestamp_utc: string };

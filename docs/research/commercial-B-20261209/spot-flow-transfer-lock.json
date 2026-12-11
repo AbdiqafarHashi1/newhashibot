@@ -1,0 +1,1 @@
+{"configs": [{"family": "spot_breadth", "hours": 24, "target": 2.0, "width": 4.0}], "eligible_discovery": true, "nominees_sha256": "280f8316f1bd193cdcf80e7f504fa9604c9753fdee9a72b1cbc9a29f56e882c3", "selection_sha256": "4e278995bbf7f4a93c60920f44de5d1cb82c7a3ce1b2061babf654bdd132c18e"}

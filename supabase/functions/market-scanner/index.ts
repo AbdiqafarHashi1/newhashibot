@@ -2986,13 +2986,13 @@ Deno.serve(async (req: Request) => {
           const status = batch.errors.length ? (batch.symbols ? 'Partial' : 'Failed') :
             batch.confirmed ? 'Completed' : 'CompletedNoTrade';
           const { error: finishError } = await supabase.from('scanner_runs').update({ status, finished_at: finished,
-            symbols_scanned: batch.symbols, candles_fetched: batch.candles, signals_created: batch.confirmed,
+            symbols_scanned: batch.symbols, candles_fetched: batch.candles, signals_created: vipMode === 'SHADOW' ? 0 : batch.confirmed,
             candidates_found: batch.events, errors: batch.errors.slice(0, 20),
             error_message: batch.errors.slice(0, 5).join(' | ') || null }).eq('id', run.id);
           if (finishError) throw Error('VIP_SCANNER_RUN_UPDATE_FAILED');
           await updateHeartbeat(supabase, runType, config.scan_interval_minutes, config.schedule_enabled, finished, status === 'Failed');
           return { success: status !== 'Failed', run_id: run.id, status, mode: vipMode, symbols_scanned: batch.symbols,
-            candles_fetched: batch.candles, signals_created: batch.confirmed, vip_batch: batch };
+            candles_fetched: batch.candles, signals_created: vipMode === 'SHADOW' ? 0 : batch.confirmed, vip_batch: batch };
         } catch (failure) {
           await supabase.from('scanner_runs').update({ status: 'Failed', finished_at: new Date().toISOString(),
             error_message: failure instanceof Error ? failure.message : 'VIP_BATCH_FAILED' }).eq('id', run.id);

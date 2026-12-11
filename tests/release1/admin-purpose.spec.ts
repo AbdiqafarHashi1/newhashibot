@@ -59,6 +59,14 @@ for (const {product,shown,hidden} of [
    const url=new URL(route.request().url());
    if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
    if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
+   if(url.pathname.endsWith('/my_crypto_vip_channel'))return route.fulfill({json:[{
+    setup_id:'vip-v1:CR-3:BTCUSDT:LONG:1748948400000',symbol:'BTCUSDT',direction:'LONG',
+    status:'STOP',occurred_at:'2025-06-03T13:00:00Z',entry:100,stop_loss:95,target1:105,target2:108,detail:null,
+   },{
+    setup_id:'vip-v1:CR-1:ETHUSDT:LONG:1748955600000',symbol:'ETHUSDT',direction:'LONG',status:'CONDITIONAL',
+    occurred_at:'2025-06-03T13:00:00Z',expires_at:'2025-06-03T13:15:00Z',entry:80,stop_loss:78,target1:82,
+    target2:84,detail:'Next 15m close above 80.',
+   }]});
    if(url.pathname.endsWith('/my_release1_customer_subscription'))return route.fulfill({body:'null',contentType:'application/json'});
    const entitled=product==='VIP_SIGNALS';
    if(url.pathname.endsWith('/has_product_entitlement'))return route.fulfill({json:entitled});
@@ -89,6 +97,17 @@ for (const {product,shown,hidden} of [
   await page.goto('/app/dashboard');
   await expect(page.getByRole('heading',{name:shown,exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:hidden,exact:true})).toHaveCount(0);
+  if(product==='VIP_SIGNALS'){
+   await page.getByRole('button',{name:'Crypto',exact:true}).click();
+   const feed=page.getByRole('region',{name:'Crypto VIP channel'});
+   await expect(feed).toContainText('BTCUSDT · LONG');
+   await expect(feed).toContainText('Stop reached');
+   await expect(feed).toContainText('Reference entry 100 · Stop 95 · TP1 105');
+   await expect(feed).toContainText('Next 15m close above 80.');
+   await expect(feed.locator('time[datetime="2025-06-03T13:15:00Z"]')).toContainText('16:15 EAT');
+  }else{
+   await expect(page.getByRole('region',{name:'Crypto VIP channel'})).toHaveCount(0);
+  }
   await expect(page.getByRole('link',{name:'Visual Bridge',exact:true})).toHaveCount(0);
   for(const route of ['/app/dashboard','/app/signals']){
    if(route==='/app/signals')await page.goto(route);

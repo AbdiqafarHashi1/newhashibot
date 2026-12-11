@@ -1,19 +1,25 @@
 import { conditionalWatchFeed } from '../conditional-watch-feed.ts';
+import { decodeNativeKline } from '../native-kline.ts';
 import { loadMT5Candles } from '../mt5-market-data-provider.ts';
 import { captureForexCalendar, readForexCalendar } from './forex-calendar.ts';
 import { forexChartCost, forexChartCostVersion } from './forex-reference-cost.ts';
 import { forexVipReleaseEligible } from '../forex-vip-releases.ts';
 import { halfHourBars, signalModeStrategies } from './forex-signal-mode.ts';
 import { goldMomentumAt, goldMomentumSignal } from './forex-gold-momentum.ts';
-import { cryptoUniverse, FOREX_UNIVERSE } from './arbitration_engine.ts';
-import { advance, initialState, observePending, strategies, type EngineState, type PriceObservation } from './state_manager.ts';
+import { FOREX_UNIVERSE } from './arbitration_engine.ts';
+import { SIGNAL_FAMILIES, SIGNAL_SYMBOLS } from './signal_mode.ts';
+import { scanFamilies, type SignalMode } from './signal_mode_channel.ts';
+import { FLOW_FAMILIES } from './signal_mode_flow.ts';
+import { strategiesFx } from './strategies_fx.ts';
+import { advance, initialState, observePending, type EngineState, type PriceObservation } from './state_manager.ts';
 import { WIDTH, type Bar, type Market, type Timeframe } from './types.ts';
 
 const BINANCE = 'https://fapi.binance.com/fapi/v1';
 const frames = ['15m', '1h', '4h', '1d'] as const;
-type SourceBar = Omit<Bar, 'at'> & { open_time: string };
+type SourceBar = Omit<Bar, 'at'> & { open_time: string; quote_volume?: number; taker_buy_quote_volume?: number };
 const toBars = (rows: readonly SourceBar[], tf: Timeframe): Bar[] => rows.map(({ open_time, ...b }) => ({
   open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume, at: Date.parse(open_time) + WIDTH[tf],
+  quoteVolume: b.quote_volume, buyQuote: b.taker_buy_quote_volume,
 }));
 
 async function json(url: string, fetcher: typeof fetch) {
@@ -34,15 +40,20 @@ async function pool<T, R>(items: readonly T[], read: (item: T) => Promise<R>): P
   return out;
 }
 
-async function funding(symbol: string, at: number, fetcher: typeof fetch): Promise<Market['funding']> {
-  const rows = await json(`${BINANCE}/fundingRate?symbol=${encodeURIComponent(symbol)}&startTime=${at - 24 * WIDTH['1h']}&endTime=${at}&limit=24`, fetcher);
+const fundingPeriod = 8 * WIDTH['1h'];
+const settlementBoundary = (at: number) => Math.floor(at / fundingPeriod) * fundingPeriod;
+
+export function settledFunding(rows: unknown, symbol: string, at: number): Market['funding'] {
   if (!Array.isArray(rows)) return;
   const settled = rows.filter(r => r.symbol === symbol && Number.isSafeInteger(r.fundingTime) && r.fundingTime <= at &&
     typeof r.fundingRate === 'string' && r.fundingRate.trim() && Number.isFinite(Number(r.fundingRate)))
     .sort((a, b) => a.fundingTime - b.fundingTime);
   const last = settled.at(-1), prior = settled.at(-2);
-  if (!last || !prior || last.fundingTime - prior.fundingTime !== 8 * WIDTH['1h'] ||
-      at - last.fundingTime >= 8 * WIDTH['1h']) return;
+  if (!last || !prior) return;
+  const lastBoundary = settlementBoundary(last.fundingTime), priorBoundary = settlementBoundary(prior.fundingTime);
+  // Use the actual observation time for causality. The archive records small post-boundary jitter.
+  if (lastBoundary - priorBoundary !== fundingPeriod || last.fundingTime - lastBoundary > 1000 ||
+      prior.fundingTime - priorBoundary > 1000 || at >= lastBoundary + fundingPeriod) return;
   return { at: last.fundingTime, rate: Number(last.fundingRate), intervalHours: 8 };
 }
 
@@ -59,7 +70,6 @@ export function intrabarFxQuote(symbol: string, lineage: any, at: number, now: n
 
 type Mode = 'SHADOW' | 'PUBLISH';
 const cryptoCache = new Map<string, { period: number; rows: Bar[] }>();
-const fundingCache = new Map<string, NonNullable<Market['funding']>>();
 
 export async function runVipBatch(db: any, options: {
   crypto: boolean; forex: boolean; mode: Mode; cryptoBudget?: number; feedIdentity?: string; calendarUrl?: string;
@@ -67,7 +77,10 @@ export async function runVipBatch(db: any, options: {
 }) {
   const now = options.now ?? Date.now(), fetcher = options.fetcher ?? fetch;
   const at = Math.floor(now / WIDTH['15m']) * WIDTH['15m'];
-  const { data: saved, error } = await db.from('vip_engine_state').select('version,state').eq('id', 1).single();
+  const shadow = options.mode === 'SHADOW';
+  const stateTable = shadow ? 'vip_engine_shadow_state' : 'vip_engine_state';
+  const commit = shadow ? 'commit_vip_shadow_batch' : 'commit_vip_engine_batch';
+  const { data: saved, error } = await db.from(stateTable).select('version,state').eq('id', 1).single();
   if (error || !saved) throw Error('VIP_ENGINE_STATE_UNAVAILABLE');
   const previous: EngineState = saved.state.at === undefined ? initialState() : saved.state;
   if (previous.at > at) throw Error('VIP_SCANNER_CLOCK_REGRESSION');
@@ -87,9 +100,9 @@ export async function runVipBatch(db: any, options: {
         return;
       }
     });
-    const updates = observePending(previous, quotes.filter(q => q !== undefined), options.mode === 'PUBLISH');
+    const updates = observePending(previous, quotes.filter(q => q !== undefined), true);
     if (updates.changed) {
-      const result = await db.rpc('commit_vip_engine_batch', {
+      const result = await db.rpc(commit, {
         p_version: saved.version, p_state: updates.state, p_events: updates.events,
       });
       if (result.error || result.data !== true) throw Error('VIP_ENGINE_INTRABAR_COMMIT_FAILED');
@@ -104,24 +117,36 @@ export async function runVipBatch(db: any, options: {
   const halfHours = signalRules.some(rule => rule.tf === '30m');
   const scanGoldMomentum = signalRules.includes(goldMomentumSignal);
   let eligible = new Set<string>();
-  if (options.crypto) {
+  const signalMode: SignalMode = { mode: options.mode };
+  if (!options.crypto) {
+    signalMode.researchFamilies = [];
+  } else if (!shadow) {
+    const { data, error } = await db.from('vip_crypto_signal_releases').select('strategy_id');
+    if (error) errors.push('VIP_SIGNAL_RELEASES_UNAVAILABLE');
+    else signalMode.releasedFamilies = (data ?? []).map((r: { strategy_id: string }) => r.strategy_id);
+  }
+  const families = scanFamilies(signalMode);
+  if (options.crypto && families.length) {
     try {
       const [exchange, tickers] = await Promise.all([json(`${BINANCE}/exchangeInfo`, fetcher), json(`${BINANCE}/ticker/24hr`, fetcher)]);
       const traded = new Set<string>(exchange.symbols.filter((s: any) => s.status === 'TRADING' &&
         s.contractType === 'PERPETUAL' && s.quoteAsset === 'USDT').map((s: any) => s.symbol));
-      eligible = new Set(cryptoUniverse(tickers.filter((t: any) => Number.isFinite(t.closeTime) &&
-        Math.abs(now - t.closeTime) < WIDTH['15m']).map((t: any) => ({
-        symbol: t.symbol, quoteVolume: Number(t.quoteVolume),
-      })), traded, options.cryptoBudget).filter(symbol => traded.has(symbol)));
+      const fresh = new Set(tickers.filter((t: any) => Number.isFinite(t.closeTime) &&
+        Math.abs(now - t.closeTime) < WIDTH['15m'] && Number(t.quoteVolume) > 0).map((t: any) => t.symbol));
+      eligible = new Set(SIGNAL_SYMBOLS.filter(s => traded.has(s) && fresh.has(s)));
     } catch {
       errors.push('VIP_CRYPTO_UNIVERSE_UNAVAILABLE');
     }
   }
   if (options.forex) for (const symbol of FOREX_UNIVERSE) eligible.add(symbol);
   const tracked = [...Object.values(previous.pending), ...Object.values(previous.active)];
-  const scanSymbols = [...new Set([...eligible, ...tracked.map(p => p.symbol)])];
+  const watched = Object.values(previous.signalPending ?? {}).map(w => w.plan.symbol);
+  const scanSymbols = [...new Set([...eligible, ...tracked.map(p => p.symbol), ...watched])];
   const markets = new Map(scanSymbols.map(symbol => [symbol, { symbol, bars: {} } as Market]));
-  const requests = scanSymbols.flatMap(symbol => frames.filter(tf => eligible.has(symbol) || tf === '15m')
+  const researchPrice = SIGNAL_FAMILIES.some(f => families.includes(f));
+  const hourlyFlow = at % WIDTH['1h'] === 0 && FLOW_FAMILIES.some(f => families.includes(f));
+  const requests = scanSymbols.flatMap(symbol => frames.filter(tf => tf === '15m' ||
+    eligible.has(symbol) && (!symbol.endsWith('USDT') || researchPrice && tf !== '1d' || hourlyFlow && tf === '1h'))
     .map(tf => ({ symbol, tf })));
   if (eligible.has('XAUUSD')) requests.push({ symbol: 'DXY', tf: '4h' });
 
@@ -160,36 +185,66 @@ export async function runVipBatch(db: any, options: {
       }).catch(() => errors.push('VIP_FX_CALENDAR_CAPTURE_FAILED')) : undefined,
   ]);
   if (options.forex && !calendarSnapshot) errors.push('VIP_FX_CALENDAR_UNAVAILABLE');
-  if (options.crypto) await pool([...eligible].filter(s => s.endsWith('USDT')), async symbol => {
-    try {
-      const cached = fundingCache.get(symbol);
-      const observation = cached && cached.at <= at && at - cached.at < 8 * WIDTH['1h'] ? cached : await funding(symbol, at, fetcher);
-      if (observation) {
-        if (fundingCache.size >= 80) fundingCache.clear();
-        fundingCache.set(symbol, observation);
-        markets.get(symbol)!.funding = observation;
+  if (hourlyFlow) {
+    await pool([...eligible].filter(s => s.endsWith('USDT')), async symbol => {
+      try {
+        const spot = symbol === '1000PEPEUSDT' ? 'PEPEUSDT' : symbol;
+        const feed = await conditionalWatchFeed(db, spot, '1h', now, undefined, fetcher, 240, 'SPOT');
+        const rows = toBars(feed.candles, '1h').filter(b => b.at <= at);
+        if (rows.at(-1)?.at !== at) throw Error('STALE_SPOT_CLOSE');
+        markets.get(symbol)!.spotHours = spot === symbol ? rows : rows.map(b => ({ ...b,
+          open: 1000 * b.open, high: 1000 * b.high, low: 1000 * b.low, close: 1000 * b.close }));
+      } catch {
+        errors.push(`VIP_SPOT_HOURS_UNAVAILABLE:${symbol}`);
       }
-    } catch {
-      errors.push(`VIP_FUNDING_UNAVAILABLE:${symbol}`);
-    }
-  });
+    });
+  }
 
   const marketList = [...markets.values()];
   if (halfHours) for (const m of marketList) {
     if (!m.symbol.endsWith('USDT') && m.bars['15m']) m.bars['30m'] = halfHourBars(m.bars['15m']);
   }
-  const publication = options.mode === 'PUBLISH';
+  const positionHistory = new Map<string, Bar[]>();
+  const oldestMissing = new Map<string, number>();
+  const step = WIDTH['15m'];
+  for (const p of Object.values(previous.active)) {
+    if (p.channel !== 'vip_crypto' || !Number.isSafeInteger(p.lastAt) || p.lastAt >= at) continue;
+    const nextClose = p.lastAt + step;
+    if (markets.get(p.symbol)?.bars['15m']?.some(row => row.at === nextClose)) continue;
+    oldestMissing.set(p.symbol, Math.min(p.lastAt, oldestMissing.get(p.symbol) ?? p.lastAt));
+  }
+  await pool([...oldestMissing], async ([symbol, start]) => {
+    try {
+      const nextObserved = markets.get(symbol)?.bars['15m']?.find(b => b.at > start)?.at;
+      const end = Math.min(at, start + 240 * step, nextObserved === undefined ? at : nextObserved - step);
+      const count = (end - start) / step;
+      if (!Number.isSafeInteger(count) || count < 1) throw Error('INVALID_RECOVERY_RANGE');
+      const query = new URLSearchParams({ symbol, interval: '15m', startTime: String(start), endTime: String(end - 1), limit: String(count) });
+      const raw = await json(`${BINANCE}/klines?${query}`, fetcher);
+      if (!Array.isArray(raw) || raw.length === 0 || raw.length > count) throw Error('INVALID_RECOVERY_COUNT');
+      const prefix: Bar[] = [];
+      for (const row of raw) {
+        const open = start + prefix.length * step;
+        if (!Array.isArray(row) || Number(row[0]) !== open || Number(row[6]) !== open + step - 1) break;
+        prefix.push(...toBars([decodeNativeKline(symbol, '15m', row, 'USDT_PERPETUAL')], '15m'));
+      }
+      if (prefix.length) positionHistory.set(symbol, prefix);
+      if (prefix.length !== count) throw Error('INCOMPLETE_RECOVERY_PATH');
+    } catch {
+      errors.push(`VIP_REFERENCE_HISTORY_UNAVAILABLE:${symbol}`);
+    }
+  });
   const publishChannels = new Set<'vip_crypto' | 'vip_forex_gold'>();
   if (options.crypto && !errors.some(e => e === 'VIP_CRYPTO_UNIVERSE_UNAVAILABLE' || /^VIP_CANDLES_UNAVAILABLE:.*USDT:/.test(e)))
     publishChannels.add('vip_crypto');
   if (options.forex && calendarSnapshot) publishChannels.add('vip_forex_gold');
-  const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot,
-    publication, publishChannels, forexCostVersion: forexChartCostVersion,
-    forexRelease: (strategy, symbol) => forexVipReleaseEligible(strategy, symbol) && markets.get(symbol)?.bars['15m']?.at(-1)?.at === at,
-    selectedStrategies: [...strategies, ...signalRules],
+  const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot, positionHistory, signalMode,
+    publication: true, publishChannels, forexCostVersion: forexChartCostVersion,
+    forexRelease: (strategy, symbol) => (research || forexVipReleaseEligible(strategy, symbol)) && markets.get(symbol)?.bars['15m']?.at(-1)?.at === at,
+    selectedStrategies: [...strategiesFx, ...signalRules],
     cost: (symbol, entry, exit, opened, closed) => symbol.endsWith('USDT') ? entry * 0.0016 :
       forexChartCost(symbol, entry, exit, opened, closed, pair => markets.get(pair)?.bars['15m'] ?? []) });
-  const { data: committed, error: commitError } = await db.rpc('commit_vip_engine_batch', {
+  const { data: committed, error: commitError } = await db.rpc(commit, {
     p_version: saved.version, p_state: advanced.state, p_events: advanced.events, p_results: advanced.results,
   });
   if (commitError || committed !== true) throw Error('VIP_ENGINE_BATCH_COMMIT_FAILED');

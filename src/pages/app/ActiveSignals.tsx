@@ -14,6 +14,7 @@ import { accessStateDescription, accessStateLabel, getCustomerAccessState, hasFu
 import { formatEATTime, formatRelativeTime, getSignalFreshness } from '../../lib/timeUtils';
 import { signalSound } from '../../lib/signalSound';
 import { ForexChannelActivity } from '../../components/signals/ForexChannelActivity';
+import { CryptoVipChannel } from '../../components/signals/CryptoVipChannel';
 
 function priceDecimals(signal: Signal) {
   if (signal.market_type === 'forex') {
@@ -113,6 +114,7 @@ function SignalDesk({ userId }: { userId: string }) {
   return (
     <AppLayout>
       {hasAccess && <div className="mb-5"><ForexChannelActivity /></div>}
+      {hasAccess && <CryptoVipChannel/>}
       {/* Live Scanner Banner & Sound Controls */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5">
         <div>

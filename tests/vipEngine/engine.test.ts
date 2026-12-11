@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cryptoUniverse, exposureAllowed, priceTargets, shadowMode } from '../../supabase/functions/_shared/vip-engine/arbitration_engine.ts';
+import { cryptoUniverse, exposureAllowed, metrics, priceTargets, shadowMode } from '../../supabase/functions/_shared/vip-engine/arbitration_engine.ts';
 import { advance, initialState, observePending, strategies } from '../../supabase/functions/_shared/vip-engine/state_manager.ts';
 import { boundedParams, optimize } from '../../supabase/functions/_shared/vip-engine/optimizer.ts';
 import { WIDTH, type Bar, type Market, type Strategy } from '../../supabase/functions/_shared/vip-engine/types.ts';
@@ -33,6 +33,24 @@ const seed = (...symbols: string[]) => {
 const step = (state: ReturnType<typeof initialState>, at: number, markets: Market[], selectedStrategies = [fake]) =>
   advance(state, { at, markets, selectedStrategies, publication: true });
 
+test('a primary target may realize a net reference loss and old target flags cannot inflate crypto quality', () => {
+  const state = initialState();
+  state.at = at;
+  state.active.tight = { channel: 'vip_crypto', symbol: 'BTCUSDT', direction: 'LONG', strategy: fake.id,
+    entry: 100, targets: { sl: 99.9, tp1: 100.085, tp2: 100.16 }, openedAt: at, lastAt: at,
+    published: true, primaryDone: false };
+  const after = { at: at + quarter, open: 100, high: 100.10, low: 99.99, close: 100.09, volume: 100 };
+  const result = advance(state, { at: at + quarter, markets: [market('BTCUSDT', [after])], publication: true,
+    selectedStrategies: [], cost: (_symbol, entry) => entry * .0016 });
+  assert.equal(result.results[0].outcome, 'TP1');
+  const trade = result.state.edge['BTCUSDT:' + fake.id][0];
+  assert.ok(trade.r < 0);
+  assert.equal(trade.win, false);
+  const legacy = [...Array(20).fill({ win: true, r: -.1 }), ...Array(20).fill({ win: true, r: .85 })];
+  assert.equal(metrics(legacy, true).winRate, .5);
+  assert.equal(shadowMode(false, legacy, true), true);
+});
+
 test('the registry has twelve distinct IDs and long/short symmetric stop and target geometry', () => {
   assert.equal(new Set(strategies.map(s => s.id)).size, 12);
   assert.deepEqual(priceTargets(100, 90, 'LONG', .85), { sl: 90, tp1: 108.5, tp2: 116 });
@@ -45,8 +63,9 @@ test('closed candles only, exact payload fields, idempotent close and primary/ru
   const armed = setup.events[0];
   assert.equal(armed.signal_status, 'CONDITIONAL');
   if (armed.signal_status !== 'CONDITIONAL') throw Error('wrong fixture');
-  assert.deepEqual(Object.keys(armed).sort(), 'signal_status conditional_id channel strategy_id symbol direction trigger_condition projected_entry sl tp1 tp2 quality_score expiry_candles timestamp_utc'.split(' ').sort());
+  assert.deepEqual(Object.keys(armed).sort(), 'signal_status conditional_id channel strategy_id symbol direction trigger_condition projected_entry sl tp1 tp2 quality_score expiry_candles expires_at timestamp_utc'.split(' ').sort());
   assert.equal(armed.expiry_candles, 12);
+  assert.equal(armed.expires_at, new Date(at + 12 * quarter).toISOString());
   assert.deepEqual(step(setup.state, at, [market()]).events, []);
   const trigger = bar(at + quarter, 102, 103, 100, 300);
   const confirmed = step(setup.state, at + quarter, [market('BTCUSDT', [trigger])]);
@@ -80,6 +99,16 @@ test('observed front-run TP1 preempts the trigger intrabar or on its eventual cl
   const crossed = bar(at + quarter, 102, conditional.tp1, 100);
   const closed = step(setup.state, at + quarter, [market('BTCUSDT', [crossed])]);
   assert.equal(closed.events.find(e => e.signal_status === 'CANCELLED')?.cancel_reason, 'FRONT_RUN_TP1');
+});
+
+test('a one-bar Crypto watch advertises its real expiry and cannot confirm across a missing observation', () => {
+  const fast = {...fake,triggerBars:1};
+  const s = step(seed('BTCUSDT'),at,[market()],[fast]);
+  const event=s.events[0];
+  assert.ok(event.signal_status==='CONDITIONAL' && event.expiry_candles===1);
+  const missing=step(s.state,at+2*quarter,[market('BTCUSDT',[bar(at+2*quarter,102,103,100)])],[fast]);
+  assert.ok(missing.events.some(e=>e.signal_status==='CANCELLED' && e.cancel_reason==='EXPIRED'));
+  assert.ok(!missing.events.some(e=>e.signal_status==='CONFIRMED'));
 });
 
 test('expiry counts entry candles and batch ranking limits confirmations to two', () => {

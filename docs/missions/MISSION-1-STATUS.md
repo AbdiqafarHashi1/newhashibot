@@ -3,6 +3,13 @@
 ## December 10 — Forex and Gold VIP Signal Mode on PR #289
 
 Five new standalone rules and two existing entries were tested on verified dealer quotes. Hourly Gold momentum was the single source nominee. The integrated scanner settled 90 ordinary five-minute simulations on 112 weekdays, with 47 wins, PF 1.35, +4.89R and 0.80 fills per day. April–May transfer was −0.09R at PF 0.99. The higher-frequency FX rule reached 5.21 fills per day on transfer at PF 0.49. Zero A++ releases. The draft includes scoped feed recovery, the subscriber entry contract and acknowledgement-linked outcomes. Recheck the saved scorecard before further research. Final windows remain sealed. [Results, reproduction and next-worker instructions](../research/forex-vip-strategy-layer/RESULTS.md) · [Draft PR](https://github.com/AbdiqafarHashi1/newhashibot/pull/289)
+## December 10 — Crypto VIP, draft PR 290
+
+The owner resumed Signal Mode research after the pause below. The ten-contract rebuild implements two positive hourly studies for private shadow evaluation. Across 304 Nairobi dates they produced 756/1,601 net wins, 5.27 modeled closes/day, PF 1.049 and +0.0156R per close at five-minute arrival and 8 bps per side. Higher costs turned expectancy negative. A++ releases remain disabled. The five new price entries, BTC regime selection and nearer full target failed qualification. The native scanner reproduced 383 source confirmations and all 161 combined June admissions. [Current scorecard, reproduction and continuation](../research/crypto-vip-signal-mode/RESULTS.md)
+
+**Previous pause.** The earlier research revision was `09a10ba9`. The [prior continuation checkpoint](../research/commercial-B-20261209/STANDALONE.md#exact-continuation) records the evidence available at that point.
+
+The forced-liquidation pilot generated four admissions and three quote-verified closes on one sampled date. Two won, for +3.466R after 15-minute arrival and 15bps per side. The most frequent new intraday rule produced 22.64 closes/day at PF 0.625. Market Profile rotation had PF 1.534 on its July control and 0.440 across both samples. The cadence portfolio averaged 4.73 modeled closes/day at PF 0.783. No portfolio earned commercial nomination. Park the sparse on-chain study after 221 verified network days. The scanner, private receiver and entitled dashboard are staged for a separately authorized shadow rehearsal. [Outcomes and continuation](../research/commercial-B-20261209/STANDALONE.md) · [Product verification](../research/commercial-B-20261209/RESULTS.md)
 
 ## December 9 — Commercial Mission 0 handoff
 

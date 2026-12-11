@@ -131,6 +131,7 @@ test('runtime commits a partial Gold scan with missing cross and DXY data and ze
   const names = ['15m','1h','4h','1d'] as const;
   const coverage = {XAUUSD:[...names]};
   const writes: any[] = [];
+  let expectedCommit = '';
   const db = {from(table:string) {
     let tf:typeof names[number]='15m';
     const q:any={select:()=>q,eq:(k:string,v:any)=>{if(k==='timeframe')tf=v; return q;},not:()=>q,gte:()=>q,lte:()=>q,
@@ -141,8 +142,9 @@ test('runtime commits a partial Gold scan with missing cross and DXY data and ze
         metadata:{calendar_available:true,high_impact_events:[]}}]}:table==='mt5_market_candles'?{data:history(WIDTH[tf],100)
           .map(b=>({...b,open_time:iso(b.at-WIDTH[tf]),tick_volume:100})).reverse()}:q};
     return q;
-  },rpc:async (name:string,args:any)=>{assert.equal(name,'commit_vip_engine_batch');writes.push(args);return {data:true};}};
+  },rpc:async (name:string,args:any)=>{assert.equal(name,expectedCommit);writes.push(args);return {data:true};}};
   for(const mode of ['SHADOW','PUBLISH'] as const){
+    expectedCommit = mode === 'SHADOW' ? 'commit_vip_shadow_batch' : 'commit_vip_engine_batch';
     const result=await runVipBatch(db,{mode,forex:true,crypto:false,now:at,forexResearchShadow:true});
     assert.equal(result.symbols,1);
     assert.equal(result.candles,mode==='SHADOW'?450:400);
