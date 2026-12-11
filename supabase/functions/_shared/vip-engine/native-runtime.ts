@@ -90,7 +90,7 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
   for(const p of active){const spec=nativeSpec(p.strategy);if(!spec)continue;add(p.symbol,spec.venue,'5m');if(spec.source)add(p.symbol,spec.venue,spec.frame,Math.max(240,spec.warmup+8));}
   for(const p of watching){const spec=nativeSpec(p.strategy);if(spec)add(p.symbol,spec.venue,'5m');}
   for(const [id,spec] of Object.entries(nativeSignalCatalog))if(at%WIDTH[spec.frame]===0)for(const symbol of spec.symbols)if(allowed(id,symbol))
-    add(symbol,spec.venue,spec.frame,Math.max(240,spec.warmup+8));
+    { add(symbol,spec.venue,spec.frame,Math.max(240,spec.warmup+8));if(id==='FX-EXT-GOLD-MOMENTUM')add(symbol,'FX_BID','1h'); }
   if(!requests.size&&!active.length&&!watching.length)return out;
   const series:NativeSeries[]=[];
   await pool([...requests.values()],async({symbol,venue,frame,limit})=>{
