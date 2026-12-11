@@ -38,6 +38,13 @@ export function cryptoExecutionProposals(events:readonly Event[],mode:CryptoExec
   const exit='exit_by' in e&&e.exit_by?Date.parse(e.exit_by):'entry_window' in e&&e.entry_window?e.entry_window.exit_ms:null;
   if(exit!==null&&(!Number.isFinite(exit)||exit<=now))continue;
   const management=('management' in e&&e.management)||'FIXED_REFERENCE';
+  const native=nativeSignalCatalog[e.strategy_id];
+  if(venue==='SPOT'){
+   if(!('instrument' in e)||e.instrument!=='SPOT')continue;
+   if(native ? management!=='NATIVE_REFERENCE' : e.strategy_id!==spotDaily||management!=='DAILY_SPOT_TRAIL')continue;
+  }else if(management!=='FULL_TARGET'||target===undefined||exit===null||('instrument' in e&&e.instrument!=='USDT_PERPETUAL'))continue;
+  if('entry_low' in e&&e.entry_low!==undefined&&(!Number.isFinite(e.entry_low)||entry<e.entry_low))continue;
+  if('entry_high' in e&&e.entry_high!==undefined&&(!Number.isFinite(e.entry_high)||entry>e.entry_high))continue;
   // Source geometry is retained as evidence. Product-specific order sizing and
   // lifecycle contracts must be built and independently authorized downstream.
   out.push({sourceId:e.parent_conditional_id,strategy:e.strategy_id,version:SIGNAL_VERSION,symbol:e.symbol,venue,mode,
