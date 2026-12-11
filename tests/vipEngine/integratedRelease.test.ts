@@ -141,6 +141,34 @@ test('both PR migration chains preserve gated target-free plans, receipts and im
       closedAt:nativeAt+300000,exitPrice:71.2,netR:-1}]))[0].ok,true);
     await ack(nativeSetup+':PRIMARY_RESULT:vip_crypto');
     assert.ok((await vip()).some(r=>r.symbol===nativeSymbol&&r.management==='NATIVE_REFERENCE'&&r.status==='STOP'));
+
+    // A real unresolved reference may retire only after the persisted recovery grace.
+    const gapAt=nativeAt+WIDTH['1d'],gapSetup=['vip-v1',nativeId,nativeSymbol,'LONG',gapAt].join(':');
+    const gapPos={...nativePos,id:gapSetup,openedAt:gapAt,lastAt:gapAt};
+    const gapPlan={...nativePlan,timestamp_utc:new Date(gapAt).toISOString()};
+    const gapEvents=[{...gapPlan,signal_status:'CONDITIONAL',conditional_id:gapSetup,projected_entry:100,trigger_condition:'Source rule',
+      expires_at:new Date(gapAt+300000).toISOString()},
+      {...gapPlan,signal_status:'CONFIRMED',parent_conditional_id:gapSetup,entry_price:100,entry_expires_at:new Date(gapAt+300000).toISOString()}];
+    await nativeConfigure(true);
+    assert.equal((await nativeCommit(2,gapAt,{[nativeKey]:gapPos},gapEvents))[0].ok,true);
+    await ack(gapSetup+':CONFIRMED:vip_crypto');
+    const gapSince=gapAt+600000;
+    assert.equal((await nativeCommit(3,gapSince,{[nativeKey]:{...gapPos,gapSince}},[]))[0].ok,true);
+    const unresolved={management:'NATIVE_REFERENCE',setupId:gapSetup,strategy:nativeId,symbol:nativeSymbol,
+      version:'1.0.0',channel:'vip_crypto',direction:'LONG',outcome:'UNRESOLVED',reason:'MISSING_REFERENCE_BARS',closedAt:gapSince+3600000};
+    await assert.rejects(nativeCommit(4,gapSince+300000,{},[],[{...unresolved,closedAt:gapSince+300000}]),/NATIVE_OUTCOME_INVALID/);
+    await assert.rejects(nativeCommit(4,unresolved.closedAt,{},[],[{...unresolved,exitPrice:100,netR:0}]),/NATIVE_OUTCOME_INVALID/);
+    assert.equal((await nativeCommit(4,unresolved.closedAt,{},[],[unresolved]))[0].ok,true);
+    await ack(gapSetup+':PRIMARY_RESULT:vip_crypto');
+    const gapOutcome=(await rows('select payload from canonical_lifecycle_events where event_key=$1',[gapSetup+':PRIMARY_RESULT']))[0].payload;
+    assert.equal(gapOutcome.outcome,'UNRESOLVED');assert.equal(gapOutcome.level,undefined);assert.equal(gapOutcome.net_r,undefined);
+    const rendered=renderCanonicalTruth({entityId:'fixture',entityType:'lifecycle_event',eventType:'VIP_NATIVE_REFERENCE_RESULT',eventVersion:1,
+      occurredAt:new Date(unresolved.closedAt).toISOString(),payload:gapOutcome} as Parameters<typeof renderCanonicalTruth>[0],'vip_crypto')[0].text;
+    assert.match(rendered,/No verified exit price or scored result/);
+    assert.ok((await vip()).some(r=>r.setup_id===gapSetup&&r.status==='UNRESOLVED'&&r.outcome_price===null));
+    const gapStats=(await rows('select * from vip_signal_forward_performance() where strategy_id=$1',[nativeId]))[0];
+    assert.equal(Number(gapStats.unresolved),1);assert.equal(Number(gapStats.customer_scored),1);assert.equal(Number(gapStats.customer_outcomes),1);
+
     await db.exec("set fixture.viewer_id='22222222-2222-2222-2222-222222222222';set fixture.admin='no'");
     assert.deepEqual(await vip(),[]);assert.deepEqual(await rows("select * from my_vip_market_context('crypto')"),[]);
     assert.deepEqual(await rows('select * from vip_signal_forward_performance()'),[]);
