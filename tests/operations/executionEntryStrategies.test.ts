@@ -23,7 +23,7 @@ import { DEFAULT_BINANCE_PERSONAL_POLICY, DEFAULT_BYBIT_PERSONAL_POLICY, DEFAULT
 import { mockSmokeDatabase } from '../../scripts/connected-demo/mock.ts';
 import { capabilities, cryptoSpec, mt5Spec, policy } from './support/planningFixture.ts';
 
-const defs = executionEntryDefinitions();
+const defs = executionEntryDefinitions().filter(d=>!d.id.startsWith('forex.custom-')); // original frozen fixture inventory; Phase 3 fixtures live in their own suite.
 type Price = readonly [open: number, high: number, low: number, close: number, volume?: number];
 const generic = (i:number):Price => [100,100.35,99.65,100+(i%2===0?.05:-.05)];
 const rising = (i:number):Price => [94+i*.1,94.4+i*.1,93.8+i*.1,94.19+i*.1];
