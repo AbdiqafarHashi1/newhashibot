@@ -6,7 +6,7 @@ interface Activity {
   setup_id: string; occurred_at: string;
   detail: { track?:string; expected_holding?:string; signal_status: string; symbol: string; direction?: string; strategy_id: string; trigger_condition?: string;
     cancel_reason?: string; observation?: string; expiry_candles?: number; exit_price?: number; entry?: number; sl?: number; tp1?: number; tp2?: number;
-    entry_window?: { zone_low: number; zone_high: number; entry_deadline_ms: number; exit_ms: number } };
+    entry_window?: { zone_low: number; zone_high: number; entry_deadline_ms: number; exit_ms: number }; entry_low?:number;entry_high?:number;entry_expires_at?:string;exit_by?:string;management?:string };
 }
 interface Sample { reference: string; symbol: string; direction: string; confirmed_at: string; outcome: string | null; closed_at: string | null }
 const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -70,8 +70,9 @@ function ActivityFeed({free,crypto}:{free:boolean;crypto:boolean}) {
           <div className="flex flex-wrap justify-between gap-2"><strong>{d.symbol}{d.direction && ' · ' + d.direction}</strong>
             <time className="text-zinc-400" dateTime={occurred_at}>{time.format(new Date(occurred_at))} EAT</time></div>
           <p>{labels[d.signal_status] ?? d.signal_status} · {d.strategy_id}{d.track&&' · '+d.track}{d.expected_holding&&' · '+d.expected_holding}</p>
-          {d.signal_status === 'TIME' && typeof d.exit_price === 'number' && <p>BID close {prices.format(d.exit_price)}</p>}
+          {['TIME','TIME_EXIT','TP1','STOP','REGIME_EXIT'].includes(d.signal_status) && typeof d.exit_price === 'number' && <p>BID close {prices.format(d.exit_price)}</p>}
           {d.trigger_condition && <p className="text-zinc-300">{d.trigger_condition}</p>}
+          {d.management==='NATIVE_REFERENCE' && d.entry_low!=null && d.entry_high!=null && <p>Entry zone {prices.format(d.entry_low)}–{prices.format(d.entry_high)}{d.entry_expires_at&&' until '+time.format(new Date(d.entry_expires_at))+' EAT'}{d.exit_by&&' · Time exit '+time.format(new Date(d.exit_by))+' EAT'}.</p>}
           {d.entry_window && <p>Entry zone {prices.format(d.entry_window.zone_low)}–{prices.format(d.entry_window.zone_high)}
             {' until '}{time.format(d.entry_window.entry_deadline_ms)} EAT. Time exit {time.format(d.entry_window.exit_ms)} EAT.</p>}
           {d.signal_status === 'CONDITIONAL' && d.expiry_candles && <p>Valid for {d.expiry_candles} strategy candle{d.expiry_candles === 1 ? '' : 's'}.</p>}
