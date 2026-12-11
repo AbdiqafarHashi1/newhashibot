@@ -1,3 +1,5 @@
+import { renderNativeSignal,type NativeEvent } from './vip-engine/native-reference.ts';
+import { nativeSpec,NATIVE_VERSION } from './vip-engine/native-catalog.ts';
 import { forexVipReleaseEligible } from './forex-vip-releases.ts';
 import { FOREX_UNIVERSE } from './vip-engine/forex-universe.ts';
 import { renderFreeConditionalSample, renderFreeVipSample } from './vip-engine/free-preview.ts';
@@ -80,6 +82,9 @@ export class SupabasePublicationStore implements PublicationStore{
       data.payload._publication_hold='CONDITIONAL_PARENT_UNDELIVERED';
    }
   }
+  if(c.entityType==='lifecycle_event' && data.event_type==='VIP_NATIVE_REFERENCE_RESULT' &&
+      !await this.parentReceived(data.payload?.setup_id+':CONFIRMED:'+c.destination,c.destination))
+    data.payload._publication_hold='NATIVE_CONFIRMATION_UNDELIVERED';
   if(c.entityType==='lifecycle_event' && data.event_type==='VIP_FX_REFERENCE_RESULT' &&
       !await this.parentReceived(data.payload?.setup_id+':CONFIRMED:vip_forex_gold','vip_forex_gold'))
     data.payload._publication_hold='FOREX_CONFIRMATION_UNDELIVERED';
@@ -131,6 +136,17 @@ export class TelegramCanonicalTransport implements PublicationTransport{
 export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
  if(p._publication_hold)throw Error(p._publication_hold);
+ if(t.eventType==='VIP_NATIVE_REFERENCE_RESULT'){
+  const spec=nativeSpec(p.strategy_id);
+  if(!spec||!spec.symbols.includes(p.symbol)||p.strategy_version!==NATIVE_VERSION||p.channel!==audience||
+    audience!==(spec.venue==='SPOT'?'vip_crypto':'vip_forex_gold')||!['TP1','STOP','TIME_EXIT','REGIME_EXIT','TRAIL_UPDATE','UNRESOLVED'].includes(p.outcome)||
+    !['LONG','SHORT'].includes(p.direction)||(p.outcome==='UNRESOLVED'?(p.level!=null||p.net_r!=null||!['MISSING_REFERENCE_BARS','MISSING_INDICATOR_HISTORY'].includes(p.reason)):(!Number.isFinite(p.level)||p.level<=0))||
+    typeof p.setup_id!=='string'||!p.setup_id.startsWith('vip-v1:'+p.strategy_id+':'+p.symbol+':'+p.direction+':'))throw Error('NATIVE_OUTCOME_INVALID');
+  if(p.outcome==='UNRESOLVED')return [{text:'HASHIBOT · '+p.symbol+' · '+spec.label+'\nReference tracking ended: incomplete price history. No verified exit price or scored result. Manage any remaining position according to its original protection.\nRef '+p.setup_id}];
+  const labels:Record<string,string>={TP1:'Profit exit reached',STOP:'Stop reached',TIME_EXIT:'Scheduled exit',REGIME_EXIT:'Strategy exit',TRAIL_UPDATE:'Protective stop raised'};
+  return [{text:'HASHIBOT · '+p.symbol+' · '+spec.label+'\n'+labels[p.outcome]+' · '+Number(p.level.toPrecision(9))+
+    '\n'+(spec.venue==='SPOT'?'Spot':'Broker BID')+' reference price.\nRef '+p.setup_id}];
+ }
  if(t.eventType==='VIP_FX_REFERENCE_RESULT'){
   if(audience!=='vip_forex_gold'||p.channel!==audience||p.kind!=='BID_CHART_REFERENCE'||
      !/^[A-Z]{6}$/.test(p.symbol)||!['TP1','STOP','TIME'].includes(p.outcome)||typeof p.setup_id!=='string'||
@@ -175,7 +191,7 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
     const now=Date.now();
     if(!(Number.isFinite(start)&&start<=now&&now<deadline&&deadline<=start+16*60_000))throw Error('VIP_ENTRY_REFERENCE_STALE');
   }
-  const rendered=p.lifecycle.management==='DAILY_SPOT_TRAIL'?renderSpotTrend(p.lifecycle as SpotEvent):renderVipLifecycle(event);
+  const rendered=p.lifecycle.management==='NATIVE_REFERENCE'?renderNativeSignal(p.lifecycle as NativeEvent):p.lifecycle.management==='DAILY_SPOT_TRAIL'?renderSpotTrend(p.lifecycle as SpotEvent):renderVipLifecycle(event);
   const copy=rendered+(audience==='vip_crypto'&&!p.lifecycle.strategy_version?'\n\n'+VIP_RISK_FOOTER:'');
   if(!subscriberCopySafe(copy))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
   return splitMessageSafely(copy.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),4000)

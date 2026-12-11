@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { usePreviewViewer } from '../../contexts/OwnerPreviewContext';
 import { supabase } from '../../lib/supabase';
 
-type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1' | 'TIME_EXIT' | 'TRAIL_UPDATE' | 'TRAIL_STOP' | 'REGIME_EXIT';
+type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1' | 'TIME_EXIT' | 'TRAIL_UPDATE' | 'TRAIL_STOP' | 'REGIME_EXIT' | 'UNRESOLVED';
 type ChannelRow = {
   setup_id: string; occurred_at: string; status: Status; symbol: string; direction: string;
   entry: number; stop_loss: number; target1: number | null; target2: number | null; track?: string; expected_holding?: string; management?: string; entry_expires_at?: string; detail: string | null; expires_at?: string | null;
@@ -10,7 +10,7 @@ type ChannelRow = {
 };
 const labels: Record<Status, string> = {
   CONDITIONAL: 'Watching', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', STOP: 'Stop reached', TP1: 'Primary target reached',
-  TIME_EXIT: 'Time limit reached', TRAIL_UPDATE:'Protective stop raised', TRAIL_STOP:'Trailing stop reached', REGIME_EXIT:'Daily trend exit',
+  UNRESOLVED: 'Reference outcome unavailable', TIME_EXIT: 'Time limit reached', TRAIL_UPDATE:'Protective stop raised', TRAIL_STOP:'Trailing stop reached', REGIME_EXIT:'Daily trend exit',
 };
 const cancelReasons: Record<string, string> = {
   FRONT_RUN_TP1: 'Price reached the projected target before entry.',
@@ -59,7 +59,7 @@ export function CryptoVipChannel() {
       current.rows.length === 0 ? <p className="mt-2 text-sm text-zinc-400">No published updates yet.</p> :
       <ul className="divide-y divide-zinc-800">{current.rows.map(row => <li key={row.setup_id} className="py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <strong>{row.symbol} · {row.direction}{row.track && " · "+row.track}</strong><span className="text-sm">{labels[row.status]}</span>
+          <strong>{row.symbol} · {row.direction}{row.track && " · "+row.track}</strong><span className="text-sm">{row.management==='NATIVE_REFERENCE'&&row.status==='REGIME_EXIT'?'Strategy exit':labels[row.status]}</span>
         </div>
         <time className="text-xs text-zinc-400" dateTime={row.occurred_at}>{localTime.format(new Date(row.occurred_at))} EAT</time>
         {row.status === 'CANCELLED' ? <p className="mt-1 text-sm">{cancelReasons[row.detail ?? ''] ?? 'Closed without entry.'}</p> :

@@ -1,3 +1,4 @@
+import { nativeSignalCatalog,nativeSpec } from './native-catalog.ts';
 import { SIGNAL_FRAMES, SIGNAL_SYMBOLS } from './signal_mode.ts';
 import { FOREX_UNIVERSE } from './forex-universe.ts';
 
@@ -9,6 +10,7 @@ export const cryptoWatchlist = [...SIGNAL_SYMBOLS, 'BNBUSDT', 'LINKUSDT', 'AVAXU
 export type SignalTrack = 'SCALP' | 'INTRADAY' | 'SWING';
 type Spec = { label: string; symbols: readonly string[]; frame: string; hold: string; track: SignalTrack };
 export const signalCatalog: Record<string, Spec> = {
+  ...nativeSignalCatalog,
   ...Object.fromEntries(Object.entries(SIGNAL_FRAMES).map(([id,frame]) => [id,{
     label:({'SM-trend-pullback':'Trend midpoint pullback','SM-range-rotation':'Range support and resistance',
       'SM-session-break':'Session opening range retest','SM-inside-flag':'Inside flag continuation','SM-failed-extreme':'Failed multi-day extreme'} as Record<string,string>)[id],
@@ -37,12 +39,16 @@ export const signalCatalog: Record<string, Spec> = {
 export const customerSignalSymbols: Readonly<Record<string,readonly string[]>> = {
   'crypto.daily-ema-trend':['ETHUSDT'], basis_shock:['AAVEUSDT'], spot_breadth:['DOGEUSDT'],
   'FX-GOLD-H1-MOMENTUM':['XAUUSD'],
+  swing_continuation:['SOLUSDT'], 'CR-EMA-SCALP':['SOLUSDT'],
+  'FX-H1-PULLBACK':['GBPUSD','USDJPY'], 'FX-BALANCE':['XAUUSD'],
 };
 
 export type SignalControl = { strategy_id: string; version: string; enabled_symbols: string[]; publication_symbols: string[]; shadow_enabled: boolean;
   publication_enabled: boolean; release_status: 'PRIVATE' | 'ELIGIBLE' | 'REJECTED' };
 
 export function allowedStrategy(controls: readonly SignalControl[], mode: 'SHADOW' | 'PUBLISH', strategy: string, symbol: string) {
+  // Native strategies use their own five-minute reference lane.
+  if(nativeSpec(strategy)) return false;
   const spec = signalCatalog[strategy];
   return Boolean(spec?.symbols.includes(symbol) && controls.some(c => c.strategy_id === strategy && c.version === SIGNAL_VERSION &&
     c.enabled_symbols.includes(symbol) && (mode === 'SHADOW' ? c.shadow_enabled && c.release_status !== 'REJECTED' :

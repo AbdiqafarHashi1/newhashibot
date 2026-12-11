@@ -256,6 +256,15 @@ export function advance(previous: EngineState, input: EngineInput) {
       strategy_id: p.strategy, cancel_reason: reason, ...(observation && { observation }), timestamp_utc: timestamp(at) });
   };
   const rules = input.selectedStrategies ?? strategies;
+  // The recovered Crypto scalp uses the canonical fixed-target contract in publication mode.
+  // Keep the historical isolated reference replay unchanged.
+  const cryptoScalpTerms = (strategy:Strategy,direction:Direction,entry:number,plan:Targets,when:number) => {
+    if(input.signalMode?.mode!=='PUBLISH'||strategy.id!=='CR-EMA-SCALP'||!strategy.signalMode)return undefined;
+    const w=signalEntryWindow(entry,plan.sl,when,strategy.signalMode);
+    if(!(w.zone_low>0&&sign(direction)*(w.zone_low-plan.sl)>0&&sign(direction)*(w.zone_high-plan.sl)>0&&
+      sign(direction)*(plan.tp1-w.zone_low)>0&&sign(direction)*(plan.tp1-w.zone_high)>0))return undefined;
+    return {management:'FULL_TARGET' as const,entry_low:w.zone_low,entry_high:w.zone_high,setup_frame:strategy.tf,exit_by:timestamp(w.exit_ms)};
+  };
   const candidates: Array<{ p: Pending; setup: Strategy; c: Context; targets: Targets; score: number }> = [];
   const btc = btcReturn(bars.get('BTCUSDT')?.['1h'] ?? [], at);
   const canPublish = (p: Pending) => input.publication === true && (!input.publishChannels || input.publishChannels.has(p.channel))
@@ -347,7 +356,9 @@ export function advance(previous: EngineState, input: EngineInput) {
           !canPublish(p) ? 'channel' : score < MIN_QUALITY ? 'quality' : state.governance[governanceKey(p, input)]?.shadow ? 'governance' : 'channel' });
         state.pending[id] = p;
         input.onStage?.('CONDITIONAL_WATCH', m.symbol, strategy.id, id);
-        if (p.public) events.push({ ...names(p), ...projected, signal_status: 'CONDITIONAL', conditional_id: id,
+        const scalp=cryptoScalpTerms(strategy,direction,setup.entry*sign(direction),projected,at);
+        if(input.signalMode?.mode==='PUBLISH'&&strategy.id==='CR-EMA-SCALP'&&!scalp)p.public=false;
+        if (p.public) events.push({ ...names(p), ...projected, ...scalp, signal_status: 'CONDITIONAL', conditional_id: id,
           trigger_condition: setup.rule, projected_entry: setup.entry * sign(direction), quality_score: score,
           expiry_candles: expiryCandles,
           ...(channel === 'vip_crypto' ? { expires_at: timestamp(at + expiryCandles * WIDTH[strategy.tf]) } : {}),
@@ -379,7 +390,10 @@ export function advance(previous: EngineState, input: EngineInput) {
   for (const item of candidates) {
     const { p, c, score, targets: plan } = item;
     const k = key(p.symbol, p.strategy);
-    const qualified = p.public && canPublish(p) && (input.signalModeEntries && item.setup.signalMode || score >= MIN_QUALITY &&
+    const reference = c.b.close * sign(p.direction);
+    const scalp=cryptoScalpTerms(item.setup,p.direction,reference,plan,at);
+    const requiredScalp=input.signalMode?.mode==='PUBLISH'&&item.setup.id==='CR-EMA-SCALP';
+    const qualified = p.public && canPublish(p) && (!requiredScalp||Boolean(scalp)) && (input.signalModeEntries && item.setup.signalMode || score >= MIN_QUALITY &&
       !state.governance[governanceKey(p, input)]?.shadow);
     const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && (!input.signalModeEntries || !live.some(x=>x.symbol===p.symbol)) && exposureAllowed(p, live, btc);
     if (input.onStage) {
@@ -389,15 +403,14 @@ export function advance(previous: EngineState, input: EngineInput) {
         selected[p.channel] >= 2 ? 'BATCH_LIMIT' : 'EXPOSURE_HELD';
       input.onStage(stage, p.symbol, p.strategy, p.id);
     }
-    const reference = c.b.close * sign(p.direction);
-    const entryWindow = item.setup.signalMode && signalEntryWindow(reference, plan.sl, at, item.setup.signalMode);
+    const entryWindow = !scalp && item.setup.signalMode && signalEntryWindow(reference, plan.sl, at, item.setup.signalMode);
     input.onDecision?.({ stage: 'trigger', id: p.id, strategy: p.strategy, score, decision: eligible ? 'admitted' :
       !p.public ? 'watch_private' : !canPublish(p) ? 'channel' : score < MIN_QUALITY ? 'quality' :
       state.governance[governanceKey(p, input)]?.shadow ? 'governance' : 'exposure_or_rank' });
     if (eligible) {
       selected[p.channel]++;
       const entry = reference;
-      events.push({ ...names(p), ...plan, signal_status: 'CONFIRMED', parent_conditional_id: p.id, entry_price: entry,
+      events.push({ ...names(p), ...plan, ...scalp, signal_status: 'CONFIRMED', parent_conditional_id: p.id, entry_price: entry,
         ...(entryWindow && { entry_window: entryWindow }),
         atr: c.atr, regime_tag: item.setup.regime, quality_score: score,
         ranking_reason: `Rank ${selected[p.channel]} by quality among eligible setups in the UTC 15-minute batch`, timestamp_utc: timestamp(at) });
@@ -414,7 +427,7 @@ export function advance(previous: EngineState, input: EngineInput) {
     if (p.setup.thesisAt !== undefined) state.usedTheses[`${k}:${p.direction}`] = p.setup.thesisAt;
     state.active[p.id] = { channel: p.channel, symbol: p.symbol, direction: p.direction, strategy: p.strategy,
       entry: reference, targets: plan, openedAt: at, lastAt: at, published: eligible, primaryDone: false,
-      ...(entryWindow && { entryWindow }), ...(input.signalModeEntries && {version:SIGNAL_VERSION,frame:item.setup.tf==='5m'?'5m':'15m'}) };
+      ...(entryWindow && { entryWindow }), ...(scalp && {expiresAt:Date.parse(scalp.exit_by)}), ...(input.signalModeEntries && {version:SIGNAL_VERSION,frame:item.setup.tf==='5m'?'5m':'15m'}) };
   }
   if (input.signalMode) {
     const closed = input.markets.map(m => ({ ...m, bars: bars.get(m.symbol)!,

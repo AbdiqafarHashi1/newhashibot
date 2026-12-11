@@ -164,7 +164,8 @@ test('Signal Mode admin controls separate reviewed symbols and private evidence'
   await page.route('**/*.supabase.co/**',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path.endsWith('/vip_signal_strategy_controls'))return route.fulfill({json:[row,{...row,strategy_id:'basis_shock',reviewed_symbols:['AAVEUSDT','BTCUSDT'],enabled_symbols:['AAVEUSDT'],publication_symbols:['AAVEUSDT']},
-      {...row,strategy_id:'CR-EMA-SCALP',reviewed_symbols:['SOLUSDT'],enabled_symbols:['SOLUSDT'],release_status:'PRIVATE',publication_symbols:[]}]});
+      {...row,strategy_id:'CR-EMA-SCALP',reviewed_symbols:['SOLUSDT'],enabled_symbols:['SOLUSDT'],release_status:'ELIGIBLE',publication_symbols:['SOLUSDT'],publication_enabled:true},
+      {...row,strategy_id:'CR-COMPRESSION',reviewed_symbols:['SOLUSDT'],enabled_symbols:['SOLUSDT'],release_status:'REJECTED',publication_symbols:[]}]});
     if(path.endsWith('/configure_vip_signal_strategy')){saved=route.request().postDataJSON();return route.fulfill({json:null});}
     return route.fulfill({json:[]});
   });
@@ -172,12 +173,15 @@ test('Signal Mode admin controls separate reviewed symbols and private evidence'
   const controls=page.getByRole('region',{name:'Signal Mode strategies'});
   const eth=controls.locator('details').filter({hasText:'BTC/ETH spot trend'});await eth.locator('summary').click();
   await expect(eth).toContainText('Eligible for publication · ETHUSDT');await eth.getByLabel('BTCUSDT').uncheck();
-  await eth.getByLabel('Private forward testing').check();await eth.getByLabel('Customer publication').check();
+  await eth.getByLabel('Private forward testing').check();await eth.getByLabel('Publish to VIP').check();
   await eth.getByRole('button',{name:'Save strategy'}).click();
   await expect.poll(()=>saved).toMatchObject({p_id:'crypto.daily-ema-trend',p_version:'1.0.0',p_symbols:['ETHUSDT'],p_publish:true,p_shadow:true});
   const basis=controls.locator('details').filter({hasText:'Basis shock'});await basis.locator('summary').click();
   await expect(basis).toContainText('Eligible for publication · AAVEUSDT');
-  await expect(basis.getByLabel('Customer publication')).toBeEnabled();
+  await expect(basis.getByLabel('Publish to VIP')).toBeEnabled();
   const scalp=controls.locator('details').filter({hasText:'M15 EMA pullback and reclaim'});await scalp.locator('summary').click();
-  await expect(scalp.getByLabel('Customer publication')).toBeDisabled();
+  await expect(scalp.getByLabel('Publish to VIP')).toBeChecked();
+  await expect(scalp).toContainText('Approved · ON');
+  const rejected=controls.locator('details').filter({hasText:'M15 compression breakout'});await rejected.locator('summary').click();
+  await expect(rejected.getByLabel('Publish to VIP')).toBeDisabled();
 });

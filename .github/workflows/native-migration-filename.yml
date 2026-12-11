@@ -1,0 +1,26 @@
+name: Generate native signal migration identity
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/native-migration-filename.yml
+permissions:
+  contents: read
+jobs:
+  migration-name:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+      - name: Allocate migration filename without database access
+        run: |
+          supabase --version
+          supabase migration new --help
+          supabase migration new external_signal_native
+          ls supabase/migrations/*_external_signal_native.sql > /tmp/native-migration-path.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-migration-path
+          path: /tmp/native-migration-path.txt
