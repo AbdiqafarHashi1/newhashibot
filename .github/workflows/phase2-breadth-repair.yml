@@ -1,0 +1,30 @@
+name: Phase 2 validated asset breadth
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths:
+      - .github/workflows/phase2-breadth-repair.yml
+      - scripts/research/mission1/phase2_breadth_repair.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  breadth:
+    if: github.ref == 'refs/heads/release/crypto-execution-prop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile repair
+        run: python -m py_compile scripts/research/mission1/phase2_breadth_repair.py
+      - name: Recompute with independently validated symbols
+        run: python -u scripts/research/mission1/phase2_breadth_repair.py --out /tmp/breadth/results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase2-validated-breadth
+          path: /tmp/breadth/
+          if-no-files-found: warn
