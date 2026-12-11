@@ -1,3 +1,4 @@
+import {cryptoModeEntryDefinitions} from './crypto-mode-entries.ts';
 import {vipExecutionEntryDefinitions} from './crypto-vip-execution-entry.ts';
 import {executionEntryDefinitions} from './execution-entry-strategies.ts';
 import {commercialCGoldDefinitions} from './commercial-c-gold-preview.ts';
@@ -29,7 +30,7 @@ export const CORE_WATCH_STRATEGIES=[
  {id:'crypto.swing-continuation',name:'SwingContinuation',frames:['15m','1h'],hold:96,evaluate:evalSwingContinuation},
 ] as const;
 /** Uses the real evaluator functions. Analysis configuration grants no account execution or research promotion. */
-export function watchedStrategyCatalog(configurations:readonly any[]=[],releases:readonly any[]=[],preview?:'mission-c'):StrategyDefinition[] {
+export function watchedStrategyCatalog(configurations:readonly any[]=[],releases:readonly any[]=[],preview?:'mission-c'|'crypto-mode'):StrategyDefinition[] {
  const config=(name:string,frames:readonly string[],symbols:readonly string[],hold:number,id:string,version:string):StrategyRuntimeConfig=>{
   const r=configurations.find(r=>r.strategy_name===name);
   const base={strategy_name:name,config_source:r?'db':'missing',enabled:r?.enabled===true&&(!r.allowed_timeframes?.length||r.allowed_timeframes.some((tf:string)=>frames.includes(tf)))&&(!symbols.length||!r.allowed_symbols?.length||r.allowed_symbols.some((s:string)=>symbols.includes(s))),min_score:r?.min_score??(name==='QuickScalp'?82:name==='MicroScalper'?72:name.startsWith('Forex')||name==='GoldVolatilityBreakout'?78:75),min_rr:r?.min_rr??(name==='QuickScalp'?1.15:name.startsWith('Forex')||name==='GoldVolatilityBreakout'?1.4:1.2),max_bars_in_trade:r?.max_bars_in_trade??hold,allowed_symbols:r?.allowed_symbols?.length?r.allowed_symbols.filter((s:string)=>!symbols.length||symbols.includes(s)):[...symbols],allowed_timeframes:r?.allowed_timeframes?.length?r.allowed_timeframes.filter((tf:string)=>frames.includes(tf)):[...frames],params:{...r?.params}};
@@ -47,6 +48,9 @@ export function watchedStrategyCatalog(configurations:readonly any[]=[],releases
   core.push({...d,certification:released?'PRODUCTION':d.certification,lifecycle:released?'ENABLED':'DISABLED',publicationMode:released?'LIVE':'SHADOW',config:released?cfg:{...d.config,enabled:false}});
  }
  if(preview==='mission-c')core.push(...commercialCGoldDefinitions());
+ // The ten frozen profiles missed their economic screen. They are inspectable
+ // by the research scanner only; the normal release catalogue excludes them.
+ if(preview==='crypto-mode')core.push(...cryptoModeEntryDefinitions());
  new ProfessionalStrategyRegistry(core); // validates inventory uniqueness at startup
  return core;
 }
