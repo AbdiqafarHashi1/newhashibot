@@ -25,7 +25,7 @@ export function cell47TickPrice(price:number,tick:number,roundUp:boolean){
   if(steps<=0)throw Error('CELL47_BYBIT_TICK_PRICE');
   return Number((steps*tick).toPrecision(14));
 }
-export async function prepareCell47BybitOrder(venue:Venue,intentId:string,entry:NonNullable<ReturnType<typeof planCell47Entry>>,maximumNotional?:number){
+export async function prepareCell47BybitOrder(venue:Venue,intentId:string,entry:Omit<NonNullable<ReturnType<typeof planCell47Entry>>,'symbol'>&{symbol:string},maximumNotional?:number){
   const [instruments,tickers]=await Promise.all([
     venue.get('/v5/market/instruments-info',market(entry.symbol)),
     venue.get('/v5/market/tickers',market(entry.symbol)),
