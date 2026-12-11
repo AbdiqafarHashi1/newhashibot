@@ -16,7 +16,7 @@ begin
  'crypto.custom-personal-sr-v2','crypto.custom-personal-impulse-v2',
  'crypto.launch-trend-pullback-48-1.5-5','crypto.execution-growth-pullback-10-v1','crypto.execution-growth-pullback-20-v1'))
  then raise exception 'OWNER_PERSONAL_LINEUP_REQUIRED';end if;
- if p_risk is null or p_risk not between .1 and case when a.environment='live' then .25 else 2 end or p_risk::text in('NaN','Infinity','-Infinity') then raise exception 'OWNER_PERSONAL_RISK_LIMIT';end if;
+ if p_risk is null or p_risk not between .1 and (case when a.environment='live' then .25 else 2 end) or p_risk::text in('NaN','Infinity','-Infinity') then raise exception 'OWNER_PERSONAL_RISK_LIMIT';end if;
  if a.policy_overrides->'approved_prop_rules'->>'bundle'='CELL47_CRYPTO_PROP' then raise exception 'REMOVE_PROP_PROFILE_FIRST';end if;
  select * into proof from execution_account_runtime_proof p where p.customer_id=a.customer_id and p.account_id=a.account_id and p.provider=a.provider and p.credential_ref=a.credential_ref and p.execution_instance_id=a.execution_instance_id and p.environment=a.environment and p.monitor_status='healthy' and p.observed_at between clock_timestamp()-interval '60 seconds' and clock_timestamp() order by observed_at desc limit 1;
  if not found or proof.account_state->>'flat_verified' is distinct from 'true' or proof.account_state->'positions' is distinct from '[]'::jsonb or proof.account_state->'open_orders' is distinct from '[]'::jsonb then raise exception 'ACCOUNT_MUST_BE_CONFIRMED_FLAT';end if;
