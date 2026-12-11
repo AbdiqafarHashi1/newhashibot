@@ -13,7 +13,7 @@ type Thesis = 'BREAKOUT' | 'TREND' | 'REVERSAL';
 type Entry = { stop: number; boundary: number };
 type Inputs = { bars: readonly Bar[]; higher: readonly Bar[]; dollar: readonly Bar[]; now: number; atr: number };
 type Rule = { id: string; label: string; market: 'crypto' | 'forex'; tf: WatchTimeframe; symbols: string[];
-  hold: number; reward: number; family: Thesis; entry: (c: Inputs) => Entry | undefined };
+  hold: number; reward: number; family: Thesis; modes?: readonly string[]; entry: (c: Inputs) => Entry | undefined };
 
 const M = 60_000, H = 60 * M;
 const coreCrypto = ['BTCUSDT', 'ETHUSDT'];
@@ -67,6 +67,23 @@ function sessionImpulse(c: Inputs, format: Intl.DateTimeFormat, startAtMinutes: 
 }
 
 const rules: readonly Rule[] = [
+  {id:'forex.custom-personal-impulse-v1',label:'Personal · M5 impulse first retest',market:'forex',tf:'5m',symbols:['EURUSD','GBPUSD','USDJPY','XAUUSD'],hold:12,reward:2,family:'TREND',modes:['PERSONAL'],
+    entry(c){const [p,b]=c.bars.slice(-2),base=c.bars.slice(-14,-2),level=high(base);if(!trend(c.higher)||p.close<=level+.15*c.atr||p.close-p.open<.7*c.atr||b.low<level-.2*c.atr||b.low>level+.25*c.atr||b.close<=level||!bullish(b)||b.close-level>.65*c.atr)return;return {stop:buffer(b.low,c.atr),boundary:level};}},
+  {id:'forex.custom-personal-sweep-v1',label:'Personal · M5 liquidity sweep reclaim',market:'forex',tf:'5m',symbols:['EURUSD','GBPUSD','USDJPY','XAUUSD'],hold:10,reward:1.8,family:'REVERSAL',modes:['PERSONAL'],
+    entry(c){const b=last(c.bars),level=low(c.bars.slice(-25,-1));if(b.low>=level-.12*c.atr||b.close<=level+.08*c.atr||!bullish(b)||(b.close-b.low)/(b.high-b.low)<.72||b.close-level>.8*c.atr)return;return {stop:buffer(b.low,c.atr),boundary:level};}},
+  {id:'forex.custom-prop-compression-v1',label:'Prop · M15 compression expansion',market:'forex',tf:'15m',symbols:['EURUSD','GBPUSD','USDJPY','XAUUSD'],hold:16,reward:2.5,family:'BREAKOUT',modes:['PROP_EVALUATION','PROP_FUNDED'],
+    entry(c){const b=last(c.bars),base=c.bars.slice(-13,-1),level=high(base);if(!trend(c.higher)||level-low(base)>2.5*c.atr||b.close<level+.15*c.atr||b.close-level>.8*c.atr||!bullish(b)||b.volume<1.3*mean(base.map(x=>x.volume)))return;return {stop:Math.max(low(base),b.close-1.7*c.atr)-.15*c.atr,boundary:level};}},
+  {id:'forex.custom-prop-structure-v1',label:'Prop · M15 structure breakout retest',market:'forex',tf:'15m',symbols:['EURUSD','GBPUSD','USDJPY','XAUUSD'],hold:16,reward:2.2,family:'TREND',modes:['PROP_EVALUATION','PROP_FUNDED'],
+    entry(c){const [p,b]=c.bars.slice(-2),level=high(c.bars.slice(-22,-2));if(!trend(c.higher)||p.close<level+.2*c.atr||b.low<level-.3*c.atr||b.low>level+.1*c.atr||b.close<=level+.1*c.atr||!bullish(b))return;return {stop:buffer(b.low,c.atr),boundary:level};}},
+  {id:'forex.custom-funded-value-v1',label:'Funded · H1 selective value reclaim',market:'forex',tf:'1h',symbols:['EURUSD','GBPUSD','USDJPY','XAUUSD'],hold:10,reward:2,family:'TREND',modes:['PROP_EVALUATION','PROP_FUNDED'],
+    entry(c){const b=last(c.bars),p=c.bars.at(-2)!,v=ema(c.bars.slice(0,-1),20);if(!trend(c.higher)||p.close<v||b.low>v||b.close<=p.high||b.close-v>.8*c.atr||!bullish(b))return;return {stop:buffer(Math.min(p.low,b.low),c.atr),boundary:v};}},
+  {id:'forex.custom-funded-exhaustion-v1',label:'Funded · H1 failed range break',market:'forex',tf:'1h',symbols:['EURUSD','GBPUSD','USDJPY','XAUUSD'],hold:8,reward:1.8,family:'REVERSAL',modes:['PROP_EVALUATION','PROP_FUNDED'],
+    entry(c){const [p,b]=c.bars.slice(-2),level=low(c.bars.slice(-26,-2));if(Math.abs(ema(c.higher,20)-ema(c.higher,50))>1.5*c.atr||p.close>=level||p.low>level-.2*c.atr||b.close<=level+.1*c.atr||!bullish(b))return;return {stop:buffer(Math.min(p.low,b.low),c.atr),boundary:level};}},
+  {id:'forex.custom-instant-retest-v1',label:'Instant · M15 controlled trend retest',market:'forex',tf:'15m',symbols:['EURUSD','GBPUSD','USDJPY','XAUUSD'],hold:8,reward:1.8,family:'TREND',modes:['PROP_INSTANT'],
+    entry(c){const [p,b]=c.bars.slice(-2),level=high(c.bars.slice(-18,-2));if(!trend(c.higher)||p.close<=level+.1*c.atr||b.low<level-.15*c.atr||b.low>level+.15*c.atr||b.close<=level+.1*c.atr||b.close-level>.6*c.atr||!bullish(b))return;return {stop:buffer(b.low,c.atr),boundary:level};}},
+  {id:'forex.custom-instant-reclaim-v1',label:'Instant · M15 confirmed rejection',market:'forex',tf:'15m',symbols:['EURUSD','GBPUSD','USDJPY','XAUUSD'],hold:6,reward:1.6,family:'REVERSAL',modes:['PROP_INSTANT'],
+    entry(c){const b=last(c.bars),level=low(c.bars.slice(-21,-1));if(Math.abs(ema(c.higher,20)-ema(c.higher,50))>1.5*c.atr||b.low>=level-.15*c.atr||b.close<=level+.1*c.atr||!bullish(b)||(b.close-b.low)/(b.high-b.low)<.8)return;return {stop:buffer(b.low,c.atr),boundary:level};}},
+
   { id:'crypto.execution-daily-channel',label:'Daily channel breakout',market:'crypto',tf:'1d',symbols:coreCrypto,hold:10,reward:2.5,family:'BREAKOUT',
     entry(c) {
       const previous=c.bars.slice(-21,-1), current=last(c.bars), level=high(previous);
@@ -144,6 +161,7 @@ function evaluate(rule: Rule, ctx: StrategyEvaluationContext): LegacyStrategyRes
   // DXY uses broker-native H1. Invert it independently of the traded instrument.
   const reference=rule.id===GOLD_DOLLAR_EXECUTION_ID ? closedRows(ctx.reference_candles??[],'DXY','1h',now) : [];
   if(rule.id===GOLD_DOLLAR_EXECUTION_ID && (reference.length<51 || now-last(reference).at>=H)) return rejection('FRESH_DXY_CONTEXT_REQUIRED');
+  if(rule.modes){const raw=[...ctx.candles,...(ctx.higher_timeframe_candles??[])];if(raw.some(b=>!b.source?.toLowerCase().startsWith('mt5')))return rejection('CUSTOM_FOREX_BROKER_NATIVE_REQUIRED');}
   const volatility=atr(bars);
   if (!(volatility>0)) return rejection('EXECUTION_ATR_UNAVAILABLE');
   const matches=(['LONG','SHORT'] as const).flatMap(direction=>{
@@ -154,6 +172,7 @@ function evaluate(rule: Rule, ctx: StrategyEvaluationContext): LegacyStrategyRes
   const setup=matches[0];
   if(matches.length!==1) return rejection(matches.length?'EXECUTION_DIRECTION_AMBIGUOUS':'EXECUTION_TRIGGER_ABSENT');
   const side=setup.direction==='LONG'?1:-1, entry=last(bars).close, stop=setup.stop*side, distance=(entry-stop)*side;
+  if(rule.modes&&(distance<.3*volatility||distance>2.5*volatility))return rejection('CUSTOM_FOREX_STOP_RANGE');
   const target=entry+side*distance*rule.reward;
   if(![entry,stop,target].every(v=>Number.isFinite(v)&&v>0) || distance<=0) return rejection('EXECUTION_STOP_GEOMETRY_INVALID');
   return {status:'candidate',direction:side===1?'buy':'sell',entry_low:entry,entry_high:entry,stop_loss:stop,tp1:target,tp2:target,
@@ -170,6 +189,7 @@ export function executionEntryProfile(id: string) {
 }
 
 export function executionCandidateModeAllowed(id:string, mode:string){
+ const modeRule=rules.find(r=>r.id===id&&r.modes);if(modeRule)return modeRule.modes!.includes(mode);
  const revised=customCryptoProfile(id);if(revised)return revised.mode==='PERSONAL'&&mode==='PERSONAL';
  // Failed research identities are not executable on any account. A new
  // qualified revision must explicitly change this gate and its release scope.
@@ -189,3 +209,5 @@ export function executionEntryDefinitions(): StrategyDefinition[] {
       min_rr:rule.reward>=2?1.3:1.05,max_bars_in_trade:rule.hold,allowed_symbols:[...rule.symbols],allowed_timeframes:[rule.tf],params:{}},
     evaluate:ctx=>evaluate(rule,ctx)}));
 }
+
+export const phase3ForexRules=()=>rules.filter(r=>r.modes).map(({entry,...r})=>r);
