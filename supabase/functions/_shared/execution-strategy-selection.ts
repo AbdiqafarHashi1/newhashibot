@@ -1,3 +1,4 @@
+import {customCryptoDefinitions,customCryptoProfile,customCryptoReleaseScope} from './crypto-custom-mode-v2.ts';
 import {customCryptoDefinitions,customCryptoRule,customCryptoReleaseScope} from './crypto-custom-strategies.ts';
 import {expandedGrowthDefinitions,expandedGrowthReleaseScope,isExpandedGrowthId} from './crypto-expanded-growth.ts';
 import {vipExecutionEntryDefinitions} from './crypto-vip-execution-entry.ts';
@@ -10,7 +11,7 @@ import {cryptoShortDefinitions} from './crypto-short-families.ts';
 import {brokerStrategyDefinitions} from './broker-strategy-families.ts';
 import {launchStrategyDefinitions} from './launch-strategy-families.ts';
 const newDemoSelections=[
- ...[...expandedGrowthDefinitions(),...customCryptoDefinitions().filter(d=>customCryptoRule(d.id)?.mode==='PERSONAL'),...executionEntryDefinitions(),...vipExecutionEntryDefinitions()].map(d=>({id:d.id,label:d.legacyName.replaceAll('-',' '),market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),
+ ...[...customCryptoDefinitions(),...expandedGrowthDefinitions(),...customCryptoDefinitions().filter(d=>customCryptoRule(d.id)?.mode==='PERSONAL'),...executionEntryDefinitions(),...vipExecutionEntryDefinitions()].map(d=>({id:d.id,label:customCryptoProfile(d.id)?.label??d.legacyName.replaceAll('-',' '),market:d.market==='crypto'?'CRYPTO':'FOREX',demoOnly:true})),
  {id:'crypto.m1-swing-continuation-4h-v1',label:'Crypto 4h swing continuation',market:'CRYPTO',demoOnly:true},
 ];
 /** Retired product entry stays in research and historical position reconciliation. */
@@ -31,6 +32,7 @@ type EntryRelease = {
 export function selectableEntryReleases(releases:readonly EntryRelease[],environment:string){
  return releases.filter(r=>{
   if(customCryptoRule(r.strategy_id)&&(environment==='live'||customCryptoRule(r.strategy_id)?.mode!=='PERSONAL'||!customCryptoReleaseScope(r)))return false;
+  if(customCryptoProfile(r.strategy_id)&&(environment==='live'||!customCryptoReleaseScope(r)))return false;
   if(isExpandedGrowthId(r.strategy_id)&&(environment==='live'||!expandedGrowthReleaseScope(r)))return false;
   const config=r.immutable_configuration;
   const frozen=Array.isArray(config?.strategies)?config.strategies.find(s=>s.id===r.strategy_id&&s.enabled===true):undefined;
