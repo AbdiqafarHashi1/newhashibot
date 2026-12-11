@@ -21,6 +21,8 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
   const [view,setView]=useState<'TWO_STEP'|'INSTANT'>('TWO_STEP');
   const provider=account.provider.toUpperCase();
   const presets=(Object.keys(CELL47_PRESETS) as Cell47Preset[]).filter(name=>{
+    // Bright is outside the current onboarding scope; preserve already configured legacy accounts.
+    if(name==='BRIGHT_2STEP'&&profile?.firm_profile!==name)return false;
     const adapter=CELL47_PRESETS[name].adapter;
     return adapter==='TELEGRAM_SIGNAL'||adapter==='MT5_BRIDGE'&&provider==='MT5_PROP'||adapter==='BYBIT_API'&&provider==='BYBIT';
   });
@@ -43,6 +45,7 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
   }
   return <section className="space-y-3 rounded-lg border border-zinc-700 p-4">
     <h3 className="font-semibold text-zinc-100">Crypto Prop · account configuration</h3>
+    <p className="text-xs text-amber-200">New provider scope: CFT, HyroTrader and Breakout. Breakout Two-Step is legacy-only (closed to new purchases September 2026); its existing manual One-Step adapter is not automated. Hyro and Breakout restrict third-party strategies. No provider onboarding or trading permission is implied by this selector.</p>
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Crypto Prop product"><button type="button" aria-pressed={view==='TWO_STEP'} onClick={()=>setView('TWO_STEP')} className={`rounded border p-2 text-sm ${view==='TWO_STEP'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Evaluation / Funded</button><button type="button" aria-pressed={view==='INSTANT'} onClick={()=>setView('INSTANT')} className={`rounded border p-2 text-sm ${view==='INSTANT'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Instant</button></div>
     {view==='INSTANT'?<div className="space-y-2 rounded border border-amber-800 p-3 text-sm"><p className="font-medium text-amber-200">Hyro Instant · policy preview, not enabled</p><p>Internal cycle target: 3% · static loss floor: {HYRO_INSTANT_LIMITS.totalLossPct}% · daily loss ceiling: {HYRO_INSTANT_LIMITS.dailyLossPct}%.</p><p className="text-xs text-zinc-400">Requires verified account contract, commercial automation permission, authoritative provider records and execution integration. No account change, order or payout can be initiated here.</p></div>:<>
     <div className="grid gap-3 md:grid-cols-3">
