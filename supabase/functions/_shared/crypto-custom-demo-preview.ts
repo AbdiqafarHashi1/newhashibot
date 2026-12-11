@@ -5,7 +5,7 @@ import {CUSTOM_CRYPTO_PROFILES,customCryptoProfile,evaluateCustomCrypto as evalu
 import {CUSTOM_CRYPTO_RULES,customCryptoRule,evaluateCustomCrypto,type CustomCryptoMode} from './crypto-custom-strategies.ts';
 import {expandedGrowthDefinitions,EXPANDED_GROWTH_20_ID,EXPANDED_GROWTH_ID} from './crypto-expanded-growth.ts';
 import {launchStrategyDefinitions,launchFamilyId,LAUNCH_CANDIDATES} from './launch-strategy-families.ts';
-import {CELL47_SYMBOLS,CELL47_ENGINES,CELL47_PRESETS} from './cell47-profile.ts';
+import {CELL47_SYMBOLS} from './cell47-profile.ts';
 import {cell47ConfirmedSignals,type Cell47Bar} from './cell47-signals.ts';
 import type {StrategyCandle,StrategyEvaluationContext} from './professional-strategies.ts';
 const h4s=[...expandedGrowthDefinitions(),...launchStrategyDefinitions().filter(d=>d.id===launchFamilyId(LAUNCH_CANDIDATES[4]))];
