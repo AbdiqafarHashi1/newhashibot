@@ -25,6 +25,7 @@ export function allowsDemoPropSignal(a:any,signal:any){
  const r=a.policy_overrides?.approved_prop_rules,engine=String(signal?.engine??'');
  const ids=Array.isArray(r?.strategy_lineup)?r.strategy_lineup:CELL47_ENGINES;
  if(!ids.includes(engine))return false;
+ if((r?.custom_demo_owner||r?.demo_product==='INSTANT')&&(a.provider!=='bybit'||a.environment!=='demo'||r?.firm_profile!=='HYRO_BYBIT_2STEP'||r?.custom_demo_owner!==a.customer_id))return false;
  if((CELL47_ENGINES as readonly string[]).includes(engine))return true;
  if(a.provider!=='bybit'||a.environment!=='demo'||r?.firm_profile!=='HYRO_BYBIT_2STEP'||r?.custom_demo_owner!==a.customer_id)return false;
  const rule=demoCustomRule(engine);
