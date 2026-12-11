@@ -16,7 +16,7 @@ from .basket import BasketBook, BasketConfig, BasketEnvelope, BrokerFacts
 from .strategy_contracts import EntryPlan
 from .management import PositionObservation, manage_position
 from .arbitration import regime_fit
-from .rapid_basket import rapid_child_plan
+from .rapid_basket import rapid_child_plan, RapidScalper
 
 FACTORIES={c.strategy_id:c for c in (MicroScalper,MomentumScalper,RangeScalper,TrendScalper,BasketScalper)}
 MAGIC=886006
@@ -322,10 +322,12 @@ class GoldTurboRuntime:
     def _candidates(self,snap,costs,lease,now):
         candidates=[]
         for sid in lease['strategy_ids']:
-            if sid not in self.engines:
-                self.engines[sid]=FACTORIES[sid]()
-                if sid in self._restored_engine_states:self._restore_engine(self.engines[sid],self._restored_engine_states[sid])
-            engine=self.engines[sid]
+            rapid=sid==BasketScalper.strategy_id and lease.get('execution_style')=='RAPID_BASKET'
+            key=sid+':rapid-v1' if rapid else sid
+            if key not in self.engines:
+                self.engines[key]=RapidScalper() if rapid else FACTORIES[sid]()
+                if key in self._restored_engine_states:self._restore_engine(self.engines[key],self._restored_engine_states[key])
+            engine=self.engines[key]
             if sid=='gold.turbo-momentum-scalper':
                 desired=lease.get('momentum_entry_variant','BASELINE_RETEST')
                 if engine.config.entry_variant!=desired:engine.config=replace(engine.config,entry_variant=desired)
@@ -358,7 +360,8 @@ class GoldTurboRuntime:
             spec={**spec,'quote_to_account_conversion':max(rates)}
         known_comments={link['comment'] for link in self.links.values()}
         orphaned=any(p.get('magic')==MAGIC and p.get('comment') not in known_comments for p in positions)
-        if now-self._history_at>=1000:
+        rapid_active=bool(lease and lease.get('execution_style')=='RAPID_BASKET') or any(b.state!='CLOSED' and b.config.rapid_children>1 for b in self.books.values())
+        if now-self._history_at>=(200 if rapid_active else 1000):
             since=self._history_since or min([b.envelope.created_at_ms for b in self.books.values() if b.state!='CLOSED']+[now-60000])
             rows=self.client.gold_turbo_history(max(0,since-5000))
             if not isinstance(rows,list):raise RuntimeError('TURBO_COMPLETE_HISTORY_REQUIRED')
@@ -380,6 +383,7 @@ class GoldTurboRuntime:
             try:self._reconcile(book,facts,positions,history,now)
             except (ValueError,RuntimeError):book.close_all('PROVIDER_RECONCILIATION_REQUIRED',now)
             if self.revoked or now>=self.subscription_until or not allowed:book.close_all('ACCESS_OR_ACCOUNT_LOCK',now)
+            if book.config.rapid_children>1 and now-book.envelope.created_at_ms>=3000 and any(p.open_lots>0 for p in book.positions.values()):book.close_all('RAPID_THREE_SECOND_EXIT_REQUEST',now)
             mark=book.evaluate(snap,facts,now)
             self._marks[book.envelope.basket_id]=mark
             for pid,p in list(book.positions.items()):
@@ -445,7 +449,8 @@ class GoldTurboRuntime:
             active=next((b for b in self.books.values() if sid==BasketScalper.strategy_id and b.base_plan.strategy_id==sid and b.state=='OPEN' and b.base_side==plan.side),None)
             allocation=min(headroom,(active.envelope.risk_allowance_money-active.committed_risk(facts)) if active else headroom)
             if rapid:
-                plan=replace(plan,expires_at_ms=now+8000,maximum_hold_ms=min(plan.maximum_hold_ms,180000))
+                if any(p['symbol']==spec['broker_symbol'] for p in positions+orders):continue
+                plan=replace(plan,expires_at_ms=min(plan.expires_at_ms,now+2000),maximum_hold_ms=5000)
                 decision=replace(decision,plan=plan)
                 allocation=min(allocation,headroom/lease['rapid_children'])
             elif sid==BasketScalper.strategy_id:allocation=min(allocation,(active.envelope.risk_allowance_money if active else headroom)*.5)
