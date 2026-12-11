@@ -59,7 +59,7 @@ export function CryptoVipChannel() {
       current.rows.length === 0 ? <p className="mt-2 text-sm text-zinc-400">No published updates yet.</p> :
       <ul className="divide-y divide-zinc-800">{current.rows.map(row => <li key={row.setup_id} className="py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <strong>{row.symbol} · {row.direction}{row.track && " · "+row.track}</strong><span className="text-sm">{labels[row.status]}</span>
+          <strong>{row.symbol} · {row.direction}{row.track && " · "+row.track}</strong><span className="text-sm">{row.management==='NATIVE_REFERENCE'&&row.status==='REGIME_EXIT'?'Strategy exit':labels[row.status]}</span>
         </div>
         <time className="text-xs text-zinc-400" dateTime={row.occurred_at}>{localTime.format(new Date(row.occurred_at))} EAT</time>
         {row.status === 'CANCELLED' ? <p className="mt-1 text-sm">{cancelReasons[row.detail ?? ''] ?? 'Closed without entry.'}</p> :
