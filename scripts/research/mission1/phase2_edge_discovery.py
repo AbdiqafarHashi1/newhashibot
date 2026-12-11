@@ -15,7 +15,7 @@ from crypto_prop_idea import atr,ema
 from crypto_prop_profiles import load_profiles
 from crypto_prop_equity_ramp_replay import SprintOnly
 from phase2_provider_cohort_screen import evaluation_row,summarize,funded_row,MONTH_STARTS,START,END
-from phase2_hyro_instant_screen import screen as instant_screen
+from phase2_hyro_instant_screen import InstantCampaign, qualifying_trade
 
 # All are candidate contracts predating the study. The input loader rejects
 # absent history, so a failed breadth input cannot silently become a pass.
@@ -98,6 +98,16 @@ class Discovery(SprintOnly):
     def risk_fraction(self,equity):
         return min(super().risk_fraction(equity),getattr(self,'cap',1.))
 
+class DiscoveryInstant(InstantCampaign):
+    def fixed_reward(self,engine):
+        return REWARD[engine] if engine in REWARD else super().fixed_reward(engine)
+    def break_even_trigger(self,engine):
+        return None if engine in REWARD else super().break_even_trigger(engine)
+
+def funded_candidate(tape,offers,trail,start,end,profile):
+    r=Discovery(tape,offers,trail,start,end,'FUNDED',profile=deepcopy(profile)).run()
+    return {k:r[k] for k in ('start','end','balance','equity','drawdown','failure','failure_at','payouts','months','counters')}
+
 def rows_for(offers,universe,engines):
     return {at:[s for s in g if s.symbol in universe and s.engine in engines] for at,g in offers.items()}
 
@@ -163,9 +173,23 @@ def main():
         for cost,slip in [('base',.0005),('adverse',.001)]:
             campaign.TAKER,campaign.SLIP=.0006,slip
             profile=deepcopy(profiles[firm]);profile['payout_harvest']={'mid_month':.05,'month_end_min':.05}
-            fo=[funded_row(tape,offers,trail,s,min(s+30*DAY,END),profile) for s in MONTH_STARTS if s+30*DAY<=END]
-            row={'firm':firm,'book':r['book'],'width':r['width'],'tier':r['tier'],'cost':cost,'monthly_starts':len(fo),'with_modeled_withdrawal':sum(bool(x['model_withdrawals']) for x in fo),'cohorts':fo,'note':'Funded wrapper separate from evaluation; candidate fixed exits use original Funded replay defaults.'}
+            fo=[funded_candidate(tape,offers,trail,s,min(s+30*DAY,END),profile) for s in MONTH_STARTS if s+30*DAY<=END]
+            row={'firm':firm,'book':r['book'],'width':r['width'],'tier':r['tier'],'cost':cost,'monthly_starts':len(fo),'with_modeled_withdrawal':sum(bool(x['payouts']) for x in fo),'cohorts':fo,'note':'Same entry and exit identity, separate funded risk wrapper.'}
             nominees.append(row);print('FUNDED_NOMINEE',firm,r['book'],r['width'],cost,row['with_modeled_withdrawal'],len(fo),flush=True)
     output.with_name(output.stem+'-funded.json').write_text(json.dumps(nominees,allow_nan=False))
+    instant=[]
+    for book,engines in books.items():
+        offers=rows_for(all_offers,set(ordered),engines)
+        for cost,slip in [('base',.0005),('adverse',.001)]:
+            campaign.TAKER,campaign.SLIP=.0006,slip
+            cohort=[]
+            for start in MONTH_STARTS:
+                if start+90*DAY>END:continue
+                sim=DiscoveryInstant(tape,offers,trail,start,start+90*DAY,'FUNDED',risk=.0035)
+                x=sim.run()
+                cohort.append({'start':start,'days_to_review':(sim.target_at-start)/DAY if sim.target_at is not None else None,'failure':x['failure'],'balance':x['balance'],'drawdown':x['drawdown'],'qualifying_days':len(sim.qualifying_days)})
+            row={'book':book,'cost':cost,'width':args.width,'starts':len(cohort),'by30':sum(x['days_to_review'] is not None and x['days_to_review']<=30 for x in cohort),'by90':sum(x['days_to_review'] is not None for x in cohort),'cohorts':cohort}
+            instant.append(row);print('INSTANT',book,cost,args.width,row['by30'],row['by90'],row['starts'],flush=True)
+    output.with_name(output.stem+'-instant.json').write_text(json.dumps(instant,allow_nan=False))
 
 if __name__=='__main__':main()
