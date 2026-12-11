@@ -38,3 +38,30 @@ export function trialRiskCeiling(a:any,signal:any,requested:number){
  const cap=mode==='PROP_INSTANT'?.0035:mode==='PROP_FUNDED'?.005:.0125;
  return r.demo_product==='INSTANT'||custom?Math.min(requested,cap):requested;
 }
+
+/** Bybit sandbox emulation only. It is NOT a purchased Hyro Instant contract.
+ * The daily balance anchor is the existing observed-account tracker; retain
+ * stricter internal guards and do not claim official payout eligibility.
+ */
+export function isInstantDemo(a:any){
+ const r=a.policy_overrides?.approved_prop_rules;
+ return a.provider==='bybit'&&a.environment==='demo'&&r?.firm_profile==='HYRO_BYBIT_2STEP'&&r.account_stage==='FUNDED'&&r.demo_product==='INSTANT'&&Array.isArray(r.demo_strategy_ids);
+}
+export function instantDemoDecision(s:{equity:number;balance:number;startingBalance:number;dayOpenBalance:number;pendingEntries:number;grossNotional:number;recentClosed:{net:number;closedAt:number}[];now:number}){
+ if(![s.equity,s.balance,s.startingBalance,s.dayOpenBalance,s.grossNotional].every(Number.isFinite)||Math.min(s.equity,s.balance,s.startingBalance,s.dayOpenBalance)<=0||s.grossNotional<0)throw Error('INSTANT_DEMO_EVIDENCE_REQUIRED');
+ const d=(action:'ENTER'|'HOLD'|'FLATTEN',reason:string)=>({action,reason,risk:.0035,reduced:false});
+ if(s.equity<=s.startingBalance*.955)return d('FLATTEN','STATIC_GUARD');
+ if(s.equity<=s.dayOpenBalance-.025*s.startingBalance)return d('FLATTEN','DAILY_LOSS_GUARD');
+ if(Math.min(s.balance,s.equity)>=s.startingBalance*1.03)return d('FLATTEN','INSTANT_DEMO_TARGET');
+ if(s.pendingEntries>0)return d('HOLD','RECONCILIATION_PENDING');
+ const recent=[...s.recentClosed].sort((a,b)=>b.closedAt-a.closedAt).slice(0,3);
+ if(recent.length===3&&recent.every(x=>x.net<0)&&s.now-recent[0].closedAt<48*3600000)return d('HOLD','INSTANT_DEMO_COOLDOWN');
+ // Conservative full-notional-as-margin bound for an isolated demo. No
+ // assumptions about leverage or provider-specific margin discounts.
+ if(s.grossNotional>=.25*s.startingBalance)return d('HOLD','INSTANT_DEMO_EXPOSURE_LIMIT');
+ return d('ENTER','INSTANT_DEMO_ENTRY');
+}
+export function instantDemoRisk(s:{equity:number;startingBalance:number;dayOpenBalance:number;openStopRiskCash:number},requested:number){
+ if(![s.equity,s.startingBalance,s.dayOpenBalance,s.openStopRiskCash,requested].every(Number.isFinite)||s.equity<=0||s.startingBalance<=0||s.dayOpenBalance<=0||s.openStopRiskCash<0)return 0;
+ return Math.max(0,Math.min(.0035,requested,(.9*Math.min(s.equity-.955*s.startingBalance,s.equity-s.dayOpenBalance+.025*s.startingBalance)-s.openStopRiskCash)/s.equity));
+}
