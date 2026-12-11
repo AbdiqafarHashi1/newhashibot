@@ -1,0 +1,53 @@
+name: Phase 2 final verification
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths:
+      - .github/workflows/phase2-final-verification.yml
+      - scripts/research/crypto-phase2/prepare-personal-20.py
+      - scripts/research/crypto-phase2/personal-20-native-offers.ts
+      - scripts/research/crypto-phase2/personal-20-native-replay.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --import tsx --test tests/operations/cryptoExpandedGrowth.test.ts tests/operations/cryptoHyroInstantPolicy.test.ts tests/operations/cryptoPropHeadroom.test.ts tests/operations/executionStrategyPresets.test.ts
+  native-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        period: ['2025', '2026']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python -m py_compile scripts/research/crypto-phase2/prepare-personal-20.py scripts/research/crypto-phase2/personal-20-native-replay.py
+      - run: python -u scripts/research/crypto-phase2/prepare-personal-20.py --period ${{ matrix.period }} --out /tmp/native20
+      - run: |
+          mkdir -p /tmp/native20-receipt
+          node --max-old-space-size=4096 --import tsx scripts/research/crypto-phase2/personal-20-native-offers.ts /tmp/native20 > /tmp/native20-offers.json
+          python scripts/research/crypto-phase2/personal-20-native-replay.py /tmp/native20-offers.json > /tmp/native20-receipt/results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase2-final-native-${{ matrix.period }}
+          path: /tmp/native20-receipt/
+          if-no-files-found: warn
