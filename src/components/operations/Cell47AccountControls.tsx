@@ -1,3 +1,4 @@
+import {LEGACY_CELL47_LINEUP,nativeDemoLineupOptions} from '../../../supabase/functions/_shared/cell47-custom-lineup';
 import {CryptoDemoStrategyLab} from './CryptoDemoStrategyLab';
 import {useCallback,useEffect,useState} from 'react';
 import { CELL47_PRESETS, CELL47_STAGES, type Cell47Preset } from '../../../supabase/functions/_shared/cell47-profile';
@@ -11,13 +12,14 @@ export interface Cell47Account {
   provider:string;
   account_mode?:string;
   environment?:string;
-  policy_overrides?:{approved_prop_rules?:{firm_profile?:string;account_stage?:string;initial_balance?:number}};
+  policy_overrides?:{approved_prop_rules?:{firm_profile?:string;account_stage?:string;initial_balance?:number;strategy_lineup?:string[]}};
 }
 
 export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;onSaved:()=>Promise<void>}) {
   const profile=account.policy_overrides?.approved_prop_rules;
   const [preset,setPreset]=useState(profile?.firm_profile??'');
   const [stage,setStage]=useState(profile?.account_stage??'PHASE_1');
+  const [lineup,setLineup]=useState<string[]>(profile?.strategy_lineup??[...LEGACY_CELL47_LINEUP]);
   const [balance,setBalance]=useState(String(profile?.initial_balance??''));
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
   const [view,setView]=useState<'TWO_STEP'|'INSTANT'>('TWO_STEP');
@@ -28,6 +30,8 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
     const adapter=CELL47_PRESETS[name].adapter;
     return adapter==='TELEGRAM_SIGNAL'||adapter==='MT5_BRIDGE'&&provider==='MT5_PROP'||adapter==='BYBIT_API'&&provider==='BYBIT';
   });
+  const customDemo=provider==='BYBIT'&&account.environment==='demo'&&preset==='HYRO_BYBIT_2STEP';
+  const lineupOptions=[...LEGACY_CELL47_LINEUP.map(id=>({id,label:id.replaceAll('_',' ')})),...(customDemo?nativeDemoLineupOptions(stage):[])];
   const selectedProfile=presets.includes(preset as Cell47Preset)?CELL47_PRESETS[preset as Cell47Preset]:undefined;
   const selectedStage=CELL47_STAGES.find(name=>name===stage);
   const target=selectedStage?selectedProfile?.target[selectedStage]:undefined;
@@ -37,7 +41,7 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
     try {
       const {data,error}=await supabase.functions.invoke('phase-h-authority',{body:{
         action:'admin_account_controls',customer_id:account.customer_id,execution_account_id:account.id,
-        firm_profile:preset,account_stage:stage,stage_starting_balance:Number(balance),
+        firm_profile:preset,account_stage:stage,stage_starting_balance:Number(balance),strategy_lineup:customDemo?lineup:[...LEGACY_CELL47_LINEUP],
       }});
       if(error||data?.state!=='SAVED')throw Error(await adminRequestError(data,error));
       await onSaved();
@@ -51,21 +55,22 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Crypto Prop product"><button type="button" aria-pressed={view==='TWO_STEP'} onClick={()=>setView('TWO_STEP')} className={`rounded border p-2 text-sm ${view==='TWO_STEP'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Evaluation / Funded</button><button type="button" aria-pressed={view==='INSTANT'} onClick={()=>setView('INSTANT')} className={`rounded border p-2 text-sm ${view==='INSTANT'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Instant</button></div>
     {view==='INSTANT'?<div className="space-y-2 rounded border border-amber-800 p-3 text-sm"><p className="font-medium text-amber-200">Hyro Instant · policy preview, not enabled</p><p className="text-xs text-zinc-400">Selected research candidate: Cell47 + 12h session persistence. 8/20 modeled 30-day target reviews at base costs, 7/20 adverse; 12/20 and 9/20 within 90 days. This four-engine variant is not connected to the dispatcher.</p><p>Internal cycle target: 3% · static loss floor: {HYRO_INSTANT_LIMITS.totalLossPct}% · daily loss ceiling: {HYRO_INSTANT_LIMITS.dailyLossPct}%.</p><p className="text-xs text-zinc-400">Requires verified account contract, commercial automation permission, authoritative provider records and execution integration. No account change, order or payout can be initiated here.</p></div>:<>
     <div className="grid gap-3 md:grid-cols-3">
-      <label className="text-sm">Firm Preset<select className="mt-1 block w-full rounded bg-zinc-900 p-2" value={preset} onChange={event=>{setPreset(event.target.value);if(event.target.value==='BREAKOUT_1STEP_MANUAL'&&stage==='PHASE_2')setStage('PHASE_1');}}>
+      <label className="text-sm">Firm Preset<select className="mt-1 block w-full rounded bg-zinc-900 p-2" value={preset} onChange={event=>{setPreset(event.target.value);setLineup([...LEGACY_CELL47_LINEUP]);if(event.target.value==='BREAKOUT_1STEP_MANUAL'&&stage==='PHASE_2')setStage('PHASE_1');}}>
         <option value="">Select preset</option>
         {account.account_mode==='PERSONAL'&&<option value="PERSONAL">Personal</option>}
         {presets.map(name=><option key={name} value={name}>{({CFT_2STEP:'CFT · Two-Step',BRIGHT_2STEP:'Bright · Two-Step',HYRO_BYBIT_2STEP:'Hyro · Two-Step',BREAKOUT_1STEP_MANUAL:'Breakout · manual legacy'} as const)[name]}</option>)}
       </select></label>
       {preset&&preset!=='PERSONAL'&&<>
-        <label className="text-sm">Account Stage<select className="mt-1 block w-full rounded bg-zinc-900 p-2" value={stage} onChange={event=>setStage(event.target.value)}>
+        <label className="text-sm">Account Stage<select className="mt-1 block w-full rounded bg-zinc-900 p-2" value={stage} onChange={event=>{setStage(event.target.value);setLineup([...LEGACY_CELL47_LINEUP]);}}>
           {CELL47_STAGES.filter(name=>name!=='PHASE_2'||preset!=='BREAKOUT_1STEP_MANUAL').map(name=><option key={name} value={name}>{name==='PHASE_1'?'Evaluation · Phase 1':name==='PHASE_2'?'Evaluation · Phase 2':'Funded account'}</option>)}
         </select></label>
         <label className="text-sm">Stage starting balance<input type="number" min="1" max="25000" step="0.01" value={balance} onChange={event=>setBalance(event.target.value)} className="mt-1 block w-full rounded bg-zinc-900 p-2" /></label>
       </>}
     </div>
-    {selectedProfile&&selectedStage&&<div className="rounded border border-zinc-700 p-3 text-xs leading-5 text-zinc-300">{preset==='CFT_2STEP'?(stage==='FUNDED'?'Retained protected Cell47 funded control; sustainable harvest and verified debit accounting, not forced 5% monthly returns.':'Retained Cell47 C1/C2/C6, 10 assets; existing execution headroom cap and two-slot limits.') : preset==='HYRO_BYBIT_2STEP'?'Retained three-engine demo control; 12h session persistence addition is a research candidate only, not an approved strategy or provider contract.':preset==='BREAKOUT_1STEP_MANUAL'?'Manual-only One-Step route; research does not support automated enrollment.':'Legacy profile retained.'}</div>}
+    {customDemo&&<fieldset className="space-y-2 rounded border border-zinc-700 p-3"><legend className="text-sm font-medium">Engine strategy selection · Bybit demo</legend><p className="text-xs text-zinc-400">Choose original or custom engines. New entries use the existing account limits and native Bybit protection. Save while paused and flat; the owner must recertify and explicitly start the demo. New strategies are unmeasured.</p>{lineupOptions.map(x=><label key={x.id} className="block text-sm"><input type="checkbox" checked={lineup.includes(x.id)} onChange={e=>setLineup(old=>e.target.checked?[...old,x.id]:old.filter(id=>id!==x.id))}/> {x.label}</label>)}</fieldset>}
+    {selectedProfile&&selectedStage&&<div className="rounded border border-zinc-700 p-3 text-xs leading-5 text-zinc-300">{preset==='CFT_2STEP'?(stage==='FUNDED'?'Retained protected Cell47 funded control; sustainable harvest and verified debit accounting, not forced 5% monthly returns.':'Retained Cell47 C1/C2/C6, 10 assets; existing execution headroom cap and two-slot limits.') : preset==='HYRO_BYBIT_2STEP'?'Select the original or new strategy lineup for the owner Bybit demo. Provider authorization and recertification still apply.':preset==='BREAKOUT_1STEP_MANUAL'?'Manual-only One-Step route; research does not support automated enrollment.':'Legacy profile retained.'}</div>}
     {selectedProfile&&selectedStage&&<div className="rounded bg-zinc-900 p-3 text-xs leading-6 text-zinc-300">{target!==undefined?`Evaluation target: ${(target*100).toFixed(0)}%`:`Existing funded harvest: ${(selectedProfile.harvest.mid_month*100).toFixed(0)}% mid-month / ${(selectedProfile.harvest.month_end_min*100).toFixed(0)}% month-end minimum`} · Internal daily lock: {Math.abs(selectedProfile.dailyLoss*100).toFixed(1)}% · Internal static lock: {Math.abs(selectedProfile.staticLoss*100).toFixed(1)}% · Slots: {selectedProfile.slots}. Provider confirmation and recertification remain required.</div>}
-    <button type="button" disabled={busy||!preset||preset!=='PERSONAL'&&(!selectedProfile||!selectedStage||selectedProfile.risk[selectedStage]===undefined||!(Number(balance)>0&&Number(balance)<=25000))} onClick={()=>void save()} className="rounded border border-cyan-700 px-3 py-2 text-sm disabled:opacity-50">Save preset</button></>}
+    <button type="button" disabled={busy||!preset||customDemo&&!lineup.length||preset!=='PERSONAL'&&(!selectedProfile||!selectedStage||selectedProfile.risk[selectedStage]===undefined||!(Number(balance)>0&&Number(balance)<=25000))} onClick={()=>void save()} className="rounded border border-cyan-700 px-3 py-2 text-sm disabled:opacity-50">Save preset</button></>}
     {account.account_mode!=='PERSONAL'&&<CryptoDemoStrategyLab key={account.id+':'+view+':'+(profile?.account_stage??account.account_mode)} account={account} mode={view==='INSTANT'?'PROP_INSTANT':profile?.account_stage==='FUNDED'||account.account_mode==='PROP_FUNDED'?'PROP_FUNDED':'PROP_EVALUATION'}/>}
     {notice&&<p role="status" className="text-sm text-amber-200">{notice}</p>}
   </section>;
