@@ -1,0 +1,27 @@
+name: Phase 2 custom wiring
+on:
+  push:
+    branches: [release/crypto-execution-prop]
+    paths:
+      - .github/workflows/phase2-custom-wiring.yml
+      - supabase/functions/_shared/crypto-custom-strategies.ts
+      - supabase/functions/_shared/crypto-custom-demo-preview.ts
+      - tests/operations/cryptoCustomStrategies.test.ts
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wiring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Structural checks only
+        run: node --import tsx --test tests/operations/cryptoCustomStrategies.test.ts tests/operations/cryptoExpandedGrowth.test.ts tests/operations/cryptoPropHeadroom.test.ts tests/operations/cryptoHyroInstantPolicy.test.ts
+      - name: Build account UI
+        run: npm run build
