@@ -30,12 +30,12 @@ export async function sendCell47ManualIntent(db:any,token:string,id:string,reque
  return {success:true};
 }
 
-async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Promise<Cell47AccountSnapshot&{openStopRiskCash:number}>{
+export async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Promise<Cell47AccountSnapshot&{openStopRiskCash:number;peakEquity:number}>{
  const fresh=new Date(now-90_000).toISOString(),day=new Date(now).toISOString().slice(0,10);
  const [proof,tracking,closed,settlements]=await Promise.all([
   db.from('execution_account_runtime_proof').select('observed_at,account_state')
     .eq('customer_id',a.customer_id).eq('provider',a.provider).eq('account_id',a.account_id)
-    .eq('execution_instance_id',a.execution_instance_id).eq('credential_ref',a.credential_ref)
+    .eq('execution_instance_id',a.execution_instance_id).eq('credential_ref',a.credential_ref).eq('environment',a.environment)
     .eq('monitor_status','healthy').gte('observed_at',fresh).lte('observed_at',new Date(now).toISOString()).maybeSingle(),
   db.from('account_observed_risk_tracking').select('*').eq('execution_account_id',a.id).eq('customer_id',a.customer_id).maybeSingle(),
   db.from('account_closed_provider_outcomes').select('closed_at,net_pnl,currency')
@@ -69,7 +69,7 @@ async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Prom
  const credited=[...daily.values()].reduce((sum,pnl)=>sum+(pnl>0?Math.min(pnl,cap):pnl),0);
  const notional=positions.reduce((sum:number,p:any)=>sum+Math.abs(Number(p.positionValue??p.notional??(Number(p.size??p.quantity)*Number(p.markPrice??p.mark_price)))),0);
  return {
-  equity:Number(t.last_equity),balance:Number(t.last_balance),startingBalance:opening,dayOpenBalance:Number(t.daily_starting_balance),
+  equity:Number(t.last_equity),balance:Number(t.last_balance),peakEquity:Number(t.total_peak_equity),startingBalance:opening,dayOpenBalance:Number(t.daily_starting_balance),
   openSymbols:[...new Set<string>([...items,...positions].map(x=>String(x.signal?.symbol??x.symbol)))],
   grossNotional:notional,openStopRiskCash,pendingEntries:inFlight.length+raw.open_orders.filter((o:any)=>!(o.reduceOnly===true||o.reduceOnly==='true'||o.reduce_only===true||o.reduce_only==='true')).length,
   fundedReduced:false,recentClosed:booked.map((x:any)=>({net:Number(x.net_pnl),closedAt:Date.parse(x.closed_at)})),
@@ -80,8 +80,8 @@ async function ownedSnapshot(db:any,a:any,rules:any,items:any[],now:number):Prom
 
 export async function drainCell47Accounts(db:any,options:{telegramToken:string;enableBybit:boolean;request?:typeof fetch},now=Date.now()){
  const request=options.request??fetch;
- const pending=await db.from('cell47_account_intents').select('*').eq('state','PENDING').order('boundary').order('priority').order('execution_account_id').limit(25);
- const open=await db.from('cell47_account_intents').select('*').in('state',['CLAIMED','DISPATCHED','PLACED','UNCERTAIN']).limit(250);
+ const pending=await db.from('cell47_account_intents').select('*').eq('state','PENDING').not('signal','cs','{"owner_personal_trial":true}').order('boundary').order('priority').order('execution_account_id').limit(25);
+ const open=await db.from('cell47_account_intents').select('*').in('state',['CLAIMED','DISPATCHED','PLACED','UNCERTAIN']).not('signal','cs','{"owner_personal_trial":true}').limit(250);
  if(pending.error||open.error)throw Error('CELL47_INTENT_LOOKUP_FAILED');
  const items:any[]=open.data??[],accounts=new Map<string,any>(),observedAccounts=new Set<string>();
  const result:{id:string;state:string}[]=[];
