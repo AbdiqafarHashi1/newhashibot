@@ -63,8 +63,9 @@ export async function enqueueCustomPropDemo(db:any,now=Date.now(),request:typeof
    }
   }catch(e){console.warn('CUSTOM_PROP_MARKET_BLOCKED',job.id,job.symbol,e instanceof Error?e.message:'UNKNOWN');}
  }
- if(!offers.length)return 0;
+ if(!offers.length||Date.now()-at>=90000)return 0;
  // Do not overwrite the retained hourly batch or publish candidates to other accounts.
+ if(at%3600000===0){const b=await db.from('cell47_scan_batches').select('boundary').eq('boundary',timestamp).maybeSingle();if(b.error||!b.data)return 0;}
  const batch=await db.from('cell47_scan_batches').upsert({boundary:timestamp,signals:[],h4_atr:{}},{onConflict:'boundary',ignoreDuplicates:true});
  if(batch.error)throw Error('CUSTOM_PROP_CLOCK_ANCHOR_FAILED');
  const result=await db.from('cell47_account_intents').upsert(offers,{onConflict:'execution_account_id,boundary,signal,profile_revision',ignoreDuplicates:true});
