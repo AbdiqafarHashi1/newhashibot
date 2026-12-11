@@ -360,7 +360,7 @@ class GoldTurboRuntime:
             spec={**spec,'quote_to_account_conversion':max(rates)}
         known_comments={link['comment'] for link in self.links.values()}
         orphaned=any(p.get('magic')==MAGIC and p.get('comment') not in known_comments for p in positions)
-        rapid_active=bool(lease and lease.get('execution_style')=='RAPID_BASKET') or any(b.state!='CLOSED' and b.config.rapid_children>1 for b in self.books.values())
+        rapid_active=bool(lease and lease.get('execution_style')=='RAPID_BASKET') or any(b.state!='CLOSED' and b.base_plan.strategy_version=='0.2.0-rapid-research' for b in self.books.values())
         if now-self._history_at>=(200 if rapid_active else 1000):
             since=self._history_since or min([b.envelope.created_at_ms for b in self.books.values() if b.state!='CLOSED']+[now-60000])
             rows=self.client.gold_turbo_history(max(0,since-5000))
@@ -383,7 +383,7 @@ class GoldTurboRuntime:
             try:self._reconcile(book,facts,positions,history,now)
             except (ValueError,RuntimeError):book.close_all('PROVIDER_RECONCILIATION_REQUIRED',now)
             if self.revoked or now>=self.subscription_until or not allowed:book.close_all('ACCESS_OR_ACCOUNT_LOCK',now)
-            if book.config.rapid_children>1 and now-book.envelope.created_at_ms>=3000 and any(p.open_lots>0 for p in book.positions.values()):book.close_all('RAPID_THREE_SECOND_EXIT_REQUEST',now)
+            if book.base_plan.strategy_version=='0.2.0-rapid-research' and now-book.envelope.created_at_ms>=3000:book.close_all('RAPID_THREE_SECOND_EXIT_REQUEST',now)
             mark=book.evaluate(snap,facts,now)
             self._marks[book.envelope.basket_id]=mark
             for pid,p in list(book.positions.items()):
@@ -418,12 +418,13 @@ class GoldTurboRuntime:
             self.last_reason='ENTRY_SUBMISSION_RECONCILIATION_REQUIRED';return
         costs=ExecutionCosts(spec['contract_size'],lease['commission_quote_per_lot_per_side'],lease['slippage_quote_per_side'],spec['tick_size'],'Account-admin configured quote-currency costs; live spread observed')
         rapid=lease.get('execution_style')=='RAPID_BASKET'
+        if not rapid and any(b.state!='CLOSED' and b.base_plan.strategy_version=='0.2.0-rapid-research' for b in self.books.values()):return
         if rapid:
             # Only one rapid basket at a time; never stack unrelated or losing entries.
             active_rapid=[b for b in self.books.values() if b.state!='CLOSED']
             if active_rapid:
                 book=active_rapid[0]
-                if len(active_rapid)!=1 or book.config.rapid_children<=1:return
+                if len(active_rapid)!=1 or book.base_plan.strategy_version!='0.2.0-rapid-research' or book.config.rapid_children<=1:return
                 plan=rapid_child_plan(book,snap,now)
                 if plan is None:return
                 headroom=min(available,book.envelope.risk_allowance_money-book.committed_risk(facts),a['equity']*lease['risk_pct']/100,self.guard['day_equity']*lease['daily_loss_pct']/100-(self.guard['day_equity']-a['equity']))
@@ -455,6 +456,7 @@ class GoldTurboRuntime:
                 allocation=min(allocation,headroom/lease['rapid_children'])
             elif sid==BasketScalper.strategy_id:allocation=min(allocation,(active.envelope.risk_allowance_money if active else headroom)*.5)
             sized=self._size(plan,spec,a,lease,allocation,lease['rapid_child_lots'] if rapid else None)
+            if sized is None and rapid:sized=self._size(plan,spec,a,lease,headroom,lease['rapid_child_lots'])
             if sized is None:continue
             lots,native_budget=sized
             new_book=active is None
