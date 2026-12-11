@@ -17,7 +17,7 @@ test('source ROI, stop-first ambiguity, pause and duplicate scan',()=>{
  const result=advanceNative(first.state,{at:at+five,series:[spot([...history,hit])],allows:()=>false});
  assert.equal(result.results[0].outcome,'TP1');assert.equal(result.events.length,0);assert.equal(result.state.positions[k],undefined);
  const both=advanceNative(first.state,{at:at+five,series:[spot([...history,{...hit,low:.06}])],allows:()=>false});
- assert.equal(both.results[0].outcome,'STOP');assert.ok(Math.abs(both.results[0].exitPrice-.0712)<1e-10);
+ assert.equal(both.results[0].outcome,'STOP');assert.ok(Math.abs(both.results[0].exitPrice!-.0712)<1e-10);
 });
 test('missing reference bars leave position active',()=>{
  const first=start(),r=advanceNative(first.state,{at:at+2*five,series:[spot([...history,bar(at+2*five,.1,.001)])],allows:()=>false});
