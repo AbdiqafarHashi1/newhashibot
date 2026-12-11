@@ -39,6 +39,8 @@ export const signalCatalog: Record<string, Spec> = {
 export const customerSignalSymbols: Readonly<Record<string,readonly string[]>> = {
   'crypto.daily-ema-trend':['ETHUSDT'], basis_shock:['AAVEUSDT'], spot_breadth:['DOGEUSDT'],
   'FX-GOLD-H1-MOMENTUM':['XAUUSD'],
+  swing_continuation:['SOLUSDT'], 'CR-EMA-SCALP':['SOLUSDT'],
+  'FX-H1-PULLBACK':['GBPUSD','USDJPY'], 'FX-BALANCE':['XAUUSD'],
 };
 
 export type SignalControl = { strategy_id: string; version: string; enabled_symbols: string[]; publication_symbols: string[]; shadow_enabled: boolean;
