@@ -44,3 +44,24 @@ export function selectVipCandidates(proposals:readonly VipCandidate[]):ReadonlyS
  }
  return chosen;
 }
+
+/** Collect from both lanes under the existing scanner lease, then commit only the shared winners.
+ * A failed native commit prevents the legacy commit; an already committed native winner is
+ * protected by persisted occupancy on retry. No broker orders or external sends occur here.
+ */
+export async function coordinateVipBatches<N extends {occupied:readonly string[];errors:readonly string[]},L>(
+ native:(arbitration:BatchArbitration<N>)=>Promise<N>,
+ legacy:(occupied:readonly string[],arbitration:BatchArbitration<L>)=>Promise<L>
+){
+ const proposals:VipCandidate[]=[];
+ const collect:CandidateGate=c=>{proposals.push(c);return false;};
+ let commitNative:((gate:CandidateGate)=>Promise<N>)|undefined;
+ let commitLegacy:((gate:CandidateGate)=>Promise<L>)|undefined;
+ const n=await native({collect,defer:fn=>{commitNative=fn;}});
+ if(n.errors.includes('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE'))throw Error('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE');
+ const l=await legacy(n.occupied,{collect,defer:fn=>{commitLegacy=fn;}});
+ const winners=selectVipCandidates(proposals),gate:CandidateGate=c=>winners.has(c.id);
+ const nativeResult=commitNative?await commitNative(gate):n;
+ const legacyResult=commitLegacy?await commitLegacy(gate):l;
+ return {native:nativeResult,legacy:legacyResult,proposed:proposals.length,selected:winners.size};
+}
