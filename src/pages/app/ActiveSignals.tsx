@@ -276,9 +276,9 @@ function SignalDesk({ userId }: { userId: string }) {
       )}
 
       <div className="mt-8 flex items-start gap-2 text-xs text-zinc-500 bg-zinc-900/40 p-4 rounded-xl border border-zinc-800/60">
-        <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-500/80" />
+        <AlertTriangle size={14} className="mt-0.5 shrink-0 text-zinc-400" />
         <span>
-          <strong>Execution Notice:</strong> Signals are generated algorithmically with institutional liquidity verification. For best outcomes, execute within the first 15 minutes of issuance. Do not chase trades if price has already reached TP1.
+          <strong>Trade plan:</strong> Follow the entry zone and expiry shown for each setup. Keep the original stop and exit plan in view; skip entries when their window or levels are no longer valid.
         </span>
       </div>
     </AppLayout>
