@@ -5,9 +5,10 @@ import { nativeSignalCatalog,nativeSpec,nativeKey,NATIVE_VERSION } from './nativ
 import { WIDTH,type Bar,type Direction,type Channel } from './types.ts';
 
 const FIVE=WIDTH['5m'], fee=.001;
+export const NATIVE_GAP_GRACE_MS=60*60_000;
 export type NativeSeries={symbol:string;venue:'SPOT'|'FX_BID';frame:'5m'|'15m'|'1h'|'4h';bars:readonly Bar[];nextOpen?:number};
 export type NativePosition={id:string;strategy:string;symbol:string;direction:Direction;channel:Channel;entry:number;initialStop:number;
-  stop:number;target:number|null;deadline:number|null;openedAt:number;lastAt:number;peak:number;version:string};
+  stop:number;target:number|null;deadline:number|null;openedAt:number;lastAt:number;peak:number;version:string;gapSince?:number};
 export type NativeWatch={id:string;strategy:string;symbol:string;direction:Direction;entry:number;stop:number;target:number;at:number;expires:number};
 export type NativeState={at:number;positions:Record<string,NativePosition>;lastSignal:Record<string,number>;watches:Record<string,NativeWatch>};
 export const emptyNativeState=():NativeState=>({at:0,positions:{},lastSignal:{},watches:{}});
@@ -17,7 +18,7 @@ export type NativeEvent={management:'NATIVE_REFERENCE';strategy_id:string;strate
   tp1?:number;tp2?:number;expires_at?:string;entry_expires_at?:string;exit_by?:string;trigger_condition?:string;cancel_reason?:'EXPIRED'|'FRONT_RUN_TP1'|'CORRELATION_BLOCK';
   native_terms:{roi?:readonly (readonly [number,number])[];time_stop_minutes?:number;indicator_exit:boolean;trailing?:{positive:number;offset:number;onlyAfterOffset:boolean}}};
 export type NativeResult={management:'NATIVE_REFERENCE';setupId:string;strategy:string;symbol:string;version:string;channel:Channel;direction:Direction;
-  outcome:'TP1'|'STOP'|'REGIME_EXIT'|'TIME_EXIT'|'TRAIL_UPDATE';closedAt:number;exitPrice:number;netR?:number};
+  outcome:'TP1'|'STOP'|'REGIME_EXIT'|'TIME_EXIT'|'TRAIL_UPDATE'|'UNRESOLVED';closedAt:number;exitPrice?:number;netR?:number;reason?:'MISSING_REFERENCE_BARS'|'MISSING_INDICATOR_HISTORY'};
 const side=(d:Direction)=>d==='LONG'?1:-1;
 const key=(venue:string,symbol:string,frame:string)=>[venue,symbol,frame].join(':');
 const time=(t:number)=>new Date(t).toISOString();
@@ -105,7 +106,9 @@ export function advanceNative(previous:NativeState,input:NativeInput){
   for(const [k,p] of Object.entries(state.positions)){
     const spec=nativeSpec(p.strategy);
     if(!spec){gaps.push(k+':UNKNOWN_STRATEGY');continue;}
-    const rows=get(spec.venue,p.symbol,'5m')?.bars.filter(b=>b.at>p.lastAt)??[];
+    const history=get(spec.venue,p.symbol,'5m')?.bars??[];
+    const rows=history.filter(b=>b.at>p.lastAt);
+    let gap:NativeResult['reason'];
     if(!rows.length&&p.lastAt<at){gaps.push(k+':MISSING_REFERENCE_BARS');continue;}
     const profile=spec.source?externalSpotRules[spec.source]:undefined;
     const d=profile?sourceDecisions(p.strategy,p.symbol):undefined;
@@ -113,11 +116,11 @@ export function advanceNative(previous:NativeState,input:NativeInput){
     let latestTrail:number|undefined;
     for(let i=0;i<rows.length;i++){
       const b=rows[i],start=b.at-FIVE;
-      if(!complete(p,p.lastAt,b.at)){gaps.push(k+':MISSING_REFERENCE_BARS');break;}
+      if(!complete(p,p.lastAt,b.at)){gap='MISSING_REFERENCE_BARS';break;}
       // On an indicator boundary, next-open exit precedes later intrabar moves.
       if(profile&&start%WIDTH[spec.frame]===0&&start>p.openedAt){
         const decision=d?.get(start);
-        if(!decision){gaps.push(k+':MISSING_INDICATOR_HISTORY');break;}
+        if(!decision){gap='MISSING_INDICATOR_HISTORY';break;}
         if(decision.exit){result(p,'REGIME_EXIT',b.at,b.open);delete state.positions[k];break;}
       }
       if(p.deadline!==null&&start>=p.deadline){result(p,'TIME_EXIT',b.at,b.open);delete state.positions[k];break;}
@@ -139,6 +142,20 @@ export function advanceNative(previous:NativeState,input:NativeInput){
         if(raised>p.stop){p.stop=raised;latestTrail=b.at;}
       }
       p.lastAt=b.at;
+      delete p.gapSince;
+    }
+    if(state.positions[k]&&gap){
+      gaps.push(k+':'+gap);
+      // Start the recovery timer only on a fresh observation, not a closed market or stale feed.
+      // Retire a reference only after the bounded recovery window. Never infer a stop or target.
+      if(history.at(-1)?.at===at){
+        p.gapSince??=at;
+        if(at-p.gapSince>=NATIVE_GAP_GRACE_MS){
+          results.push({management:'NATIVE_REFERENCE',setupId:p.id,strategy:p.strategy,symbol:p.symbol,version:p.version,
+            channel:p.channel,direction:p.direction,outcome:'UNRESOLVED',closedAt:at,reason:gap});
+          delete state.positions[k];
+        }
+      }
     }
     if(state.positions[k]){
       occupied.add(p.symbol);
