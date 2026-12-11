@@ -27,7 +27,8 @@ export async function drainOwnerPersonalTrials(db:any,options:{enableBybit:boole
    const locks=await db.from('cell47_account_locks').select('reason').eq('execution_account_id',a.id).eq('profile_revision',p.profile_revision).in('scope',['STAGE',timestamp.slice(0,10)]).limit(1);
    if(locks.error)throw Error('OWNER_PERSONAL_LOCK_LOOKUP');
    let flatten=locks.data?.[0]?.reason;
-   const decision=s?ownerPersonalRisk(p,s):null;
+   let decision:ReturnType<typeof ownerPersonalRisk>|null=null;
+   try{if(s)decision=ownerPersonalRisk(p,s);}catch{if(item.state==='PENDING')throw Error('OWNER_PERSONAL_RISK_EVIDENCE_REQUIRED');}
    if(!flatten&&decision?.action==='FLATTEN'){
     flatten=decision.reason;
     const saved=await db.from('cell47_account_locks').upsert({execution_account_id:a.id,profile_revision:p.profile_revision,scope:flatten==='PERSONAL_DAILY_GUARD'?timestamp.slice(0,10):'STAGE',reason:flatten},{onConflict:'execution_account_id,profile_revision,scope',ignoreDuplicates:true});
@@ -36,7 +37,15 @@ export async function drainOwnerPersonalTrials(db:any,options:{enableBybit:boole
    if(item.state!=='PENDING'){
     const venue=await ownedCell47Bybit(db,a,request);
     if(!flatten&&Number(item.venue_execution?.maximumHoldMs)>0&&now-Date.parse(item.boundary)>=Number(item.venue_execution.maximumHoldMs))flatten='PERSONAL_MAXIMUM_HOLD';
-    const observed=flatten?await flattenCell47BybitPosition(venue,item):await reconcileCell47BybitOrder(venue,item,now);
+    let observed;
+    try{observed=flatten?await flattenCell47BybitPosition(venue,item):await reconcileCell47BybitOrder(venue,item,now);}catch(e){
+     if(!flatten&&e instanceof Error&&['CELL47_BYBIT_NATIVE_PROTECTION_REQUIRED','CELL47_BYBIT_NATIVE_TARGET_REQUIRED'].includes(e.message)){
+      flatten='PERSONAL_PROTECTION_INCIDENT';
+      const saved=await db.from('cell47_account_locks').upsert({execution_account_id:a.id,profile_revision:p.profile_revision,scope:'STAGE',reason:flatten},{onConflict:'execution_account_id,profile_revision,scope',ignoreDuplicates:true});
+      if(saved.error)throw Error('OWNER_PERSONAL_LOCK_PERSIST');
+      observed=await flattenCell47BybitPosition(venue,item);
+     }else throw e;
+    }
     if(observed.state==='PENDING'){result.push({id:item.id,state:'FLATTEN_PENDING'});continue;}
     const saved=await db.rpc('reconcile_cell47_bybit_intent',{p_intent:item.id,p_expected_state:item.state,p_state:observed.state,p_execution:observed.execution,...(flatten?{p_reason:flatten}:{})});
     if(saved.error||saved.data!==true)throw Error('OWNER_PERSONAL_RECONCILIATION_RECEIPT');
