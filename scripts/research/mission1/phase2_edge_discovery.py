@@ -78,6 +78,11 @@ def baseline(tape,symbols):
     return macro_filter(tape.trade,raw,symbols),trail
 
 class Discovery(SprintOnly):
+    def step(self,at):
+        # Daily admission lock must reset at the next modeled UTC day.
+        if self.day!=at//DAY and not self.failure:
+            self.paused=False
+        super().step(at)
     def fixed_reward(self,engine):
         return REWARD[engine] if engine in REWARD else super().fixed_reward(engine)
     def break_even_trigger(self,engine):
