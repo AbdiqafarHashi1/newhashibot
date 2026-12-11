@@ -1,6 +1,6 @@
 # External source-rule adapters
 
-These executable decision evaluators are **not yet connected to the VIP publication lifecycle**. They deliberately preserve the existing four customer approvals and do not convert native exits to a made-up fixed target.
+These executable decision evaluators are connected to the native VIP reference lifecycle in this PR. See OWNER-PUBLICATION.md for the owner-directed publication scope. Native exit rules are not converted to made-up fixed targets.
 
 ## Spot source identities
 
@@ -19,7 +19,7 @@ Supertrend formula reference: freqtrade/technical at 28b8e2512a581c16fa42250b61a
 
 ## Forex source identities
 
-MIT source repository https://github.com/vrd07/Quant_Trading revision 53e5c9a0f21274d150b1ffd4c01d4dc610e471c8: src/strategies/stoch_pullback_strategy.py, src/strategies/london_breakout_strategy.py, src/data/indicators.py. License notice included. The actual London strategy is M15 on USDJPY only and has no fixed TP. Gold stochastic source has a 2R target without an explicit time stop in the entry rule. The evaluator uses source defaults, closed-bar timestamp convention and a stricter contiguous-history guard. The original execution engine has additional management overlays; their parity is not established.
+MIT source repository https://github.com/vrd07/Quant_Trading revision 53e5c9a0f21274d150b1ffd4c01d4dc610e471c8: src/strategies/stoch_pullback_strategy.py, src/strategies/london_breakout_strategy.py, src/data/indicators.py. License notice included. The original class defaults to M15 on USDJPY; its later live configuration uses M5, a 07:00–12:00 UTC entry window and 36 minimum Asian bars. Both variants use stop or six-hour time exits, without a fixed TP. Gold stochastic source has a 2R target without an explicit time stop in the entry rule. The evaluator uses source defaults, closed-bar timestamp convention and a stricter contiguous-history guard. The original execution engine has additional management overlays; their parity is not established.
 
 ## Run
 
@@ -29,6 +29,6 @@ Run npm run test:signal-mode for deterministic functional tests. With a verified
 
 The command counts raw rising-edge source opportunities and deduplicated symbol/timestamp observations; it does not calculate released actionable signals or claim a measured daily signal frequency. Actual data was not available to this isolated connector implementation.
 
-## Integration outstanding
+## Integration and limitations
 
-Native spot ROI/indicator/trailing exits, target-free currency exits, sufficient source-specific warmup, scanner scheduling and persistent strategy-specific reference positions must be added to the existing publication contracts before customer release. Source parity and release verification remain necessary. No database or production switches are changed here. Other requested sources (breakout-tester, SSRN, proprietary POC, Gold momentum and additional London variants) remain unimplemented. The existing nine candidate scopes are preserved without changing their reviewed eligibility.
+Native Spot ROI, indicator and trailing exits, Forex target-free exits, source-specific warmup, reference state, scanner scheduling, canonical VIP publication and operator controls are connected in the candidate branch. The causal M15 support/resistance retest is an adaptation of the public breakout-tester rules, and the archived Gold momentum, VWAP and structural-retest adapters are based on the removed MIT-source legs rather than a verified reproduction of the original confluence system. The SSRN VWAP/EMA and proprietary POC strategies are not implemented as separate exact reproductions. All approved publication scopes are recorded in OWNER-PUBLICATION.md. No production activation has occurred. The combined 28-symbol frequency and upstream numerical parity remain unverified.
