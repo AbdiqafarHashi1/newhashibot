@@ -1,3 +1,4 @@
+import {VIP_EXECUTION_SCALP_ID} from './crypto-vip-execution-entry.ts';
 import { atr, completeWindow, day, directional, ema, high, low, mean, vwap } from './vip-engine/indicators.ts';
 import { consecutiveMarketBars } from './conditional-market.ts';
 import { watchWidth, type WatchTimeframe } from './conditional-contract.ts';
@@ -157,11 +158,13 @@ function evaluate(rule: Rule, ctx: StrategyEvaluationContext): LegacyStrategyRes
 }
 
 export function executionEntryProfile(id: string) {
+  if(id===VIP_EXECUTION_SCALP_ID)return {family:'TREND' as const};
   const rule=rules.find(r=>r.id===id);
   return rule?{family:rule.family}:undefined;
 }
 
 export function executionCandidateModeAllowed(id:string, mode:string){
+ if(id===VIP_EXECUTION_SCALP_ID)return mode==='PERSONAL';
  if(!rules.some(r=>r.id===id)&&id!=='crypto.m1-swing-continuation-4h-v1')return true;
  if(mode==='PERSONAL')return true;
  return ['PROP_EVALUATION','PROP_FUNDED'].includes(mode)&&!id.startsWith('crypto.')&&!id.endsWith('-scalp');
