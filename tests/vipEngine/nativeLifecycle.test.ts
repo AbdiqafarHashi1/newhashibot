@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advanceNative,emptyNativeState,renderNativeSignal,type NativeSeries } from '../../supabase/functions/_shared/vip-engine/native-reference.ts';
+import { advanceNative,emptyNativeState,renderNativeSignal,NATIVE_GAP_GRACE_MS,type NativeSeries } from '../../supabase/functions/_shared/vip-engine/native-reference.ts';
 import { nativeSignalCatalog,nativeKey } from '../../supabase/functions/_shared/vip-engine/native-catalog.ts';
 import { yenLondonSource } from '../../supabase/functions/_shared/vip-engine/published-fx-rules.ts';
 import type { Bar } from '../../supabase/functions/_shared/vip-engine/types.ts';
@@ -49,4 +49,27 @@ test('source M5 London wide window preserves USDJPY-only scope and six-hour exit
  const later=Array.from({length:72},(_,i)=>bar(at+(i+1)*five,150.31,.01));
  const b=advanceNative(a.state,{at:at+72*five,series:[{...series[0],bars:[...rows,...later]}],allows:()=>false});
  assert.equal(b.results[0].outcome,'TIME_EXIT');assert.equal(Object.keys(b.state.positions).length,0);
+});
+
+test('persistent rollover gap is unscored after recovery grace and releases symbol only on fresh bars',()=>{
+ const at=Date.UTC(2026,1,3,22),strategy='FX-EXT-SR-RETEST',symbol='USDJPY',key=nativeKey(strategy,symbol);
+ const initial=emptyNativeState();initial.at=at;initial.positions[key]={id:'rollover',strategy,symbol,direction:'LONG',channel:'vip_forex_gold',entry:150,initialStop:149,stop:149,target:151,deadline:null,openedAt:at-five,lastAt:at,peak:150,version:'1.0.0'};
+ const series=(t:number):NativeSeries[]=>[{symbol,venue:'FX_BID',frame:'5m',bars:[bar(t,150)]}];
+ const first=advanceNative(initial,{at:at+2*five,series:series(at+2*five),allows:()=>false});
+ assert.equal(first.state.positions[key].gapSince,at+2*five);assert.equal(first.results.length,0);
+ const due=at+2*five+NATIVE_GAP_GRACE_MS;
+ const stale=advanceNative(first.state,{at:due,series:[],allows:()=>false});assert.ok(stale.state.positions[key]);
+ const final=advanceNative(stale.state,{at:due+five,series:series(due+five),allows:()=>false});
+ assert.equal(final.state.positions[key],undefined);assert.equal(final.results.length,1);assert.equal(final.results[0].outcome,'UNRESOLVED');
+ assert.equal(final.results[0].exitPrice,undefined);assert.equal(final.results[0].netR,undefined);
+ assert.equal(advanceNative(final.state,{at:due+2*five,series:series(due+2*five),allows:()=>false}).results.length,0);
+});
+test('known closed session is not a missing candle and recovery clears the gap timer',()=>{
+ const at=Date.UTC(2026,1,3,22),strategy='FX-EXT-SR-RETEST',symbol='GBPUSD',key=nativeKey(strategy,symbol);
+ const initial=emptyNativeState();initial.at=at;initial.positions[key]={id:'rollover',strategy,symbol,direction:'LONG',channel:'vip_forex_gold',entry:1.3,initialStop:1.2,stop:1.2,target:1.4,deadline:null,openedAt:at-five,lastAt:at,peak:1.3,version:'1.0.0'};
+ const rows=[bar(at+2*five,1.3,.001)];const series:NativeSeries[]=[{symbol,venue:'FX_BID',frame:'5m',bars:rows}];
+ const a=advanceNative(initial,{at:at+2*five,series,allows:()=>false,fxAdjacent:()=>true});assert.equal(a.state.positions[key].lastAt,at+2*five);assert.equal(a.state.positions[key].gapSince,undefined);
+ const b=advanceNative(initial,{at:at+2*five,series,allows:()=>false});assert.ok(b.state.positions[key].gapSince);
+ const c=advanceNative(b.state,{at:at+3*five,series:[{...series[0],bars:[bar(at+five,1.3,.001),...rows,bar(at+3*five,1.3,.001)]}],allows:()=>false});
+ assert.equal(c.state.positions[key].gapSince,undefined);assert.equal(c.state.positions[key].lastAt,at+3*five);assert.equal(c.results.length,0);
 });
