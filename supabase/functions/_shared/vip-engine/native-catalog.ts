@@ -9,6 +9,9 @@ export const nativeSignalCatalog:Readonly<Record<string,NativeSpec>> = Object.fr
   ...Object.fromEntries(Object.entries(externalSpotRules).map(([id,p])=>['EXT-SPOT-'+id,{
     label:id,venue:'SPOT' as const,frame:p.frame,symbols:nativeSpotSymbols,track:tracks[id as ExternalSpotId],
     hold:'Native ROI / indicator exit; duration varies',source:id as ExternalSpotId,warmup:p.minBars}])),
+  'FX-EXT-GOLD-MOMENTUM':{label:'Archived Gold M5 momentum',venue:'FX_BID',frame:'5m',symbols:['XAUUSD'],track:'INTRADAY',hold:'Until 2R target or protective stop',warmup:55},
+  'FX-EXT-GOLD-VWAP':{label:'Archived Gold VWAP MACD',venue:'FX_BID',frame:'15m',symbols:['XAUUSD'],track:'SCALP',hold:'Up to 60 minutes',warmup:200},
+  'FX-EXT-GOLD-SBR':{label:'Archived Gold structural retest',venue:'FX_BID',frame:'15m',symbols:['XAUUSD'],track:'INTRADAY',hold:'Until 2.5R target or protective stop',warmup:55},
   'FX-EXT-STOCH':{label:'Gold stochastic pullback',venue:'FX_BID',frame:'15m',symbols:['XAUUSD'],track:'INTRADAY',hold:'Until the structural stop or 2R target',warmup:75},
   'FX-EXT-LONDON':{label:'USDJPY Asian-range breakout',venue:'FX_BID',frame:'15m',symbols:['USDJPY'],track:'INTRADAY',hold:'Up to 6 hours, or stop',warmup:55},
   'FX-EXT-SR-RETEST':{label:'M15 support/resistance retest',venue:'FX_BID',frame:'15m',symbols:['GBPUSD','EURUSD','USDJPY','AUDUSD'],track:'INTRADAY',hold:'Until the 1R target or structural stop',warmup:100},
