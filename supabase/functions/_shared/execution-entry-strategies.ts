@@ -1,3 +1,4 @@
+import {customCryptoRule} from './crypto-custom-strategies.ts';
 import {isExpandedGrowthId} from './crypto-expanded-growth.ts';
 import {cryptoModeProfile} from './crypto-mode-entries.ts';
 import {VIP_EXECUTION_SCALP_ID} from './crypto-vip-execution-entry.ts';
@@ -161,6 +162,7 @@ function evaluate(rule: Rule, ctx: StrategyEvaluationContext): LegacyStrategyRes
 
 export function executionEntryProfile(id: string) {
   if(id===VIP_EXECUTION_SCALP_ID||isExpandedGrowthId(id))return {family:'TREND' as const};
+  const custom=customCryptoRule(id);if(custom)return {family:custom.family};
   const rule=rules.find(r=>r.id===id);
   return rule?{family:rule.family}:undefined;
 }
@@ -169,6 +171,9 @@ export function executionCandidateModeAllowed(id:string, mode:string){
  // Failed research identities are not executable on any account. A new
  // qualified revision must explicitly change this gate and its release scope.
  if(cryptoModeProfile(id))return false;
+ // Only Personal has the generic candidate route; native Prop needs its own
+ // contract-aware dispatcher. Never route new Prop IDs through this path.
+ if(customCryptoRule(id))return customCryptoRule(id)?.mode==='PERSONAL'&&mode==='PERSONAL';
  if(id===VIP_EXECUTION_SCALP_ID||isExpandedGrowthId(id))return mode==='PERSONAL';
  if(!rules.some(r=>r.id===id)&&id!=='crypto.m1-swing-continuation-4h-v1')return true;
  if(mode==='PERSONAL')return true;
