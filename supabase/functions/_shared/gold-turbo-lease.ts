@@ -17,10 +17,13 @@ export function buildGoldTurboLease(account:any, mt5:any, binding:any, entitleme
  if(c.expiry_policy!==undefined&&c.expiry_policy!=='CLOSE')throw Error('TURBO_EXPIRY_POLICY_UNSUPPORTED');
  if(c.profit_exit_mode!==undefined&&!['EQUITY_TARGET','STRATEGY_EXITS'].includes(c.profit_exit_mode))throw Error('TURBO_PROFIT_EXIT_MODE_INVALID');
  if(c.momentum_entry_variant!==undefined&&!['BASELINE_RETEST','SESSION_BREAKOUT'].includes(c.momentum_entry_variant))throw Error('TURBO_MOMENTUM_VARIANT_INVALID');
+ const style=c.execution_style??'ORIGINAL',rapid=style==='RAPID_BASKET',children=c.rapid_children??5,lots=c.rapid_child_lots??.01;
+ if(!['ORIGINAL','RAPID_BASKET'].includes(style)||!Number.isInteger(children)||children<1||children>5||typeof lots!=='number'||!Number.isFinite(lots)||lots<.01||lots>.1||rapid&&(c.strategy_ids.length!==1||c.strategy_ids[0]!==TURBO_IDS[4]))throw Error('TURBO_RAPID_CONFIG');
  return {schema:'gold-turbo-lease/v1',owner_id:scope.owner,account_id:scope.account,execution_account_id:account.id,bridge_id:scope.bridge,worker_id:scope.worker,environment:'demo',account_mode:'PERSONAL',server:mt5.server,
  issued_at_ms:now,expires_at_ms:Math.min(now+30000,until),subscription_until_ms:until,strategy_ids:[...c.strategy_ids],selection_mode:c.selection_mode??'CUSTOM',profit_exit_mode:c.profit_exit_mode??'EQUITY_TARGET',momentum_entry_variant:c.momentum_entry_variant??'BASELINE_RETEST',
- risk_pct:bounded('risk_pct',.25,.01,.5),daily_loss_pct:bounded('daily_loss_pct',1.5,1,2),total_loss_pct:bounded('total_loss_pct',8,1,10),
- max_open_risk_pct:bounded('max_open_risk_pct',1,.01,2),max_margin_pct:bounded('max_margin_pct',20,1,30),
+ execution_style:style,rapid_children:children,rapid_child_lots:lots,
+ risk_pct:bounded('risk_pct',.25,.01,rapid?2:.5),daily_loss_pct:bounded('daily_loss_pct',1.5,1,rapid?4:2),total_loss_pct:bounded('total_loss_pct',8,1,rapid?20:10),
+ max_open_risk_pct:bounded('max_open_risk_pct',1,.01,rapid?4:2),max_margin_pct:bounded('max_margin_pct',20,1,30),
  session_profit_lock_pct:bounded('session_profit_lock_pct',3,.1,20),session_trailing_pct:bounded('session_trailing_pct',1,.1,5),
  basket_target_pct:bounded('basket_target_pct',.2,.05,1),commission_quote_per_lot_per_side:finiteCost('commission_quote_per_lot_per_side'),slippage_quote_per_side:finiteCost('slippage_quote_per_side'),expiry_policy:'CLOSE',hedge_enabled:false};
 }
