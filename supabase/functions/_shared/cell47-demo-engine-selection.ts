@@ -9,26 +9,26 @@ export const demoCustomRule=(id:string)=>customCryptoRule(id)??customCryptoProfi
 export function demoPropMode(r:any):CustomCryptoMode{return r?.demo_product==='INSTANT'?'PROP_INSTANT':r?.account_stage==='FUNDED'?'PROP_FUNDED':'PROP_EVALUATION';}
 export function demoPropChoices(mode:CustomCryptoMode){
  if(mode==='PERSONAL')return [];
- return [{id:CELL47_DEMO_BASE,label:'Original Cell47 · C1/C2/C6'},...CUSTOM_CRYPTO_RULES.filter(r=>r.mode===mode).map(r=>({id:r.id,label:r.label+' · fixed target'})),...CUSTOM_CRYPTO_PROFILES.filter(r=>r.mode===mode).map(r=>({id:r.id,label:r.label+' · partial target'}))];
+ return [...CELL47_ENGINES.map(id=>({id,label:id.replaceAll('_',' ')})),...CUSTOM_CRYPTO_RULES.filter(r=>r.mode===mode).map(r=>({id:r.id,label:r.label+' · fixed target'})),...CUSTOM_CRYPTO_PROFILES.filter(r=>r.mode===mode).map(r=>({id:r.id,label:r.label+' · partial target'}))];
 }
-export function validateDemoPropSelection(account:any,rules:any,ids:unknown,instant=false){
- if(String(account.provider).toUpperCase()!=='BYBIT'||account.environment!=='demo'||rules.firm_profile!=='HYRO_BYBIT_2STEP')throw Error('BYBIT_DEMO_TRIAL_ONLY');
+export function validateDemoPropSelection(account:any,rules:any,ids:unknown,instant=false,actor?:string){
+ if(String(account.provider).toUpperCase()!=='BYBIT'||account.environment!=='demo'||rules.firm_profile!=='HYRO_BYBIT_2STEP'||actor!==account.customer_id)throw Error('OWNER_BYBIT_DEMO_TRIAL_ONLY');
  if(instant&&rules.account_stage!=='FUNDED')throw Error('INSTANT_DEMO_STAGE_REQUIRED');
  const mode=instant?'PROP_INSTANT':demoPropMode(rules);
  const allowed=new Set(demoPropChoices(mode).map(x=>x.id));
- if(!Array.isArray(ids)||!ids.length||ids.length>5||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!allowed.has(id)))throw Error('DEMO_STRATEGY_SELECTION_REQUIRED');
- return {...rules,demo_strategy_ids:[...ids],demo_product:instant?'INSTANT':'TWO_STEP',
+ if(!Array.isArray(ids)||!ids.length||ids.length>7||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!allowed.has(id)))throw Error('DEMO_STRATEGY_SELECTION_REQUIRED');
+ return {...rules,strategy_lineup:[...ids],custom_demo_owner:actor,demo_product:instant?'INSTANT':'TWO_STEP',
   ...(instant?{daily_loss_guard:-.025,static_floor_guard:-.045,risk_per_trade:.0035,sprint_risk:null,payout_harvest:{mid_month:.03,month_end_min:.03},max_concurrent:2}:{}),
  };
 }
 export function allowsDemoPropSignal(a:any,signal:any){
- const r=a.policy_overrides?.approved_prop_rules,ids=r?.demo_strategy_ids,engine=String(signal?.engine??'');
- const old=(CELL47_ENGINES as readonly string[]).includes(engine);
- if(!Array.isArray(ids))return old;
- if(a.provider!=='bybit'||a.environment!=='demo'||r.firm_profile!=='HYRO_BYBIT_2STEP')return false;
- if(old)return ids.includes(CELL47_DEMO_BASE);
+ const r=a.policy_overrides?.approved_prop_rules,engine=String(signal?.engine??'');
+ const ids=Array.isArray(r?.strategy_lineup)?r.strategy_lineup:CELL47_ENGINES;
+ if(!ids.includes(engine))return false;
+ if((CELL47_ENGINES as readonly string[]).includes(engine))return true;
+ if(a.provider!=='bybit'||a.environment!=='demo'||r?.firm_profile!=='HYRO_BYBIT_2STEP'||r?.custom_demo_owner!==a.customer_id)return false;
  const rule=demoCustomRule(engine);
- return !!rule&&ids.includes(engine)&&rule.mode===demoPropMode(r)&&rule.symbols.includes(signal.symbol)&&(CELL47_SYMBOLS as readonly string[]).includes(signal.symbol);
+ return !!rule&&rule.mode===demoPropMode(r)&&rule.symbols.includes(signal.symbol)&&(CELL47_SYMBOLS as readonly string[]).includes(signal.symbol)&&signal.custom_version===engine&&signal.fillRelative===false;
 }
 export function trialRiskCeiling(a:any,signal:any,requested:number){
  const r=a.policy_overrides?.approved_prop_rules;
@@ -38,14 +38,13 @@ export function trialRiskCeiling(a:any,signal:any,requested:number){
  const cap=mode==='PROP_INSTANT'?.0035:mode==='PROP_FUNDED'?.005:.0125;
  return r.demo_product==='INSTANT'||custom?Math.min(requested,cap):requested;
 }
-
 /** Bybit sandbox emulation only. It is NOT a purchased Hyro Instant contract.
  * The daily balance anchor is the existing observed-account tracker; retain
  * stricter internal guards and do not claim official payout eligibility.
  */
 export function isInstantDemo(a:any){
  const r=a.policy_overrides?.approved_prop_rules;
- return a.provider==='bybit'&&a.environment==='demo'&&r?.firm_profile==='HYRO_BYBIT_2STEP'&&r.account_stage==='FUNDED'&&r.demo_product==='INSTANT'&&Array.isArray(r.demo_strategy_ids);
+ return a.provider==='bybit'&&a.environment==='demo'&&r?.firm_profile==='HYRO_BYBIT_2STEP'&&r.account_stage==='FUNDED'&&r.demo_product==='INSTANT'&&r.custom_demo_owner===a.customer_id&&Array.isArray(r.strategy_lineup);
 }
 export function instantDemoDecision(s:{equity:number;balance:number;startingBalance:number;dayOpenBalance:number;pendingEntries:number;grossNotional:number;recentClosed:{net:number;closedAt:number}[];now:number}){
  if(![s.equity,s.balance,s.startingBalance,s.dayOpenBalance,s.grossNotional].every(Number.isFinite)||Math.min(s.equity,s.balance,s.startingBalance,s.dayOpenBalance)<=0||s.grossNotional<0)throw Error('INSTANT_DEMO_EVIDENCE_REQUIRED');
