@@ -28,7 +28,9 @@ import {measuredRuntimeConfiguration} from "../_shared/measured-strategy-runtime
 import {drainProductionAccountAuthorizations} from '../_shared/production-account-authorization.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runVipBatch } from '../_shared/vip-engine/runtime.ts';
-import { runNativeSignalBatch } from '../_shared/vip-engine/native-runtime.ts';
+import { runNativeSignalBatch,type BatchStats } from '../_shared/vip-engine/native-runtime.ts';
+import { selectVipCandidates,type VipCandidate,type CandidateGate } from '../_shared/vip-engine/unified-arbitration.ts';
+import type { VipBatchStats } from '../_shared/vip-engine/runtime.ts';
 import { withScannerLease } from "../_shared/scanner-lease.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
@@ -2986,10 +2988,17 @@ Deno.serve(async (req: Request) => {
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') };
           const runCombined=async(mode:'SHADOW'|'PUBLISH')=>{
-            let native:Awaited<ReturnType<typeof runNativeSignalBatch>>;
-            try { native=await runNativeSignalBatch(supabase,{...settings,mode}); }
-            catch(e) { native={symbols:0,candles:0,events:0,confirmed:0,occupied:[],errors:[e instanceof Error?e.message:'NATIVE_BATCH_FAILED']}; }
-            const result=await runVipBatch(supabase,{...settings,mode,nativeOccupied:native.occupied});
+            const proposals:VipCandidate[]=[];
+            const collect:CandidateGate=c=>{proposals.push(c);return false;};
+            let commitNative:((gate:CandidateGate)=>Promise<BatchStats>)|undefined;
+            let commitLegacy:((gate:CandidateGate)=>Promise<VipBatchStats>)|undefined;
+            // Under the shared scanner lease, neither lane publishes new entries during discovery.
+            const nativePreview=await runNativeSignalBatch(supabase,{...settings,mode,arbitration:{collect,defer:fn=>{commitNative=fn;}}});
+            if(nativePreview.errors.includes('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE'))throw Error('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE');
+            const legacyPreview=await runVipBatch(supabase,{...settings,mode,nativeOccupied:nativePreview.occupied,arbitration:{collect,defer:fn=>{commitLegacy=fn;}}});
+            const winners=selectVipCandidates(proposals),gate:CandidateGate=c=>winners.has(c.id);
+            const native=commitNative?await commitNative(gate):nativePreview;
+            const result=commitLegacy?await commitLegacy(gate):legacyPreview;
             return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
               events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native};
           };
