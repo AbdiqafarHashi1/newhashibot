@@ -1,0 +1,72 @@
+name: Phase 3 Forex and Gold acceptance
+on:
+  push:
+    branches: [release/phase3-forex-gold]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase3-forex-gold-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  wiring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --import tsx --test tests/operations/phase3ForexGold.test.ts tests/operations/executionEntryStrategies.test.ts
+      - run: node --test tests/operations/goldTurboAdmin.test.mjs tests/operations/goldTurboLease.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
+  gold-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r mt5-agent/requirements.txt
+      - run: python -m compileall -q mt5-agent/gold_turbo
+      - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_gold_turbo*.py'
+  rapid-quote-screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pandas requests python-dotenv
+      - name: Restore one known vendor month, verify pinned bytes
+        run: |
+          python - <<'PY'
+          import runpy
+          ns=runpy.run_path('scripts/research/gold-micro/acquire.py',run_name='phase3')
+          m=ns['acquire']('2026-10')
+          assert m['archiveSha256']=='a131b2c531a58c5e4470f9b65afea4d7894816d7c7bfd580dba70dbe877dc981'
+          PY
+      - name: Compare seconds-long entries on recorded bid/ask ticks
+        run: |
+          mkdir -p /tmp/phase3
+          python -u scripts/research/gold-turbo/replay.py --rapid-basket --scenario-leverage 500 --cadence-ms 200 --days 06,14,22 --start-hour 13 --end-hour 14 --capitals 1000 --lineups price-action-basket --slippage .02 --output /tmp/phase3/normal.json
+          python -u scripts/research/gold-turbo/replay.py --rapid-basket --scenario-leverage 400 --cadence-ms 200 --days 06,14,22 --start-hour 13 --end-hour 14 --capitals 1000 --lineups price-action-basket --slippage .05 --output /tmp/phase3/adverse.json
+      - name: Print actual results
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          for p in pathlib.Path('/tmp/phase3').glob('*.json'):
+              x=json.loads(p.read_text())
+              print(p.name,json.dumps(x['results']),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-rapid-bid-ask-results
+          path: /tmp/phase3/
+          if-no-files-found: warn
