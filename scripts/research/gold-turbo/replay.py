@@ -187,10 +187,11 @@ def main():
                 lease.update(execution_style='RAPID_BASKET',rapid_children=5,rapid_child_lots=.01,risk_pct=1,daily_loss_pct=4,total_loss_pct=20,max_open_risk_pct=2)
             cases.append((name,t,r,lease))
     eng=None;session=-1;count=0;next_step=0;refresh=-1;quote_count=0;start=time.monotonic();last_progress=start
+    session_quotes=Counter();session_decisions=Counter()
     with zipfile.ZipFile(archive) as z:
         member=next(n for n in z.namelist() if n.lower().endswith('.csv'))
         for chunk in pd.read_csv(z.open(member),usecols=['Timestamp','Bid','Ask'],chunksize=200000):
-            ms=pd.to_datetime(chunk.Timestamp,utc=True,format='mixed').astype('int64').to_numpy()//1000000
+            ms=pd.to_datetime(chunk.Timestamp,utc=True,format='mixed').dt.as_unit('ms').astype('int64').to_numpy()
             mask=np.zeros(len(ms),dtype=bool)
             for lo,hi in spans:mask|=(ms>=lo-60000)&(ms<hi)
             for at,bid,ask in zip(ms[mask],chunk.Bid.to_numpy()[mask],chunk.Ask.to_numpy()[mask]):
@@ -200,6 +201,7 @@ def main():
                     session=idx;eng=MarketIntelligence('XAUUSD',SOURCE);seed=[b for tf,bs in allbars.items() for b in bs[max(0,bisect_right(ends[tf],int(at))-64):bisect_right(ends[tf],int(at))]]
                     eng.seed_completed(seed,int(at));next_step=int(at);refresh=-1;print('SESSION',utc(int(at)),flush=True)
                 tick=Tick('XAUUSD',SOURCE,int(at),float(bid),float(ask));eng.ingest(tick,int(at));quote_count+=1
+                if at>=spans[idx][0]:session_quotes[idx]+=1
                 for _,t,_,_ in cases:t.quote(at,bid,ask)
                 if at<next_step:continue
                 next_step=int(at)+a.cadence_ms
@@ -207,6 +209,7 @@ def main():
                     update=[bs[j-1] for tf,bs in allbars.items() if (j:=bisect_right(ends[tf],int(at)))>0]
                     eng.refresh_completed(update,int(at));refresh=int(at)//60000
                 snap=eng.snapshot(int(at));count+=1
+                if at>=spans[idx][0]:session_decisions[idx]+=1
                 for _,t,r,lease in cases:
                     r._feed=lambda spec,now,s=snap:s
                     # Explicit historical authorization scenario, never a cloud
@@ -215,12 +218,15 @@ def main():
                     r.set_lease(value)
                     if at<spans[idx][0]:r.set_lease(None)
                     r.step();t.collect()
+                    if at>=spans[idx][0]:t.reasons['RUNTIME:'+str(r.last_reason)]+=1
                 if time.monotonic()-last_progress>30:
                     print('PROGRESS',utc(int(at)),quote_count,count,round(time.monotonic()-start,1),flush=True);last_progress=time.monotonic()
     if eng is not None:finish(cases,snap)
+    if any(not session_quotes[i] or not session_decisions[i] for i in range(len(spans))):
+        raise RuntimeError(f'EMPTY_REPLAY_SESSION: quotes={dict(session_quotes)} decisions={dict(session_decisions)}')
     rows=[summarize(t,name) for name,t,_,_ in cases]
     for row in rows:row['baskets_per_selected_session']=row['independent_baskets']/len(spans)
-    result=dict(schema='gold-turbo-tick-baseline/v1',bar_aggregation_policy='OBSERVED_NONEMPTY_NATIVE_QUOTE_BUCKETS' if a.native_quote_bars else 'COMPLETE_M1_BUCKETS',personal_research_risk_pct=a.research_risk_pct,personal_research_protocol=execution_protocol,strategy_file_sha256=execution_source_hashes,strategy_code_commit=execution_commit,data_manifest=manifest,archive_sha256=digest,sessions=[dict(start=utc(s),end_exclusive=utc(e)) for s,e in spans],processed_original_quotes=quote_count,decision_observations=count,cadence_ms=a.cadence_ms,elapsed_seconds=time.monotonic()-start,assumptions=dict(account_currency='USD',contract_size_oz=100,minimum_lot=.01,lot_step=.01,leverage=100,broker_min_stop_price=.1,commission_per_lot_per_side_usd=3.5,adverse_slippage_price_per_side=a.slippage,execution_latency_ms=0,news_calendar='UNAVAILABLE: explicit clear-news scenario, not news-filter validation',swap='zero: forced flat at each selected session end',monthly_subscription_usd_scenario=100,risk_per_decision_pct='runtime capped .25 <=500, .20 <=5000, .15 above',daily_loss_pct=1.5,peak_loss_pct=8,max_open_risk_pct=1,max_margin_pct=20,basket_target_pct=.2),limitations=['Dates are explicit in sessions; October was already used in earlier research, not untouched market validation','Scenario broker specs, commission and leverage must be replaced by actual customer broker evidence','5-second decision cadence differs from 200ms live worker; every original quote checks broker stops and targets','Zero order latency, no partial fills/requotes/disconnects; does not qualify live execution','No retained historical economic calendar; production fails closed without one','Selected sessions cannot establish monthly return, profitable-month percentage, survival probability or fee viability','No claim that new strategies are profitable or commercially qualified'],results=rows,closed_baskets={f'{name}:{t.initial:g}':t.baskets for name,t,_,_ in cases},fills={f'{name}:{t.initial:g}':t.fills for name,t,_,_ in cases})
+    result=dict(schema='gold-turbo-tick-baseline/v1',bar_aggregation_policy='OBSERVED_NONEMPTY_NATIVE_QUOTE_BUCKETS' if a.native_quote_bars else 'COMPLETE_M1_BUCKETS',personal_research_risk_pct=a.research_risk_pct,personal_research_protocol=execution_protocol,strategy_file_sha256=execution_source_hashes,strategy_code_commit=execution_commit,data_manifest=manifest,archive_sha256=digest,sessions=[dict(start=utc(s),end_exclusive=utc(e)) for s,e in spans],processed_original_quotes=quote_count,decision_observations=count,session_coverage=[dict(quotes=session_quotes[i],decisions=session_decisions[i]) for i in range(len(spans))],cadence_ms=a.cadence_ms,elapsed_seconds=time.monotonic()-start,assumptions=dict(account_currency='USD',contract_size_oz=100,minimum_lot=.01,lot_step=.01,leverage=100,broker_min_stop_price=.1,commission_per_lot_per_side_usd=3.5,adverse_slippage_price_per_side=a.slippage,execution_latency_ms=0,news_calendar='UNAVAILABLE: explicit clear-news scenario, not news-filter validation',swap='zero: forced flat at each selected session end',monthly_subscription_usd_scenario=100,risk_per_decision_pct='runtime capped .25 <=500, .20 <=5000, .15 above',daily_loss_pct=1.5,peak_loss_pct=8,max_open_risk_pct=1,max_margin_pct=20,basket_target_pct=.2),limitations=['Dates are explicit in sessions; October was already used in earlier research, not untouched market validation','Scenario broker specs, commission and leverage must be replaced by actual customer broker evidence','5-second decision cadence differs from 200ms live worker; every original quote checks broker stops and targets','Zero order latency, no partial fills/requotes/disconnects; does not qualify live execution','No retained historical economic calendar; production fails closed without one','Selected sessions cannot establish monthly return, profitable-month percentage, survival probability or fee viability','No claim that new strategies are profitable or commercially qualified'],results=rows,closed_baskets={f'{name}:{t.initial:g}':t.baskets for name,t,_,_ in cases},fills={f'{name}:{t.initial:g}':t.fills for name,t,_,_ in cases})
     if a.research_risk_pct is not None:result['assumptions'].update(risk_per_decision_pct=a.research_risk_pct,daily_loss_pct=15,peak_loss_pct=60,max_open_risk_pct=15,max_margin_pct=50,session_profit_lock_pct=20,session_trailing_pct=5)
     if a.research_basket_target_pct is not None:result['assumptions']['basket_target_pct']=a.research_basket_target_pct
     result['assumptions'].update(non_flagship_profit_exit_mode='STRATEGY_EXITS' if a.research_strategy_exits else 'EQUITY_TARGET',standalone_momentum_variant=a.research_momentum_variant or 'BASELINE_RETEST')
