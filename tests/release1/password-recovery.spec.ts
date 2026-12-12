@@ -3,6 +3,10 @@ import { EXPECTED_SUPABASE_PROJECT_REF } from '../../src/lib/supabaseEnv';
 
 const user = { id: '99999999-9999-4999-8999-999999999999', aud: 'authenticated', role: 'authenticated',
   email: 'recovery@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z', email_confirmed_at: '2026-01-01T00:00:00Z' };
+// Auth may leave a bare trailing # after consuming the token. No actual query
+// or fragment content is permitted, and the destination must remain exact.
+const isCleanRecoveryUrl = (url: URL) => url.origin === 'http://127.0.0.1:4173' &&
+  url.pathname === '/reset-password' && url.search === '' && url.hash === '';
 function session() {
   const expires_at = Math.floor(Date.now() / 1000) + 3600;
   const payload = Buffer.from(JSON.stringify({ sub: user.id, role: 'authenticated', exp: expires_at })).toString('base64url');
@@ -72,7 +76,7 @@ test('missing or expired recovery links cannot update a password', async ({ page
     await expect(page.getByRole('alert')).toContainText('This recovery link is missing, invalid or expired.');
     await expect(page.getByRole('button', { name: 'Update password' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Request a new recovery link' })).toBeVisible();
-    await expect(page).toHaveURL(/\/reset-password$/);
+    await expect(page).toHaveURL(isCleanRecoveryUrl);
   }
   expect(requests.updates).toEqual([]);
 });
@@ -90,7 +94,7 @@ test('a verified recovery session handles password errors and confirms only a su
   const requests = await mockAuth(page, { updateError: true });
   await page.goto(recoveryLink());
   await expect(page.getByRole('button', { name: 'Update password' })).toBeVisible();
-  await expect(page).toHaveURL(/\/reset-password$/);
+  await expect(page).toHaveURL(isCleanRecoveryUrl);
   await page.getByLabel('New password', { exact: true }).fill('Recovery-example-2');
   await page.getByLabel('Confirm new password', { exact: true }).fill('Different-example-2');
   await page.getByRole('button', { name: 'Update password' }).click();
