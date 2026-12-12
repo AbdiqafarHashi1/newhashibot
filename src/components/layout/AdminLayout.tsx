@@ -80,7 +80,7 @@ export function AdminLayout({ children, title, description }: { children: ReactN
 
         {/* Navigation Items */}
         <nav ref={navRef} className="flex-1 px-3 py-3 flex flex-col gap-1 overflow-y-auto overscroll-contain scrollbar-thin">
-          {adminPrimaryPages.map(item=>{const Icon=icons[item.icon];return <Link key={item.to} to={item.to} title={item.purpose} onClick={()=>setSideOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold ${loc.pathname===item.to?'bg-blue-600 text-white':'text-zinc-400 hover:bg-zinc-800/70'}`}><Icon size={16}/><span className="truncate">{item.label}</span></Link>})}
+          {adminPrimaryPages.map((item,index)=>{const Icon=icons[item.icon];const group=({0:'Business overview',1:'Trading modes',4:'Business management'} as Record<number,string>)[index];return <div key={item.to}>{group&&<p className="px-3 pb-2 pt-3 text-[9px] font-semibold uppercase tracking-widest text-zinc-500">{group}</p>}<Link to={item.to} title={item.purpose} onClick={()=>setSideOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold ${loc.pathname===item.to?'bg-blue-600 text-white':'text-zinc-400 hover:bg-zinc-800/70'}`}><Icon size={16}/><span className="truncate">{item.label}</span></Link></div>})}
           <button aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)} className="mt-3 rounded border border-zinc-700 px-3 py-2 text-left text-xs text-zinc-400">System & Diagnostics</button>
           {advanced&&<>{adminAdvancedPages.map(item=>{const Icon=icons[item.icon];return <Link key={item.to} to={item.to} title={item.purpose} onClick={()=>setSideOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs ${loc.pathname===item.to?'bg-blue-600 text-white':'text-zinc-400 hover:bg-zinc-800/70'}`}><Icon size={16}/><span className="truncate">{item.label}</span></Link>})}</>}
         </nav>
@@ -105,9 +105,9 @@ export function AdminLayout({ children, title, description }: { children: ReactN
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-zinc-200 truncate">{isOwnerPreview() ? 'Owner Preview visitor' : profile?.full_name || profile?.email || 'Administrator'}</p>
-                <p className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {isOwnerPreview() ? "Preview · no authority" : isAdminPass() ? "Workspace access" : "Operator Active"}
+                <p className="text-[10px] font-mono text-blue-400 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                  {isOwnerPreview() ? "Preview · no authority" : isAdminPass() ? "Workspace access" : "Administrator"}
                 </p>
               </div>
             </div>
@@ -145,7 +145,7 @@ export function AdminLayout({ children, title, description }: { children: ReactN
 
           {/* Current Page Title on Mobile & Tablet */}
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <div className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
             <h1 className="text-sm font-bold text-zinc-100 truncate tracking-tight">
               {currentTitle}
             </h1>

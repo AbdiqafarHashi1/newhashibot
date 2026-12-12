@@ -25,7 +25,7 @@ Deno.serve(async req=>{
   ['vipEntitlements',()=>db.from('phase_h_entitlements').select('id,state,valid_until').eq('product_code','VIP_SIGNALS').limit(100)],
   ['vipMembership',()=>db.from('telegram_memberships').select('audience,state,last_verified_at,safe_error').order('updated_at',{ascending:false}).limit(100)],
   ['conversionEvents',()=>db.from('phase_o_attribution_events').select('event_type,audience,occurred_at').order('occurred_at',{ascending:false}).limit(30)],
-  ['accounts',()=>db.from('execution_accounts_safe').select('id,provider,environment,phase_h_certification_status,runtime_control,provider_health,last_synchronized_at').order('created_at',{ascending:false}).limit(20)]
+  ['accounts',()=>db.from('execution_accounts_safe').select('id,provider,environment,account_mode,phase_h_asset_class,policy_overrides,execution_enabled,phase_h_certification_status,runtime_control,provider_health,last_synchronized_at').order('created_at',{ascending:false}).limit(20)]
  ] as const;
  const checks=await Promise.all(requests.map(async([name,query])=>{try{const {data,error}=await query();return {name,state:error?'UNAVAILABLE':'LOADED',data:error?null:data}}catch{return{name,state:'UNAVAILABLE',data:null}}}));
  const get=await commerceEnvironment(db,key=>Deno.env.get(key)),configured=(names:string[])=>names.every(n=>Boolean(get(n))),whop=whopRuntimeConfig(get);

@@ -1,5 +1,15 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 12 — Phase 4 God Mode admin and frontend release
+
+The latest owner instruction makes **Phase 4 the admin UI**, followed by Supabase billing/restoration and connected setup. This supersedes earlier sections that called Supabase activation Phase 4. Branch: `codex/phase4-god-mode-release-20261212`, from merged customer-readiness PR #297 (`08c9309450bddd31dd582912a119e26ed41294c4`). [Release scope and exact continuation](../releases/PHASE4-ADMIN-20261212.md).
+
+The existing seven admin workspaces remain the product: Command Center; Signals & Scanner; Prop & Execution Fleet; Providers & Onboarding; Telegram Hub; Customers & Access; Payments & Commerce. Navigation leads from business overview through six trading modes to business management, with diagnostics and AI agents retained. Account controls are scoped to current customer/account/provider/mode/environment and reread saved state. Backend failures remain visible instead of becoming zero counts or success labels.
+
+This release carries operational Telegram/editorial readiness fixes and the native Cell47 TP1/breakeven ordering repair from the open research branch, plus the optional owner-approved Gold trailing demo/live mismatch repair. It does **not** promote the research branch's changed entry defaults or complete the unfinished breadth search. Preserve PR #298 and all saved economic evidence. No new strategy-performance claim or profitability gate is introduced.
+
+Only the frontend is authorized for publication in this work. The existing Supabase project remains the setup target; do not create a replacement. No billing action, project restoration, remote migration/function deployment, schedule activation, Telegram send or account START was performed by this release work. After the owner restores billing, follow the existing reviewed migration/function/runner procedure and record connected receipts before describing services as operating.
+
 ## December 12 — Customer availability completion and distinct performance searches
 
 Current continuation: `release/phases-1-3-customer-readiness`, based on merged Phase 3 PR #296 (`9a1b93de`). The owner authorizes ordinary customer availability after reported external Gemini testing and defers Supabase activation to Phase 4. [Scope and acceptance protocol](../research/phases-1-3-readiness-20261212/PROTOCOL.md).

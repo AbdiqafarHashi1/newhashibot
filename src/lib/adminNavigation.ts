@@ -4,7 +4,7 @@ export const adminPrimaryPages=[
  {to:'/admin/customer-fleet',label:'Prop & Execution Fleet',icon:'Cpu',purpose:'Trading accounts, firm presets, stages and provider observations.'},
  {to:'/admin/providers',label:'Providers & Onboarding',icon:'Server',purpose:'API connections and MT5 Bridge status.'},
  {to:'/admin/telegram',label:'Telegram Hub',icon:'Send',purpose:'Channels, delivery and membership.'},
- {to:'/admin/customers',label:'Customers & Access',icon:'Users',purpose:'Subscribers, onboarding and VIP grants.'},
+ {to:'/admin/customers',label:'Customers & Access',icon:'Users',purpose:'Signal and execution access, accounts, onboarding and renewal.'},
  {to:'/admin/commerce',label:'Payments & Commerce',icon:'ClipboardList',purpose:'Checkout, payment evidence and reconciliation.'},
 ] as const;
 export const adminAdvancedPages=[
@@ -12,6 +12,7 @@ export const adminAdvancedPages=[
  {to:'/admin/research',label:'Strategy research',icon:'FlaskConical',purpose:'Measured strategy returns, signal frequency, loss diagnosis and next experiments.'},
  {to:'/admin/strategies',label:'Strategies',icon:'SlidersHorizontal',purpose:'Enable and configure the actual scanner strategies.'},
  {to:'/admin/growth-goal',label:'Growth Funnel',icon:'Activity',purpose:'Free/VIP goals, prospects, follow-ups and acquisition campaigns.'},
+ {to:'/admin/ai-agents',label:'AI Agents',icon:'Cpu',purpose:'Agent roles, approved work, campaigns and resource controls.'},
  {to:'/admin/operator',label:'Operator diagnostics',icon:'LayoutDashboard',purpose:'Detailed operator telemetry and controls.'},
  {to:'/admin/mission-control',label:'Operations diagnostics',icon:'Activity',purpose:'Detailed service and execution incident diagnostics.'},
  {to:'/admin/scanner-config',label:'Scanner settings',icon:'Settings',purpose:'Scanner discovery configuration.'},

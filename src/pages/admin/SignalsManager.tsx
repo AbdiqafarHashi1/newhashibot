@@ -1,10 +1,12 @@
 import {callEdgeFunction} from '../../lib/edgeFunctionStatus';
 import {isOwnerPreview} from '../../lib/ownerPreview/state';
 import {ConditionalSignalsPanel} from '../../components/operations/ConditionalSignalsPanel';
-import { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import {CanonicalReportingQueue} from '../../components/operations/CanonicalReportingQueue';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/layout/AdminLayout';
+import { SignalModeReadinessPanel } from '../../components/admin/SignalModeReadinessPanel';
+import { SignalModeStrategies } from '../../components/operations/SignalModeStrategies';
+import { hasTelegramReceipt, signalMarketScope, signalMarketTypes, signalPublicationDestinations, signalPublicationTerms, type SignalMarketScope } from '../../hooks/useSignalModeReadiness';
 import { supabase } from '../../lib/supabase';
 import { Signal } from '../../lib/types';
 import { gradeBadge, directionBadge, statusBadge, Badge } from '../../components/ui/Badge';
@@ -24,13 +26,10 @@ interface TelegramDelivery {
 }
 
 const FILTER_OPTIONS = [
-  { key: 'real_crypto', label: 'Real Crypto' },
   { key: 'active', label: 'Active / Waiting' },
-  { key: 'all', label: 'All' },
-  { key: 'real_data', label: 'Real Data Only' },
-  { key: 'real_forex', label: 'Real Forex' },
+  { key: 'all', label: 'All recorded states' },
+  { key: 'real_data', label: 'Market-data records' },
   { key: 'historical_demo', label: 'Historical Demo' },
-  { key: 'disabled_forex', label: 'Historical / Disabled Forex' },
   { key: 'sent_tg', label: 'Sent to TG' },
   { key: 'tp1_hit', label: 'TP1 Hit' },
   { key: 'tp2_hit', label: 'TP2 Hit' },
@@ -39,8 +38,63 @@ const FILTER_OPTIONS = [
   { key: 'cancelled', label: 'Cancelled' },
 ];
 
+type Publication = { id: string; entity_type: string; entity_id: string; event_type: string; event_version: number; destination: string; status: string; last_error: string | null; created_at: string; uncertain_parts: number };
+type PublicationPart = { publication_work_id: string; message_part: number; state: string; telegram_message_id: string | null };
+type PublicationTruth = { id: string; event_type: string; event_version: number; payload: unknown };
+
+function PublicationJournal({ market }: { market: SignalMarketScope }) {
+  const generation = useRef(0);
+  const invalidate = useCallback(() => { generation.current++; }, []);
+  const [view, setView] = useState<{ market: SignalMarketScope; rows: Publication[]; parts: PublicationPart[]; truth: PublicationTruth[]; loading: boolean; error: string; receiptError: boolean; truthError: boolean; observedAt: string | null }>({ market, rows: [], parts: [], truth: [], loading: true, error: '', receiptError: false, truthError: false, observedAt: null });
+  const load = useCallback(async () => {
+    const request = ++generation.current;
+    setView({ market, rows: [], parts: [], truth: [], loading: true, error: '', receiptError: false, truthError: false, observedAt: null });
+    try {
+      const result = await supabase.from('canonical_reporting_operations')
+        .select('id,entity_type,entity_id,event_type,event_version,destination,status,last_error,created_at,uncertain_parts')
+        .in('destination', signalPublicationDestinations(market)).neq('event_type', 'EDITORIAL')
+        .order('created_at', { ascending: false }).limit(150);
+      if (result.error) throw new Error('Publication evidence is unavailable. Check backend deployment and administrator access, then retry.');
+      const rows = (result.data ?? []) as Publication[];
+      const lifecycleIds = [...new Set(rows.filter(row => row.entity_type === 'lifecycle_event').map(row => row.entity_id))];
+      const [receipts, truth] = await Promise.all([
+        rows.length ? supabase.from('canonical_telegram_delivery_parts').select('publication_work_id,message_part,state,telegram_message_id').in('publication_work_id', rows.map(row => row.id)).limit(1000) : Promise.resolve({ data: [], error: null }),
+        lifecycleIds.length ? supabase.from('canonical_lifecycle_events').select('id,event_type,event_version,payload').in('id', lifecycleIds).limit(150) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (request === generation.current) setView({ market, rows, parts: (receipts.data ?? []) as PublicationPart[], truth: (truth.data ?? []) as PublicationTruth[], loading: false, error: '', receiptError: Boolean(receipts.error), truthError: Boolean(truth.error), observedAt: new Date().toISOString() });
+    } catch (error) {
+      if (request === generation.current) setView({ market, rows: [], parts: [], truth: [], loading: false, error: error instanceof Error ? error.message : 'Publication evidence could not be loaded.', receiptError: true, truthError: true, observedAt: null });
+    }
+  }, [market]);
+  useEffect(() => { void load(); return invalidate; }, [load, invalidate]);
+  const current = view.market === market ? view : null;
+  return <section aria-label="Canonical signal publication" className="space-y-4 rounded-2xl border border-zinc-800 p-4 sm:p-5">
+    <header className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Setups, confirmations & outcomes</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">Latest publication events from the selected VIP audience. Each strategy keeps its own confirmation, entry deadline and stop, target, trailing or timed-exit rules.</p></div><button disabled={!current || current.loading} onClick={() => void load()} className="min-h-10 rounded-lg border border-zinc-700 px-3 py-2 text-sm disabled:opacity-40">{!current || current.loading ? 'Loading…' : 'Refresh activity'}</button></header>
+    {current?.observedAt && <p className="text-xs text-zinc-500">Loaded {new Date(current.observedAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })} EAT · latest 150 events · editorial messages excluded</p>}
+    {current?.error && <p role="alert" className="text-sm text-amber-200">{current.error}</p>}
+    {current?.receiptError && !current.error && <p role="alert" className="text-sm text-amber-200">Message receipts could not be loaded. Publication states alone do not establish delivery.</p>}
+    {current?.truthError && !current.error && <p role="alert" className="text-sm text-amber-200">Stored strategy terms could not be loaded. Publication records remain available below.</p>}
+    {!current || current.loading ? <p role="status" className="text-sm text-zinc-400">Loading canonical publication evidence…</p> : current.error ? null : !current.rows.length ? <p className="text-sm text-zinc-400">No publication events were returned for this market. Review readiness and scanner receipts to confirm whether the service is running.</p> : <div className="space-y-3">{current.rows.map(row => {
+      const parts = current.parts.filter(part => part.publication_work_id === row.id);
+      const acknowledged = parts.filter(hasTelegramReceipt);
+      const truth = current.truth.find(item => item.id === row.entity_id && item.event_type === row.event_type && item.event_version === row.event_version);
+      const terms = signalPublicationTerms(truth?.payload);
+      return <article key={row.id} className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-3"><div className="flex flex-wrap justify-between gap-2"><h3 className="text-sm font-semibold">{terms.symbol ? `${terms.symbol} · ${terms.direction ?? ""} · ${(terms.status ?? row.event_type).replaceAll("_", " ")}` : row.event_type.replaceAll("_", " ")}</h3><span className="text-xs text-zinc-400">{row.destination === 'vip_crypto' ? 'Crypto VIP' : 'Forex & Gold VIP'} · {row.status}</span></div>{truth && <div className="mt-3 space-y-2"><p className="break-words text-xs text-zinc-400">{terms.strategy ?? 'Recorded strategy'}{terms.management && ` · ${terms.management.replaceAll('_', ' ')}`}</p><div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-zinc-300">{terms.entry !== null && <span>Reference entry {terms.entry}</span>}{terms.stop !== null && <span>Initial stop {terms.stop}</span>}{terms.target !== null && <span>Target {terms.target}</span>}{terms.exitLevel !== null && <span>{terms.status === 'TRAIL_UPDATE' ? 'Updated reference stop' : 'Outcome level'} {terms.exitLevel}</span>}{terms.netR !== null && <span>Reference result {terms.netR.toFixed(2)}R</span>}</div>{terms.entryDeadline && <p className="text-xs text-zinc-400">Entry deadline {new Date(terms.entryDeadline).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })} EAT</p>}</div>}<p className="mt-2 break-all text-xs text-zinc-400">Reference {terms.reference ?? row.entity_id} · revision {row.event_version}</p><time className="mt-1 block text-xs text-zinc-500" dateTime={row.created_at}>{new Date(row.created_at).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })} EAT</time><p className={`mt-2 text-sm ${acknowledged.length && !current.receiptError ? 'text-cyan-200' : 'text-zinc-400'}`}>{current.receiptError ? 'Receipt evidence unavailable' : acknowledged.length ? `${acknowledged.length} acknowledged message part${acknowledged.length === 1 ? '' : 's'}` : 'No acknowledged message parts returned'}</p>{Number(row.uncertain_parts) > 0 && <p className="mt-2 text-xs text-amber-200">Uncertain message submission requires reconciliation.</p>}{row.last_error && <details className="mt-2"><summary className="cursor-pointer text-xs text-amber-200">Delivery diagnostic</summary><p className="mt-2 break-words text-xs text-zinc-400">{row.last_error}</p></details>}{acknowledged.length > 0 && <details className="mt-2"><summary className="cursor-pointer text-xs text-blue-300">Message receipt IDs</summary><ul className="mt-2 space-y-1 text-xs text-zinc-400">{acknowledged.map(part => <li key={part.message_part}>Part {part.message_part + 1} · {part.telegram_message_id}</li>)}</ul></details>}</article>;
+    })}</div>}
+    <div className="flex flex-wrap gap-4 text-sm text-blue-300"><Link to="/admin/telegram?tab=delivery">Delivery recovery for all channels →</Link><Link to="/admin/scanner">Scanner runs and feed health →</Link></div>
+  </section>;
+}
+
 export default function SignalsManager() {
   const { session } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const market = signalMarketScope(params.get('market') ?? params.get('mode'));
+  const requestedTab = params.get('tab');
+  const tab = requestedTab && ['readiness', 'strategies', 'activity', 'archive'].includes(requestedTab) ? requestedTab : 'activity';
+  const changeView = (key: 'market' | 'tab', value: string) => setParams(previous => { const next = new URLSearchParams(previous); next.set(key, value); if (key === 'market') next.delete('mode'); return next; });
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const loadGeneration = useRef(0);
+  const invalidateLegacy = useCallback(() => { loadGeneration.current++; }, []);
   const [signals, setSignals] = useState<Signal[]>([]);
   const [deliveries, setDeliveries] = useState<TelegramDelivery[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,12 +107,19 @@ export default function SignalsManager() {
   const [telegramConfigPresent, setTelegramConfigPresent] = useState<boolean | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [scanning,setScanning]=useState(false),[scanStatus,setScanStatus]=useState('');
+  const [loadedMarket, setLoadedMarket] = useState<SignalMarketScope | null>(null);
+  const [configError, setConfigError] = useState(false);
 
   const load = useCallback(async () => {
+    const request = ++loadGeneration.current;
+    setLoading(true); setMsg('');
+    try {
     const [cfgRes, delivRes] = await Promise.all([
       supabase.from('scanner_config').select('allow_demo_telegram_sending,auto_send_telegram,min_auto_send_grade,min_signal_grade').eq('id', 1).maybeSingle(),
       supabase.from('telegram_deliveries').select('*').order('created_at', { ascending: false }).limit(200),
     ]);
+    if (request !== loadGeneration.current) return;
+    setConfigError(Boolean(cfgRes.error) || !cfgRes.data);
     setAllowDemoTg(cfgRes.data?.allow_demo_telegram_sending ?? false);
     setAutoSendTg(cfgRes.data?.auto_send_telegram ?? false);
     setMinAutoSendGrade(cfgRes.data?.min_auto_send_grade ?? cfgRes.data?.min_signal_grade ?? 'A');
@@ -73,35 +134,36 @@ export default function SignalsManager() {
         signal: controller.signal,
       }).finally(() => clearTimeout(timer));
       const runtimeJson = await runtimeRes.json();
-      setTelegramConfigPresent(Boolean(runtimeJson.telegram_enabled && runtimeJson.enable_signal_mode_output && runtimeJson.telegram_bot_token_set && (runtimeJson.telegram_default_channel_id_set || runtimeJson.telegram_chat_id_set)));
+      if (request !== loadGeneration.current) return;
+      setTelegramConfigPresent(runtimeRes.ok ? Boolean(runtimeJson.telegram_enabled && runtimeJson.enable_signal_mode_output && runtimeJson.telegram_bot_token_set && (runtimeJson.telegram_default_channel_id_set || runtimeJson.telegram_chat_id_set)) : null);
     } catch {
-      setTelegramConfigPresent(null);
+      if (request === loadGeneration.current) setTelegramConfigPresent(null);
     }
 
-    let q = supabase.from('signals').select('*').order('created_at', { ascending: false }).limit(150);
-    if (filter === 'active') q = q.in('status', ['waiting', 'active']).eq('market_type', 'crypto').eq('data_source', 'REAL DATA');
+    let q = supabase.from('signals').select('*').in('market_type', signalMarketTypes(market)).order('created_at', { ascending: false }).limit(150);
+    if (filter === 'active') q = q.in('status', ['waiting', 'active', 'tp1_hit']).eq('data_source', 'REAL DATA');
     else if (filter === 'real_data') q = q.eq('data_source', 'REAL DATA');
-    else if (filter === 'real_forex') q = q.eq('data_source', 'REAL DATA').eq('market_type', 'forex');
-    else if (filter === 'real_crypto') q = q.eq('data_source', 'REAL DATA').eq('market_type', 'crypto').in('status', ['waiting', 'active', 'tp1_hit']);
     else if (filter === 'historical_demo') q = q.neq('data_source', 'REAL DATA');
-    else if (filter === 'disabled_forex') q = q.eq('market_type', 'forex');
     else if (filter === 'sent_tg') { /* will filter by delivery below */ }
     else if (filter !== 'all') q = q.eq('status', filter);
 
     const sigRes = await q;
+    if (request !== loadGeneration.current) return;
     let sigs:Signal[] = (sigRes.data ?? []) as Signal[];
     if(sigRes.error||delivRes.error){setMsg("Signal or delivery evidence unavailable. Missing data does not mean no failures.");setMsgType("err")}else setMsg("");
 
     if (filter === 'sent_tg') {
-      const sentIds = new Set((delivRes.data ?? []).filter((d:TelegramDelivery) => d.status === 'sent').map((d:TelegramDelivery) => d.signal_id));
+      const sentIds = new Set((delivRes.data ?? []).filter((d:TelegramDelivery) => d.status === 'sent' && Boolean(d.telegram_message_id)).map((d:TelegramDelivery) => d.signal_id));
       sigs = sigs.filter(s => sentIds.has(s.id));
     }
 
-    setSignals(sigs as Signal[]);
-    setLoading(false);
-  }, [filter, session]);
+    setSignals(sigs as Signal[]);setLoadedMarket(market);
+    } catch {
+      if (request === loadGeneration.current) { setSignals([]); setDeliveries([]); setLoadedMarket(market); setConfigError(true); setTelegramConfigPresent(null); setMsg('Legacy signal evidence is unavailable. Check backend availability and retry.'); setMsgType('err'); }
+    } finally { if (request === loadGeneration.current) setLoading(false); }
+  }, [filter, session, market]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (tab === 'archive') void load(); return invalidateLegacy; }, [load, tab, invalidateLegacy]);
 
   async function runManualScan(){
     if(scanning||isOwnerPreview()||!session?.access_token)return;
@@ -110,14 +172,14 @@ export default function SignalsManager() {
       const result=await callEdgeFunction('admin-operator-action',{action:'run_scanner_now'},session.access_token,55000);
       const receipt=result.data as {success?:boolean;exact_error?:string;result_summary?:string}|null;
       if(!result.ok||receipt?.success!==true||receipt.exact_error)throw new Error('Scanner completion was not confirmed. Check the scanner run log.');
-      await load();setScanStatus(receipt.result_summary??'Scanner run completed.');
+      if (tab === 'archive') await load();setScanStatus(receipt.result_summary??'Shared scanner run completed. Refresh the selected activity view to inspect new records.');
     }catch(e){setScanStatus(e instanceof Error?e.message:'Scanner completion was not confirmed.');}
     finally{setScanning(false);}
   }
 
   function getDeliveryStatusForSignal(sigId: string, kind: 'initial' | 'outcome' = 'initial'): { sent: boolean; failed: boolean; skipped: boolean; error?: string; created_at?: string; reason?: string; delivery_type?: string } {
     const matches = deliveries.filter(d => d.signal_id === sigId && (kind === 'outcome' ? d.delivery_type.startsWith('outcome_') : !d.delivery_type.startsWith('outcome_')));
-    const sent = matches.find(d => d.status === 'sent');
+    const sent = matches.find(d => d.status === 'sent' && Boolean(d.telegram_message_id));
     if (sent) return { sent: true, failed: false, skipped: false, created_at: sent.created_at, delivery_type: sent.delivery_type };
     const failed = matches.find(d => d.status === 'failed');
     if (failed) return { sent: false, failed: true, skipped: false, error: failed.error_message, created_at: failed.created_at, delivery_type: failed.delivery_type };
@@ -140,6 +202,7 @@ export default function SignalsManager() {
     const minGrade = String(minAutoSendGrade || 'A').toUpperCase();
 
     if (alreadySent) return { allowed: false, reason: 'already_sent' };
+    if (configError || telegramConfigPresent === null) return { allowed: false, reason: 'configuration_unavailable' };
     if (!autoSendTg) return { allowed: false, reason: 'auto_telegram_off' };
     if (telegramConfigPresent === false) return { allowed: false, reason: 'missing_telegram_config' };
     if (!isRealData && !allowDemoTg) return { allowed: false, reason: 'not_real_data' };
@@ -155,6 +218,7 @@ export default function SignalsManager() {
       already_sent: 'duplicate / already sent',
       auto_telegram_off: 'auto Telegram off',
       missing_telegram_config: 'missing Telegram config',
+      configuration_unavailable: 'configuration evidence unavailable',
       not_approved: 'not approved',
       low_grade: 'below grade',
       invalid_trade_fields: 'invalid risk fields',
@@ -168,13 +232,21 @@ export default function SignalsManager() {
   function toggleExpand(id: string) {
     setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
   }
+  const legacyConfigKnown = !configError && loadedMarket === market && !loading;
 
   return (
-    <AdminLayout><div className="mb-4 flex flex-wrap gap-4 text-sm text-blue-300"><Link to="/admin/scanner">Scanner status &amp; controls</Link><Link to="/admin/candidates">Arbitration scores</Link><Link to="/admin/signals/new">Open manual signal tools</Link><button type="button" className="font-semibold disabled:opacity-40" disabled={scanning||isOwnerPreview()||!session?.access_token} onClick={()=>void runManualScan()}>{scanning?'Scanner running…':'Run scanner now'}</button></div>{scanStatus&&<p role="status" className="mb-4 text-sm text-zinc-300">{scanStatus}</p>}<ConditionalSignalsPanel/><CanonicalReportingQueue/>
+    <AdminLayout><main className="mx-auto max-w-7xl space-y-5 pb-8">
+      <header><p className="text-xs font-semibold uppercase tracking-widest text-blue-300">Trading modes</p><h1 className="mt-2 text-3xl font-bold">Signals &amp; Scanner</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400">Manage Crypto VIP and Forex &amp; Gold VIP strategies, scanner preparation, publication and reference outcomes.</p></header>
+      <nav aria-label="Signal markets" className="flex flex-wrap gap-2">{([['all', 'Both VIP channels', 'ALL'], ['crypto', 'Crypto VIP', 'VIP_CRYPTO'], ['forex', 'Forex & Gold VIP', 'VIP_FOREX_GOLD']] as const).map(([value, label, scope]) => <button type="button" key={value} aria-pressed={market === scope} onClick={() => changeView('market', value)} className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-medium ${market === scope ? 'border-blue-500 bg-blue-600 text-white' : 'border-zinc-700 text-zinc-300'}`}>{label}</button>)}</nav>
+      <nav aria-label="Signal workspace sections" className="flex flex-wrap gap-2">{([['activity', 'Publication & outcomes'], ['strategies', 'Strategies & watchlists'], ['readiness', 'Activation readiness'], ['archive', 'Legacy signal records']] as const).map(([value, label]) => <button type="button" key={value} aria-current={tab === value ? 'page' : undefined} onClick={() => changeView('tab', value)} className={`min-h-10 rounded-lg border px-3 py-2 text-sm ${tab === value ? 'border-cyan-600 bg-cyan-950 text-cyan-200' : 'border-zinc-800 text-zinc-400'}`}>{label}</button>)}</nav>
+      <SignalModeReadinessPanel compact={tab !== 'readiness'} market={market}/>
+      {tab === 'activity' && <PublicationJournal key={market} market={market}/>}
+      {tab === 'strategies' && <SignalModeStrategies market={market}/>}
+      {tab === 'archive' && <section className="space-y-4 rounded-2xl border border-zinc-800 p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Signals Manager</h1>
-          <p className="text-sm text-zinc-500 mt-0.5">Central pipeline — view, approve, update, and send signals to Telegram</p>
+          <h2 className="text-xl font-semibold">Legacy signal records</h2>
+          <p className="text-sm text-zinc-400 mt-2">Selected-market records from the earlier signal table. The current approved native and legacy publication stream is in Publication &amp; outcomes.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <button onClick={load} disabled={loading}
@@ -184,19 +256,19 @@ export default function SignalsManager() {
           </button>
           <Link to="/admin/signals/new"
             className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
-            + Create Signal
+            Trace setup lifecycle
           </Link>
         </div>
       </div>
 
       {/* Config status banners */}
       <div className="flex flex-wrap gap-2 mb-4">
-        <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${autoSendTg ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-zinc-800 border-zinc-700 text-zinc-500'}`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${autoSendTg ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'}`} />
-          Auto Telegram: {autoSendTg ? 'ON' : 'OFF'}
+        <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${legacyConfigKnown && autoSendTg ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-zinc-800 border-zinc-700 text-zinc-500'}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${legacyConfigKnown && autoSendTg ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'}`} />
+          Legacy auto Telegram: {!legacyConfigKnown ? 'UNKNOWN' : autoSendTg ? 'ON' : 'OFF'}
         </span>
-        <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${allowDemoTg ? 'bg-orange-500/10 border-orange-500/20 text-orange-400' : 'bg-zinc-800 border-zinc-700 text-zinc-500'}`}>
-          Demo Telegram: {allowDemoTg ? 'ALLOWED' : 'BLOCKED'}
+        <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${legacyConfigKnown && allowDemoTg ? 'bg-orange-500/10 border-orange-500/20 text-orange-400' : 'bg-zinc-800 border-zinc-700 text-zinc-500'}`}>
+          Legacy demo Telegram: {!legacyConfigKnown ? 'UNKNOWN' : allowDemoTg ? 'ALLOWED' : 'BLOCKED'}
         </span>
         <Link to="/admin/scanner-config" className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-zinc-700 text-zinc-500 hover:text-zinc-300 transition-colors">
           Configure
@@ -224,13 +296,13 @@ export default function SignalsManager() {
         ))}
       </div>
 
-      {loading ? (
+      {loading || loadedMarket !== market ? (
         <div className="flex items-center justify-center h-48">
           <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : signals.length === 0 ? (
         <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-10 text-center text-sm text-zinc-500">
-          No signals found for this filter. Run the scanner or create a signal manually.
+          {msgType === 'err' && msg ? 'Signal evidence is unavailable for this view.' : 'No legacy signals were returned for this market and filter. Current publication activity is shown in Publication & outcomes.'}
         </div>
       ) : (
         <div className="space-y-2">
@@ -338,7 +410,7 @@ export default function SignalsManager() {
 
                     {/* Actions */}
                     <div className="flex sm:flex-col gap-1.5 shrink-0 flex-wrap">
-                      <a href="#canonical-reporting" className="rounded border border-zinc-700 px-3 py-2 text-xs text-cyan-300">Reporting evidence</a>
+                      <Link to="/admin/telegram?tab=delivery" className="rounded border border-zinc-700 px-3 py-2 text-xs text-cyan-300">Reporting evidence</Link>
                       <select
                         value={sig.status}
                         disabled aria-label="Canonical signal status (read-only)"
@@ -416,6 +488,14 @@ export default function SignalsManager() {
           })}
         </div>
       )}
-    </AdminLayout>
+      </section>}
+      <details className="rounded-2xl border border-zinc-800 p-4" onToggle={event => setShowDiagnostics(event.currentTarget.open)}>
+        <summary className="cursor-pointer text-sm font-semibold">Shared scanner &amp; conditional diagnostics · all markets</summary>
+        <p className="mt-3 text-sm leading-6 text-zinc-400">These controls apply to the shared scanner across all enabled markets. The market selection above filters the workspace and does not change this action's scope.</p>
+        <div className="mt-4 flex flex-wrap gap-4 text-sm text-blue-300"><Link to="/admin/scanner">Scanner status &amp; controls</Link><Link to="/admin/candidates">Arbitration decisions</Link><Link to="/admin/scanner-config">Scanner settings</Link><button type="button" className="min-h-10 rounded-lg border border-blue-800 px-3 py-2 font-semibold disabled:opacity-40" disabled={scanning || isOwnerPreview() || !session?.access_token} onClick={() => void runManualScan()}>{scanning ? 'Shared scanner running…' : 'Run scanner · all enabled markets'}</button></div>
+        {scanStatus && <p role="status" className="mt-4 text-sm text-zinc-300">{scanStatus}</p>}
+        {showDiagnostics && <ConditionalSignalsPanel/>}
+      </details>
+    </main></AdminLayout>
   );
 }

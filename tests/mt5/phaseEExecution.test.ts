@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import test from "node:test";
 import { createMt5EntryCommand, Mt5PhaseERejection, projectMt5Lifecycle } from "../../supabase/functions/_shared/mt5-phase-e-execution.ts";
+import { GOLD_TRAILING_POLICY } from "../../supabase/functions/_shared/atr-trailing-policy.ts";
 
 const now = "2026-09-25T12:00:00.000Z";
 const lineage = (overrides: Record<string, unknown> = {}) => ({
@@ -38,6 +40,58 @@ rejects("MT5_ACCOUNT_NOT_READY", () => command(lineage(), route({ providerHealth
 rejects("LIVE_EXECUTION_FORBIDDEN", () => command(lineage(), route({ environment:"LIVE" }) as ReturnType<typeof route>));
 rejects("MT5_ACCOUNT_MODE_MISMATCH", () => command(lineage(), route({ accountMode:"PROP_FUNDED" }) as ReturnType<typeof route>));
 
+function trailingInput(side: "BUY" | "SELL" = "BUY"): Parameters<typeof createMt5EntryCommand>[0] {
+  const identity = "MT5_PERSONAL:live:101", stop = side === "BUY" ? 90 : 110, target = side === "BUY" ? 150 : 50;
+  return {
+    lineage: {...lineage(), immutableAccountIdentity: identity},
+    route: {...route(), immutableAccountIdentity: identity, environment: "LIVE", liveAuthorized: true},
+    executionPlanId: "gold-trailing-plan", deterministicOrderId: "gold-trailing-entry",
+    symbol: "XAUUSD", side, stopLoss: stop, takeProfit1: target, takeProfit2: target,
+    now, maximumIntentAgeMs: 120_000, maximumHoldingSeconds: 86400,
+    trailingPolicy: GOLD_TRAILING_POLICY,
+    nativeChildOrders: [{role: "ENTRY_TP2", symbol: "XAUUSD", side, quantity: .12, sl: stop, tp: target}],
+  };
+}
+
+test("Gold ATR trailing preserves approved sizing and frozen management on authorized demo/live Personal and Prop routes", () => {
+  for (const environment of ["DEMO", "LIVE"] as const) {
+    for (const accountMode of ["PERSONAL", "PROP_EVALUATION", "PROP_FUNDED", "PROP_INSTANT"] as const) {
+      for (const side of ["BUY", "SELL"] as const) {
+        const input = trailingInput(side), provider = accountMode === "PERSONAL" ? "MT5_PERSONAL" : "MT5_PROP";
+        const identity = `${provider}:${environment.toLowerCase()}:101`;
+        input.lineage = {...input.lineage, provider, immutableAccountIdentity: identity};
+        input.route = {...input.route, provider, accountMode, environment, immutableAccountIdentity: identity};
+        const result = createMt5EntryCommand(input);
+        assert.deepEqual(result.payload.trailing_policy, GOLD_TRAILING_POLICY);
+        assert.equal(result.payload.quantity, input.lineage.approvedQuantity);
+        assert.equal(result.payload.authorized_risk_pct, input.lineage.authorizedRiskPct);
+        assert.equal(result.payload.stop_loss, input.stopLoss);
+        assert.equal(result.payload.maximum_holding_seconds, 86400);
+      }
+    }
+  }
+});
+
+test("Gold trailing approval cannot bypass live authority, account/bridge identity, current evidence or risk", () => {
+  const cases: [string, (input: ReturnType<typeof trailingInput>) => void][] = [
+    ["LIVE_EXECUTION_FORBIDDEN", input => {input.route.liveAuthorized = false;}],
+    ["ACCOUNT_SCOPE_MISMATCH", input => {input.route.executionAccountId = "another-account";}],
+    ["ACCOUNT_IDENTITY_MISMATCH", input => {input.route.immutableAccountIdentity = "MT5_PERSONAL:live:999";}],
+    ["BRIDGE_ACCOUNT_SCOPE_MISMATCH", input => {input.route.assignedBridgeId = "another-bridge";}],
+    ["MT5_BRIDGE_HEARTBEAT_STALE", input => {input.route.lastHeartbeatAt = "2026-09-25T11:50:00.000Z";}],
+    ["MT5_INTENT_STALE", input => {input.lineage.evaluatedAt = "2026-09-25T11:00:00.000Z";}],
+    ["AUTHORIZED_RISK_INVALID", input => {input.lineage.authorizedRiskPct = 0;}],
+    ["MT5_TRAILING_CONTRACT_REQUIRED", input => {input.maximumHoldingSeconds = 3600;}],
+  ];
+  for (const [code, change] of cases) {
+    const input = trailingInput(); change(input);
+    rejects(code, () => createMt5EntryCommand(input));
+  }
+  const tampered = trailingInput();
+  tampered.trailingPolicy = {...GOLD_TRAILING_POLICY, triggerR: 1} as unknown as typeof GOLD_TRAILING_POLICY;
+  assert.throws(() => createMt5EntryCommand(tampered), /FROZEN_ATR_TRAILING_POLICY_REQUIRED/);
+});
+
 // Duplicate calls are byte-for-byte deterministic; DB uniqueness makes delivery a no-op.
 assert.deepEqual(command(), command());
 assert.equal(projectMt5Lifecycle("QUEUED", { type:"COMMAND_REJECTED" }), "REJECTED");
@@ -63,4 +117,4 @@ assert.match(migration, /PROTECTION_INCIDENT/);
 assert.match(migration, /lease_expires_at/);
 assert.match(migration, /service_role/);
 
-console.log("Phase E MT5 Personal + Prop demo execution tests passed");
+console.log("Phase E MT5 Personal + Prop account execution assertions passed");

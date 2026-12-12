@@ -45,11 +45,13 @@ These are reused chronological research periods, not newly untouched holdouts. P
 
 ## Exact next-worker instructions: Phase 4
 
-1. Start from the merged customer-readiness continuation identified by the PR; do not restart Phases 1–3 or recreate the saved research.
-2. Follow the existing reviewed Supabase release procedure against the existing project. Reconcile its actual migration history and source fingerprint before preparing or applying a deployment plan.
-3. The new migrations, in order, are `20261212130000_customer_owner_approved_releases.sql`, `20261212131000_cell47_customer_execution_scope.sql`, `20261212140000_owner_approved_scanner_routes.sql`, `20261212150000_profile_aware_live_permissions.sql`, `20261212151000_hyro_instant_evidence_cycles.sql`, and `20261212152000_native_demo_live_certification.sql`.
-4. Deploy the matching Edge Functions and native MT5 runner together with their reviewed schema. Preserve the existing account selections, permission caps, provider bindings, and paused/start state unless the owner explicitly changes them.
-5. Confirm the real provider account, history, protection and settlement evidence through the normal runtime. Check both VIP delivery channels and acknowledgement-linked outcomes. Use the actual purchased program's account and provider contract for Instant.
-6. Starting accounts and enabling deployed schedules remain Phase 4 actions. Record the exact account-specific activation and actual receipts; do not infer them from source availability or an offline fixture.
+The owner's later December 12 instruction corrects the sequence: **Phase 4 is the God Mode admin UI**, then Supabase billing/restoration and connected setup. The [Phase 4 release checkpoint](../../releases/PHASE4-ADMIN-20261212.md) is the current continuation authority.
+
+1. Preserve merged customer-readiness PR #297 and the saved research; do not restart Phases 1–3.
+2. Complete and deploy the existing seven admin workspaces, with real controls and honest unavailable states while Supabase is inactive. Do not rebuild a parallel console.
+3. After the owner restores billing, follow the existing reviewed Supabase release procedure against the existing project. Reconcile actual migration history and source fingerprints before preparing a deployment plan.
+4. This continuation's migrations, in order, are `20261212130000_customer_owner_approved_releases.sql`, `20261212131000_cell47_customer_execution_scope.sql`, `20261212140000_owner_approved_scanner_routes.sql`, `20261212150000_profile_aware_live_permissions.sql`, `20261212151000_hyro_instant_evidence_cycles.sql`, and `20261212152000_native_demo_live_certification.sql`. The Phase 4 source also adds `20261212160000_signal_editorial_readiness.sql`; reconcile the whole existing history, not just this list.
+5. Deploy matching Edge Functions and the native MT5 runner with their reviewed schema. Preserve account selections, permission caps, provider bindings, and paused/start state unless the owner explicitly changes them.
+6. Confirm actual provider identity, history, protection and settlement evidence, both VIP delivery channels, acknowledgement-linked outcomes and the purchased Instant program's account contract. Starting accounts and enabling schedules belong to the subsequent connected setup, with account-specific activation and real receipts recorded separately from source and fixture checks.
 
 No Supabase restoration, backend deployment, account START, broker order, withdrawal or channel activation was performed in this continuation.

@@ -1,5 +1,11 @@
 # Mission 1 experiment registry
 
+## December 12, 2026 · Phase 4 admin integration (engineering only)
+
+The latest owner instruction defines Phase 4 as the seven-workspace God Mode admin UI and frontend deployment; Supabase activation follows. [Release checkpoint](../releases/PHASE4-ADMIN-20261212.md). This corrects earlier sequencing below without changing historical experiment receipts.
+
+No new backtest, strategy nomination, entry-default promotion or performance qualification is made. Only the reviewed editorial/readiness and native Cell47 lifecycle repairs are extracted from draft PR #298; the incomplete breadth research and its changed entry defaults remain separate. The optional owner-approved Gold trailing path retains normal live-permission, account, risk and protection checks. Existing owner-approved availability and all prior economic evidence remain intact.
+
 ## December 12, 2026 · Phases 1–3 customer availability and new mechanism studies
 
 The owner explicitly approved customer demo/live strategy availability following reported external testing. [Engineering and research protocol](phases-1-3-readiness-20261212/PROTOCOL.md). Owner authorization is retained separately from internal measured performance. Preserve the latest 21-ID VIP publication catalog and all prior economic receipts.
