@@ -1,5 +1,15 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 12 — Phase 3 Forex/Gold repair and concrete continuation
+
+Active branch `release/phase3-forex-gold`, PR #296, supersedes the older branch/next-worker instructions below for this owner-directed Phase 3 task. Preserve existing Signal/Crypto releases and the Gold H1 fixed-exit development control. The latest attachment was a screenshot of the earlier action plan, not a new MT5 trade statement.
+
+The challenge replay now uses the declared holding horizon at entry, separate GMT+2/GMT+3 FundedNext sensitivities, and MAE diagnostics that cannot change cash or admission. Provider review fixes gross-positive Quick Strike accounting, post-withdrawal Instant trailing, separate objective/eligibility/harvest states, and account-specific EA evidence. Focused local verification: 29/29 tests. New CI results must be checked at the latest head before integration claims.
+
+Restored and SHA-verified run 48928815256 artifacts, no new price downloads or reserved-data access. The corrected 48-row study still has 0/22 full passes for every 30-day scenario. Gold-only FundedNext sprint has 1/14 ordinary 90-day completions (80.125 days) and 0/14 adverse in each separately labeled clock sensitivity. These overlapping paths and borrowed broker receipts are conditional research, not actual prop outcomes.
+
+Next work: complete persisted mode/provider-cycle/evidence/dispatch integration while implementing the declared session-normalized and cross-currency momentum hypotheses. Read the [repair, sources, candidate register and exact continuation](../research/phase3-repair-20261212/README.md) and [all corrected summary scenarios](../research/phase3-repair-20261212/sequential-v2-summary.json). Do not repeat the failed rapid/failed-reclaim/fix families unchanged. Availability, broker lifecycle verification and performance evidence are separate statuses; existing owner authorization for development and environment wiring persists.
+
 ## Final Signal Mode on PR 291
 
 The two authorized rounds are closed. Version 1.0.0 has four ordinary customer scopes across the two channels. ETHUSDT Spot trend, AAVEUSDT basis shock and DOGEUSDT spot breadth form Crypto VIP. XAUUSD H1 momentum forms Forex & Gold VIP. The portfolios produced 0.62 confirmations per calendar day and 0.84 per weekday, respectively. Currency pullbacks, SOL scalp and slower swings have private controls. The branch is prepared for owner review with publication paused. Preserve the remaining holdouts and use the release runbook for any later activation. [Final scorecard](../research/integrated-signal-mode/FINAL-RELEASE.md) · [Release runbook](../release1/DEPLOYMENT_RUNBOOK.md#integrated-signal-mode-activation)
@@ -508,3 +518,4 @@ The revised FX/metal objective allows profitable lower-win-rate sleeves. Reconsi
 The December 10 standalone follow-up on PR #289 tested seven mechanisms with independent delay and cost controls. A two-hour intraday rule supplied 23 five-minute fills in ten weekdays, PF 0.83. AUDUSD's 55-fill momentum result fell from PF 1.44 to 0.63 in the next two cached months, and the oil-release reversal fell from PF 2.71 to 0.40 in the two-year transfer. The study retained the original Gold controls and all sparse profitable observations. No strategy earned commercial promotion. The next product checkpoint is a small matched venue/dealer feasibility sample and separately authorized private observer evidence. Run `python scripts/research/commercial-c/verify_standalone.py` before continuing. [Scores, measured frequency and continuation](../research/commercial-C-standalone-20261210/RESULTS.md)
 
 The owner paused Forex and metals VIP research on December 10. The last scored revision is `d9aab1d` on draft PR #289. The GC source check reached archive metadata only. Economic qualification and connected subscriber delivery remain open. Resume only on owner instruction. [Final scorecard, retained candidates and exact stopping point](../research/commercial-C-standalone-20261210/PAUSED.md)
+

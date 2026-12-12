@@ -50,18 +50,18 @@ test('rapid configuration is a bounded separate profile, not prop or live author
  assert.throws(()=>validateGoldTurboConfig({...a,account_mode:'PROP_FUNDED'},rapid));
 });
 const now=Date.parse('2026-12-11T12:00:00Z');
-const base:Phase3Evidence={program:'FTMO_TWO_STEP',stage:'PHASE_1',initial:10000,balance:10000,equity:10000,dayOpenBalance:10000,highestBookedBalance:10000,cycleStartBalance:10000,netCycleProfit:0,bestDayProfit:0,quickStrikeProfit:0,profitableDaysAtOnePct:0,tradingDays:0,elapsedDays:0,openRisk:0,openPositions:0,pendingOrders:0,observedAt:now,now,contractVerified:true,historyComplete:true,providerAccountId:'account',accountId:'account',automationPermitted:true,providerBreach:false,rewardOption:'TIMED',repeatCycle:false,eodConfirmed:true,newsClear:true,providerRewardEligible:false};
+const base:Phase3Evidence={program:'FTMO_TWO_STEP',stage:'PHASE_1',initial:10000,balance:10000,equity:10000,dayOpenBalance:10000,highestBookedBalance:10000,cycleStartBalance:10000,netCycleProfit:0,bestDayProfit:0,quickStrikeProfit:0,profitableDaysAtOnePct:0,tradingDays:0,elapsedDays:0,openRisk:0,openPositions:0,pendingOrders:0,observedAt:now,now,contractVerified:true,historyComplete:true,providerAccountId:'account',accountId:'account',automationPermitted:true,automationPlatform:'MT5',accountSizeUsd:10000,eaEntitlementVerified:true,grossPositiveCycleProfit:0,providerBreach:false,rewardOption:'TIMED',repeatCycle:false,eodConfirmed:true,newsClear:true,providerRewardEligible:false};
 test('provider-specific floors, Quick Strike and minimum days',()=>{
  assert.equal(phase3PropReview(base).maximumFloor,9000);
  assert.equal(phase3PropReview({...base,equity:9499}).state,'BREACH_OR_FLOOR_LOCK');
- const f={...base,program:'FUNDEDNEXT_STELLAR_TWO_STEP' as const,balance:10800,equity:10800,highestBookedBalance:10800,netCycleProfit:800,bestDayProfit:250,tradingDays:4};
+ const f={...base,program:'FUNDEDNEXT_STELLAR_TWO_STEP' as const,balance:10800,equity:10800,highestBookedBalance:10800,netCycleProfit:800,grossPositiveCycleProfit:800,bestDayProfit:250,tradingDays:4};
  assert.notEqual(phase3PropReview(f).state,'PHASE_REVIEW');
  assert.equal(phase3PropReview({...f,tradingDays:5}).state,'PHASE_REVIEW');
  assert.equal(phase3PropReview({...f,tradingDays:5,quickStrikeProfit:240}).state,'QUICK_STRIKE_REVIEW');
  assert.equal(phase3PropReview({...f,historyComplete:false}).state,'EVIDENCE_REQUIRED');
 });
 test('instant balance-trailing rules and reward review are not interchangeable',()=>{
- const x={...base,stage:'INSTANT' as const,program:'FTMO_INSTANT' as const,balance:10300,equity:10300,highestBookedBalance:10500,netCycleProfit:300,bestDayProfit:90,elapsedDays:14,providerRewardEligible:true};
+ const x={...base,stage:'INSTANT' as const,program:'FTMO_INSTANT' as const,balance:10300,equity:10300,highestBookedBalance:10500,netCycleProfit:300,grossPositiveCycleProfit:300,bestDayProfit:90,elapsedDays:14,providerRewardEligible:true};
  assert.equal(phase3PropReview(x).maximumFloor,9500);
  assert.equal(phase3PropReview(x).state,'REWARD_REVIEW');
  assert.notEqual(phase3PropReview({...x,bestDayProfit:100}).state,'REWARD_REVIEW');
@@ -105,3 +105,4 @@ test('Phase 3 strategy execution authority cannot accept live or cross-market ca
  assert.equal(phase3ExecutionEnvironmentAllowed('forex.custom-personal-sweep-v1','MT5_PERSONAL','demo'),false);
  assert.equal(phase3ExecutionEnvironmentAllowed('crypto.unrelated','BYBIT','live'),true);
 });
+

@@ -1,4 +1,8 @@
-/** Portfolio-level, one-slot account scenarios from complete reference-screen receipts. */
+/** Portfolio-level, one-slot account scenarios from complete reference-screen receipts.
+ * Account permissions are explicit synthetic assumptions, never provider proof.
+ * Legacy monthly diagnostics: retain the documented reset/MAE limitations;
+ * use the corrected sequential study for challenge comparisons.
+ */
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {PHASE3_PROP_PROGRAMS,phase3PropReview,type Phase3Program,type Phase3Stage,type Phase3Evidence} from '../../../supabase/functions/_shared/phase3-prop-programs.ts';
@@ -26,7 +30,7 @@ function account(profile:Profile,ledger:Trade[],month:string){
  const traded=new Set<string>(),dayProfit=new Map<string,number>(),dayLocks=new Set<string>();
  const clock=new Intl.DateTimeFormat('en-CA',{timeZone:profile.program?.startsWith('FTMO')?'Europe/Prague':'UTC',year:'numeric',month:'2-digit',day:'2-digit'});
  const d=(at:number)=>clock.format(at);
- const review=(at:number)=>profile.program&&profile.stage?phase3PropReview({program:profile.program,stage:profile.stage,initial,balance,equity:balance,dayOpenBalance:dayOpen,highestBookedBalance:peak,cycleStartBalance:initial,netCycleProfit:balance-initial,bestDayProfit:Math.max(0,...dayProfit.values()),quickStrikeProfit:0,profitableDaysAtOnePct:[...dayProfit.values()].filter(p=>p>=initial*.01).length,tradingDays:traded.size,elapsedDays:Math.floor((at-(firstTrade||stageStart))/86400000),openRisk:0,openPositions:0,pendingOrders:0,observedAt:at,now:at,contractVerified:true,historyComplete:true,providerAccountId:'historical-scenario',accountId:'historical-scenario',automationPermitted:true,providerBreach:breach,rewardOption:'TIMED',repeatCycle:false,eodConfirmed:false,newsClear:true,providerRewardEligible:false} satisfies Phase3Evidence):null;
+ const review=(at:number)=>profile.program&&profile.stage?phase3PropReview({program:profile.program,stage:profile.stage,initial,balance,equity:balance,dayOpenBalance:dayOpen,highestBookedBalance:peak,cycleStartBalance:initial,netCycleProfit:balance-initial,grossPositiveCycleProfit:grossWin,bestDayProfit:Math.max(0,...dayProfit.values()),quickStrikeProfit:0,profitableDaysAtOnePct:[...dayProfit.values()].filter(p=>p>=initial*.01).length,tradingDays:traded.size,elapsedDays:Math.floor((at-(firstTrade||stageStart))/86400000),openRisk:0,openPositions:0,pendingOrders:0,observedAt:at,now:at,contractVerified:true,historyComplete:true,providerAccountId:'historical-scenario',accountId:'historical-scenario',automationPermitted:true,automationPlatform:'MT5',accountSizeUsd:initial,eaEntitlementVerified:true,providerBreach:breach,rewardOption:'TIMED',repeatCycle:false,eodConfirmed:false,newsClear:true,providerRewardEligible:false} satisfies Phase3Evidence):null;
  // Simultaneous proposals use frozen ordering, not outcome or later price movement.
  for(const t of [...ledger].sort((a,b)=>a.start-b.start||a.symbol.localeCompare(b.symbol)||a.id.localeCompare(b.id))){
   if(stopped||breach)break;
@@ -65,3 +69,4 @@ for(const month of ['2026-09','2026-10'])for(const costScale of [1,2])for(const 
  }
 }
 writeFileSync(out,JSON.stringify({results,limitations:['One open position across assets; no broker margin, latency, swaps or live eligibility','All balances are independent monthly scenarios; phase 1 and phase 2 do not constitute an actual sequential challenge pass','FTMO reset Europe/Prague; FundedNext reset modeled UTC only, actual broker timezone unverified','5m bar exit timing cannot verify Quick Strike or news restrictions; clear-news and zero-Quick-Strike assumptions are simulation only','Modeled floor breaches include stricter internal peak/daily guards; not firm breach certificates','Payouts never asserted; account history and contract flags are synthetic scenario inputs','Existing/new combined comparison is research only, not production selection']},null,2));
+

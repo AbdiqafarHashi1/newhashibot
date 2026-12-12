@@ -4,6 +4,10 @@ on:
     branches: [release/phase3-forex-gold]
     paths:
       - scripts/research/phase3/sequential-shortlist.ts
+      - scripts/research/phase3/sequential-shortlist-model.ts
+      - tests/operations/phase3SequentialReplay.test.ts
+      - supabase/functions/_shared/phase3-prop-programs.ts
+      - supabase/functions/_shared/phase3-replacement-entries.ts
       - .github/workflows/phase3-sequential-shortlist.yml
   workflow_dispatch:
 permissions:
@@ -20,6 +24,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify causal admission, reset boundaries and fresh phase state
+        run: node --import tsx --test tests/operations/phase3SequentialReplay.test.ts
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -31,3 +37,4 @@ jobs:
         with:
           name: phase3-sequential-shortlist-evidence
           path: /tmp/phase3-sequential.json
+
