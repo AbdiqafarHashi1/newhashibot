@@ -2,6 +2,7 @@ import {customerTelegramLink} from '../_shared/customer-telegram-link.ts';
 import {freeGuideMessages} from '../_shared/free-guide.ts';
 import {acquisitionLink} from '../_shared/acquisition-destinations.ts';
 import {hubAudience,telegramHubOverview,verifyHubChannel,sendHubTest} from '../_shared/telegram-hub.ts';
+import {loadSignalModeReadiness} from '../_shared/signal-mode-readiness.ts';
 import {conditionalMessage} from '../_shared/conditional-signal-service.ts';
 import {verifyAcquisitionDestination} from '../_shared/acquisition-destinations.ts';
 import {conditionalPeriod} from '../_shared/conditional-proof.ts';
@@ -32,6 +33,7 @@ if(action==='TELEGRAM_MEMBERS'){
  const [members,entitlements]=await Promise.all([db.from('telegram_memberships').select('customer_id,audience,state,last_verified_at,safe_error,updated_at').in('customer_id',ids),db.from('phase_h_entitlements').select('customer_id,product_code,state,valid_until,revoked_at').in('customer_id',ids).in('product_code',['FREE_SIGNALS','VIP_SIGNALS'])]);if(members.error||entitlements.error)throw Error('MEMBERSHIP_EVIDENCE_UNAVAILABLE');return reply({state:'OK',data:{links:page.map(x=>({...x,memberships:(members.data??[]).filter(m=>m.customer_id===x.user_id),entitlements:(entitlements.data??[]).filter(e=>e.customer_id===x.user_id)})),hasMore:(links.data?.length??0)>50}});
 }
 if(action==='TELEGRAM_OVERVIEW')return reply({state:'OK',data:await telegramHubOverview(db,key=>Deno.env.get(key))});
+if(action==='SIGNAL_MODE_READINESS')return reply({state:'OK',data:await loadSignalModeReadiness(db,key=>Deno.env.get(key))});
 if(action==='SAVE_CHANNEL'){const audience=hubAudience(body.audience),chat=String(body.chat_id??'').trim();if(!(audience==='ADMIN'&&/^[0-9]+$/.test(chat))&&!/^(-[0-9]+|@[A-Za-z0-9_]{5,32})$/.test(chat))throw Error('CHANNEL_ID_OR_USERNAME_REQUIRED');const r=await db.rpc('save_release1_telegram_channel',{p_actor:user.id,p_audience:audience,p_chat_id:chat,p_enabled:Boolean(body.enabled),p_expected:body.expected_chat_id??null});if(r.error)throw Error(r.error.message);return reply({state:'SAVED_VERIFY_REQUIRED'});}
 if(action==='VERIFY_CHANNEL')return reply({state:'VERIFIED_ENABLED',data:await verifyHubChannel(db,key=>Deno.env.get(key),user.id,hubAudience(body.audience))});
 if(action==='TEST_CHANNEL'){const audience=hubAudience(body.audience),result=await sendHubTest(db,key=>Deno.env.get(key),audience);let verificationUpdated=true;if(audience==='ADMIN'&&/^[0-9]+$/.test(result.chatId)){const verified=await db.rpc('verify_release1_telegram_channel',{p_actor:user.id,p_audience:audience,p_expected:result.chatId,p_verified:result.chatId,p_at:new Date().toISOString()});verificationUpdated=!verified.error&&verified.data===true;}const audit=await db.from('telegram_hub_audit').insert({actor_id:user.id,action:'TEST_SENT',audience,details:result});return reply({state:'SENT',data:result,auditRecorded:!audit.error,verificationUpdated});}

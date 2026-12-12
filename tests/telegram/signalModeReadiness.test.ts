@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { assessSignalModeReadiness, loadSignalModeReadiness, SIGNAL_MODE_RELEASE_SCOPE, SIGNAL_MODE_SCHEDULES, type SignalReadinessSnapshot } from '../../supabase/functions/_shared/signal-mode-readiness.ts';
+import { queueApprovedChannelText } from '../../supabase/functions/_shared/channel-agent-publication.ts';
+import { freeGuideMessages } from '../../supabase/functions/_shared/free-guide.ts';
+import { getContextualCTA } from '../../supabase/functions/_shared/telegram-incentive-engine.ts';
+import { renderCanonicalTruth, SupabasePublicationStore } from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
+import { processCanonicalPublicationBatch } from '../../supabase/functions/_shared/canonical-publication-worker.ts';
+import { selectVipCandidates } from '../../supabase/functions/_shared/vip-engine/unified-arbitration.ts';
+import { nativeSignalCatalog } from '../../supabase/functions/_shared/vip-engine/native-catalog.ts';
+
+const now=Date.now();
+const environment:Record<string,string>={VIP_ARBITRATION_MODE:'PUBLISH',CONDITIONAL_SIGNALS_ENABLED:'TRUE',VIP_MARKET_DATA:'TRUE',MT5_MARKET_DATA_FEED_ID:'owner-feed',VIP_FX_CALENDAR_URL:'https://example.test/calendar',TELEGRAM_BOT_TOKEN:'secret-token-do-not-expose',HASHIBOT_CRON_TOKEN:'cron-secret',PHASE_O_WORKER_SECRET:'agent-secret',TELEGRAM_WORKER_SECRET:'member-secret',TELEGRAM_WEBHOOK_SECRET:'webhook-secret'};
+function prepared():SignalReadinessSnapshot{return {
+ scanner:{is_enabled:false,schedule_enabled:true,scan_crypto_enabled:true,scan_forex_enabled:true},
+ controls:SIGNAL_MODE_RELEASE_SCOPE.map(s=>({strategy_id:s.id,version:s.version,enabled_symbols:s.symbols,publication_symbols:s.symbols,publication_enabled:true,shadow_enabled:false,release_status:'ELIGIBLE'})),
+ channels:['VIP_CRYPTO','VIP_FOREX_GOLD','FREE','ADMIN'].map((audience,i)=>({audience,chat_id:'-100'+i,enabled:true,bot_permission_verified_at:new Date(now).toISOString()})),
+ schedules:Object.entries(SIGNAL_MODE_SCHEDULES).map(([key,name])=>({name,active:true,actual_schedule:key==='scanner'?'*/5 * * * *':key==='outcomes'?'1-59/5 * * * *':key==='intelligence'?'4-59/5 * * * *':key==='incentives'?'3-59/5 * * * *':'* * * * *'})),
+ roles:[{role:'GROWTH_ENGAGEMENT',enabled:true,paused_at:null,permitted_tasks:['UPGRADE_POST']}],
+ destinations:[{id:'free-destination',platform:'TELEGRAM',audience:'FREE',enabled:true,configuration_state:'READY',permission_verified_at:new Date(now).toISOString(),external_identity_ref:'-1002'}],
+ guides:[{destination_id:'free-destination',campaign_id:'approved-campaign',enabled:true,prepared_templates:6,valid_until:new Date(now+86400000).toISOString()}],campaigns:[{id:'approved-campaign',status:'ACTIVE'}],
+ feeds:[{feed_identity:'owner-feed',enabled:true,owner_controlled:true,execution_account_id:null}],unavailable:[],
+};}
+
+test('readiness distinguishes prepared scanner pause from connected proof and returns the exact 21-ID release',()=>{
+ const snapshot=prepared(),before=structuredClone(snapshot),report=assessSignalModeReadiness(snapshot,k=>environment[k],now);
+ assert.equal(report.sourceApprovedStrategyIds,21);assert.equal(report.preparedStrategyIds,21);
+ assert.equal(report.strategies.reduce((n,s)=>n+s.symbols.length,0),109);
+ assert.equal(report.state,'PREPARED_SCANNER_PAUSED');assert.equal(report.scannerOnlyConfigurationReady,true);
+ assert.equal(report.connectedDeliveryProven,false);assert.equal(report.finalSwitch.enabled,false);
+ assert.deepEqual(snapshot,before);assert.doesNotMatch(JSON.stringify(report),/secret-token|cron-secret|agent-secret/);
+ snapshot.scanner!.is_enabled=true;
+ assert.equal(assessSignalModeReadiness(snapshot,k=>environment[k],now).state,'CONFIGURED_SCANNER_ON');
+});
+
+test('an admin pause, wrong channel, missing schedule or disabled incentive cannot become scanner-only ready',()=>{
+ const mutations:[(s:SignalReadinessSnapshot)=>void,string][]=[
+  [s=>s.controls![0].publication_enabled=false,'approved_strategy_scope'],
+  [s=>s.channels![1].chat_id=s.channels![0].chat_id,'channel.distinct_audiences'],
+  [s=>s.channels![0].bot_permission_verified_at=null,'channel.VIP_CRYPTO'],
+  [s=>s.schedules!.find(r=>r.name===SIGNAL_MODE_SCHEDULES.reporting)!.active=false,'schedule.reporting'],
+  [s=>s.roles![0].paused_at=new Date(now).toISOString(),'phase_o.GROWTH_ENGAGEMENT'],
+  [s=>s.guides![0].enabled=false,'phase_o.free_guide'],
+  [s=>s.guides![0].prepared_templates=5,'phase_o.free_guide'],
+  [s=>s.destinations![0].external_identity_ref='-other-channel','phase_o.free_guide'],
+ ];
+ for(const [mutate,key] of mutations){const snapshot=prepared();mutate(snapshot);const report=assessSignalModeReadiness(snapshot,k=>environment[k],now);assert.equal(report.scannerOnlyConfigurationReady,false,key);assert.equal(report.checks.find(c=>c.key===key)?.ready,false,key);}
+ const shadow=assessSignalModeReadiness(prepared(),k=>k==='VIP_ARBITRATION_MODE'?'SHADOW':environment[k],now);
+ assert.equal(shadow.scannerOnlyConfigurationReady,false);
+});
+
+test('the Admin readiness loader only reads and reports a failed source instead of inventing connected state',async()=>{
+ const calls:string[]=[];
+ const db={from(table:string){calls.push('read:'+table);const q:any={select:()=>q,eq:()=>q,limit:async()=>({data:[],error:table==='vip_signal_strategy_controls'?{message:'offline'}:null}),maybeSingle:async()=>({data:null,error:null})};return q;},rpc:async(name:string)=>{calls.push(name);return {data:[],error:null};}};
+ const report=await loadSignalModeReadiness(db,k=>environment[k],now);
+ assert.equal(report.scannerOnlyConfigurationReady,false);assert.equal(report.connectedDeliveryProven,false);
+ assert.equal(report.checks.find(c=>c.key==='unavailable.controls')?.ready,false);
+ assert.deepEqual(calls.filter(c=>!c.startsWith('read:')),['signal_mode_schedule_state','signal_mode_free_guide_state']);
+});
+
+function queueDb(chat='-1002'){
+ const enqueued:any[]=[];
+ const db={rpc:async(name:string,args:any)=>{enqueued.push({name,args});return {data:'event-id',error:null};},from(table:string){const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:table==='telegram_audience_configuration'?{chat_id:chat,enabled:true,bot_permission_verified_at:'verified'}:table==='signal_publication_work'?{id:'work-id',status:'pending'}:{telegram_message_id:'receipt'},error:null})};return q;}};
+ return {db,enqueued};
+}
+
+test('approved Free upgrades retain their task and original binding across recurring days',async()=>{
+ const {db,enqueued}=queueDb();const approvedAt=new Date(now-10*86400000).toISOString();
+ const result=await queueApprovedChannelText(db,{identity:'phase-o:standing:day11',text:'Approved VIP access guide',audience:'FREE',task:'UPGRADE_POST',draftId:'draft',approvedAt,expectedChatId:'-1002'});
+ assert.equal(result.kind,'retry');assert.equal(enqueued.length,1);
+ const editorial=enqueued[0].args.p_payload.editorial;
+ assert.equal(editorial.content_type,'VIP_INVITATION');assert.equal(editorial.generated_at,approvedAt);
+ assert.equal(editorial.expires_at,undefined);assert.deepEqual(enqueued[0].args.p_destinations,['free']);
+});
+
+test('paid-channel promotions, stale market copy and mismatched campaign channels never reach the canonical queue',async()=>{
+ for(const [audience,task,approvedAt,expectedChatId,reason] of [
+  ['VIP_CRYPTO','UPGRADE_POST',new Date(now).toISOString(),undefined,'VIP_SALES_CONTENT_BLOCKED'],
+  ['VIP_FOREX_GOLD','SOCIAL_EXPORT',new Date(now).toISOString(),undefined,'VIP_SALES_CONTENT_BLOCKED'],
+  ['FREE','MARKET_CONTEXT',new Date(now-86400000).toISOString(),undefined,'CONTENT_STALE'],
+  ['FREE','EDUCATION',new Date(now).toISOString(),'-another','CHANNEL_DESTINATION_MISMATCH'],
+ ] as const){const {db,enqueued}=queueDb();const result=await queueApprovedChannelText(db,{identity:'phase-o:policy',text:'Approved copy',audience,task,draftId:'draft',approvedAt,expectedChatId});assert.equal(result.kind,'permanent');assert.equal('reason' in result&&result.reason,reason);assert.equal(enqueued.length,0);}
+});
+
+test('subscriber guides describe strategy-specific confirmation and do not invent automatic account management',()=>{
+ const guide=freeGuideMessages('https://hashibot.app/vip');assert.equal(guide.length,6);
+ assert.match(guide[2],/reference entry and entry deadline/);assert.match(guide[5],/each strategy|Each strategy/);
+ assert.doesNotMatch(guide.join('\n'),/PAPER ENTRY|outcomes feed future setup priority/);
+ assert.doesNotMatch(getContextualCTA('after_tp1'),/had SL moved|Breakeven automatically|automatic break-even/);
+});
+
+test('canonical delivery rechecks paused roles and quiet hours after queueing approved text',async()=>{
+ const calls:any[]=[];let policy:any={allowed:false,reason:'EDITORIAL_ROLE_OR_JOB_PAUSED'};
+ const claim:any={id:'w',entity_type:'lifecycle_event',entity_id:'event-id',event_type:'EDITORIAL',event_version:1,destination:'free',customer_id:null,attempt_count:1,lease_token:'lease'};
+ const editorial={content_id:'phase-o:queued',content_type:'VIP_INVITATION',audience:'free',title:'Approved access guide',sections:[{body:'Complete setup access'}],source_type:'HUMAN_APPROVED',source_ids:['draft'],generated_at:new Date(now-86400000).toISOString(),evidence_class:'RESEARCH',author_type:'ADMIN',requires_approval:true,approval_state:'APPROVED',compliance_state:'APPROVED',dedupe_key:'phase-o:queued'};
+ const db={rpc:async(name:string,args:any)=>{calls.push({name,args});return {data:name==='claim_signal_publication_work'?[claim]:name==='phase_o_canonical_publication_policy'?policy:{allowed:true},error:null};},from(){const q:any={select:()=>q,eq:()=>q,or:()=>q,maybeSingle:async()=>({data:{id:'event-id',event_type:'EDITORIAL',event_version:1,occurred_at:editorial.generated_at,payload:{editorial}},error:null})};return q;}};
+ const store=new SupabasePublicationStore(db);
+ assert.equal((await store.claim({workerId:'test',limit:1,leaseSeconds:60,maxAttempts:5})).length,0);
+ assert.ok(calls.some(c=>c.name==='finish_signal_publication_work'&&c.args.p_status==='suppressed'&&c.args.p_reason==='EDITORIAL_ROLE_OR_JOB_PAUSED'));
+ calls.length=0;policy={allowed:false,reason:'DESTINATION_QUIET_HOURS',next_attempt_at:new Date(now+3600000).toISOString()};
+ assert.equal((await store.claim({workerId:'test',limit:1,leaseSeconds:60,maxAttempts:5})).length,0);
+ assert.ok(calls.some(c=>c.name==='defer_editorial_publication_work'));
+ assert.equal(calls.some(c=>c.name==='reserve_editorial_channel_slot'),false);
+ const truth=await store.loadTruth({id:'w',entityType:'lifecycle_event',entityId:'event-id',eventType:'EDITORIAL',eventVersion:1,destination:'free',customerId:null,attemptCount:1,leaseToken:'lease'});
+ assert.throws(()=>renderCanonicalTruth(truth!,'free'),/EDITORIAL_POLICY_WAIT/);
+ policy={allowed:true};assert.equal((await store.claim({workerId:'test',limit:1,leaseSeconds:60,maxAttempts:5})).length,1);
+});
+
+test('all 109 approved strategy/instrument cells have an arbitration-to-canonical channel route and acknowledged rendering',async()=>{
+ // Publication contract coverage. Entry facts here are fixtures, not claims that
+ // every strategy triggers, wins, or receives a real Telegram message.
+ let receipts=0;
+ for(const spec of SIGNAL_MODE_RELEASE_SCOPE)for(const symbol of spec.symbols){
+  const channel=spec.channel==='VIP_CRYPTO'?'vip_crypto':'vip_forex_gold';
+  const id=`vip-v1:${spec.id}:${symbol}:LONG:${now}`,native=nativeSignalCatalog[spec.id];
+  const candidate={id,symbol,channel,lane:spec.lane,direction:'LONG',score:80} as const;
+  assert.ok(selectVipCandidates([candidate]).has(id));
+  const event:any={channel,strategy_id:spec.id,strategy_version:spec.version,symbol,direction:'LONG',signal_status:'CONFIRMED',parent_conditional_id:id,
+   timestamp_utc:new Date(now-1000).toISOString(),entry_expires_at:new Date(now+300000).toISOString(),entry_price:100,entry_low:99,entry_high:101,sl:90,tp1:120,tp2:120,
+   management:native?'NATIVE_REFERENCE':spec.id==='crypto.daily-ema-trend'?'DAILY_SPOT_TRAIL':channel==='vip_crypto'?'FULL_TARGET':undefined,
+   instrument:native?.venue??(spec.id==='crypto.daily-ema-trend'?'SPOT':undefined),setup_frame:spec.frame,track:'INTRADAY',exit_by:new Date(now+3600000).toISOString()};
+  if(native?.venue==='SPOT'||spec.id==='crypto.daily-ema-trend'){delete event.tp1;delete event.tp2;}
+  const claim:any={id,entityType:'lifecycle_event',entityId:id,eventType:'VIP_CONDITIONAL',eventVersion:1,destination:channel,customerId:null,attemptCount:1,leaseToken:'fixture'};
+  const truth:any={entityType:'lifecycle_event',entityId:id,eventType:'VIP_CONDITIONAL',eventVersion:1,occurredAt:event.timestamp_utc,payload:{channel,setup_id:id,lifecycle:event}};
+  let acknowledged=false;
+  const results=await processCanonicalPublicationBatch({workerId:'offline-contract',render:renderCanonicalTruth,
+   store:{claim:async()=>[claim],loadTruth:async()=>truth,reservePart:async()=>({state:'SEND',deliveryId:id}),finishPart:async part=>{assert.equal(part.state,'DELIVERED');assert.equal(part.messageId,'fixture-receipt');acknowledged=true;},finishClaim:async result=>{assert.equal(result.state,'SENT');assert.equal(acknowledged,true);}},
+   transport:{send:async request=>{assert.equal(request.destination,channel);assert.match(request.text,/ENTRY CONFIRMED/);receipts++;return {kind:'accepted',messageId:'fixture-receipt'};}}});
+  assert.equal(results[0].state,'SENT');
+ }
+ assert.equal(receipts,109);
+});

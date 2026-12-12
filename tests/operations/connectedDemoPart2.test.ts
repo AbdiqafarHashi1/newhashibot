@@ -65,7 +65,7 @@ test('canonical worker defers editorial claims but never applies content cooldow
  const store=new SupabasePublicationStore(db);
  store.loadTruth=async()=>({entityType:'lifecycle_event',entityId:'e',eventType:'EDITORIAL',eventVersion:1,occurredAt:new Date().toISOString(),payload:{editorial:{content_id:'i',dedupe_key:'i',content_type:'NEWS_DIGEST',audience:'vip',title:'Macro context',sections:[{body:'Volatility reminder'}],source_type:'APPROVED_INTELLIGENCE',source_ids:['source'],generated_at:new Date().toISOString(),expires_at:new Date(Date.now()+600000).toISOString(),evidence_class:'LIVE',author_type:'SYSTEM',requires_approval:false,approval_state:'NOT_REQUIRED',compliance_state:'APPROVED'}}});
  assert.equal((await store.claim({workerId:'unit',limit:1,leaseSeconds:60,maxAttempts:5})).length,0);
- assert.ok(calls.some(c=>c.name==='finish_signal_publication_work'&&c.args.p_reason==='EDITORIAL_CHANNEL_COOLDOWN'));
+ assert.ok(calls.some(c=>c.name==='defer_editorial_publication_work'&&c.args.p_work_id==='w'&&c.args.p_lease_token==='lease'));
  allowed=true;assert.equal((await store.claim({workerId:'unit',limit:1,leaseSeconds:60,maxAttempts:5})).length,1);
  calls.length=0;event='SIGNAL_QUALIFIED';assert.equal((await store.claim({workerId:'unit',limit:1,leaseSeconds:60,maxAttempts:5})).length,1);
  assert.ok(!calls.some(c=>c.name==='reserve_editorial_channel_slot'));
@@ -82,7 +82,7 @@ test('canonical VIP rendering filters conditional broadcasts and preserves risk 
 test('approved channel agents wait for the canonical Telegram receipt instead of treating queued as sent',async()=>{
  const {queueApprovedChannelText}=await import('../../supabase/functions/_shared/channel-agent-publication.ts');let sent=false;
  const db={rpc:async()=>({data:'event-id'}),from(table:string){const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:table==='signal_publication_work'?{id:'work',status:sent?'sent':'pending'}:{telegram_message_id:'telegram-id'},error:null})};return q;}};
- const input={identity:'phase-o:approved-text',text:'Approved analysis',audience:'VIP_CRYPTO',draftId:'approved-draft',approvedAt:new Date().toISOString()};
+ const input={identity:'phase-o:approved-text',text:'Approved analysis',audience:'VIP_CRYPTO',task:'MARKET_CONTEXT' as const,draftId:'approved-draft',approvedAt:new Date().toISOString()};
  assert.equal((await queueApprovedChannelText(db,input)).kind,'retry');sent=true;assert.deepEqual(await queueApprovedChannelText(db,input),{kind:'accepted',messageId:'telegram-id'});
 });
 
