@@ -12,6 +12,7 @@ import {FRONTIER_CANONICAL_REVIEWS} from './frontier-canonical-reviews.ts';
 import {executionStrategyChoices} from './execution-strategy-selection.ts';
 import {PROP_STRATEGY_BUNDLES} from './prop-strategy-bundles.ts';
 import {PROP_CURATED_STRATEGIES,strategyPlacement} from './strategy-placement-policy.ts';
+import {executionResearchReference} from './execution-research-references.ts';
 
 /** Selection shortcuts only. Never alter risk, symbols, releases or account authorization. */
 export function executionStrategyPresets(provider:string,environment:string,mode=provider.toUpperCase()==='MT5_PROP'?'PROP_EVALUATION':'PERSONAL',ownerApprovedIds:readonly string[]=[]){
@@ -20,8 +21,11 @@ export function executionStrategyPresets(provider:string,environment:string,mode
  const available=new Set(executionStrategyChoices(provider,environment,[],ownerApprovedIds).map(c=>c.id));
  const reviewed=COST_POSITIVE_CONFIG_IDS.filter(id=>available.has(id));
  const productReviewed=mode==='PERSONAL'?reviewed.filter(id=>PERSONAL_GROWTH_STRATEGIES.includes(id)):reviewed;
+ const defaults=defaultTierStrategies(provider,environment,mode,ownerApprovedIds);
+ const reference=executionResearchReference(provider,mode);
+ const usesReference=reference&&defaults.length===reference.strategyIds.length&&reference.strategyIds.every(id=>defaults.includes(id));
  const definitions=[
-  {id:'reviewed',label:provider.toUpperCase()==='MT5_PROP'?'Prop · reviewed Forex & Gold':'Personal · audited growth lineup',ids:defaultTierStrategies(provider,environment,mode,ownerApprovedIds)},
+  {id:'reviewed',label:usesReference?reference.label:provider.toUpperCase()==='MT5_PROP'?'Prop · reviewed Forex & Gold':'Personal · audited growth lineup',ids:defaults},
   {id:'all-reviewed-comparison',label:'Admin comparison · all earlier reviewed configurations',ids:reviewed},
   {id:'gold-trailing',label:'Gold · focused RSI trailing',ids:available.has(GOLD_RSI_TRAILING)&&EXECUTION_CANONICAL_REVIEWS.some(r=>r.strategyId===GOLD_RSI_TRAILING)?[GOLD_RSI_TRAILING]:[]},
   {id:'crypto-focused',label:'Crypto · focused trend pullback',ids:available.has('crypto.launch-trend-pullback-48-1.5-5')?['crypto.launch-trend-pullback-48-1.5-5']:[]},
@@ -35,7 +39,9 @@ export function executionStrategyPresets(provider:string,environment:string,mode
   {id:'crypto-intraday',label:'Crypto · reviewed reversal intraday',ids:productReviewed.filter(id=>id.startsWith('crypto.native-'))},
   {id:'prop-intraday',label:'Prop · intraday comparison',ids:provider.toUpperCase()==='MT5_PROP'?PROP_STRATEGY_BUNDLES.INTRADAY.ids.filter(id=>reviewed.includes(id)):[]},
  ];
- return definitions.map(p=>mode.startsWith('PROP')&&p.id!=='all-reviewed-comparison'?{...p,ids:p.ids.filter(id=>(PROP_CURATED_STRATEGIES as readonly string[]).includes(id))}:p).filter(p=>p.ids.length>0);
+ // The tier default is already mode- and release-scoped. In particular, Instant
+ // uses the approved Gold H1 configuration rather than the Evaluation pair.
+ return definitions.map(p=>mode.startsWith('PROP')&&!['reviewed','all-reviewed-comparison'].includes(p.id)?{...p,ids:p.ids.filter(id=>(PROP_CURATED_STRATEGIES as readonly string[]).includes(id))}:p).filter(p=>p.ids.length>0);
 }
 /** Released candidate lineups. Existing defaults remain independently selectable. */
 export function executionCandidatePresets(provider:string,mode:string,available:readonly string[],environment?:string){

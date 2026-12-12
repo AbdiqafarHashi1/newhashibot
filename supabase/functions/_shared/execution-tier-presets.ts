@@ -1,6 +1,7 @@
 import {PERSONAL_CRYPTO_DEFAULT_STRATEGIES,PERSONAL_FOREX_STRATEGIES} from './strategy-deployment-policy.ts';
 import {executionStrategyChoices} from './execution-strategy-selection.ts';
 import {PROP_CURATED_STRATEGIES} from './strategy-placement-policy.ts';
+import {approvedRetainedDefault} from './execution-research-references.ts';
 export const PROP_DEFAULT_EXCLUSIONS = new Set([
  'gold.rsi-trailing-15-48-1.5-5-h96',
  'gold.frontier-compression-15-24-1.5-5-h96',
@@ -24,6 +25,8 @@ export function defaultTierStrategies(provider:string,environment:string,mode:st
  const preset=accountTierPreset(provider,mode);
  if(preset==='PROP_UNSUPPORTED')return [];
  const available=new Set(executionStrategyChoices(provider,environment,[],ownerApprovedIds).map(c=>c.id));
+ const retained=approvedRetainedDefault(provider,mode,available,ownerApprovedIds);
+ if(retained.length)return retained;
  if(preset==='PROP_INSTANT_INCOME')return ['forex.custom-replacement-gold-rsi-h1-v1'].filter(id=>available.has(id));
  const prop=preset.startsWith('PROP');
  return (prop?PROP_CURATED_STRATEGIES:provider.toUpperCase().startsWith('MT5')?PERSONAL_FOREX_STRATEGIES:PERSONAL_CRYPTO_DEFAULT_STRATEGIES).filter(id=>available.has(id)&&(!prop||!PROP_DEFAULT_EXCLUSIONS.has(id)));

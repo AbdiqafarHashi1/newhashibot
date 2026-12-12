@@ -1,0 +1,35 @@
+{
+  "schema": "retained-native20-evidence/v1",
+  "restored_on": "2026-12-12",
+  "replay_rerun": false,
+  "entries": [
+    {
+      "year": 2025,
+      "run_id": 48778464654,
+      "source_commit": "f7c3d6c7de75883fe03d80844ba2f54c463a4788",
+      "artifact_id": 16520094570,
+      "archive_sha256": "60c380d295aa84c17e2472403f0b0721c92ca35df17273a06b8126c610c9bf78",
+      "file": "native20-2025.json.gz",
+      "file_sha256": "c18b27bff9a79e591ec5711a8bb9fbb70ae79bcf7948a76be34acc77b87999bd",
+      "original_json_sha256": "ac0e8039128153b46b1ac4fa9460d78016a5cb04735c83c8c6550f6def1d3745",
+      "rows": 66,
+      "symbols": 20,
+      "recorded_input_hashes": 840,
+      "limitations": "Exact native closed H4 entry evaluator with 960-bar history cap; alternative exits and sizing are research only; 15m stop-first trade-price proxy, hourly funding mark; no connected venue fills or independent qualification. All stopped accounts retained."
+    },
+    {
+      "year": 2026,
+      "run_id": 48778464654,
+      "source_commit": "f7c3d6c7de75883fe03d80844ba2f54c463a4788",
+      "artifact_id": 16518154392,
+      "archive_sha256": "5fc2fb7c7d6c6c03ca617b0c68a8a7f644793b8ed0f7cc692be66d9c429e309c",
+      "file": "native20-2026.json.gz",
+      "file_sha256": "90c768bcec14e7a122e05c1a8fef858528b07fc4599e6c16af2111421cf380b4",
+      "original_json_sha256": "ecb80e39aba0dc6d7a3ee39d386df49507df43fd184cb62a1bedb901c6803b31",
+      "rows": 66,
+      "symbols": 20,
+      "recorded_input_hashes": 740,
+      "limitations": "Exact native closed H4 entry evaluator with 960-bar history cap; alternative exits and sizing are research only; 15m stop-first trade-price proxy, hourly funding mark; no connected venue fills or independent qualification. All stopped accounts retained."
+    }
+  ]
+}

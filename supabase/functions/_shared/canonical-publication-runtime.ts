@@ -33,7 +33,30 @@ export class SupabasePublicationStore implements PublicationStore{
    return receipt.data===true;
  }
 
- async claim(i:{workerId:string;limit:number;leaseSeconds:number;maxAttempts:number}){const {data,error}=await this.db.rpc("claim_signal_publication_work",{p_worker:i.workerId,p_limit:i.limit,p_lease_seconds:i.leaseSeconds,p_max_attempts:i.maxAttempts});if(error)throw error;const ready:PublicationClaim[]=[];for(const row of data??[]){const c=rowClaim(row);if(c.eventType==='EDITORIAL'&&['free','vip','vip_crypto','vip_forex_gold'].includes(c.destination)){const truth=await this.loadTruth(c);const checked=truth?.payload?.editorial?validateEditorialPublication(truth.payload.editorial as any):{valid:false};if(!checked.valid){await this.finishClaim({claim:c,state:'SUPPRESSED',reason:'EDITORIAL_STALE_OR_INVALID'});continue;}const r=await this.db.rpc('reserve_editorial_channel_slot',{p_work:c.id,p_lease:c.leaseToken});if(r.error)throw r.error;if(r.data?.allowed!==true){await this.finishClaim({claim:c,state:'RETRY',reason:'EDITORIAL_CHANNEL_COOLDOWN',nextAttemptAt:r.data?.next_attempt_at??new Date(Date.now()+7200000).toISOString()});continue;}}ready.push(c);}return ready}
+ private async deferEditorial(c:PublicationClaim,nextAttemptAt:string){
+  const deferred=await this.db.rpc('defer_editorial_publication_work',{p_work_id:c.id,p_lease_token:c.leaseToken,p_next_attempt_at:nextAttemptAt});
+  if(deferred.error)throw deferred.error;
+ }
+ async claim(i:{workerId:string;limit:number;leaseSeconds:number;maxAttempts:number}){
+  const {data,error}=await this.db.rpc("claim_signal_publication_work",{p_worker:i.workerId,p_limit:i.limit,p_lease_seconds:i.leaseSeconds,p_max_attempts:i.maxAttempts});
+  if(error)throw error;
+  const ready:PublicationClaim[]=[];
+  for(const row of data??[]){
+   const c=rowClaim(row);
+   if(c.eventType==='EDITORIAL'&&['free','vip','vip_crypto','vip_forex_gold'].includes(c.destination)){
+    const truth=await this.loadTruth(c);
+    if(truth?.payload?._publication_hold){await this.finishClaim({claim:c,state:'SUPPRESSED',reason:String(truth.payload._publication_hold)});continue;}
+    if(truth?.payload?._editorial_policy_wait){await this.deferEditorial(c,String(truth.payload._editorial_policy_wait));continue;}
+    const checked=truth?.payload?.editorial?validateEditorialPublication(truth.payload.editorial as any):{valid:false};
+    if(!checked.valid){await this.finishClaim({claim:c,state:'SUPPRESSED',reason:'EDITORIAL_STALE_OR_INVALID'});continue;}
+    const r=await this.db.rpc('reserve_editorial_channel_slot',{p_work:c.id,p_lease:c.leaseToken});
+    if(r.error)throw r.error;
+    if(r.data?.allowed!==true){await this.deferEditorial(c,r.data?.next_attempt_at??new Date(Date.now()+7200000).toISOString());continue;}
+   }
+   ready.push(c);
+  }
+  return ready;
+ }
  async loadTruth(c:PublicationClaim):Promise<CanonicalPublicationTruth|null>{
   if(c.entityType==="signal"){const {data,error}=await this.db.from("signals").select("*").eq("id",c.entityId).maybeSingle();if(error)throw error;if(!data)return null;if(this.productLane(c)&&['SIGNAL_QUALIFIED','SIGNAL_ACTIVATED'].includes(c.eventType))
     data._publication_hold='VERSIONED_SIGNAL_MODE_ENTRY_REQUIRED';if(['vip','vip_crypto','vip_forex_gold'].includes(c.destination)&&!await loadProductEntryQuality(this.db,data))data._publication_hold='PRODUCT_ENTRY_QUALITY_REQUIRED';if(['free','vip','vip_forex_gold'].includes(c.destination)&&['SIGNAL_QUALIFIED','SIGNAL_ACTIVATED'].includes(c.eventType)&&['forex','gold','metals'].includes(data.market_type)&&!forexVipReleaseEligible(data.strategy_id??data.strategy_name,data.symbol))data._publication_hold='VIP_STRATEGY_NOT_ADMITTED';try{await loadPublishableSignal(this.db,data.id)}catch(error){data._publication_hold=error instanceof Error?error.message:"SIGNAL_QUALIFICATION_UNAVAILABLE"}return{entityType:"signal",entityId:data.id,eventType:c.eventType,eventVersion:c.eventVersion,occurredAt:data.updated_at??data.created_at,customerId:null,payload:Object.freeze({...data})}}
@@ -118,8 +141,9 @@ export class SupabasePublicationStore implements PublicationStore{
    if(setupError||!current||!state||(["WAITING","ARMED"].includes(state.status)&&(current.status!==state.status||Date.parse(state.expiresAt)<=Date.now())))data.payload={...(data.payload??{}),_publication_hold:"CONDITIONAL_STATE_SUPERSEDED_OR_UNAVAILABLE"};
   }
   if(c.eventType==='EDITORIAL'&&String(data.payload?.editorial?.content_id??'').startsWith('phase-o:')){
-   const e=data.payload.editorial;const approval=await this.db.from('phase_o_approvals').select('approved_at,expires_at').eq('draft_id',e.source_ids?.[0]).is('revoked_at',null).order('approved_at',{ascending:false}).limit(1).maybeSingle();
-   if(approval.error||!approval.data||Date.parse(approval.data.approved_at)!==Date.parse(e.generated_at)||approval.data.expires_at&&Date.parse(approval.data.expires_at)<=Date.now())data.payload={...data.payload,editorial:{...e,approval_state:'REJECTED'}};
+   const e=data.payload.editorial;const policy=await this.db.rpc('phase_o_canonical_publication_policy',{p_draft:e.source_ids?.[0],p_approved_at:e.generated_at,p_destination:c.destination});
+   if(policy.error)throw policy.error;
+   if(policy.data?.allowed!==true)data.payload={...data.payload,...(policy.data?.next_attempt_at?{_editorial_policy_wait:policy.data.next_attempt_at}:{_publication_hold:policy.data?.reason??'EDITORIAL_POLICY_UNAVAILABLE'})};
   }
   return{entityType:c.entityType,entityId:c.entityId,eventType:String(data.event_type??c.eventType),eventVersion:Number(data.event_version??c.eventVersion),occurredAt:data.occurred_at??data.created_at,customerId:data.customer_id??null,payload:Object.freeze(c.entityType==="lifecycle_event"?{...(data.payload??{}),event_key:data.event_key}: {...data})}}
  async reservePart(i:{claim:PublicationClaim;part:number;identity:string}){const {data,error}=await this.db.rpc("reserve_canonical_delivery_part",{p_work_id:i.claim.id,p_lease_token:i.claim.leaseToken,p_part:i.part,p_identity:i.identity});if(error)throw error;return{state:data.state==="DELIVERED"?"DELIVERED":data.state==="UNCERTAIN"?"UNCERTAIN":"SEND",deliveryId:data.id,messageId:data.telegram_message_id??undefined,operation:data.operation,previousMessageId:data.edited_from_message_id??undefined} as const}
@@ -136,6 +160,7 @@ export class TelegramCanonicalTransport implements PublicationTransport{
 export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
  if(p._publication_hold)throw Error(p._publication_hold);
+ if(p._editorial_policy_wait)throw Error('EDITORIAL_POLICY_WAIT');
  if(t.eventType==='VIP_NATIVE_REFERENCE_RESULT'){
   const spec=nativeSpec(p.strategy_id);
   if(!spec||!spec.symbols.includes(p.symbol)||p.strategy_version!==NATIVE_VERSION||p.channel!==audience||
