@@ -35,6 +35,7 @@ const ExecutionProduct = lazy(() => import('./pages/public/Execution'));
 const Pricing = lazy(() => import('./pages/public/Pricing'));
 const Login = lazy(() => import('./pages/auth/Login'));
 const Register = lazy(() => import('./pages/auth/Register'));
+const PasswordRecovery = lazy(() => import('./pages/auth/PasswordRecovery'));
 const AdminSetup = lazy(() => import('./pages/auth/AdminSetup'));
 
 // User app pages
@@ -159,6 +160,8 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/signup" element={<Register />} />
+            <Route path="/forgot-password" element={<PasswordRecovery key="password-request" mode="request" />} />
+            <Route path="/reset-password" element={<PasswordRecovery key="password-reset" mode="reset" />} />
 
             {/* Owner setup requires a signed-in account and server-bound owner approval. */}
             <Route path="/admin/setup" element={<AdminSetup />} />

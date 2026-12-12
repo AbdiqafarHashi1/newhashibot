@@ -3,6 +3,7 @@ import { User, Session, AuthChangeEvent } from '@supabase/supabase-js';
 import { isSupabaseClientEnabled, supabase, supabaseClientConfig, supabaseConfigErrorMessage } from '../lib/supabase';
 import { getSupabaseClientConfig } from '../lib/supabaseEnv';
 import { Profile } from '../lib/types';
+import '../lib/passwordRecovery';
 
 interface AuthContextValue {
   user: User | null;

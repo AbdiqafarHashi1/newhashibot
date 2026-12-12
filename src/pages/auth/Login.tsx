@@ -107,7 +107,7 @@ export default function Login() {
               {loading ? 'Signing in...' : 'Sign In'}
           </button>
           </form>
-
+          <p className="mt-4 text-center text-sm"><Link to="/forgot-password" className="text-blue-300 hover:text-blue-200">Forgot your password?</Link></p>
 
         </div>
 

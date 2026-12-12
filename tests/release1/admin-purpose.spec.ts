@@ -138,7 +138,7 @@ for (const {product,shown,hidden} of [
    await expect(channel.getByText(/Stop reached on BID chart/)).toBeVisible();
    if(product==='VIP_SIGNALS'){
     await expect(page.getByRole('region',{name:'Currency and gold levels'})).toContainText('GBPUSD support 1.28');
-    await expect(channel.getByText('Price observed 2,301.25')).toBeVisible();
+    await expect(channel.getByText('Observed price 2,301.25', {exact:true})).toBeVisible();
     await expect(channel.getByText(/Entry zone 2,299–2,303 until.*14:16 EAT.*16:00 EAT/)).toBeVisible();
     await expect(channel.getByText(/Await the next close above 2301/)).toBeVisible();
     await expect(channel.getByText('Valid for 1 strategy candle.')).toBeVisible();
@@ -148,7 +148,7 @@ for (const {product,shown,hidden} of [
     await expect(locked).toContainText('Trailing stop reached');await expect(locked).not.toContainText(/Entry zone|2400|2580/);
     await expect(channel.getByText(/Ref abc123456789/)).toBeVisible();
     await expect(channel.locator('dl')).toHaveCount(0);
-    await expect(channel.getByText(/Price observed|Entry zone/)).toHaveCount(0);
+    await expect(channel.getByText(/Observed price|Entry zone/)).toHaveCount(0);
    }
   }
   await page.goto('/app/bridge');

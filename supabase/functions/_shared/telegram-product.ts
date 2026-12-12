@@ -91,12 +91,14 @@ export function renderCanonicalVipSignal(signal: CanonicalSignalPresentation): s
   const price=(n:number)=>formatInstrumentPrice(n,signal.market,signal.symbol);
   const levels=[...new Set(targets)];
   if (levels.some((v,i)=>i>0&&(v-levels[i-1])*(buy?1:-1)<=0)) throw Error('VIP_PLAN_GEOMETRY_REQUIRED');
-  const rows=[`HASHIBOT VIP · ${marketLabel(signal.market,signal.symbol)}`,vipSetupTag(signal.strategy!),`${signal.symbol.toUpperCase()} · ${buy?'BUY / LONG':'SELL / SHORT'}`,
+  const paperPreview=signal.paper_policy===CRYPTO_VIP_SOURCE_POLICY;
+  if(paperPreview && signal.market!=='crypto')throw Error('VIP_PLAN_GEOMETRY_REQUIRED');
+  const rows=[`HASHIBOT VIP · ${marketLabel(signal.market,signal.symbol)}${paperPreview?' · PAPER PREVIEW':''}`,vipSetupTag(signal.strategy!),`${signal.symbol.toUpperCase()} · ${buy?'BUY / LONG':'SELL / SHORT'}`,
     `Entry zone: ${price(signal.entry_low??entry)} – ${price(signal.entry_high??entry)}`,
     `Stop loss: ${price(stop)}`,
     ...levels.map((v,i)=>`${levels.length===1?'Full target':`TP${i+1}`}: ${price(v)}`),
     signal.expires_at?`Entry deadline: ${formatEastAfricaTime(signal.expires_at,true)}`:'',
-    'Enter only while the original conditions and price levels remain valid. Skip a missed entry; do not chase.',
+    paperPreview?'Paper reference plan only. Observe the original conditions and levels; this preview does not confirm execution.':'Enter only while the original conditions and price levels remain valid. Skip a missed entry; do not chase.',
     signal.management_policy===CRYPTO_VIP_SOURCE_POLICY && levels.length>1?'Plan management: take half at TP1 and move the remaining stop to entry; close the remainder at TP2.':'Follow the published strategy management and subsequent price updates.',
     `Time: ${formatEastAfricaTime(signal.occurred_at,false)}`,`Reference: ${signal.signal_id}`,'',SUBSCRIBER_RISK,VIP_RISK_FOOTER];
   return rows.filter(Boolean).join('\n');

@@ -23,7 +23,7 @@ Free can support schema/function setup, signup, receipt review, Telegram rehears
 
 ## 2. Authentication and owner access
 
-- Confirm the production Site URL and redirect allowlist for the actual public domain and active Netlify host. Check registration, confirmation, login, logout, password reset and the preserved return destination on a phone.
+- Confirm the production Site URL and redirect allowlist for the actual public domain and active Netlify host, including each exact `/reset-password` callback. Check registration, confirmation, login, logout, password reset and the preserved return destination on a phone. Login links to `/forgot-password`; resetting requires a genuine Auth recovery event and a server-validated session, not an ordinary cached login or a URL flag.
 - Use a normal customer email address outside the Supabase organization for the signup test. The default Supabase mail service is restricted to organization team addresses; configure custom SMTP or the supported mail hook and verify delivery, rate limits and sender authentication.
 - Inspect the existing administrator roster because old test configuration or the former profile-write policy may have left unintended administrators. Preserve the correct owner and record any correction.
 - Public signup always creates a customer. If there is no existing administrator, bind `OWNER_BOOTSTRAP_USER_ID` to the intended verified owner's exact Auth UUID and use the authenticated bootstrap flow. It cannot be claimed by the first arbitrary signup. If an administrator already exists, bootstrap is closed for other users.
