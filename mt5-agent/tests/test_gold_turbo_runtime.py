@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 from gold_turbo.runtime import GoldTurboRuntime, MAGIC
+from config import Config
 from gold_turbo.micro import MicroScalper
 from gold_turbo.momentum import MomentumScalper
 from test_gold_turbo_scalpers import snapshot, tick_snapshot
@@ -68,6 +69,67 @@ class RuntimeTests(unittest.TestCase):
         weekend=patch('weekend_guard.weekend_entry_allowed',return_value=True);weekend.start();self.addCleanup(weekend.stop)
     def advance(self,ms=1000,bid=None):
         self.now+=ms;self.terminal.snap=tick_snapshot(self.snap,self.snap.latest_tick.bid if bid is None else bid,self.now)
+    def configure_live(self,maximum_equity=2000):
+        account=self.terminal.get_account_info()
+        self.terminal.get_account_info=lambda:dict(account,environment='live')
+        self.runtime=GoldTurboRuntime(self.terminal,dict(self.scope,environment='live'),self.dir.name,lambda:{'high_impact_in_window':False},lambda:self.now)
+        self.runtime._feed=lambda spec,now:self.terminal.snap
+        self.lease=dict(self.lease,environment='live',risk_pct=.2,max_open_risk_pct=.2,live_permission=dict(schema='account-live-permission/v1',execution_account_id='execution',customer_id='owner',policy_version='v1',maximum_equity=maximum_equity,maximum_risk_pct=.2,expires_at_ms=self.now+600000))
+        self.runtime.set_lease(self.lease)
+        opt_in=patch.object(Config,'ALLOW_LIVE_EXECUTION',True);opt_in.start();self.addCleanup(opt_in.stop)
+    def test_live_entry_has_bounded_native_protection_and_reconciles_in_live_scope(self):
+        self.configure_live();self.runtime.step()
+        self.assertEqual(len(self.terminal.sends),1)
+        sent=self.terminal.sends[0]
+        self.assertGreater(sent['sl'],0);self.assertGreater(sent['tp'],sent['sl']);self.assertLessEqual(sent['authorized_risk_amount'],2)
+        self.advance();self.runtime.step()
+        self.assertEqual(next(iter(self.runtime.books.values())).state,'OPEN')
+        self.assertEqual(self.runtime.summary()['environment'],'live')
+    def test_live_grant_and_local_opt_in_are_required_independently(self):
+        self.configure_live()
+        for change in ({'live_permission':None},{'risk_pct':.25},{'max_open_risk_pct':.3},{'environment':'demo'},
+                       {'live_permission':dict(self.lease['live_permission'],customer_id='other')},
+                       {'live_permission':dict(self.lease['live_permission'],expires_at_ms=self.now+1000)}):
+            with self.subTest(change=change),self.assertRaises(ValueError):self.runtime.set_lease(dict(self.lease,**change))
+        with patch.object(Config,'ALLOW_LIVE_EXECUTION',False),self.assertRaisesRegex(RuntimeError,'OPT_IN'):self.runtime.step()
+        observed=self.terminal.get_account_info()
+        self.terminal.get_account_info=lambda:dict(observed,environment='demo')
+        with self.assertRaisesRegex(RuntimeError,'VERIFIED_TERMINAL'):self.runtime.step()
+        self.assertFalse(self.terminal.sends)
+    def test_live_equity_ceiling_blocks_entries_and_keeps_owned_management(self):
+        self.configure_live(maximum_equity=1000);self.runtime.step();self.advance();self.runtime.step()
+        observed=self.terminal.get_account_info()
+        self.terminal.get_account_info=lambda:dict(observed,equity=1001)
+        self.advance(bid=self.snap.latest_tick.bid+.25);self.runtime.step()
+        self.assertTrue(self.terminal.modifications);self.assertEqual(len(self.terminal.sends),1)
+        self.assertEqual(self.runtime.last_reason,'TURBO_LIVE_EQUITY_CEILING')
+        with self.assertRaisesRegex(RuntimeError,'EQUITY_CEILING'):
+            self.runtime.guard_external_entry(dict(symbol='XAUUSD',side='BUY',quantity=.01,stop_loss=1999))
+    def test_live_capital_is_rechecked_after_reservation_before_native_send(self):
+        self.configure_live(maximum_equity=1000)
+        observed=self.terminal.get_account_info();reads=[]
+        def moving_equity():
+            reads.append(1)
+            return dict(observed,equity=1000 if len(reads)==1 else 1001)
+        self.terminal.get_account_info=moving_equity
+        self.runtime.step()
+        self.assertFalse(self.terminal.sends)
+        self.assertEqual(next(iter(self.runtime.links.values()))['status'],'CANCELLED_BEFORE_SEND')
+    def test_live_shared_risk_is_reobserved_after_reservation_before_native_send(self):
+        self.configure_live();reads=[]
+        def moving_positions():
+            reads.append(1)
+            return [] if len(reads)==1 else [dict(symbol='EURUSD',side='buy',quantity=1,entry_price=10,sl=9.98)]
+        self.terminal.get_positions=moving_positions
+        self.runtime.step()
+        self.assertFalse(self.terminal.sends)
+        self.assertEqual(next(iter(self.runtime.links.values()))['status'],'CANCELLED_BEFORE_SEND')
+    def test_demo_upgrade_preserves_journal_and_live_scope_cannot_adopt_it(self):
+        self.runtime.step();self.advance();self.runtime.step()
+        demo=GoldTurboRuntime(self.terminal,dict(self.scope,environment='demo'),self.dir.name,lambda:None,lambda:self.now)
+        live=GoldTurboRuntime(self.terminal,dict(self.scope,environment='live'),self.dir.name,lambda:None,lambda:self.now)
+        self.assertEqual(demo.path,self.runtime.path);self.assertTrue(demo.books)
+        self.assertNotEqual(live.path,demo.path);self.assertFalse(live.books)
     def test_demo_entry_native_sizing_protection_and_reconciliation(self):
         self.runtime.step();self.assertEqual(len(self.terminal.sends),1)
         send=self.terminal.sends[0]
@@ -158,6 +220,12 @@ class RuntimeTests(unittest.TestCase):
         self.runtime.step();self.advance();self.runtime.step()
         with self.assertRaises(RuntimeError):
             self.runtime.guard_external_entry(dict(symbol='XAUUSD',side='BUY',quantity=2,stop_loss=1999))
+    def test_disabled_flat_turbo_does_not_veto_ordinary_account_engine(self):
+        self.runtime.set_lease(None)
+        self.assertIsNone(self.runtime.guard_external_entry({}))
+        self.runtime.set_lease(self.lease);self.runtime.step();self.runtime.set_lease(None)
+        with self.assertRaisesRegex(RuntimeError,'SHARED_ACCOUNT_ENTRY_LOCK'):
+            self.runtime.guard_external_entry(dict(symbol='XAUUSD',side='BUY',quantity=.01,stop_loss=1999))
     def test_explicit_revoke_closes_and_cannot_be_used_for_new_entries(self):
         self.runtime.step();self.advance();self.runtime.step();self.runtime.set_lease({'revoked':True})
         self.advance();self.runtime.step();self.assertTrue(self.terminal.closes)
@@ -251,3 +319,4 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotEqual(self.runtime.summary()['last_reason'],'mutated copy')
 
 if __name__=='__main__':unittest.main()
+

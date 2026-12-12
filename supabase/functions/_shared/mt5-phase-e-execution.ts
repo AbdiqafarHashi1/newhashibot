@@ -39,7 +39,7 @@ export interface Mt5RouteTruth {
   immutableAccountIdentity: string;
   bridgeId: string | null;
   assignedBridgeId: string | null;
-  accountMode: "PERSONAL" | "PROP_EVALUATION" | "PROP_FUNDED";
+  accountMode: "PERSONAL" | "PROP_EVALUATION" | "PROP_FUNDED" | "PROP_INSTANT";
   environment: "DEMO" | "LIVE";
   liveAuthorized?: boolean; executionEnabled: boolean;
   operational: boolean;

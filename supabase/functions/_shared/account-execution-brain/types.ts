@@ -4,7 +4,7 @@
  */
 
 export type BrainProvider = "BINANCE" | "BYBIT" | "MT5_PERSONAL" | "MT5_PROP";
-export type BrainAccountType = "PERSONAL" | "PROP_EVALUATION" | "PROP_FUNDED";
+export type BrainAccountType = "PERSONAL" | "PROP_EVALUATION" | "PROP_FUNDED" | "PROP_INSTANT";
 export type BrainEnvironment = "DEMO" | "TESTNET" | "LIVE";
 
 export interface OpenPositionSummary {
@@ -57,11 +57,21 @@ export interface AccountRiskProfile {
 }
 
 export interface PropRulesState {
+  readonly [key: string]: unknown;
+  readonly schema_version?: string;
+  readonly profile_version?: string;
   readonly source_reference?: string;
   readonly reset_timezone?: string;
-  readonly drawdown_model?: "CONSERVATIVE_OBSERVED_HIGH_WATER" | "FTMO_2STEP_STATIC_INITIAL";
-  readonly program_id?: "FTMO_TWO_STEP_SWING";
-  readonly daily_loss_cap_pct: number;
+  readonly drawdown_model?: "CONSERVATIVE_OBSERVED_HIGH_WATER" | "FTMO_2STEP_STATIC_INITIAL" | "FUNDEDNEXT_2STEP_STATIC_INITIAL" | "FTMO_INSTANT_BOOKED_TRAILING" | "FUNDEDNEXT_INSTANT_CAPPED_BOOKED_TRAILING";
+  readonly program_id?: "FTMO_TWO_STEP_SWING" | "FTMO_TWO_STEP" | "FUNDEDNEXT_STELLAR_TWO_STEP" | "FTMO_INSTANT" | "FUNDEDNEXT_STELLAR_INSTANT";
+  readonly daily_loss_cap_pct: number | null;
+  readonly avoid_discounted_news?: boolean;
+  readonly provider_maximum_floor?: number;
+  readonly provider_daily_floor?: number | null;
+  readonly provider_risk_headroom?: number;
+  readonly provider_review_state?: string;
+  readonly ledger_complete?: boolean;
+  readonly evidence_observed_at?: string;
   readonly total_trailing_drawdown_cap_pct: number;
   readonly news_trading_allowed: boolean;
   readonly weekend_holding_allowed: boolean;
@@ -212,6 +222,7 @@ export type ExecutionDecisionCode =
   | "SKIPPED_WEEKEND_RESTRICTION"
   | "SKIPPED_MARKET_CLOSED"
   | "SKIPPED_PROVIDER_DEGRADED"
+  | "SKIPPED_PROP_PROVIDER_REVIEW"
   | "SKIPPED_LOW_CONFIDENCE"
   | "REDUCED_PORTFOLIO_EXPOSURE_CAP"
   | "REDUCED_DRAWDOWN_SAFETY_BUFFER"

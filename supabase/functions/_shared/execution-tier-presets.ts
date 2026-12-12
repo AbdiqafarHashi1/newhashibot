@@ -14,8 +14,9 @@ export function accountTierPreset(provider:string,mode:string){
  if(family==='MT5_PROP'||family==='MT5'){
   if(mode==='PROP_EVALUATION')return 'PROP_CHALLENGE_PASS';
   if(mode==='PROP_FUNDED')return 'PROP_FUNDED_INCOME';
+  if(mode==='PROP_INSTANT')return 'PROP_INSTANT_INCOME';
  }
- // Instant and unknown stages cannot inherit Challenge or Personal defaults.
+ // Unknown stages cannot inherit Challenge or Personal defaults.
  return 'PROP_UNSUPPORTED';
 }
 /** Default selection only; exact Admin selections, scanner and risk limits are unchanged. */
@@ -23,6 +24,7 @@ export function defaultTierStrategies(provider:string,environment:string,mode:st
  const preset=accountTierPreset(provider,mode);
  if(preset==='PROP_UNSUPPORTED')return [];
  const available=new Set(executionStrategyChoices(provider,environment).map(c=>c.id));
+ if(preset==='PROP_INSTANT_INCOME')return ['forex.custom-replacement-gold-rsi-h1-v1'].filter(id=>available.has(id));
  const prop=preset.startsWith('PROP');
  return (prop?PROP_CURATED_STRATEGIES:provider.toUpperCase().startsWith('MT5')?PERSONAL_FOREX_STRATEGIES:PERSONAL_CRYPTO_DEFAULT_STRATEGIES).filter(id=>available.has(id)&&(!prop||!PROP_DEFAULT_EXCLUSIONS.has(id)));
 }

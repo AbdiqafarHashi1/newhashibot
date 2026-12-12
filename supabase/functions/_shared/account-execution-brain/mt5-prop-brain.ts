@@ -1,4 +1,5 @@
-import {isFtmoSwingRules,isSourceBoundFtmoStaticRules} from '../prop-program.ts';
+import {isFtmoSwingRules,isSourceBoundFtmoStaticRules,isSourceBoundPhase3PropRules} from '../prop-program.ts';
+import {phase3ContextFloors} from '../phase3-prop-context.ts';
 /**
  * HashiBot Account Execution Brain — MT5 Prop Brain Implementation
  * Phase 3 MT5 Prop Account Execution Brain
@@ -25,7 +26,8 @@ import {
 
 /** Shared entry restrictions for authorization and the fresh dispatch check. */
 export function propEntryMarketPermissions(context: AccountExecutionContext, policy: AccountPolicy) {
-  const swing = isFtmoSwingRules(context.prop_rules);
+  const named = isSourceBoundPhase3PropRules(context.prop_rules);
+  const swing = isFtmoSwingRules(context.prop_rules) || (named && context.prop_rules?.account_type==='SWING');
   const restrictWeekend = (!swing && policy.weekend_restriction.mode !== "ALLOW") ||
     context.prop_rules?.weekend_holding_allowed === false;
   const now = new Date(context.session_state.current_time_utc);
@@ -35,7 +37,7 @@ export function propEntryMarketPermissions(context: AccountExecutionContext, pol
   const pastFridayCutoff = day === 5 && now.getUTCHours() * 60 + now.getUTCMinutes() >=
     (hours || 0) * 60 + (minutes || 0);
   const restrictNews = (!swing && policy.news_restriction.mode !== "ALLOW") ||
-    context.prop_rules?.news_trading_allowed === false;
+    context.prop_rules?.news_trading_allowed === false || context.prop_rules?.avoid_discounted_news === true;
 
   return {
     session_allowed: context.session_state.is_session_open,
@@ -46,7 +48,7 @@ export function propEntryMarketPermissions(context: AccountExecutionContext, pol
 
 export class Mt5PropBrain implements AccountExecutionBrain {
   readonly provider = "MT5_PROP" as const;
-  readonly brain_version = "1.1.3";
+  readonly brain_version = "1.2.0";
 
   /**
    * Evaluates a prop account's operational state against hard drawdown rules, trailing drawdown caps,
@@ -57,10 +59,11 @@ export class Mt5PropBrain implements AccountExecutionBrain {
     policy: AccountPolicy
   ): AccountLock | null {
     const violations: RuleViolation[] = [];
+    const namedFloors = phase3ContextFloors(context, policy);
 
     // 1. Daily Drawdown Violation
     if (
-      context.daily_drawdown.is_violated ||
+      context.daily_drawdown.is_violated || (namedFloors!==null && context.equity<=namedFloors.dailyFloor) ||
       context.daily_drawdown.current_drawdown_pct >= policy.max_daily_drawdown_pct
     ) {
       violations.push(
@@ -82,7 +85,7 @@ export class Mt5PropBrain implements AccountExecutionBrain {
 
     // 2. Total / Trailing Drawdown Violation
     if (
-      context.total_drawdown.is_violated ||
+      context.total_drawdown.is_violated || (namedFloors!==null && context.equity<=namedFloors.maximumFloor) ||
       context.total_drawdown.current_drawdown_pct >= policy.max_total_drawdown_pct
     ) {
       violations.push(
@@ -106,7 +109,7 @@ export class Mt5PropBrain implements AccountExecutionBrain {
     const floatingDrawdownAmount = context.total_drawdown.high_water_mark - context.equity;
     const floatingDrawdownPct = (floatingDrawdownAmount / context.total_drawdown.high_water_mark) * 100;
     const isolatedStaticStudy=policy.historical_static_loss_basis===true&&context.user_id==='isolated-research-customer'&&context.environment==='DEMO';
-    const approvedStaticProgram=isSourceBoundFtmoStaticRules(context.prop_rules);
+    const approvedStaticProgram=isSourceBoundFtmoStaticRules(context.prop_rules)||isSourceBoundPhase3PropRules(context.prop_rules);
     if (!isolatedStaticStudy && !approvedStaticProgram && floatingDrawdownPct >= policy.max_total_drawdown_pct) {
       violations.push(
         createRuleViolation({
@@ -196,6 +199,10 @@ export class Mt5PropBrain implements AccountExecutionBrain {
       });
     }
 
+    const phase3Floors=phase3ContextFloors(context,policy);
+    if(phase3Floors&&(context.prop_rules?.provider_review_state!=='RESEARCH_ENTRY_CANDIDATE'||Number(context.prop_rules.provider_risk_headroom)<=0)){
+      return createExecutionDecision({decision:'SKIP',decision_code:'SKIPPED_PROP_PROVIDER_REVIEW',reason:`Provider review prevents new entries: ${context.prop_rules?.provider_review_state}`,account_id:context.account_id,signal_id:signal.signal_id,authorized_risk_pct:0,rule_violations:[]});
+    }
     // 2. Runtime & Provider Health Check
     if (
       !context.runtime_health.is_healthy ||
@@ -486,6 +493,12 @@ export class Mt5PropBrain implements AccountExecutionBrain {
     let decisionCode: ExecutionDecisionCode = "APPROVED_FULL_RISK";
     let decisionKind: "EXECUTE" | "REDUCE_RISK" = "EXECUTE";
     let decisionReason = `Signal meets all prop account (${policy.account_type}) rules at full authorized risk (${authorizedRiskPct}%)`;
+    if(phase3Floors){
+      const remaining=Math.max(0,context.equity-Math.max(phase3Floors.dailyFloor,phase3Floors.maximumFloor)-context.exposure.total_open_risk_usd-context.total_drawdown.initial_balance*.005);
+      const observedRisk=Math.min(Number(context.prop_rules?.provider_risk_headroom),remaining)/context.balance*100;
+      if(observedRisk<=0)return createExecutionDecision({decision:'SKIP',decision_code:'SKIPPED_PROP_PROVIDER_REVIEW',reason:'No risk room remains above the provider and account loss floors',account_id:context.account_id,signal_id:signal.signal_id,authorized_risk_pct:0,rule_violations:[]});
+      if(observedRisk<authorizedRiskPct){authorizedRiskPct=Math.floor(observedRisk*1e6)/1e6;decisionCode='APPROVED_SCALED_RISK';decisionKind='REDUCE_RISK';decisionReason='Risk reduced to the observed provider and account loss room';}
+    }
     if (marginRiskMultiplier < 1) {
       decisionCode = "APPROVED_SCALED_RISK";decisionKind = "REDUCE_RISK";
       decisionReason = `Risk reduced to fit current account margin and leverage limits (${authorizedRiskPct}%)`;

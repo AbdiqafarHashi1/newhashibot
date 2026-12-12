@@ -1,5 +1,23 @@
 # Mission 1 experiment registry
 
+## December 12, 2026 · Phase 3 execution integration (engineering, no new backtest)
+
+Named FTMO/FundedNext runtime profiles, Instant persistence and policy, immutable MT5 deal accounting, current-term dispatch checks, provider-confirmed reward review and withdrawal-floor carry are connected. Gold Turbo accepts a properly authorized Personal live account. A separate account-bound private Forex trial admission connects nonretired candidates to the ordinary Brain/native protection without asserting a measured release or publishing customer signals. Revoke/expiry/revision and current live/risk/account evidence remain enforced. [Implementation, exact operating path and limitations](phase3-integration-20261212/README.md).
+
+No strategy result is replaced by this change. Preserve the corrected 0/22 30-day completion results and the separate 90-day sensitivities below. The session-normalized and cross-currency momentum hypotheses remain declared, not implemented or measured.
+
+## December 12, 2026 · Phase 3 causal repair and distinct-mechanism register
+
+**Branch/PR:** `release/phase3-forex-gold`, #296. **Classification:** method/accounting repair plus a declared next research protocol, not strategy promotion.
+
+Corrected sequential entry admission to use the existing six-hour maximum horizon rather than eventual exit; separated actual booked-account path from retrospective MAE stress; added explicit Prague and fixed GMT+2/+3 sensitivity clocks. Corrected FundedNext gross-positive Quick Strike denominator and withdrawal-cycle trailing; separated 5%/3% objectives from eligibility/early harvest; added specific EA-account evidence. Three legacy monthly callers now supply explicit synthetic profit and permission fields, with their original approximation limits retained.
+
+**Necessary repeat:** replayed only the affected sequential account study on the same two checksum-verified saved artifacts from run 48928815256. No new price history or held-out dates accessed. 48 scenario rows; all 30-day rows remain 0/22 full modeled passes. Gold-only bounded-sprint FundedNext: 1/14 ordinary 90-day pass at 80.125 days and 0/14 adverse, independently reported under each fixed-offset assumption. Overlapping starts and clock scenarios are not pooled independent evidence.
+
+**Verification:** 29 local focused tests pass. The acceptance workflow now retains engineering checks and schedules expensive source studies only when their dependencies change or by manual request.
+
+**Next candidates declared, not implemented/measured:** F3_SESSION_NOISE_MOMENTUM_V1; F3_FX_RELATIVE_MOMENTUM_V1; slower time-series momentum as a benchmark only. They change the information set; generic basket/reclaim/ORB/fix revisions are not new work. Research settings/date reservations must be frozen before new evaluation. [Full repair, sources and execution contract](phase3-repair-20261212/README.md) · [Corrected summary](phase3-repair-20261212/sequential-v2-summary.json).
+
 ## December 11, 2026 · Final Signal Mode ordinary-entry review
 
 Round 1 recovered existing instruments and screened a trend scalp and a currency swing on existing data. Round 2 selected configurations before chronological validation. AAVE basis, DOGE breadth and Gold H1 joined ETH Spot for ordinary publication. SOL scalp had a positive May and negative June. The selected USDJPY scalp lost on March validation. The final customer books, private dispositions, execution sensitivities and source identities are retained. The owner closed discovery at round two. [Protocol](integrated-signal-mode/FINAL-PROTOCOL.md) · [Evidence and reproduction](integrated-signal-mode/FINAL-RELEASE.md)
@@ -372,3 +390,4 @@ The owner subsequently made 65–75% wins a preference. The payoff audit reopene
 Tested dated EURUSD option strikes, dealer-day narrow ranges, the CFE curve, EIA commercial oil news, publication-vintage real yields, weekly G10 currency momentum and an intraday directional-change strategy. The sterling and oil-reversal candidates lost their preliminary economics on additional dates. AUDUSD had positive pooled stress on 55 fills, then negative stressed returns in both July and August. The five-instrument intraday screen stopped after 9/23 wins and PF 0.83 over ten days. The new offline verifier reconciles 24 path files and 3,559 settled delay cases. Preserve the favorable preliminary receipts, failed transfers, prior controls and sealed periods. [Standalone comparisons and next product checkpoint](commercial-C-standalone-20261210/RESULTS.md)
 
 Owner-directed pause, December 10. All Forex and metals implementations, wins, controls, negative transfers and frozen holdouts are preserved on PR #289. Only venue-source metadata was inspected after `d9aab1d`. No additional strategy was scored. [Final comparisons and source checkpoint](commercial-C-standalone-20261210/PAUSED.md)
+

@@ -257,7 +257,7 @@ class MT5Client:
         self.last_history_range = {"from": history_from.isoformat(), "to": history_to.isoformat()}
         return [{"ticket": str(d.ticket), "order": str(d.order), "symbol": d.symbol,
                  "type": int(d.type), "comment": str(getattr(d,"comment","")), "volume": float(d.volume), "price": float(d.price),
-                 "profit": float(d.profit), "commission": float(d.commission), "swap": float(d.swap), "fee": float(d.fee), "entry": int(d.entry), "position_id": str(d.position_id), "time": int(d.time)} for d in rows]
+                 "profit": float(d.profit), "commission": float(d.commission), "swap": float(d.swap), "fee": float(d.fee), "entry": int(d.entry), "position_id": str(d.position_id), "time": int(d.time), "time_msc": int(getattr(d,"time_msc",d.time*1000))} for d in rows]
 
     def get_positions(self) -> List[Dict[str, Any]]:
         if not HAS_MT5 or not self.check_connection():

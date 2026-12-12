@@ -48,6 +48,7 @@ export interface StrategyPlan {
     config_version: typeof STRATEGY_CONFIG_SCHEMA_VERSION;
     config_hash: string;
     measured_release_id?: string | null;
+    owner_trial?: Readonly<{bundle:'OWNER_FOREX_PHASE3_TRIAL';customer_id:string;execution_account_id:string;profile_revision:string;provider_account_identity:string;environment:string;account_mode:string}>;
     evaluated_parameters?:Readonly<Record<string,number>>;
     indicator_engine_version: typeof INDICATOR_ENGINE_VERSION;
     market_data_source: string;
@@ -290,4 +291,5 @@ export function approveStrategyPlan(strategyPlan: DeepReadonly<StrategyPlan>, ap
   if (!strategyPlan.decision.qualified || strategyPlan.decision.action === "NO_TRADE") throw new Error("strategy_plan_not_qualifiable");
   return deepFreeze({ schema_version: "approved-strategy-plan/v1", strategy_plan: strategyPlan, correlation_id: strategyPlan.provenance.evaluation_id, ...clone(approval) });
 }
+
 

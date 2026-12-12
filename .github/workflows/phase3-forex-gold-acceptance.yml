@@ -1,0 +1,299 @@
+name: Phase 3 Forex and Gold acceptance
+on:
+  push:
+    branches: [release/phase3-forex-gold]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase3-forex-gold-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  research-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      rapid: ${{ steps.scope.outputs.rapid }}
+      fx-reference: ${{ steps.scope.outputs.fx-reference }}
+      fx-alternative: ${{ steps.scope.outputs.fx-alternative }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select research only when its inputs change
+        id: scope
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess
+          root = pathlib.Path.cwd().resolve()
+          def dependencies(seeds):
+              found, pending = set(), list(seeds)
+              while pending:
+                  name = pending.pop()
+                  if name in found:
+                      continue
+                  found.add(name)
+                  path = root / name
+                  if not path.is_file() or path.suffix not in ('.ts', '.tsx', '.js', '.mjs'):
+                      continue
+                  for relative in re.findall(r'''(?:from\s*|import\s*\(\s*|import\s*)['"](\.[^'"]+)''', path.read_text()):
+                      base = (path.parent / relative).resolve()
+                      choices = [base, base.with_suffix('.ts'), base.with_suffix('.tsx'), base / 'index.ts']
+                      resolved = next((p for p in choices if p.is_file()), base)
+                      try:
+                          pending.append(resolved.relative_to(root).as_posix())
+                      except ValueError:
+                          pass
+              return found
+          shared = {'package.json', 'package-lock.json', 'scripts/research/launch/acquire_exness_history.py'}
+          reference = dependencies({'scripts/research/phase3/forex-reference.ts', 'supabase/functions/_shared/execution-entry-strategies.ts'}) | shared
+          alternative = dependencies({'scripts/research/phase3/alternative-reference.ts', 'scripts/research/phase3/alternative-families.ts'}) | shared
+          def select(paths, force=False):
+              rapid = any(p.startswith(('mt5-agent/gold_turbo/', 'scripts/research/gold-turbo/', 'scripts/research/gold-micro/')) or p == 'mt5-agent/requirements.txt' for p in paths)
+              return {'rapid': force or rapid, 'fx-reference': force or bool(paths & reference), 'fx-alternative': force or bool(paths & alternative)}
+          # Small routing regressions run before using the GitHub event.
+          assert all(select(set(), True).values())
+          assert not any(select({'docs/missions/MISSION-1-STATUS.md', 'supabase/functions/_shared/phase3-prop-programs.ts'}).values())
+          assert select({'mt5-agent/gold_turbo/rapid_basket.py'}) == {'rapid': True, 'fx-reference': False, 'fx-alternative': False}
+          assert select({'scripts/research/phase3/alternative-families.ts'})['fx-alternative']
+          assert select({'supabase/functions/_shared/execution-entry-strategies.ts'})['fx-reference']
+          event = json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          manual = os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch'
+          before, after = event.get('before', ''), os.environ['GITHUB_SHA']
+          force, reason, paths = manual, 'manual full research request' if manual else 'changed dependency paths', set()
+          if not manual:
+              try:
+                  if not before or set(before) == {'0'}:
+                      raise ValueError('no prior revision')
+                  changed = subprocess.check_output(['git', 'diff', '--name-only', '--no-renames', '-z', before, after, '--'])
+                  paths = set(changed.decode().rstrip('\0').split('\0')) - {''}
+                  workflow = '.github/workflows/phase3-forex-gold-acceptance.yml'
+                  if workflow in paths:
+                      previous = subprocess.check_output(['git', 'show', before + ':' + workflow]).decode()
+                      current = (root / workflow).read_text()
+                      def job_body(source, name):
+                          match = re.search(r'(?ms)^  ' + re.escape(name) + r':\n.*?(?=^  [\w-]+:|\Z)', source)
+                          return re.sub(r'(?m)^    (?:needs|if):.*\n', '', match.group() if match else '').strip()
+                      for job, marker in [('rapid-quote-screen', 'scripts/research/gold-turbo/replay.py'), ('rapid-alternative-screen', 'scripts/research/gold-turbo/rapid_research.py'), ('forex-reference-screen', 'scripts/research/phase3/forex-reference.ts'), ('forex-alternative-discovery', 'scripts/research/phase3/alternative-reference.ts')]:
+                          if job_body(previous, job) != job_body(current, job):
+                              paths.add(marker)
+              except (subprocess.CalledProcessError, ValueError, UnicodeError):
+                  force, reason = True, 'unavailable comparison; run research conservatively'
+          selected = select(paths, force)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.writelines(f'{name}={str(enabled).lower()}\n' for name, enabled in selected.items())
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('## Research scope\n\n' + reason + '\n\n')
+              for name, enabled in selected.items():
+                  summary.write(f'- {name}: ' + ('scheduled' if enabled else 'skipped: no input dependency changed') + '\n')
+              summary.write('\nSkipped studies provide no new economic result. Wiring and Gold runtime checks still run. Provider-only changes use the separate sequential-replay workflow.\n')
+          PY
+  wiring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify modes, provider accounting, private trial and native authorization
+        run: >-
+          node --import tsx --test --test-concurrency=2
+          tests/operations/phase3ForexGold.test.ts tests/operations/executionEntryStrategies.test.ts
+          tests/operations/phase3ProviderAccounting.test.ts tests/operations/phase3SequentialReplay.test.ts
+          tests/operations/phase3PropPrograms.test.ts tests/operations/phase3Mt5Ledger.test.ts
+          tests/operations/phase3AccountModes.test.ts tests/operations/ownerForexTrial.database.test.ts
+          tests/operations/ownerForexPhase3Trial.test.ts tests/operations/ownerForexAuthorization.test.ts
+          tests/operations/automaticMt5Context.test.ts tests/operations/automaticPropContext.test.ts
+          tests/operations/productionAuthorization.test.ts tests/operations/bridgeEvidence.test.ts
+      - name: Verify durable provider ledgers and payout cycles
+        run: node --test --test-concurrency=2 tests/operations/phase3Mt5Evidence.database.test.mjs tests/operations/phase3PropCycles.database.test.mjs
+      - run: node --test tests/operations/goldTurboAdmin.test.mjs tests/operations/goldTurboLease.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
+  gold-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r mt5-agent/requirements.txt
+      - run: python -m compileall -q mt5-agent/gold_turbo
+      - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_gold_turbo*.py'
+      - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_prop_profit_guard.py'
+      - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_mt5_history_precision.py'
+      - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_runtime_resilience.py'
+  rapid-quote-screen:
+    needs: research-scope
+    if: needs.research-scope.outputs.rapid == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pandas requests python-dotenv
+      - name: Restore one known vendor month, verify pinned bytes
+        run: |
+          python - <<'PY'
+          import runpy
+          ns=runpy.run_path('scripts/research/gold-micro/acquire.py',run_name='phase3')
+          m=ns['acquire']('2026-10')
+          assert m['archiveSha256']=='a131b2c531a58c5e4470f9b65afea4d7894816d7c7bfd580dba70dbe877dc981'
+          PY
+      - name: Compare seconds-long entries on recorded bid/ask ticks
+        run: |
+          mkdir -p /tmp/phase3
+          python -u scripts/research/gold-turbo/replay.py --rapid-basket --scenario-leverage 500 --cadence-ms 200 --days 06,14,22 --start-hour 13 --end-hour 14 --capitals 1000 --lineups price-action-basket --slippage .02 --output /tmp/phase3/normal.json
+          python -u scripts/research/gold-turbo/replay.py --rapid-basket --scenario-leverage 400 --cadence-ms 200 --days 06,14,22 --start-hour 13 --end-hour 14 --capitals 1000 --lineups price-action-basket --slippage .05 --output /tmp/phase3/adverse.json
+      - name: Print actual results
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          for p in pathlib.Path('/tmp/phase3').glob('*.json'):
+              x=json.loads(p.read_text())
+              print(p.name,json.dumps(x['results']),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-rapid-bid-ask-results
+          path: /tmp/phase3/
+          if-no-files-found: warn
+  forex-reference-screen:
+    needs: research-scope
+    if: needs.research-scope.outputs.fx-reference == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [EURUSD, GBPUSD, USDJPY, XAUUSD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - name: Acquire two months of original reference quotes
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        run: |
+          mkdir -p /tmp/phase3-fx
+          python scripts/research/launch/acquire_exness_history.py --symbols "$SYMBOL" --months 2026-09,2026-10 --out /tmp/phase3-fx/data
+          node --import tsx scripts/research/phase3/forex-reference.ts /tmp/phase3-fx/data "$SYMBOL" "/tmp/phase3-fx/$SYMBOL.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-forex-reference-${{ matrix.symbol }}
+          path: /tmp/phase3-fx/*.json
+          if-no-files-found: warn
+  forex-mode-portfolios:
+    needs: forex-reference-screen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-forex-reference-*
+          path: /tmp/phase3-portfolio
+      - run: node --import tsx scripts/research/phase3/portfolio-reference.ts /tmp/phase3-portfolio /tmp/phase3-mode-portfolios.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-mode-portfolios
+          path: /tmp/phase3-mode-portfolios.json
+          if-no-files-found: warn
+  forex-alternative-discovery:
+    needs: research-scope
+    if: needs.research-scope.outputs.fx-alternative == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [EURUSD, GBPUSD, USDJPY, XAUUSD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - name: Fixed alternative families with November transfer
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        run: |
+          mkdir -p /tmp/phase3-alt
+          python scripts/research/launch/acquire_exness_history.py --symbols "$SYMBOL" --months 2026-09,2026-10,2026-11 --out /tmp/phase3-alt/data
+          node --import tsx scripts/research/phase3/alternative-reference.ts /tmp/phase3-alt/data "$SYMBOL" "/tmp/phase3-alt/$SYMBOL.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-alternative-${{ matrix.symbol }}
+          path: /tmp/phase3-alt/*.json
+          if-no-files-found: warn
+  rapid-alternative-screen:
+    needs: research-scope
+    if: needs.research-scope.outputs.rapid == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [IMPULSE, EXHAUSTION, BREAK_RETEST]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 requests python-dotenv
+      - name: Restore original pinned quotes
+        run: |
+          python - <<'PY'
+          import runpy
+          ns=runpy.run_path('scripts/research/gold-micro/acquire.py',run_name='phase3')
+          m=ns['acquire']('2026-10')
+          assert m['archiveSha256']=='a131b2c531a58c5e4470f9b65afea4d7894816d7c7bfd580dba70dbe877dc981'
+          PY
+      - name: Test separate rapid entry hypothesis
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          mkdir -p /tmp/rapid-alt
+          for COST in .02 .05; do
+            python -u scripts/research/gold-turbo/replay.py --rapid-basket --rapid-research-model "$MODEL" --scenario-leverage 400 --cadence-ms 200 --days 06,14,22 --start-hour 13 --end-hour 14 --capitals 1000 --lineups price-action-basket --slippage "$COST" --output "/tmp/rapid-alt/$MODEL-$COST.json"
+          done
+          python - <<'PY'
+          import json,pathlib
+          for p in pathlib.Path('/tmp/rapid-alt').glob('*.json'):
+              x=json.loads(p.read_text())
+              print(p.name,json.dumps(x['results']),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-rapid-alternative-${{ matrix.model }}
+          path: /tmp/rapid-alt/*.json
+          if-no-files-found: warn
+

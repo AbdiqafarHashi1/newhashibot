@@ -43,7 +43,7 @@ export function validateAccountExecutionContext(context: unknown): { valid: bool
     errors.push(`provider must be one of: ${validProviders.join(", ")}`);
   }
 
-  const validTypes: BrainAccountType[] = ["PERSONAL", "PROP_EVALUATION", "PROP_FUNDED"];
+  const validTypes: BrainAccountType[] = ["PERSONAL", "PROP_EVALUATION", "PROP_FUNDED", "PROP_INSTANT"];
   if (!ctx.account_type || !validTypes.includes(ctx.account_type)) {
     errors.push(`account_type must be one of: ${validTypes.join(", ")}`);
   }
@@ -336,6 +336,19 @@ export const DEFAULT_MT5_PROP_FUNDED_POLICY: AccountPolicy = Object.freeze({
   allowed_symbols: Object.freeze(["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "XAUUSD"]),
   max_leverage_allowed: 100,
   require_certified_claim: true,
+});
+
+/** Instant has its own internal envelope. The purchased program's observed
+ * trailing floor, permissions and payout cycle are enforced in addition. */
+export const DEFAULT_MT5_PROP_INSTANT_POLICY: AccountPolicy = Object.freeze({
+  ...DEFAULT_MT5_PROP_FUNDED_POLICY,
+  policy_id: "pol_mt5_prop_instant_v1",
+  account_type: "PROP_INSTANT",
+  max_risk_per_trade_pct: 0.35,
+  max_portfolio_risk_pct: 0.7,
+  max_daily_drawdown_pct: 1.5,
+  max_total_drawdown_pct: 5,
+  max_open_positions_total: 2,
 });
 
 /**

@@ -1,3 +1,5 @@
+import {assertOwnerForexTrialLineage} from '../_shared/owner-forex-phase3-trial.ts';
+import {isSourceBoundPhase3PropRules} from '../_shared/prop-program.ts';
 import {cryptoAdoptionReceipt} from '../_shared/crypto-adoption-receipt.ts';
 import {cryptoSandboxOrigin} from '../_shared/crypto-sandbox-origin.ts';
 import {loadHouseMoneyFacts} from '../_shared/house-money-authority.ts';
@@ -3132,7 +3134,7 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           maximumHoldingSeconds:mt5HoldingSeconds(plan.strategy_plan.risk_proposal.maximum_holding),
           trailingPolicy:plan.strategy_plan.management_intent.trailing_policy,
           lineage: { decisionId:String(decision.id), intentId:String(decision.intent_id ?? ""), signalId:String(decision.signal_id), customerId:String(decision.customer_id), executionAccountId:String(decision.execution_account_id), immutableAccountIdentity:String(connected.immutable_identity ?? ""), provider:plan.provider as "MT5_PERSONAL"|"MT5_PROP", decision:decision.decision, policyProfileId:String(decision.policy_profile_id), policyVersion:String(decision.policy_version), brainVersion:String(decision.brain_version), authorizedRiskPct:Number(decision.authorized_risk_pct), approvedQuantity:Number(decision.approved_quantity), evaluatedAt:String(decision.created_at) } satisfies PhaseDExecutionLineage,
-          route: { liveAuthorized:liveVerified,provider:String(connected.provider) as "MT5_PERSONAL"|"MT5_PROP", executionAccountId:String(decision.execution_account_id), mt5AccountId, customerId:String(account.user_id), immutableAccountIdentity:String(connected.immutable_identity ?? ""), bridgeId:account.bridge_id, assignedBridgeId:bridge && ["online","healthy"].includes(String(bridge.status)) && Date.parse(String(bridge.lease_expires_at)) > Date.now() ? bridge.bridge_id : null, accountMode:String(connected.account_mode) as "PERSONAL"|"PROP_EVALUATION"|"PROP_FUNDED", environment:String(connected.environment).toUpperCase() as "DEMO"|"LIVE", executionEnabled:connected.enabled === true && connected.execution_enabled === true, operational:account.operational === true && connected.enabled === true, providerHealth:String(account.provider_health).toUpperCase() as "HEALTHY"|"DEGRADED"|"UNHEALTHY", lastHeartbeatAt:account.last_heartbeat_at },
+          route: { liveAuthorized:liveVerified,provider:String(connected.provider) as "MT5_PERSONAL"|"MT5_PROP", executionAccountId:String(decision.execution_account_id), mt5AccountId, customerId:String(account.user_id), immutableAccountIdentity:String(connected.immutable_identity ?? ""), bridgeId:account.bridge_id, assignedBridgeId:bridge && ["online","healthy"].includes(String(bridge.status)) && Date.parse(String(bridge.lease_expires_at)) > Date.now() ? bridge.bridge_id : null, accountMode:String(connected.account_mode) as "PERSONAL"|"PROP_EVALUATION"|"PROP_FUNDED"|"PROP_INSTANT", environment:String(connected.environment).toUpperCase() as "DEMO"|"LIVE", executionEnabled:connected.enabled === true && connected.execution_enabled === true, operational:account.operational === true && connected.enabled === true, providerHealth:String(account.provider_health).toUpperCase() as "HEALTHY"|"DEGRADED"|"UNHEALTHY", lastHeartbeatAt:account.last_heartbeat_at },
           authorizedRiskAmount:Number(plan.risk_decision.authorized_envelope?.maximum_authorized_risk_amount), executionPlanId:plan.execution_plan_id, deterministicOrderId:plan.execution_plan_id, nativeChildOrders:plan.orders.filter(o=>o.role==='ENTRY_TP1'||o.role==='ENTRY_TP2').map(o=>({role:o.role,action:String(o.provider_payload.action),symbol:String(o.provider_payload.symbol),side:String(o.provider_payload.side),quantity:o.quantity,sl:o.stop_loss,tp:o.take_profit,client_order_id:o.client_order_id,fill_policy:o.provider_payload.type_filling})), symbol:String(payload.symbol ?? plan.routing!.provider_symbol), side:String(payload.side ?? plan.strategy_plan.decision.action).toUpperCase() as "BUY"|"SELL", stopLoss:Number(plan.strategy_plan.risk_proposal.initial_stop), takeProfit1:Number(payload.take_profit_1 ?? plan.strategy_plan.risk_proposal.tp1), takeProfit2:Number(payload.take_profit_2 ?? plan.strategy_plan.risk_proposal.tp2), now:new Date().toISOString(), maximumIntentAgeMs:120_000,
         });
         externalOrderAttempted=true;
@@ -3187,11 +3189,12 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   if(artifactError||stableFingerprint(stored?.execution_plan)!==stableFingerprint(raw))return {success:false,blocker:'persisted_execution_plan_required'};
   const {data:current,error:currentError}=await db.rpc('load_production_account_authorization_input',{p_customer_id:authorized.customer_id,p_account_id:authorized.execution_account_id,p_signal_id:authorized.signal_id});
   if(currentError||!current)return {success:false,blocker:'current_account_evidence_required'};
-  await loadConfirmedEntry(db,current.signal,Date.now());
+  const ownerTrial=current.signal?.source==='owner_trial'?assertOwnerForexTrialLineage(current,Date.now()):null;
+  if(!ownerTrial)await loadConfirmedEntry(db,current.signal,Date.now());
   const freshNow=new Date().toISOString(),rotation=rotationEntry(current.signal.symbol,freshNow,String(current.account.provider).startsWith('MT5')&&current.account.policy_overrides?.policy_configuration?.allowedSymbols?.includes(current.signal.symbol));
   if(!rotation.allowed)return {success:false,blocker:rotation.reason};
   if(current.account.policy_overrides?.policy_configuration?.houseMoney==='house-money/v1'){
-   const facts=await loadHouseMoneyFacts(db,current,freshNow),risk=houseMoneyRisk(equityMode(current.account.account_mode,current.product),facts,freshNow,topHourlyConfig(current.signal.strategy_id,current.signal.timeframe),rotation.riskMultiplier);
+   const facts=await loadHouseMoneyFacts(db,current,freshNow),risk=houseMoneyRisk(equityMode(current.account.account_mode,current.product),facts,freshNow,topHourlyConfig(current.signal.strategy_id,current.signal.timeframe),rotation.riskMultiplier,'STANDARD',current.account.provider==='MT5_PROP'&&isSourceBoundPhase3PropRules(current.context?.prop_rules));
    if(risk.block_reason||Number(plan.risk_decision.authorized_envelope?.authorized_risk_percent)>risk.applied_risk_pct+1e-9)return {success:false,blocker:risk.block_reason??'HOUSE_MONEY_PLAN_REAUTHORIZATION_REQUIRED'};
   }
 
@@ -3200,17 +3203,26 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   let executionScope='';
   if(plan.provider==='BINANCE'||plan.provider==='BYBIT')executionScope=edgeScopeKey({customer_id:authorized.customer_id,provider:plan.provider.toLowerCase() as 'binance'|'bybit',account_id:credentialAccount.account_id,execution_instance_id:credentialAccount.execution_instance_id});
   const truth = currentAccountAdoptionTruth({...current,execution_scope_key:executionScope,execution_instance_id:credentialAccount.execution_instance_id,credential_ref:credentialAccount.credential_ref},plan) as AdoptionTruth;
-  eligibility=routeProductionEligibility({claim:pinnedClaimFromQualifiedSet({product:current.product,market:String(current.product).startsWith('FOREX')?'FOREX':'CRYPTO',set:current.qualified_set,strategyId:current.signal.strategy_id,strategyVersion:current.signal.strategy_version,symbol:current.signal.symbol,timeframe:current.signal.timeframe,requiredQualification:'FORWARD_VALIDATION_CANDIDATE',evaluatedParameters:current.strategy_plan?.provenance?.evaluated_parameters??{}}),qualifiedSet:current.qualified_set});
+  eligibility=ownerTrial?.eligibility??routeProductionEligibility({claim:pinnedClaimFromQualifiedSet({product:current.product,market:String(current.product).startsWith('FOREX')?'FOREX':'CRYPTO',set:current.qualified_set,strategyId:current.signal.strategy_id,strategyVersion:current.signal.strategy_version,symbol:current.signal.symbol,timeframe:current.signal.timeframe,requiredQualification:'FORWARD_VALIDATION_CANDIDATE',evaluatedParameters:current.strategy_plan?.provenance?.evaluated_parameters??{}}),qualifiedSet:current.qualified_set});
   if ((plan.provider === "BINANCE" || plan.provider === "BYBIT") && !String((truth as unknown as Json).execution_scope_key ?? "")) return { success:false, blocker:"monitor_execution_scope_missing" };
   const product = plan.provider === "MT5_PROP" ? "FOREX_PROP" : plan.provider === "MT5_PERSONAL" ? "FOREX_PERSONAL" : String((truth as unknown as Json).execution_product ?? "CRYPTO_PERSONAL") as "CRYPTO_PERSONAL"|"CRYPTO_PROP";
   const customerId = String((truth as unknown as Json).customer_id ?? plan.risk_decision.account.customer_id);
-  const { data: provisioning, error: provisioningError } = await db.from("customer_onboarding_provisioning").select("customer_id,product,qualified_set_id,qualified_set_version,runtime_control,state").eq("customer_id",customerId).eq("execution_account_id",plan.routing.account_id).eq("product",product).maybeSingle();
-  if (provisioningError || !provisioning || provisioning.state !== "ACTIVE") return { success:false, blocker:"customer_provisioning_not_active" };
-  if (!eligibility || eligibility.qualifiedSetId !== provisioning.qualified_set_id || eligibility.qualifiedSetVersion !== provisioning.qualified_set_version) return { success:false, blocker:"customer_qualified_set_binding_mismatch" };
-  const propLookup = product.endsWith("PROP") ? await db.from("prop_account_configs").select("current_state,manual_control,configuration").or(`mt5_account_id.eq.${plan.routing.account_id},configuration->>providerAccountId.eq.${plan.routing.account_id}`).maybeSingle() : { data:null, error:null };
-  const propAccount = propLookup.data, propError = propLookup.error;
-  if (product.endsWith("PROP") && (propError || !propAccount)) return { success:false, blocker:"prop_account_gate_unavailable" };
-  const control = String(propAccount?.manual_control ?? provisioning.runtime_control) as AccountRuntimeControl;
+  let control=String(current.account.runtime_control) as AccountRuntimeControl;
+  let propAccount:any=null;
+  if(!ownerTrial){
+   const {data:provisioning,error:provisioningError}=await db.from("customer_onboarding_provisioning").select("customer_id,product,qualified_set_id,qualified_set_version,runtime_control,state").eq("customer_id",customerId).eq("execution_account_id",plan.routing.account_id).eq("product",product).maybeSingle();
+   if(provisioningError||!provisioning||provisioning.state!=="ACTIVE")return {success:false,blocker:"customer_provisioning_not_active"};
+   if(!eligibility||eligibility.qualifiedSetId!==provisioning.qualified_set_id||eligibility.qualifiedSetVersion!==provisioning.qualified_set_version)return {success:false,blocker:"customer_qualified_set_binding_mismatch"};
+   control=String(provisioning.runtime_control) as AccountRuntimeControl;
+  }
+  // Named Phase 3 accounts have already passed current provider floors and the
+  // profit-cycle latch. Legacy prop accounts retain their existing state gate.
+  const namedProp=plan.provider==='MT5_PROP'&&isSourceBoundPhase3PropRules(current.context?.prop_rules);
+  if(product.endsWith("PROP")&&!namedProp){
+   const lookup=await db.from("prop_account_configs").select("current_state,manual_control,configuration").or(`mt5_account_id.eq.${plan.routing.account_id},configuration->>providerAccountId.eq.${plan.routing.account_id}`).maybeSingle();
+   if(lookup.error||!lookup.data)return {success:false,blocker:"prop_account_gate_unavailable"};
+   propAccount=lookup.data;control=String(propAccount.manual_control??control) as AccountRuntimeControl;
+  }
   const openPositions = Array.isArray((truth as unknown as Json).open_positions) ? ((truth as unknown as Json).open_positions as unknown[]).length : Number((truth as unknown as Json).open_positions ?? 0);
   const pendingOrders = Number((truth as unknown as Json).pending_orders ?? 0);
   const { count: duplicates } = await db.from("certified_runtime_events").select("event_id",{count:"exact",head:true}).eq("execution_plan_id",plan.execution_plan_id).eq("account_id",plan.routing.account_id).in("normalized_status",["acknowledged","filled","protected"]);

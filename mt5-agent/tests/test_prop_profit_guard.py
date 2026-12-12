@@ -18,3 +18,17 @@ class ProfitGuard(unittest.TestCase):
   self.assertFalse(allowed(c,a,dict(t,autotrading=False),e,n))
  def test_entry_and_non_cutoff_commands_never_get_management_permissions(self):
   c,a,t,e,n=self.fixture();c['operation']='OPEN_POSITION';self.assertFalse(allowed(c,a,t,e,n));c['operation']='CLOSE_POSITION';c.pop('profit_guard_authorization');self.assertFalse(allowed(c,a,t,e,n))
+
+
+ def test_explicit_environment_bound_live_close_preserves_all_other_scope_checks(self):
+  c,a,t,e,n=self.fixture()
+  live=dict(a,environment='live')
+  self.assertFalse(allowed(c,live,t,e,n))  # legacy capability is demo-only
+  c['profit_guard_authorization']['environment']='live'
+  self.assertTrue(allowed(c,live,t,e,n))
+  self.assertFalse(allowed(c,a,t,e,n))
+  self.assertFalse(allowed(c,dict(live,server='wrong'),t,e,n))
+  self.assertFalse(allowed(c,dict(live,trade_expert=False),t,e,n))
+  self.assertFalse(allowed(c,live,dict(t,autotrading=False),e,n))
+  c['profit_guard_authorization']['environment']='unknown'
+  self.assertFalse(allowed(c,live,t,e,n))

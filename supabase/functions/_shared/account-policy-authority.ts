@@ -1,3 +1,4 @@
+import {isSourceBoundPhase3PropRules} from './prop-program.ts';
 import {PERSONAL_RISK_PROFILES,personalRiskProfile,validatePersonalGrowthScope,concurrentCryptoRiskMultiplier,personalCryptoGuardEnabled,assertSmartGrowthHistory,type ForwardHistoryEvidence,type PersonalRiskProfile} from './personal-growth-policy.ts';
 import {houseMoneyRisk,equityMode,topHourlyConfig,type HouseMoneyFacts} from './house-money-risk.ts';
 import {rotationEntry} from './conditional-market.ts';
@@ -20,7 +21,7 @@ export interface OwnedExecutionAccount {
   readonly immutableIdentity: string;
   readonly customerId: string;
   readonly provider: BrainProvider;
-  readonly accountType: "PERSONAL" | "PROP_EVALUATION" | "PROP_FUNDED";
+  readonly accountType: "PERSONAL" | "PROP_EVALUATION" | "PROP_FUNDED" | "PROP_INSTANT";
   readonly active: boolean;
   readonly executionEnabled: boolean;
   readonly runtimeControl: AccountRuntimeControl;
@@ -53,6 +54,8 @@ export interface PolicyConfiguration {
 export interface AccountEvaluationInput {
   readonly historicalResearch?: true;
   readonly liveAuthorization?: {execution_account_id:string;customer_id:string;expires_at:string;maximum_equity:number;maximum_risk_pct:number};
+  /** A separate, validated account trial may only tighten the resulting risk. */
+  readonly admissionRiskCeilingPct?: number;
   readonly signal: SignalContract;
   readonly account: OwnedExecutionAccount;
   readonly context: AccountExecutionContext;
@@ -122,12 +125,13 @@ export function resolveVersionedAccountPolicy(account: OwnedExecutionAccount, ba
   if((config.historicalPropStudy||config.historicalStaticBasis||base.historical_static_loss_basis)&&!historicalResearch)throw Error("ISOLATED_RESEARCH_POLICY_REQUIRED");
   if(config.historicalStaticBasis&&!config.historicalPropStudy)throw Error("EXPLICIT_PROP_STUDY_REQUIRED");
   const declaredLimit = presetBounds[config.preset];
-  const limit=historicalResearch&&config.preset==='PROP_SAFE'?{...declaredLimit,risk:1,leverage:10}:declaredLimit;
+  const instant=account.accountType==='PROP_INSTANT';
+  const limit=instant?{...declaredLimit,risk:.35,open:.7,daily:1.5,total:5,positions:2}:historicalResearch&&config.preset==='PROP_SAFE'?{...declaredLimit,risk:1,leverage:10}:declaredLimit;
   const study=historicalResearch&&config.preset==='PROP_SAFE'&&config.historicalPropStudy==='SIZING_AND_STATIC_20261113';
   const dynamic=config.houseMoney==='house-money/v1';
   const growth=personalRiskProfile(config.personalRiskProfile);if(growth!=='STANDARD'&&(account.accountType!=='PERSONAL'||!dynamic))throw Error('PERSONAL_GROWTH_DYNAMIC_PERSONAL_REQUIRED');
   const growthBounds=growth==='STANDARD'?null:{...PERSONAL_RISK_PROFILES[growth],leverage:account.provider.startsWith('MT5')?100:15};
-  const cap=growthBounds?{...limit,open:growthBounds.open,risk:growthBounds.risk,daily:growthBounds.daily,total:growthBounds.peak,leverage:growthBounds.leverage}:dynamic?{...limit,open:account.accountType==='PERSONAL'?6:2,risk:account.accountType==='PERSONAL'?2.25:1,daily:4,total:account.accountType==='PERSONAL'?18:account.accountType==='PROP_FUNDED'?8:7.5}:study?{risk:2,open:3,leverage:30,positions:3,daily:4.5,total:9}:limit;
+  const cap=instant?limit:growthBounds?{...limit,open:growthBounds.open,risk:growthBounds.risk,daily:growthBounds.daily,total:growthBounds.peak,leverage:growthBounds.leverage}:dynamic?{...limit,open:account.accountType==='PERSONAL'?6:2,risk:account.accountType==='PERSONAL'?2.25:1,daily:4,total:account.accountType==='PERSONAL'?18:account.accountType==='PROP_FUNDED'?8:7.5}:study?{risk:2,open:3,leverage:30,positions:3,daily:4.5,total:9}:limit;
   const risk = bounded("riskPerTradePct", config.riskPerTradePct ?? (growthBounds?.risk??limit.risk), cap.risk);
   const open = bounded("maxOpenRiskPct", config.maxOpenRiskPct ?? (dynamic?cap.open:limit.open), cap.open);
   bounded("maxCorrelatedRiskPct",config.maxCorrelatedRiskPct??open,open);
@@ -143,7 +147,8 @@ export function resolveVersionedAccountPolicy(account: OwnedExecutionAccount, ba
 export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDecisionRecord {
   const signalBefore = JSON.stringify(input.signal);
   if (input.account.customerId !== input.context.user_id || input.account.id !== input.context.account_id || input.account.provider !== input.context.provider || input.account.accountType !== input.context.account_type) throw new Error("ACCOUNT_CONTEXT_OWNERSHIP_MISMATCH");
-  const dynamic=input.configuration.houseMoney==='house-money/v1';
+  const dynamic=input.configuration.houseMoney==='house-money/v1',instant=input.account.accountType==='PROP_INSTANT';
+  const providerManaged=input.account.provider==='MT5_PROP'&&isSourceBoundPhase3PropRules(input.context.prop_rules);
   const growth=personalRiskProfile(input.configuration.personalRiskProfile);validatePersonalGrowthScope(growth,input.account.accountType,input.context.environment);
   if(growth==='SMART_GROWTH')assertSmartGrowthHistory(input.forwardHistoryEvidence,input.account.customerId,input.account.id,input.account.provider,input.evaluatedAt);
   const growthBounds=growth==='STANDARD'?null:PERSONAL_RISK_PROFILES[growth];
@@ -157,12 +162,13 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
   if(dynamic){
    const facts=input.houseMoneyFacts;
    if(!facts||facts.customerId!==input.account.customerId||facts.accountId!==input.account.id)throw Error('SCOPED_HOUSE_MONEY_EVIDENCE_REQUIRED');
-   house=houseMoneyRisk(equityMode(input.account.accountType,input.product),facts,input.evaluatedAt,topHourlyConfig(input.signal.strategy_id,input.signal.timeframe),rotation.riskMultiplier,growth);
+   house=houseMoneyRisk(equityMode(input.account.accountType,input.product),facts,input.evaluatedAt,topHourlyConfig(input.signal.strategy_id,input.signal.timeframe),rotation.riskMultiplier,growth,providerManaged);
    if(personalCryptoGuardEnabled(growth,input.configuration.concurrentCryptoGuard)&&input.account.accountType==='PERSONAL')house={...house,applied_risk_pct:house.applied_risk_pct*concurrentCryptoRiskMultiplier(input.signal.symbol,input.context.open_positions)};
-   policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:(growthBounds?Math.min(house.applied_risk_pct,approvedPolicy.max_risk_per_trade_pct):house.applied_risk_pct)||.1,max_daily_drawdown_pct:growthBounds?Math.min(approvedPolicy.max_daily_drawdown_pct,growthBounds.daily):4,max_total_drawdown_pct:growthBounds?Math.min(approvedPolicy.max_total_drawdown_pct,growthBounds.peak):input.account.accountType==='PERSONAL'?18:input.account.accountType==='PROP_EVALUATION'?7.5:8});
+   policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:((growthBounds||instant||providerManaged)?Math.min(house.applied_risk_pct,approvedPolicy.max_risk_per_trade_pct):house.applied_risk_pct)||.1,max_daily_drawdown_pct:instant?approvedPolicy.max_daily_drawdown_pct:growthBounds?Math.min(approvedPolicy.max_daily_drawdown_pct,growthBounds.daily):4,max_total_drawdown_pct:instant?approvedPolicy.max_total_drawdown_pct:growthBounds?Math.min(approvedPolicy.max_total_drawdown_pct,growthBounds.peak):input.account.accountType==='PERSONAL'?18:input.account.accountType==='PROP_EVALUATION'?7.5:8});
    if(input.liveAuthorization)policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:Math.min(policy.max_risk_per_trade_pct,input.liveAuthorization.maximum_risk_pct)});
   }else if(rotation.weekend)policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:policy.max_risk_per_trade_pct*rotation.riskMultiplier});
   if(rotation.weekend&&rotation.allowed&&input.account.provider.startsWith('MT5')&&(input.account.accountType==='PERSONAL'||input.context.prop_rules?.weekend_holding_allowed===true))policy=composeAccountPolicy(policy,{weekend_restriction:{mode:'ALLOW'}} as Partial<AccountPolicy>);
+  if(input.admissionRiskCeilingPct!==undefined){if(!Number.isFinite(input.admissionRiskCeilingPct)||input.admissionRiskCeilingPct<=0)throw Error('ACCOUNT_ADMISSION_RISK_LIMIT_REQUIRED');policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:Math.min(policy.max_risk_per_trade_pct,input.admissionRiskCeilingPct)});}
   const brain = getExecutionBrain(input.account.provider);
   const preReasons: string[] = performance.blocked?[...performance.reasonCodes]:[];
   if(!rotation.allowed)preReasons.push(rotation.reason!);
@@ -179,7 +185,7 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
   if (input.configuration.allowedStrategies && !input.configuration.allowedStrategies.includes(input.signal.strategy_id)) preReasons.push("STRATEGY_NOT_ALLOWED");
   if (input.configuration.allowedSessions && !input.configuration.allowedSessions.includes(input.context.session_state.active_session_name)) preReasons.push("SESSION_NOT_ALLOWED");
   const f=input.houseMoneyFacts;
-  const brainContext=dynamic&&f?{...input.context,daily_drawdown:{...input.context.daily_drawdown,current_drawdown_pct:Math.max(0,-f.dailyPnlPct),is_violated:-f.dailyPnlPct>=policy.max_daily_drawdown_pct},total_drawdown:{...input.context.total_drawdown,current_drawdown_pct:input.account.accountType==='PERSONAL'?f.peakDrawdownPct:f.totalDrawdownPct,is_violated:(input.account.accountType==='PERSONAL'?f.peakDrawdownPct:f.totalDrawdownPct)>=policy.max_total_drawdown_pct}}:input.context;
+  const brainContext=dynamic&&f&&!instant&&!providerManaged?{...input.context,daily_drawdown:{...input.context.daily_drawdown,current_drawdown_pct:Math.max(0,-f.dailyPnlPct),is_violated:-f.dailyPnlPct>=policy.max_daily_drawdown_pct},total_drawdown:{...input.context.total_drawdown,current_drawdown_pct:input.account.accountType==='PERSONAL'?f.peakDrawdownPct:f.totalDrawdownPct,is_violated:(input.account.accountType==='PERSONAL'?f.peakDrawdownPct:f.totalDrawdownPct)>=policy.max_total_drawdown_pct}}:input.context;
   const brainDecision = brain.evaluateSignal(input.signal, brainContext, policy);
   if(brainDecision.authorized_risk_pct>0){const portfolio=portfolioRiskGate({symbol:input.signal.symbol,positions:input.context.open_positions,requestedRiskPct:brainDecision.authorized_risk_pct,portfolioLimitPct:policy.max_portfolio_risk_pct,correlatedLimitPct:input.configuration.maxCorrelatedRiskPct??(growthBounds?growthBounds.correlated:dynamic?(input.account.accountType==='PERSONAL'?3:1.5):policy.max_portfolio_risk_pct)});preReasons.push(...portfolio.reasons);}
   const productProvider = input.account.provider;

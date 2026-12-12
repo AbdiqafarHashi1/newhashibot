@@ -1,0 +1,35 @@
+name: Phase 3 closed-bar cash basket discovery
+on:
+  push:
+    branches: [release/phase3-forex-gold]
+    paths:
+      - 'scripts/research/phase3/cash_basket_closed_bar.py'
+      - '.github/workflows/phase3-cash-basket-closed.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cash-basket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - name: Restore pinned quote archive
+        run: |
+          python - <<'PY'
+          import runpy
+          ns=runpy.run_path('scripts/research/gold-micro/acquire.py',run_name='phase3')
+          m=ns['acquire']('2026-10')
+          assert m['archiveSha256']=='a131b2c531a58c5e4470f9b65afea4d7894816d7c7bfd580dba70dbe877dc981'
+          PY
+      - run: python -u scripts/research/phase3/cash_basket_closed_bar.py --archive .tmp/gold-micro/data/XAUUSD-2026-10.zip --out /tmp/cash-basket.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-closed-bar-cash-basket
+          path: /tmp/cash-basket.json
+          if-no-files-found: warn

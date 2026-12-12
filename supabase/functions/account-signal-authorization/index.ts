@@ -1,4 +1,5 @@
 import {enqueueOwnerPersonalTrials} from '../_shared/owner-crypto-personal-market.ts';
+import {enqueueOwnerForexPhase3Trials} from '../_shared/owner-forex-phase3-market.ts';
 import {drainOwnerPersonalTrials} from '../_shared/owner-crypto-personal-dispatch.ts';
 import {enqueueCustomPropDemo} from '../_shared/cell47-custom-market.ts';
 import {publishCell47MarketBatch} from '../_shared/cell47-market.ts';
@@ -24,7 +25,10 @@ Deno.serve(async req=>{
    if(Object.keys(input).some(k=>!keys.includes(k)))throw Error('OBSERVED_EVIDENCE_FIELDS_REQUIRED');
    result=await recordObservedAccountPolicyEvidence(db,input);
   }else if(body.action==='drain'){
-   if(Object.keys(body).some(k=>k!=='action'))throw Error('CANONICAL_IDENTIFIERS_ONLY');const authorizations=await drainProductionAccountAuthorizations(db,25,account=>refreshConfirmedEntryProvider(db,account));
+   if(Object.keys(body).some(k=>k!=='action'))throw Error('CANONICAL_IDENTIFIERS_ONLY');
+   let ownerForex:unknown;
+   try{ownerForex=await enqueueOwnerForexPhase3Trials(db,Date.now(),{feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID')??undefined});}catch(error){ownerForex={state:'EVIDENCE_REQUIRED',reason:error instanceof Error?error.message:'OWNER_FOREX_TRIAL_FEED_UNAVAILABLE'};}
+   const authorizations=await drainProductionAccountAuthorizations(db,25,account=>refreshConfirmedEntryProvider(db,account));
    const dispatches=await drainAccountDispatch(db,async(plan,version)=>{
     const secret=Deno.env.get('HASHIBOT_INTERNAL_SECRET');if(!secret)throw Error('INTERNAL_DISPATCH_AUTH_REQUIRED');
     const response=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/binance-testnet-execution`,{method:'POST',headers:{'content-type':'application/json','x-hashibot-internal-secret':secret},body:JSON.stringify({action:'adopt_execution_plan',execution_plan:plan,expected_policy_version:version}),signal:AbortSignal.timeout(25000)});
@@ -46,7 +50,7 @@ Deno.serve(async req=>{
     try{await enqueueOwnerPersonalTrials(db);}catch(e){console.warn('OWNER_PERSONAL_QUEUE_UNAVAILABLE',e instanceof Error?e.message:'UNKNOWN');}
     try{ownerPersonal=await drainOwnerPersonalTrials(db,{enableBybit:Deno.env.get('CELL47_BYBIT_EXECUTION_ENABLED')==='true'});}catch{ownerPersonal={state:'OWNER_PERSONAL_DRAIN_UNAVAILABLE'};}
    }
-   result={authorizations,dispatches,cell47,ownerPersonal};
+   result={authorizations,dispatches,cell47,ownerPersonal,ownerForex};
   }else{
    if(Object.keys(body).some(k=>!['customer_id','execution_account_id','signal_id','idempotency_key'].includes(k)))throw Error('CANONICAL_IDENTIFIERS_ONLY');
    result=await authorizeCanonicalAccountSignal(db,{customerId:body.customer_id,accountId:body.execution_account_id,signalId:body.signal_id,idempotencyKey:body.idempotency_key});

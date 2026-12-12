@@ -1,9 +1,22 @@
 import {validateDemoPropSelection} from './cell47-demo-engine-selection.ts';
 import {CELL47_BUNDLE,cell47Selection} from "./cell47-profile.ts";
 import {PROP_SERVICE_MAX_INITIAL_USD} from './prop-service-limits.ts';
-import {FTMO_SWING_PROGRAM,isFtmoSwingRules,FTMO_SWING_SOURCE} from './prop-program.ts';
+import {FTMO_SWING_PROGRAM,isFtmoSwingRules,FTMO_SWING_SOURCE,PHASE3_PROP_ACCOUNT_SCHEMA,isSourceBoundPhase3PropRules} from './prop-program.ts';
 /** Owner-approved firm constraints. No inferred firm rules, reset clock or breach status. */
 export function validatePropAccountProfile(value:any){
+ if(value?.schema_version===PHASE3_PROP_ACCOUNT_SCHEMA){
+  if(!isSourceBoundPhase3PropRules(value))throw Error('MATCHING_PHASE3_PROP_PROGRAM_TERMS_REQUIRED');
+  if(!Number.isFinite(value.initial_balance)||value.initial_balance<=0||!Number.isFinite(value.account_size_usd)||value.account_size_usd<=0)throw Error('PROP_RULE_LIMIT_REQUIRED');
+  if(!Number.isInteger(value.current_trading_days)||value.current_trading_days<0||!['HEALTHY','WARNING','BREACHED'].includes(value.breach_status))throw Error('PROP_RULE_STATUS_REQUIRED');
+  if(!['MT4','MT5'].includes(value.automation_platform)||typeof value.ea_entitlement_verified!=='boolean'||typeof value.automation_permitted!=='boolean')throw Error('PROP_RULE_AUTOMATION_FACTS_REQUIRED');
+  // BROKER_SERVER is resolved against authenticated offset observations; it is
+  // not an IANA timezone and must never be passed to Intl.DateTimeFormat.
+  if(value.reset_timezone!=='BROKER_SERVER'){
+   try{new Intl.DateTimeFormat('en',{timeZone:value.reset_timezone}).format()}catch{throw Error('PROP_RESET_TIMEZONE_REQUIRED')}
+  }
+  if(typeof value.reset_timezone!=='string'||!value.reset_timezone)throw Error('PROP_RESET_TIMEZONE_REQUIRED');
+  return value;
+ }
  if(!value||value.schema_version!=='prop-account-rules/v1'||!String(value.firm_name??'').trim()||!String(value.source_reference??'').trim()||!['CONSERVATIVE_OBSERVED_HIGH_WATER','FTMO_2STEP_STATIC_INITIAL'].includes(value.drawdown_model))throw Error('APPROVED_PROP_RULE_SOURCE_REQUIRED');
  if(value.drawdown_model==='FTMO_2STEP_STATIC_INITIAL'&&(value.program_id!==FTMO_SWING_PROGRAM||!isFtmoSwingRules(value)||value.reset_timezone!=='Europe/Prague'||value.source_reference!==FTMO_SWING_SOURCE))throw Error('STATIC_PROP_PROGRAM_TERMS_REQUIRED');
  for(const key of ['initial_balance','daily_loss_cap_pct','total_loss_cap_pct'])if(typeof value[key]!=='number'||!Number.isFinite(value[key])||value[key]<=0||(key!=='initial_balance'&&value[key]>100))throw Error('PROP_RULE_LIMIT_REQUIRED');
@@ -22,6 +35,12 @@ export function validatePropAccountProfile(value:any){
 export function approvedPropAccountProfile(account:any){
  const p=validatePropAccountProfile(account.policy_overrides?.approved_prop_rules);
  if(p.program_id===FTMO_SWING_PROGRAM&&p.min_trading_days!==(account.account_mode==='PROP_FUNDED'?0:4))throw Error('PROP_PROGRAM_PHASE_MISMATCH');
+ if(p.schema_version===PHASE3_PROP_ACCOUNT_SCHEMA){
+  const mode=p.program_phase==='INSTANT'?'PROP_INSTANT':p.program_phase==='FUNDED'?'PROP_FUNDED':'PROP_EVALUATION';
+  if(account.provider!=='MT5_PROP'||account.account_mode!==mode||
+   (mode==='PROP_EVALUATION'&&p.program_phase!==(account.policy_overrides?.prop_setup?.phase??'CHALLENGE')))throw Error('PROP_PROGRAM_PHASE_MISMATCH');
+ }
+
  if(p.customer_id!==account.customer_id||p.execution_account_id!==account.id||p.policy_version!==account.policy_version||!p.approved_by||!Number.isFinite(Date.parse(p.approved_at)))throw Error('PROP_RULE_APPROVAL_SCOPE_REQUIRED');
  return p;
 }
@@ -45,3 +64,4 @@ export function buildCell47AccountSelection(account:any, preset:unknown, stage:u
  if(lineup!==undefined||instant)return validateDemoPropSelection(account,base,lineup,instant,actor);
  return base;
 }
+

@@ -24,7 +24,7 @@ def acquire(job):
   if len(members)!=1:raise ValueError('EXPECTED_ONE_TICK_CSV')
   for chunk in pd.read_csv(z.open(members[0]),chunksize=200000,usecols=['Symbol','Timestamp','Bid','Ask'],dtype={'Bid':'float64','Ask':'float64'}):
    if not chunk['Symbol'].astype(str).str.startswith(symbol).all():raise ValueError('BROKER_INSTRUMENT_MISMATCH')
-   t=pd.to_datetime(chunk.Timestamp,utc=True,format='mixed',errors='raise');bid=chunk.Bid.to_numpy();ask=chunk.Ask.to_numpy();ms=t.astype('int64').to_numpy()//1000000
+   t=pd.to_datetime(chunk.Timestamp,utc=True,format='mixed',errors='raise');bid=chunk.Bid.to_numpy();ask=chunk.Ask.to_numpy();ms=t.dt.as_unit('ms').astype('int64').to_numpy()
    if np.any(~np.isfinite(bid)) or np.any(~np.isfinite(ask)) or np.any(bid<=0) or np.any(ask<bid) or np.any(np.diff(ms)<0) or ms[0]<last_time or t.min()<start or t.max()>=end:raise ValueError('BROKER_QUOTE_OR_CLOCK_INVALID')
    last_time=int(ms[-1]);first=int(ms[0]) if first is None else first;last=last_time;tick_count+=len(chunk)
    frame=pd.DataFrame({'bid':bid,'ask':ask},index=pd.DatetimeIndex(t));grouped=frame.groupby(frame.index.floor('5min'));b=grouped.agg({'bid':['first','max','min','last','count'],'ask':['first','max','min','last']})
