@@ -1,0 +1,61 @@
+name: Phase 3 trade-management and risk comparison
+on:
+  push:
+    branches: [release/phase3-forex-gold]
+    paths:
+      - 'scripts/research/phase3/management-reference.ts'
+      - 'scripts/research/phase3/management-portfolios.ts'
+      - '.github/workflows/phase3-management.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  managed-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [EURUSD, XAUUSD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - name: Compare fixed exits, BE, partial profit and trailing
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        run: |
+          mkdir -p /tmp/management
+          python scripts/research/launch/acquire_exness_history.py --symbols "$SYMBOL" --months 2026-06,2026-07,2026-08,2026-09,2026-10,2026-11 --out /tmp/management/data
+          node --import tsx scripts/research/phase3/management-reference.ts /tmp/management/data "$SYMBOL" "/tmp/management/$SYMBOL.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-managed-${{ matrix.symbol }}
+          path: /tmp/management/*.json
+  managed-portfolios:
+    needs: managed-reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-managed-*
+          path: /tmp/management
+      - run: node --import tsx scripts/research/phase3/management-portfolios.ts /tmp/management /tmp/management-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-managed-portfolios
+          path: /tmp/management-results.json
