@@ -72,15 +72,19 @@ for (const role of ['user', 'owner']) {
 
 test('authenticated administrator uses saved research when online history is unavailable', async ({page}) => {
  await authenticateAdministrator(page);
- await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;return route.fulfill({status:503,json:{error:'Supabase paused'}});
-});
+ await page.route('**/*.supabase.co/**',async route=>{
+  if(await fulfillAdministratorIdentity(route))return;
+  // Keep the real 503 retry path, but make fixture retries immediate rather than
+  // waiting through the SDK's 1s + 2s + 4s backoff before showing saved research.
+  return route.fulfill({status:503,headers:{'retry-after':'0','access-control-expose-headers':'retry-after'},json:{error:'Supabase paused'}});
+ });
  const onlineReads: string[] = [];
  page.on('request',r=>{if (/validation_(runs|outcomes)/.test(r.url())) onlineReads.push(r.url());});
  await page.goto('/admin/backtest');
  await expect(page.getByRole('heading',{name:'Backtest Lab',exact:true})).toBeVisible();
  await expect(page.getByRole('status').filter({hasText:'1,159 Trades'})).toBeVisible();
  await page.getByLabel('Trade source', {exact:true}).selectOption('ONLINE');
- await expect(page.getByText(/Online connection unavailable/)).toBeVisible();
+ await expect(page.getByText(/Supabase unavailable or no complete run\. Using the saved research ledger\./)).toBeVisible();
  expect(onlineReads.length).toBeGreaterThan(0);
  const sourceDownload = page.waitForEvent('download');
  await page.getByRole('button',{name:'Download Source CSV',exact:true}).click();

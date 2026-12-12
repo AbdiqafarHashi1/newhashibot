@@ -26,7 +26,7 @@ test('partial accounting is independently calculated, cost applied once, stop wi
  s=advanceConditionalSetup(s,bar(3,110,121,105,120));assert.equal(s.status,'CLOSED');assert.equal(s.netR,1.5-.025);
  const ambiguous=advanceConditionalSetup(advanceConditionalSetup(setup(),bar(1)),bar(2,100,121,89,100));
  assert.equal(ambiguous.result,'STOP_FIRST_AMBIGUOUS_BAR');assert.equal(ambiguous.netR,-1.025);
- assert.match(conditionalMessage(s),/not actual fills|Not actual fills/);
+ assert.match(conditionalMessage(s),/Observed market prices\. Subscriber fills and costs may differ\./);
 });
 test('existing arbitrator blocks opposing directions and chooses strongest track',()=>{
  const a=setup(),b={...a,id:'swing',track:'SWING' as const,timeframe:'1h' as const,score:90};

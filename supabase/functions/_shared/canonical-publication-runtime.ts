@@ -10,7 +10,7 @@ import { renderVipLifecycle } from './vip-engine/narration.ts';
 import { WIDTH, type LifecycleEvent } from './vip-engine/types.ts';
 import {loadProductEntryQuality,productEntryQuality} from './strategy-deployment-policy.ts';
 import {VIP_CONFIG_IDS,CRYPTO_VIP_SOURCE_POLICY,assertVipStrategy,VIP_RISK_FOOTER,removeRawWinRates,vipSetupTag} from './vip-signal-policy.ts';
-import {subscriberCopySafe} from './subscriber-copy.ts';
+import {subscriberCopySafe,subscriberDiagnosticsSafe} from './subscriber-copy.ts';
 import {resolveHubChat} from './telegram-hub.ts';
 import {validateEditorialPublication,renderEditorialPublication,renderCanonicalVipSignal} from "./telegram-product.ts";
 import {loadPublishableSignal} from "./signal-publication-guard.ts";
@@ -246,6 +246,9 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  if(t.eventType==="CONDITIONAL_SETUP"){
   const gap=p.state?.status==='DATA_GAP';
   if((gap?audience!=='admin':audience!==(p.market_type==="crypto"?"vip_crypto":"vip_forex_gold")&&!(audience==='free'&&p.free_sample===true))||!["crypto","forex"].includes(p.market_type)||p.policy!=="conditional-signals/v1"||typeof p.message!=="string"||!p.message.trim())throw Error("CONDITIONAL_PUBLICATION_SCOPE_INVALID");
+  // Reject stored operational failures before touching possibly incomplete signal terms.
+  // Legacy account-result copy is rebuilt from canonical state below, then checked again.
+  if(audience!=='admin'&&!subscriberDiagnosticsSafe(p.message))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
   if(audience==='free')return [{text:renderFreeConditionalSample(p.state),parseMode:'HTML' as const}];
   const conditionalVip=audience==='vip_crypto'||audience==='vip_forex_gold';
   if(conditionalVip&&!p._prior_product_delivery){assertVipStrategy(p.state?.strategy??p.strategy_id);if(!productEntryQuality(p.state?.strategy??p.strategy_id,p.state,t.occurredAt))throw Error('PRODUCT_ENTRY_QUALITY_REQUIRED');}

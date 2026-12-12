@@ -175,8 +175,14 @@ export function advanceConditionalSetup(old:ConditionalSetup,b:StrategyCandle,hi
  return s;
 }
 export function conditionalMessage(s:ConditionalSetup):string {
- const price=(v:number)=>Number(v.toPrecision(8)).toString();
- const time=(iso:string)=>new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(iso))+' EAT';
+ const positive=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0;
+ if(!s || typeof s!=='object' || [s.id,s.symbol,s.strategy,s.variant,s.timeframe,s.track].some(v=>typeof v!=='string'||!v.trim()) ||
+   s.policy!==CONDITIONAL_POLICY || !['buy','sell'].includes(s.side) ||
+   !['WAITING','ARMED','ACTIVE','CLOSED','EXPIRED','INVALIDATED','DATA_GAP'].includes(s.status) ||
+   ![s.trigger,s.stop,s.tp1,s.tp2].every(positive) || ['ACTIVE','CLOSED'].includes(s.status)&&!positive(s.fill) ||
+   s.status==='CLOSED'&&!positive(s.exit))throw Error('CONDITIONAL_SIGNAL_TERMS_INVALID');
+ const price=(v:number)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<0)throw Error('CONDITIONAL_SIGNAL_TERMS_INVALID');return Number(v.toPrecision(8)).toString();};
+ const time=(iso:string)=>{if(typeof iso!=='string'||!Number.isFinite(Date.parse(iso)))throw Error('CONDITIONAL_SIGNAL_TERMS_INVALID');return new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(iso))+' EAT';};
  const headline=s.status==='WAITING'?'SETUP WATCH':s.status==='ARMED'?'CONDITION CONFIRMED':s.status==='ACTIVE'?(s.partial?'TP1 REACHED · RUNNER TRACKED':'ENTRY TRACKED'):s.status==='CLOSED'?'SETUP CLOSED':s.status==='EXPIRED'?'WATCH EXPIRED':s.status==='INVALIDATED'?'SETUP CANCELLED':'TRACKING PAUSED';
  const rows=[`HASHIBOT · ${s.track} · ${s.symbol} · ${s.side==='buy'?'LONG':'SHORT'}`,headline];
  if(s.status==='WAITING')rows.push('',s.reason,`Confirmation: ${s.timeframe} candle close ${s.side==='buy'?'above':'below'} ${price(s.trigger)}. Entry tracked at the next open, within ${price((s.management?.maximumChaseR??.25)*Math.abs(s.trigger-s.stop))} of the trigger on the chase side.`,`Stop: ${price(s.stop)}`,s.tp1===s.tp2?`Target: ${price(s.tp2)} · full tracked position`:`TP1: ${price(s.tp1)} · take ${(s.management?.partialFraction??.5)*100}% | TP2: ${price(s.tp2)} · remainder`,`Valid until ${time(s.expiresAt)} · maximum hold ${s.holdBars} ${s.timeframe} bars`,'Choose position size from your own maximum acceptable loss and the published stop.');

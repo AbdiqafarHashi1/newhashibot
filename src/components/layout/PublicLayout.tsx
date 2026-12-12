@@ -412,7 +412,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 <span className="font-extrabold text-xl text-white tracking-tight">Hashi<span className="text-blue-400">Bot</span></span>
               </div>
               <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
-                Professional trading platform combining AI-assisted market scanning, rule-based strategy qualification, deterministic arbitration, automated execution, risk management, and operational monitoring across Crypto and MetaTrader 5.
+                Clear market setups, explained signals and account automation across Crypto, Forex and Gold. Follow the plan, manage your risk and stay in control from your dashboard.
               </p>
 
               <div className="pt-2 space-y-2 text-xs">
