@@ -1,6 +1,6 @@
 import {customCryptoProfile} from './crypto-custom-mode-v2.ts';
 import {customCryptoRule} from './crypto-custom-strategies.ts';
-import {executionCandidateModeAllowed} from './execution-entry-strategies.ts';
+import {executionCandidateModeAllowed,phase3ExecutionEnvironmentAllowed} from './execution-entry-strategies.ts';
 import {personalRiskProfile,loadSmartGrowthHistory} from './personal-growth-policy.ts';
 import {loadProductEntryQuality} from './strategy-deployment-policy.ts';
 import {loadHouseMoneyFacts} from './house-money-authority.ts';
@@ -28,6 +28,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  const reasons:string[]=[];
  if(account.policy_overrides?.owner_crypto_personal_trial)reasons.push('OWNER_NATIVE_TRIAL_USES_SEPARATE_AUTHORITY');
  if((customCryptoRule(signal.strategy_id)||customCryptoProfile(signal.strategy_id))&&!['demo','testnet'].includes(String(account.environment)))reasons.push('CUSTOM_CRYPTO_LIVE_NOT_CERTIFIED');
+ if(!phase3ExecutionEnvironmentAllowed(signal.strategy_id,provider,String(account.environment)))reasons.push('PHASE3_FOREX_DEMO_SCOPE_REQUIRED');
  if(!executionCandidateModeAllowed(signal.strategy_id,account.account_mode))reasons.push('STRATEGY_ACCOUNT_MODE_MISMATCH');
  if(provider==='MT5_PROP'&&(context?.prop_rules?.drawdown_model==='FTMO_2STEP_STATIC_INITIAL'||account.policy_overrides?.approved_prop_rules?.drawdown_model==='FTMO_2STEP_STATIC_INITIAL'))try{if(!isSourceBoundFtmoStaticRules(context?.prop_rules)||!isSourceBoundFtmoStaticRules(approvedPropAccountProfile(account)))throw Error('scope')}catch{reasons.push('CURRENT_APPROVED_STATIC_PROP_BASIS_REQUIRED')}
 

@@ -42,11 +42,11 @@ const profiles:Profile[]=[
  {name:'INSTANT_REFERENCE',risk:.35,daily:1,total:5,cap:.7,target:3,zone:'Europe/Prague'}
 ];
 function simulate(profile:Profile,ledger:Trade[],slots:number){
- const initial=10000;let balance=initial,peak=initial,drawdown=0,day='',dayOpen=initial,blocked=0,closed=0,wins=0,gains=0,losses=0,lock=false,stopped=false,breach=false;
+ const initial=10000;let balance=initial,peak=initial,drawdown=0,day='',dayOpen=initial,blocked=0,closed=0,wins=0,gains=0,losses=0,lock=false,stopped=false,breach=false,stressFloorCross=false;
  const clock=new Intl.DateTimeFormat('en-CA',{timeZone:profile.zone,year:'numeric',month:'2-digit',day:'2-digit'}),key=(t:number)=>clock.format(t);
  type Pos={t:Trade;risk:number};const open:Pos[]=[];
- function mark(){const adverse=balance-open.reduce((n,p)=>n+p.risk*p.t.maeR,0);drawdown=Math.max(drawdown,100*(peak-adverse)/peak);if(adverse<=Math.max(peak*(1-profile.total/100),dayOpen-initial*profile.daily/100))breach=true;}
- function settle(until:number){open.sort((a,b)=>a.t.end-b.t.end);while(open.length&&open[0].t.end<=until){const p=open.shift()!,pnl=p.risk*p.t.netR;balance+=pnl;peak=Math.max(peak,balance);closed++;if(pnl>0){wins++;gains+=pnl;}else losses-=pnl;mark();if(profile.target!==undefined&&balance>=initial*(1+profile.target/100))stopped=true;}}
+ function mark(){const adverse=balance-open.reduce((n,p)=>n+p.risk*p.t.maeR,0);drawdown=Math.max(drawdown,100*(peak-adverse)/peak);if(adverse<=Math.max(peak*(1-profile.total/100),dayOpen-initial*profile.daily/100))stressFloorCross=true;}
+ function settle(until:number){open.sort((a,b)=>a.t.end-b.t.end);while(open.length&&open[0].t.end<=until){const p=open.shift()!,pnl=p.risk*p.t.netR;balance+=pnl;peak=Math.max(peak,balance);closed++;if(balance<=peak*(1-profile.total/100))breach=true;if(balance<=dayOpen-initial*profile.daily/100)lock=true;if(pnl>0){wins++;gains+=pnl;}else losses-=pnl;mark();if(profile.target!==undefined&&balance>=initial*(1+profile.target/100))stopped=true;}}
  for(const t of [...ledger].sort((a,b)=>a.start-b.start||Number(b.id===gold)-Number(a.id===gold)||a.symbol.localeCompare(b.symbol)||a.id.localeCompare(b.id))){
   settle(t.start);const d=key(t.start);
   if(d!==day){day=d;dayOpen=balance;lock=false;}
@@ -59,11 +59,11 @@ function simulate(profile:Profile,ledger:Trade[],slots:number){
   open.push({t,risk});mark();
   if(balance<=dayOpen-initial*profile.daily/100)lock=true;
  }
- settle(Infinity);return {trades:closed,netReturnPct:100*(balance/initial-1),maxDrawdownPct:drawdown,winRate:closed?100*wins/closed:null,pf:losses?gains/losses:null,blocked,modeledBreach:breach,objectiveReached:stopped};
+ settle(Infinity);return {trades:closed,netReturnPct:100*(balance/initial-1),maxDrawdownPct:drawdown,winRate:closed?100*wins/closed:null,pf:losses?gains/losses:null,blocked,modeledBreach:breach,stressFloorCross,objectiveReached:stopped};
 }
 const results=[];
 for(const month of [...train,transfer])for(const costScale of [1,2])for(const roster of ['GOLD_ONLY','GOLD_PLUS_COMPLEMENTS'])for(const slots of [1,2])for(const profile of profiles){
  const eligible=[...base,...(roster==='GOLD_PLUS_COMPLEMENTS'?alternatives.filter(r=>keyset.has(r.symbol+':'+r.id)):[])].filter(r=>r.month===month&&r.costScale===costScale).flatMap(r=>r.ledger);
  const x={month,costScale,roster,slots,profile:profile.name,...simulate(profile,eligible,slots)};results.push(x);console.log(JSON.stringify(x));
 }
-writeFileSync(out,JSON.stringify({selected,results,limitations:['September/October frozen selection; November transfer only, previously accessible data','Research ledger excludes some unresolved gap/period edge cases','No actual margin, lots, news, swaps, provider permissions or firm-specific instant trailing history','Simultaneous MAE is a conservative diagnostic, not continuous broker equity','Instant is a risk reference only; no provider compliance or payout claims','Research only, not a runtime strategy release']},null,2));
+writeFileSync(out,JSON.stringify({selected,results,limitations:['September/October frozen selection; November transfer only, previously accessible data','Research ledger excludes some unresolved gap/period edge cases','No actual margin, lots, news, swaps, provider permissions or firm-specific instant trailing history','Simultaneous MAE is a conservative diagnostic only; it never gates an entry using future information','Instant is a risk reference only; no provider compliance or payout claims','Research only, not a runtime strategy release']},null,2));

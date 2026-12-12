@@ -50,9 +50,11 @@ export function phase3PropReview(s:Phase3Evidence){
  else if(s.program==='FUNDEDNEXT_STELLAR_TWO_STEP'){
   eligible=flat&&growth>0&&(s.rewardOption==='TIMED'?s.elapsedDays>=(s.repeatCycle?14:21):s.rewardOption==='THREE_PROFIT_DAYS'?s.profitableDaysAtOnePct>=3&&s.eodConfirmed:s.rewardOption==='ON_DEMAND'&&growth>=2&&consistency<=40&&s.eodConfirmed);
  }else eligible=flat&&growth>0&&s.elapsedDays>=14&&(p.consistency===null||consistency<=p.consistency);
+ const internalObjectivePct=evaluation?target:instant?3:5;
  const state=s.providerBreach||s.equity<=floor?'BREACH_OR_FLOOR_LOCK':
  compliance?'QUICK_STRIKE_REVIEW':!s.automationPermitted?'AUTOMATION_PERMISSION_REQUIRED':
  eligible&&(evaluation||s.providerRewardEligible)?evaluation?'PHASE_REVIEW':'REWARD_REVIEW':
+ !evaluation&&internalObjectivePct!==null&&growth>=internalObjectivePct?'OBJECTIVE_REVIEW':
  riskHeadroom<=0||s.pendingOrders>0||!s.newsClear?'HOLD':'RESEARCH_ENTRY_CANDIDATE';
- return {...base,state,maximumFloor,dailyFloor,riskHeadroom:state==='RESEARCH_ENTRY_CANDIDATE'?riskHeadroom:0,growth,quickStrikePct:Number.isFinite(quickRatio)?quickRatio:null,consistencyPct:Number.isFinite(consistency)?consistency:null,quickStrikeWarning:p.quickStrike&&quickRatio>=20,internalObjectivePct:evaluation?target:instant?3:2,requiresProviderReview:true};
+ return {...base,state,maximumFloor,dailyFloor,riskHeadroom:state==='RESEARCH_ENTRY_CANDIDATE'?riskHeadroom:0,growth,quickStrikePct:Number.isFinite(quickRatio)?quickRatio:null,consistencyPct:Number.isFinite(consistency)?consistency:null,quickStrikeWarning:p.quickStrike&&quickRatio>=20,internalObjectivePct,requiresProviderReview:true};
 }

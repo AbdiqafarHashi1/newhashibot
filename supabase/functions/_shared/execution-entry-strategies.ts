@@ -226,3 +226,9 @@ export function evaluatePhase3ExnessReference(id:string,ctx:StrategyEvaluationCo
  const rule=rules.find(r=>r.id===id&&r.modes&&r.market==='forex');
  return rule?evaluate(rule,ctx,true):rejection('PHASE3_REFERENCE_SCOPE_MISMATCH');
 }
+
+/** Defense in depth: Phase 3 candidates are MT5 demo-only pending exact provider qualification. */
+export function phase3ExecutionEnvironmentAllowed(id:string,provider:string,environment:string){
+ if(!phase3ForexRules().some(r=>r.id===id))return true;
+ return !isRetiredPhase3Forex(id)&&['MT5_PERSONAL','MT5_PROP','MT5'].includes(provider.toUpperCase())&&environment.toLowerCase()==='demo';
+}

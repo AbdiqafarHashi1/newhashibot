@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {executionEntryDefinitions,phase3ForexRules,executionCandidateModeAllowed,evaluatePhase3ExnessReference,isRetiredPhase3Forex} from '../../supabase/functions/_shared/execution-entry-strategies.ts';
+import {executionEntryDefinitions,phase3ForexRules,executionCandidateModeAllowed,evaluatePhase3ExnessReference,isRetiredPhase3Forex,phase3ExecutionEnvironmentAllowed} from '../../supabase/functions/_shared/execution-entry-strategies.ts';
 import {phase3ForexReleaseScope,executionStrategyChoices,selectableEntryReleases} from '../../supabase/functions/_shared/execution-strategy-selection.ts';
 import {watchedStrategyCatalog} from '../../supabase/functions/_shared/watched-strategy-catalog.ts';
 import {goldTurboDraft,validateGoldTurboConfig} from '../../supabase/functions/_shared/gold-turbo-admin.ts';
@@ -83,4 +83,25 @@ test('Gold RSI replacement is causal, source-bound and scoped',()=>{
  assert.equal(d.evaluate({...ctx,symbol:'EURUSD'}).status,'rejected');assert.equal(d.evaluate({...ctx,evaluated_at:new Date(end+91000).toISOString()}).status,'rejected');
  const ref={...ctx,candles:candles.map(b=>({...b,source:'EXNESS_BROKER_BID_ASK'}))};assert.equal(d.evaluate(ref).status,'rejected');assert.equal(evaluatePhase3ExnessReference(id,ref).status,'candidate');
  assert.equal(d.config.enabled,false);
+});
+
+test('Phase 3 profit objectives pause research entry review without claiming payout',()=>{
+ const f={...base,stage:'FUNDED' as const,balance:10500,equity:10500,highestBookedBalance:10500,netCycleProfit:500,bestDayProfit:100};
+ assert.equal(phase3PropReview(f).internalObjectivePct,5);
+ assert.equal(phase3PropReview(f).state,'OBJECTIVE_REVIEW');
+ assert.equal(phase3PropReview(f).riskHeadroom,0);
+ assert.equal(phase3PropReview({...f,netCycleProfit:499}).state,'RESEARCH_ENTRY_CANDIDATE');
+ const i={...f,program:'FTMO_INSTANT' as const,stage:'INSTANT' as const,balance:10300,equity:10300,highestBookedBalance:10300,netCycleProfit:300};
+ assert.equal(phase3PropReview(i).internalObjectivePct,3);
+ assert.equal(phase3PropReview(i).state,'OBJECTIVE_REVIEW');
+ assert.equal(phase3PropReview(i).dispatchAllowed,false);
+});
+test('Phase 3 strategy execution authority cannot accept live or cross-market candidates',()=>{
+ const id='forex.custom-replacement-gold-rsi-h1-v1';
+ assert.equal(phase3ExecutionEnvironmentAllowed(id,'MT5_PERSONAL','demo'),true);
+ assert.equal(phase3ExecutionEnvironmentAllowed(id,'MT5_PROP','demo'),true);
+ assert.equal(phase3ExecutionEnvironmentAllowed(id,'MT5_PERSONAL','live'),false);
+ assert.equal(phase3ExecutionEnvironmentAllowed(id,'BYBIT','demo'),false);
+ assert.equal(phase3ExecutionEnvironmentAllowed('forex.custom-personal-sweep-v1','MT5_PERSONAL','demo'),false);
+ assert.equal(phase3ExecutionEnvironmentAllowed('crypto.unrelated','BYBIT','live'),true);
 });
