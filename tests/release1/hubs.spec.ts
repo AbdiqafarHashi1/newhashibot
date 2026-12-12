@@ -26,7 +26,8 @@ test('Telegram and Growth hubs: routes, channel controls, two goals and unavaila
  await page.goto('/admin/telegram');await expect(page.getByRole('heading',{name:'Telegram Hub',exact:true}).last()).toBeVisible();await expect(page.getByLabel('Forex & Gold VIP channel ID')).toHaveValue('-1002');
  await page.screenshot({path:`test-results/telegram-hub-${test.info().project.name}.png`,fullPage:true});
  await page.getByLabel('Forex & Gold VIP channel ID').fill('-1009');const forex=page.locator('article').filter({has:page.getByRole('heading',{name:'Forex & Gold VIP',exact:true})});await forex.getByRole('button',{name:'Save paused',exact:true}).click();await expect.poll(()=>actions.some(a=>a.action==='SAVE_CHANNEL'&&a.audience==='VIP_FOREX_GOLD'&&a.chat_id==='-1009'&&a.enabled===false)).toBe(true);
- await forex.getByRole('button',{name:'Verify & enable',exact:true}).click();await expect(page.getByRole('status')).toContainText('verified');await forex.getByRole('button',{name:'Send real test',exact:true}).click();await expect(page.getByRole('status')).toContainText('fixture-message-1');
+ const channelPanel=page.locator('section').filter({has:page.getByRole('heading',{name:'Channels & connections',exact:true})});
+ await forex.getByRole('button',{name:'Verify & enable',exact:true}).click();await expect(channelPanel.getByRole('status')).toContainText('verified');await forex.getByRole('button',{name:'Send real test',exact:true}).click();await expect(channelPanel.getByRole('status')).toContainText('fixture-message-1');
  for(const [button,heading] of [['Members & access','Members, invites & access'],['Delivery & recovery','Canonical reporting queue'],['Schedules','Worker schedules'],['Content & destinations','Subscriber content policy']]){await page.getByRole('button',{name:button,exact:true}).click();await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);}
  await page.getByRole('button',{name:'Setups & follow-ups',exact:true}).click();await expect(page.getByRole('heading',{name:'Scalp, Intraday & Swing control',exact:true})).toBeVisible();await page.getByText('Strategy coverage & decision evidence · 3 strategies observed',{exact:true}).click();await expect(page.getByText('crypto.micro-scalper · 1.0.0',{exact:true})).toBeVisible();await page.getByText('Asset watch health · 4/48 base streams recorded',{exact:true}).click();await expect(page.getByText('EURUSD · 1h',{exact:true})).toBeVisible();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);await page.screenshot({path:`test-results/asset-watch-${test.info().project.name}.png`,fullPage:true});
  await page.goto('/admin/telegram-links');await expect(page).toHaveURL(/\/admin\/telegram\?tab=members/);
@@ -51,12 +52,14 @@ test('manual 30-day grant and four-hour Free guide controls use explicit admin a
   return route.fulfill({json:{state:'OK'}});
  });
  await page.goto('/admin/customers');await page.getByLabel('Manual VIP customer email').fill('customer@example.test');await page.getByLabel('Manual VIP reason').fill('Owner confirmed 30-day allowance');await page.getByRole('button',{name:'Grant 30-day VIP access'}).click();
- await expect(page.getByRole('status')).toContainText('30-day VIP access granted');await expect(page.getByRole('button',{name:'Recover personal Telegram link'})).toBeVisible();
+ const accessPanel=page.locator('section').filter({has:page.getByRole('heading',{name:'Access support',exact:true})});
+ await expect(accessPanel.getByRole('status')).toContainText('30-day VIP access granted');await expect(accessPanel.getByRole('button',{name:'Recover personal Telegram link'})).toBeVisible();
  expect(actions.find(a=>a.action==='MANUAL_VIP_GRANT')).toMatchObject({email:'customer@example.test',reason:'Owner confirmed 30-day allowance'});
  await page.screenshot({path:`test-results/manual-vip-${test.info().project.name}.png`,fullPage:true});
  await page.goto('/admin/telegram?tab=content');await page.getByLabel('Free guide campaign').selectOption('campaign');await page.getByLabel('Free guide destination').selectOption('free');await page.getByRole('button',{name:'Preview six messages'}).click();await expect(page.getByText('CONDITIONAL means watch and wait.',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Enable four-hour guide'}).click();await expect.poll(()=>actions.some(a=>a.action==='CONFIGURE_FREE_GUIDE'&&a.enabled===true&&a.destination_id==='free')).toBe(true);
- await expect(page.getByRole('status')).toContainText('Four-hour Free guide enabled');
+ const contentPanel=page.locator('section').filter({has:page.getByRole('heading',{name:'Content & distribution',exact:true})});
+ await expect(contentPanel.getByRole('status')).toContainText('Four-hour Free guide enabled');
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  await page.screenshot({path:`test-results/free-guide-${test.info().project.name}.png`,fullPage:true});
  await page.getByRole('button',{name:'Pause guide'}).click();await expect.poll(()=>actions.some(a=>a.action==='CONFIGURE_FREE_GUIDE'&&a.enabled===false)).toBe(true);

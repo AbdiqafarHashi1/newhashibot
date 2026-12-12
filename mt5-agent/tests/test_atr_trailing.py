@@ -4,6 +4,7 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 from atr_trailing import POLICY, closed_atr, next_stop, validate_policy
+from config import Config
 from managed_positions import ManagedPositions
 import test_managed_positions as fixed
 
@@ -62,6 +63,48 @@ class TrailingTests(unittest.TestCase):
         self.payload['trailing_policy']['triggerR']=1
         with self.assertRaisesRegex(RuntimeError,'FROZEN'):self.manager.execute('bad-policy',self.payload)
         self.assertEqual(self.client.sent,[])
+
+
+class AuthorizedLiveTrailingTests(TrailingTests):
+    """Exercise the same complete lifecycle with the existing live permission."""
+
+    def setUp(self):
+        super().setUp()
+        scope = patch.multiple(Config, ALLOW_LIVE_EXECUTION=True, SERVER='live-server')
+        scope.start()
+        self.addCleanup(scope.stop)
+        self.client.get_account_info = lambda: {
+            'login':123, 'server':'live-server', 'environment':'live', 'hedging':True,
+        }
+
+    def test_live_permission_and_exact_terminal_scope_remain_required(self):
+        with patch.object(Config, 'ALLOW_LIVE_EXECUTION', False):
+            with self.assertRaisesRegex(RuntimeError, 'TERMINAL_SCOPE_REQUIRED'):
+                self.manager.execute('unapproved-live', self.payload)
+        account = self.client.get_account_info()
+        for changes in ({'login':999}, {'server':'another-live-server'}, {'environment':'unknown'}):
+            with self.subTest(changes=changes), patch.object(self.client, 'get_account_info', return_value={**account, **changes}):
+                with self.assertRaisesRegex(RuntimeError, 'TERMINAL_SCOPE_REQUIRED'):
+                    self.manager.execute('wrong-terminal', self.payload)
+        self.assertEqual(self.client.sent, [])
+
+    def test_live_holding_expiry_survives_restart_and_requires_observed_close(self):
+        with patch('managed_positions.time.time', return_value=18000):
+            self.manager.execute('live-timeout', self.payload)
+        manager = ManagedPositions(self.client, self.cloud, self.temp.name)
+        deadline = 18000 + 86400
+        with patch('managed_positions.time.time', return_value=deadline-1), patch.object(self.client, 'close_position') as close:
+            manager.monitor()
+            close.assert_not_called()
+        with patch('managed_positions.time.time', return_value=deadline), patch.object(self.client, 'close_position', return_value={'success':True}) as close:
+            manager.monitor()
+            close.assert_called_once_with('1', volume=None)
+            self.assertNotIn('POSITION_CLOSED', self.cloud.events)
+        self.client.positions = []
+        self.client.deals['1'] = [{'position_id':'1', 'volume':1, 'is_exit':True, 'is_tp_exit':False}]
+        with patch('managed_positions.time.time', return_value=deadline+1):
+            manager.monitor()
+        self.assertEqual(self.cloud.events[-1], 'POSITION_CLOSED')
 
 
 class AtrInputTests(unittest.TestCase):

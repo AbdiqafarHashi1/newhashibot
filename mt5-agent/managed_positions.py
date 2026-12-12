@@ -47,7 +47,7 @@ class ManagedPositions:
         account = self._scope()
         runner = validate_runner(payload)
         if not runner and account.get('hedging') is not True:
-            raise RuntimeError('MT5_TWO_TARGETS_REQUIRE_HEDGING_DEMO')
+            raise RuntimeError('MT5_TWO_TARGETS_REQUIRE_HEDGING')
         children = payload.get('native_child_orders')
         single = isinstance(children, list) and len(children) == 1 and (runner or payload.get('take_profit_1') == payload.get('take_profit_2')) and children[0].get('role') == 'ENTRY_TP2'
         if not payload.get('certified') or not isinstance(children, list) or not (single or len(children) == 2):
@@ -57,8 +57,9 @@ class ManagedPositions:
             raise RuntimeError('CERTIFIED_HOLDING_LIMIT_INVALID')
         if payload.get('trailing_policy') is not None:
             validate_policy(payload['trailing_policy'])
-            if account.get('environment') != 'demo' or holding != 86400 or not single:
-                raise RuntimeError('MT5_TRAILING_DEMO_CONTRACT_REQUIRED')
+            # _scope already checked this terminal's identity and live permission.
+            if holding != 86400 or not single:
+                raise RuntimeError('MT5_TRAILING_CONTRACT_REQUIRED')
         quantity = float(payload['quantity'])
         if not math.isfinite(quantity) or quantity <= 0 or abs(sum(float(c['quantity']) for c in children) - quantity) > 1e-9:
             raise RuntimeError('CHILD_APPROVED_QUANTITY_MISMATCH')
@@ -138,8 +139,7 @@ class ManagedPositions:
 
     def _trail(self, path, record, leg, position, market_cache):
         validate_policy(record['payload']['trailing_policy'])
-        if self.client.get_account_info().get('environment') != 'demo':
-            raise RuntimeError('MT5_TRAILING_DEMO_ONLY')
+        # monitor validates the same account/terminal scope before management.
         side = 1 if leg['side'].lower() == 'buy' else -1
         entry = float(leg.get('entry_price') or position['entry_price'])
         initial_distance = side * (entry-float(leg['sl']))
@@ -202,6 +202,7 @@ class ManagedPositions:
             record['result'] = {'success':True,'lifecycle_event':'TP1_FILLED','children':record['legs']}
             self._save(path,record)
             return  # Report the observed partial before a later breakeven event.
+        if not state.get('breakeven_confirmed'):
             if side*(stop-entry)<0:
                 self.client.modify_position(ticket,sl=entry,tp=0)
                 observed = self._position(leg,self.client.get_positions())

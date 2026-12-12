@@ -5,6 +5,7 @@ test('seven primary workspaces, diagnostics and canonical customer support',asyn
  await page.route('**/*.supabase.co/**',async route=>{
   const path=new URL(route.request().url()).pathname;
   if(path.endsWith('/profiles'))return route.fulfill({json:[{id:'22222222-2222-4222-8222-222222222222',email:'unlinked@example.test',full_name:'Unlinked customer'}]});
+  if(['/phase_h_entitlements','/telegram_memberships','/execution_accounts_safe'].some(table=>path.endsWith(table)))return route.fulfill({json:[],headers:{'content-range':'*/0','access-control-expose-headers':'content-range'}});
   if(path.endsWith('/phase-o-agents')){let b:any={};try{b=route.request().postDataJSON()}catch{/* read */}
    return route.fulfill({json:b.action==='TELEGRAM_MEMBERS'?{data:{links:[],hasMore:false}}:{state:'OK',data:{},sources:[]}});
   }

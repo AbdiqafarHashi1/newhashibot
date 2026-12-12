@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { nativeSpec } from '../../../supabase/functions/_shared/vip-engine/native-catalog';
 import { signalCatalog, type SignalControl } from '../../../supabase/functions/_shared/vip-engine/release-catalog';
+import { signalStrategyInMarket, type SignalMarketScope } from '../../hooks/useSignalModeReadiness';
 
 type Row = SignalControl & { reviewed_symbols: string[]; updated_at: string };
 type Performance = { strategy_id: string; confirmations:number; outcomes:number; scored:number; net_r:number|null;
@@ -51,24 +52,30 @@ function Strategy({ row, stats, refresh }: {row:Row; stats?:Performance; refresh
   </details>;
 }
 
-export function SignalModeStrategies() {
+export function SignalModeStrategies({ market = 'ALL' }: { market?: SignalMarketScope }) {
   const [rows,setRows]=useState<Row[]>(),[stats,setStats]=useState<Performance[]>([]),[error,setError]=useState('');
-  async function load() {
-    const [config,forward]=await Promise.all([supabase.from('vip_signal_strategy_controls').select('*').order('strategy_id'),
-      supabase.rpc('vip_signal_forward_performance')]);
-    if(config.error || forward.error) {setError('Signal Mode controls or monitoring could not be loaded.');return;}
-    setRows(config.data??[]);setStats(forward.data??[]);setError('');
-  }
-  const refresh=()=>load().catch(()=>setError('Signal Mode controls are unavailable.'));
-  useEffect(()=>{
-    void refresh();
-    const timer=window.setInterval(()=>{if(!document.hidden)void refresh();},60_000);
-    return ()=>window.clearInterval(timer);
-  },[]);
+  const [loading, setLoading] = useState(true);
+  const generation = useRef(0);
+  const invalidate = useCallback(() => { generation.current++; }, []);
+  const load = useCallback(async () => {
+    const request = ++generation.current;
+    setLoading(true);
+    try {
+      const [config,forward]=await Promise.all([supabase.from('vip_signal_strategy_controls').select('*').order('strategy_id'),
+        supabase.rpc('vip_signal_forward_performance')]);
+      if (request !== generation.current) return;
+      if(config.error || forward.error) {setError('Signal Mode controls or monitoring could not be loaded. Check backend deployment and administrator access, then retry.');return;}
+      setRows(config.data??[]);setStats(forward.data??[]);setError('');
+    } catch {
+      if (request === generation.current) setError('Signal Mode controls are unavailable. Retry after checking the connection.');
+    } finally { if (request === generation.current) setLoading(false); }
+  }, []);
+  useEffect(()=>{ void load(); return invalidate; },[load, invalidate]);
+  const visible = rows?.filter(row => signalStrategyInMarket(row.strategy_id, market));
   return <section aria-label="Signal Mode strategies" className="space-y-3 rounded-xl border border-zinc-800 p-4">
-    <div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Signal Mode strategies</h2><button onClick={()=>void refresh()}>Refresh</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{market === 'VIP_CRYPTO' ? 'Crypto VIP strategies' : market === 'VIP_FOREX_GOLD' ? 'Forex & Gold VIP strategies' : 'Signal Mode strategies'}</h2><button disabled={loading} className="min-h-10 rounded-lg border border-zinc-700 px-3 py-2 text-sm disabled:opacity-40" onClick={()=>void load()}>{loading ? 'Loading…' : 'Refresh strategies'}</button></div>
     <p className="text-sm text-zinc-400">Private results use chart reference prices and modeled costs. Perpetual reference results exclude funding. VIP delivery counts require Telegram receipts.</p>
-    {error?<p role="alert">{error}</p>:!rows?<p>Loading strategies…</p>:rows.map(row=><Strategy key={row.strategy_id+row.updated_at}
+    {error?<p role="alert" className="text-sm text-amber-200">{error}</p>:!visible?<p>Loading strategies…</p>:!visible.length?<p className="text-sm text-zinc-400">No saved strategy controls were returned for this market. Check the deployed release and approved scope.</p>:visible.map(row=><Strategy key={row.strategy_id+row.updated_at}
       row={row} stats={stats.find(s=>s.strategy_id===row.strategy_id)} refresh={load}/>)}
   </section>;
 }

@@ -14,6 +14,7 @@ test('admin research opens from diagnostics and keeps auth protection',async({pa
   await page.goto('/admin/launch');
   await expect(page.getByRole('main').getByRole('heading',{name:'Command Center',exact:true})).toBeVisible();
   await expect(page.getByRole('alert')).toBeVisible({timeout:20000});
+  await page.getByText('Service journeys and connected verification',{exact:true}).click();
   await expect(page.getByRole('region',{name:'Service journeys'}).getByRole('article')).toHaveCount(9);
   if(test.info().project.name==='phone')await page.getByRole('button',{name:'Open Navigation',exact:true}).click();
   const sidebar=page.locator('aside').getByRole('navigation');
@@ -35,8 +36,9 @@ test('launch setup exposes the reviewed configurations and their exact account p
  await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','admin-shell'));
  await page.route('**/*.supabase.co/**',route=>route.fulfill({status:503,json:{error:'Backend unavailable in UI test'}}));
  await page.goto('/admin/launch');
+ await page.getByText('Setup and strategy activation',{exact:true}).click();
  const bundle=page.locator('section').filter({has:page.getByRole('heading',{name:'Enable tested strategies',exact:true})});
- await expect(bundle.getByRole('checkbox')).toHaveCount(EXECUTION_CANONICAL_REVIEWS.length);
+ await expect(bundle.locator('fieldset').getByRole('checkbox')).toHaveCount(EXECUTION_CANONICAL_REVIEWS.length);
  await expect(bundle.getByRole('checkbox',{name:/^LTC range reversal/})).toBeVisible();
  await bundle.getByText('Inspect tested periods and account results',{exact:true}).click();
  const table=bundle.getByRole('table',{name:'Tested strategy account periods'});

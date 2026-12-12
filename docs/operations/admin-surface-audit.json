@@ -2,7 +2,7 @@
   "baseCommit": "de55838aed5b2ace36098022b9032b3aef683403",
   "scope": "All available admin page and operations component source; static inventory, not proof of server permission or genuine provider behavior.",
   "routeCount": 72,
-  "surfaceCount": 151,
+  "surfaceCount": 144,
   "routes": [
     {
       "route": "/admin/investor",
@@ -303,19 +303,6 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
-      "file": "src/pages/admin/AccessRequests.tsx",
-      "sourceHash": "b8f9038049e5ffecd34f38dd6c0243e052a280046d4ada91a03ec5a25fe537ef",
-      "internalUiLabels": [],
-      "backendReferences": [
-        {
-          "method": "from",
-          "target": "'access_requests'"
-        }
-      ],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
       "file": "src/pages/admin/AdminVisualBridgeManagement.tsx",
       "sourceHash": "d49b46277f50502b2c80e1c60f8fe811d00e72ab44495771d8f3a67aa0d3f3d7",
       "internalUiLabels": [],
@@ -342,7 +329,7 @@
     },
     {
       "file": "src/pages/admin/BacktestLab.tsx",
-      "sourceHash": "70a594a7c617d16970360c1ba9fcc5769f14859de32aa199751aab943b1e683c",
+      "sourceHash": "bb4938f6d30a267c334839b945f31ed0811ea3d883da9b84e4705c97813e5f94",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -387,73 +374,49 @@
     },
     {
       "file": "src/pages/admin/CommerceOperations.tsx",
-      "sourceHash": "92d2836e567d0252bdaa686161284cacb16169d8fec122367a2cc10f8cb04eac",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/ControlRoom.tsx",
-      "sourceHash": "ae8b556aa1bc85be89bea8eaea55cca8e03a0b1db47db647ca68b1db4ec9869b",
+      "sourceHash": "6da9dc96e73133828b0ddf060aa348b29ca0651889f3d14e2b624ebe779b2908",
       "internalUiLabels": [],
       "backendReferences": [
         {
           "method": "from",
-          "target": "'symbols'"
+          "target": "'commerce_payment_attempts'"
         },
         {
           "method": "from",
-          "target": "'candles'"
+          "target": "'commerce_subscriptions'"
         },
         {
           "method": "from",
-          "target": "'signals'"
+          "target": "'commerce_payment_attempts'"
         },
         {
           "method": "from",
-          "target": "'strategy_candidates'"
+          "target": "'phase_h_entitlements'"
         },
         {
           "method": "from",
-          "target": "'profiles'"
-        },
-        {
-          "method": "from",
-          "target": "'scanner_runs'"
-        },
-        {
-          "method": "from",
-          "target": "'scanner_config'"
-        },
-        {
-          "method": "from",
-          "target": "'audit_logs'"
+          "target": "'commerce_audit_events'"
         }
       ],
-      "directMutationEdges": [
-        {
-          "line": 98,
-          "code": "supabase.from('scanner_config').update({ is_enabled: enable })"
-        },
-        {
-          "line": 100,
-          "code": "supabase.from('audit_logs').insert({\n        actor_user_id: session?.user.id ?? null,\n        action: enable ? 'scanner_enabled' : 'scanner_disabled',\n        entity_type: 'scanner_config',\n        entity_id: '1',\n        metadata: {},\n    "
-        }
-      ],
+      "directMutationEdges": [],
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
       "file": "src/pages/admin/CustomerFleetOps.tsx",
-      "sourceHash": "6293615580769e6f9ad3727bc119f76641bf2d5fe7a9fedcdfe9b0ba9f8d274d",
+      "sourceHash": "9f2a6decb3082dbfa5100bf1be14a88ccb2830cba36abca5444d17e8ca429de7",
       "internalUiLabels": [],
-      "backendReferences": [],
+      "backendReferences": [
+        {
+          "method": "from",
+          "target": "'execution_accounts_safe'"
+        }
+      ],
       "directMutationEdges": [],
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
       "file": "src/pages/admin/Customers.tsx",
-      "sourceHash": "2a52ae15c751636e3d25084da140c1fcbc708e67ead8a4506f1b0cc8231a1f4d",
+      "sourceHash": "392e6489d912e525693b6c31870a26188e572dd1be629d0edb74cfdadff48098",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -467,6 +430,10 @@
         {
           "method": "from",
           "target": "'telegram_memberships'"
+        },
+        {
+          "method": "from",
+          "target": "'execution_accounts_safe'"
         }
       ],
       "directMutationEdges": [],
@@ -506,7 +473,7 @@
     },
     {
       "file": "src/pages/admin/LaunchSetup.tsx",
-      "sourceHash": "8bd92d3e17885299ede3d5337bc0c06037ab5eef7cf8c8f0460511d881151b52",
+      "sourceHash": "2e99f5c002c286595ddd6cfa6159e3355d101e3fd1bf536023842f4c9a1223ee",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -518,8 +485,16 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
+      "file": "src/pages/admin/LegacyBacktestLab.tsx",
+      "sourceHash": "7f105c4671ab9084459bf3553f6c0ac10e103a389e62223ed489ab654cbfbcea",
+      "internalUiLabels": [],
+      "backendReferences": [],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
       "file": "src/pages/admin/MT5OperationsCenter.tsx",
-      "sourceHash": "ee2e5ae5acf06956c3c8061ce4c3e45dbc2402d1db41c57d6677bc8713929157",
+      "sourceHash": "298f56a01ab44d05277476061e70c355140c61aa5f461f79a4dd22fbd16921f2",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -541,14 +516,6 @@
     {
       "file": "src/pages/admin/MT5PropOperations.tsx",
       "sourceHash": "2b4aa7fd4ce3c976aca836d7a1023f3f52612d50c8d4a5de8f0c570954522f62",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/ManualSignal.tsx",
-      "sourceHash": "e47c1816e93f6cb32e43b8255ace38d00cf2fadf8ca7689943361b8dda33f48c",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -577,7 +544,7 @@
     },
     {
       "file": "src/pages/admin/OnboardingOperations.tsx",
-      "sourceHash": "16c2619f8cd2f8730f201e85ef50fa8d48f3a5315c9af033ca13485be71aff52",
+      "sourceHash": "e978c8d63195b35a2c4d00977d4c801f7529e877c7f2f66f303b4d4b05c8390f",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -757,7 +724,7 @@
     },
     {
       "file": "src/pages/admin/ProviderOperationsWorkspace.tsx",
-      "sourceHash": "db6a9b5a8d8747596af793a37654d40d31ef91971bdc86d98ea2d7263eda3ef5",
+      "sourceHash": "d77d5fbdca7d51d423977c2b9aab951a4bc27f718b353c87e3c5a6cc658ea0a4",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -807,11 +774,11 @@
       ],
       "directMutationEdges": [
         {
-          "line": 810,
+          "line": 812,
           "code": "supabase.from('execution_provider_controls').update(patch)"
         },
         {
-          "line": 826,
+          "line": 828,
           "code": "supabase.from('execution_provider_global_controls').update(patch)"
         }
       ],
@@ -819,7 +786,7 @@
     },
     {
       "file": "src/pages/admin/ProviderOverview.tsx",
-      "sourceHash": "a1be96e9abf1f1e0cf8751b088c80aa25e02b050b92714d84b6076ff631c08b5",
+      "sourceHash": "845652b50c780d888cde938bbee74f154b6902ab9dcb088e03e7d85832353d07",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -879,14 +846,6 @@
     {
       "file": "src/pages/admin/Research.tsx",
       "sourceHash": "c9772305ff1b06314ae7bf8ea5cf2daf8f4c5bd6f70c3f754c28927b4a4fbd46",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/Retention.tsx",
-      "sourceHash": "f3ec328e1da004062c128a07d2d3e8011e4230b561cb064da6beacbc324089bc",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -976,55 +935,22 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
-      "file": "src/pages/admin/SchedulerGuide.tsx",
-      "sourceHash": "0d6f51d9a28fba670d56ba2264e39f88bb389ea9b0cf688a01d22d247ab78c04",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/SetupChecklist.tsx",
-      "sourceHash": "3df4f76f975220762a765e94116d422e70513ab3d9bb8b0b2fbf3bc2a3b77570",
-      "internalUiLabels": [],
-      "backendReferences": [
-        {
-          "method": "from",
-          "target": "'profiles'"
-        },
-        {
-          "method": "from",
-          "target": "'signals'"
-        },
-        {
-          "method": "from",
-          "target": "'signals'"
-        },
-        {
-          "method": "from",
-          "target": "'telegram_deliveries'"
-        },
-        {
-          "method": "from",
-          "target": "'scanner_config'"
-        },
-        {
-          "method": "from",
-          "target": "'scanner_runs'"
-        },
-        {
-          "method": "from",
-          "target": "'cron_jobs_view' as never"
-        }
-      ],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
       "file": "src/pages/admin/SignalsManager.tsx",
-      "sourceHash": "1aa19406f66dbb9bb2fdfb572d7969c93622dec68ee63342ecbd7feeb6de779c",
+      "sourceHash": "526ce6c82e8ee31a607fff72db81862b7ae326f5c09aa4fe8b4ba61bcacef6c5",
       "internalUiLabels": [],
       "backendReferences": [
+        {
+          "method": "from",
+          "target": "'canonical_reporting_operations'"
+        },
+        {
+          "method": "from",
+          "target": "'canonical_telegram_delivery_parts'"
+        },
+        {
+          "method": "from",
+          "target": "'canonical_lifecycle_events'"
+        },
         {
           "method": "from",
           "target": "'scanner_config'"
@@ -1043,7 +969,7 @@
     },
     {
       "file": "src/pages/admin/StrategyConfig.tsx",
-      "sourceHash": "d7c7824939f656e804df1bf5bf1e068dcd739ff28df60e588f917e77762286e2",
+      "sourceHash": "822138875e80d3cf667e90da1291a0f3c8a6895ffb6bce5c64c603935c83c024",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1061,11 +987,11 @@
       ],
       "directMutationEdges": [
         {
-          "line": 23,
+          "line": 24,
           "code": "supabase.from('strategy_configs').update(payload)"
         },
         {
-          "line": 28,
+          "line": 29,
           "code": "supabase.from('strategy_configs').insert({strategy_name:role.name,market_type:'crypto',enabled:false,allowed_symbols:role.id==='crypto.team-alt'?CRYPTO_TEAM_MEASURED_SCOPE.filter(s=>!['BTCUSDT','ETHUSDT'].includes(s)):[...CRYPTO_TEAM_MEASUR"
         }
       ],
@@ -1073,7 +999,7 @@
     },
     {
       "file": "src/pages/admin/TelegramHub.tsx",
-      "sourceHash": "ebb43eb28f81048a492ab36a1e2239c738340aa3b751c1a7a83e6c5d0fc4b532",
+      "sourceHash": "97913c476f8c8ecdc59069b90d35a7f2e6e7ab749ccb97c8d74f0b0a9fea7185",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1095,14 +1021,6 @@
     {
       "file": "src/pages/admin/TelegramLogs.tsx",
       "sourceHash": "b48db2893134720808a5ef3a0d360d96abb8cd29a2129085757609e9e28a977d",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/TelegramTest.tsx",
-      "sourceHash": "e2ca6fc75312c8f11ad74db9374590e71b133d7d9889ca952f32f73bb232c4b2",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1146,16 +1064,8 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
-      "file": "src/pages/admin/UsersAccess.tsx",
-      "sourceHash": "18646c98ae06c1cb64765a053b4d3c4a95e2cb526d6338772c6297f7dde1eebf",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/AICalibrationPanel.tsx",
-      "sourceHash": "8ccea160acfbfdcf655cbc8ccff43217afea7cba26caa08ce4b900d2724d7ac2",
+      "file": "src/pages/admin/backtest/BrowserLedgerLab.tsx",
+      "sourceHash": "5aee37f8ce8dab3072ae52b2baa5a7b0080e184d4b3962feb550f4c879f2f538",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1164,22 +1074,6 @@
     {
       "file": "src/pages/admin/backtest/CalibrationLab.tsx",
       "sourceHash": "4492026da75ef5e6c57f5775135169adbdcaa365a7bfc6c80093bacb069156dc",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/CapitalPoolManager.tsx",
-      "sourceHash": "e80831d09250909426538cf6f0f43b1ba817ad380966ae0294c56e746e520ca4",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/CategoryScorecards.tsx",
-      "sourceHash": "46181a60dd2fd6fc2ff3821c3819a35769f37e99f19117991966d7e3ca38c530",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1209,14 +1103,6 @@
     {
       "file": "src/pages/admin/backtest/HistoricalDecisionChart.tsx",
       "sourceHash": "0eb9548e06a98e81ed104ad338899c8334739ee92deacc75b7b128c70eee03fa",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/KnowledgeGuide.tsx",
-      "sourceHash": "f82ee9a836bf703a41eae2d7762a5ecc8dfe752a329d234e9cee41a4e9c57f2f",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1265,36 +1151,10 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
-      "file": "src/pages/admin/backtest/MultiAssetDataManager.tsx",
-      "sourceHash": "14a43a8631fff0fd670e0e6241e6860c98e85a14cbad53617be9436d42b1166b",
-      "internalUiLabels": [],
-      "backendReferences": [
-        {
-          "method": "from",
-          "target": "uniqueFeedMap.values()"
-        }
-      ],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
       "file": "src/pages/admin/backtest/PermanentResearchLab.tsx",
       "sourceHash": "e805141071d2a7b7b50f30b6c1fdb501bb648a373b3e1dac30697e0c502e040a",
       "internalUiLabels": [],
       "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/PortfolioCertificationPanel.tsx",
-      "sourceHash": "588bc36acbcdaad5db9260072e5793694fc7e4608594878e82909e32df7a50d1",
-      "internalUiLabels": [],
-      "backendReferences": [
-        {
-          "method": "from",
-          "target": "{length:11}"
-        }
-      ],
       "directMutationEdges": [],
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
@@ -1304,58 +1164,6 @@
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/PropClearanceLab.tsx",
-      "sourceHash": "1a3d157dcbbbac38ec8b3821584c23734230259af6edf2a3198e4d2ec638455e",
-      "internalUiLabels": [],
-      "backendReferences": [
-        {
-          "method": "from",
-          "target": "files"
-        }
-      ],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/ReplayCockpit.tsx",
-      "sourceHash": "016d12ee5c9d133680400794de383294838060afe81d856175a6b285d38b77ef",
-      "internalUiLabels": [],
-      "backendReferences": [],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/ResearchValidationWorkspace.tsx",
-      "sourceHash": "cfd319db49a17b57b6a62f3398b32017ae00e39fab0bec94fb4598a9f913d3ae",
-      "internalUiLabels": [],
-      "backendReferences": [
-        {
-          "method": "from",
-          "target": "'mt5_accounts_safe'"
-        }
-      ],
-      "directMutationEdges": [],
-      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
-    },
-    {
-      "file": "src/pages/admin/backtest/SingleStrategyLab.tsx",
-      "sourceHash": "bc2ce5fa65a61b6d46ddb50aad62408ed4ef8cd4cf09ca79fccbe95566d94a75",
-      "internalUiLabels": [],
-      "backendReferences": [
-        {
-          "method": "from",
-          "target": "'backtest_runs'"
-        }
-      ],
-      "directMutationEdges": [
-        {
-          "line": 171,
-          "code": "supabase.from('backtest_runs').insert({ mode_slug: 'canonical_single_strategy', strategy_name: first.strategyId, symbol: first.symbol, timeframe: first.primaryTimeframe, dataset_name: feed?.datasetId ?? first.datasetIds.join(','), status: '"
-        }
-      ],
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
@@ -1488,7 +1296,7 @@
     },
     {
       "file": "src/pages/admin/prop/FrozenProductCertification.tsx",
-      "sourceHash": "c520cbb158e4d6cda74703aeb33db3b1cf928cd509235727651569a8bcf88d61",
+      "sourceHash": "e978617808ba6ba85bee1bf4e47d97e7e1d1e8e9f290a06aba27b38459548e98",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1496,7 +1304,7 @@
     },
     {
       "file": "src/pages/admin/prop/ProfessionalPropWorkspace.tsx",
-      "sourceHash": "4e369b9b294c79ac2e148e60554479a3dc469caadc9b0ffb40ab93f334dbc6ee",
+      "sourceHash": "487f5a1fdf3b832e2a051af4ebf1aab2f5d8129528489e12ccbd1300f22c00b5",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1504,7 +1312,7 @@
     },
     {
       "file": "src/components/operations/AccountPolicyOperations.tsx",
-      "sourceHash": "b3a85ba03d408f0090cd672bb9ed1a3b87960d3a223e7ef0c28f0580bc8242c2",
+      "sourceHash": "50b4022a5c5344c65cc3c5e384c2c4f893af986581b7390107d8b6cb8b60b982",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1520,6 +1328,10 @@
           "target": "'phase-h-authority'"
         },
         {
+          "method": "from",
+          "target": "'execution_accounts_safe'"
+        },
+        {
           "method": "invoke",
           "target": "'phase-h-authority'"
         }
@@ -1529,7 +1341,7 @@
     },
     {
       "file": "src/components/operations/AccountSnapshot.tsx",
-      "sourceHash": "3be1c8c8bdb6bf5002e217e8b3bf4802d52bf22e773d99a24bd31bca207abc9f",
+      "sourceHash": "5b93e1d922bd45afb16e54a9803e58fdfaa7d67b73c556e68700e73813bd52be",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1542,9 +1354,17 @@
     },
     {
       "file": "src/components/operations/AccountStrategySelection.tsx",
-      "sourceHash": "5cf24bbb10dae0691dd5c87f7a74497f8b98e02a8cf02ecf40bb37d8d8d6e9f8",
+      "sourceHash": "eeef20e447b922cd14b5586c28ce7c074c431633121793bcc178556e478b4df2",
       "internalUiLabels": [],
       "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
         {
           "method": "invoke",
           "target": "'phase-h-authority'"
@@ -1555,9 +1375,13 @@
     },
     {
       "file": "src/components/operations/AccountTradingControls.tsx",
-      "sourceHash": "7d8f9678322779410ca9015c78b1ed42aab4d4704c28d94f6d82d5ee90371388",
+      "sourceHash": "70065eaf478f3fe9e56f49756e210d958fdcfd7fb677f62c76ecf609dd4336c7",
       "internalUiLabels": [],
       "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
         {
           "method": "invoke",
           "target": "'phase-h-authority'"
@@ -1568,7 +1392,7 @@
     },
     {
       "file": "src/components/operations/AdminSetupWorkbench.tsx",
-      "sourceHash": "406bf53d49f483845b8fa497f69a585a6ff809b505d32a369533794ecc174034",
+      "sourceHash": "79a1a342cd099a414494ac370f56edacafa19e9c2fe99f61c6fe53480beab109",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1583,10 +1407,44 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
+      "file": "src/components/operations/BybitApiOnboarding.tsx",
+      "sourceHash": "484a358f2e273eac866063ce5fea014fa6b8e88113e1fb1ae37a4caf4aa0b52b",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        }
+      ],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
       "file": "src/components/operations/CanonicalReportingQueue.tsx",
       "sourceHash": "dbc01be35f60901a4602c79b81eaf1af5e6745533b40152732e9dd025e030eec",
       "internalUiLabels": [],
       "backendReferences": [],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
+      "file": "src/components/operations/Cell47AccountControls.tsx",
+      "sourceHash": "de71077dcff4ddb3f3346af6edbc7103fdef464bc79eec042287c0619dfa70ea",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
+        {
+          "method": "from",
+          "target": "'execution_accounts_safe'"
+        }
+      ],
       "directMutationEdges": [],
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
@@ -1641,6 +1499,19 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
+      "file": "src/components/operations/CryptoDemoStrategyLab.tsx",
+      "sourceHash": "a40f33b555daa80d7e689b410afe5ca4a46e2a93d168767f0ddaa513b5ebaa8e",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        }
+      ],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
       "file": "src/components/operations/CryptoRoleEvidencePanel.tsx",
       "sourceHash": "7e33456a27de871674b5d77a6e160b8087066767f95fbdf9e47eb0533f694b94",
       "internalUiLabels": [],
@@ -1661,6 +1532,19 @@
       "sourceHash": "2b0a9e8c6ddb2b5b3077c1e3ecb7fa39d9b0b2e444c11bcd565cfe25dbd9eaca",
       "internalUiLabels": [],
       "backendReferences": [],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
+      "file": "src/components/operations/CustomerStrategyAvailability.tsx",
+      "sourceHash": "d97a260f6a687274bbc2fe849fde7b0917c23a71fa57d74246d23bf89f3a5e57",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        }
+      ],
       "directMutationEdges": [],
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
@@ -1719,6 +1603,23 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
+      "file": "src/components/operations/GoldTurboControls.tsx",
+      "sourceHash": "c55c8a528235d348fcf0b241bf569776e34376f4f5b48e8f314ef2a3f622a874",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        }
+      ],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
       "file": "src/components/operations/GrowthPipeline.tsx",
       "sourceHash": "4942ed1b4387fc36d4ae52d84413c800b1d486e3320418baf608be11d9991cf4",
       "internalUiLabels": [],
@@ -1736,6 +1637,32 @@
       "sourceHash": "99e95b5e9936976107f3f3816069359e47eb8df3ccd1e6ac9bbadb00b710d889",
       "internalUiLabels": [],
       "backendReferences": [],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
+      "file": "src/components/operations/HyroInstantControls.tsx",
+      "sourceHash": "1a7e672c2b5c936b2964481d30e4d758b811790a43d33a1fa9890e11a665fa91",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        }
+      ],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
+      "file": "src/components/operations/HyroInstantStatus.tsx",
+      "sourceHash": "4822b15a2076143258390372b89c4cbacce51b675903f639748b07288a4bab87",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        }
+      ],
       "directMutationEdges": [],
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
@@ -1765,7 +1692,7 @@
     },
     {
       "file": "src/components/operations/LiveExecutionPermission.tsx",
-      "sourceHash": "575588839af1572771b10bbccfd71d7f225193ff578d1dac4f7faa2bcca7a7d2",
+      "sourceHash": "b09c005f25cd74db5f7759051a8aaadcb4378821ce8e6fa20d2aefd011e9ddba",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1775,6 +1702,10 @@
         {
           "method": "from",
           "target": "'account_live_permissions'"
+        },
+        {
+          "method": "from",
+          "target": "'customer_system_certification_runs'"
         }
       ],
       "directMutationEdges": [],
@@ -1813,6 +1744,27 @@
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
     {
+      "file": "src/components/operations/OwnerForexTrialControls.tsx",
+      "sourceHash": "bb9685f701448fa1ffa8c651e6be9691ea627c9f257590d5110b665d6b21ca1b",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        }
+      ],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
       "file": "src/components/operations/PhaseLValidationPanel.tsx",
       "sourceHash": "5084f1d6057dd1e79f955f3214324487edb60e83e32443aecb6ea6f1e0d1bc11",
       "internalUiLabels": [],
@@ -1822,7 +1774,7 @@
     },
     {
       "file": "src/components/operations/PhaseMOperationsPanel.tsx",
-      "sourceHash": "4e0362925ef80265f118fd1b7fb85528f0efb8d2d43fdc8b4ae559f8936cadac",
+      "sourceHash": "3201e0d62c66a097aac5f911bb101e4782a128c54f4bbe29812d5de0a1673fd1",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1830,7 +1782,7 @@
     },
     {
       "file": "src/components/operations/PhaseOAgentsOperations.tsx",
-      "sourceHash": "bede7717ff0bf6cd62a14fa5f2ae016b535e99b46a93d29b55f44d40e69cb46b",
+      "sourceHash": "12d9df95bd765f011f7b25e785315639621136d5bda4ef20a6a731aa178a1562",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1883,7 +1835,7 @@
     },
     {
       "file": "src/components/operations/PropProfitCycle.tsx",
-      "sourceHash": "b41d45222b71ce49211a538d3094bf841605063e3f35202849fa70d2684a8d64",
+      "sourceHash": "2a82151b80cc0210148215b706079d1f88bda440528d60daf9abda992b38331e",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1893,6 +1845,10 @@
         {
           "method": "rpc",
           "target": "'reset_prop_profit_cycle'"
+        },
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
         }
       ],
       "directMutationEdges": [],
@@ -1956,6 +1912,31 @@
       "sourceHash": "070991606c4241c35db52ec41185dce807fc90b97408f5d1aeb7aaae74aef247",
       "internalUiLabels": [],
       "backendReferences": [],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
+      "file": "src/components/operations/SignalModeStrategies.tsx",
+      "sourceHash": "b1a4cd4e718589aabd7f15d2fd2c17b8d600e0252a9a8f814f6fea83c18d996a",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "rpc",
+          "target": "'review_native_vip_strategy'"
+        },
+        {
+          "method": "rpc",
+          "target": "'configure_vip_signal_strategy'"
+        },
+        {
+          "method": "from",
+          "target": "'vip_signal_strategy_controls'"
+        },
+        {
+          "method": "rpc",
+          "target": "'vip_signal_forward_performance'"
+        }
+      ],
       "directMutationEdges": [],
       "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
     },
@@ -2030,9 +2011,13 @@
     },
     {
       "file": "src/components/operations/TestedStrategyActivation.tsx",
-      "sourceHash": "d178e4e3b1fa4adc85802ac9c8a89df8dad9db0df800d4fa11a84077f79df883",
+      "sourceHash": "e6f4610ce94184fa9814a3036102006ae7b53d48ebb8fc2f58cfd10034e3ed04",
       "internalUiLabels": [],
       "backendReferences": [
+        {
+          "method": "invoke",
+          "target": "'phase-h-authority'"
+        },
         {
           "method": "invoke",
           "target": "'phase-h-authority'"
@@ -2059,7 +2044,7 @@
     },
     {
       "file": "src/components/operations/mt5/MT5CertificationPanel.tsx",
-      "sourceHash": "b2bd5adb2a8b3d6f1c34a4c3565901b802b53f193191e04d1d610a5188cec161",
+      "sourceHash": "6c7df6cb71ab425953c91d6678a9ebebac261727cc88c910f30665a08aef328d",
       "internalUiLabels": [],
       "backendReferences": [
         {
