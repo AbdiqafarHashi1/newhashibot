@@ -10,7 +10,7 @@ type Program='FTMO_TWO_STEP'|'FUNDEDNEXT_STELLAR_TWO_STEP';
 const DAY=86400000,START=Date.parse('2026-06-01T00:00:00Z'),END=Date.parse('2026-12-01T00:00:00Z');
 const [dir,out]=process.argv.slice(2);if(!dir||!out)throw Error('SEQUENTIAL_USAGE');
 function files(dir:string):string[]{return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(join(dir,e.name)):e.name.endsWith('.json')?[join(dir,e.name)]:[])}
-const data=files(dir).map(f=>JSON.parse(readFileSync(f,'utf8'))).filter(x=>Array.isArray(x.results));
+const data=files(dir).map(f=>JSON.parse(readFileSync(f,'utf8'))).filter(x=>['EURUSD','XAUUSD'].includes(x.symbol)&&Array.isArray(x.results));
 if(data.length!==2||!['EURUSD','XAUUSD'].every(s=>data.some(x=>x.symbol===s)))throw Error('REFERENCE_ARTIFACT_SCOPE');
 const rows:Row[]=data.flatMap(x=>x.results);
 if(rows.length!==36||rows.some(r=>r.ledger.length!==r.trades||r.ledger.some(t=>t.id!==r.id||!Number.isFinite(t.netR)||!Number.isFinite(t.maeR)||t.maeR<0||t.end<=t.start||t.start<START||t.end>END)))throw Error('REFERENCE_LEDGER_INCOMPLETE');
