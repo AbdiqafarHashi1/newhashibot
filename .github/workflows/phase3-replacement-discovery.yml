@@ -4,6 +4,7 @@ on:
     branches: [release/phase3-forex-gold]
     paths:
       - 'scripts/research/phase3/replacement_search.py'
+      - 'scripts/research/phase3/gold_horizon.py'
       - '.github/workflows/phase3-replacement-discovery.yml'
   workflow_dispatch:
 permissions:
@@ -34,4 +35,28 @@ jobs:
         with:
           name: phase3-replacement-${{ matrix.symbol }}
           path: /tmp/replacement/*.json
+          if-no-files-found: warn
+  gold-horizon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - name: Restore pinned source
+        run: |
+          python - <<'PY'
+          import runpy
+          ns=runpy.run_path('scripts/research/gold-micro/acquire.py',run_name='phase3')
+          m=ns['acquire']('2026-10')
+          assert m['archiveSha256']=='a131b2c531a58c5e4470f9b65afea4d7894816d7c7bfd580dba70dbe877dc981'
+          PY
+      - run: python -u scripts/research/phase3/gold_horizon.py --archive .tmp/gold-micro/data/XAUUSD-2026-10.zip --out /tmp/gold-horizon.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-gold-horizon
+          path: /tmp/gold-horizon.json
           if-no-files-found: warn

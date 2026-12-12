@@ -55,7 +55,7 @@ class ReplacementData(broker.BrokerData):
    signals.append(side.reindex(self.clock,fill_value=0).to_numpy(dtype=np.int8));atrs.append(atr.reindex(self.clock,method='ffill').to_numpy())
   self.cache[key]=np.ascontiguousarray(np.column_stack(signals),dtype=np.int8);self.atr[minutes]=np.ascontiguousarray(np.column_stack(atrs),dtype=np.float64);return self.cache[key],self.atr[minutes]
 def screen(data,c,start,end,run,scale):
- signal,atr=data.feature(c['family'],c['timeframe'],c['lookback']);begin=int(np.searchsorted(data.t,search.stamp(start)));finish=int(np.searchsorted(data.t,search.stamp(end)))
+ signal,atr=data.feature(c['family'],c['timeframe'],c['lookback']);begin=max(1,int(np.searchsorted(data.t,search.stamp(start))));finish=int(np.searchsorted(data.t,search.stamp(end)))
  out=np.zeros(10);trades=np.zeros((50000,9));D=ctypes.POINTER(ctypes.c_double);ptr=lambda a:a.ctypes.data_as(D)
  # 0.5% reference risk, explicit conservative adverse cost. Native ask/bid already includes spread.
  rc=run(len(data.t),len(data.symbols),*[ptr(a) for a in data.native],ptr(atr),signal.ctypes.data_as(ctypes.POINTER(ctypes.c_byte)),ptr(data.t),ptr(data.contracts),ptr(data.ticks),data.inverse.ctypes.data_as(ctypes.POINTER(ctypes.c_int)),begin,finish,.5,10,c['stop'],c['rr'],c['hold']*c['timeframe']*60000,3.5*scale,.15*scale,10000,ptr(out),ptr(trades),len(trades))
