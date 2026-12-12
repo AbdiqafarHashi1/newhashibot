@@ -1,5 +1,13 @@
 # Mission 1 experiment registry
 
+## December 12, 2026 · Report audit and confirmed C2 break-even repair
+
+Classification: retained-evidence audit plus native management correction; no new strategy experiment, price download or holdout access. The report compares all source-wired modes with their own retained results and the owner's targets. It preserves the distinction between merged defaults, draft entry-only references, approved availability and measured account performance.
+
+MT5 C2 previously returned after confirmed TP1 while the break-even code remained inside the same conditional and became unreachable. Commit `91929748` adds the missing separate stage. Verification: 17 focused tests, including three regressions for exact partial/deal confirmation, buy/sell restart, missing H4 data, rejected stop retry and never loosening an already better stop. No historical return or provider outcome is changed. [Receipt and continuation](execution-breadth-20261212/AUDIT-CORRECTIONS.md).
+
+The audit also records the optional Gold RSI ATR-trailing demo/live mismatch for later source correction. All broad research grids and reserved final dates remain untouched; no live/provider/channel action occurred.
+
 ## December 12, 2026 · All-mode execution breadth and Telegram completion
 
 **Active branch:** `research/execution-breadth-20261212`, based on merged PR #297 / main `08c9309450bddd31dd582912a119e26ed41294c4`. [Governing protocol](execution-breadth-20261212/PROTOCOL.md). The latest owner instruction puts execution performance and best-lineup integration first, **Phase 4 Admin UI second**, and Supabase afterward. Earlier text assigning Supabase to Phase 4 was a roadmap error.

@@ -1,5 +1,13 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 12 — All-mode report audit and C2 management correction
+
+The owner requested the complete wired-configuration/performance-versus-target report, not another partial progress answer. The evidence cut is main `08c93094` and PR #298 research head `963b5a82`; the new 100/112 approach catalogue still has no final per-mode scorecards. Existing approved availability and prior positive/negative research receipts remain unchanged.
+
+The report audit found and repaired unreachable MT5 C2 break-even handling after a confirmed TP1 partial. Commit `91929748` makes break-even confirmation a separate persisted stage; 17 focused native management/Cell47 tests pass. This is an execution correctness repair, not a new performance result. [Exact correction, checks and next-worker instructions](../research/execution-breadth-20261212/AUDIT-CORRECTIONS.md).
+
+One separate unresolved mismatch remains: `gold.rsi-trailing-15-48-1.5-5-h96` has approved demo/live configuration rows, while native ATR-trailing dispatch and management still require demo. Do not describe every selectable MT5 configuration as live-complete. This does not apply to the fixed-exit Gold H1 reference or native Gold Turbo. Continue from the existing draft PR; finish the full account-mode scorecards and these specific gaps before the Admin UI, then Supabase/connected deployment. No account, channel or backend was activated for this audit.
+
 ## December 12 — Execution performance breadth and Signal Mode completion
 
 **Current branch:** `research/execution-breadth-20261212`, from merged PR #297 / main `08c9309450bddd31dd582912a119e26ed41294c4`. The owner's latest instruction corrects the roadmap: finish execution strategy/performance research, choose and wire the best supported configurations, and complete Signal Mode delivery readiness first. **Phase 4 is the Admin control UI. Supabase and connected deployment come after that.** The earlier attribution of Supabase to Phase 4 was incorrect.
