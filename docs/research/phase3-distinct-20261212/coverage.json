@@ -1,0 +1,285 @@
+{
+  "featureDiagnostics": {
+    "AUDUSD:LONDON": {
+      "complete_sessions": 170,
+      "incomplete_current_prefix": 13,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 2,
+      "warmup_sessions": 245
+    },
+    "AUDUSD:NEW_YORK": {
+      "complete_sessions": 169,
+      "incomplete_current_prefix": 19,
+      "incomplete_historical_session": 3,
+      "missing_session_open": 1,
+      "warmup_sessions": 220
+    },
+    "EURUSD:LONDON": {
+      "complete_sessions": 170,
+      "incomplete_current_prefix": 13,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 2,
+      "warmup_sessions": 245
+    },
+    "EURUSD:NEW_YORK": {
+      "complete_sessions": 170,
+      "incomplete_current_prefix": 17,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 1,
+      "warmup_sessions": 220
+    },
+    "GBPUSD:LONDON": {
+      "complete_sessions": 170,
+      "incomplete_current_prefix": 13,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 2,
+      "warmup_sessions": 245
+    },
+    "GBPUSD:NEW_YORK": {
+      "complete_sessions": 170,
+      "incomplete_current_prefix": 17,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 1,
+      "warmup_sessions": 220
+    },
+    "USDCAD:LONDON": {
+      "complete_sessions": 170,
+      "incomplete_current_prefix": 13,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 2,
+      "warmup_sessions": 245
+    },
+    "USDCAD:NEW_YORK": {
+      "complete_sessions": 169,
+      "incomplete_current_prefix": 19,
+      "incomplete_historical_session": 3,
+      "missing_session_open": 1,
+      "warmup_sessions": 220
+    },
+    "USDJPY:LONDON": {
+      "complete_sessions": 170,
+      "incomplete_current_prefix": 13,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 2,
+      "warmup_sessions": 245
+    },
+    "USDJPY:NEW_YORK": {
+      "complete_sessions": 170,
+      "incomplete_current_prefix": 17,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 1,
+      "warmup_sessions": 220
+    },
+    "XAUUSD:LONDON": {
+      "complete_sessions": 169,
+      "incomplete_current_prefix": 13,
+      "incomplete_historical_session": 2,
+      "missing_session_open": 1,
+      "warmup_sessions": 245
+    },
+    "XAUUSD:NEW_YORK": {
+      "complete_sessions": 164,
+      "incomplete_current_prefix": 42,
+      "incomplete_historical_session": 7,
+      "missing_session_open": 1,
+      "warmup_sessions": 231
+    },
+    "relative:24": {
+      "incomplete_synchronized_strength_history": 877,
+      "outside_decision_session": 2112,
+      "rank_not_persistent_two_updates": 208,
+      "strongest_weakest_cross_not_quoted": 639
+    },
+    "relative:72": {
+      "incomplete_synchronized_strength_history": 2529,
+      "outside_decision_session": 1010,
+      "rank_not_persistent_two_updates": 55,
+      "strongest_weakest_cross_not_quoted": 278
+    }
+  },
+  "rows": [
+    {
+      "block": "development",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 64,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 18153,
+      "observedQuoteWeekdays": 64,
+      "symbol": "AUDUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "development",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 64,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 18149,
+      "observedQuoteWeekdays": 64,
+      "symbol": "EURUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "development",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 64,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 18155,
+      "observedQuoteWeekdays": 64,
+      "symbol": "GBPUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "development",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 64,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 18146,
+      "observedQuoteWeekdays": 64,
+      "symbol": "USDCAD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "development",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 64,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 18159,
+      "observedQuoteWeekdays": 64,
+      "symbol": "USDJPY",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "development",
+      "lowestNonzeroDailyBars": 24,
+      "nairobiWeekdays": 64,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 17079,
+      "observedQuoteWeekdays": 63,
+      "symbol": "XAUUSD",
+      "zeroQuoteWeekdays": [
+        "2025-04-18"
+      ]
+    },
+    {
+      "block": "validation",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 44,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12373,
+      "observedQuoteWeekdays": 44,
+      "symbol": "AUDUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "validation",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 44,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12375,
+      "observedQuoteWeekdays": 44,
+      "symbol": "EURUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "validation",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 44,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12374,
+      "observedQuoteWeekdays": 44,
+      "symbol": "GBPUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "validation",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 44,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12374,
+      "observedQuoteWeekdays": 44,
+      "symbol": "USDCAD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "validation",
+      "lowestNonzeroDailyBars": 36,
+      "nairobiWeekdays": 44,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12375,
+      "observedQuoteWeekdays": 44,
+      "symbol": "USDJPY",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "validation",
+      "lowestNonzeroDailyBars": 24,
+      "nairobiWeekdays": 44,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 11780,
+      "observedQuoteWeekdays": 44,
+      "symbol": "XAUUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "later",
+      "lowestNonzeroDailyBars": 35,
+      "nairobiWeekdays": 45,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12662,
+      "observedQuoteWeekdays": 45,
+      "symbol": "AUDUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "later",
+      "lowestNonzeroDailyBars": 35,
+      "nairobiWeekdays": 45,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12663,
+      "observedQuoteWeekdays": 45,
+      "symbol": "EURUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "later",
+      "lowestNonzeroDailyBars": 35,
+      "nairobiWeekdays": 45,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12663,
+      "observedQuoteWeekdays": 45,
+      "symbol": "GBPUSD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "later",
+      "lowestNonzeroDailyBars": 35,
+      "nairobiWeekdays": 45,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12663,
+      "observedQuoteWeekdays": 45,
+      "symbol": "USDCAD",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "later",
+      "lowestNonzeroDailyBars": 35,
+      "nairobiWeekdays": 45,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12663,
+      "observedQuoteWeekdays": 45,
+      "symbol": "USDJPY",
+      "zeroQuoteWeekdays": []
+    },
+    {
+      "block": "later",
+      "lowestNonzeroDailyBars": 23,
+      "nairobiWeekdays": 45,
+      "note": "Partial boundary days and actual holidays remain included. No absent interval is relabeled scheduled-closed from a modern calendar.",
+      "observedM5Bars": 12084,
+      "observedQuoteWeekdays": 45,
+      "symbol": "XAUUSD",
+      "zeroQuoteWeekdays": []
+    }
+  ],
+  "source": "61d3032eeb913f314b8be6c64eacfa5ee56f6d4cc557cf7bb8c383301be45e3f"
+}

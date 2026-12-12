@@ -1,0 +1,6821 @@
+{
+  "booksHash": "01a0c7c6165f3cced7c76ab839b02e3b65993d1c1e6737e2ba34adea7a88b8bb",
+  "qualification": "NONE",
+  "results": [
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 15
+      },
+      "book": "CONTROL",
+      "conservative_netR": 5.242119543268238,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 30,
+      "entriesPerWeekday": 0.46875,
+      "expectancyR": 0.17473731810894128,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30
+      },
+      "grossLossR": 9.792230471426954,
+      "grossWinR": 15.034350014695194,
+      "maxDrawdownR": 3.6873668913114237,
+      "nairobiWeekdays": 64,
+      "netR": 5.242119543268238,
+      "netRWithoutBestDay": 2.311835820543953,
+      "profitFactor": 1.535334575566249,
+      "resolved": 30,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 60.0,
+      "winRateWilson95Pct": [
+        42.32036025332248,
+        75.40937188319815
+      ],
+      "worstDayR": -0.9999999999999991,
+      "zeroEntryWeekdays": 40
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 21
+      },
+      "book": "CONTROL",
+      "conservative_netR": 0.8933481338183993,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 24,
+      "entriesPerWeekday": 0.5454545454545454,
+      "expectancyR": 0.03722283890909997,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24
+      },
+      "grossLossR": 8.961901726030893,
+      "grossWinR": 9.855249859849293,
+      "maxDrawdownR": 2.761718764750422,
+      "nairobiWeekdays": 44,
+      "netR": 0.8933481338183993,
+      "netRWithoutBestDay": -0.5907106948459868,
+      "profitFactor": 1.0996828754798287,
+      "resolved": 24,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 54.166666666666664,
+      "winRateWilson95Pct": [
+        35.07486535891948,
+        72.108666268789
+      ],
+      "worstDayR": -1.9999999999999978,
+      "zeroEntryWeekdays": 26
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 16
+      },
+      "book": "CONTROL",
+      "conservative_netR": -2.011548098754035,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 30,
+      "entriesPerWeekday": 0.6666666666666666,
+      "expectancyR": -0.06705160329180117,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30
+      },
+      "grossLossR": 11.334824854683873,
+      "grossWinR": 9.32327675592984,
+      "maxDrawdownR": 6.382768319356275,
+      "nairobiWeekdays": 45,
+      "netR": -2.011548098754035,
+      "netRWithoutBestDay": -3.9375109030576527,
+      "profitFactor": 0.8225338172805727,
+      "resolved": 30,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.333333333333336,
+      "winRateWilson95Pct": [
+        27.37748557646652,
+        60.80269299918639
+      ],
+      "worstDayR": -1.3178095198640913,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 25
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": 12.23859144180224,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 36,
+      "entriesPerWeekday": 0.5625,
+      "expectancyR": 0.3399608733833956,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 36
+      },
+      "grossLossR": 12.368698580997696,
+      "grossWinR": 24.607290022799933,
+      "maxDrawdownR": 2.065664296663426,
+      "nairobiWeekdays": 64,
+      "netR": 12.23859144180224,
+      "netRWithoutBestDay": 7.9999206666106675,
+      "profitFactor": 1.9894809354158451,
+      "resolved": 36,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 63.888888888888886,
+      "winRateWilson95Pct": [
+        47.57507548555804,
+        77.52440705348462
+      ],
+      "worstDayR": -1.0656642966634733,
+      "zeroEntryWeekdays": 52
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 4,
+        "same_symbol": 21
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -4.275179454997055,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 33,
+      "entriesPerWeekday": 0.75,
+      "expectancyR": -0.12955089257566832,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 33
+      },
+      "grossLossR": 17.371757542144582,
+      "grossWinR": 13.096578087147524,
+      "maxDrawdownR": 8.016158388190332,
+      "nairobiWeekdays": 44,
+      "netR": -4.275179454997055,
+      "netRWithoutBestDay": -6.386852493784873,
+      "profitFactor": 0.7539005800290902,
+      "resolved": 33,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.45454545454545,
+      "winRateWilson95Pct": [
+        29.842938513876117,
+        62.01406146378255
+      ],
+      "worstDayR": -3.0132907259416113,
+      "zeroEntryWeekdays": 34
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 24
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -10.935808643445787,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 31,
+      "entriesPerWeekday": 0.6888888888888889,
+      "expectancyR": -0.3527680207563157,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 31
+      },
+      "grossLossR": 20.00027404913647,
+      "grossWinR": 9.064465405690683,
+      "maxDrawdownR": 11.974099716204107,
+      "nairobiWeekdays": 45,
+      "netR": -10.935808643445787,
+      "netRWithoutBestDay": -10.823926906162251,
+      "profitFactor": 0.45321706009733653,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 35.483870967741936,
+      "winRateWilson95Pct": [
+        21.116659093865405,
+        53.05204593563113
+      ],
+      "worstDayR": -2.1017071607979196,
+      "zeroEntryWeekdays": 35
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 10
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": 3.215376240995636,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 79,
+      "entriesPerWeekday": 1.234375,
+      "expectancyR": 0.04070096507589412,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 79
+      },
+      "grossLossR": 27.264484139639553,
+      "grossWinR": 30.47986038063519,
+      "maxDrawdownR": 4.550075087349958,
+      "nairobiWeekdays": 64,
+      "netR": 3.215376240995636,
+      "netRWithoutBestDay": 0.8746551225114692,
+      "profitFactor": 1.1179327738066696,
+      "resolved": 79,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 51.89873417721519,
+      "winRateWilson95Pct": [
+        41.05110559940594,
+        62.57026954621209
+      ],
+      "worstDayR": -2.112389612479545,
+      "zeroEntryWeekdays": 11
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 5
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -0.4730403013155776,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 54,
+      "entriesPerWeekday": 1.2272727272727273,
+      "expectancyR": -0.008760005579918104,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 54
+      },
+      "grossLossR": 15.757579176538576,
+      "grossWinR": 15.284538875223,
+      "maxDrawdownR": 5.026586751471005,
+      "nairobiWeekdays": 44,
+      "netR": -0.4730403013155776,
+      "netRWithoutBestDay": -2.7792914550355836,
+      "profitFactor": 0.9699801412376918,
+      "resolved": 54,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 55.55555555555556,
+      "winRateWilson95Pct": [
+        42.375646526775256,
+        67.99753582777035
+      ],
+      "worstDayR": -2.984527233064072,
+      "zeroEntryWeekdays": 9
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": 1.6885486432766652,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 58,
+      "entriesPerWeekday": 1.288888888888889,
+      "expectancyR": 0.029112907642701125,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 58
+      },
+      "grossLossR": 18.753210107571352,
+      "grossWinR": 20.44175875084802,
+      "maxDrawdownR": 6.765687125802723,
+      "nairobiWeekdays": 45,
+      "netR": 1.6885486432766652,
+      "netRWithoutBestDay": -0.43318257735889487,
+      "profitFactor": 1.0900405121891605,
+      "resolved": 58,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.0,
+      "winRateWilson95Pct": [
+        37.53827301422442,
+        62.46172698577558
+      ],
+      "worstDayR": -2.0000963876469173,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 15,
+        "unresolved_position": 16
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 7.202081510845046,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 71,
+      "entriesPerWeekday": 1.109375,
+      "expectancyR": 0.11717259301207208,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 71
+      },
+      "grossLossR": 24.777597493859982,
+      "grossWinR": 32.97967900470503,
+      "maxDrawdownR": 9.932859788128109,
+      "nairobiWeekdays": 64,
+      "netR": 8.202081510845046,
+      "netRWithoutBestDay": 6.313170124348154,
+      "profitFactor": 1.331028119771401,
+      "resolved": 70,
+      "unresolved": 1,
+      "unresolved_fraction": 0.014084507042253521,
+      "winRatePct": 43.66197183098591,
+      "winRateWilson95Pct": [
+        32.74612274515328,
+        55.22845693058195
+      ],
+      "worstDayR": -2.171807356905527,
+      "zeroEntryWeekdays": 16
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 13
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -4.14210311991846,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 57,
+      "entriesPerWeekday": 1.2954545454545454,
+      "expectancyR": -0.07266847578804315,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 57
+      },
+      "grossLossR": 25.895088955752293,
+      "grossWinR": 21.752985835833837,
+      "maxDrawdownR": 8.343107808037493,
+      "nairobiWeekdays": 44,
+      "netR": -4.14210311991846,
+      "netRWithoutBestDay": -5.96811591331501,
+      "profitFactor": 0.8400429082519781,
+      "resolved": 57,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 40.35087719298246,
+      "winRateWilson95Pct": [
+        28.617515549595606,
+        53.30270757914608
+      ],
+      "worstDayR": -2.131749874598873,
+      "zeroEntryWeekdays": 1
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 11
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 8.172558173537936,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 40,
+      "entriesPerWeekday": 0.8888888888888888,
+      "expectancyR": 0.2043139543384484,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 40
+      },
+      "grossLossR": 11.462203288346721,
+      "grossWinR": 19.63476146188466,
+      "maxDrawdownR": 2.82802134587991,
+      "nairobiWeekdays": 45,
+      "netR": 8.172558173537936,
+      "netRWithoutBestDay": 6.349633007004729,
+      "profitFactor": 1.7130006306768906,
+      "resolved": 40,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 55.0,
+      "winRateWilson95Pct": [
+        39.829091798932055,
+        69.29469218909507
+      ],
+      "worstDayR": -1.0284613353343837,
+      "zeroEntryWeekdays": 11
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 33,
+        "slots_full": 7
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": 17.48071098507048,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 66,
+      "entriesPerWeekday": 1.03125,
+      "expectancyR": 0.26485925734955273,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "relative-459542b552b6aa4b": 36
+      },
+      "grossLossR": 22.160929052424645,
+      "grossWinR": 39.64164003749514,
+      "maxDrawdownR": 2.6873668913114237,
+      "nairobiWeekdays": 64,
+      "netR": 17.48071098507048,
+      "netRWithoutBestDay": 11.762980323679113,
+      "profitFactor": 1.7888076778603248,
+      "resolved": 66,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 62.121212121212125,
+      "winRateWilson95Pct": [
+        50.058475914621795,
+        72.85055300626205
+      ],
+      "worstDayR": -2.000000000000061,
+      "zeroEntryWeekdays": 33
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 4,
+        "same_symbol": 38,
+        "slots_full": 4
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -3.381831321178657,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 57,
+      "entriesPerWeekday": 1.2954545454545454,
+      "expectancyR": -0.05933037405576591,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24,
+        "relative-459542b552b6aa4b": 33
+      },
+      "grossLossR": 26.333659268175474,
+      "grossWinR": 22.951827946996822,
+      "maxDrawdownR": 9.12649334732452,
+      "nairobiWeekdays": 44,
+      "netR": -3.381831321178657,
+      "netRWithoutBestDay": -5.493504359966475,
+      "profitFactor": 0.8715776152968747,
+      "resolved": 57,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 49.12280701754386,
+      "winRateWilson95Pct": [
+        36.61628241840743,
+        61.74010150238727
+      ],
+      "worstDayR": -3.0132907259416113,
+      "zeroEntryWeekdays": 20
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 33,
+        "slots_full": 7
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -12.947356742199817,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 61,
+      "entriesPerWeekday": 1.3555555555555556,
+      "expectancyR": -0.21225174987212816,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "relative-459542b552b6aa4b": 31
+      },
+      "grossLossR": 31.335098903820345,
+      "grossWinR": 18.387742161620523,
+      "maxDrawdownR": 16.222629876298043,
+      "nairobiWeekdays": 45,
+      "netR": -12.947356742199817,
+      "netRWithoutBestDay": -14.873319546503435,
+      "profitFactor": 0.5868097693918147,
+      "resolved": 61,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 39.34426229508197,
+      "winRateWilson95Pct": [
+        28.068351453037078,
+        51.88274737102107
+      ],
+      "worstDayR": -2.9999999999999853,
+      "zeroEntryWeekdays": 18
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 22,
+        "slots_full": 3
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": 8.457495784263877,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 109,
+      "entriesPerWeekday": 1.703125,
+      "expectancyR": 0.07759170444278786,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-89bd4f5844fa0880": 79
+      },
+      "grossLossR": 37.05671461106651,
+      "grossWinR": 45.514210395330394,
+      "maxDrawdownR": 6.61664417555618,
+      "nairobiWeekdays": 64,
+      "netR": 8.457495784263877,
+      "netRWithoutBestDay": 4.996956439903743,
+      "profitFactor": 1.2282311282322411,
+      "resolved": 109,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 54.12844036697248,
+      "winRateWilson95Pct": [
+        44.79295400173967,
+        63.18283795811176
+      ],
+      "worstDayR": -2.112389612479545,
+      "zeroEntryWeekdays": 8
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 25,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": 0.4203078325028218,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 78,
+      "entriesPerWeekday": 1.7727272727272727,
+      "expectancyR": 0.005388561955164382,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24,
+        "noise-89bd4f5844fa0880": 54
+      },
+      "grossLossR": 24.719480902569472,
+      "grossWinR": 25.13978873507229,
+      "maxDrawdownR": 6.9912708547459435,
+      "nairobiWeekdays": 44,
+      "netR": 0.4203078325028218,
+      "netRWithoutBestDay": -2.270601384082192,
+      "profitFactor": 1.0170031010828844,
+      "resolved": 78,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 55.12820512820513,
+      "winRateWilson95Pct": [
+        44.10936914056326,
+        65.66562768290142
+      ],
+      "worstDayR": -2.9999518029011654,
+      "zeroEntryWeekdays": 4
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 18,
+        "slots_full": 4
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -0.32299945547736897,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 88,
+      "entriesPerWeekday": 1.9555555555555555,
+      "expectancyR": -0.0036704483576973745,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-89bd4f5844fa0880": 58
+      },
+      "grossLossR": 30.08803496225523,
+      "grossWinR": 29.76503550677786,
+      "maxDrawdownR": 8.0583708903653,
+      "nairobiWeekdays": 45,
+      "netR": -0.32299945547736897,
+      "netRWithoutBestDay": -2.444730676112929,
+      "profitFactor": 0.9892648537572306,
+      "resolved": 88,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 47.72727272727273,
+      "winRateWilson95Pct": [
+        37.606627979227724,
+        58.0380405056127
+      ],
+      "worstDayR": -1.9999521438955945,
+      "zeroEntryWeekdays": 5
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 27,
+        "slots_full": 3,
+        "unresolved_position": 16
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 12.444201054113286,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 101,
+      "entriesPerWeekday": 1.578125,
+      "expectancyR": 0.13444201054113286,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-4a4d7d7e28e5a44b": 71
+      },
+      "grossLossR": 34.56982796528694,
+      "grossWinR": 48.014029019400226,
+      "maxDrawdownR": 7.9603222898376265,
+      "nairobiWeekdays": 64,
+      "netR": 13.444201054113286,
+      "netRWithoutBestDay": 8.62500594489211,
+      "profitFactor": 1.3888998541622246,
+      "resolved": 100,
+      "unresolved": 1,
+      "unresolved_fraction": 0.009900990099009901,
+      "winRatePct": 48.51485148514851,
+      "winRateWilson95Pct": [
+        39.002463169250476,
+        58.136073404214436
+      ],
+      "worstDayR": -3.0226753345414896,
+      "zeroEntryWeekdays": 13
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 33,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -3.24875498610006,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 81,
+      "entriesPerWeekday": 1.8409090909090908,
+      "expectancyR": -0.04010808624814889,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24,
+        "noise-4a4d7d7e28e5a44b": 57
+      },
+      "grossLossR": 34.856990681783195,
+      "grossWinR": 31.60823569568313,
+      "maxDrawdownR": 7.58076923110401,
+      "nairobiWeekdays": 44,
+      "netR": -3.24875498610006,
+      "netRWithoutBestDay": -5.1322891615165664,
+      "profitFactor": 0.9067976058014121,
+      "resolved": 81,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.44444444444444,
+      "winRateWilson95Pct": [
+        34.119552503457854,
+        55.27242622356897
+      ],
+      "worstDayR": -2.6500092475399866,
+      "zeroEntryWeekdays": 1
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 27
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 6.161010074783903,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 70,
+      "entriesPerWeekday": 1.5555555555555556,
+      "expectancyR": 0.08801442963977003,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-4a4d7d7e28e5a44b": 40
+      },
+      "grossLossR": 22.797028143030598,
+      "grossWinR": 28.9580382178145,
+      "maxDrawdownR": 3.0765960119211155,
+      "nairobiWeekdays": 45,
+      "netR": 6.161010074783903,
+      "netRWithoutBestDay": 4.252730148802405,
+      "profitFactor": 1.270254966398654,
+      "resolved": 70,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.0,
+      "winRateWilson95Pct": [
+        38.59571764530239,
+        61.404282354697614
+      ],
+      "worstDayR": -1.404876569253837,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 13,
+        "same_symbol": 57,
+        "slots_full": 21,
+        "unresolved_position": 36
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": 18.912026285837022,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 171,
+      "entriesPerWeekday": 2.671875,
+      "expectancyR": 0.1171295663872766,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-4a4d7d7e28e5a44b": 65,
+        "noise-89bd4f5844fa0880": 54,
+        "relative-459542b552b6aa4b": 22
+      },
+      "grossLossR": 60.06322170802137,
+      "grossWinR": 79.9752479938584,
+      "maxDrawdownR": 7.31769540644053,
+      "nairobiWeekdays": 64,
+      "netR": 19.912026285837022,
+      "netRWithoutBestDay": 14.562575554979997,
+      "profitFactor": 1.3315177860860201,
+      "resolved": 170,
+      "unresolved": 1,
+      "unresolved_fraction": 0.005847953216374269,
+      "winRatePct": 51.461988304093566,
+      "winRateWilson95Pct": [
+        44.02164061309583,
+        58.838093018575385
+      ],
+      "worstDayR": -4.178878837371203,
+      "zeroEntryWeekdays": 13
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 20,
+        "same_symbol": 65,
+        "slots_full": 6
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -3.3881912124284934,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 141,
+      "entriesPerWeekday": 3.2045454545454546,
+      "expectancyR": -0.024029724910840378,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24,
+        "noise-4a4d7d7e28e5a44b": 53,
+        "noise-89bd4f5844fa0880": 40,
+        "relative-459542b552b6aa4b": 24
+      },
+      "grossLossR": 56.08193648594241,
+      "grossWinR": 52.6937452735139,
+      "maxDrawdownR": 13.193764631571835,
+      "nairobiWeekdays": 44,
+      "netR": -3.3881912124284934,
+      "netRWithoutBestDay": -6.610871839841835,
+      "profitFactor": 0.9395849818189178,
+      "resolved": 141,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 49.645390070921984,
+      "winRateWilson95Pct": [
+        41.512234036511444,
+        57.79735590538637
+      ],
+      "worstDayR": -3.7635651032010786,
+      "zeroEntryWeekdays": 1
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "overlapping_usd_fx_leg": 11,
+        "same_symbol": 53,
+        "slots_full": 14
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -4.4667581515377695,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 138,
+      "entriesPerWeekday": 3.066666666666667,
+      "expectancyR": -0.032367812692302676,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-4a4d7d7e28e5a44b": 36,
+        "noise-89bd4f5844fa0880": 44,
+        "relative-459542b552b6aa4b": 28
+      },
+      "grossLossR": 52.27482496789095,
+      "grossWinR": 47.80806681635318,
+      "maxDrawdownR": 11.961989079961043,
+      "nairobiWeekdays": 45,
+      "netR": -4.4667581515377695,
+      "netRWithoutBestDay": -6.911648326476493,
+      "profitFactor": 0.914552403489033,
+      "resolved": 138,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 47.82608695652174,
+      "winRateWilson95Pct": [
+        39.66411177760256,
+        56.10581328529124
+      ],
+      "worstDayR": -3.0000483460436342,
+      "zeroEntryWeekdays": 2
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 11
+      },
+      "book": "CONTROL",
+      "conservative_netR": 1.3734302434840422,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 23,
+      "entriesPerWeekday": 0.359375,
+      "expectancyR": 0.05971435841234966,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23
+      },
+      "grossLossR": 7.908497001824633,
+      "grossWinR": 9.281927245308676,
+      "maxDrawdownR": 2.9370532256439073,
+      "nairobiWeekdays": 64,
+      "netR": 1.3734302434840422,
+      "netRWithoutBestDay": -1.6244522361730271,
+      "profitFactor": 1.173665140565542,
+      "resolved": 23,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 52.17391304347826,
+      "winRateWilson95Pct": [
+        32.96273733642741,
+        70.76284258335335
+      ],
+      "worstDayR": -0.9999999999999991,
+      "zeroEntryWeekdays": 44
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 18
+      },
+      "book": "CONTROL",
+      "conservative_netR": -3.514622512007742,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 18,
+      "entriesPerWeekday": 0.4090909090909091,
+      "expectancyR": -0.19525680622265235,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18
+      },
+      "grossLossR": 8.690362108195911,
+      "grossWinR": 5.175739596188169,
+      "maxDrawdownR": 3.966377332908175,
+      "nairobiWeekdays": 44,
+      "netR": -3.514622512007742,
+      "netRWithoutBestDay": -5.158836612900871,
+      "profitFactor": 0.5955723745166972,
+      "resolved": 18,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.44444444444444,
+      "winRateWilson95Pct": [
+        24.559518127005635,
+        66.28358435795722
+      ],
+      "worstDayR": -1.9999999999999978,
+      "zeroEntryWeekdays": 30
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 12
+      },
+      "book": "CONTROL",
+      "conservative_netR": -1.1945144315084621,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 23,
+      "entriesPerWeekday": 0.5111111111111111,
+      "expectancyR": -0.05193541006558531,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23
+      },
+      "grossLossR": 8.894237395668474,
+      "grossWinR": 7.699722964160014,
+      "maxDrawdownR": 5.102753847827415,
+      "nairobiWeekdays": 45,
+      "netR": -1.1945144315084621,
+      "netRWithoutBestDay": -2.682052714483297,
+      "profitFactor": 0.8656979369484568,
+      "resolved": 23,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 47.82608695652174,
+      "winRateWilson95Pct": [
+        29.237157416646653,
+        67.03726266357259
+      ],
+      "worstDayR": -1.3072041296501464,
+      "zeroEntryWeekdays": 28
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 11
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": 9.182463383264288,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 18,
+      "entriesPerWeekday": 0.28125,
+      "expectancyR": 0.5101368546257938,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 18
+      },
+      "grossLossR": 4.999903905150554,
+      "grossWinR": 14.18236728841484,
+      "maxDrawdownR": 1.9999039051505205,
+      "nairobiWeekdays": 64,
+      "netR": 9.182463383264288,
+      "netRWithoutBestDay": 6.039153673017762,
+      "profitFactor": 2.8365279728286676,
+      "resolved": 18,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 72.22222222222223,
+      "winRateWilson95Pct": [
+        49.12734343970254,
+        87.500246620446
+      ],
+      "worstDayR": -1.0879692539314998,
+      "zeroEntryWeekdays": 55
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -2.927768553299389,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 13,
+      "entriesPerWeekday": 0.29545454545454547,
+      "expectancyR": -0.22521296563841453,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 13
+      },
+      "grossLossR": 7.3554095064724,
+      "grossWinR": 4.427640953173011,
+      "maxDrawdownR": 5.169865099187091,
+      "nairobiWeekdays": 44,
+      "netR": -2.927768553299389,
+      "netRWithoutBestDay": -4.68508385977057,
+      "profitFactor": 0.6019570969198798,
+      "resolved": 13,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 38.46153846153846,
+      "winRateWilson95Pct": [
+        17.709707797762576,
+        64.4771084873343
+      ],
+      "worstDayR": -3.00014215415764,
+      "zeroEntryWeekdays": 36
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 9
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -4.181939557177531,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 17,
+      "entriesPerWeekday": 0.37777777777777777,
+      "expectancyR": -0.24599644453985475,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 17
+      },
+      "grossLossR": 10.000048651040299,
+      "grossWinR": 5.818109093862769,
+      "maxDrawdownR": 4.181939557177531,
+      "nairobiWeekdays": 45,
+      "netR": -4.181939557177531,
+      "netRWithoutBestDay": -5.181156823531505,
+      "profitFactor": 0.581808078829448,
+      "resolved": 17,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.1764705882353,
+      "winRateWilson95Pct": [
+        21.61105679021481,
+        63.99455735700022
+      ],
+      "worstDayR": -2.0000000000000484,
+      "zeroEntryWeekdays": 36
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 5
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": 3.1811043338140284,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 44,
+      "entriesPerWeekday": 0.6875,
+      "expectancyR": 0.07229782576850065,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 44
+      },
+      "grossLossR": 13.240109438376217,
+      "grossWinR": 16.42121377219025,
+      "maxDrawdownR": 3.387848745012766,
+      "nairobiWeekdays": 64,
+      "netR": 3.1811043338140284,
+      "netRWithoutBestDay": 1.44586315050637,
+      "profitFactor": 1.2402626918319617,
+      "resolved": 44,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 56.81818181818182,
+      "winRateWilson95Pct": [
+        42.22414699362943,
+        70.3172765914822
+      ],
+      "worstDayR": -1.5205866939256318,
+      "zeroEntryWeekdays": 28
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": 2.9095344117350446,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 30,
+      "entriesPerWeekday": 0.6818181818181818,
+      "expectancyR": 0.09698448039116815,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 30
+      },
+      "grossLossR": 5.984379295372266,
+      "grossWinR": 8.89391370710731,
+      "maxDrawdownR": 2.75713415369572,
+      "nairobiWeekdays": 44,
+      "netR": 2.9095344117350446,
+      "netRWithoutBestDay": 1.6524003650461556,
+      "profitFactor": 1.4861881689192051,
+      "resolved": 30,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 60.0,
+      "winRateWilson95Pct": [
+        42.32036025332248,
+        75.40937188319815
+      ],
+      "worstDayR": -1.3102533740956153,
+      "zeroEntryWeekdays": 20
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 3
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -3.455168955246153,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 31,
+      "entriesPerWeekday": 0.6888888888888889,
+      "expectancyR": -0.11145706307245655,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 31
+      },
+      "grossLossR": 11.028080961733142,
+      "grossWinR": 7.572912006486989,
+      "maxDrawdownR": 6.297418301421197,
+      "nairobiWeekdays": 45,
+      "netR": -3.455168955246153,
+      "netRWithoutBestDay": -4.678649665862197,
+      "profitFactor": 0.6866935446669818,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 51.61290322580645,
+      "winRateWilson95Pct": [
+        34.8403954480288,
+        68.0297484375827
+      ],
+      "worstDayR": -2.000095960128653,
+      "zeroEntryWeekdays": 20
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 5
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 1.912561079372392,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 45,
+      "entriesPerWeekday": 0.703125,
+      "expectancyR": 0.042501357319386486,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 45
+      },
+      "grossLossR": 15.522393988099257,
+      "grossWinR": 17.43495506747165,
+      "maxDrawdownR": 5.840168296023688,
+      "nairobiWeekdays": 64,
+      "netR": 1.912561079372392,
+      "netRWithoutBestDay": 0.002575993972762758,
+      "profitFactor": 1.12321302247828,
+      "resolved": 45,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 40.0,
+      "winRateWilson95Pct": [
+        27.024886565009165,
+        54.54814540964862
+      ],
+      "worstDayR": -1.1186273834132008,
+      "zeroEntryWeekdays": 28
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 7
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -7.372455751420651,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 31,
+      "entriesPerWeekday": 0.7045454545454546,
+      "expectancyR": -0.2378211532716339,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 31
+      },
+      "grossLossR": 15.132587329974832,
+      "grossWinR": 7.760131578554181,
+      "maxDrawdownR": 7.8010408244270915,
+      "nairobiWeekdays": 44,
+      "netR": -7.372455751420651,
+      "netRWithoutBestDay": -9.367560140410959,
+      "profitFactor": 0.5128093041421151,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 35.483870967741936,
+      "winRateWilson95Pct": [
+        21.116659093865405,
+        53.05204593563113
+      ],
+      "worstDayR": -2.0000002075151118,
+      "zeroEntryWeekdays": 17
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -1.9207797936284385,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 24,
+      "entriesPerWeekday": 0.5333333333333333,
+      "expectancyR": -0.08003249140118494,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 24
+      },
+      "grossLossR": 9.273449589812813,
+      "grossWinR": 7.352669796184377,
+      "maxDrawdownR": 4.1624713024493785,
+      "nairobiWeekdays": 45,
+      "netR": -1.9207797936284385,
+      "netRWithoutBestDay": -3.779811685860906,
+      "profitFactor": 0.7928732156221051,
+      "resolved": 24,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.666666666666664,
+      "winRateWilson95Pct": [
+        24.467602609811763,
+        61.16533413477124
+      ],
+      "worstDayR": -1.1329681200708932,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 17,
+        "slots_full": 5
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": 10.555893626748329,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 41,
+      "entriesPerWeekday": 0.640625,
+      "expectancyR": 0.2574608201645934,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "relative-459542b552b6aa4b": 18
+      },
+      "grossLossR": 12.908400906975189,
+      "grossWinR": 23.464294533723518,
+      "maxDrawdownR": 3.2287576559663624,
+      "nairobiWeekdays": 64,
+      "netR": 10.555893626748329,
+      "netRWithoutBestDay": 7.412583916501803,
+      "profitFactor": 1.8177537793271001,
+      "resolved": 41,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 60.97560975609756,
+      "winRateWilson95Pct": [
+        45.726856934123795,
+        74.34385493987648
+      ],
+      "worstDayR": -0.9999999999999991,
+      "zeroEntryWeekdays": 37
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 24
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -6.44239106530713,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 31,
+      "entriesPerWeekday": 0.7045454545454546,
+      "expectancyR": -0.20781906662281066,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "relative-459542b552b6aa4b": 13
+      },
+      "grossLossR": 16.04577161466831,
+      "grossWinR": 9.60338054936118,
+      "maxDrawdownR": 7.241945011448291,
+      "nairobiWeekdays": 44,
+      "netR": -6.44239106530713,
+      "netRWithoutBestDay": -8.399513739915289,
+      "profitFactor": 0.5984991423274534,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.935483870967744,
+      "winRateWilson95Pct": [
+        26.415543067312232,
+        59.23373750463029
+      ],
+      "worstDayR": -3.00014215415764,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 18,
+        "slots_full": 3
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -5.3764539886859914,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 40,
+      "entriesPerWeekday": 0.8888888888888888,
+      "expectancyR": -0.1344113497171498,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "relative-459542b552b6aa4b": 17
+      },
+      "grossLossR": 18.894286046708775,
+      "grossWinR": 13.517832058022782,
+      "maxDrawdownR": 7.183995885284323,
+      "nairobiWeekdays": 45,
+      "netR": -5.3764539886859914,
+      "netRWithoutBestDay": -6.863992271660827,
+      "profitFactor": 0.7154455068905593,
+      "resolved": 40,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.0,
+      "winRateWilson95Pct": [
+        30.70530781090492,
+        60.17090820106794
+      ],
+      "worstDayR": -3.0000000000000457,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 16
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": 4.554534577298071,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 67,
+      "entriesPerWeekday": 1.046875,
+      "expectancyR": 0.0679781280193742,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-89bd4f5844fa0880": 44
+      },
+      "grossLossR": 21.148606440200847,
+      "grossWinR": 25.703141017498922,
+      "maxDrawdownR": 4.143304560776088,
+      "nairobiWeekdays": 64,
+      "netR": 4.554534577298071,
+      "netRWithoutBestDay": 1.068520050260374,
+      "profitFactor": 1.2153586142981259,
+      "resolved": 67,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 55.223880597014926,
+      "winRateWilson95Pct": [
+        43.35761280049216,
+        66.52360663870319
+      ],
+      "worstDayR": -1.9939942220303863,
+      "zeroEntryWeekdays": 20
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 21,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -0.6050881002726962,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 48,
+      "entriesPerWeekday": 1.0909090909090908,
+      "expectancyR": -0.012606002089014504,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-89bd4f5844fa0880": 30
+      },
+      "grossLossR": 14.674741403568179,
+      "grossWinR": 14.069653303295484,
+      "maxDrawdownR": 5.7571341536957155,
+      "nairobiWeekdays": 44,
+      "netR": -0.6050881002726962,
+      "netRWithoutBestDay": -3.2758703127731663,
+      "profitFactor": 0.9587666941697816,
+      "resolved": 48,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 54.166666666666664,
+      "winRateWilson95Pct": [
+        40.2910745456498,
+        67.42475770713254
+      ],
+      "worstDayR": -2.999951971724221,
+      "zeroEntryWeekdays": 13
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 14,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -4.649683386754614,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 54,
+      "entriesPerWeekday": 1.2,
+      "expectancyR": -0.08610524790286321,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-89bd4f5844fa0880": 31
+      },
+      "grossLossR": 19.92231835740162,
+      "grossWinR": 15.272634970647005,
+      "maxDrawdownR": 9.761711608285193,
+      "nairobiWeekdays": 45,
+      "netR": -4.649683386754614,
+      "netRWithoutBestDay": -6.628289200644156,
+      "profitFactor": 0.7666093221009519,
+      "resolved": 54,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.0,
+      "winRateWilson95Pct": [
+        37.11458304022563,
+        62.88541695977437
+      ],
+      "worstDayR": -1.6915571979958193,
+      "zeroEntryWeekdays": 14
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 16
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 3.2859913228564355,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 68,
+      "entriesPerWeekday": 1.0625,
+      "expectancyR": 0.04832340180671229,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-4a4d7d7e28e5a44b": 45
+      },
+      "grossLossR": 23.430890989923892,
+      "grossWinR": 26.71688231278032,
+      "maxDrawdownR": 6.2109696490534265,
+      "nairobiWeekdays": 64,
+      "netR": 3.2859913228564355,
+      "netRWithoutBestDay": -1.322139982301437,
+      "profitFactor": 1.14024184245787,
+      "resolved": 68,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.11764705882353,
+      "winRateWilson95Pct": [
+        32.946233969530205,
+        55.918134695411815
+      ],
+      "worstDayR": -1.854306095404187,
+      "zeroEntryWeekdays": 22
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 24,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -10.887078263428393,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 49,
+      "entriesPerWeekday": 1.1136363636363635,
+      "expectancyR": -0.22218527068221208,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-4a4d7d7e28e5a44b": 31
+      },
+      "grossLossR": 23.822949438170745,
+      "grossWinR": 12.93587117474235,
+      "maxDrawdownR": 11.303968886342172,
+      "nairobiWeekdays": 44,
+      "netR": -10.887078263428393,
+      "netRWithoutBestDay": -12.8821826524187,
+      "profitFactor": 0.543000404224324,
+      "resolved": 49,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 38.775510204081634,
+      "winRateWilson95Pct": [
+        26.429011711735672,
+        52.75400055647954
+      ],
+      "worstDayR": -2.0000002075151118,
+      "zeroEntryWeekdays": 12
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 16
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -3.115294225136901,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 47,
+      "entriesPerWeekday": 1.0444444444444445,
+      "expectancyR": -0.06628285585397661,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-4a4d7d7e28e5a44b": 24
+      },
+      "grossLossR": 18.167686985481293,
+      "grossWinR": 15.05239276034439,
+      "maxDrawdownR": 7.239909470652684,
+      "nairobiWeekdays": 45,
+      "netR": -3.115294225136901,
+      "netRWithoutBestDay": -4.764777691155853,
+      "profitFactor": 0.8285255449619706,
+      "resolved": 47,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.680851063829785,
+      "winRateWilson95Pct": [
+        31.410966265495276,
+        58.754540161781264
+      ],
+      "worstDayR": -1.3072041296501464,
+      "zeroEntryWeekdays": 15
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 4,
+        "same_symbol": 32,
+        "slots_full": 7
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": 15.096104882277974,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 119,
+      "entriesPerWeekday": 1.859375,
+      "expectancyR": 0.12685802422082332,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-4a4d7d7e28e5a44b": 42,
+        "noise-89bd4f5844fa0880": 40,
+        "relative-459542b552b6aa4b": 14
+      },
+      "grossLossR": 37.11353616053547,
+      "grossWinR": 52.20964104281344,
+      "maxDrawdownR": 4.684927670815064,
+      "nairobiWeekdays": 64,
+      "netR": 15.096104882277974,
+      "netRWithoutBestDay": 9.999841529739474,
+      "profitFactor": 1.406754689636132,
+      "resolved": 119,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 52.94117647058823,
+      "winRateWilson95Pct": [
+        44.02213212698429,
+        61.67626975394547
+      ],
+      "worstDayR": -2.001477856342941,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 6,
+        "same_symbol": 38,
+        "slots_full": 3
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -10.142845033432465,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 80,
+      "entriesPerWeekday": 1.8181818181818181,
+      "expectancyR": -0.12678556291790583,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-4a4d7d7e28e5a44b": 30,
+        "noise-89bd4f5844fa0880": 24,
+        "relative-459542b552b6aa4b": 8
+      },
+      "grossLossR": 32.384052297295156,
+      "grossWinR": 22.24120726386269,
+      "maxDrawdownR": 10.857454615809495,
+      "nairobiWeekdays": 44,
+      "netR": -10.142845033432465,
+      "netRWithoutBestDay": -12.207128980395472,
+      "profitFactor": 0.6867950638073903,
+      "resolved": 80,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.25,
+      "winRateWilson95Pct": [
+        35.74799356278525,
+        57.095642408731194
+      ],
+      "worstDayR": -4.0000935446789425,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "overlapping_usd_fx_leg": 3,
+        "same_symbol": 27,
+        "slots_full": 5
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -8.915356963163514,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 88,
+      "entriesPerWeekday": 1.9555555555555555,
+      "expectancyR": -0.10131087458140357,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-4a4d7d7e28e5a44b": 23,
+        "noise-89bd4f5844fa0880": 26,
+        "relative-459542b552b6aa4b": 16
+      },
+      "grossLossR": 35.679104574320355,
+      "grossWinR": 26.763747611156834,
+      "maxDrawdownR": 14.882266232251919,
+      "nairobiWeekdays": 45,
+      "netR": -8.915356963163514,
+      "netRWithoutBestDay": -11.432683201178248,
+      "profitFactor": 0.7501238590617475,
+      "resolved": 88,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.59090909090909,
+      "winRateWilson95Pct": [
+        36.53046803045778,
+        56.936534696802845
+      ],
+      "worstDayR": -2.4099022379323674,
+      "zeroEntryWeekdays": 6
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 3
+      },
+      "book": "CONTROL",
+      "conservative_netR": 4.859433351159004,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 16,
+      "entriesPerWeekday": 0.25,
+      "expectancyR": 0.30371458444743776,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16
+      },
+      "grossLossR": 3.859064224947848,
+      "grossWinR": 8.718497576106852,
+      "maxDrawdownR": 1.4382964896310844,
+      "nairobiWeekdays": 64,
+      "netR": 4.859433351159004,
+      "netRWithoutBestDay": 3.30831226154951,
+      "profitFactor": 2.259225829864149,
+      "resolved": 16,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 75.0,
+      "winRateWilson95Pct": [
+        50.50168346449122,
+        89.81793250878695
+      ],
+      "worstDayR": -0.9999999999999991,
+      "zeroEntryWeekdays": 50
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "CONTROL",
+      "conservative_netR": -2.785854691614992,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 16,
+      "entriesPerWeekday": 0.36363636363636365,
+      "expectancyR": -0.174115918225937,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16
+      },
+      "grossLossR": 7.865228785813801,
+      "grossWinR": 5.079374094198809,
+      "maxDrawdownR": 5.334581721150537,
+      "nairobiWeekdays": 44,
+      "netR": -2.785854691614992,
+      "netRWithoutBestDay": -4.392278613648264,
+      "profitFactor": 0.6458011880544751,
+      "resolved": 16,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.75,
+      "winRateWilson95Pct": [
+        23.098652405492352,
+        66.82144360118811
+      ],
+      "worstDayR": -1.9999999999999978,
+      "zeroEntryWeekdays": 30
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "CONTROL",
+      "conservative_netR": 0.6688272357260727,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 18,
+      "entriesPerWeekday": 0.4,
+      "expectancyR": 0.03715706865144849,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18
+      },
+      "grossLossR": 6.792621379715838,
+      "grossWinR": 7.46144861544191,
+      "maxDrawdownR": 3.9837197677479317,
+      "nairobiWeekdays": 45,
+      "netR": 0.6688272357260727,
+      "netRWithoutBestDay": -1.1635326583553798,
+      "profitFactor": 1.0984637886226556,
+      "resolved": 18,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.44444444444444,
+      "winRateWilson95Pct": [
+        24.559518127005635,
+        66.28358435795722
+      ],
+      "worstDayR": -1.4030350404284662,
+      "zeroEntryWeekdays": 30
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 3
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": 4.317123703290776,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 14,
+      "entriesPerWeekday": 0.21875,
+      "expectancyR": 0.30836597880648403,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 14
+      },
+      "grossLossR": 4.426368592968751,
+      "grossWinR": 8.743492296259527,
+      "maxDrawdownR": 2.000000000000025,
+      "nairobiWeekdays": 64,
+      "netR": 4.317123703290776,
+      "netRWithoutBestDay": 2.4684032865762204,
+      "profitFactor": 1.9753195226779106,
+      "resolved": 14,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 64.28571428571429,
+      "winRateWilson95Pct": [
+        38.7644231039074,
+        83.65526824644587
+      ],
+      "worstDayR": -1.0098654132798843,
+      "zeroEntryWeekdays": 56
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 5
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -3.403714161263272,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 17,
+      "entriesPerWeekday": 0.38636363636363635,
+      "expectancyR": -0.20021848007431012,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 17
+      },
+      "grossLossR": 9.412134070217194,
+      "grossWinR": 6.008419908953924,
+      "maxDrawdownR": 4.390399070549004,
+      "nairobiWeekdays": 44,
+      "netR": -3.403714161263272,
+      "netRWithoutBestDay": -5.813626617946337,
+      "profitFactor": 0.6383695625380391,
+      "resolved": 17,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.1764705882353,
+      "winRateWilson95Pct": [
+        21.61105679021481,
+        63.99455735700022
+      ],
+      "worstDayR": -3.0000000000000737,
+      "zeroEntryWeekdays": 35
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -0.5817485946659119,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 10,
+      "entriesPerWeekday": 0.2222222222222222,
+      "expectancyR": -0.05817485946659119,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 10
+      },
+      "grossLossR": 4.9999553820824065,
+      "grossWinR": 4.418206787416494,
+      "maxDrawdownR": 2.9999553820823808,
+      "nairobiWeekdays": 45,
+      "netR": -0.5817485946659119,
+      "netRWithoutBestDay": -2.2025088429575637,
+      "profitFactor": 0.8836492428011182,
+      "resolved": 10,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.0,
+      "winRateWilson95Pct": [
+        23.6593090512564,
+        76.3406909487436
+      ],
+      "worstDayR": -1.0000000000000593,
+      "zeroEntryWeekdays": 37
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 2
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -7.895495087931689,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 31,
+      "entriesPerWeekday": 0.484375,
+      "expectancyR": -0.2546933899332803,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 31
+      },
+      "grossLossR": 11.908505428918216,
+      "grossWinR": 4.013010340986529,
+      "maxDrawdownR": 8.329050663806369,
+      "nairobiWeekdays": 64,
+      "netR": -7.895495087931689,
+      "netRWithoutBestDay": -8.91031422812371,
+      "profitFactor": 0.33698690108008594,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 38.70967741935484,
+      "winRateWilson95Pct": [
+        23.733101420380255,
+        56.17589138033927
+      ],
+      "worstDayR": -2.000001268380104,
+      "zeroEntryWeekdays": 37
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 3
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": 1.758196056216344,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 26,
+      "entriesPerWeekday": 0.5909090909090909,
+      "expectancyR": 0.06762292523909015,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 26
+      },
+      "grossLossR": 5.794694214349268,
+      "grossWinR": 7.552890270565613,
+      "maxDrawdownR": 2.4725736131827816,
+      "nairobiWeekdays": 44,
+      "netR": 1.758196056216344,
+      "netRWithoutBestDay": 0.2715421923677399,
+      "profitFactor": 1.303414812098724,
+      "resolved": 26,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 57.69230769230769,
+      "winRateWilson95Pct": [
+        38.94861374659171,
+        74.45555668634343
+      ],
+      "worstDayR": -1.082968305773329,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "later",
+      "blocked": {},
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -3.380823630111017,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 25,
+      "entriesPerWeekday": 0.5555555555555556,
+      "expectancyR": -0.13523294520444068,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 25
+      },
+      "grossLossR": 10.37027796234668,
+      "grossWinR": 6.989454332235664,
+      "maxDrawdownR": 5.210240114561212,
+      "nairobiWeekdays": 45,
+      "netR": -3.380823630111017,
+      "netRWithoutBestDay": -4.5730986283322075,
+      "profitFactor": 0.6739891020870985,
+      "resolved": 25,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.0,
+      "winRateWilson95Pct": [
+        26.665638881067345,
+        62.93266813020123
+      ],
+      "worstDayR": -2.0000965128641286,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -7.29237318808969,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 34,
+      "entriesPerWeekday": 0.53125,
+      "expectancyR": -0.2144815643555791,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 34
+      },
+      "grossLossR": 12.875929873389387,
+      "grossWinR": 5.583556685299694,
+      "maxDrawdownR": 9.231196767052,
+      "nairobiWeekdays": 64,
+      "netR": -7.29237318808969,
+      "netRWithoutBestDay": -8.992022593174749,
+      "profitFactor": 0.43364298658065853,
+      "resolved": 34,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 23.529411764705884,
+      "winRateWilson95Pct": [
+        12.436985532639575,
+        39.99613792253638
+      ],
+      "worstDayR": -1.240836598444221,
+      "zeroEntryWeekdays": 35
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -5.745812844641144,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 23,
+      "entriesPerWeekday": 0.5227272727272727,
+      "expectancyR": -0.24981794976700625,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 23
+      },
+      "grossLossR": 11.529755497795563,
+      "grossWinR": 5.783942653154418,
+      "maxDrawdownR": 5.745812844641145,
+      "nairobiWeekdays": 44,
+      "netR": -5.745812844641144,
+      "netRWithoutBestDay": -7.3399833640556595,
+      "profitFactor": 0.5016535393365698,
+      "resolved": 23,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 30.434782608695652,
+      "winRateWilson95Pct": [
+        15.604024453214022,
+        50.8657562687592
+      ],
+      "worstDayR": -1.9999999595838616,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 1.721421421466165,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 17,
+      "entriesPerWeekday": 0.37777777777777777,
+      "expectancyR": 0.10126008361565676,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 17
+      },
+      "grossLossR": 4.406962734788557,
+      "grossWinR": 6.128384156254722,
+      "maxDrawdownR": 1.893482997826281,
+      "nairobiWeekdays": 45,
+      "netR": 1.721421421466165,
+      "netRWithoutBestDay": 0.03404736275380804,
+      "profitFactor": 1.39061401810305,
+      "resolved": 17,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 47.05882352941177,
+      "winRateWilson95Pct": [
+        26.165106442409435,
+        69.03676493999558
+      ],
+      "worstDayR": -1.0836115336387333,
+      "zeroEntryWeekdays": 29
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": 9.176557054449782,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 30,
+      "entriesPerWeekday": 0.46875,
+      "expectancyR": 0.30588523514832605,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "relative-459542b552b6aa4b": 14
+      },
+      "grossLossR": 8.285432817916599,
+      "grossWinR": 17.46198987236638,
+      "maxDrawdownR": 3.000000000000023,
+      "nairobiWeekdays": 64,
+      "netR": 9.176557054449782,
+      "netRWithoutBestDay": 6.542015678532326,
+      "profitFactor": 2.1075531304298547,
+      "resolved": 30,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 70.0,
+      "winRateWilson95Pct": [
+        52.12421254128504,
+        83.33525173175619
+      ],
+      "worstDayR": -1.0098654132798843,
+      "zeroEntryWeekdays": 43
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 10,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -6.189568852878264,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 33,
+      "entriesPerWeekday": 0.75,
+      "expectancyR": -0.18756269251146257,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "relative-459542b552b6aa4b": 17
+      },
+      "grossLossR": 17.277362856030997,
+      "grossWinR": 11.087794003152732,
+      "maxDrawdownR": 9.514252855914954,
+      "nairobiWeekdays": 44,
+      "netR": -6.189568852878264,
+      "netRWithoutBestDay": -8.59948130956133,
+      "profitFactor": 0.6417526850333136,
+      "resolved": 33,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 42.42424242424242,
+      "winRateWilson95Pct": [
+        27.235596633410207,
+        59.19273666268755
+      ],
+      "worstDayR": -3.0000000000000737,
+      "zeroEntryWeekdays": 22
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 11,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": 0.0870786410601605,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 28,
+      "entriesPerWeekday": 0.6222222222222222,
+      "expectancyR": 0.0031099514664343036,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "relative-459542b552b6aa4b": 10
+      },
+      "grossLossR": 11.792576761798243,
+      "grossWinR": 11.879655402858402,
+      "maxDrawdownR": 4.030752153791299,
+      "nairobiWeekdays": 45,
+      "netR": 0.0870786410601605,
+      "netRWithoutBestDay": -1.745281253021292,
+      "profitFactor": 1.0073841911584793,
+      "resolved": 28,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.42857142857143,
+      "winRateWilson95Pct": [
+        29.531569982795382,
+        64.18731076553209
+      ],
+      "worstDayR": -1.0307521537912996,
+      "zeroEntryWeekdays": 26
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 4,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -3.0360617367726856,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 47,
+      "entriesPerWeekday": 0.734375,
+      "expectancyR": -0.06459705822920608,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-89bd4f5844fa0880": 31
+      },
+      "grossLossR": 15.767569653866063,
+      "grossWinR": 12.731507917093381,
+      "maxDrawdownR": 3.8396368545599406,
+      "nairobiWeekdays": 64,
+      "netR": -3.0360617367726856,
+      "netRWithoutBestDay": -4.7768671026189065,
+      "profitFactor": 0.8074489725797236,
+      "resolved": 47,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 51.06382978723404,
+      "winRateWilson95Pct": [
+        37.242453748226836,
+        64.72444496631783
+      ],
+      "worstDayR": -2.000001268380104,
+      "zeroEntryWeekdays": 32
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 9
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -1.0276586353986474,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 42,
+      "entriesPerWeekday": 0.9545454545454546,
+      "expectancyR": -0.024468062747586845,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-89bd4f5844fa0880": 26
+      },
+      "grossLossR": 13.659923000163069,
+      "grossWinR": 12.632264364764422,
+      "maxDrawdownR": 5.855757276714069,
+      "nairobiWeekdays": 44,
+      "netR": -1.0276586353986474,
+      "netRWithoutBestDay": -4.120736421280523,
+      "profitFactor": 0.9247683434682334,
+      "resolved": 42,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 52.38095238095238,
+      "winRateWilson95Pct": [
+        37.72246413134498,
+        66.64039876929453
+      ],
+      "worstDayR": -1.9999999999999978,
+      "zeroEntryWeekdays": 17
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -2.7119963943849457,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 43,
+      "entriesPerWeekday": 0.9555555555555556,
+      "expectancyR": -0.06306968359034758,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-89bd4f5844fa0880": 25
+      },
+      "grossLossR": 17.162899342062516,
+      "grossWinR": 14.450902947677575,
+      "maxDrawdownR": 6.085701418899103,
+      "nairobiWeekdays": 45,
+      "netR": -2.7119963943849457,
+      "netRWithoutBestDay": -4.928166300082966,
+      "profitFactor": 0.8419849501920441,
+      "resolved": 43,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.18604651162791,
+      "winRateWilson95Pct": [
+        30.433309839170512,
+        58.892385547175905
+      ],
+      "worstDayR": -2.0000965128641286,
+      "zeroEntryWeekdays": 14
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 7
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -2.4329398369306854,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 50,
+      "entriesPerWeekday": 0.78125,
+      "expectancyR": -0.04865879673861371,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-4a4d7d7e28e5a44b": 34
+      },
+      "grossLossR": 16.734994098337232,
+      "grossWinR": 14.302054261406546,
+      "maxDrawdownR": 4.786004454613956,
+      "nairobiWeekdays": 64,
+      "netR": -2.4329398369306854,
+      "netRWithoutBestDay": -4.132589242015745,
+      "profitFactor": 0.8546196178717255,
+      "resolved": 50,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 40.0,
+      "winRateWilson95Pct": [
+        27.608389730256544,
+        53.81856225241064
+      ],
+      "worstDayR": -1.6088798825873014,
+      "zeroEntryWeekdays": 29
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 10
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -8.531667536256135,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 39,
+      "entriesPerWeekday": 0.8863636363636364,
+      "expectancyR": -0.2187607060578496,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-4a4d7d7e28e5a44b": 23
+      },
+      "grossLossR": 19.394984283609364,
+      "grossWinR": 10.863316747353227,
+      "maxDrawdownR": 9.279527037244657,
+      "nairobiWeekdays": 44,
+      "netR": -8.531667536256135,
+      "netRWithoutBestDay": -10.395241480978843,
+      "profitFactor": 0.5601095926916414,
+      "resolved": 39,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 35.8974358974359,
+      "winRateWilson95Pct": [
+        22.742085458992868,
+        51.581851440451466
+      ],
+      "worstDayR": -2.9999520256649466,
+      "zeroEntryWeekdays": 15
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 10
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 2.3902486571922372,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 35,
+      "entriesPerWeekday": 0.7777777777777778,
+      "expectancyR": 0.06829281877692106,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-4a4d7d7e28e5a44b": 17
+      },
+      "grossLossR": 11.199584114504393,
+      "grossWinR": 13.589832771696631,
+      "maxDrawdownR": 3.9837197677479317,
+      "nairobiWeekdays": 45,
+      "netR": 2.3902486571922372,
+      "netRWithoutBestDay": 0.5578887631107847,
+      "profitFactor": 1.2134229836353179,
+      "resolved": 35,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.714285714285715,
+      "winRateWilson95Pct": [
+        30.46601928840721,
+        61.81027493151624
+      ],
+      "worstDayR": -1.4030350404284662,
+      "zeroEntryWeekdays": 16
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 12,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -4.813926842379671,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 93,
+      "entriesPerWeekday": 1.453125,
+      "expectancyR": -0.05176265421913625,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-4a4d7d7e28e5a44b": 33,
+        "noise-89bd4f5844fa0880": 30,
+        "relative-459542b552b6aa4b": 14
+      },
+      "grossLossR": 32.069916143228994,
+      "grossWinR": 27.255989300849322,
+      "maxDrawdownR": 9.660257447208322,
+      "nairobiWeekdays": 64,
+      "netR": -4.813926842379671,
+      "netRWithoutBestDay": -7.448468218297128,
+      "profitFactor": 0.8498927524200575,
+      "resolved": 93,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.01075268817204,
+      "winRateWilson95Pct": [
+        33.423522960591015,
+        53.15247438774509
+      ],
+      "worstDayR": -2.000001268380104,
+      "zeroEntryWeekdays": 14
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 8,
+        "same_symbol": 19,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -7.355229260982588,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 73,
+      "entriesPerWeekday": 1.6590909090909092,
+      "expectancyR": -0.10075656521893957,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-4a4d7d7e28e5a44b": 21,
+        "noise-89bd4f5844fa0880": 20,
+        "relative-459542b552b6aa4b": 16
+      },
+      "grossLossR": 30.20671435012696,
+      "grossWinR": 22.85148508914436,
+      "maxDrawdownR": 11.54058470786209,
+      "nairobiWeekdays": 44,
+      "netR": -7.355229260982588,
+      "netRWithoutBestDay": -10.448307046864464,
+      "profitFactor": 0.7565034986682793,
+      "resolved": 73,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.57534246575342,
+      "winRateWilson95Pct": [
+        35.592041663948066,
+        57.90105428095418
+      ],
+      "worstDayR": -2.9999520256649466,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "overlapping_usd_fx_leg": 2,
+        "same_symbol": 19,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": 1.7292275279129043,
+      "cost": "ordinary",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 64,
+      "entriesPerWeekday": 1.4222222222222223,
+      "expectancyR": 0.02701918012363913,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-4a4d7d7e28e5a44b": 15,
+        "noise-89bd4f5844fa0880": 22,
+        "relative-459542b552b6aa4b": 9
+      },
+      "grossLossR": 23.147509593500843,
+      "grossWinR": 24.876737121413743,
+      "maxDrawdownR": 5.2164691234114695,
+      "nairobiWeekdays": 45,
+      "netR": 1.7292275279129043,
+      "netRWithoutBestDay": -0.557720587484611,
+      "profitFactor": 1.074704689976602,
+      "resolved": 64,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 48.4375,
+      "winRateWilson95Pct": [
+        36.63355166543264,
+        60.41839852141988
+      ],
+      "worstDayR": -2.0000965128641286,
+      "zeroEntryWeekdays": 8
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 15
+      },
+      "book": "CONTROL",
+      "conservative_netR": 4.9580658969110285,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 30,
+      "entriesPerWeekday": 0.46875,
+      "expectancyR": 0.16526886323036763,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30
+      },
+      "grossLossR": 9.809334859855065,
+      "grossWinR": 14.767400756766094,
+      "maxDrawdownR": 3.7152011583606654,
+      "nairobiWeekdays": 64,
+      "netR": 4.9580658969110285,
+      "netRWithoutBestDay": 2.0748379129674017,
+      "profitFactor": 1.5054436378965947,
+      "resolved": 30,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 60.0,
+      "winRateWilson95Pct": [
+        42.32036025332248,
+        75.40937188319815
+      ],
+      "worstDayR": -1.0000000000000215,
+      "zeroEntryWeekdays": 40
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 21
+      },
+      "book": "CONTROL",
+      "conservative_netR": 0.7692056373380645,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 24,
+      "entriesPerWeekday": 0.5454545454545454,
+      "expectancyR": 0.03205023488908602,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24
+      },
+      "grossLossR": 8.972520668849448,
+      "grossWinR": 9.74172630618751,
+      "maxDrawdownR": 2.7686460388481624,
+      "nairobiWeekdays": 44,
+      "netR": 0.7692056373380645,
+      "netRWithoutBestDay": -0.7058633309107951,
+      "profitFactor": 1.0857290460203195,
+      "resolved": 24,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 54.166666666666664,
+      "winRateWilson95Pct": [
+        35.07486535891948,
+        72.108666268789
+      ],
+      "worstDayR": -2.0000000000000213,
+      "zeroEntryWeekdays": 26
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 16
+      },
+      "book": "CONTROL",
+      "conservative_netR": -2.2537525280919857,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 30,
+      "entriesPerWeekday": 0.6666666666666666,
+      "expectancyR": -0.07512508426973286,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30
+      },
+      "grossLossR": 11.379538281903589,
+      "grossWinR": 9.125785753811602,
+      "maxDrawdownR": 6.43533384266708,
+      "nairobiWeekdays": 45,
+      "netR": -2.2537525280919857,
+      "netRWithoutBestDay": -4.135208037794426,
+      "profitFactor": 0.8019469268207449,
+      "resolved": 30,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.333333333333336,
+      "winRateWilson95Pct": [
+        27.37748557646652,
+        60.80269299918639
+      ],
+      "worstDayR": -1.3228795666658977,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 25
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": 7.382140035762477,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 36,
+      "entriesPerWeekday": 0.5625,
+      "expectancyR": 0.2050594454378466,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 36
+      },
+      "grossLossR": 12.420735762173582,
+      "grossWinR": 19.802875797936053,
+      "maxDrawdownR": 2.842642733776199,
+      "nairobiWeekdays": 64,
+      "netR": 7.382140035762477,
+      "netRWithoutBestDay": 4.331391842313545,
+      "profitFactor": 1.5943399954006128,
+      "resolved": 36,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 63.888888888888886,
+      "winRateWilson95Pct": [
+        47.57507548555804,
+        77.52440705348462
+      ],
+      "worstDayR": -1.3568368432505074,
+      "zeroEntryWeekdays": 52
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 4,
+        "same_symbol": 21
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -9.40934083395002,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 33,
+      "entriesPerWeekday": 0.75,
+      "expectancyR": -0.28513154042272787,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 33
+      },
+      "grossLossR": 17.426357954988205,
+      "grossWinR": 8.017017121038187,
+      "maxDrawdownR": 9.570246357326369,
+      "nairobiWeekdays": 44,
+      "netR": -9.40934083395002,
+      "netRWithoutBestDay": -10.337746043016981,
+      "profitFactor": 0.4600512133255794,
+      "resolved": 33,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.45454545454545,
+      "winRateWilson95Pct": [
+        29.842938513876117,
+        62.01406146378255
+      ],
+      "worstDayR": -3.303767131490007,
+      "zeroEntryWeekdays": 34
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 24
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -14.73085525284354,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 31,
+      "entriesPerWeekday": 0.6888888888888889,
+      "expectancyR": -0.47518887912398516,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 31
+      },
+      "grossLossR": 20.000814768782217,
+      "grossWinR": 5.269959515938676,
+      "maxDrawdownR": 15.550327405602996,
+      "nairobiWeekdays": 45,
+      "netR": -14.73085525284354,
+      "netRWithoutBestDay": -14.07049366061438,
+      "profitFactor": 0.26348724173797977,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 35.483870967741936,
+      "winRateWilson95Pct": [
+        21.116659093865405,
+        53.05204593563113
+      ],
+      "worstDayR": -2.4849812501698016,
+      "zeroEntryWeekdays": 35
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 10
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -4.611764944782204,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 79,
+      "entriesPerWeekday": 1.234375,
+      "expectancyR": -0.058376771452939284,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 79
+      },
+      "grossLossR": 28.43675271794797,
+      "grossWinR": 23.824987773165766,
+      "maxDrawdownR": 10.040177822353392,
+      "nairobiWeekdays": 64,
+      "netR": -4.611764944782204,
+      "netRWithoutBestDay": -6.5963730995815615,
+      "profitFactor": 0.8378237842230322,
+      "resolved": 79,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.835443037974684,
+      "winRateWilson95Pct": [
+        36.23578415657776,
+        57.728590600725546
+      ],
+      "worstDayR": -2.191630674404197,
+      "zeroEntryWeekdays": 11
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 5
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -5.451890374231768,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 54,
+      "entriesPerWeekday": 1.2272727272727273,
+      "expectancyR": -0.10096093285614385,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 54
+      },
+      "grossLossR": 16.793350725486803,
+      "grossWinR": 11.341460351255039,
+      "maxDrawdownR": 8.008585228603557,
+      "nairobiWeekdays": 44,
+      "netR": -5.451890374231768,
+      "netRWithoutBestDay": -7.416804190582575,
+      "profitFactor": 0.6753542242193762,
+      "resolved": 54,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.2962962962963,
+      "winRateWilson95Pct": [
+        33.6899011179811,
+        59.39464397898851
+      ],
+      "worstDayR": -3.1613661971908886,
+      "zeroEntryWeekdays": 9
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -4.8946653778176,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 58,
+      "entriesPerWeekday": 1.288888888888889,
+      "expectancyR": -0.08439078237616551,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 58
+      },
+      "grossLossR": 20.060967404156294,
+      "grossWinR": 15.166302026338691,
+      "maxDrawdownR": 7.240655463545106,
+      "nairobiWeekdays": 45,
+      "netR": -4.8946653778176,
+      "netRWithoutBestDay": -6.691673134194278,
+      "profitFactor": 0.7560105014275876,
+      "resolved": 58,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.10344827586207,
+      "winRateWilson95Pct": [
+        31.181799132544853,
+        55.881895430037254
+      ],
+      "worstDayR": -2.0002861952933415,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 15,
+        "unresolved_position": 16
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 0.3987104513418116,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 71,
+      "entriesPerWeekday": 1.109375,
+      "expectancyR": 0.019981577876311593,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 71
+      },
+      "grossLossR": 26.020483543689174,
+      "grossWinR": 27.41919399503098,
+      "maxDrawdownR": 11.154506896091902,
+      "nairobiWeekdays": 64,
+      "netR": 1.3987104513418116,
+      "netRWithoutBestDay": -0.3368620545992649,
+      "profitFactor": 1.0537542067192307,
+      "resolved": 70,
+      "unresolved": 1,
+      "unresolved_fraction": 0.014084507042253521,
+      "winRatePct": 39.436619718309856,
+      "winRateWilson95Pct": [
+        28.893401292292896,
+        51.06423150059914
+      ],
+      "worstDayR": -2.21745380991307,
+      "zeroEntryWeekdays": 16
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 13
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -8.978420352569387,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 57,
+      "entriesPerWeekday": 1.2954545454545454,
+      "expectancyR": -0.15751614653630502,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 57
+      },
+      "grossLossR": 26.624370416847103,
+      "grossWinR": 17.645950064277717,
+      "maxDrawdownR": 11.395207362441674,
+      "nairobiWeekdays": 44,
+      "netR": -8.978420352569387,
+      "netRWithoutBestDay": -10.566726234970286,
+      "profitFactor": 0.662774360031886,
+      "resolved": 57,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 38.59649122807018,
+      "winRateWilson95Pct": [
+        27.06272388614066,
+        51.57026708419043
+      ],
+      "worstDayR": -2.1847059312856993,
+      "zeroEntryWeekdays": 1
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 11
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 3.0792915908055036,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 40,
+      "entriesPerWeekday": 0.8888888888888888,
+      "expectancyR": 0.07698228977013759,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 40
+      },
+      "grossLossR": 12.463340176383618,
+      "grossWinR": 15.542631767189123,
+      "maxDrawdownR": 3.3734641472589324,
+      "nairobiWeekdays": 45,
+      "netR": 3.0792915908055036,
+      "netRWithoutBestDay": 1.4664029317196035,
+      "profitFactor": 1.2470679245873715,
+      "resolved": 40,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 47.5,
+      "winRateWilson95Pct": [
+        32.9354701126789,
+        62.502637893307536
+      ],
+      "worstDayR": -1.1608453114805515,
+      "zeroEntryWeekdays": 11
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 33,
+        "slots_full": 7
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": 12.340205932673504,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 66,
+      "entriesPerWeekday": 1.03125,
+      "expectancyR": 0.18697281716171976,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "relative-459542b552b6aa4b": 36
+      },
+      "grossLossR": 22.23007062202865,
+      "grossWinR": 34.570276554702154,
+      "maxDrawdownR": 2.7152011583606566,
+      "nairobiWeekdays": 64,
+      "netR": 12.340205932673504,
+      "netRWithoutBestDay": 7.830120795968851,
+      "profitFactor": 1.5551132132007315,
+      "resolved": 66,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 62.121212121212125,
+      "winRateWilson95Pct": [
+        50.058475914621795,
+        72.85055300626205
+      ],
+      "worstDayR": -2.17233200421461,
+      "zeroEntryWeekdays": 33
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 4,
+        "same_symbol": 38,
+        "slots_full": 4
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -8.640135196611956,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 57,
+      "entriesPerWeekday": 1.2954545454545454,
+      "expectancyR": -0.15158131923880624,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24,
+        "relative-459542b552b6aa4b": 33
+      },
+      "grossLossR": 26.39887862383765,
+      "grossWinR": 17.7587434272257,
+      "maxDrawdownR": 10.969415327496774,
+      "nairobiWeekdays": 44,
+      "netR": -8.640135196611956,
+      "netRWithoutBestDay": -10.11061139554143,
+      "profitFactor": 0.6727082494780636,
+      "resolved": 57,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 49.12280701754386,
+      "winRateWilson95Pct": [
+        36.61628241840743,
+        61.74010150238727
+      ],
+      "worstDayR": -3.303767131490007,
+      "zeroEntryWeekdays": 20
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 33,
+        "slots_full": 7
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -16.984607780935526,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 61,
+      "entriesPerWeekday": 1.3555555555555556,
+      "expectancyR": -0.2784361931300906,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "relative-459542b552b6aa4b": 31
+      },
+      "grossLossR": 31.3803530506858,
+      "grossWinR": 14.395745269750277,
+      "maxDrawdownR": 19.68799998379174,
+      "nairobiWeekdays": 45,
+      "netR": -16.984607780935526,
+      "netRWithoutBestDay": -18.866063290637967,
+      "profitFactor": 0.45875026474361685,
+      "resolved": 61,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 39.34426229508197,
+      "winRateWilson95Pct": [
+        28.068351453037078,
+        51.88274737102107
+      ],
+      "worstDayR": -2.999999999999991,
+      "zeroEntryWeekdays": 18
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 22,
+        "slots_full": 3
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": 0.34630095212882295,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 109,
+      "entriesPerWeekday": 1.703125,
+      "expectancyR": 0.003177072955310302,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-89bd4f5844fa0880": 79
+      },
+      "grossLossR": 38.24608757780304,
+      "grossWinR": 38.59238852993186,
+      "maxDrawdownR": 8.58828645863665,
+      "nairobiWeekdays": 64,
+      "netR": 0.34630095212882295,
+      "netRWithoutBestDay": -2.9314754845136974,
+      "profitFactor": 1.0090545458126756,
+      "resolved": 109,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.45871559633027,
+      "winRateWilson95Pct": [
+        41.218105519905194,
+        59.668093586744966
+      ],
+      "worstDayR": -2.191630674404197,
+      "zeroEntryWeekdays": 8
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 25,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -4.682684736893703,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 78,
+      "entriesPerWeekday": 1.7727272727272727,
+      "expectancyR": -0.06003441970376542,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24,
+        "noise-89bd4f5844fa0880": 54
+      },
+      "grossLossR": 25.76587139433625,
+      "grossWinR": 21.083186657442553,
+      "maxDrawdownR": 10.12396084510536,
+      "nairobiWeekdays": 44,
+      "netR": -4.682684736893703,
+      "netRWithoutBestDay": -7.165424480800828,
+      "profitFactor": 0.8182601835883173,
+      "resolved": 78,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 48.717948717948715,
+      "winRateWilson95Pct": [
+        37.94895202489384,
+        59.60729876923999
+      ],
+      "worstDayR": -3.1613661971908886,
+      "zeroEntryWeekdays": 4
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 18,
+        "slots_full": 4
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -7.148417905909586,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 88,
+      "entriesPerWeekday": 1.9555555555555555,
+      "expectancyR": -0.08123202165806348,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-89bd4f5844fa0880": 58
+      },
+      "grossLossR": 31.44050568605988,
+      "grossWinR": 24.2920877801503,
+      "maxDrawdownR": 10.426674232893022,
+      "nairobiWeekdays": 45,
+      "netR": -7.148417905909586,
+      "netRWithoutBestDay": -8.945425662286263,
+      "profitFactor": 0.77263667520847,
+      "resolved": 88,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.18181818181818,
+      "winRateWilson95Pct": [
+        33.33267705632289,
+        53.60132839819837
+      ],
+      "worstDayR": -1.999858067551247,
+      "zeroEntryWeekdays": 5
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 27,
+        "slots_full": 3,
+        "unresolved_position": 16
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 5.35677634825284,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 101,
+      "entriesPerWeekday": 1.578125,
+      "expectancyR": 0.0635677634825284,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-4a4d7d7e28e5a44b": 71
+      },
+      "grossLossR": 35.82981840354424,
+      "grossWinR": 42.18659475179708,
+      "maxDrawdownR": 8.367199758872136,
+      "nairobiWeekdays": 64,
+      "netR": 6.35677634825284,
+      "netRWithoutBestDay": 1.9518612022612896,
+      "profitFactor": 1.1774158126244938,
+      "resolved": 100,
+      "unresolved": 1,
+      "unresolved_fraction": 0.009900990099009901,
+      "winRatePct": 45.54455445544554,
+      "winRateWilson95Pct": [
+        36.173607809276234,
+        55.24200191111854
+      ],
+      "worstDayR": -3.0693512344491225,
+      "zeroEntryWeekdays": 13
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 33,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -8.20921471523132,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 81,
+      "entriesPerWeekday": 1.8409090909090908,
+      "expectancyR": -0.10134832981767063,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24,
+        "noise-4a4d7d7e28e5a44b": 57
+      },
+      "grossLossR": 35.59689108569655,
+      "grossWinR": 27.38767637046523,
+      "maxDrawdownR": 10.562059858687867,
+      "nairobiWeekdays": 44,
+      "netR": -8.20921471523132,
+      "netRWithoutBestDay": -9.813856509529613,
+      "profitFactor": 0.7693839415507293,
+      "resolved": 81,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.20987654320987,
+      "winRateWilson95Pct": [
+        32.972077141341074,
+        54.062563525025034
+      ],
+      "worstDayR": -2.705121807365763,
+      "zeroEntryWeekdays": 1
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 27
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 0.8255390627135173,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 70,
+      "entriesPerWeekday": 1.5555555555555556,
+      "expectancyR": 0.011793415181621676,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-4a4d7d7e28e5a44b": 40
+      },
+      "grossLossR": 23.84287845828721,
+      "grossWinR": 24.668417521000723,
+      "maxDrawdownR": 3.7272411576583253,
+      "nairobiWeekdays": 45,
+      "netR": 0.8255390627135173,
+      "netRWithoutBestDay": -0.9351453678844315,
+      "profitFactor": 1.0346241358465917,
+      "resolved": 70,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.714285714285715,
+      "winRateWilson95Pct": [
+        34.57274259756359,
+        57.30174079452441
+      ],
+      "worstDayR": -1.4697193663548531,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 13,
+        "same_symbol": 57,
+        "slots_full": 21,
+        "unresolved_position": 36
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": 4.144650084803386,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 171,
+      "entriesPerWeekday": 2.671875,
+      "expectancyR": 0.030262647557666975,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-4a4d7d7e28e5a44b": 65,
+        "noise-89bd4f5844fa0880": 54,
+        "relative-459542b552b6aa4b": 22
+      },
+      "grossLossR": 61.98468687475753,
+      "grossWinR": 67.1293369595609,
+      "maxDrawdownR": 12.283219834474647,
+      "nairobiWeekdays": 64,
+      "netR": 5.144650084803386,
+      "netRWithoutBestDay": 0.3451864861129419,
+      "profitFactor": 1.0829987266887118,
+      "resolved": 170,
+      "unresolved": 1,
+      "unresolved_fraction": 0.005847953216374269,
+      "winRatePct": 47.953216374269005,
+      "winRateWilson95Pct": [
+        40.59293675246366,
+        55.403436163196616
+      ],
+      "worstDayR": -4.365876149959811,
+      "zeroEntryWeekdays": 13
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 20,
+        "same_symbol": 65,
+        "slots_full": 6
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -16.021531368468416,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 141,
+      "entriesPerWeekday": 3.2045454545454546,
+      "expectancyR": -0.11362788204587529,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 24,
+        "noise-4a4d7d7e28e5a44b": 53,
+        "noise-89bd4f5844fa0880": 40,
+        "relative-459542b552b6aa4b": 24
+      },
+      "grossLossR": 57.51860976799725,
+      "grossWinR": 41.497078399528824,
+      "maxDrawdownR": 19.55118638448753,
+      "nairobiWeekdays": 44,
+      "netR": -16.021531368468416,
+      "netRWithoutBestDay": -18.804594511979126,
+      "profitFactor": 0.7214548224810775,
+      "resolved": 141,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.808510638297875,
+      "winRateWilson95Pct": [
+        38.766558337335944,
+        55.019751139744436
+      ],
+      "worstDayR": -3.963561500186059,
+      "zeroEntryWeekdays": 1
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "overlapping_usd_fx_leg": 11,
+        "same_symbol": 53,
+        "slots_full": 14
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -17.94189254826463,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 0,
+      "entries": 138,
+      "entriesPerWeekday": 3.066666666666667,
+      "expectancyR": -0.13001371411785964,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 30,
+        "noise-4a4d7d7e28e5a44b": 36,
+        "noise-89bd4f5844fa0880": 44,
+        "relative-459542b552b6aa4b": 28
+      },
+      "grossLossR": 54.31772530098301,
+      "grossWinR": 36.37583275271838,
+      "maxDrawdownR": 23.04592483740057,
+      "nairobiWeekdays": 45,
+      "netR": -17.94189254826463,
+      "netRWithoutBestDay": -19.955271735973316,
+      "profitFactor": 0.669686231357337,
+      "resolved": 138,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.20289855072464,
+      "winRateWilson95Pct": [
+        36.18546390574369,
+        52.5343362619731
+      ],
+      "worstDayR": -3.000143620160917,
+      "zeroEntryWeekdays": 2
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 11
+      },
+      "book": "CONTROL",
+      "conservative_netR": 1.170805021358229,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 23,
+      "entriesPerWeekday": 0.359375,
+      "expectancyR": 0.05090456614600996,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23
+      },
+      "grossLossR": 7.9317597011813366,
+      "grossWinR": 9.102564722539565,
+      "maxDrawdownR": 2.9609036041660493,
+      "nairobiWeekdays": 64,
+      "netR": 1.170805021358229,
+      "netRWithoutBestDay": -1.7789843877175886,
+      "profitFactor": 1.147609744302245,
+      "resolved": 23,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 52.17391304347826,
+      "winRateWilson95Pct": [
+        32.96273733642741,
+        70.76284258335335
+      ],
+      "worstDayR": -1.0000000000000187,
+      "zeroEntryWeekdays": 44
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 18
+      },
+      "book": "CONTROL",
+      "conservative_netR": -3.59026742253688,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 18,
+      "entriesPerWeekday": 0.4090909090909091,
+      "expectancyR": -0.1994593012520489,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18
+      },
+      "grossLossR": 8.697020372120253,
+      "grossWinR": 5.106752949583374,
+      "maxDrawdownR": 4.019758799167629,
+      "nairobiWeekdays": 44,
+      "netR": -3.59026742253688,
+      "netRWithoutBestDay": -5.219817874503431,
+      "profitFactor": 0.5871841999995677,
+      "resolved": 18,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.44444444444444,
+      "winRateWilson95Pct": [
+        24.559518127005635,
+        66.28358435795722
+      ],
+      "worstDayR": -2.000000000000022,
+      "zeroEntryWeekdays": 30
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 12
+      },
+      "book": "CONTROL",
+      "conservative_netR": -1.3851852637707194,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 23,
+      "entriesPerWeekday": 0.5111111111111111,
+      "expectancyR": -0.060225446250900844,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23
+      },
+      "grossLossR": 8.920972861600173,
+      "grossWinR": 7.5357875978294535,
+      "maxDrawdownR": 5.159850919428859,
+      "nairobiWeekdays": 45,
+      "netR": -1.3851852637707194,
+      "netRWithoutBestDay": -2.850602745540705,
+      "profitFactor": 0.8447271070924145,
+      "resolved": 23,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 47.82608695652174,
+      "winRateWilson95Pct": [
+        29.237157416646653,
+        67.03726266357259
+      ],
+      "worstDayR": -1.3124324364554971,
+      "zeroEntryWeekdays": 28
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 11
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": 6.254693961267062,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 18,
+      "entriesPerWeekday": 0.28125,
+      "expectancyR": 0.3474829978481701,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 18
+      },
+      "grossLossR": 4.999714856804724,
+      "grossWinR": 11.254408818071784,
+      "maxDrawdownR": 1.9997148568046794,
+      "nairobiWeekdays": 64,
+      "netR": 6.254693961267062,
+      "netRWithoutBestDay": 4.068087786827898,
+      "profitFactor": 2.251010135658893,
+      "resolved": 18,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 72.22222222222223,
+      "winRateWilson95Pct": [
+        49.12734343970254,
+        87.500246620446
+      ],
+      "worstDayR": -1.2571301006623377,
+      "zeroEntryWeekdays": 55
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -4.832320668135498,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 13,
+      "entriesPerWeekday": 0.29545454545454547,
+      "expectancyR": -0.3717169744719614,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 13
+      },
+      "grossLossR": 7.412755117919856,
+      "grossWinR": 2.5804344497843568,
+      "maxDrawdownR": 5.581988299823534,
+      "nairobiWeekdays": 44,
+      "netR": -4.832320668135498,
+      "netRWithoutBestDay": -5.85057575547842,
+      "profitFactor": 0.34810733778947095,
+      "resolved": 13,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 38.46153846153846,
+      "winRateWilson95Pct": [
+        17.709707797762576,
+        64.4771084873343
+      ],
+      "worstDayR": -3.000421965571531,
+      "zeroEntryWeekdays": 36
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 9
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -6.277441084820602,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 17,
+      "entriesPerWeekday": 0.37777777777777777,
+      "expectancyR": -0.36926124028356483,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 17
+      },
+      "grossLossR": 10.000143494396474,
+      "grossWinR": 3.7227024095758745,
+      "maxDrawdownR": 6.2774410848206,
+      "nairobiWeekdays": 45,
+      "netR": -6.277441084820602,
+      "netRWithoutBestDay": -6.943226556422442,
+      "profitFactor": 0.37226489916488403,
+      "resolved": 17,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.1764705882353,
+      "winRateWilson95Pct": [
+        21.61105679021481,
+        63.99455735700022
+      ],
+      "worstDayR": -2.000000000000023,
+      "zeroEntryWeekdays": 36
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 5
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -1.2393475042506537,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 44,
+      "entriesPerWeekday": 0.6875,
+      "expectancyR": -0.0281669887329694,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 44
+      },
+      "grossLossR": 14.076895289422007,
+      "grossWinR": 12.837547785171353,
+      "maxDrawdownR": 4.667909033823152,
+      "nairobiWeekdays": 64,
+      "netR": -1.2393475042506537,
+      "netRWithoutBestDay": -2.7195407318417733,
+      "profitFactor": 0.9119587466717924,
+      "resolved": 44,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.0,
+      "winRateWilson95Pct": [
+        35.831760539989396,
+        64.1682394600106
+      ],
+      "worstDayR": -1.5626918928009155,
+      "zeroEntryWeekdays": 28
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -0.14404015209273213,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 30,
+      "entriesPerWeekday": 0.6818181818181818,
+      "expectancyR": -0.004801338403091071,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 30
+      },
+      "grossLossR": 6.743193157545572,
+      "grossWinR": 6.59915300545284,
+      "maxDrawdownR": 3.009353226525705,
+      "nairobiWeekdays": 44,
+      "netR": -0.14404015209273213,
+      "netRWithoutBestDay": -1.167694678666667,
+      "profitFactor": 0.978639177504273,
+      "resolved": 30,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.666666666666664,
+      "winRateWilson95Pct": [
+        30.232388907699754,
+        63.8577003801267
+      ],
+      "worstDayR": -1.375190727256383,
+      "zeroEntryWeekdays": 20
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 3
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -6.660331876940842,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 31,
+      "entriesPerWeekday": 0.6888888888888889,
+      "expectancyR": -0.21484941538518845,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 31
+      },
+      "grossLossR": 11.52756745014335,
+      "grossWinR": 4.8672355732025085,
+      "maxDrawdownR": 8.509579296933504,
+      "nairobiWeekdays": 45,
+      "netR": -6.660331876940842,
+      "netRWithoutBestDay": -7.656592924530874,
+      "profitFactor": 0.42222572925756185,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.16129032258065,
+      "winRateWilson95Pct": [
+        29.161735980520014,
+        62.227832362645486
+      ],
+      "worstDayR": -2.000284745335061,
+      "zeroEntryWeekdays": 20
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 5
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -2.222139503842921,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 45,
+      "entriesPerWeekday": 0.703125,
+      "expectancyR": -0.04938087786317602,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 45
+      },
+      "grossLossR": 16.588823752051844,
+      "grossWinR": 14.366684248208921,
+      "maxDrawdownR": 6.121357898562791,
+      "nairobiWeekdays": 64,
+      "netR": -2.222139503842921,
+      "netRWithoutBestDay": -3.9533539475952972,
+      "profitFactor": 0.8660459875240961,
+      "resolved": 45,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 35.55555555555556,
+      "winRateWilson95Pct": [
+        23.219082604215874,
+        50.16418580362314
+      ],
+      "worstDayR": -1.1710654726973382,
+      "zeroEntryWeekdays": 28
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 7
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -9.663700050822472,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 31,
+      "entriesPerWeekday": 0.7045454545454546,
+      "expectancyR": -0.3117322597039507,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 31
+      },
+      "grossLossR": 15.539471857548257,
+      "grossWinR": 5.875771806725784,
+      "maxDrawdownR": 9.917889149857311,
+      "nairobiWeekdays": 44,
+      "netR": -9.663700050822472,
+      "netRWithoutBestDay": -11.342337990850968,
+      "profitFactor": 0.3781191446266331,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 35.483870967741936,
+      "winRateWilson95Pct": [
+        21.116659093865405,
+        53.05204593563113
+      ],
+      "worstDayR": -2.0000007499346695,
+      "zeroEntryWeekdays": 17
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -4.342835258291934,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 24,
+      "entriesPerWeekday": 0.5333333333333333,
+      "expectancyR": -0.18095146909549722,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 24
+      },
+      "grossLossR": 9.860351542675101,
+      "grossWinR": 5.517516284383169,
+      "maxDrawdownR": 5.659992993072224,
+      "nairobiWeekdays": 45,
+      "netR": -4.342835258291934,
+      "netRWithoutBestDay": -5.824535885802094,
+      "profitFactor": 0.5595658796244372,
+      "resolved": 24,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 37.5,
+      "winRateWilson95Pct": [
+        21.159367559548777,
+        57.290037557325725
+      ],
+      "worstDayR": -1.2399843485350668,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 17,
+        "slots_full": 5
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": 7.425498982625291,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 41,
+      "entriesPerWeekday": 0.640625,
+      "expectancyR": 0.18110973128354368,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "relative-459542b552b6aa4b": 18
+      },
+      "grossLossR": 12.931474557986059,
+      "grossWinR": 20.356973540611353,
+      "maxDrawdownR": 3.4123423006151032,
+      "nairobiWeekdays": 64,
+      "netR": 7.425498982625291,
+      "netRWithoutBestDay": 4.475709573549473,
+      "profitFactor": 1.5742190458890513,
+      "resolved": 41,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 60.97560975609756,
+      "winRateWilson95Pct": [
+        45.726856934123795,
+        74.34385493987648
+      ],
+      "worstDayR": -1.019723127517146,
+      "zeroEntryWeekdays": 37
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 24
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -8.42258809067238,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 31,
+      "entriesPerWeekday": 0.7045454545454546,
+      "expectancyR": -0.27169639002168966,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "relative-459542b552b6aa4b": 13
+      },
+      "grossLossR": 16.10977549004011,
+      "grossWinR": 7.687187399367731,
+      "maxDrawdownR": 8.422588090672381,
+      "nairobiWeekdays": 44,
+      "netR": -8.42258809067238,
+      "netRWithoutBestDay": -10.05213854263893,
+      "profitFactor": 0.477175327745588,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.935483870967744,
+      "winRateWilson95Pct": [
+        26.415543067312232,
+        59.23373750463029
+      ],
+      "worstDayR": -3.000421965571531,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 18,
+        "slots_full": 3
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -7.662626348591321,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 40,
+      "entriesPerWeekday": 0.8888888888888888,
+      "expectancyR": -0.191565658714783,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "relative-459542b552b6aa4b": 17
+      },
+      "grossLossR": 18.92111635599665,
+      "grossWinR": 11.258490007405328,
+      "maxDrawdownR": 9.430708176112937,
+      "nairobiWeekdays": 45,
+      "netR": -7.662626348591321,
+      "netRWithoutBestDay": -9.128043830361307,
+      "profitFactor": 0.5950225026673538,
+      "resolved": 40,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.0,
+      "winRateWilson95Pct": [
+        30.70530781090492,
+        60.17090820106794
+      ],
+      "worstDayR": -3.0000000000000315,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 16
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -0.06854248289242387,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 67,
+      "entriesPerWeekday": 1.046875,
+      "expectancyR": -0.0010230221327227444,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-89bd4f5844fa0880": 44
+      },
+      "grossLossR": 22.008654990603347,
+      "grossWinR": 21.94011250771092,
+      "maxDrawdownR": 5.569580146417388,
+      "nairobiWeekdays": 64,
+      "netR": -0.06854248289242387,
+      "netRWithoutBestDay": -3.377817343477183,
+      "profitFactor": 0.9968856578050004,
+      "resolved": 67,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.74626865671642,
+      "winRateWilson95Pct": [
+        39.06377464811486,
+        62.347828128913065
+      ],
+      "worstDayR": -2.102231102485239,
+      "zeroEntryWeekdays": 20
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 21,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -3.734307574629614,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 48,
+      "entriesPerWeekday": 1.0909090909090908,
+      "expectancyR": -0.07779807447145029,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-89bd4f5844fa0880": 30
+      },
+      "grossLossR": 15.440213529665828,
+      "grossWinR": 11.705905955036215,
+      "maxDrawdownR": 6.223129299082391,
+      "nairobiWeekdays": 44,
+      "netR": -3.734307574629614,
+      "netRWithoutBestDay": -6.224653401035267,
+      "profitFactor": 0.7581440459061816,
+      "resolved": 48,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.833333333333336,
+      "winRateWilson95Pct": [
+        32.57524229286744,
+        59.708925454350194
+      ],
+      "worstDayR": -2.9998574948451773,
+      "zeroEntryWeekdays": 13
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 14,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -8.04551714071156,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 54,
+      "entriesPerWeekday": 1.2,
+      "expectancyR": -0.14899105816132518,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-89bd4f5844fa0880": 31
+      },
+      "grossLossR": 20.44854031174353,
+      "grossWinR": 12.403023171031961,
+      "maxDrawdownR": 12.076631730835729,
+      "nairobiWeekdays": 45,
+      "netR": -8.04551714071156,
+      "netRWithoutBestDay": -9.716073578057404,
+      "profitFactor": 0.6065480949713045,
+      "resolved": 54,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.2962962962963,
+      "winRateWilson95Pct": [
+        33.6899011179811,
+        59.39464397898851
+      ],
+      "worstDayR": -1.7244968069072724,
+      "zeroEntryWeekdays": 14
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 16
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -1.051334482484693,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 68,
+      "entriesPerWeekday": 1.0625,
+      "expectancyR": -0.015460801213010193,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-4a4d7d7e28e5a44b": 45
+      },
+      "grossLossR": 24.52058345323318,
+      "grossWinR": 23.469248970748488,
+      "maxDrawdownR": 6.759154251951685,
+      "nairobiWeekdays": 64,
+      "netR": -1.051334482484693,
+      "netRWithoutBestDay": -5.2927026152911445,
+      "profitFactor": 0.9571244100088464,
+      "resolved": 68,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.1764705882353,
+      "winRateWilson95Pct": [
+        30.2580197505184,
+        53.038533246894616
+      ],
+      "worstDayR": -1.855191389863304,
+      "zeroEntryWeekdays": 22
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 24,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -13.253967473359355,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 49,
+      "entriesPerWeekday": 1.1136363636363635,
+      "expectancyR": -0.2704891321093746,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-4a4d7d7e28e5a44b": 31
+      },
+      "grossLossR": 24.236492229668507,
+      "grossWinR": 10.982524756309157,
+      "maxDrawdownR": 13.508156572394194,
+      "nairobiWeekdays": 44,
+      "netR": -13.253967473359355,
+      "netRWithoutBestDay": -14.93260541338785,
+      "profitFactor": 0.45314002753522103,
+      "resolved": 49,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 38.775510204081634,
+      "winRateWilson95Pct": [
+        26.429011711735672,
+        52.75400055647954
+      ],
+      "worstDayR": -2.0000007499346695,
+      "zeroEntryWeekdays": 12
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 16
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -5.728020522062652,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 47,
+      "entriesPerWeekday": 1.0444444444444445,
+      "expectancyR": -0.12187277706516281,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-4a4d7d7e28e5a44b": 24
+      },
+      "grossLossR": 18.78132440427528,
+      "grossWinR": 13.05330388221262,
+      "maxDrawdownR": 9.227045426974447,
+      "nairobiWeekdays": 45,
+      "netR": -5.728020522062652,
+      "netRWithoutBestDay": -7.242787424894029,
+      "profitFactor": 0.695015090588672,
+      "resolved": 47,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 42.5531914893617,
+      "winRateWilson95Pct": [
+        29.513628343679958,
+        56.718080654507204
+      ],
+      "worstDayR": -1.3124324364554971,
+      "zeroEntryWeekdays": 15
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 4,
+        "same_symbol": 32,
+        "slots_full": 7
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": 4.627703330240051,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 119,
+      "entriesPerWeekday": 1.859375,
+      "expectancyR": 0.03888826327932816,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-4a4d7d7e28e5a44b": 42,
+        "noise-89bd4f5844fa0880": 40,
+        "relative-459542b552b6aa4b": 14
+      },
+      "grossLossR": 38.8753122636493,
+      "grossWinR": 43.503015593889344,
+      "maxDrawdownR": 6.4632796832501445,
+      "nairobiWeekdays": 64,
+      "netR": 4.627703330240051,
+      "netRWithoutBestDay": 0.026849745924657498,
+      "profitFactor": 1.1190396439482035,
+      "resolved": 119,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 49.57983193277311,
+      "winRateWilson95Pct": [
+        40.75137344611716,
+        58.43456914232144
+      ],
+      "worstDayR": -2.108294539682297,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 6,
+        "same_symbol": 38,
+        "slots_full": 3
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -15.90369085481508,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 80,
+      "entriesPerWeekday": 1.8181818181818181,
+      "expectancyR": -0.1987961356851885,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-4a4d7d7e28e5a44b": 30,
+        "noise-89bd4f5844fa0880": 24,
+        "relative-459542b552b6aa4b": 8
+      },
+      "grossLossR": 33.32428864925623,
+      "grossWinR": 17.42059779444115,
+      "maxDrawdownR": 16.157879953849914,
+      "nairobiWeekdays": 44,
+      "netR": -15.90369085481508,
+      "netRWithoutBestDay": -17.709050576695294,
+      "profitFactor": 0.5227597797449147,
+      "resolved": 80,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 42.5,
+      "winRateWilson95Pct": [
+        32.25656178960177,
+        53.43071015343113
+      ],
+      "worstDayR": -4.0002774393896,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "overlapping_usd_fx_leg": 3,
+        "same_symbol": 27,
+        "slots_full": 5
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -16.327741394711403,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 5,
+      "entries": 88,
+      "entriesPerWeekday": 1.9555555555555555,
+      "expectancyR": -0.1855425158489932,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 23,
+        "noise-4a4d7d7e28e5a44b": 23,
+        "noise-89bd4f5844fa0880": 26,
+        "relative-459542b552b6aa4b": 16
+      },
+      "grossLossR": 36.74134306170454,
+      "grossWinR": 20.41360166699314,
+      "maxDrawdownR": 20.676146803963146,
+      "nairobiWeekdays": 45,
+      "netR": -16.327741394711403,
+      "netRWithoutBestDay": -18.304814333535262,
+      "profitFactor": 0.5556030336917709,
+      "resolved": 88,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.18181818181818,
+      "winRateWilson95Pct": [
+        33.33267705632289,
+        53.60132839819837
+      ],
+      "worstDayR": -2.499857108424295,
+      "zeroEntryWeekdays": 6
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 3
+      },
+      "book": "CONTROL",
+      "conservative_netR": 4.6941261358132245,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 16,
+      "entriesPerWeekday": 0.25,
+      "expectancyR": 0.29338288348832653,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16
+      },
+      "grossLossR": 3.861673295473011,
+      "grossWinR": 8.555799431286237,
+      "maxDrawdownR": 1.459024268010821,
+      "nairobiWeekdays": 64,
+      "netR": 4.6941261358132245,
+      "netRWithoutBestDay": 3.1638864362261048,
+      "profitFactor": 2.21556790972351,
+      "resolved": 16,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 68.75,
+      "winRateWilson95Pct": [
+        44.40435583474066,
+        85.83535614521796
+      ],
+      "worstDayR": -1.0000000000000195,
+      "zeroEntryWeekdays": 50
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "CONTROL",
+      "conservative_netR": -2.858587676421082,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 16,
+      "entriesPerWeekday": 0.36363636363636365,
+      "expectancyR": -0.1786617297763176,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16
+      },
+      "grossLossR": 7.87055249396756,
+      "grossWinR": 5.0119648175464775,
+      "maxDrawdownR": 5.3725068228077175,
+      "nairobiWeekdays": 44,
+      "netR": -2.858587676421082,
+      "netRWithoutBestDay": -4.450762960617422,
+      "profitFactor": 0.6367996174840245,
+      "resolved": 16,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.75,
+      "winRateWilson95Pct": [
+        23.098652405492352,
+        66.82144360118811
+      ],
+      "worstDayR": -2.0000000000000204,
+      "zeroEntryWeekdays": 30
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "CONTROL",
+      "conservative_netR": 0.5006777157908688,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 18,
+      "entriesPerWeekday": 0.4,
+      "expectancyR": 0.02781542865504827,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18
+      },
+      "grossLossR": 6.81688900309257,
+      "grossWinR": 7.317566718883441,
+      "maxDrawdownR": 4.016231625262996,
+      "nairobiWeekdays": 45,
+      "netR": 0.5006777157908688,
+      "netRWithoutBestDay": -1.2976313907287114,
+      "profitFactor": 1.073446658081675,
+      "resolved": 18,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 44.44444444444444,
+      "winRateWilson95Pct": [
+        24.559518127005635,
+        66.28358435795722
+      ],
+      "worstDayR": -1.4069210311361302,
+      "zeroEntryWeekdays": 30
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 3
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": 2.514752605918533,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 14,
+      "entriesPerWeekday": 0.21875,
+      "expectancyR": 0.17962518613703807,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 14
+      },
+      "grossLossR": 4.469543448885734,
+      "grossWinR": 6.9842960548042665,
+      "maxDrawdownR": 1.9999999999999853,
+      "nairobiWeekdays": 64,
+      "netR": 2.514752605918533,
+      "netRWithoutBestDay": 0.8589951219346972,
+      "profitFactor": 1.5626419419964395,
+      "resolved": 14,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 64.28571428571429,
+      "winRateWilson95Pct": [
+        38.7644231039074,
+        83.65526824644587
+      ],
+      "worstDayR": -1.1842001414958012,
+      "zeroEntryWeekdays": 56
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 5
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -5.643263894928745,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 17,
+      "entriesPerWeekday": 0.38636363636363635,
+      "expectancyR": -0.33195669970169084,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 17
+      },
+      "grossLossR": 9.460037776364626,
+      "grossWinR": 3.816773881435881,
+      "maxDrawdownR": 6.050617750329552,
+      "nairobiWeekdays": 44,
+      "netR": -5.643263894928745,
+      "netRWithoutBestDay": -7.494879738519014,
+      "profitFactor": 0.40346285835896734,
+      "resolved": 17,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.1764705882353,
+      "winRateWilson95Pct": [
+        21.61105679021481,
+        63.99455735700022
+      ],
+      "worstDayR": -2.999999999999978,
+      "zeroEntryWeekdays": 35
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "ALONE:relative-459542b552b6aa4b",
+      "conservative_netR": -1.9350334822224724,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 10,
+      "entriesPerWeekday": 0.2222222222222222,
+      "expectancyR": -0.19350334822224724,
+      "filledByStrategy": {
+        "relative-459542b552b6aa4b": 10
+      },
+      "grossLossR": 4.999867055184248,
+      "grossWinR": 3.0648335729617755,
+      "maxDrawdownR": 2.9998670551842714,
+      "nairobiWeekdays": 45,
+      "netR": -1.9350334822224724,
+      "netRWithoutBestDay": -3.0698103249217836,
+      "profitFactor": 0.6129830131751042,
+      "resolved": 10,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.0,
+      "winRateWilson95Pct": [
+        23.6593090512564,
+        76.3406909487436
+      ],
+      "worstDayR": -1.0000000000000102,
+      "zeroEntryWeekdays": 37
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 2
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -10.14769120567007,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 31,
+      "entriesPerWeekday": 0.484375,
+      "expectancyR": -0.32734487760226033,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 31
+      },
+      "grossLossR": 12.704263282354919,
+      "grossWinR": 2.5565720766848496,
+      "maxDrawdownR": 10.426337053667526,
+      "nairobiWeekdays": 64,
+      "netR": -10.14769120567007,
+      "netRWithoutBestDay": -10.78178941910363,
+      "profitFactor": 0.20123733426051543,
+      "resolved": 31,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 35.483870967741936,
+      "winRateWilson95Pct": [
+        21.116659093865405,
+        53.05204593563113
+      ],
+      "worstDayR": -2.000004105388531,
+      "zeroEntryWeekdays": 37
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 3
+      },
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -1.0250976350192094,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 26,
+      "entriesPerWeekday": 0.5909090909090909,
+      "expectancyR": -0.03942683211612344,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 26
+      },
+      "grossLossR": 6.2866464646336695,
+      "grossWinR": 5.261548829614461,
+      "maxDrawdownR": 2.6585118712067346,
+      "nairobiWeekdays": 44,
+      "netR": -1.0250976350192094,
+      "netRWithoutBestDay": -2.2668206215216733,
+      "profitFactor": 0.8369404672608798,
+      "resolved": 26,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 53.84615384615385,
+      "winRateWilson95Pct": [
+        35.457938746858794,
+        71.24414646960878
+      ],
+      "worstDayR": -1.1530223400937185,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "later",
+      "blocked": {},
+      "book": "ALONE:noise-89bd4f5844fa0880",
+      "conservative_netR": -5.888843624708026,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 25,
+      "entriesPerWeekday": 0.5555555555555556,
+      "expectancyR": -0.23555374498832105,
+      "filledByStrategy": {
+        "noise-89bd4f5844fa0880": 25
+      },
+      "grossLossR": 10.811428725812815,
+      "grossWinR": 4.922585101104788,
+      "maxDrawdownR": 6.104117989229761,
+      "nairobiWeekdays": 45,
+      "netR": -5.888843624708026,
+      "netRWithoutBestDay": -6.82764348408894,
+      "profitFactor": 0.4553130974587915,
+      "resolved": 25,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 40.0,
+      "winRateWilson95Pct": [
+        23.403302377747973,
+        59.26054264103301
+      ],
+      "worstDayR": -2.0002866229039213,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -9.470656911051247,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 34,
+      "entriesPerWeekday": 0.53125,
+      "expectancyR": -0.27854873267797786,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 34
+      },
+      "grossLossR": 13.99889493353998,
+      "grossWinR": 4.528238022488733,
+      "maxDrawdownR": 10.725826648036685,
+      "nairobiWeekdays": 64,
+      "netR": -9.470656911051247,
+      "netRWithoutBestDay": -10.976244205940489,
+      "profitFactor": 0.32347110568274345,
+      "resolved": 34,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 23.529411764705884,
+      "winRateWilson95Pct": [
+        12.436985532639575,
+        39.99613792253638
+      ],
+      "worstDayR": -1.3100862727749816,
+      "zeroEntryWeekdays": 35
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -7.526727543990131,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 23,
+      "entriesPerWeekday": 0.5227272727272727,
+      "expectancyR": -0.32724902365174485,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 23
+      },
+      "grossLossR": 12.00179713818182,
+      "grossWinR": 4.4750695941916865,
+      "maxDrawdownR": 7.526727543990132,
+      "nairobiWeekdays": 44,
+      "netR": -7.526727543990131,
+      "netRWithoutBestDay": -8.922979544359006,
+      "profitFactor": 0.3728666251119143,
+      "resolved": 23,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 26.08695652173913,
+      "winRateWilson95Pct": [
+        12.548616044986346,
+        46.47000483742537
+      ],
+      "worstDayR": -1.9999998887289077,
+      "zeroEntryWeekdays": 23
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 4
+      },
+      "book": "ALONE:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -0.400254313227836,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 17,
+      "entriesPerWeekday": 0.37777777777777777,
+      "expectancyR": -0.023544371366343294,
+      "filledByStrategy": {
+        "noise-4a4d7d7e28e5a44b": 17
+      },
+      "grossLossR": 4.982278210932486,
+      "grossWinR": 4.58202389770465,
+      "maxDrawdownR": 2.988728458152904,
+      "nairobiWeekdays": 45,
+      "netR": -0.400254313227836,
+      "netRWithoutBestDay": -1.6914156630266823,
+      "profitFactor": 0.9196643992401773,
+      "resolved": 17,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 35.294117647058826,
+      "winRateWilson95Pct": [
+        17.309720397243744,
+        58.69963651478132
+      ],
+      "worstDayR": -1.1767921013025373,
+      "zeroEntryWeekdays": 29
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": 7.208878741731758,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 30,
+      "entriesPerWeekday": 0.46875,
+      "expectancyR": 0.24029595805772527,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "relative-459542b552b6aa4b": 14
+      },
+      "grossLossR": 8.331216744358745,
+      "grossWinR": 15.540095486090502,
+      "maxDrawdownR": 3.000000000000001,
+      "nairobiWeekdays": 64,
+      "netR": 7.208878741731758,
+      "netRWithoutBestDay": 5.048828304687738,
+      "profitFactor": 1.8652852233874544,
+      "resolved": 30,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 66.66666666666667,
+      "winRateWilson95Pct": [
+        48.780051644543846,
+        80.76950191632386
+      ],
+      "worstDayR": -1.1842001414958012,
+      "zeroEntryWeekdays": 43
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 10,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -8.501851571349825,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 33,
+      "entriesPerWeekday": 0.75,
+      "expectancyR": -0.2576318657984795,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "relative-459542b552b6aa4b": 17
+      },
+      "grossLossR": 17.330590270332184,
+      "grossWinR": 8.82873869898236,
+      "maxDrawdownR": 11.423124573137269,
+      "nairobiWeekdays": 44,
+      "netR": -8.501851571349825,
+      "netRWithoutBestDay": -10.353467414940095,
+      "profitFactor": 0.5094309288527848,
+      "resolved": 33,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 42.42424242424242,
+      "winRateWilson95Pct": [
+        27.235596633410207,
+        59.19273666268755
+      ],
+      "worstDayR": -2.999999999999978,
+      "zeroEntryWeekdays": 22
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 11,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "conservative_netR": -1.434355766431604,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 28,
+      "entriesPerWeekday": 0.6222222222222222,
+      "expectancyR": -0.05122699165827157,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "relative-459542b552b6aa4b": 10
+      },
+      "grossLossR": 11.816756058276821,
+      "grossWinR": 10.382400291845215,
+      "maxDrawdownR": 4.30751718417651,
+      "nairobiWeekdays": 45,
+      "netR": -1.434355766431604,
+      "netRWithoutBestDay": -3.232664872951184,
+      "profitFactor": 0.8786167913293819,
+      "resolved": 28,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.42857142857143,
+      "winRateWilson95Pct": [
+        29.531569982795382,
+        64.18731076553209
+      ],
+      "worstDayR": -1.0390633365575401,
+      "zeroEntryWeekdays": 26
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 4,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -5.453565069856843,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 47,
+      "entriesPerWeekday": 0.734375,
+      "expectancyR": -0.11603329935865624,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-89bd4f5844fa0880": 31
+      },
+      "grossLossR": 16.56593657782793,
+      "grossWinR": 11.112371507971085,
+      "maxDrawdownR": 5.7322109178542995,
+      "nairobiWeekdays": 64,
+      "netR": -5.453565069856843,
+      "netRWithoutBestDay": -7.054526356454335,
+      "profitFactor": 0.6707964536604608,
+      "resolved": 47,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 46.808510638297875,
+      "winRateWilson95Pct": [
+        33.33168707656074,
+        60.7676167798052
+      ],
+      "worstDayR": -2.000004105388531,
+      "zeroEntryWeekdays": 32
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 9
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -3.8836853114402916,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 42,
+      "entriesPerWeekday": 0.9545454545454546,
+      "expectancyR": -0.09246869789143551,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-89bd4f5844fa0880": 26
+      },
+      "grossLossR": 14.157198958601228,
+      "grossWinR": 10.27351364716094,
+      "maxDrawdownR": 7.908756689455964,
+      "nairobiWeekdays": 44,
+      "netR": -3.8836853114402916,
+      "netRWithoutBestDay": -6.7175835821390955,
+      "profitFactor": 0.7256741730622674,
+      "resolved": 42,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 50.0,
+      "winRateWilson95Pct": [
+        35.52598959637448,
+        64.47401040362553
+      ],
+      "worstDayR": -2.0000000000000204,
+      "zeroEntryWeekdays": 17
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 6
+      },
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "conservative_netR": -5.388165908917157,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 43,
+      "entriesPerWeekday": 0.9555555555555556,
+      "expectancyR": -0.12530618392830598,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-89bd4f5844fa0880": 25
+      },
+      "grossLossR": 17.628317728905387,
+      "grossWinR": 12.240151819988231,
+      "maxDrawdownR": 8.357990136836333,
+      "nairobiWeekdays": 45,
+      "netR": -5.388165908917157,
+      "netRWithoutBestDay": -7.306585781773045,
+      "profitFactor": 0.6943459953593809,
+      "resolved": 43,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 41.86046511627907,
+      "winRateWilson95Pct": [
+        28.384550927849194,
+        56.67142261303578
+      ],
+      "worstDayR": -2.0002866229039213,
+      "zeroEntryWeekdays": 14
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "same_symbol": 7
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -4.776530775238024,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 50,
+      "entriesPerWeekday": 0.78125,
+      "expectancyR": -0.09553061550476048,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-4a4d7d7e28e5a44b": 34
+      },
+      "grossLossR": 17.86056822901299,
+      "grossWinR": 13.084037453774972,
+      "maxDrawdownR": 6.031700512223459,
+      "nairobiWeekdays": 64,
+      "netR": -4.776530775238024,
+      "netRWithoutBestDay": -6.306770474825144,
+      "profitFactor": 0.7325655760784281,
+      "resolved": 50,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 38.0,
+      "winRateWilson95Pct": [
+        25.862789310193595,
+        51.84955306900703
+      ],
+      "worstDayR": -1.7618186505642548,
+      "zeroEntryWeekdays": 29
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "same_symbol": 10
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": -10.385315220411213,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 39,
+      "entriesPerWeekday": 0.8863636363636364,
+      "expectancyR": -0.26629013385669775,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-4a4d7d7e28e5a44b": 23
+      },
+      "grossLossR": 19.872349632149376,
+      "grossWinR": 9.487034411738165,
+      "maxDrawdownR": 11.121024332472324,
+      "nairobiWeekdays": 44,
+      "netR": -10.385315220411213,
+      "netRWithoutBestDay": -12.021959064298182,
+      "profitFactor": 0.477398726740903,
+      "resolved": 39,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 33.333333333333336,
+      "winRateWilson95Pct": [
+        20.632956189598374,
+        49.02260560065401
+      ],
+      "worstDayR": -2.999857675502889,
+      "zeroEntryWeekdays": 15
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "same_symbol": 10
+      },
+      "book": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "conservative_netR": 0.10042340256303284,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 35,
+      "entriesPerWeekday": 0.7777777777777778,
+      "expectancyR": 0.0028692400732295096,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-4a4d7d7e28e5a44b": 17
+      },
+      "grossLossR": 11.799167214025058,
+      "grossWinR": 11.89959061658809,
+      "maxDrawdownR": 4.99643452642879,
+      "nairobiWeekdays": 45,
+      "netR": 0.10042340256303284,
+      "netRWithoutBestDay": -1.6978857039565474,
+      "profitFactor": 1.0085110585129826,
+      "resolved": 35,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 40.0,
+      "winRateWilson95Pct": [
+        25.55072885938059,
+        56.42729098710749
+      ],
+      "worstDayR": -1.4069210311361302,
+      "zeroEntryWeekdays": 16
+    },
+    {
+      "block": "development",
+      "blocked": {
+        "overlapping_usd_fx_leg": 1,
+        "same_symbol": 12,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -11.198343158312602,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 93,
+      "entriesPerWeekday": 1.453125,
+      "expectancyR": -0.12041229202486668,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-4a4d7d7e28e5a44b": 33,
+        "noise-89bd4f5844fa0880": 30,
+        "relative-459542b552b6aa4b": 14
+      },
+      "grossLossR": 34.034517447705106,
+      "grossWinR": 22.8361742893925,
+      "maxDrawdownR": 14.58830309055772,
+      "nairobiWeekdays": 64,
+      "netR": -11.198343158312602,
+      "netRWithoutBestDay": -13.358393595356622,
+      "profitFactor": 0.6709710024383585,
+      "resolved": 93,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 40.86021505376344,
+      "winRateWilson95Pct": [
+        31.425494945885145,
+        51.02004004809282
+      ],
+      "worstDayR": -2.000004105388531,
+      "zeroEntryWeekdays": 14
+    },
+    {
+      "block": "validation",
+      "blocked": {
+        "overlapping_usd_fx_leg": 8,
+        "same_symbol": 19,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -13.590437946160613,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 73,
+      "entriesPerWeekday": 1.6590909090909092,
+      "expectancyR": -0.186170382824118,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 16,
+        "noise-4a4d7d7e28e5a44b": 21,
+        "noise-89bd4f5844fa0880": 20,
+        "relative-459542b552b6aa4b": 16
+      },
+      "grossLossR": 30.981598811978284,
+      "grossWinR": 17.391160865817668,
+      "maxDrawdownR": 15.087823756618516,
+      "nairobiWeekdays": 44,
+      "netR": -13.590437946160613,
+      "netRWithoutBestDay": -16.424336216859416,
+      "profitFactor": 0.5613383922295772,
+      "resolved": 73,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 43.83561643835616,
+      "winRateWilson95Pct": [
+        33.04534902599767,
+        55.2422236748264
+      ],
+      "worstDayR": -2.999857675502889,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "later",
+      "blocked": {
+        "overlapping_usd_fx_leg": 2,
+        "same_symbol": 19,
+        "slots_full": 1
+      },
+      "book": "CONTROL_PLUS_ALL",
+      "conservative_netR": -4.122631193959744,
+      "cost": "adverse",
+      "coverage": {
+        "actualDeliveries": null,
+        "includeZeroWeekdays": true,
+        "nairobiClock": "Africa/Nairobi",
+        "referenceSymbols": [
+          "AUDUSD",
+          "EURUSD",
+          "GBPUSD",
+          "USDCAD",
+          "USDJPY",
+          "XAUUSD"
+        ]
+      },
+      "delayMinutes": 15,
+      "entries": 64,
+      "entriesPerWeekday": 1.4222222222222223,
+      "expectancyR": -0.064416112405621,
+      "filledByStrategy": {
+        "forex.custom-replacement-gold-rsi-h1-v1": 18,
+        "noise-4a4d7d7e28e5a44b": 15,
+        "noise-89bd4f5844fa0880": 22,
+        "relative-459542b552b6aa4b": 9
+      },
+      "grossLossR": 24.009640484614394,
+      "grossWinR": 19.887009290654657,
+      "maxDrawdownR": 9.045407427624957,
+      "nairobiWeekdays": 45,
+      "netR": -4.122631193959744,
+      "netRWithoutBestDay": -6.041051066815632,
+      "profitFactor": 0.8282926728285849,
+      "resolved": 64,
+      "unresolved": 0,
+      "unresolved_fraction": 0.0,
+      "winRatePct": 45.3125,
+      "winRateWilson95Pct": [
+        33.72944778061167,
+        57.42640277994588
+      ],
+      "worstDayR": -2.0002866229039213,
+      "zeroEntryWeekdays": 8
+    }
+  ],
+  "schema": "phase3-distinct-vip/v1"
+}

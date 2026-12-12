@@ -1,0 +1,353 @@
+{
+  "selection_effect": "none; prescribed retained-control benchmark",
+  "rows": [
+    {
+      "control": "ORIGINAL_CORE3_PERSONAL_2PCT_TWO_SLOTS_HOURLY_PROXY",
+      "period": "development",
+      "cost": "ordinary",
+      "metrics": {
+        "mode": "PERSONAL",
+        "cost": "ordinary",
+        "start": 1735689600,
+        "end": 1767225600,
+        "return_pct": 82.03658554450021,
+        "return_including_hypothetical_cycles_pct": 82.03658554450021,
+        "entries": 69,
+        "closed": 69,
+        "trades_per_calendar_day": 0.18904109589041096,
+        "win_rate_pct": 33.333333333333336,
+        "net_profit_factor": 1.9541811944213825,
+        "net_r": 43.214995591466824,
+        "drawdown_pct": 17.09164806606336,
+        "min_equity": 21215.21528855718,
+        "max_notional_initial_multiple": 2.69288910924235,
+        "max_margin_initial_pct": 26.928891092423502,
+        "max_margin_equity_pct": 21.919165926995863,
+        "assumed_leverage": 10,
+        "failure": null,
+        "failure_at": null,
+        "completed": false,
+        "days_to_complete": null,
+        "phases": [],
+        "cycles": [],
+        "provider_numeric_conditions": false,
+        "actual_payout_approved": false,
+        "funding": -253.26118967045468,
+        "fees": 1506.0765159830871,
+        "months": [
+          {
+            "month": "2025-01",
+            "return_pct": -14.196237069632566
+          },
+          {
+            "month": "2025-02",
+            "return_pct": 17.789029431395754
+          },
+          {
+            "month": "2025-03",
+            "return_pct": 5.034851749663649
+          },
+          {
+            "month": "2025-04",
+            "return_pct": 0.9508263161569941
+          },
+          {
+            "month": "2025-05",
+            "return_pct": 16.21390645773806
+          },
+          {
+            "month": "2025-06",
+            "return_pct": -0.551061495073546
+          },
+          {
+            "month": "2025-07",
+            "return_pct": 18.04271216227953
+          },
+          {
+            "month": "2025-08",
+            "return_pct": 14.841555994300283
+          },
+          {
+            "month": "2025-09",
+            "return_pct": 4.204003748738949
+          },
+          {
+            "month": "2025-10",
+            "return_pct": -5.037533408346584
+          },
+          {
+            "month": "2025-11",
+            "return_pct": 11.027111757987896
+          },
+          {
+            "month": "2025-12",
+            "return_pct": -1.21101807799322
+          }
+        ],
+        "monthly_30pct_count": 0,
+        "rolling_90d_windows": 276,
+        "rolling_90d_doubled_count": 0,
+        "rolling_90d_median_pct": 21.135470137828616,
+        "doubled_days": null,
+        "open_at_end_marked_closed": 2,
+        "stats": {
+          "entries": 69,
+          "funding_events": 1393,
+          "concurrency_rejected": 370,
+          "headroom_rejected": 4
+        }
+      }
+    },
+    {
+      "control": "ORIGINAL_CORE3_PERSONAL_2PCT_TWO_SLOTS_HOURLY_PROXY",
+      "period": "development",
+      "cost": "adverse",
+      "metrics": {
+        "mode": "PERSONAL",
+        "cost": "adverse",
+        "start": 1735689600,
+        "end": 1767225600,
+        "return_pct": 64.89192382289886,
+        "return_including_hypothetical_cycles_pct": 64.89192382289886,
+        "entries": 77,
+        "closed": 77,
+        "trades_per_calendar_day": 0.21095890410958903,
+        "win_rate_pct": 28.571428571428573,
+        "net_profit_factor": 1.5925863174325543,
+        "net_r": 32.24933569721868,
+        "drawdown_pct": 19.011831642792604,
+        "min_equity": 21210.583912701513,
+        "max_notional_initial_multiple": 2.6405169746288553,
+        "max_margin_initial_pct": 26.405169746288554,
+        "max_margin_equity_pct": 19.568035960725854,
+        "assumed_leverage": 10,
+        "failure": null,
+        "failure_at": null,
+        "completed": false,
+        "days_to_complete": null,
+        "phases": [],
+        "cycles": [],
+        "provider_numeric_conditions": false,
+        "actual_payout_approved": false,
+        "funding": -232.6758637462584,
+        "fees": 1577.9840411927364,
+        "months": [
+          {
+            "month": "2025-01",
+            "return_pct": -14.229433732251772
+          },
+          {
+            "month": "2025-02",
+            "return_pct": 23.861903191674983
+          },
+          {
+            "month": "2025-03",
+            "return_pct": 5.088194406994062
+          },
+          {
+            "month": "2025-04",
+            "return_pct": 0.5108935069650267
+          },
+          {
+            "month": "2025-05",
+            "return_pct": 15.7969310297416
+          },
+          {
+            "month": "2025-06",
+            "return_pct": 4.716479890021996
+          },
+          {
+            "month": "2025-07",
+            "return_pct": 15.729071079227918
+          },
+          {
+            "month": "2025-08",
+            "return_pct": -0.24446847064119037
+          },
+          {
+            "month": "2025-09",
+            "return_pct": -0.08341218700579356
+          },
+          {
+            "month": "2025-10",
+            "return_pct": -5.35193686633294
+          },
+          {
+            "month": "2025-11",
+            "return_pct": 12.854744986881705
+          },
+          {
+            "month": "2025-12",
+            "return_pct": -1.4820561270074029
+          }
+        ],
+        "monthly_30pct_count": 0,
+        "rolling_90d_windows": 276,
+        "rolling_90d_doubled_count": 0,
+        "rolling_90d_median_pct": 19.744481782474764,
+        "doubled_days": null,
+        "open_at_end_marked_closed": 2,
+        "stats": {
+          "entries": 77,
+          "funding_events": 1355,
+          "concurrency_rejected": 363,
+          "headroom_rejected": 3
+        }
+      }
+    },
+    {
+      "control": "ORIGINAL_CORE3_PERSONAL_2PCT_TWO_SLOTS_HOURLY_PROXY",
+      "period": "validation",
+      "cost": "ordinary",
+      "metrics": {
+        "mode": "PERSONAL",
+        "cost": "ordinary",
+        "start": 1767225600,
+        "end": 1793491200,
+        "return_pct": -6.774135682129634,
+        "return_including_hypothetical_cycles_pct": -6.774135682129636,
+        "entries": 42,
+        "closed": 42,
+        "trades_per_calendar_day": 0.13815789473684212,
+        "win_rate_pct": 14.285714285714286,
+        "net_profit_factor": 0.6434408974752158,
+        "net_r": -12.570432977471539,
+        "drawdown_pct": 19.999999999965958,
+        "min_equity": 21892.19444525756,
+        "max_notional_initial_multiple": 1.7551793557812658,
+        "max_margin_initial_pct": 17.55179355781266,
+        "max_margin_equity_pct": 18.911522477635458,
+        "assumed_leverage": 10,
+        "failure": "PERSONAL_PEAK_GUARD",
+        "failure_at": 1785049200,
+        "completed": false,
+        "days_to_complete": null,
+        "phases": [],
+        "cycles": [],
+        "provider_numeric_conditions": false,
+        "actual_payout_approved": false,
+        "funding": -67.79361070608257,
+        "fees": 279.253778799151,
+        "months": [
+          {
+            "month": "2026-01",
+            "return_pct": 3.818123611627966
+          },
+          {
+            "month": "2026-02",
+            "return_pct": 0.03254988930652125
+          },
+          {
+            "month": "2026-03",
+            "return_pct": -10.231904988148276
+          },
+          {
+            "month": "2026-04",
+            "return_pct": -2.4098956241669356e-05
+          },
+          {
+            "month": "2026-05",
+            "return_pct": -8.864008416153979e-08
+          },
+          {
+            "month": "2026-06",
+            "return_pct": -2.0041923676217266e-08
+          },
+          {
+            "month": "2026-07",
+            "return_pct": -6.987210809938915e-09
+          }
+        ],
+        "monthly_30pct_count": 0,
+        "rolling_90d_windows": 117,
+        "rolling_90d_doubled_count": 0,
+        "rolling_90d_median_pct": -0.3741675109796061,
+        "doubled_days": null,
+        "open_at_end_marked_closed": 0,
+        "stats": {
+          "entries": 42,
+          "funding_events": 479,
+          "concurrency_rejected": 91,
+          "headroom_rejected": 56
+        }
+      }
+    },
+    {
+      "control": "ORIGINAL_CORE3_PERSONAL_2PCT_TWO_SLOTS_HOURLY_PROXY",
+      "period": "validation",
+      "cost": "adverse",
+      "metrics": {
+        "mode": "PERSONAL",
+        "cost": "adverse",
+        "start": 1767225600,
+        "end": 1793491200,
+        "return_pct": -7.341314237867957,
+        "return_including_hypothetical_cycles_pct": -7.3413142378679614,
+        "entries": 42,
+        "closed": 42,
+        "trades_per_calendar_day": 0.13815789473684212,
+        "win_rate_pct": 11.904761904761905,
+        "net_profit_factor": 0.6216751563908453,
+        "net_r": -13.418706523597473,
+        "drawdown_pct": 19.99999999996621,
+        "min_equity": 21878.498206755816,
+        "max_notional_initial_multiple": 1.7163690989499103,
+        "max_margin_initial_pct": 17.163690989499102,
+        "max_margin_equity_pct": 17.54231648590016,
+        "assumed_leverage": 10,
+        "failure": "PERSONAL_PEAK_GUARD",
+        "failure_at": 1784566800,
+        "completed": false,
+        "days_to_complete": null,
+        "phases": [],
+        "cycles": [],
+        "provider_numeric_conditions": false,
+        "actual_payout_approved": false,
+        "funding": -67.55548295319201,
+        "fees": 274.91466748531883,
+        "months": [
+          {
+            "month": "2026-01",
+            "return_pct": 3.42488878493159
+          },
+          {
+            "month": "2026-02",
+            "return_pct": -0.06812210086670767
+          },
+          {
+            "month": "2026-03",
+            "return_pct": -10.348586901785872
+          },
+          {
+            "month": "2026-04",
+            "return_pct": -2.62528425887254e-05
+          },
+          {
+            "month": "2026-05",
+            "return_pct": -1.1821131851164068e-07
+          },
+          {
+            "month": "2026-06",
+            "return_pct": -4.082734150756551e-09
+          },
+          {
+            "month": "2026-07",
+            "return_pct": -1.0879852574419147e-09
+          }
+        ],
+        "monthly_30pct_count": 0,
+        "rolling_90d_windows": 111,
+        "rolling_90d_doubled_count": 0,
+        "rolling_90d_median_pct": -2.0442628887557657,
+        "doubled_days": null,
+        "open_at_end_marked_closed": 0,
+        "stats": {
+          "entries": 42,
+          "funding_events": 465,
+          "concurrency_rejected": 88,
+          "headroom_rejected": 55
+        }
+      }
+    }
+  ]
+}

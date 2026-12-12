@@ -1,0 +1,2337 @@
+{
+  "id": "forex.custom-replacement-gold-rsi-h1-v1",
+  "events": [
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1737010800000,
+      "side": 1,
+      "reference": 2693.877,
+      "stop": 2686.4531193355333,
+      "target": 2705.0128209966997,
+      "deadline": 1737032400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 4.949253776310998
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1737093600000,
+      "side": 1,
+      "reference": 2711.678,
+      "stop": 2704.6283722348103,
+      "target": 2722.2524416477845,
+      "deadline": 1737115200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 4.699751843459862
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1737108000000,
+      "side": 1,
+      "reference": 2704.821,
+      "stop": 2697.565216748267,
+      "target": 2715.704674877599,
+      "deadline": 1737129600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 4.837188834488483
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1737111600000,
+      "side": 1,
+      "reference": 2704.06,
+      "stop": 2696.955418848433,
+      "target": 2714.71687172735,
+      "deadline": 1737133200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 4.736387434377795
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1738069200000,
+      "side": -1,
+      "reference": 2745.591,
+      "stop": 2753.6664096108498,
+      "target": 2733.4778855837253,
+      "deadline": 1738090800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.383606407233187
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1738072800000,
+      "side": -1,
+      "reference": 2748.881,
+      "stop": 2756.849915138486,
+      "target": 2736.9276272922707,
+      "deadline": 1738094400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.312610092323981
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1738130400000,
+      "side": 1,
+      "reference": 2760.8,
+      "stop": 2755.111875460004,
+      "target": 2769.332186809995,
+      "deadline": 1738152000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 3.7920830266643466
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1738134000000,
+      "side": 1,
+      "reference": 2759.301,
+      "stop": 2753.708719524621,
+      "target": 2767.6894207130686,
+      "deadline": 1738155600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 3.728186983586101
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1738137600000,
+      "side": 1,
+      "reference": 2759.135,
+      "stop": 2753.6004320688116,
+      "target": 2767.4368518967835,
+      "deadline": 1738159200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 3.6897119541258414
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1738911600000,
+      "side": 1,
+      "reference": 2860.773,
+      "stop": 2851.3440520116533,
+      "target": 2874.91642198252,
+      "deadline": 1738933200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.285965325564556
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1738936800000,
+      "side": 1,
+      "reference": 2862.549,
+      "stop": 2852.6454563719767,
+      "target": 2877.4043154420347,
+      "deadline": 1738958400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.602362418682166
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739264400000,
+      "side": 1,
+      "reference": 2907.513,
+      "stop": 2891.907748254032,
+      "target": 2930.9208776189516,
+      "deadline": 1739286000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.403501163978564
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739268000000,
+      "side": 1,
+      "reference": 2903.352,
+      "stop": 2887.8583475916466,
+      "target": 2926.5924786125297,
+      "deadline": 1739289600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.329101605568903
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739271600000,
+      "side": 1,
+      "reference": 2902.761,
+      "stop": 2887.804833192423,
+      "target": 2925.195250211366,
+      "deadline": 1739293200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.97077787171823
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739278800000,
+      "side": 1,
+      "reference": 2889.476,
+      "stop": 2874.2209979733116,
+      "target": 2912.358503040033,
+      "deadline": 1739300400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.170001351125789
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739322000000,
+      "side": 1,
+      "reference": 2892.24,
+      "stop": 2879.2242951050434,
+      "target": 2911.763557342434,
+      "deadline": 1739343600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.67713659663751
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739437200000,
+      "side": 1,
+      "reference": 2911.706,
+      "stop": 2900.5956023395447,
+      "target": 2928.371596490683,
+      "deadline": 1739458800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.406931773636801
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739455200000,
+      "side": 1,
+      "reference": 2908.686,
+      "stop": 2897.707912190369,
+      "target": 2925.1531317144468,
+      "deadline": 1739476800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.31872520642071
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739541600000,
+      "side": 1,
+      "reference": 2920.682,
+      "stop": 2910.2792045345855,
+      "target": 2936.286193198121,
+      "deadline": 1739563200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.935196976942822
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739545200000,
+      "side": 1,
+      "reference": 2921.12,
+      "stop": 2909.911990829351,
+      "target": 2937.932013755973,
+      "deadline": 1739566800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.472006113765838
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739757600000,
+      "side": -1,
+      "reference": 2895.536,
+      "stop": 2909.9824473458057,
+      "target": 2873.8663289812916,
+      "deadline": 1739779200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.630964897203784
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739761200000,
+      "side": -1,
+      "reference": 2899.322,
+      "stop": 2913.367981415811,
+      "target": 2878.253027876284,
+      "deadline": 1739782800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.363987610540494
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1739764800000,
+      "side": -1,
+      "reference": 2903.665,
+      "stop": 2917.434922263303,
+      "target": 2883.010116605045,
+      "deadline": 1739786400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.179948175535605
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1740528000000,
+      "side": -1,
+      "reference": 2918.666,
+      "stop": 2932.5985614816573,
+      "target": 2897.7671577775145,
+      "deadline": 1740549600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.288374321104795
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1740531600000,
+      "side": -1,
+      "reference": 2923.61,
+      "stop": 2937.3498066144116,
+      "target": 2903.0002900783825,
+      "deadline": 1740553200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.159871076274444
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1740614400000,
+      "side": -1,
+      "reference": 2919.179,
+      "stop": 2930.1688129884456,
+      "target": 2902.694280517332,
+      "deadline": 1740636000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.3265419922968755
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1740960000000,
+      "side": -1,
+      "reference": 2870.86,
+      "stop": 2885.2899434288497,
+      "target": 2849.2150848567253,
+      "deadline": 1740981600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.619962285899845
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741003200000,
+      "side": -1,
+      "reference": 2874.464,
+      "stop": 2886.056839579242,
+      "target": 2857.074740631137,
+      "deadline": 1741024800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.728559719494692
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741006800000,
+      "side": -1,
+      "reference": 2875.714,
+      "stop": 2886.883499951812,
+      "target": 2858.9597500722816,
+      "deadline": 1741028400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.446333301208219
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741140000000,
+      "side": 1,
+      "reference": 2907.296,
+      "stop": 2895.0047949330115,
+      "target": 2925.7328076004824,
+      "deadline": 1741161600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.194136711325655
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741143600000,
+      "side": 1,
+      "reference": 2904.327,
+      "stop": 2891.579790656167,
+      "target": 2923.44781401575,
+      "deadline": 1741165200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.498139562555396
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741183200000,
+      "side": 1,
+      "reference": 2899.939,
+      "stop": 2886.487646623775,
+      "target": 2920.116030064337,
+      "deadline": 1741204800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.96756891748307
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741248000000,
+      "side": 1,
+      "reference": 2910.21,
+      "stop": 2898.5691138317598,
+      "target": 2927.67132925236,
+      "deadline": 1741269600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.760590778826723
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741356000000,
+      "side": 1,
+      "reference": 2913.891,
+      "stop": 2902.762520397371,
+      "target": 2930.5837194039436,
+      "deadline": 1741377600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.418986401752605
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741662000000,
+      "side": -1,
+      "reference": 2899.067,
+      "stop": 2911.9429546646115,
+      "target": 2879.7530680030823,
+      "deadline": 1741683600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.583969776407793
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741849200000,
+      "side": 1,
+      "reference": 2936.981,
+      "stop": 2928.274922138845,
+      "target": 2950.0401167917335,
+      "deadline": 1741870800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.80405190743696
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741852800000,
+      "side": 1,
+      "reference": 2935.355,
+      "stop": 2926.719907779141,
+      "target": 2948.3076383312887,
+      "deadline": 1741874400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.756728147239348
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1741960800000,
+      "side": 1,
+      "reference": 2986.1,
+      "stop": 2974.0652881467913,
+      "target": 3004.152067779813,
+      "deadline": 1741982400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.023141235472421
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742187600000,
+      "side": 1,
+      "reference": 2982.69,
+      "stop": 2973.2481980492594,
+      "target": 2996.8527029261113,
+      "deadline": 1742209200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.294534633827267
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742349600000,
+      "side": 1,
+      "reference": 3029.431,
+      "stop": 3020.8732988867405,
+      "target": 3042.267551669889,
+      "deadline": 1742371200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.705134075506331
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742374800000,
+      "side": 1,
+      "reference": 3025.217,
+      "stop": 3015.2558796750463,
+      "target": 3040.1586804874305,
+      "deadline": 1742396400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.640746883302478
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742468400000,
+      "side": 1,
+      "reference": 3034.228,
+      "stop": 3023.0281707662334,
+      "target": 3051.02774385065,
+      "deadline": 1742490000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.466552822511114
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742472000000,
+      "side": 1,
+      "reference": 3034.495,
+      "stop": 3023.470901840869,
+      "target": 3051.0311472386966,
+      "deadline": 1742493600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.3493987727539976
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742522400000,
+      "side": 1,
+      "reference": 3035.957,
+      "stop": 3026.5431869323074,
+      "target": 3050.0777196015383,
+      "deadline": 1742544000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.275875378461541
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742526000000,
+      "side": 1,
+      "reference": 3034.805,
+      "stop": 3025.7177563250793,
+      "target": 3048.4358655123806,
+      "deadline": 1742547600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.058162449946937
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742770800000,
+      "side": -1,
+      "reference": 3025.575,
+      "stop": 3036.8208784167514,
+      "target": 3008.7061823748727,
+      "deadline": 1742792400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.497252277834287
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742799600000,
+      "side": -1,
+      "reference": 3025.104,
+      "stop": 3035.495398986983,
+      "target": 3009.516901519525,
+      "deadline": 1742821200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.927599324655457
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1742882400000,
+      "side": -1,
+      "reference": 3018.396,
+      "stop": 3027.710344116115,
+      "target": 3004.4244838258282,
+      "deadline": 1742904000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.209562744076406
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1743033600000,
+      "side": -1,
+      "reference": 3021.684,
+      "stop": 3029.850172428948,
+      "target": 3009.434741356578,
+      "deadline": 1743055200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.444114952632046
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1743660000000,
+      "side": 1,
+      "reference": 3131.949,
+      "stop": 3111.524832635459,
+      "target": 3162.5852510468117,
+      "deadline": 1743681600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 13.616111576360693
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1743663600000,
+      "side": 1,
+      "reference": 3127.705,
+      "stop": 3106.837260860173,
+      "target": 3159.0066087097402,
+      "deadline": 1743685200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 13.911826093217854
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1743674400000,
+      "side": 1,
+      "reference": 3121.579,
+      "stop": 3102.4541168129326,
+      "target": 3150.2663247806013,
+      "deadline": 1743696000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 12.749922124711635
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1744624800000,
+      "side": 1,
+      "reference": 3223.905,
+      "stop": 3202.7878716100277,
+      "target": 3255.5806925849593,
+      "deadline": 1744646400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 14.07808559331512
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1744628400000,
+      "side": 1,
+      "reference": 3215.327,
+      "stop": 3193.750294131855,
+      "target": 3247.6920588022185,
+      "deadline": 1744650000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 14.384470578763622
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1746158400000,
+      "side": -1,
+      "reference": 3254.978,
+      "stop": 3274.9870745776834,
+      "target": 3224.964388133475,
+      "deadline": 1746180000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 13.339383051788817
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1746172800000,
+      "side": -1,
+      "reference": 3258.956,
+      "stop": 3277.9787100721333,
+      "target": 3230.4219348918004,
+      "deadline": 1746194400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 12.681806714755378
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1746612000000,
+      "side": 1,
+      "reference": 3370.038,
+      "stop": 3344.5744653126712,
+      "target": 3408.233302030993,
+      "deadline": 1746633600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 16.975689791552394
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1746745200000,
+      "side": -1,
+      "reference": 3323.918,
+      "stop": 3348.5386057677124,
+      "target": 3286.987091348432,
+      "deadline": 1746766800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 16.41373717847485
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747098000000,
+      "side": -1,
+      "reference": 3239.95,
+      "stop": 3260.311594915794,
+      "target": 3209.4076076263086,
+      "deadline": 1747119600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 13.574396610529458
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747112400000,
+      "side": -1,
+      "reference": 3252.588,
+      "stop": 3274.78654249047,
+      "target": 3219.2901862642957,
+      "deadline": 1747134000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 14.799028326979785
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747116000000,
+      "side": -1,
+      "reference": 3256.562,
+      "stop": 3278.215266544007,
+      "target": 3224.082100183989,
+      "deadline": 1747137600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 14.435511029338123
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747119600000,
+      "side": -1,
+      "reference": 3261.981,
+      "stop": 3284.04752700745,
+      "target": 3228.881209488826,
+      "deadline": 1747141200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 14.711018004966489
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747177200000,
+      "side": -1,
+      "reference": 3254.587,
+      "stop": 3271.6571984943644,
+      "target": 3228.9817022584534,
+      "deadline": 1747198800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.380132329576238
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747306800000,
+      "side": -1,
+      "reference": 3178.281,
+      "stop": 3202.163865005702,
+      "target": 3142.4567024914472,
+      "deadline": 1747328400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 15.921910003801269
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747310400000,
+      "side": -1,
+      "reference": 3179.241,
+      "stop": 3202.2288288482955,
+      "target": 3144.7592567275565,
+      "deadline": 1747332000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 15.325219232197147
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747314000000,
+      "side": -1,
+      "reference": 3188.87,
+      "stop": 3211.536833186174,
+      "target": 3154.8697502207383,
+      "deadline": 1747335600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 15.111222124116289
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747317600000,
+      "side": -1,
+      "reference": 3192.327,
+      "stop": 3214.947260261497,
+      "target": 3158.3966096077556,
+      "deadline": 1747339200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 15.080173507664345
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747699200000,
+      "side": 1,
+      "reference": 3222.594,
+      "stop": 3204.998567563824,
+      "target": 3248.9871486542643,
+      "deadline": 1747720800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.730288290784012
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747706400000,
+      "side": 1,
+      "reference": 3221.181,
+      "stop": 3203.6857001106473,
+      "target": 3247.4239498340294,
+      "deadline": 1747728000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.663533259568508
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747832400000,
+      "side": 1,
+      "reference": 3302.683,
+      "stop": 3283.7979742083467,
+      "target": 3331.0105386874798,
+      "deadline": 1747854000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 12.590017194435507
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747904400000,
+      "side": 1,
+      "reference": 3311.31,
+      "stop": 3294.194976479066,
+      "target": 3336.9825352814005,
+      "deadline": 1747926000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.410015680622553
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747908000000,
+      "side": 1,
+      "reference": 3304.856,
+      "stop": 3287.908636165395,
+      "target": 3330.277045751908,
+      "deadline": 1747929600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.298242556403629
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1747911600000,
+      "side": 1,
+      "reference": 3289.756,
+      "stop": 3271.985604313356,
+      "target": 3316.411593529966,
+      "deadline": 1747933200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.84693045776269
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748214000000,
+      "side": 1,
+      "reference": 3344.388,
+      "stop": 3326.3799900243807,
+      "target": 3371.4000149634285,
+      "deadline": 1748235600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 12.005339983746108
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748217600000,
+      "side": 1,
+      "reference": 3342.774,
+      "stop": 3325.0590971602783,
+      "target": 3369.3463542595823,
+      "deadline": 1748239200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.809935226481027
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748221200000,
+      "side": 1,
+      "reference": 3341.922,
+      "stop": 3323.8830144399435,
+      "target": 3368.980478340085,
+      "deadline": 1748242800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 12.025990373371078
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748242800000,
+      "side": 1,
+      "reference": 3337.29,
+      "stop": 3320.922345711479,
+      "target": 3361.841481432781,
+      "deadline": 1748264400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.911769525680603
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748246400000,
+      "side": 1,
+      "reference": 3337.357,
+      "stop": 3321.4449731474274,
+      "target": 3361.225040278859,
+      "deadline": 1748268000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.608017901715147
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748250000000,
+      "side": 1,
+      "reference": 3334.718,
+      "stop": 3319.0139183835518,
+      "target": 3358.2741224246715,
+      "deadline": 1748271600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.469387744298588
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748253600000,
+      "side": 1,
+      "reference": 3328.56,
+      "stop": 3312.6175101685435,
+      "target": 3352.4737347471846,
+      "deadline": 1748275200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.628326554304234
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748923200000,
+      "side": 1,
+      "reference": 3361.149,
+      "stop": 3344.9094156686992,
+      "target": 3385.508376496951,
+      "deadline": 1748944800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.826389554200345
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1748959200000,
+      "side": 1,
+      "reference": 3345.76,
+      "stop": 3329.6078892156984,
+      "target": 3369.9881661764534,
+      "deadline": 1748980800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.768073856201346
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1749099600000,
+      "side": 1,
+      "reference": 3368.548,
+      "stop": 3354.430551662928,
+      "target": 3389.7241725056074,
+      "deadline": 1749121200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.411632224714497
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1749103200000,
+      "side": 1,
+      "reference": 3364.343,
+      "stop": 3350.3071362364203,
+      "target": 3385.396795645369,
+      "deadline": 1749124800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.357242509052991
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1749452400000,
+      "side": -1,
+      "reference": 3324.389,
+      "stop": 3340.7559040621913,
+      "target": 3299.838643906713,
+      "deadline": 1749474000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.911269374794186
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1749456000000,
+      "side": -1,
+      "reference": 3324.299,
+      "stop": 3340.258277850103,
+      "target": 3300.3600832248458,
+      "deadline": 1749477600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.639518566735164
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1749538800000,
+      "side": -1,
+      "reference": 3325.435,
+      "stop": 3339.6643624856674,
+      "target": 3304.0909562714987,
+      "deadline": 1749560400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.486241657111638
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1749542400000,
+      "side": -1,
+      "reference": 3330.242,
+      "stop": 3344.335046399787,
+      "target": 3309.1024304003195,
+      "deadline": 1749564000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.395364266524693
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1749715200000,
+      "side": 1,
+      "reference": 3346.229,
+      "stop": 3327.5394796775454,
+      "target": 3374.2632804836817,
+      "deadline": 1749736800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 12.459680214969648
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1750050000000,
+      "side": 1,
+      "reference": 3427.628,
+      "stop": 3410.580745382992,
+      "target": 3453.1988819255125,
+      "deadline": 1750071600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.36483641133887
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1750053600000,
+      "side": 1,
+      "reference": 3421.676,
+      "stop": 3404.4862067499716,
+      "target": 3447.460689875042,
+      "deadline": 1750075200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.459862166685522
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1750057200000,
+      "side": 1,
+      "reference": 3418.312,
+      "stop": 3401.423415880019,
+      "target": 3443.644876179971,
+      "deadline": 1750078800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.259056079987268
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1750060800000,
+      "side": 1,
+      "reference": 3412.681,
+      "stop": 3395.8901610132025,
+      "target": 3437.8672584801966,
+      "deadline": 1750082400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 11.193892657865156
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1750330800000,
+      "side": -1,
+      "reference": 3375.042,
+      "stop": 3390.9949026296695,
+      "target": 3351.1126460554956,
+      "deadline": 1750352400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.635268419779669
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1751252400000,
+      "side": -1,
+      "reference": 3280.247,
+      "stop": 3296.3346399034217,
+      "target": 3256.115540144867,
+      "deadline": 1751274000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.725093268948042
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1751259600000,
+      "side": -1,
+      "reference": 3285.747,
+      "stop": 3301.112402787792,
+      "target": 3262.698895818312,
+      "deadline": 1751281200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 10.243601858528026
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1751263200000,
+      "side": -1,
+      "reference": 3289.058,
+      "stop": 3304.0448101966426,
+      "target": 3266.5777847050363,
+      "deadline": 1751284800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.99120679776169
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1751266800000,
+      "side": -1,
+      "reference": 3292.185,
+      "stop": 3306.927967454753,
+      "target": 3270.070548817871,
+      "deadline": 1751288400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.828644969835164
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1751270400000,
+      "side": -1,
+      "reference": 3292.935,
+      "stop": 3307.278692984834,
+      "target": 3271.419460522749,
+      "deadline": 1751292000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.562461989889398
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1751421600000,
+      "side": 1,
+      "reference": 3332.255,
+      "stop": 3320.950964790919,
+      "target": 3349.211052813622,
+      "deadline": 1751443200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.536023472720772
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1751623200000,
+      "side": 1,
+      "reference": 3334.465,
+      "stop": 3323.3147877046104,
+      "target": 3351.190318443085,
+      "deadline": 1751644800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.433474863593149
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1752498000000,
+      "side": 1,
+      "reference": 3350.164,
+      "stop": 3337.0887348205692,
+      "target": 3369.776897769146,
+      "deadline": 1752519600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.716843452953874
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1752584400000,
+      "side": 1,
+      "reference": 3348.917,
+      "stop": 3337.9207939498565,
+      "target": 3365.4113090752153,
+      "deadline": 1752606000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.330804033429059
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753149600000,
+      "side": 1,
+      "reference": 3386.025,
+      "stop": 3375.7492449668966,
+      "target": 3401.438632549655,
+      "deadline": 1753171200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.850503355402155
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753236000000,
+      "side": 1,
+      "reference": 3421.176,
+      "stop": 3409.9811110082665,
+      "target": 3437.9683334876004,
+      "deadline": 1753257600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.46325932782239
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753675200000,
+      "side": -1,
+      "reference": 3343.307,
+      "stop": 3354.6856198968267,
+      "target": 3326.2390701547592,
+      "deadline": 1753696800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.585746597884725
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753779600000,
+      "side": -1,
+      "reference": 3326.446,
+      "stop": 3337.9701929019025,
+      "target": 3309.1597106471463,
+      "deadline": 1753801200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.682795267934974
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753837200000,
+      "side": -1,
+      "reference": 3330.267,
+      "stop": 3340.7852494579593,
+      "target": 3314.489625813061,
+      "deadline": 1753858800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.0121663053061765
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753866000000,
+      "side": -1,
+      "reference": 3332.261,
+      "stop": 3342.2417204655567,
+      "target": 3317.289919301665,
+      "deadline": 1753887600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.653813643704465
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753927200000,
+      "side": -1,
+      "reference": 3293.847,
+      "stop": 3307.5317822999423,
+      "target": 3273.319826550087,
+      "deadline": 1753948800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 9.123188199961419
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753930800000,
+      "side": -1,
+      "reference": 3297.28,
+      "stop": 3310.7418917842547,
+      "target": 3277.087162323618,
+      "deadline": 1753952400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.974594522836444
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753948800000,
+      "side": -1,
+      "reference": 3304.823,
+      "stop": 3317.5038950577336,
+      "target": 3285.8016574133994,
+      "deadline": 1753970400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.45393003848914
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1753952400000,
+      "side": -1,
+      "reference": 3310.014,
+      "stop": 3322.9941256619722,
+      "target": 3290.543811507042,
+      "deadline": 1753974000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 8.653417107981316
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1754028000000,
+      "side": -1,
+      "reference": 3296.774,
+      "stop": 3308.6397783931507,
+      "target": 3278.9753324102735,
+      "deadline": 1754049600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.910518928767239
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1754049600000,
+      "side": -1,
+      "reference": 3300.371,
+      "stop": 3311.7428892005564,
+      "target": 3283.3131661991656,
+      "deadline": 1754071200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.581259467037507
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1754370000000,
+      "side": 1,
+      "reference": 3371.208,
+      "stop": 3361.695801877353,
+      "target": 3385.476297183971,
+      "deadline": 1754391600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.341465415098065
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1754391600000,
+      "side": 1,
+      "reference": 3353.282,
+      "stop": 3342.732483732957,
+      "target": 3369.106274400565,
+      "deadline": 1754413200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.033010844695519
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1754395200000,
+      "side": 1,
+      "reference": 3351.469,
+      "stop": 3341.1878468627274,
+      "target": 3366.8907297059086,
+      "deadline": 1754416800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.85410209151501
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1754452800000,
+      "side": 1,
+      "reference": 3374.649,
+      "stop": 3364.584705237258,
+      "target": 3389.745442144113,
+      "deadline": 1754474400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.709529841828023
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1754456400000,
+      "side": 1,
+      "reference": 3372.494,
+      "stop": 3362.6895711332722,
+      "target": 3387.2006433000915,
+      "deadline": 1754478000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.536285911151824
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1754470800000,
+      "side": 1,
+      "reference": 3365.24,
+      "stop": 3355.2180206306675,
+      "target": 3380.272969053998,
+      "deadline": 1754492400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.6813195795547715
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755226800000,
+      "side": -1,
+      "reference": 3340.517,
+      "stop": 3351.3407752238204,
+      "target": 3324.281337164269,
+      "deadline": 1755248400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.215850149213658
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755230400000,
+      "side": -1,
+      "reference": 3343.512,
+      "stop": 3354.07281483897,
+      "target": 3327.670777741546,
+      "deadline": 1755252000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.040543225979724
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755234000000,
+      "side": -1,
+      "reference": 3345.511,
+      "stop": 3355.676644623016,
+      "target": 3330.262533065476,
+      "deadline": 1755255600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.777096415343997
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755514800000,
+      "side": 1,
+      "reference": 3346.689,
+      "stop": 3336.0128702954917,
+      "target": 3362.703194556762,
+      "deadline": 1755536400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.117419803005454
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755669600000,
+      "side": -1,
+      "reference": 3323.46,
+      "stop": 3331.4758713206975,
+      "target": 3311.436193018954,
+      "deadline": 1755691200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.343914213798325
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755676800000,
+      "side": -1,
+      "reference": 3324.875,
+      "stop": 3332.8008893214933,
+      "target": 3312.98616601776,
+      "deadline": 1755698400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.283926214328945
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755680400000,
+      "side": -1,
+      "reference": 3324.982,
+      "stop": 3332.8522406371812,
+      "target": 3313.1766390442276,
+      "deadline": 1755702000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.246827091454311
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755684000000,
+      "side": -1,
+      "reference": 3326.203,
+      "stop": 3333.928856727185,
+      "target": 3314.6142149092225,
+      "deadline": 1755705600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.150571151456736
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755687600000,
+      "side": -1,
+      "reference": 3326.604,
+      "stop": 3334.214763219185,
+      "target": 3315.187855171222,
+      "deadline": 1755709200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.073842146123498
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1755738000000,
+      "side": 1,
+      "reference": 3342.368,
+      "stop": 3334.4110144962715,
+      "target": 3354.3034782555924,
+      "deadline": 1755759600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.30465700248548
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756087200000,
+      "side": 1,
+      "reference": 3362.89,
+      "stop": 3352.2235050870177,
+      "target": 3378.889742369473,
+      "deadline": 1756108800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.110996608654698
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756162800000,
+      "side": 1,
+      "reference": 3364.355,
+      "stop": 3356.751246805639,
+      "target": 3375.7606297915418,
+      "deadline": 1756184400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.069168796240814
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756166400000,
+      "side": 1,
+      "reference": 3354.883,
+      "stop": 3346.474999700857,
+      "target": 3367.495000448714,
+      "deadline": 1756188000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.605333532761845
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756202400000,
+      "side": 1,
+      "reference": 3372.074,
+      "stop": 3360.574159038794,
+      "target": 3389.3237614418094,
+      "deadline": 1756224000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.666560640804232
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756206000000,
+      "side": 1,
+      "reference": 3372.034,
+      "stop": 3360.506170540591,
+      "target": 3389.3257441891133,
+      "deadline": 1756227600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 7.685219639605941
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756260000000,
+      "side": 1,
+      "reference": 3386.36,
+      "stop": 3376.4674827415733,
+      "target": 3401.1987758876403,
+      "deadline": 1756281600000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.595011505617906
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756263600000,
+      "side": 1,
+      "reference": 3384.291,
+      "stop": 3374.5796426801244,
+      "target": 3398.858035979814,
+      "deadline": 1756285200000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.474238213250474
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756267200000,
+      "side": 1,
+      "reference": 3380.695,
+      "stop": 3371.252516857649,
+      "target": 3394.8587247135265,
+      "deadline": 1756288800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.2949887615673505
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756270800000,
+      "side": 1,
+      "reference": 3375.054,
+      "stop": 3365.4926732099584,
+      "target": 3389.3959901850626,
+      "deadline": 1756292400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 6.374217860027855
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756342800000,
+      "side": 1,
+      "reference": 3391.989,
+      "stop": 3383.200147241307,
+      "target": 3405.1722791380394,
+      "deadline": 1756364400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.859235172461963
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756346400000,
+      "side": 1,
+      "reference": 3386.115,
+      "stop": 3377.1565275543385,
+      "target": 3399.552708668492,
+      "deadline": 1756368000000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.972314963774331
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756429200000,
+      "side": 1,
+      "reference": 3413.506,
+      "stop": 3404.633651452485,
+      "target": 3426.8145228212716,
+      "deadline": 1756450800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.914899031676396
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756432800000,
+      "side": 1,
+      "reference": 3410.038,
+      "stop": 3401.1881539885876,
+      "target": 3423.3127690171186,
+      "deadline": 1756454400000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.899897340941526
+      }
+    },
+    {
+      "configuration": "forex.custom-replacement-gold-rsi-h1-v1",
+      "symbol": "XAUUSD",
+      "at": 1756465200000,
+      "side": 1,
+      "reference": 3405.62,
+      "stop": 3397.8025295477487,
+      "target": 3417.346205678377,
+      "deadline": 1756486800000,
+      "feature": {
+        "research_only": true,
+        "entry_engine_version": 1,
+        "max_bars_in_trade": 6,
+        "atr14": 5.211646968167615
+      }
+    }
+  ],
+  "rejections": {
+    "REPLACEMENT_NATIVE_HISTORY_REQUIRED": 1246,
+    "REPLACEMENT_TRIGGER_ABSENT": 2390,
+    "DECLARED_HORIZON_CROSSES_ROLLOVER": 25
+  },
+  "sourceBars": 46962,
+  "completedHours": 3905,
+  "limitations": [
+    "Unchanged native evaluator on newly matched previously used dates",
+    "Known six-hour horizon excludes a New York 17:00 rollover crossing",
+    "No strategy promotion or actual broker order"
+  ]
+}

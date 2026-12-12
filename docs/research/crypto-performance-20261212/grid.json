@@ -1,0 +1,1059 @@
+{
+  "configs": [
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S001",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S002",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S003",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S004",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S005",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S006",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S007",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S008",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S009",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S010",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S011",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C1_FVG"
+      ],
+      "id": "S012",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S013",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S014",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S015",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S016",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S017",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S018",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S019",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S020",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S021",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S022",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S023",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C2_DONCHIAN"
+      ],
+      "id": "S024",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S025",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S026",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S027",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S028",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S029",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S030",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S031",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S032",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S033",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S034",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S035",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "S036",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S037",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S038",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S039",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S040",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S041",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S042",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S043",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S044",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S045",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S046",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S047",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "S048",
+      "mechanism": "retained_entry_new_exit_or_filter",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S049",
+      "mechanism": "new_hypothesis",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S050",
+      "mechanism": "new_hypothesis",
+      "variant": 0
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S051",
+      "mechanism": "new_hypothesis",
+      "variant": 0
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S052",
+      "mechanism": "new_hypothesis",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S053",
+      "mechanism": "new_hypothesis",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S054",
+      "mechanism": "new_hypothesis",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S055",
+      "mechanism": "new_hypothesis",
+      "variant": 1
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S056",
+      "mechanism": "new_hypothesis",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S057",
+      "mechanism": "new_hypothesis",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S058",
+      "mechanism": "new_hypothesis",
+      "variant": 2
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S059",
+      "mechanism": "new_hypothesis",
+      "variant": 2
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "S060",
+      "mechanism": "new_hypothesis",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S061",
+      "mechanism": "new_hypothesis",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S062",
+      "mechanism": "new_hypothesis",
+      "variant": 0
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S063",
+      "mechanism": "new_hypothesis",
+      "variant": 0
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S064",
+      "mechanism": "new_hypothesis",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S065",
+      "mechanism": "new_hypothesis",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S066",
+      "mechanism": "new_hypothesis",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S067",
+      "mechanism": "new_hypothesis",
+      "variant": 1
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S068",
+      "mechanism": "new_hypothesis",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_1R_48H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S069",
+      "mechanism": "new_hypothesis",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S070",
+      "mechanism": "new_hypothesis",
+      "variant": 2
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S071",
+      "mechanism": "new_hypothesis",
+      "variant": 2
+    },
+    {
+      "exit": "TRAIL_2ATR_120H",
+      "families": [
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "S072",
+      "mechanism": "new_hypothesis",
+      "variant": 2
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG",
+        "C2_DONCHIAN"
+      ],
+      "id": "C073",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG",
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "C074",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG",
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "C075",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG",
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "C076",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C077",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C2_DONCHIAN",
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "C078",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C2_DONCHIAN",
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "C079",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C2_DONCHIAN",
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "C080",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C2_DONCHIAN",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C081",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C6_EMA20_50_PULLBACK",
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "C082",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C6_EMA20_50_PULLBACK",
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "C083",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C6_EMA20_50_PULLBACK",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C084",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY",
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "C085",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C086",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C087",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "C1_FVG",
+        "C2_DONCHIAN",
+        "C6_EMA20_50_PULLBACK",
+        "OPENING_FLOW_PERSISTENCE",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C088",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG",
+        "C2_DONCHIAN"
+      ],
+      "id": "C089",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG",
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "C090",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG",
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "C091",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG",
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "C092",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C093",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C2_DONCHIAN",
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "C094",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C2_DONCHIAN",
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "C095",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C2_DONCHIAN",
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "C096",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C2_DONCHIAN",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C097",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C6_EMA20_50_PULLBACK",
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "C098",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C6_EMA20_50_PULLBACK",
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "C099",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C6_EMA20_50_PULLBACK",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C100",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY",
+        "OPENING_FLOW_PERSISTENCE"
+      ],
+      "id": "C101",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C102",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "OPENING_FLOW_PERSISTENCE",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C103",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    },
+    {
+      "exit": "HALF_1R_RUN_3R_96H",
+      "families": [
+        "C1_FVG",
+        "C2_DONCHIAN",
+        "C6_EMA20_50_PULLBACK",
+        "OPENING_FLOW_PERSISTENCE",
+        "BTC_FLOW_PROPAGATION"
+      ],
+      "id": "C104",
+      "mechanism": "predeclared_combination",
+      "variant": 1
+    }
+  ],
+  "controls": [
+    {
+      "exit": "CELL47_NATIVE",
+      "families": [
+        "C1_FVG",
+        "C2_DONCHIAN",
+        "C6_EMA20_50_PULLBACK"
+      ],
+      "id": "CONTROL_CELL47",
+      "mechanism": "retained_control",
+      "variant": 0
+    },
+    {
+      "exit": "H4_5R_768H",
+      "families": [
+        "H4_PULLBACK_HOURLY_PROXY"
+      ],
+      "id": "CONTROL_PERSONAL_H4",
+      "mechanism": "retained_hourly_proxy_control",
+      "variant": 0
+    },
+    {
+      "exit": "FULL_2R_72H",
+      "families": [
+        "OFF_PHASE_FLOW"
+      ],
+      "id": "DIAGNOSTIC_OFF_PHASE",
+      "mechanism": "negative_control_not_selection_candidate",
+      "variant": 1
+    }
+  ],
+  "costs_bps_per_side": {
+    "adverse": [
+      6,
+      10
+    ],
+    "ordinary": [
+      6,
+      5
+    ]
+  },
+  "development": [
+    "2025-01-01",
+    "2026-01-01"
+  ],
+  "entry_variant_count": 3,
+  "excluded_from_all_data": [
+    "2026-11-01",
+    "2027-01-01"
+  ],
+  "exit_packages": [
+    "FULL_1R_48H",
+    "FULL_2R_72H",
+    "HALF_1R_RUN_3R_96H",
+    "TRAIL_2ATR_120H"
+  ],
+  "frozen_before_outcomes": true,
+  "mechanism_count": 6,
+  "new_mechanisms": [
+    "OPENING_FLOW_PERSISTENCE",
+    "BTC_FLOW_PROPAGATION"
+  ],
+  "personal_scenarios": {
+    "risk_pct": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "slots": [
+      1,
+      2,
+      3
+    ]
+  },
+  "reused_chronological_validation": [
+    "2026-01-01",
+    "2026-11-01"
+  ],
+  "schema": "crypto-performance-grid/v1",
+  "selection_limit_per_mode": 2
+}
