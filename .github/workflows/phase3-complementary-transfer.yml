@@ -1,0 +1,39 @@
+name: Phase 3 complementary portfolio transfer
+on:
+  push:
+    branches: [release/phase3-forex-gold]
+    paths:
+      - 'scripts/research/phase3/complementary-transfer.ts'
+      - '.github/workflows/phase3-complementary-transfer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48927414791
+          pattern: phase3-alternative-*
+          path: /tmp/complementary
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48928815256
+          name: phase3-native-shortlist-XAUUSD
+          path: /tmp/complementary/base
+      - run: node --import tsx scripts/research/phase3/complementary-transfer.ts /tmp/complementary /tmp/complementary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-complementary-transfer-results
+          path: /tmp/complementary.json
