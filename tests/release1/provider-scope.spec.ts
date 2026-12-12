@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { EXPECTED_SUPABASE_PROJECT_REF } from '../../src/lib/supabaseEnv';
 
 const customer = '22222222-2222-4222-8222-222222222222';
 const accountId = '33333333-3333-4333-8333-333333333333';
@@ -11,6 +12,14 @@ const account = {
 const scopedUrl = `/admin/providers?customer=${customer}&account=${accountId}`;
 async function shell(page: Page) {
   await page.addInitScript(() => sessionStorage.setItem('hashibot.owner-preview.v1', 'admin-shell'));
+}
+async function authenticatedAdmin(page: Page) {
+  const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'admin@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+  await page.addInitScript(({ ref, user }) => {
+    const expires_at = Math.floor(Date.now() / 1000) + 3600;
+    localStorage.setItem(`sb-${ref}-auth-token`, JSON.stringify({ access_token: `e30.${btoa(JSON.stringify({ sub: user.id, role: 'authenticated', exp: expires_at }))}.fixture`, refresh_token: 'browser-fixture', token_type: 'bearer', expires_in: 3600, expires_at, user }));
+  }, { ref: EXPECTED_SUPABASE_PROJECT_REF, user });
+  return user;
 }
 const snapshot = {
   observedAt: null, source: null, finance: null, positions: null, orders: null,
@@ -102,17 +111,20 @@ test('invalid provider scopes never broaden into an unfiltered account request',
 });
 
 test('accepted strategy changes with failed readback show unavailable data and cannot retain stale controls', async ({ page }) => {
-  await shell(page);
+  const user = await authenticatedAdmin(page);
   let readbackFails = false;
   await page.route('**/*.supabase.co/**', async route => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/auth/v1/user')) return route.fulfill({ json: user });
+    if (url.pathname.endsWith('/profiles')) return route.fulfill({ json: { ...user, role: 'admin', full_name: 'Owner browser fixture' } });
     if (url.pathname.endsWith('/execution_accounts_safe')) return readbackFails
-      ? route.fulfill({ status: 503, json: { message: 'Account readback unavailable' } })
+      ? route.fulfill({ status: 503, headers: { 'retry-after': '0', 'access-control-expose-headers': 'retry-after' }, json: { message: 'Account readback unavailable' } })
       : route.fulfill({ json: [account] });
     if (url.pathname.endsWith('/phase-h-authority')) {
       const body = route.request().postDataJSON();
       if (body.action === 'admin_apply_tier_preset') {
         expect(body.customer_id).toBe(customer); expect(body.execution_account_id).toBe(accountId);
+        expect(route.request().headers().authorization).toMatch(/^Bearer e30\./);
         readbackFails = true; return route.fulfill({ json: { state: 'SAVED' } });
       }
       return route.fulfill({ json: { state: 'LOADED', data: body.action === 'admin_account_detail' ? snapshot : [], owner_approved_ids: [], released_ids: [] } });
@@ -120,7 +132,10 @@ test('accepted strategy changes with failed readback show unavailable data and c
     return route.fulfill({ json: [] });
   });
   await page.goto(scopedUrl);
-  await page.getByRole('button', { name: 'Apply default account tier preset', exact: true }).click();
+  const preset = page.getByRole('region', { name: 'Account strategy selection', exact: true }).getByRole('button', { name: 'Apply default account tier preset', exact: true });
+  await expect(preset).toBeEnabled();
+  await preset.click();
+  await expect.poll(() => readbackFails).toBe(true);
   await expect(page.getByRole('alert')).toContainText('The server accepted the change, but the refreshed account could not be loaded');
   await expect(page.getByRole('region', { name: 'Selected provider account' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Provider connections' }).getByText('Account count unavailable', { exact: true })).toHaveCount(3);

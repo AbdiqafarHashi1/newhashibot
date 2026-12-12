@@ -130,7 +130,7 @@ test('denied Start targets the selected account and never claims entries were st
   const selected = page.getByRole('region', {name: 'Selected execution account'});
   await expect(selected).toBeVisible();
   await selected.getByRole('button', {name: 'Start new entries', exact: true}).click();
-  await expect(selected.getByRole('status')).toContainText('ACCOUNT PROTECTION REQUIRED');
+  await expect(selected.getByRole('status').filter({hasText: /^ACCOUNT PROTECTION REQUIRED$/})).toBeVisible();
   expect(controls).toEqual([{action: 'set_account_control', execution_account_id: accountId, control: 'START'}]);
   await expect(page.getByText('Start request recorded for this account.', {exact: false})).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -140,7 +140,8 @@ test('denied Start targets the selected account and never claims entries were st
 test('accepted limits with failed readback are not displayed as a successful saved configuration', async ({page}) => {
   let saved = false;
   await adminFixture(page, async (route, url) => {
-    if (url.pathname.endsWith('/execution_accounts_safe')) return saved ? route.fulfill({status: 503, json: {message: 'Readback unavailable'}}) : route.fulfill({json: [account()]});
+    // Exercise exhausted readback failure without waiting through the SDK's 1s/2s/4s retry backoff.
+    if (url.pathname.endsWith('/execution_accounts_safe')) return saved ? route.fulfill({status: 503, headers: {'retry-after': '0', 'access-control-expose-headers': 'retry-after'}, json: {message: 'Readback unavailable'}}) : route.fulfill({json: [account()]});
     if (url.pathname.endsWith('/phase-h-authority')) {
       const body = route.request().postDataJSON();
       if (body.action === 'admin_account_controls') {
