@@ -389,5 +389,46 @@
     "The Windows installer change was limited to two invalid color names; no installer/service was run.",
     "This receipt establishes no profitability, public qualification, payout, live deployment or user-account activation.",
     "Check exact revision CI and the separate release checklist before deployment."
-  ]
+  ],
+  "followup_verification": {
+    "reason": "The full existing operations CI retained three assertions that predated intentional Instant support. Updated only two test files; production code is unchanged.",
+    "tests_passed": 18,
+    "failures": 0,
+    "test_files": [
+      "tests/operations/executionProviderDraft.test.ts",
+      "tests/operations/unsupportedPropPreset.test.ts",
+      "tests/operations/phase3AccountModes.test.ts",
+      "tests/operations/propBuyerSetup.test.ts"
+    ],
+    "overlap_notice": "This run includes existing cases from the 363-test combined run and is not added to that total.",
+    "new_test_file_fingerprints": [
+      {
+        "path": "tests/operations/executionProviderDraft.test.ts",
+        "sha256": "fe5e5b2327c671006335028aa508366bd609efbdafbbf0bd77465391668c5323"
+      },
+      {
+        "path": "tests/operations/unsupportedPropPreset.test.ts",
+        "sha256": "227c8c6d7834a0a2ba84bad004c73286c79a754a58abc2e086e464171b97ea87"
+      }
+    ],
+    "reported_by": "provider_rules reviewer"
+  },
+  "integration_ci_at_source_commit": {
+    "commit": "21ab2ce07b2d04d23b6d8f72e302b55d8474a56c",
+    "passed": [
+      {
+        "workflow": "Phase 3 Forex and Gold acceptance",
+        "url": "https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/48937676201"
+      },
+      {
+        "workflow": "Native isolated migration rehearsal; PostgreSQL 15 and 17, unchanged and compatibility chains",
+        "url": "https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/48937679833"
+      },
+      {
+        "workflow": "Phase 3 sequential challenge evidence",
+        "url": "https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/48937676258"
+      }
+    ],
+    "followup_gate": "Original HashiBot SaaS checks must pass at the corrected test revision; its earlier run stopped at the three obsolete Instant assertions."
+  }
 }
