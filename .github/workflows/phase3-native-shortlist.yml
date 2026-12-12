@@ -1,0 +1,61 @@
+name: Phase 3 native shortlist and account scenarios
+on:
+  push:
+    branches: [release/phase3-forex-gold]
+    paths:
+      - 'scripts/research/phase3/shortlist-reference.ts'
+      - 'scripts/research/phase3/shortlist-portfolios.ts'
+      - '.github/workflows/phase3-native-shortlist.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shortlist-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [EURUSD, XAUUSD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - name: Acquire six months and replay exact candidate evaluator
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        run: |
+          mkdir -p /tmp/shortlist
+          python scripts/research/launch/acquire_exness_history.py --symbols "$SYMBOL" --months 2026-06,2026-07,2026-08,2026-09,2026-10,2026-11 --out /tmp/shortlist/data
+          node --import tsx scripts/research/phase3/shortlist-reference.ts /tmp/shortlist/data "$SYMBOL" "/tmp/shortlist/$SYMBOL.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-native-shortlist-${{ matrix.symbol }}
+          path: /tmp/shortlist/*.json
+  account-scenarios:
+    needs: shortlist-reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase3-native-shortlist-*
+          path: /tmp/shortlist
+      - run: node --import tsx scripts/research/phase3/shortlist-portfolios.ts /tmp/shortlist /tmp/shortlist-modes.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-native-shortlist-modes
+          path: /tmp/shortlist-modes.json
