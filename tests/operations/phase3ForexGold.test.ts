@@ -8,11 +8,11 @@ import {TURBO_IDS} from '../../supabase/functions/_shared/gold-turbo-lease.ts';
 import {phase3PropReview,type Phase3Evidence} from '../../supabase/functions/_shared/phase3-prop-programs.ts';
 import {watchWidth} from '../../supabase/functions/_shared/conditional-contract.ts';
 import type {StrategyCandle,StrategyEvaluationContext} from '../../supabase/functions/_shared/professional-strategies.ts';
-test('eight Phase 3 entry identities have fixed native market and mode scope',()=>{
- const rules=phase3ForexRules();assert.equal(rules.length,8);
+test('Phase 3 historical and replacement identities retain native market and mode scope',()=>{
+ const rules=phase3ForexRules();assert.equal(rules.length,11);
  for(const rule of rules){
   const d=executionEntryDefinitions().find(x=>x.id===rule.id)!;
-  assert.ok(d.config.allowed_symbols.includes('XAUUSD'));assert.equal(d.config.enabled,false);
+  assert.deepEqual(d.config.allowed_symbols,rule.symbols);assert.equal(d.config.enabled,false);
   assert.equal(executionCandidateModeAllowed(d.id,'PERSONAL'),!isRetiredPhase3Forex(d.id)&&rule.modes?.includes('PERSONAL'));
   assert.equal(executionCandidateModeAllowed(d.id,'PROP_INSTANT'),!isRetiredPhase3Forex(d.id)&&rule.modes?.includes('PROP_INSTANT'));
   const release={id:'fixture',strategy_id:d.id,state:'PROMOTED',release_kind:'FORWARD_DEMO',immutable_configuration:{minSignalGrade:'A',strategies:[{id:d.id,version:d.version,enabled:true,minScore:d.config.min_score,minRiskReward:d.config.min_rr,maxBarsInTrade:d.config.max_bars_in_trade,symbols:d.config.allowed_symbols,timeframes:d.config.allowed_timeframes,parameters:{entry_engine_version:1}}]}};
@@ -72,4 +72,15 @@ test('instant balance-trailing rules and reward review are not interchangeable',
  assert.equal(phase3PropReview({...n,elapsedDays:14}).state,'REWARD_REVIEW');
  assert.equal(phase3PropReview({...n,equity:9999}).state,'BREACH_OR_FLOOR_LOCK');
  assert.equal(phase3PropReview({...n,elapsedDays:14}).dispatchAllowed,false);
+});
+
+test('Gold RSI replacement is causal, source-bound and scoped',()=>{
+ const id='forex.custom-replacement-gold-rsi-h1-v1',d=executionEntryDefinitions().find(x=>x.id===id)!;
+ const end=Date.parse('2026-12-10T10:00:00Z'),w=3600000;
+ const candles=Array.from({length:120},(_,i)=>{const close=i<116?100+i*.2:123-(i-115)*.7;return {symbol:'XAUUSD',market_type:'forex',timeframe:'1h',source:'mt5:fixture',open_time:new Date(end-(120-i)*w).toISOString(),open:close,high:close+.2,low:close-.2,close,volume:100} as StrategyCandle});
+ const ctx={symbol:'XAUUSD',market:'forex',timeframe:'1h',evaluated_at:new Date(end).toISOString(),candles,indicators:{}} as StrategyEvaluationContext;
+ const x=d.evaluate(ctx);assert.equal(x.status,'candidate',JSON.stringify(x));assert.equal(x.direction,'buy');assert.equal(x.risk_reward,1.5);
+ assert.equal(d.evaluate({...ctx,symbol:'EURUSD'}).status,'rejected');assert.equal(d.evaluate({...ctx,evaluated_at:new Date(end+91000).toISOString()}).status,'rejected');
+ const ref={...ctx,candles:candles.map(b=>({...b,source:'EXNESS_BROKER_BID_ASK'}))};assert.equal(d.evaluate(ref).status,'rejected');assert.equal(evaluatePhase3ExnessReference(id,ref).status,'candidate');
+ assert.equal(d.config.enabled,false);
 });

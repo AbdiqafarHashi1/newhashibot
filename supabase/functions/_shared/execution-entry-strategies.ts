@@ -1,3 +1,4 @@
+import {REPLACEMENT_RULES,replacementEntryDefinitions,evaluateReplacementReference} from './phase3-replacement-entries.ts';
 import {customCryptoProfile} from './crypto-custom-mode-v2.ts';
 import {customCryptoRule} from './crypto-custom-strategies.ts';
 import {isExpandedGrowthId} from './crypto-expanded-growth.ts';
@@ -181,6 +182,7 @@ function evaluate(rule: Rule, ctx: StrategyEvaluationContext, historicalExness=f
 }
 
 export function executionEntryProfile(id: string) {
+  const replacement=REPLACEMENT_RULES.find(r=>r.id===id);if(replacement)return {family:replacement.family};
   const revised=customCryptoProfile(id);if(revised)return {family:revised.family};
   if(id===VIP_EXECUTION_SCALP_ID||isExpandedGrowthId(id))return {family:'TREND' as const};
   const custom=customCryptoRule(id);if(custom)return {family:custom.family};
@@ -194,6 +196,7 @@ export const isRetiredPhase3Forex=(id:string)=>RETIRED_PHASE3_FOREX_IDS.includes
 
 export function executionCandidateModeAllowed(id:string, mode:string){
  if(isRetiredPhase3Forex(id))return false;
+ const replacement=REPLACEMENT_RULES.find(r=>r.id===id);if(replacement)return replacement.modes.includes(mode);
  const modeRule=rules.find(r=>r.id===id&&r.modes);if(modeRule)return modeRule.modes!.includes(mode);
  const revised=customCryptoProfile(id);if(revised)return revised.mode==='PERSONAL'&&mode==='PERSONAL';
  // Failed research identities are not executable on any account. A new
@@ -209,16 +212,17 @@ export function executionCandidateModeAllowed(id:string, mode:string){
 }
 
 export function executionEntryDefinitions(): StrategyDefinition[] {
-  return rules.map(rule=>({id:rule.id,legacyName:rule.id,version:'1.0.0',market:rule.market,lifecycle:'RESEARCH',
+  return [...rules.map(rule=>({id:rule.id,legacyName:rule.id,version:'1.0.0',market:rule.market,lifecycle:'RESEARCH',
     publicationMode:'SHADOW',certification:'RESEARCH',config:{strategy_name:rule.id,enabled:false,min_score:75,
       min_rr:rule.reward>=2?1.3:1.05,max_bars_in_trade:rule.hold,allowed_symbols:[...rule.symbols],allowed_timeframes:[rule.tf],params:{}},
-    evaluate:ctx=>evaluate(rule,ctx)}));
+    evaluate:ctx=>evaluate(rule,ctx)} as StrategyDefinition)),...replacementEntryDefinitions()];
 }
 
-export const phase3ForexRules=()=>rules.filter(r=>r.modes).map(({entry,...r})=>r);
+export const phase3ForexRules=()=>[...rules.filter(r=>r.modes).map(({entry,...r})=>r),...REPLACEMENT_RULES];
 
 /** Offline reference-price research only. Production definitions never call this function. */
 export function evaluatePhase3ExnessReference(id:string,ctx:StrategyEvaluationContext):LegacyStrategyResult {
+ if(REPLACEMENT_RULES.some(r=>r.id===id))return evaluateReplacementReference(id,ctx);
  const rule=rules.find(r=>r.id===id&&r.modes&&r.market==='forex');
  return rule?evaluate(rule,ctx,true):rejection('PHASE3_REFERENCE_SCOPE_MISMATCH');
 }

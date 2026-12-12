@@ -90,5 +90,5 @@ for(const rule of candidates){
   results.push({...summary,ledger:trades});console.log(JSON.stringify(summary));
  }
 }
-if(results.length!==candidates.length*MONTHS.length*2)throw Error('INCOMPLETE_PHASE3_REFERENCE_MATRIX');
+if(results.length!==candidates.filter(c=>c.symbols.includes(symbol)).length*MONTHS.length*2)throw Error('INCOMPLETE_PHASE3_REFERENCE_MATRIX');
 writeFileSync(out,JSON.stringify({symbol,sources,results,limitations:['Reference broker quote bars, not customer or prop firm execution','Next observed bar open, stop first when both levels touched, observed spread, scenario commission/slippage','Unresolved gaps and period-edge trades excluded and counted; this can bias results','September and October kept separate, no post-result selection; not a new sealed holdout','No swaps, economic calendar or order latency; not release or payout evidence']},null,2));
