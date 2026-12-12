@@ -156,7 +156,15 @@ def summarize(t,name):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--days',default='06,14,22');p.add_argument('--start-hour',type=int,default=8);p.add_argument('--end-hour',type=int,default=16);p.add_argument('--cadence-ms',type=int,default=5000);p.add_argument('--capitals',default='100,500,1000,25000');p.add_argument('--native-quote-bars',action='store_true');p.add_argument('--research-risk-pct',type=float,choices=[1,2,3,5]);p.add_argument('--research-strategy-exits',action='store_true');p.add_argument('--research-momentum-variant',choices=['BASELINE_RETEST','SESSION_BREAKOUT']);p.add_argument('--research-basket-target-pct',type=float,choices=[.2,.4]);p.add_argument('--rapid-basket',action='store_true');p.add_argument('--scenario-leverage',type=int,choices=[100,400,500],default=100);p.add_argument('--lineups',default='');p.add_argument('--slippage',type=float,default=.02);p.add_argument('--output',type=Path,default=ROOT/'.tmp/gold-turbo-baseline.json');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--days',default='06,14,22');p.add_argument('--start-hour',type=int,default=8);p.add_argument('--end-hour',type=int,default=16);p.add_argument('--cadence-ms',type=int,default=5000);p.add_argument('--capitals',default='100,500,1000,25000');p.add_argument('--native-quote-bars',action='store_true');p.add_argument('--research-risk-pct',type=float,choices=[1,2,3,5]);p.add_argument('--research-strategy-exits',action='store_true');p.add_argument('--research-momentum-variant',choices=['BASELINE_RETEST','SESSION_BREAKOUT']);p.add_argument('--research-basket-target-pct',type=float,choices=[.2,.4]);p.add_argument('--rapid-basket',action='store_true');p.add_argument('--rapid-research-model',choices=['IMPULSE','EXHAUSTION','BREAK_RETEST']);p.add_argument('--scenario-leverage',type=int,choices=[100,400,500],default=100);p.add_argument('--lineups',default='');p.add_argument('--slippage',type=float,default=.02);p.add_argument('--output',type=Path,default=ROOT/'.tmp/gold-turbo-baseline.json');a=p.parse_args()
+    if a.rapid_research_model:
+        if not a.rapid_basket:raise ValueError('RAPID_RESEARCH_MODEL_REQUIRES_RAPID_BASKET')
+        import importlib.util
+        import gold_turbo.runtime as rt
+        module_path=Path(__file__).with_name('rapid_research.py')
+        module_spec=importlib.util.spec_from_file_location('offline_rapid_research',module_path)
+        module=importlib.util.module_from_spec(module_spec);module_spec.loader.exec_module(module)
+        rt.RapidScalper=lambda:module.ResearchRapid(a.rapid_research_model)
     execution_source_hashes={str(v.relative_to(AGENT_ROOT)):hashlib.sha256(v.read_bytes()).hexdigest() for v in sorted((AGENT_ROOT/'gold_turbo').glob('*.py'))}
     execution_protocol=json.loads((AGENT_ROOT/'PERSONAL_RESEARCH_ONLY.json').read_text()) if a.research_risk_pct is not None else None
     execution_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -231,6 +239,9 @@ def main():
     if a.research_basket_target_pct is not None:result['assumptions']['basket_target_pct']=a.research_basket_target_pct
     result['assumptions'].update(non_flagship_profit_exit_mode='STRATEGY_EXITS' if a.research_strategy_exits else 'EQUITY_TARGET',standalone_momentum_variant=a.research_momentum_variant or 'BASELINE_RETEST')
     result['assumptions']['leverage']=a.scenario_leverage
+    if a.rapid_research_model:
+        result['offline_research_model']=a.rapid_research_model
+        result['offline_model_sha256']=hashlib.sha256(Path(__file__).with_name('rapid_research.py').read_bytes()).hexdigest()
     if a.rapid_basket:
         result['assumptions'].update(execution_style='RAPID_BASKET',risk_per_decision_pct=1,daily_loss_pct=4,peak_loss_pct=20,max_open_risk_pct=2,rapid_children=5,rapid_child_lots=.01,close_request_after_ms=3000,basket_deadline_ms=5000)
         for row,(_,t,_,_) in zip(rows,cases):

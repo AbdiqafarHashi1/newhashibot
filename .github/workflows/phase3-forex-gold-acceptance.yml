@@ -154,3 +154,44 @@ jobs:
           name: phase3-alternative-${{ matrix.symbol }}
           path: /tmp/phase3-alt/*.json
           if-no-files-found: warn
+  rapid-alternative-screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [IMPULSE, EXHAUSTION, BREAK_RETEST]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 requests python-dotenv
+      - name: Restore original pinned quotes
+        run: |
+          python - <<'PY'
+          import runpy
+          ns=runpy.run_path('scripts/research/gold-micro/acquire.py',run_name='phase3')
+          m=ns['acquire']('2026-10')
+          assert m['archiveSha256']=='a131b2c531a58c5e4470f9b65afea4d7894816d7c7bfd580dba70dbe877dc981'
+          PY
+      - name: Test separate rapid entry hypothesis
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          mkdir -p /tmp/rapid-alt
+          for COST in .02 .05; do
+            python -u scripts/research/gold-turbo/replay.py --rapid-basket --rapid-research-model "$MODEL" --scenario-leverage 400 --cadence-ms 200 --days 06,14,22 --start-hour 13 --end-hour 14 --capitals 1000 --lineups price-action-basket --slippage "$COST" --output "/tmp/rapid-alt/$MODEL-$COST.json"
+          done
+          python - <<'PY'
+          import json,pathlib
+          for p in pathlib.Path('/tmp/rapid-alt').glob('*.json'):
+              x=json.loads(p.read_text())
+              print(p.name,json.dumps(x['results']),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-rapid-alternative-${{ matrix.model }}
+          path: /tmp/rapid-alt/*.json
+          if-no-files-found: warn
