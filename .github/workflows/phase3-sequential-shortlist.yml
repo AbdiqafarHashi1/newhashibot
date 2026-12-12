@@ -1,0 +1,33 @@
+name: Phase 3 sequential challenge evidence
+on:
+  push:
+    branches: [release/phase3-forex-gold]
+    paths:
+      - scripts/research/phase3/sequential-shortlist.ts
+      - .github/workflows/phase3-sequential-shortlist.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sequential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48928815256
+          pattern: phase3-native-shortlist-*
+          path: /tmp/phase3-sequential
+      - run: node --import tsx scripts/research/phase3/sequential-shortlist.ts /tmp/phase3-sequential /tmp/phase3-sequential.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase3-sequential-shortlist-evidence
+          path: /tmp/phase3-sequential.json
