@@ -1,0 +1,5 @@
+# Phase 3 strategy replacement decision (2026-12-12)
+
+Evidence: GitHub Actions runs 48852717206, 48853458637, 48927414791 and 48927689461. Retire six negative-expectancy custom Forex identities from new selection, releases, and account admission. Keep their research definitions and historical evidence. Funded exhaustion and Instant reclaim are not qualified; positive but small or inconsistent samples. The three offline rapid experiments traded but lost money, so none is promoted. Existing legacy customer selections are unchanged pending comparable replacement evidence. No live orders or payout authorization.
+
+The replacement discovery must select configurations on development data only, freeze them, then report chronological transfer, sample count, adverse cost return, profit factor and drawdown. Do not call a research workflow pass a trading pass. Dedicated MT5 Instant execution/history integration remains open.

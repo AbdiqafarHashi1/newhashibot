@@ -188,7 +188,12 @@ export function executionEntryProfile(id: string) {
   return rule?{family:rule.family}:undefined;
 }
 
+/** Negative net expectancy in the Sep/Oct 2026 four-instrument reference screen. Preserve evaluators for evidence/reconciliation only. */
+export const RETIRED_PHASE3_FOREX_IDS:readonly string[]=["forex.custom-personal-impulse-v1","forex.custom-personal-sweep-v1","forex.custom-prop-compression-v1","forex.custom-prop-structure-v1","forex.custom-funded-value-v1","forex.custom-instant-retest-v1"];
+export const isRetiredPhase3Forex=(id:string)=>RETIRED_PHASE3_FOREX_IDS.includes(id);
+
 export function executionCandidateModeAllowed(id:string, mode:string){
+ if(isRetiredPhase3Forex(id))return false;
  const modeRule=rules.find(r=>r.id===id&&r.modes);if(modeRule)return modeRule.modes!.includes(mode);
  const revised=customCryptoProfile(id);if(revised)return revised.mode==='PERSONAL'&&mode==='PERSONAL';
  // Failed research identities are not executable on any account. A new

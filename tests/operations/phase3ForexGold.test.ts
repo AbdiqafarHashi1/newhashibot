@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {executionEntryDefinitions,phase3ForexRules,executionCandidateModeAllowed,evaluatePhase3ExnessReference} from '../../supabase/functions/_shared/execution-entry-strategies.ts';
+import {executionEntryDefinitions,phase3ForexRules,executionCandidateModeAllowed,evaluatePhase3ExnessReference,isRetiredPhase3Forex} from '../../supabase/functions/_shared/execution-entry-strategies.ts';
 import {phase3ForexReleaseScope,executionStrategyChoices,selectableEntryReleases} from '../../supabase/functions/_shared/execution-strategy-selection.ts';
 import {watchedStrategyCatalog} from '../../supabase/functions/_shared/watched-strategy-catalog.ts';
 import {goldTurboDraft,validateGoldTurboConfig} from '../../supabase/functions/_shared/gold-turbo-admin.ts';
@@ -13,12 +13,13 @@ test('eight Phase 3 entry identities have fixed native market and mode scope',()
  for(const rule of rules){
   const d=executionEntryDefinitions().find(x=>x.id===rule.id)!;
   assert.ok(d.config.allowed_symbols.includes('XAUUSD'));assert.equal(d.config.enabled,false);
-  assert.equal(executionCandidateModeAllowed(d.id,'PERSONAL'),rule.modes?.includes('PERSONAL'));
-  assert.equal(executionCandidateModeAllowed(d.id,'PROP_INSTANT'),rule.modes?.includes('PROP_INSTANT'));
+  assert.equal(executionCandidateModeAllowed(d.id,'PERSONAL'),!isRetiredPhase3Forex(d.id)&&rule.modes?.includes('PERSONAL'));
+  assert.equal(executionCandidateModeAllowed(d.id,'PROP_INSTANT'),!isRetiredPhase3Forex(d.id)&&rule.modes?.includes('PROP_INSTANT'));
   const release={id:'fixture',strategy_id:d.id,state:'PROMOTED',release_kind:'FORWARD_DEMO',immutable_configuration:{minSignalGrade:'A',strategies:[{id:d.id,version:d.version,enabled:true,minScore:d.config.min_score,minRiskReward:d.config.min_rr,maxBarsInTrade:d.config.max_bars_in_trade,symbols:d.config.allowed_symbols,timeframes:d.config.allowed_timeframes,parameters:{entry_engine_version:1}}]}};
-  assert.equal(phase3ForexReleaseScope(release),true);
+  assert.equal(phase3ForexReleaseScope(release),!isRetiredPhase3Forex(d.id));
   assert.equal(phase3ForexReleaseScope({...release,release_kind:'HISTORICAL'}),false);
-  assert.deepEqual(selectableEntryReleases([release],'demo'),[d.id]);
+  assert.deepEqual(selectableEntryReleases([release],'demo'),isRetiredPhase3Forex(d.id)?[]:[d.id]);
+  if(isRetiredPhase3Forex(d.id))assert.equal(executionStrategyChoices('MT5_PERSONAL','demo').some(x=>x.id===d.id),false);
   assert.deepEqual(selectableEntryReleases([release],'live'),[]);
   assert.equal(watchedStrategyCatalog([{...d.config,enabled:true}]).find(x=>x.id===d.id)?.config.enabled,false);
   assert.equal(executionStrategyChoices('MT5_PERSONAL','live',[d.id]).some(x=>x.id===d.id),false);
