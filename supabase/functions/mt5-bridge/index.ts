@@ -1,8 +1,9 @@
+import {refreshPhase3PropCycleReview} from '../_shared/phase3-prop-runtime.ts';
 import {loadGoldTurboLease} from '../_shared/gold-turbo-lease.ts';
 import {prepareMt5FeedBatch} from '../_shared/mt5-feed-candles.ts';
 import {collectMt5ProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import {verifyBridgeAccountEvidence,validateMt5ProviderSnapshot} from "../_shared/bridge-account-evidence.ts";
+import {verifyBridgeAccountEvidence,validateMt5ProviderSnapshot,verifyMt5SnapshotEnvironment} from "../_shared/bridge-account-evidence.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -340,7 +341,7 @@ Deno.serve(async (req: Request) => {
       if (commands && commands.length > 0) {
         const certified: typeof commands = [];
         for (const command of commands) {
-          if(command.operation==='OPEN_POSITION'){const a=await supabase.from('connected_execution_accounts').select('id,account_mode,runtime_control').eq('customer_id',String(body.owner_id)).eq('provider_account_identity',String(command.account_id)).maybeSingle();if(a.error||!a.data||a.data.runtime_control!=='START')continue;if(a.data.account_mode==='PROP_FUNDED'){const g=await supabase.from('prop_profit_cycles').select('state').eq('execution_account_id',a.data.id).order('cycle_number',{ascending:false}).limit(1).maybeSingle();if(g.error||g.data?.state!=='ACTIVE')continue;}}
+          if(command.operation==='OPEN_POSITION'){const a=await supabase.from('connected_execution_accounts').select('id,account_mode,runtime_control').eq('customer_id',String(body.owner_id)).eq('provider_account_identity',String(command.account_id)).maybeSingle();if(a.error||!a.data||!['START','RESUME'].includes(a.data.runtime_control))continue;if(['PROP_FUNDED','PROP_INSTANT'].includes(a.data.account_mode)){const g=await supabase.from('prop_profit_cycles').select('state').eq('execution_account_id',a.data.id).order('cycle_number',{ascending:false}).limit(1).maybeSingle();if(g.error||g.data?.state!=='ACTIVE')continue;}}
           if(['CLOSE_POSITION','CANCEL_ORDER'].includes(command.operation)&&command.payload?.weekend_rotation){const p=await supabase.rpc('authorize_weekend_management',{p_command:command.id,p_owner:String(body.owner_id),p_account:String(command.account_id),p_bridge:payload.bridge_id});if(p.error||!p.data)continue;(command as any).weekend_authorization=p.data;}
           if(['CLOSE_POSITION','CANCEL_ORDER'].includes(command.operation)&&command.payload?.expiry_entitlement_id){const p=await supabase.rpc('authorize_expiry_management',{p_command:command.id,p_owner:String(body.owner_id),p_account:String(command.account_id),p_bridge:payload.bridge_id});if(p.error||!p.data)continue;(command as any).expiry_authorization=p.data;}
           if(['CLOSE_POSITION','CANCEL_ORDER'].includes(command.operation)&&command.payload?.prop_profit_cycle_id){const p=await supabase.rpc('authorize_prop_profit_management',{p_command:command.id,p_owner:String(body.owner_id),p_account:String(command.account_id),p_bridge:payload.bridge_id});if(p.error||!p.data)continue;(command as any).profit_guard_authorization=p.data;}
@@ -457,6 +458,9 @@ Deno.serve(async (req: Request) => {
       if (targetAccountId) {
         const target=await scopedBridgeAccount("id,user_id,bridge_id,credential_capability,execution_enabled,account_type,execution_mode,policy,broker,server");
         const realOwnerId=String(target.user_id);
+        const logical=await supabase.from('connected_execution_accounts').select('id,customer_id,provider,provider_account_identity,environment').eq('customer_id',realOwnerId).eq('provider_account_identity',target.id).in('provider',['MT5','MT5_PERSONAL','MT5_PROP']).limit(2);
+        if(logical.error||logical.data?.length>1)throw new Error('MT5_ENVIRONMENT_ACCOUNT_MAPPING_REQUIRED');
+        verifyMt5SnapshotEnvironment(snap as Record<string,unknown>,target,logical.data?.[0]??null);
 
         // Insert snapshot into mt5_account_snapshots
         const { error: snapshotError } = await supabase
@@ -487,7 +491,7 @@ Deno.serve(async (req: Request) => {
             trade_permission: (snap as Record<string, unknown>).trade_permission === true,
             terminal_autotrading: (snap as Record<string, unknown>).autotrading === true,
             terminal_authenticated: (snap as Record<string, unknown>).terminal_authenticated === true,
-            terminal_identity: { ...((snap as Record<string, unknown>).terminal as Record<string, unknown> ?? {}), account_login: payload.account_number, account_server: (snap as Record<string, unknown>).server, economic_calendar: (snap as Record<string, unknown>).economic_calendar ?? null, hedging: (snap as Record<string, unknown>).hedging === true, provider_environment: (snap as Record<string, unknown>).environment },
+            terminal_identity: { ...((snap as Record<string, unknown>).terminal as Record<string, unknown> ?? {}), account_login: payload.account_number, account_server: (snap as Record<string, unknown>).server, economic_calendar: (snap as Record<string, unknown>).economic_calendar ?? null, history_coverage: (snap as Record<string, unknown>).history_coverage ?? null, hedging: (snap as Record<string, unknown>).hedging === true, provider_environment: (snap as Record<string, unknown>).environment },
             open_positions_count: positions.length,
             pending_orders_count: orders.length,
             captured_at: nowIso,
@@ -498,9 +502,9 @@ Deno.serve(async (req: Request) => {
         }
         const historyCoverage=(snap as Record<string,any>).history_coverage;
         if(historyCoverage){
-          const logical=await supabase.from('connected_execution_accounts').select('id,customer_id,provider').eq('customer_id',realOwnerId).eq('provider_account_identity',target.id).in('provider',['MT5_PERSONAL','MT5_PROP']).limit(2);
-          if(logical.error||logical.data?.length!==1)throw new Error('MT5_OUTCOME_ACCOUNT_MAPPING_REQUIRED');
+          if(logical.data?.length!==1)throw new Error('MT5_OUTCOME_ACCOUNT_MAPPING_REQUIRED');
           await collectMt5ProviderOutcomes(supabase,{customer_id:realOwnerId,account_id:logical.data[0].id},logical.data[0].provider,{from:historyCoverage.from,to:historyCoverage.to,currency:String(snap.currency??''),deals:payload.history??[]});
+          if(logical.data[0].provider==='MT5_PROP'){try{await refreshPhase3PropCycleReview(supabase,realOwnerId,logical.data[0].id);}catch(error){console.warn('PHASE3_PROVIDER_REVIEW_PENDING',error instanceof Error?error.message:'EVIDENCE_UNAVAILABLE');}}
         }
 
 

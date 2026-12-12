@@ -17,12 +17,15 @@ test('Phase 3 historical and replacement identities retain native market and mod
   assert.equal(executionCandidateModeAllowed(d.id,'PROP_INSTANT'),!isRetiredPhase3Forex(d.id)&&rule.modes?.includes('PROP_INSTANT'));
   const release={id:'fixture',strategy_id:d.id,state:'PROMOTED',release_kind:'FORWARD_DEMO',immutable_configuration:{minSignalGrade:'A',strategies:[{id:d.id,version:d.version,enabled:true,minScore:d.config.min_score,minRiskReward:d.config.min_rr,maxBarsInTrade:d.config.max_bars_in_trade,symbols:d.config.allowed_symbols,timeframes:d.config.allowed_timeframes,parameters:{entry_engine_version:1}}]}};
   assert.equal(phase3ForexReleaseScope(release),!isRetiredPhase3Forex(d.id));
-  assert.equal(phase3ForexReleaseScope({...release,release_kind:'HISTORICAL'}),false);
+  assert.equal(phase3ForexReleaseScope({...release,release_kind:'HISTORICAL'}),!isRetiredPhase3Forex(d.id));
   assert.deepEqual(selectableEntryReleases([release],'demo'),isRetiredPhase3Forex(d.id)?[]:[d.id]);
   if(isRetiredPhase3Forex(d.id))assert.equal(executionStrategyChoices('MT5_PERSONAL','demo').some(x=>x.id===d.id),false);
   assert.deepEqual(selectableEntryReleases([release],'live'),[]);
+  assert.deepEqual(selectableEntryReleases([{...release,release_kind:'HISTORICAL'}],'live'),isRetiredPhase3Forex(d.id)?[]:[d.id]);
   assert.equal(watchedStrategyCatalog([{...d.config,enabled:true}]).find(x=>x.id===d.id)?.config.enabled,false);
-  assert.equal(executionStrategyChoices('MT5_PERSONAL','live',[d.id]).some(x=>x.id===d.id),false);
+  assert.equal(executionStrategyChoices('MT5_PERSONAL','live',[d.id]).some(x=>x.id===d.id),!isRetiredPhase3Forex(d.id));
+  assert.equal(executionStrategyChoices('MT5_PERSONAL','live').some(x=>x.id===d.id),false);
+  assert.equal(phase3ForexReleaseScope({...release,immutable_configuration:{...release.immutable_configuration,strategies:release.immutable_configuration.strategies.map(s=>({...s,minScore:s.minScore+1}))}}),false);
  }
 });
 test('custom personal rejection supports native bidirectionality and rejects stale/non-native data',()=>{
@@ -46,7 +49,7 @@ const rapid={...goldTurboDraft(null),enabled:true,execution_style:'RAPID_BASKET'
 test('rapid configuration is a bounded separate profile, not prop or live authorization',()=>{
  assert.equal(validateGoldTurboConfig(a,rapid).rapid_children,5);
  for(const x of [{...rapid,rapid_children:6},{...rapid,risk_pct:3},{...rapid,strategy_ids:[TURBO_IDS[0]]}])assert.throws(()=>validateGoldTurboConfig(a,x));
- assert.throws(()=>validateGoldTurboConfig({...a,environment:'live'},rapid));
+ assert.equal(validateGoldTurboConfig({...a,environment:'live'},rapid).rapid_children,5);
  assert.throws(()=>validateGoldTurboConfig({...a,account_mode:'PROP_FUNDED'},rapid));
 });
 const now=Date.parse('2026-12-11T12:00:00Z');
@@ -96,11 +99,12 @@ test('Phase 3 profit objectives pause research entry review without claiming pay
  assert.equal(phase3PropReview(i).state,'OBJECTIVE_REVIEW');
  assert.equal(phase3PropReview(i).dispatchAllowed,false);
 });
-test('Phase 3 strategy execution authority cannot accept live or cross-market candidates',()=>{
+test('Phase 3 capability accepts MT5 demo/live without authorizing cross-market or retired candidates',()=>{
  const id='forex.custom-replacement-gold-rsi-h1-v1';
  assert.equal(phase3ExecutionEnvironmentAllowed(id,'MT5_PERSONAL','demo'),true);
  assert.equal(phase3ExecutionEnvironmentAllowed(id,'MT5_PROP','demo'),true);
- assert.equal(phase3ExecutionEnvironmentAllowed(id,'MT5_PERSONAL','live'),false);
+ assert.equal(phase3ExecutionEnvironmentAllowed(id,'MT5_PERSONAL','live'),true);
+ assert.equal(phase3ExecutionEnvironmentAllowed(id,'MT5_PERSONAL','testnet'),false);
  assert.equal(phase3ExecutionEnvironmentAllowed(id,'BYBIT','demo'),false);
  assert.equal(phase3ExecutionEnvironmentAllowed('forex.custom-personal-sweep-v1','MT5_PERSONAL','demo'),false);
  assert.equal(phase3ExecutionEnvironmentAllowed('crypto.unrelated','BYBIT','live'),true);

@@ -1,5 +1,11 @@
 # Mission 1 experiment registry
 
+## December 12, 2026 · Phase 3 execution integration (engineering, no new backtest)
+
+Named FTMO/FundedNext runtime profiles, Instant persistence and policy, immutable MT5 deal accounting, current-term dispatch checks, provider-confirmed reward review and withdrawal-floor carry are connected. Gold Turbo accepts a properly authorized Personal live account. A separate account-bound private Forex trial admission connects nonretired candidates to the ordinary Brain/native protection without asserting a measured release or publishing customer signals. Revoke/expiry/revision and current live/risk/account evidence remain enforced. [Implementation, exact operating path and limitations](phase3-integration-20261212/README.md).
+
+No strategy result is replaced by this change. Preserve the corrected 0/22 30-day completion results and the separate 90-day sensitivities below. The session-normalized and cross-currency momentum hypotheses remain declared, not implemented or measured.
+
 ## December 12, 2026 · Phase 3 causal repair and distinct-mechanism register
 
 **Branch/PR:** `release/phase3-forex-gold`, #296. **Classification:** method/accounting repair plus a declared next research protocol, not strategy promotion.

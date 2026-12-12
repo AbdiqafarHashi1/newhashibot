@@ -19,6 +19,13 @@ def profit_cutoff_management_allowed(command, account, terminal, expected, now=N
             return False
     except (KeyError,TypeError,ValueError):
         return False
+    # The command processor has already applied the terminal mutation identity
+    # check (including MT5_ALLOW_LIVE_EXECUTION). Here the close/cancel capability
+    # must match the server-bound environment. Old capabilities remain demo-only.
+    environment = str(g.get('environment', 'demo')).lower()
+    if environment not in ('demo', 'live'):
+        return False
     return (account.get('connected') is True and account.get('login')==expected.get('login') and account.get('server')==expected.get('server')
-            and account.get('environment')=='demo' and account.get('trade_allowed') is True and account.get('trade_expert') is True
+            and account.get('environment')==environment and account.get('trade_allowed') is True and account.get('trade_expert') is True
             and terminal.get('connected') is True and terminal.get('autotrading') is True)
+

@@ -32,7 +32,7 @@ type EntryRelease = {
 export function selectableEntryReleases(releases:readonly EntryRelease[],environment:string){
  return releases.filter(r=>{
   if(isRetiredPhase3Forex(r.strategy_id))return false;
-  if(phase3ForexRules().some(x=>x.id===r.strategy_id)&&(environment==='live'||!phase3ForexReleaseScope(r)))return false;
+  if(phase3ForexRules().some(x=>x.id===r.strategy_id)&&!phase3ForexReleaseScope(r))return false;
   if(customCryptoRule(r.strategy_id)&&(environment==='live'||customCryptoRule(r.strategy_id)?.mode!=='PERSONAL'||!customCryptoReleaseScope(r)))return false;
   if(customCryptoProfile(r.strategy_id)&&(environment==='live'||customCryptoProfile(r.strategy_id)?.mode!=='PERSONAL'||!revisedCryptoReleaseScope(r)))return false;
   if(isExpandedGrowthId(r.strategy_id)&&(environment==='live'||!expandedGrowthReleaseScope(r)))return false;
@@ -57,7 +57,7 @@ export function executionStrategyChoices(provider:string,environment:string,live
  const market=provider.toUpperCase().startsWith('MT5')?'FOREX':'CRYPTO';
  const sandbox=['demo','testnet'].includes(environment);
  return EXECUTION_STRATEGY_CHOICES.filter(c=>!isRetiredCryptoExecutionSelection(c.id)&&!isRetiredPhase3Forex(c.id)&&(COST_POSITIVE_CONFIG_IDS.includes(c.id)||isExecutionCandidateSelection(c.id))&&
-  c.market===market&&!(environment==='live'&&(phase3ForexRules().some(x=>x.id===c.id)||isExpandedGrowthId(c.id)||customCryptoRule(c.id)||customCryptoProfile(c.id)))&&(environment==='live'?isExecutionCandidateSelection(c.id)&&liveReleasedIds.includes(c.id):sandbox));
+  c.market===market&&!(environment==='live'&&(isExpandedGrowthId(c.id)||customCryptoRule(c.id)||customCryptoProfile(c.id)))&&(environment==='live'?isExecutionCandidateSelection(c.id)&&liveReleasedIds.includes(c.id):sandbox));
 }
 
 export function validateExecutionStrategySelection(provider:string,environment:string,value:unknown,liveReleasedIds:readonly string[]=[]){
@@ -70,7 +70,8 @@ export function validateExecutionStrategySelection(provider:string,environment:s
 /** Fixed, versioned Phase 3 definitions; an operator selection is not a measured release. */
 export function phase3ForexReleaseScope(r:any){
  const rule=phase3ForexRules().find(x=>x.id===r?.strategy_id),d=executionEntryDefinitions().find(x=>x.id===r?.strategy_id);
- if(isRetiredPhase3Forex(r?.strategy_id)||!rule||!d||r.state!=='PROMOTED'||r.release_kind!=='FORWARD_DEMO')return false;
+ if(isRetiredPhase3Forex(r?.strategy_id)||!rule||!d||r.state!=='PROMOTED'||!['FORWARD_DEMO','HISTORICAL'].includes(r.release_kind))return false;
  const c=r.immutable_configuration,s=c?.strategies?.find((x:any)=>x.id===d.id&&x.enabled===true);
  return c?.minSignalGrade==='A'&&s?.version===d.version&&s.maxBarsInTrade===rule.hold&&s.minScore===d.config.min_score&&s.minRiskReward===d.config.min_rr&&Array.isArray(s.symbols)&&s.symbols.length>0&&new Set(s.symbols).size===s.symbols.length&&s.symbols.every((x:string)=>rule.symbols.includes(x))&&Array.isArray(s.timeframes)&&s.timeframes.length===1&&s.timeframes[0]===rule.tf&&s.parameters?.entry_engine_version===1&&Object.keys(s.parameters).length===1;
 }
+

@@ -151,21 +151,22 @@ class MT5AgentDaemon:
                 logger.info("operation=terminal_verify error_code=INVESTOR_AUTHENTICATED")
             logger.info("[Daemon] MetaTrader 5 connection established.")
             self.reconnect_backoff = 2.0
-            if Config.GOLD_TURBO_ENABLED and not Config.DATA_ONLY and self.credential_capability == 'master' and proof['account'].get('environment') == 'demo':
-                self._start_gold_turbo()
+            environment = proof['account'].get('environment')
+            if Config.GOLD_TURBO_ENABLED and not Config.DATA_ONLY and self.credential_capability == 'master' and (environment == 'demo' or environment == 'live' and Config.ALLOW_LIVE_EXECUTION):
+                self._start_gold_turbo(environment)
             return True
         else:
             logger.warning(f"[Daemon] Failed to connect to MT5. Retrying in {self.reconnect_backoff:.1f}s...")
             return False
 
-    def _start_gold_turbo(self):
+    def _start_gold_turbo(self, environment='demo'):
         if self.gold_turbo is not None:
             return
         from gold_turbo.runtime import GoldTurboRuntime
         from economic_calendar import read_economic_calendar
         self.gold_turbo = GoldTurboRuntime(self.mt5_client, dict(account_id=Config.ACCOUNT_ID,
             owner_id=Config.OWNER_ID,bridge_id=Config.BRIDGE_ID,worker_id=Config.WORKER_ID,
-            execution_account_id=Config.CUSTOMER_EXECUTION_ACCOUNT_ID,login=Config.ACCOUNT_NUMBER,server=Config.SERVER),
+            execution_account_id=Config.CUSTOMER_EXECUTION_ACCOUNT_ID,login=Config.ACCOUNT_NUMBER,server=Config.SERVER,environment=environment),
             Config.RUNTIME_DIR,lambda:read_economic_calendar(os.getenv('MT5_NEWS_CONTEXT_PATH',''),Config.ACCOUNT_NUMBER,Config.SERVER))
         self.command_processor.local_turbo = self.gold_turbo
         self.heartbeat_mgr.gold_turbo = self.gold_turbo

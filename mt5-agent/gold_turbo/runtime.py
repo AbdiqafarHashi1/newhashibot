@@ -1,4 +1,4 @@
-"""Existing-agent demo execution adapter. No ticks leave this local runtime."""
+"""Account-bound MT5 execution adapter. No ticks leave this local runtime."""
 from dataclasses import asdict, replace
 from collections import deque
 from datetime import datetime, timezone
@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import threading
 import time
+from config import Config
 from . import (MarketIntelligence, IntelligenceConfig, Tick, Candle, ExecutionCosts,
                MicroScalper, MomentumScalper, RangeScalper, TrendScalper, BasketScalper)
 from .basket import BasketBook, BasketConfig, BasketEnvelope, BrokerFacts
@@ -25,6 +26,11 @@ MAGIC=886006
 class GoldTurboRuntime:
     def __init__(self, client, scope, directory, calendar_reader, clock=None):
         self.client,self.scope,self.calendar_reader=client,dict(scope),calendar_reader
+        self.environment=self.scope.get('environment','demo')
+        if self.environment not in ('demo','live'):raise ValueError('TURBO_ENVIRONMENT_UNSUPPORTED')
+        # Preserve existing demo journals on upgrade. Live journals have an
+        # explicit environment in their identity and cannot adopt demo orders.
+        if self.environment=='demo':self.scope.pop('environment',None)
         self.clock=clock or (lambda:int(time.time()*1000))
         key=hashlib.sha256(json.dumps(self.scope,sort_keys=True).encode()).hexdigest()[:24]
         self.path=Path(directory)/('gold-turbo-'+key+'.json')
@@ -98,12 +104,22 @@ class GoldTurboRuntime:
         now=self.clock()
         expected={'schema':'gold-turbo-lease/v1','owner_id':self.scope['owner_id'],
                   'account_id':self.scope['account_id'],'bridge_id':self.scope['bridge_id'],
-                  'worker_id':self.scope['worker_id'],'execution_account_id':self.scope['execution_account_id'],'environment':'demo','account_mode':'PERSONAL','server':self.scope['server']}
+                  'worker_id':self.scope['worker_id'],'execution_account_id':self.scope['execution_account_id'],'environment':self.environment,'account_mode':'PERSONAL','server':self.scope['server']}
         if any(value.get(k)!=v for k,v in expected.items()):raise ValueError('TURBO_LEASE_SCOPE_MISMATCH')
         if not value['issued_at_ms']<=now<value['expires_at_ms']<=min(now+30000,value['subscription_until_ms']):raise ValueError('TURBO_LEASE_EXPIRED')
+        if self.environment=='live':
+            p=value.get('live_permission')
+            if not isinstance(p,dict) or p.get('schema')!='account-live-permission/v1' or p.get('execution_account_id')!=self.scope['execution_account_id'] or p.get('customer_id')!=self.scope['owner_id'] or not isinstance(p.get('policy_version'),str) or not p['policy_version']:raise ValueError('TURBO_LIVE_PERMISSION_REQUIRED')
+            for key in ('maximum_equity','maximum_risk_pct','expires_at_ms'):
+                v=p.get(key)
+                if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<=0:raise ValueError('TURBO_LIVE_PERMISSION_INVALID')
+            if p['maximum_risk_pct']>.25 or value['expires_at_ms']>p['expires_at_ms']:raise ValueError('TURBO_LIVE_PERMISSION_INVALID')
+            for key in ('risk_pct','max_open_risk_pct'):
+                v=value.get(key)
+                if isinstance(v,bool) or not isinstance(v,(int,float)) or not 0<v<=p['maximum_risk_pct']:raise ValueError('TURBO_LIVE_PERMISSION_RISK_EXCEEDED')
         rapid=value.get('execution_style')=='RAPID_BASKET'
-        bounds={'risk_pct':(.01,2 if rapid else .5),'daily_loss_pct':(1,4 if rapid else 2),'total_loss_pct':(1,20 if rapid else 10),
-                'max_open_risk_pct':(.01,4 if rapid else 2),'max_margin_pct':(1,30),'basket_target_pct':(.05,1),
+        bounds={'risk_pct':(0 if self.environment=='live' else .01,2 if rapid else .5),'daily_loss_pct':(1,4 if rapid else 2),'total_loss_pct':(1,20 if rapid else 10),
+                'max_open_risk_pct':(0 if self.environment=='live' else .01,4 if rapid else 2),'max_margin_pct':(1,30),'basket_target_pct':(.05,1),
                 'session_profit_lock_pct':(.1,20),'session_trailing_pct':(.1,5)}
         for key,(low,high) in bounds.items():
             v=value.get(key)
@@ -123,9 +139,15 @@ class GoldTurboRuntime:
 
     def _identity(self):
         a=self.client.get_account_info();t=self.client.get_terminal_info()
-        if not (a.get('connected') is True and a.get('login')==self.scope['login'] and a.get('server')==self.scope['server'] and a.get('environment')=='demo' and a.get('trade_allowed') is True and a.get('trade_expert') is True and t.get('connected') is True and t.get('autotrading') is True):raise RuntimeError('TURBO_VERIFIED_DEMO_TERMINAL_REQUIRED')
+        if not (a.get('connected') is True and a.get('login')==self.scope['login'] and a.get('server')==self.scope['server'] and a.get('environment')==self.environment and a.get('trade_allowed') is True and a.get('trade_expert') is True and t.get('connected') is True and t.get('autotrading') is True):raise RuntimeError('TURBO_VERIFIED_TERMINAL_REQUIRED')
+        if self.environment=='live' and not Config.ALLOW_LIVE_EXECUTION:raise RuntimeError('TURBO_LIVE_EXECUTION_OPT_IN_REQUIRED')
         if a.get('hedging') is not True:raise RuntimeError('TURBO_NETTING_ADAPTER_NOT_QUALIFIED')
         return a
+
+    def _live_entry_permitted(self,account,lease):
+        if self.environment!='live':return True
+        p=lease.get('live_permission') or {};equity=account.get('equity')
+        return bool(self.clock()<p.get('expires_at_ms',0) and isinstance(equity,(int,float)) and not isinstance(equity,bool) and math.isfinite(equity) and 0<equity<=p.get('maximum_equity',0))
 
     def _feed(self,spec,now):
         if self.intelligence is None:
@@ -253,9 +275,13 @@ class GoldTurboRuntime:
 
     def guard_external_entry(self,payload):
         lease=self.lease
+        # Installing the local capability must not disable the ordinary engine
+        # when Turbo is unconfigured and has no outstanding native exposure.
+        if lease is None and not any(b.state!='CLOSED' for b in self.books.values()) and not any(link.get('status') in ('SENDING','UNCERTAIN') for link in self.links.values()):return
         if not lease or self.clock()>=lease['expires_at_ms'] or self.guard.get('locked') or self.guard.get('total_locked'):
             raise RuntimeError('TURBO_SHARED_ACCOUNT_ENTRY_LOCK')
         a=self._identity()
+        if not self._live_entry_permitted(a,lease):raise RuntimeError('TURBO_LIVE_EQUITY_CEILING')
         positions=self.client.get_positions()+self.client.get_orders()
         risk=sum(self.client.gold_turbo_position_risk(p) for p in positions)
         pending=sum(sum(o.pending_lots*o.unit_risk_money for o in b.orders.values()) for b in self.books.values())
@@ -264,7 +290,7 @@ class GoldTurboRuntime:
         entry=spec['ask'] if side=='LONG' else spec['bid']
         quantity=float(payload.get('quantity',payload.get('volume',0)))
         proposed=self.client.gold_turbo_native_cost(spec['broker_symbol'],side,quantity,entry,float(payload.get('stop_loss',payload.get('sl',0))))
-        if risk+pending+proposed['loss']>a['equity']*lease['max_open_risk_pct']/100 or proposed['margin']>a['free_margin']:
+        if risk+pending+proposed['loss']>a['equity']*lease['max_open_risk_pct']/100 or proposed['margin']>a['free_margin'] or self.environment=='live' and proposed['loss']>a['equity']*lease['risk_pct']/100:
             raise RuntimeError('TURBO_SHARED_ACCOUNT_RISK_EXCEEDED')
 
     def summary(self):
@@ -276,7 +302,7 @@ class GoldTurboRuntime:
         known=all(m is not None and m.get('net_money') is not None for m in marks)
         realized=sum(b.realized_net_money for b in self.books.values())
         floating=sum(m.get('floating_net_money',0) for m in marks) if known else None
-        self._summary=dict(schema='gold-turbo-status/v1',account_id=self.scope['account_id'],owner_id=self.scope['owner_id'],bridge_id=self.scope['bridge_id'],
+        self._summary=dict(schema='gold-turbo-status/v1',account_id=self.scope['account_id'],owner_id=self.scope['owner_id'],bridge_id=self.scope['bridge_id'],environment=self.environment,
             as_of_ms=self._observed_at,last_reason=self.last_reason,lease_valid=bool(self.lease and self.clock()<self.lease['expires_at_ms']),
             locked=self.guard.get('locked',False),total_locked=self.guard.get('total_locked',False),realized_net_money=realized,
             floating_net_money=floating,net_money=realized+floating if floating is not None else None,
@@ -307,7 +333,13 @@ class GoldTurboRuntime:
             self.seen_opportunities.add(plan.opportunity_id);self.seen_opportunities.add(underlying);engine.record_admission(decision,now)
         self.save()  # write-ahead: a timeout/crash never repeats this send
         fresh_account=self._identity()
-        if self.revoked or self.lease is not lease or self.clock()>=lease['expires_at_ms'] or self.clock()>plan.expires_at_ms or not self._guard(fresh_account,lease,self.clock()):
+        live_risk_exceeded=False
+        if self.environment=='live':
+            visible=self.client.get_positions()+self.client.get_orders()
+            native_risk=sum(self.client.gold_turbo_position_risk(p) for p in visible)
+            reserved=sum(o.pending_lots*o.unit_risk_money for b in self.books.values() for o in b.orders.values())
+            live_risk_exceeded=native_budget>fresh_account['equity']*lease['risk_pct']/100 or native_risk+reserved>fresh_account['equity']*lease['max_open_risk_pct']/100
+        if self.revoked or self.lease is not lease or self.clock()>=lease['expires_at_ms'] or self.clock()>plan.expires_at_ms or not self._guard(fresh_account,lease,self.clock()) or not self._live_entry_permitted(fresh_account,lease) or live_risk_exceeded:
             active.cancel_confirmed(order.order_id,now);self.links[order.order_id]['status']='CANCELLED_BEFORE_SEND';self.save();return
         result=self.client.place_order(dict(symbol=spec['broker_symbol'],side='buy' if plan.side=='LONG' else 'sell',volume=lots,
             sl=plan.stop,tp=plan.target,comment=comment,magic=MAGIC,action='market',fill_policy='ioc' if 'ioc' in spec['fill_policies'] else 'fok',authorized_risk_amount=native_budget))
@@ -406,6 +438,9 @@ class GoldTurboRuntime:
         self.save()
         if orphaned:self.last_reason='TURBO_UNJOURNALED_POSITION_REQUIRES_RECOVERY'
         if orphaned or not lease or now>=lease['expires_at_ms'] or not allowed or not news_clear or now<self.shock_until:return
+        # Capital consent limits entry sizing only; owned reconciliation and
+        # protective management have already run even when equity exceeds it.
+        if not self._live_entry_permitted(a,lease):self.last_reason='TURBO_LIVE_EQUITY_CEILING';return
         from weekend_guard import weekend_entry_allowed
         if not weekend_entry_allowed('XAUUSD',True,datetime.fromtimestamp(now/1000,timezone.utc)):return
         # Broker-visible risk includes unrelated positions; no stop evidence means
@@ -491,3 +526,4 @@ class GoldTurboRuntime:
     def stop(self):
         self._stop.set()
         if self._thread:self._thread.join(timeout=5)
+

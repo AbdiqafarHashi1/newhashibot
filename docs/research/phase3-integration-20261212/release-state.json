@@ -1,0 +1,68 @@
+{
+  "schema": "phase3-release-state/v1",
+  "observation_date": "2026-12-12",
+  "timezone": "Africa/Nairobi",
+  "recorded_at": "2026-12-12T05:40:57Z",
+  "method": "Connected read-only Supabase and Netlify tools; repository release workflow inspection",
+  "supabase": {
+    "project_ref": "uqiwbzfcntlcyyewawfc",
+    "status": "INACTIVE",
+    "region": "eu-west-3",
+    "database_version": "17.6.1.127",
+    "evidence": "supabase_get_project",
+    "dashboard_url": "https://supabase.com/dashboard/project/uqiwbzfcntlcyyewawfc",
+    "exact_head_database_inventory": "NOT_RUN",
+    "exact_head_reviewed_release_plan": "NOT_AVAILABLE",
+    "billing_cause": "NOT_VERIFIED",
+    "deployment_trigger": "workflow_dispatch only; DEPLOY_VERIFIED_RELEASE and reconciled plan_path"
+  },
+  "netlify": {
+    "site_id": "ef1da5dc-518b-4a12-a517-b5e788e55ecc",
+    "site_name": "hashibot",
+    "evidence": "netlify_project_get_projects, netlify_open_deployments, netlify_deploy_get_deploy",
+    "production": {
+      "deploy_id": "6b1bf5f65227d722123c7367",
+      "state": "ready",
+      "context": "production",
+      "branch": "main",
+      "commit": "f5dbb03578b9a63f0901627871f6ca2991881f2e",
+      "published_at": "2026-12-11T13:09:33.143Z",
+      "url": "https://hashibot.netlify.app",
+      "manual_deploy": false,
+      "locked": null,
+      "error_message": null
+    },
+    "latest_observed_pr296_preview": {
+      "deploy_id": "6b1cd5d48180cc37e5603e3d",
+      "state": "ready",
+      "context": "deploy-preview",
+      "branch": "release/phase3-forex-gold",
+      "commit": "d6fe736f8a51739cd6b522fd222bf1d6ff649ece",
+      "created_at": "2026-12-12T05:04:20.810Z",
+      "published_at": null,
+      "url": "https://deploy-preview-296--hashibot.netlify.app",
+      "permalink": "https://6b1cd5d48180cc37e5603e3d--hashibot.netlify.app",
+      "includes_final_local_integration": false,
+      "manual_deploy": false,
+      "locked": null,
+      "error_message": null
+    },
+    "current_production_branch_and_autopublish_settings": "NOT_RETURNED_BY_CONNECTOR; observed Git-associated deployments do not independently prove current settings"
+  },
+  "windows_runtime": {
+    "deployed_revision": "NOT_VERIFIED",
+    "connected_terminal_acceptance": "NOT_RUN",
+    "update_method": "Manual exact-release source/package update on Windows; no source auto-updater",
+    "calendar_requirement": "Compile mt5-agent/mql5/HashiCalendar.mq5 in MetaEditor, attach to the execution terminal, set MT5_NEWS_CONTEXT_PATH, verify fresh output"
+  },
+  "actions_taken": {
+    "project_restored": false,
+    "billing_changed": false,
+    "remote_sql_run": false,
+    "migrations_applied": false,
+    "functions_deployed": false,
+    "site_deployed": false,
+    "schedules_started": false,
+    "accounts_started": false
+  }
+}

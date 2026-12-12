@@ -42,7 +42,7 @@ export interface SignalOnlyPolicy {
   strategyIds: readonly string[];
 }
 export interface EligibilityDecision {
-  version: "production-eligibility-router/v1";
+  version: "production-eligibility-router/v1" | "owner-forex-trial-admission/v1";
   decision: "ELIGIBLE" | "INELIGIBLE";
   reasonCodes: readonly string[];
   product: EligibilityProduct;
@@ -102,3 +102,4 @@ export function pinnedClaimFromQualifiedSet(input: { product: Exclude<Eligibilit
   const entry = input.set.entries.find(item => item.strategyId === input.strategyId && item.strategyVersion === input.strategyVersion && item.supportedSymbols.map(normalize).includes(normalize(input.symbol)) && item.supportedTimeframes.includes(input.timeframe));
   return Object.freeze({ product: input.product, market: input.market, strategyId: input.strategyId, strategyVersion: input.strategyVersion, configId: entry?.configId ?? "", configVersion: entry?.configVersion ?? "", qualifiedSetVersion: input.set.setVersion, strategyParameters: input.evaluatedParameters ? Object.freeze({...input.evaluatedParameters}) : entry ? Object.freeze({ ...entry.strategyParameters }) : Object.freeze({}), symbol: input.symbol, timeframe: input.timeframe, requiredQualification: input.requiredQualification });
 }
+

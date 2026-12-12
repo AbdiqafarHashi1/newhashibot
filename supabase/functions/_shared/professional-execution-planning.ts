@@ -41,6 +41,7 @@ export interface ProviderRoutingCapabilities {
   mt5_fill_policies?: readonly ("IOC" | "RETURN" | "FOK")[];
   current_bid?: number | null;
   current_ask?: number | null;
+  quote_observed_at?: string | null;
 }
 
 export interface ExecutionPlanningContext {

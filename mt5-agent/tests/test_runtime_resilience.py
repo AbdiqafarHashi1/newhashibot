@@ -48,3 +48,18 @@ class RuntimeResilienceTests(unittest.TestCase):
         with patch.object(Config,'DATA_ONLY',False),patch.object(Config,'ALLOW_LIVE_EXECUTION',False),patch.object(Config,'CUSTOMER_PAIRING_CODE',''):
             self.assertTrue(daemon.connect_mt5())
         daemon.mt5_client.place_order.assert_not_called()
+
+    def test_gold_turbo_starts_only_with_observed_environment_and_explicit_live_opt_in(self):
+        from config import Config
+        from unittest.mock import MagicMock,patch
+        daemon=MT5AgentDaemon.__new__(MT5AgentDaemon)
+        daemon.mt5_client=MagicMock();daemon.mt5_client.connect.return_value=True
+        daemon.mt5_client.verify_connection.return_value={'ok':True,'account':{'environment':'live'}}
+        daemon.credential_capability='master';daemon._start_gold_turbo=MagicMock()
+        with patch.multiple(Config,DATA_ONLY=False,ALLOW_LIVE_EXECUTION=False,CUSTOMER_PAIRING_CODE='',GOLD_TURBO_ENABLED=True):
+            self.assertTrue(daemon.connect_mt5());daemon._start_gold_turbo.assert_not_called()
+            with patch.object(Config,'ALLOW_LIVE_EXECUTION',True):
+                self.assertTrue(daemon.connect_mt5());daemon._start_gold_turbo.assert_called_once_with('live')
+            daemon._start_gold_turbo.reset_mock()
+            daemon.mt5_client.verify_connection.return_value={'ok':True,'account':{'environment':'demo'}}
+            self.assertTrue(daemon.connect_mt5());daemon._start_gold_turbo.assert_called_once_with('demo')

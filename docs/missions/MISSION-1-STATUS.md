@@ -1,5 +1,11 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 12 — Phase 3 execution integration
+
+The current implementation checkpoint is [Phase 3 Forex/Gold integration](../research/phase3-integration-20261212/README.md) on `release/phase3-forex-gold`, PR #296. It adds persisted Instant setup/policy, named provider runtime evidence and payout cycles, Gold Turbo's bounded live permission, and private owner-authorized Forex trials through the ordinary AccountBrain/native transport. Private trial plans remain performance unqualified and do not enter subscriber signals or fabricate measured releases. No user account was started or traded.
+
+Read the integration checkpoint and final verification receipt before continuing. The previous corrected performance study is preserved below; this engineering work does not improve those historical results. Commercial targets remain unproven. The two separately declared new research hypotheses remain unimplemented/unmeasured.
+
 ## December 12 — Phase 3 Forex/Gold repair and concrete continuation
 
 Active branch `release/phase3-forex-gold`, PR #296, supersedes the older branch/next-worker instructions below for this owner-directed Phase 3 task. Preserve existing Signal/Crypto releases and the Gold H1 fixed-exit development control. The latest attachment was a screenshot of the earlier action plan, not a new MT5 trade statement.

@@ -98,7 +98,18 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --import tsx --test tests/operations/phase3ForexGold.test.ts tests/operations/executionEntryStrategies.test.ts tests/operations/phase3ProviderAccounting.test.ts tests/operations/phase3SequentialReplay.test.ts
+      - name: Verify modes, provider accounting, private trial and native authorization
+        run: >-
+          node --import tsx --test --test-concurrency=2
+          tests/operations/phase3ForexGold.test.ts tests/operations/executionEntryStrategies.test.ts
+          tests/operations/phase3ProviderAccounting.test.ts tests/operations/phase3SequentialReplay.test.ts
+          tests/operations/phase3PropPrograms.test.ts tests/operations/phase3Mt5Ledger.test.ts
+          tests/operations/phase3AccountModes.test.ts tests/operations/ownerForexTrial.database.test.ts
+          tests/operations/ownerForexPhase3Trial.test.ts tests/operations/ownerForexAuthorization.test.ts
+          tests/operations/automaticMt5Context.test.ts tests/operations/automaticPropContext.test.ts
+          tests/operations/productionAuthorization.test.ts tests/operations/bridgeEvidence.test.ts
+      - name: Verify durable provider ledgers and payout cycles
+        run: node --test --test-concurrency=2 tests/operations/phase3Mt5Evidence.database.test.mjs tests/operations/phase3PropCycles.database.test.mjs
       - run: node --test tests/operations/goldTurboAdmin.test.mjs tests/operations/goldTurboLease.test.mjs
       - run: npm run typecheck
       - run: npm run build
@@ -113,6 +124,9 @@ jobs:
       - run: pip install -r mt5-agent/requirements.txt
       - run: python -m compileall -q mt5-agent/gold_turbo
       - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_gold_turbo*.py'
+      - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_prop_profit_guard.py'
+      - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_mt5_history_precision.py'
+      - run: PYTHONPATH=mt5-agent python -m unittest discover -s mt5-agent/tests -p 'test_runtime_resilience.py'
   rapid-quote-screen:
     needs: research-scope
     if: needs.research-scope.outputs.rapid == 'true'

@@ -1,0 +1,393 @@
+{
+  "schema": "phase3-integration-verification/v1",
+  "date": "2026-12-12",
+  "branch": "release/phase3-forex-gold",
+  "pull_request": "https://github.com/AbdiqafarHashi1/newhashibot/pull/296",
+  "parent_commit": "d6fe736f8a51739cd6b522fd222bf1d6ff649ece",
+  "status": "LOCAL_ENGINEERING_VERIFIED",
+  "runtime": {
+    "node": "24.24.0",
+    "python": "3.12.16"
+  },
+  "test_runs": [
+    {
+      "name": "TypeScript and private SQL integration",
+      "command": "node --import tsx --test --test-concurrency=2 tests/operations/phase3ForexGold.test.ts tests/operations/executionEntryStrategies.test.ts tests/operations/phase3ProviderAccounting.test.ts tests/operations/phase3SequentialReplay.test.ts tests/operations/phase3PropPrograms.test.ts tests/operations/phase3Mt5Ledger.test.ts tests/operations/phase3AccountModes.test.ts tests/operations/ownerForexTrial.database.test.ts tests/operations/ownerForexPhase3Trial.test.ts tests/operations/ownerForexAuthorization.test.ts tests/operations/automaticMt5Context.test.ts tests/operations/automaticPropContext.test.ts tests/operations/productionAuthorization.test.ts tests/operations/bridgeEvidence.test.ts",
+      "tests": 112,
+      "pass": 112,
+      "fail": 0,
+      "skipped": 0,
+      "log_sha256": "eb50ecf1419375fc4cc5f27598f7fdc2f2959806cb5682d340e3224faf618bbe"
+    },
+    {
+      "name": "Provider database and Gold permission",
+      "command": "node --test --test-concurrency=2 tests/operations/phase3Mt5Evidence.database.test.mjs tests/operations/phase3PropCycles.database.test.mjs tests/operations/goldTurboAdmin.test.mjs tests/operations/goldTurboLease.test.mjs",
+      "tests": 30,
+      "pass": 30,
+      "fail": 0,
+      "skipped": 0,
+      "log_sha256": "655012e04aa447830f891b7427d7d66693e2502a2f59c6f94ff97a5b1d07306b"
+    },
+    {
+      "name": "Python Gold and native runtime",
+      "runner": "PYTHONPATH=mt5-agent python3; unittest.TestSuite with defaultTestLoader.discover for each listed pattern, then TextTestRunner(verbosity=2)",
+      "directory": "mt5-agent/tests",
+      "patterns": [
+        "test_gold_turbo*.py",
+        "test_prop_profit_guard.py",
+        "test_mt5_history_precision.py",
+        "test_runtime_resilience.py"
+      ],
+      "tests": 221,
+      "pass": 221,
+      "fail": 0,
+      "skipped": 0,
+      "log_sha256": "c2d123dfebdd005ba622552c2e57081fc77f2178c25f90c478287f7bb9e417f0"
+    }
+  ],
+  "distinct_final_tests_passed": 363,
+  "build_checks": [
+    {
+      "check": "typecheck",
+      "exit_code": 0,
+      "seconds": 21.66,
+      "log_sha256": "4952f4d25e4b87d8c6b1e7da6e6e7c605c23a93390b46e6d8e7de64cbebbce7a"
+    },
+    {
+      "check": "account-authorization-types",
+      "exit_code": 0,
+      "seconds": 2.25,
+      "log_sha256": "b8cef9ced24f0643dabd93aa95c049542b401c5d10315c806b57ffd3a0b7377f"
+    },
+    {
+      "check": "build",
+      "exit_code": 0,
+      "seconds": 8.65,
+      "log_sha256": "2f4e888bede29f5333fd3368e7ae51cd85a6ebcb6dd49e6220dfa4e1e3f7fac9"
+    },
+    {
+      "check": "lint",
+      "exit_code": 0,
+      "seconds": 7.52,
+      "log_sha256": "34e71ab485c83d632dd8eba41dfc5e4e9a0896e0ab10f22e4ee00f651fe8851a"
+    }
+  ],
+  "eslint": {
+    "errors": 0,
+    "existing_warnings": 29
+  },
+  "files": [
+    {
+      "path": ".github/workflows/phase3-forex-gold-acceptance.yml",
+      "sha256": "234d7b1b0259538ee5176b00be8318d0aa897799d65004a59663901fc8af211c"
+    },
+    {
+      "path": "docs/missions/MISSION-1-STATUS.md",
+      "sha256": "bc38ef169aa1eced1c0a079834151fcec5623591d91c30b16e088bf4bb9184ec"
+    },
+    {
+      "path": "docs/research/EXPERIMENT-REGISTRY.md",
+      "sha256": "bec0516507c19301af5336aba0fc394438a9f992535fa8703997973d0d3fa616"
+    },
+    {
+      "path": "docs/research/phase3-integration-20261212/README.md",
+      "sha256": "a08f1cec0e7bc2b85103e2344c54bb73dcf7c40cae1faaa0eafc964e24934dc3"
+    },
+    {
+      "path": "mt5-agent/gold_turbo/runtime.py",
+      "sha256": "896351e41e99d7eae53c08b7640f4207a440492c8170e1c231ad48cf1ffa0494"
+    },
+    {
+      "path": "mt5-agent/install_service.ps1",
+      "sha256": "198fbcb1fd70f8e8ed3b954e15e62fc0d406a8bec504aa66fd0c1f87e7c28200"
+    },
+    {
+      "path": "mt5-agent/main.py",
+      "sha256": "8ac41ec63bf88954b9a0d7f59054c04276e1379bea8814e8db1edbdb662583e8"
+    },
+    {
+      "path": "mt5-agent/mql5/HashiCalendar.mq5",
+      "sha256": "363951d983f220b5ae2dea908b4778ed2fe6d388d7b807241f76ec759e41ded3"
+    },
+    {
+      "path": "mt5-agent/mt5_client.py",
+      "sha256": "b931e695a12596522ab8de590c84cba7c38fec41a02e7fbaf18664c28bb645e7"
+    },
+    {
+      "path": "mt5-agent/prop_profit_guard.py",
+      "sha256": "2f3ab2acf18488846b8bc37d81ffccb70767596c3526af0be1e2c21e89f2cfb8"
+    },
+    {
+      "path": "mt5-agent/tests/test_gold_turbo_runtime.py",
+      "sha256": "ea75caffb257decd53de4ef65ecddcb636561889fc3edbf866b09dba638261e8"
+    },
+    {
+      "path": "mt5-agent/tests/test_mt5_history_precision.py",
+      "sha256": "8736c1f56b988e5e5ebfa5c2d0371faf3de1b6e17bf6bde333c17f0e763d2a35"
+    },
+    {
+      "path": "mt5-agent/tests/test_prop_profit_guard.py",
+      "sha256": "84c6cbee14213362ceec2d9e91277ed0b2bee6f3e313d3b99295582e73913c88"
+    },
+    {
+      "path": "mt5-agent/tests/test_runtime_resilience.py",
+      "sha256": "a5129a77e87e4933f30a24acf12e9aa32626237e9350426695e267d174839586"
+    },
+    {
+      "path": "src/components/operations/AccountPolicyOperations.tsx",
+      "sha256": "50b4022a5c5344c65cc3c5e384c2c4f893af986581b7390107d8b6cb8b60b982"
+    },
+    {
+      "path": "src/components/operations/AccountTradingControls.tsx",
+      "sha256": "eb2368ddddfc372a95d71366af5a56647725b4dd4ca33dc7fab858614830344f"
+    },
+    {
+      "path": "src/components/operations/GoldTurboControls.tsx",
+      "sha256": "c55c8a528235d348fcf0b241bf569776e34376f4f5b48e8f314ef2a3f622a874"
+    },
+    {
+      "path": "src/components/operations/OwnerForexTrialControls.tsx",
+      "sha256": "bb9685f701448fa1ffa8c651e6be9691ea627c9f257590d5110b665d6b21ca1b"
+    },
+    {
+      "path": "src/components/operations/PropProfitCycle.tsx",
+      "sha256": "2a82151b80cc0210148215b706079d1f88bda440528d60daf9abda992b38331e"
+    },
+    {
+      "path": "src/lib/onboardingWorkflow.ts",
+      "sha256": "1a42444e67fc74d325fde08b08348be32f938d38e38775c04ab2fd3c53c285cf"
+    },
+    {
+      "path": "src/lib/phaseHApi.ts",
+      "sha256": "565f2fdf0107ac83505c5fe388dcb0d2602692b6628b80289ad8a1270091ceee"
+    },
+    {
+      "path": "src/pages/app/ExecutionOnboarding.tsx",
+      "sha256": "a2cc7302626c96ff55a44430fbd9076cc8b7b4727b60257bde5c433ce2bfced3"
+    },
+    {
+      "path": "supabase/functions/_shared/account-adoption-truth.ts",
+      "sha256": "222b60ba19d3947918a70dbcdba0626ee03da898595a23361f543580430d34e6"
+    },
+    {
+      "path": "supabase/functions/_shared/account-execution-brain/contracts.ts",
+      "sha256": "52e32e02032023bb5294646109effee8b23b8d31decea7f02ff400ae2136cead"
+    },
+    {
+      "path": "supabase/functions/_shared/account-execution-brain/mt5-prop-brain.ts",
+      "sha256": "14a84ced18c1d6f5523ec982d4cf6efdc0c7fecf31259e101db11c61a222d72e"
+    },
+    {
+      "path": "supabase/functions/_shared/account-execution-brain/types.ts",
+      "sha256": "8419c42b423550353739a812fc0ce0e03fd7e0263aee6899ed7b2883d1d2c716"
+    },
+    {
+      "path": "supabase/functions/_shared/account-policy-authority.ts",
+      "sha256": "ccc8db98161f26cdcd3c528deef91a31f598243555d330f785e431c9251b5f45"
+    },
+    {
+      "path": "supabase/functions/_shared/admin-account-controls.ts",
+      "sha256": "cd4a395d086a94d1ad4e13d26ff983dd47c8c4437087471b783c420c62522823"
+    },
+    {
+      "path": "supabase/functions/_shared/automatic-mt5-policy-evidence.ts",
+      "sha256": "f98c0a74076f0d2b936dc5e62094cfe7e75cf4225d8c0611a774505653398856"
+    },
+    {
+      "path": "supabase/functions/_shared/bridge-account-evidence.ts",
+      "sha256": "68f5d1e0f887ae72ce03e161be4bfbc0b4dcc0b56ad98d3e58a40a92ad5770a6"
+    },
+    {
+      "path": "supabase/functions/_shared/execution-entry-strategies.ts",
+      "sha256": "024412ac2860a277e6e298f3fd38aae349ccd829bdfe55110ae0b38b329df837"
+    },
+    {
+      "path": "supabase/functions/_shared/execution-strategy-selection.ts",
+      "sha256": "7ad6237edaa0e2e5806be84944029557735b307c53bbee034f33615548c3f257"
+    },
+    {
+      "path": "supabase/functions/_shared/execution-tier-presets.ts",
+      "sha256": "4042eae10818c516e99879b106a4f198f5602f884a86d93cdeaa617f8e4105e3"
+    },
+    {
+      "path": "supabase/functions/_shared/gold-turbo-admin.ts",
+      "sha256": "0b69330482bfae92a929c57f18a1f2e9e90a4014ec07a7d264f812902e709cac"
+    },
+    {
+      "path": "supabase/functions/_shared/gold-turbo-lease.ts",
+      "sha256": "5e595fa932d887e75b68b3462ee1debae5c821b12a9460114b30138ef220aabb"
+    },
+    {
+      "path": "supabase/functions/_shared/house-money-risk.ts",
+      "sha256": "c9ac7b477616289f77d79f0100aa5d56ece89c094969a09960cb3b63fc4c4a8a"
+    },
+    {
+      "path": "supabase/functions/_shared/mt5-phase-e-execution.ts",
+      "sha256": "5b2c0cd4c8b86073c8c2e80df6db1c7535c3ff434f864c803671f100f42efc0e"
+    },
+    {
+      "path": "supabase/functions/_shared/observed-account-policy-evidence.ts",
+      "sha256": "457a3f7e9d5a02ab5ba40f20a41d48da034f60be231867f014be4b14e34299f0"
+    },
+    {
+      "path": "supabase/functions/_shared/onboarding-input.ts",
+      "sha256": "197d9c78643d4ddefdff6c76e4644d75d50faed54784e016f73b5c3d3da58b22"
+    },
+    {
+      "path": "supabase/functions/_shared/onboarding-policy.ts",
+      "sha256": "5775209adf57ff8225e6c95791f3c7517ac813601a6aafe876e8c0d00881e931"
+    },
+    {
+      "path": "supabase/functions/_shared/owner-forex-native-quote.ts",
+      "sha256": "3d3d70e47ef67984b20223b6904215e1238526d5cc09d10d686a95c0d2bf397c"
+    },
+    {
+      "path": "supabase/functions/_shared/owner-forex-phase3-market.ts",
+      "sha256": "857504d1984155b9102834dfc2601dc2f414d7a45ee541a628cf8e08e2430106"
+    },
+    {
+      "path": "supabase/functions/_shared/owner-forex-phase3-trial.ts",
+      "sha256": "b3f3e9d7fb2d6407b1c7449a6053f3fd60a6b11234275ea300e304c2fd7e50f7"
+    },
+    {
+      "path": "supabase/functions/_shared/phase3-mt5-ledger.ts",
+      "sha256": "0e9162bd3c5ee0967f54ec2f09d337052aa71b342f229bd38cfa992f6c3e3cfc"
+    },
+    {
+      "path": "supabase/functions/_shared/phase3-prop-context.ts",
+      "sha256": "b1c9f53fb925bbfcf971d951fcc4b49371afd2deeea741b176da578fbc60eb19"
+    },
+    {
+      "path": "supabase/functions/_shared/phase3-prop-programs.ts",
+      "sha256": "917fca1f0526adb21a2775eb2f56ca8393c1382285a71009dbc3cebe204c2751"
+    },
+    {
+      "path": "supabase/functions/_shared/phase3-prop-runtime.ts",
+      "sha256": "9e9caf8e8a223cb4913ccf1ab0a09c1467143e9d1e29fed977072e4d9668deb6"
+    },
+    {
+      "path": "supabase/functions/_shared/production-account-authorization.ts",
+      "sha256": "a9890dce164b3b8763e27454ccea84a6c10059f4071a71ef3d014ecb3b98fb52"
+    },
+    {
+      "path": "supabase/functions/_shared/professional-execution-planning.ts",
+      "sha256": "133a1a1bbe3c3b11f805aa65b13d1075cd588ee7b99e2d249affa7fe6bb1661e"
+    },
+    {
+      "path": "supabase/functions/_shared/prop-account-profile.ts",
+      "sha256": "2cb4a62ea467c75f4de71c05a454a7a521fa9fd2aabbe10d149c0186ee121e85"
+    },
+    {
+      "path": "supabase/functions/_shared/prop-dispatch-loss.ts",
+      "sha256": "ef97f93d0ec2cf792e67339aa4820d9d5e6aa8ae84aee077b9ae92b2d809280f"
+    },
+    {
+      "path": "supabase/functions/_shared/prop-draft-stage.ts",
+      "sha256": "fde29114f4760ef75eab6b66351257cc7ae09095ded3d54a3f501392c8d810fc"
+    },
+    {
+      "path": "supabase/functions/_shared/prop-program.ts",
+      "sha256": "56b7dd1cc27e67961c1908b92d9de4f3ecbdb47d31b19a686669118e621bf3d5"
+    },
+    {
+      "path": "supabase/functions/_shared/strategy-plan.ts",
+      "sha256": "0452068726ee62bf4d7d99664be8320e0cc3b153edd64e842072b35b001a472a"
+    },
+    {
+      "path": "supabase/functions/_shared/trading-domain/production-eligibility-router.ts",
+      "sha256": "35343c820e29e093cc1bf122c8589046fa78c6d39e4f48f854d5ddd6123149c4"
+    },
+    {
+      "path": "supabase/functions/account-signal-authorization/index.ts",
+      "sha256": "9884c178e945de8c1bafca5547a41cc80f47544e1a817f4233879a9e780436e5"
+    },
+    {
+      "path": "supabase/functions/binance-testnet-execution/index.ts",
+      "sha256": "1f319e6184c716e1e3ec36faf1bad0927ddbb9bfa53620dd0a926c1197b2c1b5"
+    },
+    {
+      "path": "supabase/functions/mt5-bridge/index.ts",
+      "sha256": "15c27c07fc2d0ded4a1bf221c4a191f841ddc3c2b52e931e45edd93795263038"
+    },
+    {
+      "path": "supabase/functions/phase-h-authority/index.ts",
+      "sha256": "54ae0fd055a576ae354fded8c04dd1eb83435b9973c46dc88335a626c29de325"
+    },
+    {
+      "path": "supabase/migrations/20261212120000_phase3_prop_account_modes.sql",
+      "sha256": "3320d34bb80b1255ac595a68d655f8be3199be2184bf3b590f81b88da223b7c2"
+    },
+    {
+      "path": "supabase/migrations/20261212121000_phase3_prop_profit_cycles.sql",
+      "sha256": "cef0e152c1d2318572d2a2597e61a7520fcd8c3190ce3a8c3eed52376833ce6d"
+    },
+    {
+      "path": "supabase/migrations/20261212122000_phase3_mt5_evidence.sql",
+      "sha256": "1c3a3e44a4240b07cd098c9a3a2dd338a3d4339673bba95eb151ff7520b21006"
+    },
+    {
+      "path": "supabase/migrations/20261212122500_phase3_prop_withdrawal_reconciliation.sql",
+      "sha256": "68155819b0ff00a6e4f9ebd5f54e98193efcc71e1099fe6b0a62782cfad68b9a"
+    },
+    {
+      "path": "supabase/migrations/20261212123000_owner_forex_phase3_trial.sql",
+      "sha256": "edf59122bbe60ad65a721e409ca69fd68d28842722f5d289831eff8e09b6380c"
+    },
+    {
+      "path": "tests/operations/bridgeEvidence.test.ts",
+      "sha256": "532a212602a1f6abf4580db02d36840c39186530236729a98c031ca61043a801"
+    },
+    {
+      "path": "tests/operations/goldTurboAdmin.test.mjs",
+      "sha256": "24f7cf91f4611b47e96ca2d6ea4fbd2bbd918c443942050e7876e2e18d8bfa71"
+    },
+    {
+      "path": "tests/operations/goldTurboLease.test.mjs",
+      "sha256": "d04da939c671477bed6077a32f0b32afeb7d737f6537558fc23045ae7320f51c"
+    },
+    {
+      "path": "tests/operations/ownerForexAuthorization.test.ts",
+      "sha256": "2598db0693536a0937d5e98c9d313160b1384d998530b894bfc41a622a665bc1"
+    },
+    {
+      "path": "tests/operations/ownerForexPhase3Trial.test.ts",
+      "sha256": "afbfaf2e2c93c92cee05bf9ed16ecc88c44afddbdce6758d73c485f0515a9fd2"
+    },
+    {
+      "path": "tests/operations/ownerForexTrial.database.test.ts",
+      "sha256": "d56910b043fb228992240b1bafad378a3674d16c2716482d31e7568574d0aeef"
+    },
+    {
+      "path": "tests/operations/phase3AccountModes.test.ts",
+      "sha256": "64f1c499de8f9c641d9961e8032898c675ce85c1c8482cf9257088890997d394"
+    },
+    {
+      "path": "tests/operations/phase3ForexGold.test.ts",
+      "sha256": "916fa6b7f097a7d9654eb834525274a4fe908456dda292272f4eb94c84dd0ae3"
+    },
+    {
+      "path": "tests/operations/phase3Mt5Evidence.database.test.mjs",
+      "sha256": "335e8ed6e6acc7b7b0b27ffdbb2a33cfb8bd823b59db296f47cf6746104538e3"
+    },
+    {
+      "path": "tests/operations/phase3Mt5Ledger.test.ts",
+      "sha256": "a03d5b5a00bf3d0ce31bc6a2fb4c20e19fe22b143df4b10031832df66377ed6e"
+    },
+    {
+      "path": "tests/operations/phase3PropCycles.database.test.mjs",
+      "sha256": "432d7435fb3fdd5c2d1724ebc767e699e45ec7f6833c9c0476a3418bf1370b0e"
+    },
+    {
+      "path": "tests/operations/phase3PropPrograms.test.ts",
+      "sha256": "80954847015826bb8bd40d2c915cce7efbefa72341a3132e7afba54c55058a65"
+    }
+  ],
+  "limitations": [
+    "SQL checks use isolated PostgreSQL-compatible PGlite fixtures, not the deployed Supabase project.",
+    "Python native tests use terminal doubles; no real broker order was submitted.",
+    "MQL5 source was reviewed but not compiled in MetaEditor.",
+    "The Windows installer change was limited to two invalid color names; no installer/service was run.",
+    "This receipt establishes no profitability, public qualification, payout, live deployment or user-account activation.",
+    "Check exact revision CI and the separate release checklist before deployment."
+  ]
+}

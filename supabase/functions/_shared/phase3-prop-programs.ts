@@ -52,7 +52,11 @@ export function phase3PropReview(s:Phase3Evidence){
  // This tolerance is only for ledger consistency, never for the 30% threshold.
  const moneyTolerance=Math.max(1e-8,s.initial*1e-12);
  if(p.quickStrike&&(typeof gross!=='number'||!Number.isFinite(gross)||gross<0||
-  (gross===0&&s.quickStrikeProfit>0)||gross+moneyTolerance<s.quickStrikeProfit||gross+moneyTolerance<s.netCycleProfit))return unavailable('FUNDEDNEXT_GROSS_POSITIVE_PROFIT_REQUIRED');
+  (gross===0&&s.quickStrikeProfit>0)||gross+moneyTolerance<s.quickStrikeProfit||
+  // A still-open position may already have realized a profitable partial close.
+  // Its P&L enters balance, while Quick Strike counts fully closed positions.
+  // Only a flat position book guarantees closed-positive profit >= net profit.
+  (s.openPositions===0&&gross+moneyTolerance<s.netCycleProfit)))return unavailable('FUNDEDNEXT_GROSS_POSITIVE_PROFIT_REQUIRED');
  let maximumFloor=p.floor==='STATIC'?s.initial*(1-p.total/100):p.floor==='BOOKED_TRAILING'?s.highestBookedBalance-s.initial*p.total/100:Math.min(s.initial,s.highestBookedBalance-s.initial*p.total/100);
  if(s.program==='FUNDEDNEXT_STELLAR_INSTANT'&&s.repeatCycle){
   const startFloor=s.instantCycleStartFloor,cycleHigh=s.instantCycleHighestBookedBalance;

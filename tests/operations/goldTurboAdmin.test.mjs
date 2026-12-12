@@ -29,12 +29,13 @@ test('single/custom/adaptive modes use exact distinct IDs and explicit enabled c
  for(const c of [{...config(),selection_mode:'SINGLE'},{...config(),commission_quote_per_lot_per_side:null},{...config(),strategy_ids:['invented']},{...config(),hedge_enabled:true},{...config(),daily_loss_pct:3}])assert.throws(()=>validateGoldTurboConfig(account(),c));
  assert.equal(validateGoldTurboConfig(account(),goldTurboDraft(null)).enabled,false);
 });
-test('live/Prop/crypto customers cannot receive Turbo configuration',()=>{
- for(const a of [{...account(),environment:'live'},{...account(),account_mode:'PROP_FUNDED'},{...account(),provider:'BINANCE'}])assert.throws(()=>validateGoldTurboConfig(a,config()));
+test('Personal demo/live can configure while Prop and crypto stay outside Turbo',()=>{
+ assert.equal(validateGoldTurboConfig({...account(),environment:'live'},config()).enabled,true);
+ for(const a of [{...account(),environment:'testnet'},{...account(),account_mode:'PROP_FUNDED'},{...account(),account_mode:'PROP_INSTANT'},{...account(),provider:'BINANCE'}])assert.throws(()=>validateGoldTurboConfig(a,config()));
 });
 test('audited admin save preserves all other settings and pauses without disabling management',async()=>{
  const db=database();const result=await saveGoldTurboConfig(db,{id:'admin',role:'admin'},'owner','execution',null,config());
- assert.equal(result.entries,'PAUSED');assert.equal(result.execution_started,false);assert.equal(db.account.runtime_control,'PAUSE');assert.equal(db.account.execution_enabled,true);
+ assert.equal(result.entries,'PAUSED');assert.equal(result.execution_started,false);assert.equal(db.account.runtime_control,'PAUSE_NEW_ENTRIES');assert.equal(db.account.execution_enabled,true);
  assert.deepEqual(db.account.policy_overrides.policy_configuration.allowedStrategies,['keep-original']);assert.equal(db.account.policy_overrides.other,'preserve');assert.equal(db.audits[0].event_type,'GOLD_TURBO_CONFIG_REQUESTED');
 });
 test('customers, stale drafts and failed audits cannot mutate configuration',async()=>{
@@ -51,8 +52,12 @@ test('status is scoped, freshness-labelled, bounded and excludes arbitrary field
  const v={schema:'gold-turbo-status/v1',account_id:'mt5',owner_id:'owner',bridge_id:'bridge',as_of_ms:now,secret:'never',last_reason:'ACTIVE',net_money:2,active_baskets:Array.from({length:50},()=>({basket_id:'b',secret:'never'})),recent_decisions:[]};
  const result=safeGoldTurboStatus(v,scope,now);assert.equal(result.state,'OBSERVED');assert.equal(result.summary.active_baskets.length,20);assert.equal(JSON.stringify(result).includes('never'),false);
  assert.equal(safeGoldTurboStatus(v,{...scope,owner:'other'},now).state,'UNAVAILABLE');assert.equal(safeGoldTurboStatus(v,scope,now+31000).state,'STALE');assert.equal(safeGoldTurboStatus({...v,as_of_ms:0},scope,now).state,'UNAVAILABLE');
+ assert.equal(safeGoldTurboStatus(v,{...scope,environment:'demo'},now).state,'OBSERVED');
+ assert.equal(safeGoldTurboStatus(v,{...scope,environment:'live'},now).state,'UNAVAILABLE');
+ assert.equal(safeGoldTurboStatus({...v,environment:'live'},{...scope,environment:'live'},now).state,'OBSERVED');
 });
 test('CSV escapes formulas, quotes and line breaks and ignores unknown fields',()=>{
  const csv=goldTurboCsv([{reason:'=HYPERLINK("evil")\nnext',strategy_id:'@formula',secret:'never'}]);
  assert.ok(csv.includes("'="));assert.ok(csv.includes("'@"));assert.ok(csv.includes('""evil""'));assert.equal(csv.includes('never'),false);
 });
+

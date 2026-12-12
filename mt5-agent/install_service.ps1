@@ -9,9 +9,9 @@ param (
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "==================================================" -ForegroundColor Cipher
+Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  Installing HashiBot MT5 Agent as Windows Service " -ForegroundColor Cyan
-Write-Host "==================================================" -ForegroundColor Cipher
+Write-Host "==================================================" -ForegroundColor Cyan
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $VenvPython = Join-Path $ScriptDir "venv\Scripts\python.exe"

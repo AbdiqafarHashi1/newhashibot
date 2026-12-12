@@ -227,8 +227,9 @@ export function evaluatePhase3ExnessReference(id:string,ctx:StrategyEvaluationCo
  return rule?evaluate(rule,ctx,true):rejection('PHASE3_REFERENCE_SCOPE_MISMATCH');
 }
 
-/** Defense in depth: Phase 3 candidates are MT5 demo-only pending exact provider qualification. */
+/** Provider capability only. Release/trial authority, live consent and mode risk remain separate gates. */
 export function phase3ExecutionEnvironmentAllowed(id:string,provider:string,environment:string){
  if(!phase3ForexRules().some(r=>r.id===id))return true;
- return !isRetiredPhase3Forex(id)&&['MT5_PERSONAL','MT5_PROP','MT5'].includes(provider.toUpperCase())&&environment.toLowerCase()==='demo';
+ return !isRetiredPhase3Forex(id)&&['MT5_PERSONAL','MT5_PROP','MT5'].includes(provider.toUpperCase())&&['demo','live'].includes(environment.toLowerCase());
 }
+
