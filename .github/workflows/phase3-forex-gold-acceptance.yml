@@ -123,3 +123,34 @@ jobs:
           name: phase3-mode-portfolios
           path: /tmp/phase3-mode-portfolios.json
           if-no-files-found: warn
+  forex-alternative-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [EURUSD, GBPUSD, USDJPY, XAUUSD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - name: Fixed alternative families with November transfer
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        run: |
+          mkdir -p /tmp/phase3-alt
+          python scripts/research/launch/acquire_exness_history.py --symbols "$SYMBOL" --months 2026-09,2026-10,2026-11 --out /tmp/phase3-alt/data
+          node --import tsx scripts/research/phase3/alternative-reference.ts /tmp/phase3-alt/data "$SYMBOL" "/tmp/phase3-alt/$SYMBOL.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-alternative-${{ matrix.symbol }}
+          path: /tmp/phase3-alt/*.json
+          if-no-files-found: warn

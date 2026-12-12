@@ -67,10 +67,10 @@ class RapidScalper:
         price=tick.bid
         levels=m5.usable_completed[-6:]
         support,resistance=min(b.low for b in levels),max(b.high for b in levels)
-        candidates=[]
+        candidates=[];diagnostics=[]
         for sign in (1,-1):
             if sign*w5.directional_persistence<.7 or sign*w5.velocity<.025*atr or sign*w5.move<max(.10*atr,2*tick.spread):
-                continue
+                diagnostics.append('RAPID_TICK_CONFIRMATION_ABSENT');continue
             model=None;extreme=None
             # Directional impulse after aligned 15-second movement and M5 structure.
             if context_direction(m5)==sign and sign*w15.move>.18*atr and w5.acceleration is not None and sign*w5.acceleration>=0:
@@ -81,9 +81,9 @@ class RapidScalper:
             touched=w15.low_bid<=level+.05*atr if sign==1 else w15.high_bid>=level-.05*atr
             if m5.regime in ('RANGE','TRANSITION','COMPRESSION') and touched and sign*w15.move<0 and .03*atr<sign*(price-level)<.35*atr:
                 model='RAPID_LEVEL_RECLAIM';extreme=w15.low_bid if sign==1 else w15.high_bid
-            if model is None:continue
+            if model is None:diagnostics.append('RAPID_REGIME_OR_LEVEL_ABSENT');continue
             distance=max(.12*atr,sign*(price-extreme)+.05*atr)
-            if distance>.55*atr:continue
+            if distance>.55*atr:diagnostics.append('RAPID_STOP_TOO_WIDE');continue
             # Target is a modest tick-scalp hypothesis, never estimated from
             # future movement. Skip if spread/commission leave no net reward.
             candidate=propose(self.strategy_id,snapshot,now_ms,costs,self.memory,self.config,
@@ -93,8 +93,9 @@ class RapidScalper:
                 target_move=max(.22*atr,min(.40*atr,abs(w5.move))),
                 features=(('rapid_profile','v1'),('tick_move_5s',w5.move),('m5_regime',m5.regime)))
             if candidate.plan:candidates.append(candidate)
+            else:diagnostics.extend(candidate.reasons)
         if len(candidates)!=1:
             if not candidates:self.memory.clear_setup()
-            return reject(self.strategy_id,now_ms,'RAPID_NO_UNAMBIGUOUS_EDGE')
+            return reject(self.strategy_id,now_ms,'RAPID_NO_UNAMBIGUOUS_EDGE' if candidates or not diagnostics else diagnostics[-1],(('rejection_path',tuple(diagnostics)),))
         d=candidates[0]
         return replace(d,version='0.2.0-rapid-research',plan=replace(d.plan,strategy_version='0.2.0-rapid-research'))
