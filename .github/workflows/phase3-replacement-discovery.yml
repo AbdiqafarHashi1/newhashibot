@@ -1,0 +1,37 @@
+name: Phase 3 replacement discovery
+on:
+  push:
+    branches: [release/phase3-forex-gold]
+    paths:
+      - 'scripts/research/phase3/replacement_search.py'
+      - '.github/workflows/phase3-replacement-discovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replacement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [EURUSD, GBPUSD, USDJPY, XAUUSD, AUDUSD, USDCAD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - name: Native four-month replacement search
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        run: |
+          mkdir -p /tmp/replacement
+          python scripts/research/launch/acquire_exness_history.py --symbols "$SYMBOL" --months 2026-08,2026-09,2026-10,2026-11 --out /tmp/replacement/data
+          python -u scripts/research/phase3/replacement_search.py --symbol "$SYMBOL" --data /tmp/replacement/data --out "/tmp/replacement/$SYMBOL.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase3-replacement-${{ matrix.symbol }}
+          path: /tmp/replacement/*.json
+          if-no-files-found: warn
