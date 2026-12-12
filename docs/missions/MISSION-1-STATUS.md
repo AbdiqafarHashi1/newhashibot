@@ -1,5 +1,17 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 12 — Customer availability completion and distinct performance searches
+
+Current continuation: `release/phases-1-3-customer-readiness`, based on merged Phase 3 PR #296 (`9a1b93de`). The owner authorizes ordinary customer availability after reported external Gemini testing and defers Supabase activation to Phase 4. [Scope and acceptance protocol](../research/phases-1-3-readiness-20261212/PROTOCOL.md).
+
+Signal Mode already has 21 customer-approved strategy IDs in the latest source (13 native plus eight legacy), as recorded in [owner publication](../research/external-strategies/OWNER-PUBLICATION.md). The four-strategy historical section below predates this decision. Preserve its economic evidence, but do not use it to describe current publication availability.
+
+Customer execution receives a separate immutable owner approval authority; no measured release or qualified-set result is fabricated. Current release checks cover selection, scanner, conditional projection, account authorization and dispatch, including approved H4/D1 and expanded Crypto streams. Native Gold Turbo and Cell 47 retain their specific provider execution contracts. The continuation completes profile-aware live grants, purchased Hyro Instant evidence and payout cycles, and native demo evidence for the customer live-permission screen. Existing grants keep their original limits; new grants remain explicit and account-bound.
+
+Both frozen research grids are complete and preserved at `e5a07b4c4ea6dfa9a0e19374c7d5519ea5d97aa4`: [504 Forex/Gold configurations](../research/phase3-distinct-20261212/RESULTS.md) and [104 Crypto configurations / 27,968 account replays](../research/crypto-performance-20261212/RESULTS.md). Neither study establishes a new configuration meeting the complete objectives. Keep existing owner-approved releases available and preserve their original economic evidence. Do not rerun these completed grids or treat scenario count as independent strategies. No account or backend has been activated in this continuation.
+
+Earlier checkpoints below are historical; the latest owner authorization and the current protocol govern this work.
+
 ## December 12 — Phase 3 execution integration
 
 The current implementation checkpoint is [Phase 3 Forex/Gold integration](../research/phase3-integration-20261212/README.md) on `release/phase3-forex-gold`, PR #296. It adds persisted Instant setup/policy, named provider runtime evidence and payout cycles, Gold Turbo's bounded live permission, and private owner-authorized Forex trials through the ordinary AccountBrain/native transport. Private trial plans remain performance unqualified and do not enter subscriber signals or fabricate measured releases. No user account was started or traded.

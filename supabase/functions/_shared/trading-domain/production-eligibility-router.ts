@@ -42,7 +42,7 @@ export interface SignalOnlyPolicy {
   strategyIds: readonly string[];
 }
 export interface EligibilityDecision {
-  version: "production-eligibility-router/v1" | "owner-forex-trial-admission/v1";
+  version: "production-eligibility-router/v1" | "owner-forex-trial-admission/v1" | "owner-approved-release-admission/v1";
   decision: "ELIGIBLE" | "INELIGIBLE";
   reasonCodes: readonly string[];
   product: EligibilityProduct;

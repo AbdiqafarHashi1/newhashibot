@@ -48,6 +48,16 @@ test('live permission cannot be reused for another account, stale policy, revoke
  assert.throws(()=>buildGoldTurboLease(liveAccount(),{...mt5,account_type:'prop'},binding,entitlement,scope,now,liveAuthority()),/BRIDGE_SCOPE/);
  assert.throws(()=>buildGoldTurboLease(liveAccount(),{...mt5,execution_mode:'demo'},binding,entitlement,scope,now,liveAuthority()),/BRIDGE_SCOPE/);
 });
+test('a new profile-aware grant supports the configured rapid strategy while old grants keep their cap',()=>{
+ const a=liveAccount();
+ a.policy_overrides.gold_turbo={...a.policy_overrides.gold_turbo,strategy_ids:[TURBO_IDS[4]],execution_style:'RAPID_BASKET',risk_pct:1,max_open_risk_pct:2};
+ const current=liveAuthority({consent_version:'profile-aware-live/v2',maximum_risk_pct:2});
+ const lease=buildGoldTurboLease(a,mt5,binding,entitlement,scope,now,current);
+ assert.equal(lease.risk_pct,1);assert.equal(lease.max_open_risk_pct,2);
+ assert.equal(lease.live_permission.consent_version,'profile-aware-live/v2');
+ assert.throws(()=>buildGoldTurboLease(a,mt5,binding,entitlement,scope,now,liveAuthority({maximum_risk_pct:2})),/LIVE_PERMISSION/);
+ assert.throws(()=>buildGoldTurboLease(a,mt5,binding,entitlement,scope,now,liveAuthority({consent_version:'profile-aware-live/v2',maximum_risk_pct:5.01})),/LIVE_PERMISSION/);
+});
 test('live loader asks ordinary database authority and fails closed when it refuses or is unavailable',async()=>{
  const calls=[],rows={connected_execution_accounts:liveAccount(),execution_entitlement_bindings:binding,phase_h_entitlements:entitlement,account_live_permissions:permission()};
  let permitted=true,rpcError=null;

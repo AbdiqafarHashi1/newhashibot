@@ -15,7 +15,7 @@ export function personalRiskProfile(value:unknown):CanonicalPersonalRiskProfile{
 export function validatePersonalGrowthScope(profile:PersonalRiskProfile,accountType:string,environment:string){
  const selected=personalRiskProfile(profile);if(selected==='STANDARD')return;
  if(accountType!=='PERSONAL')throw Error('PERSONAL_RISK_PROFILE_FORBIDDEN_FOR_PROP');
- if(!['DEMO','TESTNET',...(selected==='SMART_GROWTH'?['LIVE']:[])].includes(environment.toUpperCase()))throw Error('PERSONAL_GROWTH_SANDBOX_REQUIRED');
+ if(!['DEMO','TESTNET','LIVE'].includes(environment.toUpperCase()))throw Error('PERSONAL_RISK_ENVIRONMENT_REQUIRED');
 }
 const cryptoSymbol=(symbol:string)=>/USDT$/.test(symbol)||/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(symbol);
 /** Apply before capacity checks. Second and later concurrent Crypto entries share half-size risk. */

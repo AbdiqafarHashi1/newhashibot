@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {customerTradingActionAllowed} from '../../supabase/functions/_shared/customer-trading-access.ts';
 import {portfolioRiskGate} from '../../supabase/functions/_shared/portfolio-exposure.ts';
 test('customer account reports stay available; onboarding consent and trading mutations require Admin',()=>{
- for(const action of ['account_detail','account_policy','refresh_readiness'])assert.equal(customerTradingActionAllowed('customer',action),true);
- for(const action of ['acknowledge_risk','assign_brain','create_account_draft','submit_credentials','set_account_control','revoke_credentials','create_pairing','install_tested_demo_strategies','authorize_live_account','unknown']){
+ for(const action of ['account_detail','account_policy','refresh_readiness','account_strategy_availability','hyro_instant_status','authorize_live_account','revoke_live_permission'])assert.equal(customerTradingActionAllowed('customer',action),true);
+ for(const action of ['acknowledge_risk','assign_brain','create_account_draft','submit_credentials','set_account_control','revoke_credentials','create_pairing','install_tested_demo_strategies','configure_owner_forex_phase3_trial','confirm_hyro_instant_day_anchor','unknown']){
   assert.equal(customerTradingActionAllowed('customer',action),false,action);
   assert.equal(customerTradingActionAllowed('admin',action),true,action);
  }

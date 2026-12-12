@@ -69,6 +69,32 @@ class RuntimeTests(unittest.TestCase):
         weekend=patch('weekend_guard.weekend_entry_allowed',return_value=True);weekend.start();self.addCleanup(weekend.stop)
     def advance(self,ms=1000,bid=None):
         self.now+=ms;self.terminal.snap=tick_snapshot(self.snap,self.snap.latest_tick.bid if bid is None else bid,self.now)
+    def test_native_certification_requires_observed_protection_and_complete_close_and_survives_restart(self):
+        self.runtime.set_lease(dict(self.lease,certification_authorization_id='native-demo-authorization'))
+        self.runtime.step();self.advance();self.runtime.step()
+        self.assertEqual(self.runtime.certification_evidence(),[])
+        link=next(iter(self.runtime.links.values()))
+        self.assertEqual(link['certification']['authorization_id'],'native-demo-authorization')
+        self.assertTrue(link['certification']['protections'])
+        self.runtime.set_lease(None)
+        self.terminal.close_position('1');self.advance();self.runtime.step()
+        rows=self.runtime.certification_evidence();self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]['position_id'],'1');self.assertEqual(rows[0]['protected_position']['magic'],MAGIC)
+        self.assertGreater(rows[0]['protected_position']['sl'],0)
+        restored=GoldTurboRuntime(self.terminal,self.scope,self.dir.name,lambda:None,lambda:self.now)
+        restored._publish_status()
+        self.assertEqual(restored.certification_evidence(),rows)
+    def test_flat_after_send_is_not_native_protection_evidence(self):
+        self.runtime.set_lease(dict(self.lease,certification_authorization_id='native-demo-authorization'))
+        self.runtime.step();self.runtime.set_lease(None)
+        self.terminal.close_position('1');self.advance();self.runtime.step()
+        self.assertEqual(self.runtime.certification_evidence(),[])
+    def test_observed_protection_incident_cannot_later_be_certified_by_a_clean_close(self):
+        self.runtime.set_lease(dict(self.lease,certification_authorization_id='native-demo-authorization'))
+        self.runtime.step();self.advance();self.runtime.step()
+        self.runtime.set_lease(None);self.terminal.positions[0]['sl']=None
+        self.advance();self.runtime.step();self.advance();self.runtime.step()
+        self.assertEqual(self.runtime.certification_evidence(),[])
     def configure_live(self,maximum_equity=2000):
         account=self.terminal.get_account_info()
         self.terminal.get_account_info=lambda:dict(account,environment='live')
@@ -85,6 +111,15 @@ class RuntimeTests(unittest.TestCase):
         self.advance();self.runtime.step()
         self.assertEqual(next(iter(self.runtime.books.values())).state,'OPEN')
         self.assertEqual(self.runtime.summary()['environment'],'live')
+    def test_profile_aware_live_permission_preserves_selected_risk_and_legacy_limits(self):
+        self.configure_live()
+        grant=dict(self.lease['live_permission'],consent_version='profile-aware-live/v2',maximum_risk_pct=2)
+        selected=dict(self.lease,risk_pct=.5,max_open_risk_pct=1,live_permission=grant)
+        self.runtime.set_lease(selected)
+        with self.assertRaises(ValueError):
+            self.runtime.set_lease(dict(selected,live_permission=dict(grant,consent_version='bounded-live/v1')))
+        with self.assertRaises(ValueError):
+            self.runtime.set_lease(dict(selected,live_permission=dict(grant,maximum_risk_pct=5.01)))
     def test_live_grant_and_local_opt_in_are_required_independently(self):
         self.configure_live()
         for change in ({'live_permission':None},{'risk_pct':.25},{'max_open_risk_pct':.3},{'environment':'demo'},

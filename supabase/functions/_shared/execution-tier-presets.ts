@@ -20,10 +20,10 @@ export function accountTierPreset(provider:string,mode:string){
  return 'PROP_UNSUPPORTED';
 }
 /** Default selection only; exact Admin selections, scanner and risk limits are unchanged. */
-export function defaultTierStrategies(provider:string,environment:string,mode:string){
+export function defaultTierStrategies(provider:string,environment:string,mode:string,ownerApprovedIds:readonly string[]=[]){
  const preset=accountTierPreset(provider,mode);
  if(preset==='PROP_UNSUPPORTED')return [];
- const available=new Set(executionStrategyChoices(provider,environment).map(c=>c.id));
+ const available=new Set(executionStrategyChoices(provider,environment,[],ownerApprovedIds).map(c=>c.id));
  if(preset==='PROP_INSTANT_INCOME')return ['forex.custom-replacement-gold-rsi-h1-v1'].filter(id=>available.has(id));
  const prop=preset.startsWith('PROP');
  return (prop?PROP_CURATED_STRATEGIES:provider.toUpperCase().startsWith('MT5')?PERSONAL_FOREX_STRATEGIES:PERSONAL_CRYPTO_DEFAULT_STRATEGIES).filter(id=>available.has(id)&&(!prop||!PROP_DEFAULT_EXCLUSIONS.has(id)));

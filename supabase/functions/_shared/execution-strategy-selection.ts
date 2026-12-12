@@ -53,16 +53,16 @@ export function enabledScannerEntryReleases(releaseIds:readonly string[],configs
  return releaseIds.filter(id=>enabled.has(id));
 }
 
-export function executionStrategyChoices(provider:string,environment:string,liveReleasedIds:readonly string[]=[]){
+export function executionStrategyChoices(provider:string,environment:string,liveReleasedIds:readonly string[]=[],ownerApprovedIds:readonly string[]=[]){
  const market=provider.toUpperCase().startsWith('MT5')?'FOREX':'CRYPTO';
  const sandbox=['demo','testnet'].includes(environment);
  return EXECUTION_STRATEGY_CHOICES.filter(c=>!isRetiredCryptoExecutionSelection(c.id)&&!isRetiredPhase3Forex(c.id)&&(COST_POSITIVE_CONFIG_IDS.includes(c.id)||isExecutionCandidateSelection(c.id))&&
-  c.market===market&&!(environment==='live'&&(isExpandedGrowthId(c.id)||customCryptoRule(c.id)||customCryptoProfile(c.id)))&&(environment==='live'?isExecutionCandidateSelection(c.id)&&liveReleasedIds.includes(c.id):sandbox));
+  c.market===market&&(ownerApprovedIds.includes(c.id)&&['demo','testnet','live'].includes(environment)||!(environment==='live'&&(isExpandedGrowthId(c.id)||customCryptoRule(c.id)||customCryptoProfile(c.id)))&&(environment==='live'?isExecutionCandidateSelection(c.id)&&liveReleasedIds.includes(c.id):sandbox)));
 }
 
-export function validateExecutionStrategySelection(provider:string,environment:string,value:unknown,liveReleasedIds:readonly string[]=[]){
+export function validateExecutionStrategySelection(provider:string,environment:string,value:unknown,liveReleasedIds:readonly string[]=[],ownerApprovedIds:readonly string[]=[]){
  if(!['MT5','MT5_PERSONAL','MT5_PROP','BINANCE','BYBIT'].includes(provider.toUpperCase())||!['demo','testnet','live'].includes(environment))throw Error('UNSUPPORTED_ACCOUNT');
- const choices=executionStrategyChoices(provider,environment,liveReleasedIds);
+ const choices=executionStrategyChoices(provider,environment,liveReleasedIds,ownerApprovedIds);
  if(!Array.isArray(value)||!value.length||value.length>choices.length||value.length>30||value.some(s=>typeof s!=='string'||!choices.some(c=>c.id===s)))throw Error('INVALID_ACCOUNT_STRATEGY_SELECTION');
  return [...new Set(value as string[])].sort();
 }

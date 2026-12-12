@@ -1,0 +1,337 @@
+{
+  "schema": "phases-1-3-resumed-verification/v1",
+  "recorded_at_utc": "2026-12-12T07:18:08.096198+00:00",
+  "user_timezone": "Africa/Nairobi",
+  "base_commit": "e5a07b4c4ea6dfa9a0e19374c7d5519ea5d97aa4",
+  "scope": "Local deterministic integration, disposable PGlite databases, native-provider mocks and build checks. No deployed service or provider account activated.",
+  "tests_passed": 345,
+  "tests_failed": 0,
+  "tests_skipped": 0,
+  "edge_bundles_passed": 39,
+  "research_hashes_verified": 22,
+  "checks": [
+    {
+      "name": "combined customer/scanner/native SQL integration",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "--test",
+        "--test-concurrency=2",
+        "tests/conditionalSignals/ownerApprovedScanner.test.ts",
+        "tests/conditionalSignals/watchSourceLifecycle.test.ts",
+        "tests/conditionalSignals/watch.test.ts",
+        "tests/conditionalSignals/strategies.test.ts",
+        "tests/operations/ownerApprovedReleases.test.ts",
+        "tests/operations/customerOwnerAuthorization.test.ts",
+        "tests/operations/customerOwnerRelease.database.test.ts",
+        "tests/operations/cell47CustomerAuthority.test.ts",
+        "tests/operations/cell47CustomerAuthority.database.test.mjs",
+        "tests/operations/cell47MigrationChain.test.ts",
+        "tests/operations/accountControls.test.ts",
+        "tests/operations/customerTradingAccess.test.ts",
+        "tests/operations/livePermissions.database.test.mjs",
+        "tests/operations/nativeCertification.database.test.mjs",
+        "tests/operations/goldTurboLease.test.mjs",
+        "tests/operations/hyroInstantProgram.test.ts",
+        "tests/operations/hyroInstantEvidence.database.test.ts"
+      ],
+      "exit_code": 0,
+      "passed_tests": 84,
+      "failed_tests": 0,
+      "skipped_tests": 0
+    },
+    {
+      "name": "native Gold runtime",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "mt5-agent/tests",
+        "-p",
+        "test_gold_turbo*.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "mt5-agent"
+      },
+      "exit_code": 0,
+      "passed_tests": 220
+    },
+    {
+      "name": "native broker identity/timestamps",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "mt5-agent/tests",
+        "-p",
+        "test_mt5_history_precision.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "mt5-agent"
+      },
+      "exit_code": 0,
+      "passed_tests": 1
+    },
+    {
+      "name": "native runtime resilience",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "mt5-agent/tests",
+        "-p",
+        "test_runtime_resilience.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "mt5-agent"
+      },
+      "exit_code": 0,
+      "passed_tests": 5
+    },
+    {
+      "name": "native protection payload",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "mt5-agent/tests",
+        "-p",
+        "test_native_protection_payload.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "mt5-agent"
+      },
+      "exit_code": 0,
+      "passed_tests": 4
+    },
+    {
+      "name": "provider history",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/operations",
+        "-p",
+        "test_provider_history.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "mt5-agent"
+      },
+      "exit_code": 0,
+      "passed_tests": 4
+    },
+    {
+      "name": "Forex/Gold accounting invariants",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts/research/phase3-distinct",
+        "-p",
+        "test_*.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "mt5-agent"
+      },
+      "exit_code": 0,
+      "passed_tests": 18
+    },
+    {
+      "name": "Crypto accounting invariants",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/operations",
+        "-p",
+        "test_crypto_performance_20261212.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "mt5-agent"
+      },
+      "exit_code": 0,
+      "passed_tests": 9
+    },
+    {
+      "name": "typecheck",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "typecheck:account-authorization",
+      "command": [
+        "npm",
+        "run",
+        "typecheck:account-authorization"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "typecheck:entry-engine",
+      "command": [
+        "npm",
+        "run",
+        "typecheck:entry-engine"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "typecheck:cloud",
+      "command": [
+        "npm",
+        "run",
+        "typecheck:cloud"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "check:edge-bundles",
+      "command": [
+        "npm",
+        "run",
+        "check:edge-bundles"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "build:web",
+      "command": [
+        "npm",
+        "run",
+        "build:web"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "changed frontend lint",
+      "command": [
+        "node",
+        "node_modules/eslint/bin/eslint.js",
+        "src/components/operations/AccountStrategySelection.tsx",
+        "src/components/operations/Cell47AccountControls.tsx",
+        "src/components/operations/LiveExecutionPermission.tsx",
+        "src/components/operations/mt5/MT5CertificationPanel.tsx",
+        "src/components/operations/CustomerStrategyAvailability.tsx",
+        "src/components/operations/HyroInstantControls.tsx",
+        "src/components/operations/HyroInstantStatus.tsx",
+        "src/pages/app/Readiness.tsx",
+        "src/lib/phaseHApi.ts"
+      ],
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 2,
+      "warning_scope": "AccountStrategySelection existing hook dependencies"
+    }
+  ],
+  "source_sha256": {
+    ".github/workflows/original-saas-readiness.yml": "075a295af2f4857add33ae588e858001c5cecd545fe89612061d97431579f44d",
+    ".github/workflows/phases-customer-readiness.yml": "5595fcff30f1a3cf79c57411746194373a253133b3a6fbdf5dcaadceaab517b8",
+    "cloud/worker/canonical-policy.ts": "84e11873460c693d9dc601e5d2c33e60009c47abeb2ae691def2e82f09bb43e3",
+    "docs/missions/MISSION-1-STATUS.md": "a14bc0706c36041f8ecf9ce9b78e0184df467f89ed98b8cbb0daec01c9af1d33",
+    "docs/research/EXPERIMENT-REGISTRY.md": "bc279ae734653b7af4234bbe7631e954ae2ed69efb3f0ce9fa0df3b7fae6e9ad",
+    "docs/research/crypto-performance-20261212/all-trials.csv": "0dd18b4d6cdc09e020986173a41d0dfb1e10bbbc2bfc9b5df87043c7852ae099",
+    "docs/research/phases-1-3-readiness-20261212/EXECUTION-ENGINEERING.md": "73a4f02084a940fd09b078feb5b2499f26978d74ed02821d4566be503e40202e",
+    "docs/research/phases-1-3-readiness-20261212/PROTOCOL.md": "4cd77812784cc97ac8616275a92a70ec58891be47d8c65a97488b3b1100c1db6",
+    "docs/research/phases-1-3-readiness-20261212/README.md": "3142f06db356c6f4ae45011e163a78eefbd40da1ccbb43e8a66b4dcf69ef3d2d",
+    "mt5-agent/gold_turbo/runtime.py": "3d478471e52646afdf5b3f8e23b64fb10a067fdc9e5ad05cc6b0bcb092be5f70",
+    "mt5-agent/main.py": "0a9ec6affe6cee5c3e1158489bdfb9ff3ca2ef551b694e1f2bf3c14bc363213d",
+    "mt5-agent/mt5_client.py": "658ba67e41a9a2b2e4fe39b1d31a524993907e02fde4f48af5f3a780db991504",
+    "mt5-agent/state_sync.py": "bb499b65c023ef7c407448744a3a3f059b280244c3a2b2440c3ce0e90ec39e59",
+    "mt5-agent/tests/test_gold_turbo_runtime.py": "d3b868edbf0f2a71ed414e32341ca0cf4a9ca5118a726acc7a0bd0a75afce5ed",
+    "mt5-agent/tests/test_mt5_history_precision.py": "142fa7072f0a8be49aba5b6bbe80ae8c809136899d319228dd8640a02c8b2815",
+    "src/components/operations/AccountStrategySelection.tsx": "323964786714ab0cdc0fa9d0b73c2f3819793c29f53019c6be9985b0bf993711",
+    "src/components/operations/Cell47AccountControls.tsx": "de71077dcff4ddb3f3346af6edbc7103fdef464bc79eec042287c0619dfa70ea",
+    "src/components/operations/CustomerStrategyAvailability.tsx": "d97a260f6a687274bbc2fe849fde7b0917c23a71fa57d74246d23bf89f3a5e57",
+    "src/components/operations/HyroInstantControls.tsx": "1a7e672c2b5c936b2964481d30e4d758b811790a43d33a1fa9890e11a665fa91",
+    "src/components/operations/HyroInstantStatus.tsx": "4822b15a2076143258390372b89c4cbacce51b675903f639748b07288a4bab87",
+    "src/components/operations/LiveExecutionPermission.tsx": "b09c005f25cd74db5f7759051a8aaadcb4378821ce8e6fa20d2aefd011e9ddba",
+    "src/components/operations/mt5/MT5CertificationPanel.tsx": "6c7df6cb71ab425953c91d6678a9ebebac261727cc88c910f30665a08aef328d",
+    "src/lib/phaseHApi.ts": "c728b03435c68735a25b95d27d1e833e370d8f281c9de6be9a4e4c695a10a963",
+    "src/pages/app/Readiness.tsx": "d9291d83e1903c70926172cc672e53264b7b88368c64249ca83a7ac92b9bcdc9",
+    "supabase/functions/_shared/account-adoption-truth.ts": "4fa50c7787909fb80e614659d03e5040148ea16e521c792fb8a4398d2d8818ee",
+    "supabase/functions/_shared/account-policy-authority.ts": "74a0ca561cf67a2763368d7441c9215b06ce2f22b3462a365ed3ec06088bf86a",
+    "supabase/functions/_shared/cell47-bybit.ts": "8a75296244e913b059fb160768ff2865cf8dac4dafb48d9772b3c6eadde3468f",
+    "supabase/functions/_shared/cell47-demo-engine-selection.ts": "0c6ed3e14d89cc89c76795b8cdc381adb684ba49c6b82bf8d2c09e27990b64de",
+    "supabase/functions/_shared/cell47-dispatch.ts": "c35415404a628c1c7a75578394a4f8a7d4726975065b35808bad40e901b914d5",
+    "supabase/functions/_shared/cell47-execution-authority.ts": "c11aa3422a020b71b2bfaaae0e1365b83a5b9dd5333dc453f475b5d0a9ab2279",
+    "supabase/functions/_shared/cell47-profile.ts": "c0e3ae3f733e1f94c53be4ce35306977e23790a2a0130c59648ba62dd155b755",
+    "supabase/functions/_shared/conditional-market.ts": "e3ed238a081a87b97e0f0f244699152235a0205cc842f38cc2b8a90c76d10eca",
+    "supabase/functions/_shared/conditional-signal-runtime.ts": "a5a95335cfa91e525b32f7490899194405e6db879b44627c749ad921038f88f7",
+    "supabase/functions/_shared/conditional-watch.ts": "38f85144e27c80f043ea1fc53ef9b955c3701cc633ea8481ba7bec81484fe017",
+    "supabase/functions/_shared/customer-trading-access.ts": "7477302944f0856c3988b35b4895aae04f00c2a6a3cf908b7d8ab222d821e553",
+    "supabase/functions/_shared/entry-decision.ts": "b9d7057e8b95371fd84f9add910a9fb58ab2956101247afddaf2acf19f2ecc2c",
+    "supabase/functions/_shared/execution-strategy-presets.ts": "816fefccb23d9cf94934bf422c89f1e683efcfe7140e2d233c9e4fc9e04e77e0",
+    "supabase/functions/_shared/execution-strategy-selection.ts": "aa010141f17e921b31f07cb8cc30d26b825a1c1af5b8b9b44d9e2bd5cee911e7",
+    "supabase/functions/_shared/execution-tier-presets.ts": "86709be60aa6ca94a23595b9c00d87c2ccb19400b9b6662b3e8203e950dbbae5",
+    "supabase/functions/_shared/gold-turbo-lease.ts": "c729372449eb89710e37dbe913fdc57b33e34fc177eaa3e65c8af1c0ab00b009",
+    "supabase/functions/_shared/hyro-instant-evidence.ts": "e4388991dbf22e6ff2a32296a2f2e73a81bcdbdef66377e63d1e3ade8f04cc5d",
+    "supabase/functions/_shared/hyro-instant-program.ts": "583353668c2d5e55c8c89f01106803217e1074325ad03aec427f06470ccb0c2e",
+    "supabase/functions/_shared/live-permission-policy.ts": "7048cf0f96d4a382f42f689ae4a67603562b5f92540d980e60080e460fa10ddf",
+    "supabase/functions/_shared/opportunity-universe.ts": "42e1b7fa4cd729401b68c886765943a448d7189a03e4233e6eb4f716a002fd70",
+    "supabase/functions/_shared/owner-approved-execution-catalog.ts": "0e85ed14fdd2667926d9b99dab958bb687d0bd48b3949b4920aecea1144032cd",
+    "supabase/functions/_shared/owner-approved-release.ts": "c43e20e47d2103b0e37a79f76d4cd0dddaf93fa30741132ce965b9bec12f643c",
+    "supabase/functions/_shared/owner-approved-runtime.ts": "0d3ffdd952173ffdbd1d14b93d7067eaadbfac9e2128f4d87c0ae5a3c1dcd042",
+    "supabase/functions/_shared/personal-growth-policy.ts": "8706a314fb80c2622ffe549c2af69067c4ff7b14b50871bca28b97bf62e9823b",
+    "supabase/functions/_shared/phase-p-submission.ts": "e4864cb435c30f2befa923afef6716a62d8fb326d37ed2692e67c9d91a6601a7",
+    "supabase/functions/_shared/production-account-authorization.ts": "bbfa757dbc64cb4bb4af87ef2da8cdacbf11128a02c84b7fe29d668b6e58f862",
+    "supabase/functions/_shared/professional-risk-engine.ts": "d7dc36c0bb141c827ddb6ee93281c4024ef7bc2c2e1ce0f6428d647745ec3eb8",
+    "supabase/functions/_shared/professional-strategies.ts": "4240681f5af544180d26f0a6b474e31a16f5846385973d16445a38aef46a8cbf",
+    "supabase/functions/_shared/prop-account-profile.ts": "dcc5e4626b0333a4b1ff0622caab670a54bb55a53adc661accb5101a23d3f2cb",
+    "supabase/functions/_shared/strategy-plan.ts": "b2be8b1b28ad76d5154868b1580730ece6a1d91f0a6c509951010dbd98a31095",
+    "supabase/functions/_shared/strategy-runtime-parameters.ts": "212ccb575254a36c4113225b11fd7bf464a361d224da0fdad27b16a47228c239",
+    "supabase/functions/_shared/trading-domain/production-eligibility-router.ts": "20bc8767c6eb8024e9a9944feba0e89b820fde3d7ca5750b2fffc5d5d61e873a",
+    "supabase/functions/_shared/watched-strategy-catalog.ts": "f08bdd86f407bd304b4fbf7da8d7e4409ec5e457ffa425200a5f018017f37958",
+    "supabase/functions/_shared/watched-strategy-discovery.ts": "fe0863827ceae3043755ad430f0a17b0535ef0b43fc551b89e00044dea61af6b",
+    "supabase/functions/_shared/watched-streams.ts": "db72b65454a7c39c5ff43c0da13c8963963b2372c98e513ff48b7c30b368e3b5",
+    "supabase/functions/binance-testnet-execution/index.ts": "bf0943fd5a4c50e1189abb17604efde7a35fe88d0ded2141234866dff1de827a",
+    "supabase/functions/bybit-testnet-monitor/index.ts": "560ec6dac936f330727da0eab30d638adb356bd097ed395c05403703185eff52",
+    "supabase/functions/conditional-watch/index.ts": "ca7715a6bbd8c50526487d62168b1af3f880ef294338759f49d0ece05bd671da",
+    "supabase/functions/market-scanner/index.ts": "2dbcc3f21c3a458fb417aadb93fac167bcf7063f7ad26b6ccbd17ad8aca6eead",
+    "supabase/functions/mt5-bridge/index.ts": "0cc8f8d0fe127f39f9eb6671f5aa5d10b526054a9c66af4dc1a143973b2ea025",
+    "supabase/functions/phase-h-authority/index.ts": "19c7de58d15c940648b9df61dd1677f2e56f7fac8ac2c65f04bc5e8d14fa5728",
+    "supabase/migrations/20261212130000_customer_owner_approved_releases.sql": "3f6e3bc052d2daa97e897d9a6fa7ffa4fea1ae0c8f34df9c9f241f76c5c8287f",
+    "supabase/migrations/20261212131000_cell47_customer_execution_scope.sql": "18103855cda63827df4249920131ea19035552f9988b033286f0fabfd24ec817",
+    "supabase/migrations/20261212140000_owner_approved_scanner_routes.sql": "99377438f9be496c11be8a190f2b5df7c8f7ef9c63b305e6eb1ed82cec96304d",
+    "supabase/migrations/20261212150000_profile_aware_live_permissions.sql": "d6ba0dfee215166b2c6af9bab0e3a06105b0f7d749be1f483562f43d20e3aa7b",
+    "supabase/migrations/20261212151000_hyro_instant_evidence_cycles.sql": "c023701463d9159318cf68b06fdd69328604baf8f9a02157acf9e5c2be0bf90d",
+    "supabase/migrations/20261212152000_native_demo_live_certification.sql": "81076e7430920b6fe76ac5eeada6bc1de3480cea88552cd520ebfee76202889b",
+    "tests/conditionalSignals/ownerApprovedScanner.test.ts": "889e2261ddaa8dd063baf091893b5a2cbc2de2edaa2177a70e2909259206042e",
+    "tests/conditionalSignals/watchSourceLifecycle.test.ts": "3068254cad5ec3c7a81d8ff744226dad58507d6bef0339f54d50131b77a9e36f",
+    "tests/operations/accountControls.test.ts": "0f02215a5ac4030d9e10df97fc6009f4abc939217792c413a706a84d42e05bea",
+    "tests/operations/cell47CustomerAuthority.database.test.mjs": "e3bf59e15af4663708d93dc3b228d7cdaea2f0c2d0c5be2f754f72e41610701e",
+    "tests/operations/cell47CustomerAuthority.test.ts": "d8353e7aad8f304c33abbe73d0517a9c137698ed1c61c61e97aa5736f1c16f01",
+    "tests/operations/cell47MigrationChain.test.ts": "8f90fe24cec5435a94f7b3781a9277894845c07c21d961cc8b881de82144099b",
+    "tests/operations/cryptoCustomStrategies.test.ts": "715f77d9abe477f4439e16360a85dc55a149e6d5b57e7f91c0e355c702e5de3c",
+    "tests/operations/customerOwnerAuthorization.test.ts": "b690c20541caabcdb0a3973cd088aded5af5e8ba6834ba54b038edffbaa4c8ec",
+    "tests/operations/customerOwnerRelease.database.test.ts": "49f42c9ced36601fc44f344a927518e6884e13051df4a4bcd984937c3984aa74",
+    "tests/operations/customerTradingAccess.test.ts": "922273249b74e84ceb0ca76fb9e3d904cb767caefe97b981a0ed17e9f0fad669",
+    "tests/operations/goldTurboLease.test.mjs": "67224e2b7528a9f0abc6523186fee0e219385a2454a88e4920f63e8b6672aa85",
+    "tests/operations/hyroInstantEvidence.database.test.ts": "262c3f2265e3427cb1a64830b49c0e1b64ccd844158ee2d18cdc0091652d3e84",
+    "tests/operations/hyroInstantProgram.test.ts": "907b9e49fa405b4ee2d7616376cf6e7de69b7004f97e1f202b32c119463d9f03",
+    "tests/operations/livePermissions.database.test.mjs": "be3ce66ad40bce046ab7d523871858a587498fb2c7d2cd4880c21a481a702dd6",
+    "tests/operations/nativeCertification.database.test.mjs": "4a8a679d76590e8c57494262e89a859be86a520eeeae0b82b4379adb1b6a38cb",
+    "tests/operations/ownerApprovedReleases.test.ts": "55afe84374be28a86681423d98ecec6b24bf808d7ba94d7cba807182c252dfc1",
+    "tests/operations/support/customerReleaseDatabase.ts": "e2847240032c507a4c5acc1476531cbef5da877e4c0e4574a44ead60af6026db",
+    "tests/operations/test_crypto_performance_20261212.py": "18268cb437d4a934cc7fe434f67c544425b872572cc8770442fec014a38e6433"
+  },
+  "remote_checks": "Recorded on the continuation pull request at its final head; not inferred from local results."
+}

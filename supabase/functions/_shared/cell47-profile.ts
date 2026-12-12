@@ -1,4 +1,5 @@
 /** Cell 47 profile versions pinned to the promotion receipt at 630ab3d. */
+import {HYRO_INSTANT_PRESET,HYRO_INSTANT_TERMS} from './hyro-instant-program.ts';
 export const CELL47_BUNDLE = "CELL47_CRYPTO_PROP" as const;
 export const CELL47_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT", "AVAXUSDT", "LINKUSDT", "SUIUSDT", "ADAUSDT"] as const;
 export const CELL47_ENGINES = ["C1_FVG", "C2_DONCHIAN", "C6_EMA20_50_PULLBACK"] as const;
@@ -6,7 +7,7 @@ export type Cell47Symbol = typeof CELL47_SYMBOLS[number];
 export type Cell47Engine = typeof CELL47_ENGINES[number];
 export const CELL47_STAGES = ["PHASE_1", "PHASE_2", "FUNDED"] as const;
 export type Cell47Stage = typeof CELL47_STAGES[number];
-export type Cell47Preset = "CFT_2STEP" | "BRIGHT_2STEP" | "HYRO_BYBIT_2STEP" | "BREAKOUT_1STEP_MANUAL";
+export type Cell47Preset = "CFT_2STEP" | "BRIGHT_2STEP" | "HYRO_BYBIT_2STEP" | "BREAKOUT_1STEP_MANUAL" | typeof HYRO_INSTANT_PRESET;
 
 interface Cell47Profile {
   adapter: "MT5_BRIDGE" | "BYBIT_API" | "TELEGRAM_SIGNAL";
@@ -19,9 +20,13 @@ interface Cell47Profile {
   throttle: {trigger_dd: number; reduced_risk: number; recover_dd: number};
   harvest: {mid_month: number; month_end_min: number};
   profitCap: Partial<Record<Cell47Stage, number>>;
-  providerRules?: {contract: string; daily_loss_limit: number; static_loss_limit: number; minimum_profitable_days: number; profitable_day_net_pct: number; payout_cycle_days: number};
+  providerRules?: {contract: string; daily_loss_limit: number; static_loss_limit: number; minimum_profitable_days: number; profitable_day_net_pct: number; payout_cycle_days: number} | typeof HYRO_INSTANT_TERMS;
 }
 export const CELL47_PRESETS: Readonly<Record<Cell47Preset, Cell47Profile>> = {
+  [HYRO_INSTANT_PRESET]: {
+    adapter:'BYBIT_API',target:{},risk:{FUNDED:.0035},sprint:{},dailyLoss:-.025,staticLoss:-.045,slots:2,
+    throttle:{trigger_dd:-.036,reduced_risk:.0025,recover_dd:-.016},harvest:{mid_month:.03,month_end_min:.03},profitCap:{},providerRules:HYRO_INSTANT_TERMS,
+  },
   CFT_2STEP: {
     adapter: "MT5_BRIDGE",
     target: {"PHASE_1": 0.08, "PHASE_2": 0.05},

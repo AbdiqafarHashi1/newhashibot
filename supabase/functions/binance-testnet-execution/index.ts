@@ -10,6 +10,8 @@ import {ApprovedLiveAdoptionAdapter} from '../_shared/professional-execution-ada
 import {currentAccountAdoptionTruth} from '../_shared/account-adoption-truth.ts';
 import {loadConfirmedEntry} from '../_shared/confirmed-entry.ts';
 import {pinnedClaimFromQualifiedSet,routeProductionEligibility} from '../_shared/trading-domain/production-eligibility-router.ts';
+import {assertOwnerApprovedExecutionLineage} from '../_shared/owner-approved-release.ts';
+import {isSourceBoundOwnerExecutionRelease} from '../_shared/owner-approved-execution-catalog.ts';
 import {applyBinanceCertifiedConfiguration} from '../_shared/binance-certified-configuration.ts';
 import {applyBybitCertifiedConfiguration} from '../_shared/bybit-certified-configuration.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -3190,6 +3192,8 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   const {data:current,error:currentError}=await db.rpc('load_production_account_authorization_input',{p_customer_id:authorized.customer_id,p_account_id:authorized.execution_account_id,p_signal_id:authorized.signal_id});
   if(currentError||!current)return {success:false,blocker:'current_account_evidence_required'};
   const ownerTrial=current.signal?.source==='owner_trial'?assertOwnerForexTrialLineage(current,Date.now()):null;
+  const ownerApproved=!ownerTrial&&current.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(current):null;
+  if(ownerApproved&&(!isSourceBoundOwnerExecutionRelease(ownerApproved.release)||stableFingerprint(plan.strategy_plan)!==stableFingerprint(current.strategy_plan)))return {success:false,blocker:'current_owner_approved_strategy_required'};
   if(!ownerTrial)await loadConfirmedEntry(db,current.signal,Date.now());
   const freshNow=new Date().toISOString(),rotation=rotationEntry(current.signal.symbol,freshNow,String(current.account.provider).startsWith('MT5')&&current.account.policy_overrides?.policy_configuration?.allowedSymbols?.includes(current.signal.symbol));
   if(!rotation.allowed)return {success:false,blocker:rotation.reason};
@@ -3203,13 +3207,13 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   let executionScope='';
   if(plan.provider==='BINANCE'||plan.provider==='BYBIT')executionScope=edgeScopeKey({customer_id:authorized.customer_id,provider:plan.provider.toLowerCase() as 'binance'|'bybit',account_id:credentialAccount.account_id,execution_instance_id:credentialAccount.execution_instance_id});
   const truth = currentAccountAdoptionTruth({...current,execution_scope_key:executionScope,execution_instance_id:credentialAccount.execution_instance_id,credential_ref:credentialAccount.credential_ref},plan) as AdoptionTruth;
-  eligibility=ownerTrial?.eligibility??routeProductionEligibility({claim:pinnedClaimFromQualifiedSet({product:current.product,market:String(current.product).startsWith('FOREX')?'FOREX':'CRYPTO',set:current.qualified_set,strategyId:current.signal.strategy_id,strategyVersion:current.signal.strategy_version,symbol:current.signal.symbol,timeframe:current.signal.timeframe,requiredQualification:'FORWARD_VALIDATION_CANDIDATE',evaluatedParameters:current.strategy_plan?.provenance?.evaluated_parameters??{}}),qualifiedSet:current.qualified_set});
+  eligibility=ownerTrial?.eligibility??ownerApproved?.eligibility??routeProductionEligibility({claim:pinnedClaimFromQualifiedSet({product:current.product,market:String(current.product).startsWith('FOREX')?'FOREX':'CRYPTO',set:current.qualified_set,strategyId:current.signal.strategy_id,strategyVersion:current.signal.strategy_version,symbol:current.signal.symbol,timeframe:current.signal.timeframe,requiredQualification:'FORWARD_VALIDATION_CANDIDATE',evaluatedParameters:current.strategy_plan?.provenance?.evaluated_parameters??{}}),qualifiedSet:current.qualified_set});
   if ((plan.provider === "BINANCE" || plan.provider === "BYBIT") && !String((truth as unknown as Json).execution_scope_key ?? "")) return { success:false, blocker:"monitor_execution_scope_missing" };
   const product = plan.provider === "MT5_PROP" ? "FOREX_PROP" : plan.provider === "MT5_PERSONAL" ? "FOREX_PERSONAL" : String((truth as unknown as Json).execution_product ?? "CRYPTO_PERSONAL") as "CRYPTO_PERSONAL"|"CRYPTO_PROP";
   const customerId = String((truth as unknown as Json).customer_id ?? plan.risk_decision.account.customer_id);
   let control=String(current.account.runtime_control) as AccountRuntimeControl;
   let propAccount:any=null;
-  if(!ownerTrial){
+  if(!ownerTrial&&!ownerApproved){
    const {data:provisioning,error:provisioningError}=await db.from("customer_onboarding_provisioning").select("customer_id,product,qualified_set_id,qualified_set_version,runtime_control,state").eq("customer_id",customerId).eq("execution_account_id",plan.routing.account_id).eq("product",product).maybeSingle();
    if(provisioningError||!provisioning||provisioning.state!=="ACTIVE")return {success:false,blocker:"customer_provisioning_not_active"};
    if(!eligibility||eligibility.qualifiedSetId!==provisioning.qualified_set_id||eligibility.qualifiedSetVersion!==provisioning.qualified_set_version)return {success:false,blocker:"customer_qualified_set_binding_mismatch"};

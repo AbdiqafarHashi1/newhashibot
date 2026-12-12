@@ -1,3 +1,4 @@
+import {livePermissionRiskCeiling} from './live-permission-policy.ts';
 /** Account-bound, short-lived permission for local MT5 decisions. No ticks/orders. */
 export const TURBO_IDS = ['gold.turbo-micro-scalper','gold.turbo-momentum-scalper','gold.turbo-range-scalper','gold.turbo-trend-scalper','gold.turbo-price-action-basket'] as const;
 /** Supplied only after the ordinary database environment authority has accepted this account. */
@@ -13,12 +14,12 @@ export function buildGoldTurboLease(account:any, mt5:any, binding:any, entitleme
  if(!binding||binding.customer_id!==scope.owner||binding.execution_account_id!==account.id||binding.state!=='ACTIVE'||binding.entitlement_id!==entitlement?.id||entitlement.customer_id!==scope.owner||entitlement.execution_account_id!==account.id||entitlement.state!=='ACTIVE'||entitlement.source==='NOT_CONFIGURED'||entitlement.revoked_at!=null)throw Error('TURBO_ACTIVE_ENTITLEMENT_REQUIRED');
  const until=Date.parse(entitlement.valid_until),from=Date.parse(entitlement.valid_from);
  if(!Number.isFinite(until)||until<=now||!Number.isFinite(from)||from>now)throw Error('TURBO_FINITE_SUBSCRIPTION_REQUIRED');
- let livePermission:null|{schema:string;execution_account_id:string;customer_id:string;policy_version:string;maximum_equity:number;maximum_risk_pct:number;expires_at_ms:number}=null;
+ let livePermission:null|{schema:string;consent_version?:string;execution_account_id:string;customer_id:string;policy_version:string;maximum_equity:number;maximum_risk_pct:number;expires_at_ms:number}=null;
  if(account.environment==='live'){
   const p=liveAuthorization?.permission,expires=Date.parse(p?.expires_at),authorized=Date.parse(p?.authorized_at);
   const currentConfiguration={preset:account.policy_preset,...(account.policy_overrides?.policy_configuration??{})};
-  if(liveAuthorization?.environment_permitted!==true||!p||p.execution_account_id!==account.id||p.customer_id!==scope.owner||p.revoked_at!=null||!Number.isFinite(expires)||expires<=now||!Number.isFinite(authorized)||authorized>now||!account.policy_version||p.policy_version!==account.policy_version||stable(p.policy_configuration)!==stable(currentConfiguration)||typeof p.maximum_equity!=='number'||!Number.isFinite(p.maximum_equity)||p.maximum_equity<=0||typeof p.maximum_risk_pct!=='number'||!Number.isFinite(p.maximum_risk_pct)||p.maximum_risk_pct<=0||p.maximum_risk_pct>.25)throw Error('TURBO_CURRENT_LIVE_PERMISSION_REQUIRED');
-  livePermission={schema:'account-live-permission/v1',execution_account_id:account.id,customer_id:scope.owner,policy_version:account.policy_version,maximum_equity:p.maximum_equity,maximum_risk_pct:p.maximum_risk_pct,expires_at_ms:expires};
+  if(liveAuthorization?.environment_permitted!==true||!p||p.execution_account_id!==account.id||p.customer_id!==scope.owner||p.revoked_at!=null||!Number.isFinite(expires)||expires<=now||!Number.isFinite(authorized)||authorized>now||!account.policy_version||p.policy_version!==account.policy_version||stable(p.policy_configuration)!==stable(currentConfiguration)||typeof p.maximum_equity!=='number'||!Number.isFinite(p.maximum_equity)||p.maximum_equity<=0||typeof p.maximum_risk_pct!=='number'||!Number.isFinite(p.maximum_risk_pct)||p.maximum_risk_pct<=0||p.maximum_risk_pct>livePermissionRiskCeiling(account.account_mode,p.consent_version))throw Error('TURBO_CURRENT_LIVE_PERMISSION_REQUIRED');
+  livePermission={schema:'account-live-permission/v1',consent_version:p.consent_version,execution_account_id:account.id,customer_id:scope.owner,policy_version:account.policy_version,maximum_equity:p.maximum_equity,maximum_risk_pct:p.maximum_risk_pct,expires_at_ms:expires};
  }
  if(!Array.isArray(c.strategy_ids)||!c.strategy_ids.length||new Set(c.strategy_ids).size!==c.strategy_ids.length||c.strategy_ids.some((id:string)=>!(TURBO_IDS as readonly string[]).includes(id)))throw Error('TURBO_STRATEGY_SELECTION_REQUIRED');
  const bounded=(key:string,fallback:number,min:number,max:number)=>{const v=c[key]??fallback;if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw Error(`TURBO_INVALID_${key}`);return v;};
@@ -54,6 +55,12 @@ export async function loadGoldTurboLease(db:any,mt5:any,scope:{owner:string;acco
   if(permission.error||permitted.error)throw Error('TURBO_CONTROL_UNAVAILABLE');
   liveAuthorization={permission:permission.data,environment_permitted:permitted.data===true};
  }
- return buildGoldTurboLease(a.data,mt5,b.data,e.data,scope,now,liveAuthorization);
+ const lease=buildGoldTurboLease(a.data,mt5,b.data,e.data,scope,now,liveAuthorization);
+ if(a.data.environment==='demo'){
+  const receipt=await db.rpc('register_gold_turbo_demo_authorization',{p_account:a.data.id,p_mt5_account:scope.account,p_bridge:scope.bridge,p_worker:scope.worker,p_configuration:a.data.policy_overrides.gold_turbo,p_lease:lease});
+  if(receipt.error||typeof receipt.data!=='string')throw Error('TURBO_DEMO_AUTHORIZATION_NOT_PERSISTED');
+  return {...lease,certification_authorization_id:receipt.data};
+ }
+ return lease;
 }
 

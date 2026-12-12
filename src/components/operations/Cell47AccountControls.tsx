@@ -1,6 +1,8 @@
 import {demoPropChoices} from '../../../supabase/functions/_shared/cell47-demo-engine-selection';
 import {CELL47_ENGINES as LEGACY_CELL47_LINEUP} from '../../../supabase/functions/_shared/cell47-profile';
 import {CryptoDemoStrategyLab} from './CryptoDemoStrategyLab';
+import {HyroInstantControls} from './HyroInstantControls';
+import {HYRO_INSTANT_PRESET} from '../../../supabase/functions/_shared/hyro-instant-program';
 import {useCallback,useEffect,useState} from 'react';
 import { CELL47_PRESETS, CELL47_STAGES, type Cell47Preset } from '../../../supabase/functions/_shared/cell47-profile';
 import { supabase } from '../../lib/supabase';
@@ -22,9 +24,11 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
   const [lineup,setLineup]=useState<string[]>(profile?.strategy_lineup??[...LEGACY_CELL47_LINEUP]);
   const [balance,setBalance]=useState(String(profile?.initial_balance??''));
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
-  const [view,setView]=useState<'TWO_STEP'|'INSTANT'>(profile?.demo_product==='INSTANT'?'INSTANT':'TWO_STEP');
+  const [view,setView]=useState<'TWO_STEP'|'INSTANT'>(profile?.demo_product==='INSTANT'||profile?.firm_profile===HYRO_INSTANT_PRESET?'INSTANT':'TWO_STEP');
+  const [instantKind,setInstantKind]=useState<'PROGRAM'|'REHEARSAL'>(profile?.demo_product==='INSTANT'?'REHEARSAL':'PROGRAM');
   const provider=account.provider.toUpperCase();
   const presets=(Object.keys(CELL47_PRESETS) as Cell47Preset[]).filter(name=>{
+    if(name===HYRO_INSTANT_PRESET)return false;
     // Bright is outside the current onboarding scope; preserve already configured legacy accounts.
     if(name==='BRIGHT_2STEP'&&profile?.firm_profile!==name)return false;
     const adapter=CELL47_PRESETS[name].adapter;
@@ -32,22 +36,25 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
   });
   const sandbox=provider==='BYBIT'&&account.environment==='demo';
   const customDemo=sandbox&&(view==='INSTANT'||preset==='HYRO_BYBIT_2STEP');
+  const nativeLineup=provider==='MT5_PROP'&&['demo','live'].includes(account.environment??'')&&['CFT_2STEP','BRIGHT_2STEP'].includes(preset)&&view==='TWO_STEP';
+  const editableLineup=customDemo||nativeLineup;
   const lineupOptions=customDemo?demoPropChoices(view==='INSTANT'?'PROP_INSTANT':stage==='FUNDED'?'PROP_FUNDED':'PROP_EVALUATION'):LEGACY_CELL47_LINEUP.map(id=>({id,label:id.replaceAll('_',' ')}));
   const selectedLineup=lineup.filter(id=>lineupOptions.some(x=>x.id===id));
   const selectedProfile=presets.includes(preset as Cell47Preset)?CELL47_PRESETS[preset as Cell47Preset]:undefined;
   const selectedStage=CELL47_STAGES.find(name=>name===stage);
   const target=selectedStage?selectedProfile?.target[selectedStage]:undefined;
   async function save(){
+    if(view==='INSTANT'&&instantKind==='PROGRAM')return;
     if(view==='INSTANT'&&!sandbox)return;
     setBusy(true);setNotice('');
     try {
       const {data,error}=await supabase.functions.invoke('phase-h-authority',{body:{
         action:'admin_account_controls',customer_id:account.customer_id,execution_account_id:account.id,
-        firm_profile:view==='INSTANT'?'HYRO_BYBIT_2STEP':preset,account_stage:view==='INSTANT'?'FUNDED':stage,stage_starting_balance:Number(balance),...(customDemo?{strategy_lineup:selectedLineup,demo_product:view}:{}),
+        firm_profile:view==='INSTANT'?'HYRO_BYBIT_2STEP':preset,account_stage:view==='INSTANT'?'FUNDED':stage,stage_starting_balance:Number(balance),...(editableLineup?{strategy_lineup:selectedLineup,demo_product:view}:{}),
       }});
       if(error||data?.state!=='SAVED')throw Error(await adminRequestError(data,error));
       await onSaved();
-      setNotice('Saved. New entries are paused until recertification.');
+      setNotice('Saved. New entries are paused; current account checks must pass before Start.');
     }catch(error){setNotice(error instanceof Error?error.message:'Preset could not be saved');}
     finally{setBusy(false);}
   }
@@ -55,12 +62,15 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
     <h3 className="font-semibold text-zinc-100">Crypto Prop · account configuration</h3>
     <p className="text-xs text-amber-200">New provider scope: CFT, HyroTrader and Breakout. Breakout Two-Step is legacy-only (closed to new purchases September 2026); its existing manual One-Step adapter is not automated. Hyro and Breakout restrict third-party strategies. No provider onboarding or trading permission is implied by this selector.</p>
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Crypto Prop product"><button type="button" aria-pressed={view==='TWO_STEP'} onClick={()=>{setView('TWO_STEP');setLineup([...LEGACY_CELL47_LINEUP]);}} className={`rounded border p-2 text-sm ${view==='TWO_STEP'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Evaluation / Funded</button><button type="button" aria-pressed={view==='INSTANT'} onClick={()=>{setView('INSTANT');setLineup([...LEGACY_CELL47_LINEUP]);}} className={`rounded border p-2 text-sm ${view==='INSTANT'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Instant</button></div>
-    {view==='INSTANT'?<div className="space-y-2 rounded border border-amber-800 p-3 text-sm"><p className="font-medium text-amber-200">Instant · Bybit demo simulation</p><p className="text-xs text-zinc-400">Choose the original or custom Instant strategy lineup for an isolated Bybit demo. The new strategies are unmeasured.</p><p>Internal target 3% · static loss guard 4.5% · daily guard 2.5% · risk ceiling 0.35% · conservative exposure cap 25% of starting balance.</p><p className="text-xs text-zinc-400">Isolated demo only, not a purchased Hyro Instant account. No official payout or live authorization. Internal loss limits 2.5% daily and 4.5% static; stop at booked 3% gain.</p></div>:<>
+    {view==='INSTANT'?<>
+      <label className="block text-sm">Instant setup<select value={instantKind} onChange={e=>setInstantKind(e.target.value as 'PROGRAM'|'REHEARSAL')} className="ml-2 rounded bg-zinc-900 p-2"><option value="PROGRAM">Purchased Hyro Instant account</option><option value="REHEARSAL">Independent demo rehearsal</option></select></label>
+      {instantKind==='PROGRAM'?<HyroInstantControls account={account} onSaved={onSaved}/>:<div className="space-y-2 rounded border border-amber-800 p-3 text-sm"><p className="font-medium text-amber-200">Instant · independent Bybit demo</p><p className="text-xs text-zinc-400">Choose the approved Instant strategy lineup for a rehearsal account.</p><p>Internal target 3% · static loss guard 4.5% · daily guard 2.5% · risk ceiling 0.35% · exposure cap 25% of starting balance.</p><p className="text-xs text-zinc-400">This rehearsal has no purchased provider contract or provider payout cycle.</p></div>}
+    </>:<>
     <div className="grid gap-3 md:grid-cols-3">
       <label className="text-sm">Firm Preset<select className="mt-1 block w-full rounded bg-zinc-900 p-2" value={preset} onChange={event=>{setPreset(event.target.value);setLineup([...LEGACY_CELL47_LINEUP]);if(event.target.value==='BREAKOUT_1STEP_MANUAL'&&stage==='PHASE_2')setStage('PHASE_1');}}>
         <option value="">Select preset</option>
         {account.account_mode==='PERSONAL'&&<option value="PERSONAL">Personal</option>}
-        {presets.map(name=><option key={name} value={name}>{({CFT_2STEP:'CFT · Two-Step',BRIGHT_2STEP:'Bright · Two-Step',HYRO_BYBIT_2STEP:'Hyro · Two-Step',BREAKOUT_1STEP_MANUAL:'Breakout · manual legacy'} as const)[name]}</option>)}
+        {presets.map(name=><option key={name} value={name}>{({CFT_2STEP:'CFT · Two-Step',BRIGHT_2STEP:'Bright · Two-Step',HYRO_BYBIT_2STEP:'Hyro · Two-Step',BREAKOUT_1STEP_MANUAL:'Breakout · manual legacy',HYRO_BYBIT_INSTANT_20261212:'Hyro · Instant'} as const)[name]}</option>)}
       </select></label>
       {preset&&preset!=='PERSONAL'&&<>
         <label className="text-sm">Account Stage<select className="mt-1 block w-full rounded bg-zinc-900 p-2" value={stage} onChange={event=>{setStage(event.target.value);setLineup([...LEGACY_CELL47_LINEUP]);}}>
@@ -69,12 +79,12 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
         <label className="text-sm">Stage starting balance<input type="number" min="1" max="25000" step="0.01" value={balance} onChange={event=>setBalance(event.target.value)} className="mt-1 block w-full rounded bg-zinc-900 p-2" /></label>
       </>}
     </div>
-    {customDemo&&<fieldset className="space-y-2 rounded border border-zinc-700 p-3"><legend className="text-sm font-medium">Engine strategy selection · Bybit demo</legend><p className="text-xs text-zinc-400">Choose original or custom engines. New entries use the existing account limits and native Bybit protection. Save while paused and flat; the owner must recertify and explicitly start the demo. New strategies are unmeasured.</p>{lineupOptions.map(x=><label key={x.id} className="block text-sm"><input type="checkbox" checked={lineup.includes(x.id)} onChange={e=>setLineup(old=>e.target.checked?[...old,x.id]:old.filter(id=>id!==x.id))}/> {x.label}</label>)}</fieldset>}
-    {selectedProfile&&selectedStage&&<div className="rounded border border-zinc-700 p-3 text-xs leading-5 text-zinc-300">{preset==='CFT_2STEP'?(stage==='FUNDED'?'Retained protected Cell47 funded control; sustainable harvest and verified debit accounting, not forced 5% monthly returns.':'Retained Cell47 C1/C2/C6, 10 assets; existing execution headroom cap and two-slot limits.') : preset==='HYRO_BYBIT_2STEP'?'Select the original or new strategy lineup for the owner Bybit demo. Provider authorization and recertification still apply.':preset==='BREAKOUT_1STEP_MANUAL'?'Manual-only One-Step route; research does not support automated enrollment.':'Legacy profile retained.'}</div>}
+    {editableLineup&&<fieldset className="space-y-2 rounded border border-zinc-700 p-3"><legend className="text-sm font-medium">Engine strategy selection · {nativeLineup?`MT5 ${account.environment}`:'Bybit demo'}</legend><p className="text-xs text-zinc-400">{nativeLineup?'Choose the approved C1/C2/C6 engines for this customer account.':'Choose original or custom engines for this customer account.'} Save while paused and flat. Account permissions, provider rules, current risk limits and native protection remain required. Owner approval and observed strategy performance are recorded separately.</p>{lineupOptions.map(x=><label key={x.id} className="block text-sm"><input type="checkbox" checked={selectedLineup.includes(x.id)} onChange={e=>setLineup(old=>e.target.checked?[...new Set([...old,x.id])]:old.filter(id=>id!==x.id))}/> {x.label}</label>)}</fieldset>}
+    {selectedProfile&&selectedStage&&<div className="rounded border border-zinc-700 p-3 text-xs leading-5 text-zinc-300">{preset==='CFT_2STEP'?(stage==='FUNDED'?'Retained protected Cell47 funded control with verified withdrawal accounting. The target is not a promise of monthly returns.':'Cell47 C1/C2/C6, 10 assets; current execution headroom cap and two-slot limits apply.') : preset==='HYRO_BYBIT_2STEP'?'Select the original or new strategy lineup for the customer Bybit demo. Provider authorization and account checks still apply.':preset==='BREAKOUT_1STEP_MANUAL'?'Manual-only One-Step route; research does not support automated enrollment.':'Legacy profile retained.'}</div>}
     {selectedProfile&&selectedStage&&<div className="rounded bg-zinc-900 p-3 text-xs leading-6 text-zinc-300">{target!==undefined?`Evaluation target: ${(target*100).toFixed(0)}%`:`Existing funded harvest: ${(selectedProfile.harvest.mid_month*100).toFixed(0)}% mid-month / ${(selectedProfile.harvest.month_end_min*100).toFixed(0)}% month-end minimum`} · Internal daily lock: {Math.abs(selectedProfile.dailyLoss*100).toFixed(1)}% · Internal static lock: {Math.abs(selectedProfile.staticLoss*100).toFixed(1)}% · Slots: {selectedProfile.slots}. Provider confirmation and recertification remain required.</div>}
     </>}
-    {view==='INSTANT'&&sandbox&&<><label className="block text-sm">Demo starting balance<input type="number" min="1" max="25000" step="0.01" value={balance} onChange={e=>setBalance(e.target.value)} className="mt-1 block w-full rounded bg-zinc-900 p-2"/></label><fieldset className="space-y-2 rounded border border-zinc-700 p-3"><legend className="text-sm">Instant engine strategies</legend>{lineupOptions.map(x=><label key={x.id} className="block text-sm"><input type="checkbox" checked={selectedLineup.includes(x.id)} onChange={e=>setLineup(old=>e.target.checked?[...new Set([...old,x.id])]:old.filter(id=>id!==x.id))}/> {x.label}</label>)}</fieldset></>}
-    <button type="button" disabled={busy||(view==='INSTANT'?!sandbox||!(Number(balance)>0&&Number(balance)<=25000):!preset||preset!=='PERSONAL'&&(!selectedProfile||!selectedStage||selectedProfile.risk[selectedStage]===undefined||!(Number(balance)>0&&Number(balance)<=25000)))||(customDemo&&!selectedLineup.length)} onClick={()=>void save()} className="rounded border border-cyan-700 px-3 py-2 text-sm disabled:opacity-50">Save engine configuration</button>
+    {view==='INSTANT'&&instantKind==='REHEARSAL'&&sandbox&&<><label className="block text-sm">Demo starting balance<input type="number" min="1" max="25000" step="0.01" value={balance} onChange={e=>setBalance(e.target.value)} className="mt-1 block w-full rounded bg-zinc-900 p-2"/></label><fieldset className="space-y-2 rounded border border-zinc-700 p-3"><legend className="text-sm">Instant engine strategies</legend>{lineupOptions.map(x=><label key={x.id} className="block text-sm"><input type="checkbox" checked={selectedLineup.includes(x.id)} onChange={e=>setLineup(old=>e.target.checked?[...new Set([...old,x.id])]:old.filter(id=>id!==x.id))}/> {x.label}</label>)}</fieldset></>}
+    {(view!=='INSTANT'||instantKind==='REHEARSAL')&&<button type="button" disabled={busy||(view==='INSTANT'?!sandbox||!(Number(balance)>0&&Number(balance)<=25000):!preset||preset!=='PERSONAL'&&(!selectedProfile||!selectedStage||selectedProfile.risk[selectedStage]===undefined||!(Number(balance)>0&&Number(balance)<=25000)))||(editableLineup&&!selectedLineup.length)} onClick={()=>void save()} className="rounded border border-cyan-700 px-3 py-2 text-sm disabled:opacity-50">Save engine configuration</button>}
     {account.account_mode!=='PERSONAL'&&<CryptoDemoStrategyLab key={account.id+':'+view+':'+(profile?.account_stage??account.account_mode)} account={account} mode={view==='INSTANT'?'PROP_INSTANT':profile?.account_stage==='FUNDED'||account.account_mode==='PROP_FUNDED'?'PROP_FUNDED':'PROP_EVALUATION'}/>}
     {notice&&<p role="status" className="text-sm text-amber-200">{notice}</p>}
   </section>;

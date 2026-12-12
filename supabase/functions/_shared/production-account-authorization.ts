@@ -1,4 +1,6 @@
 import {customCryptoProfile} from './crypto-custom-mode-v2.ts';
+import {assertOwnerApprovedExecutionLineage,OWNER_APPROVED_AUTHORITY} from './owner-approved-release.ts';
+import {isSourceBoundOwnerExecutionRelease} from './owner-approved-execution-catalog.ts';
 import {assertOwnerForexTrialLineage} from './owner-forex-phase3-trial.ts';
 import {assertOwnerForexExecutionQuote} from './owner-forex-native-quote.ts';
 import {assertCurrentPhase3PropTerms} from './prop-dispatch-loss.ts';
@@ -28,12 +30,14 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  const x=loaded.data,account=x.account,signal=x.signal,provider=String(account.provider).toUpperCase() as AccountEvaluationInput['account']['provider'];
  const at=Date.parse(now),observed=Date.parse(x.observed_at),context=x.context;
  const ownerTrial=signal.source==='owner_trial'?assertOwnerForexTrialLineage(x,at):null;
+ const ownerApproved=!ownerTrial&&x.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(x):null;
+ if(ownerApproved&&!isSourceBoundOwnerExecutionRelease(ownerApproved.release))throw Error('OWNER_APPROVED_SOURCE_CONFIGURATION_CHANGED');
  if(ownerTrial)assertOwnerForexExecutionQuote(x,at);
  if(!ownerTrial)await loadConfirmedEntry(db,signal,at);
  const reasons:string[]=[];
  if(account.policy_overrides?.owner_crypto_personal_trial)reasons.push('OWNER_NATIVE_TRIAL_USES_SEPARATE_AUTHORITY');
  if(account.policy_overrides?.owner_forex_phase3_trial&&!ownerTrial)reasons.push('OWNER_FOREX_TRIAL_USES_PRIVATE_AUTHORITY');
- if((customCryptoRule(signal.strategy_id)||customCryptoProfile(signal.strategy_id))&&!['demo','testnet'].includes(String(account.environment)))reasons.push('CUSTOM_CRYPTO_LIVE_NOT_CERTIFIED');
+ if(!ownerApproved&&(customCryptoRule(signal.strategy_id)||customCryptoProfile(signal.strategy_id))&&!['demo','testnet'].includes(String(account.environment)))reasons.push('CUSTOM_CRYPTO_LIVE_NOT_CERTIFIED');
  if(!phase3ExecutionEnvironmentAllowed(signal.strategy_id,provider,String(account.environment)))reasons.push('PHASE3_FOREX_ACCOUNT_SCOPE_REQUIRED');
  if(!executionCandidateModeAllowed(signal.strategy_id,account.account_mode))reasons.push('STRATEGY_ACCOUNT_MODE_MISMATCH');
  if(provider==='MT5_PROP'&&account.policy_overrides?.approved_prop_rules?.schema_version!=='prop-account-rules/v2'&&(context?.prop_rules?.drawdown_model==='FTMO_2STEP_STATIC_INITIAL'||account.policy_overrides?.approved_prop_rules?.drawdown_model==='FTMO_2STEP_STATIC_INITIAL'))try{if(!isSourceBoundFtmoStaticRules(context?.prop_rules)||!isSourceBoundFtmoStaticRules(approvedPropAccountProfile(account)))throw Error('scope')}catch{reasons.push('CURRENT_APPROVED_STATIC_PROP_BASIS_REQUIRED')}
@@ -43,6 +47,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  if(provider==='MT5_PROP')try{assertPropServiceCapital(context?.total_drawdown?.initial_balance,x.contract?.account_currency)}catch(e){reasons.push(e instanceof Error?e.message:'PROP_SERVICE_CAPITAL_LIMIT_REQUIRED')}
  if(!x.entitlement?.expiresAt||!Number.isFinite(Date.parse(x.entitlement.expiresAt)))reasons.push('FINITE_EXECUTION_ACCESS_REQUIRED');
  if(ownerTrial)x.eligibility=ownerTrial.eligibility;
+ else if(ownerApproved)x.eligibility=ownerApproved.eligibility;
  else{
   try{assertMeasuredExecutionLineage(x)}catch(e){reasons.push(e instanceof Error?e.message:'MEASURED_EXECUTION_RELEASE_REQUIRED')}
   if(x.qualified_set&&x.provisioning?.state==='ACTIVE'&&x.provisioning.qualified_set_id===x.qualified_set.id&&x.provisioning.qualified_set_version===x.qualified_set.setVersion){x.eligibility=routeProductionEligibility({claim:pinnedClaimFromQualifiedSet({product:x.product,market:String(x.product).startsWith('FOREX')?'FOREX':'CRYPTO',set:x.qualified_set,strategyId:signal.strategy_id,strategyVersion:signal.strategy_version,symbol:signal.symbol,timeframe:signal.timeframe,requiredQualification:'FORWARD_VALIDATION_CANDIDATE',evaluatedParameters:x.strategy_plan?.provenance?.evaluated_parameters??{}}),qualifiedSet:x.qualified_set});}
@@ -54,7 +59,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  try{assertCompleteProductionContext(context,{customerId:input.customerId,accountId:input.accountId,provider,observedAt:x.observed_at},at)}catch{reasons.push('COMPLETE_ACCOUNT_CONTEXT_REQUIRED')}
  if(context&&(context.environment!==String(account.environment).toUpperCase()||context.account_type!==account.account_mode))reasons.push('ACCOUNT_CONTEXT_MODE_MISMATCH');
  if(x.policy?.policy_id!==account.policy_profile_id||x.policy?.policy_version!==account.policy_version||x.assignment?.policy_version!==account.policy_version)reasons.push('CURRENT_BRAIN_POLICY_REQUIRED');
- if(!x.eligibility||x.eligibility.decision!=='ELIGIBLE')reasons.push('CURRENT_QUALIFIED_SET_REQUIRED');
+ if(!x.eligibility||x.eligibility.decision!=='ELIGIBLE')reasons.push('CURRENT_STRATEGY_AUTHORITY_REQUIRED');
  if(!Number.isFinite(Date.parse(signal.expires_at))||Date.parse(signal.expires_at)<=at)reasons.push('CANONICAL_SIGNAL_EXPIRED');
  if(signal.status!=='active')reasons.push('CANONICAL_SIGNAL_NOT_ADMITTED');
  if(provider.startsWith('MT5')?(x.connection?.state!=='CONNECTED'||x.connection?.capabilities?.trading!==true):(x.connection?.state!=='VERIFIED'||x.connection?.capabilities?.verified!==true||x.connection?.capabilities?.trading!==true||x.connection?.capabilities?.withdrawal!==false))reasons.push('CURRENT_PROVIDER_CAPABILITIES_REQUIRED');
@@ -63,13 +68,13 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  const ownership={id:account.id,immutableIdentity:account.immutable_identity,customerId:account.customer_id,provider,accountType:account.account_mode,active:account.enabled===true,executionEnabled:account.execution_enabled===true,runtimeControl:account.runtime_control,policyProfileId:account.policy_profile_id,policyVersion:account.policy_version};
  let performance;const config={preset:account.policy_preset,...account.policy_overrides?.policy_configuration};
  let ownerTrialRiskCeiling:number|undefined;
- if(ownerTrial){
+ if(ownerTrial||ownerApproved){
   const preference=Number(x.assignment?.risk_preference??x.policy?.max_risk_per_trade_pct),grant=x.live_authorization;
   const liveCap=account.environment==='live'&&typeof grant?.maximum_risk_pct==='number'&&Number.isFinite(grant.maximum_risk_pct)&&grant.maximum_risk_pct>0?grant.maximum_risk_pct:Infinity;
-  ownerTrialRiskCeiling=Math.min(ownerTrial.riskPct,preference,liveCap);
+  ownerTrialRiskCeiling=Math.min(ownerTrial?.riskPct??Number(x.policy?.max_risk_per_trade_pct),preference,liveCap);
   if(!Number.isFinite(ownerTrialRiskCeiling)||ownerTrialRiskCeiling<=0)reasons.push('CURRENT_ACCOUNT_RISK_PREFERENCE_REQUIRED');
   config.riskPerTradePct=Math.min(Number(config.riskPerTradePct??x.policy?.max_risk_per_trade_pct),ownerTrialRiskCeiling);
-  config.allowedStrategies=[signal.strategy_id];
+  if(ownerTrial)config.allowedStrategies=[signal.strategy_id];
   if(account.environment==='live'&&grant?.revoked_at!=null)reasons.push('LIVE_ENVIRONMENT_FORBIDDEN');
  }
  if(config.lossResponse||config.houseMoney){try{performance=await loadAccountPerformanceHistory(db,{customerId:input.customerId,accountId:input.accountId,provider,asOf:now})}catch{reasons.push('COMPLETE_PROVIDER_HISTORY_REQUIRED')}}
@@ -79,6 +84,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  if(!reasons.length){decision=evaluateAccountSignal({admissionRiskCeilingPct:ownerTrialRiskCeiling,liveAuthorization:x.live_authorization,signal:{signal_id:signal.id,symbol:signal.symbol,market_type:signal.market_type,direction:String(signal.direction).toUpperCase() as 'BUY'|'SELL',entry_price:Number(signal.entry_low),stop_loss:Number(signal.stop_loss),tp1:Number(signal.tp1),tp2:signal.tp2===null?null:Number(signal.tp2),confidence_score:Number(signal.confidence_score),grade:signal.grade,strategy_id:signal.strategy_id,timeframe:signal.timeframe,created_at:signal.created_at},account:ownership,context,basePolicy:x.policy,configuration:config,entitlement:x.entitlement,product:x.product,eligibility:x.eligibility,evaluatedAt:now,houseMoneyFacts,forwardHistoryEvidence,performanceEvidence:performance,duplicateSignalForAccount:x.duplicate===true,activeSymbolConflict:x.active_symbol_conflict===true});}
  else{decision={authorityVersion:'account-policy-authority/v1',decisionId:'pending',customerId:input.customerId,accountId:input.accountId,immutableAccountIdentity:ownership.immutableIdentity,signalId:signal.id,decision:'BLOCK',reasonCodes:reasons,authorizedRiskPct:0,brainFamily:account.account_mode==='PERSONAL'?'PERSONAL':'PROP',brainProvider:provider,brainVersion:getExecutionBrain(provider).brain_version,policyProfileId:account.policy_profile_id,policyVersion:account.policy_version,configuration:config,evaluatedAt:now,executionIntent:null};}
  if(ownerTrial)decision={...decision,reasonCodes:[...decision.reasonCodes,'OWNER_AUTHORIZED_FORWARD_TRIAL']};
+ if(ownerApproved)decision={...decision,reasonCodes:[...decision.reasonCodes,OWNER_APPROVED_AUTHORITY]};
  // Production uses a full content fingerprint rather than the pure evaluator's short fixture ID.
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({input,evidence:x.evidence_hash,decision,forwardHistoryEvidence})));const fingerprint=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');decision={...decision,decisionId:`decision_${fingerprint}`,executionIntent:decision.executionIntent?{...decision.executionIntent,intentId:`intent_${fingerprint}`}:null};
  let plan=null;if(decision.executionIntent){try{plan=planFromAccountDecision(decision,x,x.strategy_plan,signal.arbitrator_decision??{});if(plan?.status!=='PLANNED')throw Error('ROUTING_REJECTED')}catch{decision={...decision,decision:'BLOCK',authorizedRiskPct:0,executionIntent:null,reasonCodes:[...decision.reasonCodes,'EXECUTION_PLAN_UNAVAILABLE']};plan=null}}

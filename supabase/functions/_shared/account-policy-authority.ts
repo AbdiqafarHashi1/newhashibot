@@ -1,3 +1,4 @@
+import {livePermissionRiskCeiling} from './live-permission-policy.ts';
 import {isSourceBoundPhase3PropRules} from './prop-program.ts';
 import {PERSONAL_RISK_PROFILES,personalRiskProfile,validatePersonalGrowthScope,concurrentCryptoRiskMultiplier,personalCryptoGuardEnabled,assertSmartGrowthHistory,type ForwardHistoryEvidence,type PersonalRiskProfile} from './personal-growth-policy.ts';
 import {houseMoneyRisk,equityMode,topHourlyConfig,type HouseMoneyFacts} from './house-money-risk.ts';
@@ -53,7 +54,7 @@ export interface PolicyConfiguration {
 
 export interface AccountEvaluationInput {
   readonly historicalResearch?: true;
-  readonly liveAuthorization?: {execution_account_id:string;customer_id:string;expires_at:string;maximum_equity:number;maximum_risk_pct:number};
+  readonly liveAuthorization?: {execution_account_id:string;customer_id:string;expires_at:string;maximum_equity:number;maximum_risk_pct:number;consent_version?:string};
   /** A separate, validated account trial may only tighten the resulting risk. */
   readonly admissionRiskCeilingPct?: number;
   readonly signal: SignalContract;
@@ -174,7 +175,7 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
   if(!rotation.allowed)preReasons.push(rotation.reason!);
   if(house?.block_reason)preReasons.push(house.block_reason);
   if(input.context.environment==='LIVE'){
-   const p=input.liveAuthorization;if(!p||p.execution_account_id!==input.account.id||p.customer_id!==input.account.customerId||!Number.isFinite(Date.parse(p.expires_at))||Date.parse(p.expires_at)<=Date.parse(input.evaluatedAt)||!Number.isFinite(p.maximum_equity)||p.maximum_equity<=0||input.context.equity>p.maximum_equity||!Number.isFinite(p.maximum_risk_pct)||p.maximum_risk_pct<=0||p.maximum_risk_pct>.25||policy.max_risk_per_trade_pct>p.maximum_risk_pct)preReasons.push('LIVE_ENVIRONMENT_FORBIDDEN');
+   const p=input.liveAuthorization;if(!p||p.execution_account_id!==input.account.id||p.customer_id!==input.account.customerId||!Number.isFinite(Date.parse(p.expires_at))||Date.parse(p.expires_at)<=Date.parse(input.evaluatedAt)||!Number.isFinite(p.maximum_equity)||p.maximum_equity<=0||input.context.equity>p.maximum_equity||!Number.isFinite(p.maximum_risk_pct)||p.maximum_risk_pct<=0||p.maximum_risk_pct>livePermissionRiskCeiling(input.account.accountType,p.consent_version)||policy.max_risk_per_trade_pct>p.maximum_risk_pct)preReasons.push('LIVE_ENVIRONMENT_FORBIDDEN');
   }else if(!['DEMO','TESTNET'].includes(input.context.environment))preReasons.push('LIVE_ENVIRONMENT_FORBIDDEN');
   if(![input.context.balance,input.context.equity,input.context.free_margin,input.context.exposure.total_open_risk_pct,input.context.daily_drawdown.current_drawdown_pct,input.context.total_drawdown.current_drawdown_pct].every(x=>Number.isFinite(x)&&x>=0)||input.context.equity<=0)throw new Error('INVALID_ACCOUNT_FINANCIAL_CONTEXT');
   if(!Number.isFinite(Date.parse(input.evaluatedAt))||!Number.isFinite(Date.parse(input.context.updated_at)))throw new Error('INVALID_ACCOUNT_EVIDENCE_TIME');

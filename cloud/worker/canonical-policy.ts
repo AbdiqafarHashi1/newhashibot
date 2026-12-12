@@ -12,7 +12,7 @@ import {WATCH_TIMEFRAMES,type WatchTimeframe} from '../../supabase/functions/_sh
 const executeCanonicalPolicyJob=async(db:SupabaseClient,context:Parameters<TaskHandler>[0]):ReturnType<TaskHandler>=>{
  const job=context.job,p=job.payload;
  if(p.policyVerificationOnly!==true||p.canonicalInputHash!==job.configuration_hash||p.canonicalInputHash!==await canonicalSnapshotFingerprint({configuration:p.configuration,canonicalSnapshot:p.canonicalSnapshot}))throw new WorkerFault('CANONICAL_SNAPSHOT_LINEAGE_INVALID',true);
- const definitions=watchedStrategyCatalog(p.canonicalSnapshot.configurations,p.canonicalSnapshot.releases).filter(d=>p.canonicalSnapshot.strategyIds.includes(d.id)),datasets:CanonicalHistoricalDataset[]=[];
+ const definitions=watchedStrategyCatalog(p.canonicalSnapshot.configurations,p.canonicalSnapshot.releases,undefined,p.canonicalSnapshot.ownerReleases??[]).filter(d=>p.canonicalSnapshot.strategyIds.includes(d.id)),datasets:CanonicalHistoricalDataset[]=[];
  for(const selected of p.datasets){
   await computationCheck(context);
   const meta=await db.from('validation_datasets').select('id,status,dataset_hash,created_by,symbol,timeframe').eq('id',selected.id).eq('created_by',job.customer_id).maybeSingle();

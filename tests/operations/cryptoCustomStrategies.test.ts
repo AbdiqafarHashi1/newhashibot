@@ -51,7 +51,7 @@ test('preview scope requires matching demo account; no request is sent for inval
 import {buildCell47AccountSelection} from '../../supabase/functions/_shared/prop-account-profile.ts';
 import {demoPropChoices,allowsDemoPropSignal,isInstantDemo,instantDemoDecision,instantDemoRisk,trialRiskCeiling} from '../../supabase/functions/_shared/cell47-demo-engine-selection.ts';
 import {planCell47Entry} from '../../supabase/functions/_shared/cell47-planner.ts';
-test('normal engine setup persists the selected original or new strategy; owner demo only',()=>{
+test('normal engine setup persists the account-scoped strategy and retains Hyro demo scope',()=>{
  const a={id:'account',customer_id:'owner',provider:'bybit',environment:'demo',account_mode:'PROP_EVALUATION'};
  const id=demoPropChoices('PROP_EVALUATION').find(x=>x.id.startsWith('crypto.custom-'))!.id;
  const rules=buildCell47AccountSelection(a,'HYRO_BYBIT_2STEP','PHASE_1',10000,[id],'owner');
@@ -63,7 +63,7 @@ test('normal engine setup persists the selected original or new strategy; owner 
  assert.equal(allowsDemoPropSignal(scoped,{engine:'C1_FVG'}),false);
  assert.equal(allowsDemoPropSignal({...scoped,environment:'live'},signal),false);
  assert.equal(trialRiskCeiling(scoped,signal,.022),.0125);
- assert.throws(()=>buildCell47AccountSelection(a,'HYRO_BYBIT_2STEP','PHASE_1',10000,[id],'different'),/OWNER_BYBIT_DEMO/);
+ assert.throws(()=>buildCell47AccountSelection(a,'HYRO_BYBIT_2STEP','PHASE_1',10000,[id],'different'),/AUTHORIZED_ACCOUNT_SELECTION/);
  assert.throws(()=>buildCell47AccountSelection(a,'HYRO_BYBIT_2STEP','FUNDED',10000,[id],'owner'),/DEMO_STRATEGY_SELECTION/);
 });
 test('Instant uses its separate loss, exposure and target policy; cannot inherit funded risk',()=>{
