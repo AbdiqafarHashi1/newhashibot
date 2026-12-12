@@ -6,7 +6,9 @@ import {validateGenerated} from '../../supabase/functions/_shared/phase-o-agents
 const actor='11111111-1111-4111-8111-111111111111',customer='22222222-2222-4222-8222-222222222222',dest='33333333-3333-4333-8333-333333333333',campaign='44444444-4444-4444-8444-444444444444';
 test('upgrade guide explains lifecycle and failed breakouts without fabricating market facts or scarcity',()=>{
  for(const language of ['en','so']){const texts=freeGuideMessages('https://hashibot.app/vip?utm_source=free',language);assert.equal(texts.length,6);assert(texts.every(t=>t.includes('https://hashibot.app/vip')&&subscriberCopySafe(t)));assert(texts.every(t=>!/(remaining slots|guaranteed|current price|site not found)/i.test(t)));}
- const texts=freeGuideMessages('https://hashibot.app/vip');assert.match(texts[1],/not an entry/);assert.match(texts[2],/separate update/);assert.match(texts[3],/own new reference/);assert.match(texts[4],/No filter catches every/);
+ const texts=freeGuideMessages('https://hashibot.app/vip');assert.match(texts[1],/not an entry/);
+ assert.match(texts[2],/reference entry and entry deadline/);assert.match(texts[2],/some rules use a next-open check, others their own confirmation/);assert.match(texts[2],/not a broker fill/);assert.doesNotMatch(texts[2],/PAPER ENTRY|wait for (?:a |the )?separate update/i);
+ assert.match(texts[3],/own new reference/);assert.match(texts[4],/No filter catches every/);
  for(const url of ['https://other.test/vip','https://hashibot.app/missing','http://hashibot.app/vip'])assert.throws(()=>freeGuideMessages(url));
 });
 test('diagnostics cannot become subscriber copy, including already stored canonical messages',()=>{

@@ -1,0 +1,2957 @@
+{
+  "schema": "crypto-rapid100-transfer-catalogue/v1",
+  "frame_minutes": 5,
+  "complete_template_approaches": 100,
+  "template_entry_rules": 80,
+  "selection_architectures": 20,
+  "independent_edges_claimed": false,
+  "native_mark_substitutions": [
+    "A041",
+    "A042",
+    "A043",
+    "A044",
+    "A045"
+  ],
+  "entry_source_identity": "NEW_TRANSFER_RESEARCH_NOT_EXISTING_TURBO_STRATEGY",
+  "quote_equity_proxy": true,
+  "actual_hourly_funding_settlement_marks": true,
+  "first": 1735689600,
+  "split": 1767225600,
+  "end_exclusive": 1793491200,
+  "template_catalogue_sha256": "653f6e65fa2e2dc0dbae65ff751e5a06565957f62f52bc2ec8d17fc75251b323",
+  "generated_definition_sha256": "17533d174d7e6e680a7ba16ef05ce9de52395c27f67badcd9b8631b5e11f8148",
+  "offers_archive_sha256": "5f5d1f3311b7797fa427ae7938f3710a6c2c44e2728a9222487757341d8b5d8d",
+  "items": [
+    {
+      "id": "A001",
+      "name": "persistent_signed_returns",
+      "family": "time_series_direction",
+      "kind": "entry_hypothesis",
+      "description": "Six-hour directional persistence and reclaim of the 24-hour exponential mean; 168-hour trend agrees.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 7149,
+      "signal_sha256": "7d2429829e58ff45661da4a3c7d29289340f3a1d9c6d120fa3a14b8d18be4c7e",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A002",
+      "name": "slope_acceleration",
+      "family": "time_series_direction",
+      "kind": "entry_hypothesis",
+      "description": "A new acceleration of the 24-hour mean in the direction of the 72-hour return.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 22710,
+      "signal_sha256": "af7a30781a1105cfc50a06f114662b9a0afe9e500ddaeed33ed1cd0bc0309773",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A003",
+      "name": "efficient_path_resume",
+      "family": "time_series_direction",
+      "kind": "entry_hypothesis",
+      "description": "High directional path efficiency followed by a one-bar counter-move and reversal through that bar.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 15042,
+      "signal_sha256": "4d270efd51c23a8a985bd5744f37a4e6d39f75b696f87b56a7d36adb57cbf8c0",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A004",
+      "name": "weekly_sign_change",
+      "family": "time_series_direction",
+      "kind": "entry_hypothesis",
+      "description": "Weekly return changes sign with daily and aggressor-flow agreement.",
+      "stop_atr": 2,
+      "reward_r": 4,
+      "hold_hours": 168,
+      "cooldown_hours": 48,
+      "frame_minutes": 5,
+      "offers": 11616,
+      "signal_sha256": "78bb97c554375dbfb6c66b840f46a143087043728ca3ce95927db9829ec17b4b",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A005",
+      "name": "slow_trend_first_reclaim",
+      "family": "time_series_direction",
+      "kind": "entry_hypothesis",
+      "description": "Price reclaims its 168-hour mean while that mean slopes the same way and volume expands.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 120,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 9437,
+      "signal_sha256": "0222e8be800ff0c67e11261745373ec139d23702f788df6ea80be084fa902e39",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A006",
+      "name": "weekly_channel_volume",
+      "family": "structural_breakout",
+      "kind": "entry_hypothesis",
+      "description": "New seven-day extreme with expanded volume; longer horizon than prior four-hour Donchian.",
+      "stop_atr": 2,
+      "reward_r": 4,
+      "hold_hours": 168,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 15098,
+      "signal_sha256": "dc590f0e8fe5aa1cba5d21dea80f011494c1a03667373153229d65fb300a376d",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A007",
+      "name": "failed_countermove_break",
+      "family": "structural_breakout",
+      "kind": "entry_hypothesis",
+      "description": "Trend resumes through an impulse high/low after a failed one-bar counter-move.",
+      "stop_atr": 1.5,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 46055,
+      "signal_sha256": "48351a1379765db8cd7c67d0f0b94ed88d4d10be130e6a595a1a5d08e885d0fe",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A008",
+      "name": "inside_range_release",
+      "family": "structural_breakout",
+      "kind": "entry_hypothesis",
+      "description": "Inside-hour compression releases through the mother bar.",
+      "stop_atr": 1.5,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 53505,
+      "signal_sha256": "ca896957d350a0e47746b140121fb83f0484d66e48fad99743f103e8e927612e",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A009",
+      "name": "channel_break_retest",
+      "family": "structural_breakout",
+      "kind": "entry_hypothesis",
+      "description": "Previous-hour daily-channel breakout retests the old boundary and closes outside.",
+      "stop_atr": 1.5,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 22298,
+      "signal_sha256": "7b5bb8afd2ab067e4bcb13d5fe3258ca5d86748b0d2bcf447b5da64660b91111",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A010",
+      "name": "volume_weighted_channel",
+      "family": "structural_breakout",
+      "kind": "entry_hypothesis",
+      "description": "Escape a three-day volume-weighted value band with sustained aggressor agreement.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 34629,
+      "signal_sha256": "be52e45de627e459f63fba1f460a874f73c99341d79998c73c6c92a7b405b16c",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A011",
+      "name": "daily_extreme_sweep",
+      "family": "failed_auction_reversal",
+      "kind": "entry_hypothesis",
+      "description": "Intrahour daily-range break rejected back inside; closes near the opposite edge.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 38845,
+      "signal_sha256": "bf6915913b5f9b0324c0c92df6a582894a70bf51d4d5c2926079b2fa12bcc144",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A012",
+      "name": "two_bar_false_break",
+      "family": "failed_auction_reversal",
+      "kind": "entry_hypothesis",
+      "description": "A completed breakout is reversed through the entire breakout candle one hour later.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 12333,
+      "signal_sha256": "0f7b6c2a002311ea03182e044a33d22568cb761ebabcb3af157d9e7530acd0df",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A013",
+      "name": "climactic_wick",
+      "family": "failed_auction_reversal",
+      "kind": "entry_hypothesis",
+      "description": "High-volume extreme rejection after a six-hour move.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 4648,
+      "signal_sha256": "dd2a378773c2f875b7ebca27ac397e69c35df008080989d80c67670561b29955",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A014",
+      "name": "equal_extreme_rejection",
+      "family": "failed_auction_reversal",
+      "kind": "entry_hypothesis",
+      "description": "Retest of an established daily extreme fails and breaks the prior candle.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 2355,
+      "signal_sha256": "69c50e074353a44700ae2ce22b4e4da9747c5c47c916dd48cbd5013b5784434a",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A015",
+      "name": "trend_failure_reversal",
+      "family": "failed_auction_reversal",
+      "kind": "entry_hypothesis",
+      "description": "Countertrend mean reclaim with near-term aggressor confirmation after a daily move.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 30293,
+      "signal_sha256": "489f3f35111f2cd6e542b0156155b5ff342b9eb04e636d7d05cf523a89f62c73",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A016",
+      "name": "zscore_reentry",
+      "family": "statistical_value_reversion",
+      "kind": "entry_hypothesis",
+      "description": "Return from a two-standard-deviation price excursion toward the daily mean; avoids opposing the slow mean.",
+      "stop_atr": 1.5,
+      "reward_r": 1.5,
+      "hold_hours": 24,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 22608,
+      "signal_sha256": "1a973108a2d6f75e476bd9259bc80dcbc57d24fc4aebf2712e2b8dde701e3bb0",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A017",
+      "name": "rsi_recovery_divergence",
+      "family": "statistical_value_reversion",
+      "kind": "entry_hypothesis",
+      "description": "RSI14 leaves its extreme without a new daily price extreme and with flow confirmation.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 13626,
+      "signal_sha256": "15da76b5c2256185ab982b564c0d95140c7737f97e8f06463a9307e837754354",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A018",
+      "name": "distance_from_weekly_value",
+      "family": "statistical_value_reversion",
+      "kind": "entry_hypothesis",
+      "description": "Extreme deviation from three-day traded value contracts for the first time.",
+      "stop_atr": 2,
+      "reward_r": 2,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 36330,
+      "signal_sha256": "1bba8a2fb71b06ca7589daede5d81c8fe23024f2ad3f1dbb2f7d8085e93d997b",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A019",
+      "name": "anti_persistence_turn",
+      "family": "statistical_value_reversion",
+      "kind": "entry_hypothesis",
+      "description": "Return-reversal environment plus a large previous move and opposite current body.",
+      "stop_atr": 1.5,
+      "reward_r": 1.5,
+      "hold_hours": 18,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 29963,
+      "signal_sha256": "b0fdd31b1f79dd96a054462a76904bf8f9d0ca60226e37386c81fd7de23f6404",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A020",
+      "name": "median_value_reclaim",
+      "family": "statistical_value_reversion",
+      "kind": "entry_hypothesis",
+      "description": "Price crosses the two-day median against its daily return with buyer/seller confirmation.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 27553,
+      "signal_sha256": "c78c3ff13a41dab4c642455dc3e821213abe83fd73cb675d958bf1bc061ab5c4",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A021",
+      "name": "low_volatility_release",
+      "family": "volatility_state_transition",
+      "kind": "entry_hypothesis",
+      "description": "Low realized volatility and a narrow twelve-hour range break into expansion.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 28233,
+      "signal_sha256": "4358fcfe44ddbaa6fb02bb98a7f1620b953247710d0a891fa9f21c538f21db4d",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A022",
+      "name": "range_contraction_expansion",
+      "family": "volatility_state_transition",
+      "kind": "entry_hypothesis",
+      "description": "An unusually small completed hour immediately expands through a local boundary.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 2498,
+      "signal_sha256": "ff242b63d7bd56190aa494fc276df6446fbd0cc2659f0a08f1a2c8ecb12aeaf2",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A023",
+      "name": "volatility_shock_continuation",
+      "family": "volatility_state_transition",
+      "kind": "entry_hypothesis",
+      "description": "Large directional volatility shock closes at its edge with slow-trend and flow agreement.",
+      "stop_atr": 2.2,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 2156,
+      "signal_sha256": "be3cb3551ab07a033c1ba748e99a104ab5689f7729f9bde71d06a9a43e0355ea",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A024",
+      "name": "volatility_shock_repair",
+      "family": "volatility_state_transition",
+      "kind": "entry_hypothesis",
+      "description": "Opposite follow-up hour repairs a large prior volatility shock.",
+      "stop_atr": 2,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 4829,
+      "signal_sha256": "6ca77e66cc62033a9a9f625380a26de7365603b48b39730cfcf20d4891062f14",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A025",
+      "name": "downside_volatility_exhaustion",
+      "family": "volatility_state_transition",
+      "kind": "entry_hypothesis",
+      "description": "Realized directional variance switches away from the side of the daily move.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 17412,
+      "signal_sha256": "4b61800cec182284798cfeeb7ce8bd9570d99a222afb5dc131bbf599cc6ab745",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A026",
+      "name": "accumulated_flow_turn",
+      "family": "aggressor_flow_state",
+      "kind": "entry_hypothesis",
+      "description": "Twelve-hour executed aggressor pressure crosses a directional boundary and price agrees.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 58445,
+      "signal_sha256": "f320b5df21fbdb48e4449ca2d3aa40d5c53f5f8cb0c6b5e98f613d469a5bd569",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A027",
+      "name": "flow_absorption_reversal",
+      "family": "aggressor_flow_state",
+      "kind": "entry_hypothesis",
+      "description": "Strong opposing market-order flow fails to move price and a directional body forms; absorption proxy only.",
+      "stop_atr": 1.5,
+      "reward_r": 1.5,
+      "hold_hours": 18,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 31717,
+      "signal_sha256": "7e6203b41d9227baf7763a3a0ac89579408426a0c9c8cf286438087605403460",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A028",
+      "name": "flow_exhaustion_turn",
+      "family": "aggressor_flow_state",
+      "kind": "entry_hypothesis",
+      "description": "Accumulated pressure exhausts, current flow flips and price reverses through the prior range.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 47443,
+      "signal_sha256": "a5f3207897a626aeb698606728cb1a145fdd8fbaa13cfe47866a84aa18f8ef76",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A029",
+      "name": "flow_price_divergence",
+      "family": "aggressor_flow_state",
+      "kind": "entry_hypothesis",
+      "description": "Aggressor imbalance opposes a six-hour price move while extremes stop progressing.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 49847,
+      "signal_sha256": "333d56cce1f1d4301655625abe61e3561040e9a7f3607b2b532c9e09a4225984",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A030",
+      "name": "flow_supported_break",
+      "family": "aggressor_flow_state",
+      "kind": "entry_hypothesis",
+      "description": "New daily price extreme confirmed by both short and long aggregated flow.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 32840,
+      "signal_sha256": "a5e102add9342e880fdb92e353da22a5555f21b657cf7a6db525a270e3b946be",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A031",
+      "name": "vwap_reclaim_volume",
+      "family": "volume_and_traded_value",
+      "kind": "entry_hypothesis",
+      "description": "Daily traded-value reclaim on expanded volume and matching aggressor pressure.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 20884,
+      "signal_sha256": "335274732754dacfe8cafa84298471b840deaeeaf1c47b0ed7e89db18e222675",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A032",
+      "name": "vwap_exhaustion",
+      "family": "volume_and_traded_value",
+      "kind": "entry_hypothesis",
+      "description": "A large distance from daily traded value reverses with rejection and volume.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 9974,
+      "signal_sha256": "1f0800b49506230e1b329e45a8a60e9ec06109e7b35de56c9ef16850ee7d8862",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A033",
+      "name": "quiet_pullback_loud_resume",
+      "family": "volume_and_traded_value",
+      "kind": "entry_hypothesis",
+      "description": "Low-volume countertrend hour is overtaken by a high-volume continuation.",
+      "stop_atr": 1.5,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 6840,
+      "signal_sha256": "8b7b2b89b6e50a685801c9b417a335ac10270ed5b85b7dd46caa253eb6c26394",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A034",
+      "name": "volume_climax_opposite_close",
+      "family": "volume_and_traded_value",
+      "kind": "entry_hypothesis",
+      "description": "Extreme volume prints an opposite-direction body after a daily move.",
+      "stop_atr": 2,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 3883,
+      "signal_sha256": "32c0bafcc8f9631a0b45493a5c903ed9eafbef0d3ed79513a56c0de492296a1e",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A035",
+      "name": "signed_volume_breakout",
+      "family": "volume_and_traded_value",
+      "kind": "entry_hypothesis",
+      "description": "Signed-volume accumulation shifts materially and price is on the same side of its mean.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 40328,
+      "signal_sha256": "2ac518b32bc470eca0f1cbce41afbf83c2c84473dd7f724983a844802783dfec",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A036",
+      "name": "negative_funding_price_repair",
+      "family": "lagged_funding_crowding",
+      "kind": "entry_hypothesis",
+      "description": "Historic negative funding combined with upward value repair; directional carry/crowding hypothesis, not hedged arbitrage.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 2439,
+      "signal_sha256": "ee0d3e5270bae089148f66a1959faab42b8eece2d3e476be0dc39572639bef5a",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A037",
+      "name": "positive_funding_price_break",
+      "family": "lagged_funding_crowding",
+      "kind": "entry_hypothesis",
+      "description": "Historic expensive long funding combined with downside value break; directional crowded-long unwind.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 41,
+      "signal_sha256": "74f58260528c13db73a0cda9c777c100490069e16f6de63039f439ab27e24170",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A038",
+      "name": "funding_sign_transition",
+      "family": "lagged_funding_crowding",
+      "kind": "entry_hypothesis",
+      "description": "Last realized funding changes sign with daily price and slow trend agreement; no future funding used.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 1850,
+      "signal_sha256": "a9bb9169608d1a481ad5d67c23194b66b9c1b825c9846c1c90fe5148fdda1269",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A039",
+      "name": "funding_extreme_reversal",
+      "family": "lagged_funding_crowding",
+      "kind": "entry_hypothesis",
+      "description": "Funding-rate extreme plus a confirmed opposite price turn.",
+      "stop_atr": 2,
+      "reward_r": 2.5,
+      "hold_hours": 72,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 7733,
+      "signal_sha256": "c9d4f43cffe5e3ae3ee843dd054699f0ee3bb6c64f3c505286e988e9a5af6f67",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A040",
+      "name": "uncrowded_momentum",
+      "family": "lagged_funding_crowding",
+      "kind": "entry_hypothesis",
+      "description": "Local breakout in daily-return direction while realized funding is favorable to the position.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 35493,
+      "signal_sha256": "1833f44ec9060fb9a2e408fe5f1aed8cba3fe641ac30c39282b91eff62b292d1",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A041",
+      "name": "trade_count_climax_reversal",
+      "family": "trade_count_and_average_ticket",
+      "kind": "entry_hypothesis",
+      "description": "Trade-count expansion with a rejection wick and opposite-direction close.",
+      "stop_atr": 1.5,
+      "reward_r": 1.5,
+      "hold_hours": 18,
+      "cooldown_hours": 18,
+      "substitutes_unavailable_native_mark_rule": "A041",
+      "frame_minutes": 5,
+      "offers": 8774,
+      "signal_sha256": "430ee779a6a58f2d0562c1c53a0b61ad114da1f64dffb4df32339106b3912f32",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A042",
+      "name": "large_ticket_directional_start",
+      "family": "trade_count_and_average_ticket",
+      "kind": "entry_hypothesis",
+      "description": "Mean quote value per executed trade expands with a directional body.",
+      "stop_atr": 1.5,
+      "reward_r": 1.5,
+      "hold_hours": 18,
+      "cooldown_hours": 18,
+      "substitutes_unavailable_native_mark_rule": "A042",
+      "frame_minutes": 5,
+      "offers": 6174,
+      "signal_sha256": "10c1f8e174b99200d8bb54cbaaf11d0be17d57f314ec2dffbe5539fefcdddd10",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A043",
+      "name": "small_ticket_exhaustion",
+      "family": "trade_count_and_average_ticket",
+      "kind": "entry_hypothesis",
+      "description": "Many smaller-than-usual trades accompany a reversal of the six-bar price move.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "substitutes_unavailable_native_mark_rule": "A043",
+      "frame_minutes": 5,
+      "offers": 379,
+      "signal_sha256": "bff3cf433c1e95a6de231d377a331d5106dc5f13cb0c14cc9d50a00ddcb14d13",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A044",
+      "name": "price_impact_absorption",
+      "family": "trade_count_and_average_ticket",
+      "kind": "entry_hypothesis",
+      "description": "Many aggressive opposing trades fail to displace the close in their direction; executed-flow absorption proxy.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 24,
+      "substitutes_unavailable_native_mark_rule": "A044",
+      "frame_minutes": 5,
+      "offers": 8135,
+      "signal_sha256": "4ccb96b00d47d82f26a351b3737d2bb238dc6f94ae855b07199cde9041e16b4a",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A045",
+      "name": "participation_breakout",
+      "family": "trade_count_and_average_ticket",
+      "kind": "entry_hypothesis",
+      "description": "A24-bar extreme breaks with both trade-count and average-ticket expansion.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "substitutes_unavailable_native_mark_rule": "A045",
+      "frame_minutes": 5,
+      "offers": 33338,
+      "signal_sha256": "e693a85349acca0182c05b6844e2ca8052f3732d07d815c128245212c48c27b3",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A046",
+      "name": "weekly_leader_rotation",
+      "family": "cross_sectional_relative_strength",
+      "kind": "entry_hypothesis",
+      "description": "Entry when a coin newly enters the strongest/weakest weekly relative-return group.",
+      "stop_atr": 2,
+      "reward_r": 4,
+      "hold_hours": 168,
+      "cooldown_hours": 48,
+      "frame_minutes": 5,
+      "offers": 12008,
+      "signal_sha256": "baa89fb2f48647c89ef9a2b4c053d168f8df8fcd107d39fced973476213853c0",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A047",
+      "name": "risk_adjusted_leaders",
+      "family": "cross_sectional_relative_strength",
+      "kind": "entry_hypothesis",
+      "description": "New top/bottom three-day return per realized volatility, aligned with trend.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 120,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 20697,
+      "signal_sha256": "fc420bffb3b409384f3f565573920c2b8f25ab58312def4a7b895e1456b44279",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A048",
+      "name": "rank_acceleration",
+      "family": "cross_sectional_relative_strength",
+      "kind": "entry_hypothesis",
+      "description": "Rapid relative-rank improvement/deterioration followed by a local price breakout.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 8139,
+      "signal_sha256": "b7399973fddf859e64d61d4647a09b816559f210bc4ebbdefa6f6bd34438ec52",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A049",
+      "name": "beta_residual_leaders",
+      "family": "cross_sectional_relative_strength",
+      "kind": "entry_hypothesis",
+      "description": "New daily-return leader/laggard after removing trailing estimated BTC beta.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 32022,
+      "signal_sha256": "f6245176759b9d0f14d9a7469cbba3db2f4d1ce84f0429840bf5f1bb8cc224ba",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A050",
+      "name": "liquid_quality_momentum",
+      "family": "cross_sectional_relative_strength",
+      "kind": "entry_hypothesis",
+      "description": "Relative strength, volume, path efficiency and a daily breakout jointly select participation.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 7778,
+      "signal_sha256": "6841be64568a8416e8cbac4a93daa0636664987cd27b01e9ad7f34c3c78a02f2",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A051",
+      "name": "daily_loser_repair",
+      "family": "cross_sectional_relative_value",
+      "kind": "entry_hypothesis",
+      "description": "Worst/best daily relative performers print a directional reversal with flow.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 45269,
+      "signal_sha256": "72ccaa2bcb548985b03d2928705ef8c9459b1322127260fd00a1569a3298ffb9",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A052",
+      "name": "beta_residual_reentry",
+      "family": "cross_sectional_relative_value",
+      "kind": "entry_hypothesis",
+      "description": "BTC-beta-adjusted relative price excursion begins to mean revert.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 15088,
+      "signal_sha256": "ecf0a1c0eec88b067f9abccc67726678be6253e55ec8af21911407fdd0d0af88",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A053",
+      "name": "rank_recovery_turn",
+      "family": "cross_sectional_relative_value",
+      "kind": "entry_hypothesis",
+      "description": "A former cross-sectional extreme rapidly leaves the extreme rank.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 21114,
+      "signal_sha256": "88494efd5613825fd79b2d6916a842be56fd7bf02a38f5793f09706cc22418a6",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A054",
+      "name": "dispersion_loser_reversal",
+      "family": "cross_sectional_relative_value",
+      "kind": "entry_hypothesis",
+      "description": "High cross-sectional dispersion plus a confirmed turn in a relative outlier.",
+      "stop_atr": 2,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 8313,
+      "signal_sha256": "61ec641dca2db7696d128c1679622007bc86a4c8ac55de8e7de745caf28a36bf",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A055",
+      "name": "marketwide_exhaustion",
+      "family": "cross_sectional_relative_value",
+      "kind": "entry_hypothesis",
+      "description": "Broadly synchronized market move rejected by its most extended members.",
+      "stop_atr": 2,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 10183,
+      "signal_sha256": "617cf8bf631c8e87c8f3cfa419cb2ebe8ddf0c9910e436d117bb64292fc22998",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A056",
+      "name": "btc_price_lead",
+      "family": "cross_asset_information_diffusion",
+      "kind": "entry_hypothesis",
+      "description": "BTC six-hour price impulse with lagging same-direction peer reclaim; no quarter-hour flow rule reused.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 3,
+      "signal_sha256": "54a47c2d5bef0984bcf9e29e170778092d9c0ebd0a7d743cd408fbbdccf9e4ae",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A057",
+      "name": "eth_price_lead",
+      "family": "cross_asset_information_diffusion",
+      "kind": "entry_hypothesis",
+      "description": "ETH leads a same-direction laggard which breaks its previous hour.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 281,
+      "signal_sha256": "1e43bb686a978ef403378bd7afa3657eb7fcfd6451bbf7a569c362abc1b64ccc",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A058",
+      "name": "core_consensus_diffusion",
+      "family": "cross_asset_information_diffusion",
+      "kind": "entry_hypothesis",
+      "description": "Median BTC/ETH/SOL move leads a lagging coin as its aggressor flow turns.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 70,
+      "signal_sha256": "be60c9ef4e7503d2d511e2ae7413ade43824e37ab7dcba1a0daf135cf151dd7f",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A059",
+      "name": "leader_flow_follower_price",
+      "family": "cross_asset_information_diffusion",
+      "kind": "entry_hypothesis",
+      "description": "BTC and ETH twelve-hour aggressor agreement precedes a laggard value reclaim.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 5475,
+      "signal_sha256": "87881ea564ef0b1fcb1c9876213e78c5d51e9d673729777da9efcc7e9468fe84",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A060",
+      "name": "relative_trend_decoupling",
+      "family": "cross_asset_information_diffusion",
+      "kind": "entry_hypothesis",
+      "description": "Coin breaks away from the adverse BTC direction with positive residual strength and flow.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 10387,
+      "signal_sha256": "32dd7413a09651a99656512fabe792c6f1e1d4a77d0b141616d53c0bb99f08bd",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A061",
+      "name": "breadth_thrust",
+      "family": "market_breadth_and_dispersion",
+      "kind": "entry_hypothesis",
+      "description": "Market-wide trend participation newly exceeds seventy percent.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 7258,
+      "signal_sha256": "14fbcd5292e0eae4b38458f7c0a5dd73126e402494c1b27c9837815a36895fd3",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A062",
+      "name": "breadth_unwind",
+      "family": "market_breadth_and_dispersion",
+      "kind": "entry_hypothesis",
+      "description": "An extreme directional market loses participation and individual price confirms reversal.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 4762,
+      "signal_sha256": "864911d89899251ff16cb925e2e797e0e4c7d586c6116570e254cf6c6905232a",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A063",
+      "name": "breadth_confirmed_local_break",
+      "family": "market_breadth_and_dispersion",
+      "kind": "entry_hypothesis",
+      "description": "Daily breakout with broad cross-asset directional confirmation.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 30012,
+      "signal_sha256": "6db907f0a0d5defb2adb0436570137b836f40cee89d3d9c72810810272906310",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A064",
+      "name": "dispersion_expansion_leader",
+      "family": "market_breadth_and_dispersion",
+      "kind": "entry_hypothesis",
+      "description": "Dispersion regime expands; select relative leaders in their own direction.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 5647,
+      "signal_sha256": "707b0c12eedb8ebf26b4863ab2ce2950066d81a52321cbb0eb25b12fe12b1a9b",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A065",
+      "name": "defensive_core_trend",
+      "family": "market_breadth_and_dispersion",
+      "kind": "entry_hypothesis",
+      "description": "Trade only BTC/ETH trend repair when broad dispersion suggests fragmented altcoin risk.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 4354,
+      "signal_sha256": "793c7ae28e0ed18abd76a0f2f0560248d7215858f4524bbe1ee3f274b3ad2983",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A066",
+      "name": "asia_range_europe_release",
+      "family": "clock_defined_range_auctions",
+      "kind": "entry_hypothesis",
+      "description": "First European hours release the preceding twelve-hour range with flow confirmation.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 24,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 8853,
+      "signal_sha256": "b89cf7f1c4f2ba058f6315e91b61fe4599bc359e505445fc0518de2358f3ab05",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A067",
+      "name": "europe_range_us_release",
+      "family": "clock_defined_range_auctions",
+      "kind": "entry_hypothesis",
+      "description": "US overlap hours break the preceding twelve-hour range on expanded volume.",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 24,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 8133,
+      "signal_sha256": "76f7d296a5fa62d2ce99a8a6d91330997230b767ef1933c4ff7a2d348125f2dc",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A068",
+      "name": "overnight_failed_range",
+      "family": "clock_defined_range_auctions",
+      "kind": "entry_hypothesis",
+      "description": "UTC overnight rejection of the previous twelve-hour range.",
+      "stop_atr": 1.5,
+      "reward_r": 1.5,
+      "hold_hours": 12,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 9996,
+      "signal_sha256": "2f99237f63775f537f3f5642161e3c03b9df91270fa1ba271c047ad8edd03ab4",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A069",
+      "name": "weekend_range_reopening",
+      "family": "clock_defined_range_auctions",
+      "kind": "entry_hypothesis",
+      "description": "Monday break of the prior three-day range with aggressor agreement.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 72,
+      "frame_minutes": 5,
+      "offers": 1451,
+      "signal_sha256": "fa80db32ed654bd66143b66f494b82d9ee7aeae61dabd788b5531e6df52ac228",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A070",
+      "name": "post_settlement_pressure",
+      "family": "clock_defined_range_auctions",
+      "kind": "entry_hypothesis",
+      "description": "One-hour-after-common-funding-time pressure persists; paid-rate history only, actual variable events still charged.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 18,
+      "cooldown_hours": 8,
+      "frame_minutes": 5,
+      "offers": 26391,
+      "signal_sha256": "c36519ee27a999d7d583ed10370397ca033ae3ea02f7559b8f9a1c1b9362e03f",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A071",
+      "name": "impulse_pause_resume",
+      "family": "price_path_geometry",
+      "kind": "entry_hypothesis",
+      "description": "Large impulse, small-body pause, then clearance of the impulse extreme.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 13786,
+      "signal_sha256": "099093f0198f306dad0e7a2e5cd71223bb884153231a2812179427a691c1337c",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A072",
+      "name": "three_bar_exhaustion",
+      "family": "price_path_geometry",
+      "kind": "entry_hypothesis",
+      "description": "Two directional bars reverse through the previous range on the third.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 29940,
+      "signal_sha256": "dedb5be91bd8bf460c6cd77fefb397151f34a50bb6247a3c0d400ea40729d08e",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A073",
+      "name": "staircase_trend",
+      "family": "price_path_geometry",
+      "kind": "entry_hypothesis",
+      "description": "Four rising lows/falling highs culminate in local breakout and flow agreement.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 31492,
+      "signal_sha256": "72cd77d9d5490eab7da52838fa799e41788a598fdf1bcfab9e81593ea8f8d7a5",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A074",
+      "name": "engulfing_after_compression",
+      "family": "price_path_geometry",
+      "kind": "entry_hypothesis",
+      "description": "Compressed previous hour is engulfed and closes directionally.",
+      "stop_atr": 1.5,
+      "reward_r": 2,
+      "hold_hours": 24,
+      "cooldown_hours": 18,
+      "frame_minutes": 5,
+      "offers": 31573,
+      "signal_sha256": "a1b75614e93d00e7bb3da654d272414338cbd72b259354e51ed13812ecbdec42",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A075",
+      "name": "multi_bar_opposite_repair",
+      "family": "price_path_geometry",
+      "kind": "entry_hypothesis",
+      "description": "Four of five directional bodies are interrupted by a large opposite body with flow.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 25653,
+      "signal_sha256": "e943304f9a1fd9b9ed30d398c56b8eb9d2d471ee9451f7b08861091206018eec",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A076",
+      "name": "standardized_return_change",
+      "family": "return_process_regime",
+      "kind": "entry_hypothesis",
+      "description": "Rolling standardized cumulative return enters a new directional state with the slow trend.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 96,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 31433,
+      "signal_sha256": "5e8729fa8283159ba7a13a1ae5c4549d5a96c2cc055be30d18c4e99781ad77d1",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A077",
+      "name": "change_point_failure",
+      "family": "return_process_regime",
+      "kind": "entry_hypothesis",
+      "description": "Failed standardized positive/negative return burst; contrarian side is explicitly selected below.",
+      "stop_atr": 1.8,
+      "reward_r": 2,
+      "hold_hours": 36,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 10781,
+      "signal_sha256": "0e1d217761913c5d016324b3a2b1da119d954ef267f0c06815a91fc1924c4f1c",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A078",
+      "name": "variance_ratio_trend",
+      "family": "return_process_regime",
+      "kind": "entry_hypothesis",
+      "description": "Directional six-hour variance ratio and positive return autocorrelation accompany a breakout.",
+      "stop_atr": 1.8,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 5234,
+      "signal_sha256": "1bac5612677044918514f4cb8c78bd4212910548844cbc290bd83914d270ddeb",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A079",
+      "name": "autocorrelation_regime_flip",
+      "family": "return_process_regime",
+      "kind": "entry_hypothesis",
+      "description": "Return autocorrelation moves from reversal toward continuation in the daily-return direction.",
+      "stop_atr": 2,
+      "reward_r": 3,
+      "hold_hours": 72,
+      "cooldown_hours": 36,
+      "frame_minutes": 5,
+      "offers": 21732,
+      "signal_sha256": "425dc123251554a7fc324c993a80e212112197e982e8fe8e20a6e3411c6f06b1",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A080",
+      "name": "downside_cluster_repair",
+      "family": "return_process_regime",
+      "kind": "entry_hypothesis",
+      "description": "A cluster of standardized downside/upside shocks finally reclaims the fast value mean.",
+      "stop_atr": 2,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 24,
+      "frame_minutes": 5,
+      "offers": 34064,
+      "signal_sha256": "f6dd089c5aee399d197153bb174ce58b207bc0ba592218454e559edb6f78cc0b",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A081",
+      "name": "trend_and_flow",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "agree of completed-bar family votes: time_series_direction, aggressor_flow_state; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "time_series_direction",
+        "aggressor_flow_state"
+      ],
+      "architecture": "agree",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 24041,
+      "signal_sha256": "8f6943571e4325756a971679193af0142ca7f2465a57edb5311486ecca80c9d0",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A082",
+      "name": "breakout_and_volume",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "agree of completed-bar family votes: structural_breakout, volume_and_traded_value; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "structural_breakout",
+        "volume_and_traded_value"
+      ],
+      "architecture": "agree",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 25361,
+      "signal_sha256": "86af706efc33c5144089fc09a1e6ea7d0bdad2cd41fc5457a2fefb026de99438",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A083",
+      "name": "reversal_and_relative_value",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "agree of completed-bar family votes: failed_auction_reversal, cross_sectional_relative_value; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "failed_auction_reversal",
+        "cross_sectional_relative_value"
+      ],
+      "architecture": "agree",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 20351,
+      "signal_sha256": "daf89efac57ed3535d5e1c21c6ee286b57794fe0ab19beabf44c60c11df3dc26",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A084",
+      "name": "value_and_funding",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "union of completed-bar family votes: statistical_value_reversion, lagged_funding_crowding; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "statistical_value_reversion",
+        "lagged_funding_crowding"
+      ],
+      "architecture": "union",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 108487,
+      "signal_sha256": "b81ef173b2587a35ba3f3fb33ed029a9af020a81e6ae4ef9327401c35e01aa5f",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A085",
+      "name": "leader_and_breadth",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "agree of completed-bar family votes: cross_asset_information_diffusion, market_breadth_and_dispersion; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "cross_asset_information_diffusion",
+        "market_breadth_and_dispersion"
+      ],
+      "architecture": "agree",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 4504,
+      "signal_sha256": "4dcc898830fa3377226520db4d499ff623518907b4a38130b6f4727fd3e2e3fb",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A086",
+      "name": "volatility_breakout_router",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "union of completed-bar family votes: volatility_state_transition, structural_breakout; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "volatility_state_transition",
+        "structural_breakout"
+      ],
+      "architecture": "union",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 107954,
+      "signal_sha256": "60c81c2bdc0c20a3c78358ce891822b488423476ce498f23c79579038a4204cc",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A087",
+      "name": "trend_or_range_router",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "regime of completed-bar family votes: time_series_direction, statistical_value_reversion; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "time_series_direction",
+        "statistical_value_reversion"
+      ],
+      "architecture": "regime",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 88661,
+      "signal_sha256": "eddaf8ddf9faf520a353039d537fa45ab78a02e29adb7b9d1c757e539811c87b",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A088",
+      "name": "flow_or_auction_router",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "regime of completed-bar family votes: aggressor_flow_state, failed_auction_reversal; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "aggressor_flow_state",
+        "failed_auction_reversal"
+      ],
+      "architecture": "regime",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 91472,
+      "signal_sha256": "a839361f7764d87566ba7b1a959e2205ca6c4334cb7ac8869caf9a5cdd878e4c",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A089",
+      "name": "relative_strength_or_value_router",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "regime of completed-bar family votes: cross_sectional_relative_strength, cross_sectional_relative_value; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "cross_sectional_relative_strength",
+        "cross_sectional_relative_value"
+      ],
+      "architecture": "regime",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 84435,
+      "signal_sha256": "3b1429c615cd49ecc0711c146d11d1ea0efbf876af1a32587f09e2fb46b8be7f",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A090",
+      "name": "three_source_direction_vote",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "vote of completed-bar family votes: time_series_direction, aggressor_flow_state, market_breadth_and_dispersion; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "time_series_direction",
+        "aggressor_flow_state",
+        "market_breadth_and_dispersion"
+      ],
+      "architecture": "vote",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 47079,
+      "signal_sha256": "92b8ecf05a2d0423eb3b5e2346a94ffe3aef6a07b4ce24b3f521e671b88022af",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A091",
+      "name": "three_source_reversal_vote",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "vote of completed-bar family votes: failed_auction_reversal, statistical_value_reversion, trade_mark_dislocation; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "failed_auction_reversal",
+        "statistical_value_reversion",
+        "trade_count_and_average_ticket"
+      ],
+      "architecture": "vote",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 34534,
+      "signal_sha256": "9ea8c5e285706e7748f51976c982054e5cf594f2c66afe180993c4e823924f8d",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A092",
+      "name": "funding_flow_price_vote",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "vote of completed-bar family votes: lagged_funding_crowding, aggressor_flow_state, price_path_geometry; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "lagged_funding_crowding",
+        "aggressor_flow_state",
+        "price_path_geometry"
+      ],
+      "architecture": "vote",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 65203,
+      "signal_sha256": "8dfa56fccf7b53c72967f6d3e740ef513764d5cc8503b75712fed880be49b4b9",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A093",
+      "name": "core_defensive_diversification",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "core of completed-bar family votes: time_series_direction, statistical_value_reversion, aggressor_flow_state; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "time_series_direction",
+        "statistical_value_reversion",
+        "aggressor_flow_state"
+      ],
+      "architecture": "core",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 26329,
+      "signal_sha256": "7de8564f9bcba0116f91aa3a52fd5cd39614ef783d29ffe994433cea17b6be80",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A094",
+      "name": "relative_leader_diversification",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "rank of completed-bar family votes: structural_breakout, price_path_geometry, cross_asset_information_diffusion; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "structural_breakout",
+        "price_path_geometry",
+        "cross_asset_information_diffusion"
+      ],
+      "architecture": "rank",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 78795,
+      "signal_sha256": "5b4f08212574701d9e3cbaf7a927bfd9e7dd3a36d380a1e446848dfcb182662e",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A095",
+      "name": "low_cost_wide_stop_selector",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "wide of completed-bar family votes: structural_breakout, time_series_direction, market_breadth_and_dispersion; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "structural_breakout",
+        "time_series_direction",
+        "market_breadth_and_dispersion"
+      ],
+      "architecture": "wide",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 8101,
+      "signal_sha256": "c933cb31291dcb5164b5f1aed62195e4fe5165321bb32395a9e0112c7fbdaf43",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A096",
+      "name": "clock_event_diversification",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "union of completed-bar family votes: clock_defined_range_auctions, lagged_funding_crowding, return_process_regime; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "clock_defined_range_auctions",
+        "lagged_funding_crowding",
+        "return_process_regime"
+      ],
+      "architecture": "union",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 112194,
+      "signal_sha256": "7fc03f3a6d5e9fe12e40760ca713c8df65bf5f9acb1d8e4010bf671ff93183c2",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A097",
+      "name": "unanimous_multi_source",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "unanimous of completed-bar family votes: time_series_direction, volume_and_traded_value, cross_sectional_relative_strength; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "time_series_direction",
+        "volume_and_traded_value",
+        "cross_sectional_relative_strength"
+      ],
+      "architecture": "unanimous",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 2589,
+      "signal_sha256": "93a500252f5f72a55b26d7ec6ccf3317dddf508dbf6eb6b366cce43f8de3b102",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A098",
+      "name": "contrarian_confirmation",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "vote of completed-bar family votes: failed_auction_reversal, volume_and_traded_value, cross_sectional_relative_value; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "failed_auction_reversal",
+        "volume_and_traded_value",
+        "cross_sectional_relative_value"
+      ],
+      "architecture": "vote",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 33416,
+      "signal_sha256": "b650c9382ccdca729d703ba007d2bb09c832bef166cec91d16bc3b8c7d62f7fe",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A099",
+      "name": "dislocation_repair_router",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "union of completed-bar family votes: trade_mark_dislocation, lagged_funding_crowding, statistical_value_reversion; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "trade_count_and_average_ticket",
+        "lagged_funding_crowding",
+        "statistical_value_reversion"
+      ],
+      "architecture": "union",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 113489,
+      "signal_sha256": "417728f7a4413167b22e79e1d2bd583b5326e63da442ca82dfb16bc7d2edcaf9",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    },
+    {
+      "id": "A100",
+      "name": "all_family_conflict_abstention",
+      "family": "multi_family_arbitration",
+      "kind": "selection_architecture",
+      "description": "conflict of completed-bar family votes: time_series_direction, structural_breakout, failed_auction_reversal, statistical_value_reversion, volatility_state_transition, aggressor_flow_state, volume_and_traded_value, lagged_funding_crowding, trade_mark_dislocation, cross_sectional_relative_strength, cross_sectional_relative_value, cross_asset_information_diffusion, market_breadth_and_dispersion, clock_defined_range_auctions, price_path_geometry, return_process_regime; conflicts abstain unless an explicit regime router selects the eligible family.",
+      "source_families": [
+        "time_series_direction",
+        "structural_breakout",
+        "failed_auction_reversal",
+        "statistical_value_reversion",
+        "volatility_state_transition",
+        "aggressor_flow_state",
+        "volume_and_traded_value",
+        "lagged_funding_crowding",
+        "trade_count_and_average_ticket",
+        "cross_sectional_relative_strength",
+        "cross_sectional_relative_value",
+        "cross_asset_information_diffusion",
+        "market_breadth_and_dispersion",
+        "clock_defined_range_auctions",
+        "price_path_geometry",
+        "return_process_regime"
+      ],
+      "architecture": "conflict",
+      "stop_atr": 1.8,
+      "reward_r": 2.5,
+      "hold_hours": 48,
+      "cooldown_hours": 12,
+      "frame_minutes": 5,
+      "offers": 131038,
+      "signal_sha256": "4375946873f6b2c826e2bc083342fc3185f1a136a46767a67caa0cbf87c54b70",
+      "original_exit_superseded_by": "source Turbo PARTIAL_RUNNER:8nativebar deadline;60%firstclose;fee-aware1.35risk first reward/2risk final floor;next-bar fee-BE+1R runner trail",
+      "clock_conversion": "All numeric rolling horizons and cooldown are nativebar counts; fixedUTCclock/session/weekday variables remainwallclock.",
+      "native_mark_not_observed": true
+    }
+  ],
+  "input_archives": [
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-01",
+      "sha256": "b69ca5b2c2d1ae00d68d2790d09138cb2a44085ff19e0da5dc98b569ea7e489e"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-02",
+      "sha256": "d84ca981d06ee6491e16597f8d43955f62cab399a9f4b6efc2ee1b4d3a37f0fc"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-03",
+      "sha256": "4837163333c9c9978255b8870a5a6de1bc48bd22a6c72fef54665a8d4e70b4df"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-04",
+      "sha256": "87bca047ca7e8b1d27913091255018e121210276726c5aa445e85da6f56e2dcc"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-05",
+      "sha256": "7acab7e40a74db53a2d6c35373ebe327eefa85b98f8c92fbe58755881e3841ee"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-06",
+      "sha256": "78872b32c4d0bbc2d89a0459539b90cff47de08a9a56fdf8d233943a32e78efc"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-07",
+      "sha256": "cf5fe0891c80e68d2d613eb5457100b7d886eee8cc913ccdd96ef45e757a5aaf"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-08",
+      "sha256": "eaf41354fc1aa96eac94ee50b3fda603cd595f95030ebf30b2ab5bea7a4462c3"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-09",
+      "sha256": "c296ba45c215934e9750ca82846c7b5d14be661649d8e4423eac834cf57330dc"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-10",
+      "sha256": "bb7f53350fe27b6d8e38b5856ffc43f9ecda9d568d5bf31d0db0cd011da7100f"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-11",
+      "sha256": "981da0b054f99b959fe6245fb363336b46908d358f37251d59bad308f375bc54"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-12",
+      "sha256": "2d5b2e1887dac1dfe450010877de7203a72e19df7a771067b980bbb07ad3069c"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-01",
+      "sha256": "58e9c620a6acda209d25766b3cf4262f3104649f5c26f247d933e0da8bb7946f"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-02",
+      "sha256": "805626ad2dc5b704d52c211996d12e9e4b1be234998f3dba4b3d34ff79be0337"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-03",
+      "sha256": "c472a865f230bf1b5b17e124770a83c083144e3e11a115733288fb8f3e3b8baa"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-04",
+      "sha256": "515b86570f0c6924f6dc2cf90589d3db90f3de9c6bfd9a22dde0429995dc5405"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-05",
+      "sha256": "d91548e94220d5211bb32447cc4b604ee266d145f2092edc5ec613328cbbc20a"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-06",
+      "sha256": "9b214199eb5063585c7ed0f59ba19323326d68ac024b85106713989399204490"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-07",
+      "sha256": "f18440bb58f0c7e1ff63cbb906132002877c4914540c8aebab920da6937cff73"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-08",
+      "sha256": "adfd0846ea580681aeb18a6bdf06660dcfcc1a7b6819ea2eecfc3c53240ec67a"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-09",
+      "sha256": "e1a821b5bf6b48d57da01c3e390b8a467a698155def5c18c2c63c0eb044a3247"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2026-10",
+      "sha256": "da3ed73cd4316854f48567321752ddc53f976cc37c9ef1fa57c1230eb0e17fec"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-01",
+      "sha256": "05e33ba3568c5381a36764097ea93917a7f1a93fadd1a0018e64bedb042526f6"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-02",
+      "sha256": "79c07ecaaa04a04d815f428d0617b84cc536afe95f5cb2fc62bd93c10c3adfa1"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-03",
+      "sha256": "82351bb41febb62d3680c761cf7cf9e29182435d9b4843e674ded63de3b29a32"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-04",
+      "sha256": "75ea6a45c8bed04294449ff7d56f047c235a36fac176736816c01d6892bd8687"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-05",
+      "sha256": "a2560653e2f602444d2201e44e77cdba6e48233649d22fb7e8c703ce9fc6277a"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-06",
+      "sha256": "189aa2e5daf3621f6f7f9fd58df763e0667592f3baf407270e0ad42399155c69"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-07",
+      "sha256": "e3af3ee3ac3251d313ad8987169d5c02bfd8c094bf047bbce9373eaf19ee479c"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-08",
+      "sha256": "8cd85f1c417c4c65cd32348f3e4e23c8b35dd4e5e59a20a187e2a74777bd6664"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-09",
+      "sha256": "dc1f5e05a0b873accd0ed2a854ee14086da03b08a581198b20b5658042c6dc5f"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-10",
+      "sha256": "c0b8d557384ce1cd77df8f08cb6775f350a531a1792fa9deceb05f51a3939438"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-11",
+      "sha256": "2dd6ded997100a92d11394eddccc54f1070b0fcf029c5e126859b5af80f6329e"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-12",
+      "sha256": "8fc3e01faeb240ed9f77e4ba8bbcdf42bb7b0c7004d35fe8010bd0fd9090e4a9"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-01",
+      "sha256": "0dc9c455c6d0735fe7e177d98a5088ab473c7fc1fa723710e783ff5dd49df4bb"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-02",
+      "sha256": "2109cab7fa27eee904a7d6d6dd982633579fc4091765dc8fa16c001f2da8a1c2"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-03",
+      "sha256": "d61eeba7aed3067525c6503bfbfd4f8d55585b846b67115eb85eeb1d2f857bf1"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-04",
+      "sha256": "fd01f08f331a0dcb5d89c718afb199f7cda63f43228b72ddda0bdd08bfd527c7"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-05",
+      "sha256": "9710b3d1e350bef5bf31b8d1531c5801d35f963d223d0a42e73ae86ddd376e92"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-06",
+      "sha256": "3b771e114b494805ac4cc677b34befb7e5f332bf5bd3a8a368cd21d65cd99cba"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-07",
+      "sha256": "5c98ad0cfa152fbe08df59838ead7c8bbfa433af943bbfb4d082626ebee2d83e"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-08",
+      "sha256": "038b412935c3349e95b4abe3e9cec8a7fd521d16ce73fff3c2f92d605b252b9e"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-09",
+      "sha256": "c85c7ec631fa7fe3a90c30e4ef6a76aeac0b88be895872388d87a6a8fd3d2892"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2026-10",
+      "sha256": "41cd347fd1ed1875a3ba78e245e377626dcd68528f742ba7a72694158967e26f"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-01",
+      "sha256": "b56b792f9fc9cd63dc0fef4841741692dc2e2cab3282faab66e9d0dc01ce58a1"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-02",
+      "sha256": "d513752226f0aef88958add63769a449ca835c5767a2f20c019eb1f8348da445"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-03",
+      "sha256": "185a2ae8698968f90512a392eda65fdcc04163d7385eae0348387aedcb0763cb"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-04",
+      "sha256": "e946bbf26b8faf4b0be15d2f7763515d358a04062ddd662ff4a3c286740612b3"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-05",
+      "sha256": "9e2baa8d15fed5768c72f1b97ad19b3119f87c90c8d9847ff3c628c2afb4d37c"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-06",
+      "sha256": "32c17d28dbcfd8ccd5dce996f610f588ff6ec9e969c6eac9c9b43232a543f7aa"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-07",
+      "sha256": "6a11ec2b081657fd4850b61cb1f28e2217913ac1a309c484169f080733320ee7"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-08",
+      "sha256": "9916be68e1e354b1d2ad30e09ca2f0552ddbf9a3ad64d2854bd54016463b56a6"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-09",
+      "sha256": "389290c0c468d168ea3b327d926e273aa9de639249e5101f443360eda4456b4e"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-10",
+      "sha256": "66542f68d37e6b8b071997ea07fa495abc01d3762acbf6476398c63f79128016"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-11",
+      "sha256": "dbadf06d740261c21299abc82f3adeae1b41e4dbbcee8a5adca3e761f1896ce7"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-12",
+      "sha256": "c9375b066069aaa4dbf33fbf7c79ca9db4a534b99d4ebd9f558ba2381e610636"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-01",
+      "sha256": "ac9cc536ec056e7c4fc4f391da5edbe778f59fb2a059670875d05285ebca3fcf"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-02",
+      "sha256": "ad93c921265eb4a473ba91d21f8d02346d77330475740977cc7541a0ac1ec05a"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-03",
+      "sha256": "d705ca5ec2de775733be12c6e3f29bcf3204be15d7b0b273ec87a013fcaa612f"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-04",
+      "sha256": "8ce6bb0ea598eecdfa2078cc1429c7fc4fc39a32d306d74184f137fa6ae8d3cb"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-05",
+      "sha256": "588bdc611885c6de2bd55df7f8fbc597147ca0eef33f6824e340d2bff1a04066"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-06",
+      "sha256": "dcd12574ab820047a10c3e6977b69251b7285fe7998fa7aff6d73470c6637ecd"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-07",
+      "sha256": "10b4d10f286b8cc658af3e441dbd0369b7b5e727626049cab59545f0c00062c0"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-08",
+      "sha256": "0d895f66c4c07969845decf7d8e8752b0d8cb5409ca737b7b48c8751d4fd6f1f"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-09",
+      "sha256": "58bcf27df2447043d9e955674de7c73bc42b848a7b8beb08d7800c9dd04813d1"
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2026-10",
+      "sha256": "76ac841e8d854299b8329eca08b530ac10d1135a25206e38deffcb2a2180cd08"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-01",
+      "sha256": "79f499a9a556b712ea1c28bc83c5e8294160cc4b87561424db1d108f5e87661b"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-02",
+      "sha256": "6d75a5c0205f1cdee2dea2b616c04e3a7e88176126723237c1a5859843eb0fa0"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-03",
+      "sha256": "5354c5b2168ba9ebce28fee3c45a65ad4d3722c3cede41c53aef164bd68d119b"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-04",
+      "sha256": "5223fbd5576882ca2371fe4ffb0224674967cedf1427b82635cc9d01a6a232ab"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-05",
+      "sha256": "bc4eb9aed40935c8a21485218037f5de9c1919bea5524f9f4eb6e82efbd7bcee"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-06",
+      "sha256": "1aba24ca083027da84fabf5dce0a624d47fee0c36501ad5641b6a65e040b294e"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-07",
+      "sha256": "6f5f7faa96370dacb4792b18ce628d3ff8b0a5fa4cd10063e55065e03ff9f53d"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-08",
+      "sha256": "823e87bba1c53bebffd8074ee190adfae55c489936ff5d539fcdf54e1ea68633"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-09",
+      "sha256": "0f47e24c9e133c09d0df6756e224c2547d5e1ca3c9ba7af77232d1e9368330fb"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-10",
+      "sha256": "9ba37c1fb1bded7e554dbfc9221c126cdb8bf4c569b4b5c639e83bcda38b6b3e"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-11",
+      "sha256": "dd62352ab1fc3b2e8f5f235c7c775044432a493c8a5ab732f709acfe1c8f62bc"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-12",
+      "sha256": "821efe300f5a66a68fe468e45fe9094431fac70b62a909c4aa7cc97239c4ce4c"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-01",
+      "sha256": "8612f9c3796982d55feb1696d4a08407e4910d40cfce25e71b0172dea32b9847"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-02",
+      "sha256": "58bff9b0136a1584414b6d24133279c02a56030da7625942c286e9d11f3d37a3"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-03",
+      "sha256": "38b4f4f23cd92c23b37c2fea4e827540af06c8a0e2330bff8491acaf3d14e794"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-04",
+      "sha256": "e887d411a37786bfd83d3fcbe7561801529d3c9e012d90b420c628226253d63a"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-05",
+      "sha256": "6733b41f25b4a278a67ae6002e5f20c089a61ae864d99c9d1b002e375c932f9b"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-06",
+      "sha256": "b49faed75492e1136f2dc3f8cad1328e55c3179368ba80b85e1f961d536a8a47"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-07",
+      "sha256": "0cb5c416531326d23013fb5f38dc8fd9b83f60768d349ae4dacae69da0e4403a"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-08",
+      "sha256": "e4108def774c3daf34c1639d0a0a0ad5a4addc35df4cf927b493fc887c242854"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-09",
+      "sha256": "a28a4de41559ead96b00db22ab4fa6aecbffd48331b7e876386b99da04861e48"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2026-10",
+      "sha256": "568d485c03f3a5367e60b828af890a4be5018764926d0651a26291b93e718f65"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-01",
+      "sha256": "ac1dca1d605bd4922c6d7368442228202514eeee95312afc72c730114ccabda1"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-02",
+      "sha256": "e6068cd1a2b5279596b3acabc16c9fe970ac5a0fb11e84cacceb7b6c6eef0c4a"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-03",
+      "sha256": "91c6449785bab462c273022e4a7787df6a6e83f3d34303ee3399b7fead8b784d"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-04",
+      "sha256": "2882ea15660c467b073bc360c160ba35c0625d253dc2a64fd98cc80b7965b2dd"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-05",
+      "sha256": "9aff7aeeca84783e43ea07d0eb7c1c91486dd12040d1a12540685573801c6235"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-06",
+      "sha256": "93f97cdce0133f6a0c7c864128037b43556d614bbcfc2324b317aa7f8b24ed45"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-07",
+      "sha256": "b5a04a1f716d55bfee12c998a72664f21049af6fb5b0b1f4128e4fb1f27e05e3"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-08",
+      "sha256": "439d334120b2af2dd3001f6a759a97e645fc5fc3be919518f9ae34ff1a4bcaf8"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-09",
+      "sha256": "22906474a1c9ca482d8442e404797e50baeffe989ba7f3018aef7648dc6cc4ee"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-10",
+      "sha256": "0e3cda80472529d3fcde8047527b113c5ebcd536737f2452e9354a6258c7fe2b"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-11",
+      "sha256": "7e44597b191b1c8f1b140cb5aac7d64e21fc9160062e7a1dd391c43aed9f4f44"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2025-12",
+      "sha256": "5918b8a27da66f7c44d4697056c49a3d86580931a9908d0613b9f745f2b78a67"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-01",
+      "sha256": "e13e987aa52f282d2ac6b85c8369849a347dbfe935ba8ddced48795f3851a349"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-02",
+      "sha256": "a92c416377f1a0ed5d57d1483f3bf99e0d7d5432d1f539726dcd3c2ab5fd6a16"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-03",
+      "sha256": "3d2bb8636eec0ade8efbee102c13d99411913042b269a616ec602f8b1c4eb26c"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-04",
+      "sha256": "f1623d510cfeafc9a02688c83418b7ad6e81294c44a499915e821a8e72a2d434"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-05",
+      "sha256": "818b9cc3b67a0625f9079bc221b19c5de8ee7ad8fd4feb4537a6691163a54d3b"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-06",
+      "sha256": "72a8259f55efa9bcfe3878a4c32d242fd2004b518e28112be6a28b4fd6784c4b"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-07",
+      "sha256": "3db410739c41216c47d80750dd29f4f5c60e62a8756439b4af18ee8e4afd2f6a"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-08",
+      "sha256": "720458d20a8e5ee8519abc29b7fec1c7e4e074d675ef3fb11fcbfa5d0184a2c1"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-09",
+      "sha256": "e467378d964bad51920c0ea87517503d644e7d1ce001a0e742c2edd57c463097"
+    },
+    {
+      "symbol": "BNBUSDT",
+      "month": "2026-10",
+      "sha256": "d580a0679729ca1c3decd176696eee73767a524202c62d1cf932298be0ccb357"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-01",
+      "sha256": "221d5ef5c41fedfefc358790c0d5632b198b17d02187706c4a6de655019e06b5"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-02",
+      "sha256": "15cdc4c2fd8340f5957f72164ef6af28e01f3396daebdd3d73fbb7faf4e28c4f"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-03",
+      "sha256": "1a6f146aba835867a47220663d4cb72de99d6e8d166f4cb2bf145ca5ec7140d9"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-04",
+      "sha256": "05389c77e27693c6cc89c4f38f0afe1e945414c1c145d93e050b478f95e4a947"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-05",
+      "sha256": "9e0b44b6ac09e3c09ad1385e39aa690f9624b6b703f2691b1b3e9e7fada508c7"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-06",
+      "sha256": "d699cec9a9a89cb7b037c49943751806b5bc840335a7330b1d090494e247e6e9"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-07",
+      "sha256": "6c6858a61ec39254b54a40fd864bef0cacd99a3a244bb9b0e5cec0acbe6eb631"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-08",
+      "sha256": "1a69ffc39419bb27c12e019de4809e086e40bf620e40e8a044762ba62095026e"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-09",
+      "sha256": "34dac0a3873c158dd3e6126719e0e931ee305f6a1ce56e1a68c5c05b00284b3d"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-10",
+      "sha256": "c2e2ef77ee80bd0d0fef438a5f24dc2f4765de6e3ef0ab36797d1bfb20731bd5"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-11",
+      "sha256": "613eba1df328da3b171bd0fe975e2dd1047e0ac535c49a71aad0649ba3da4d6c"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2025-12",
+      "sha256": "c7d230dcded82fe00f47546094318bb67b7477fe202aac48075237f30cda8840"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-01",
+      "sha256": "b1461ec0ea96fe535e72780b698471907136df72c97a360628c6b65ae6dd5cae"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-02",
+      "sha256": "2fa5c67037194c73e823abb111331334e07e5d4f0eaa6704fd879983971e8755"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-03",
+      "sha256": "ba4758aaa2fb1bd5be4f120d21cf5c94d7e315d38918080ee880b36dc60b7841"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-04",
+      "sha256": "31a8edfd1f029e3ee08d7824b6352e898828cc8d3e2c71b7cd02b3c9b2637bf5"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-05",
+      "sha256": "109a1d0020c4710c1aa86b8773795b21326d038d795b224e1758bf9091c4e110"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-06",
+      "sha256": "90b1a9a55146505876a5b0469b69e8606194b018beec06094be8b4babd37c8b4"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-07",
+      "sha256": "17c5085d1f95d7b4c50d5d4e5dc7cdafb0fbe61664d66c4a711a03289ede4d0d"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-08",
+      "sha256": "bce45b036618e8d7d1fc370de004813e7d055e807657fabd730833fe77b63739"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-09",
+      "sha256": "6a2dd23e5b5a1c259ec2af3f2bcda0d2459131f50b8128199541921cccb4d523"
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "month": "2026-10",
+      "sha256": "e86ee894adf0a6de2469617ff0f1729355c7fecef03d321c3d733b3983775c65"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-01",
+      "sha256": "345ebfd7334752bdd89803c89df0031d171aee2c2a1cf8f15d453b8ab5003ab4"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-02",
+      "sha256": "f2243a191e76656bc05674e064730d53fe036d7a033970fe5f98aa9388b50cbe"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-03",
+      "sha256": "95a7d9236d0b7fe13f05a2ef9dbea94268fc2c1141f7a11d42cd3fc020a0f287"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-04",
+      "sha256": "befbff67c249365f2eb98aa2f18cc65fb82127ca270c8cfde278c603ab168bc1"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-05",
+      "sha256": "95ba3ef052b5fc7b5bdb383bafe62805b43b9330ec0a3e3039ea02589041e9ce"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-06",
+      "sha256": "bd7b0633d50862cb602ed9221bc9d2926735f2dcfa3b1a1029c74e2e64ed29de"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-07",
+      "sha256": "f4b86d0c6d3ec0ea540e1be8d1d9257e66edab39e52143de50525c62ef609f24"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-08",
+      "sha256": "384bf56c191356306c8767ffd69337478d299a8a458a764101fd1402d666b242"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-09",
+      "sha256": "87182f344dddddb8cfd8453aa6ff2303f2fa0e146a1fea9370854ac9f0948b1d"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-10",
+      "sha256": "57ca6f2aaa017a1ee2ff5d57abc8fa208144cc4ad07ddfb60bbc8f67c16640b7"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-11",
+      "sha256": "3ab44c8578ea315e5b48a687382a686baf70520e67bad8e2be93e3355229bee7"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2025-12",
+      "sha256": "36c0ae71d6374ba3d8539f847bb100cf181360a485b12481543cb424e6df37c4"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-01",
+      "sha256": "2d1da75074b1a12b7979f739e98f282436f136823140278315a6315b35095a76"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-02",
+      "sha256": "f84b61cc752e508c6755e6680c44c2b206715a40071f84b51a25030722da9096"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-03",
+      "sha256": "51fa91f63bd45d687d98bd50f00a8e0bb157ed05d7176e6ea33453e4e044e6e3"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-04",
+      "sha256": "8a789e697d9db0c45a4aa6428a1fceaa5a1317880d8bf354c8e35c733cc366c9"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-05",
+      "sha256": "bd697712ecb9b95198073a094d14b2e15a4b206dc88c3c61f5dd7360dd34a4d8"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-06",
+      "sha256": "948167e0903e3b420749a5606a9653250e93a377b4f0f171f927e00700108cc7"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-07",
+      "sha256": "92afe765109a0d185a1d35d8024ec44ab1a427d78711199c7321feeebd75a4f9"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-08",
+      "sha256": "ddaa1168b456aa76506ea558dc642523e3e689848fdb23397fd94e8425fd1b15"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-09",
+      "sha256": "8059551de4370f239d27b889ca2eef0ea974ff564bd37290b62c3d434ee73712"
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "month": "2026-10",
+      "sha256": "e4f6014b3955f34bb6312dcc7d0d9ea5487335d350a304da9c7dc9ed7a732a73"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-01",
+      "sha256": "10796bbad1ecc89fb64b232da6b7a6882fbb8055f91bf37c0e7880ed59577571"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-02",
+      "sha256": "1b2e338ed1df75847bde8c73a45c8b6ca3fc2df064a4f02e9fe0988e7d1b9835"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-03",
+      "sha256": "19e81806ec7923a3c2a38c662972125c2ed042feadc9720737fbc291b5315e7c"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-04",
+      "sha256": "beba724c35e809724bb9b9dab20f0a3ebcf36931b5c5107df15966bff13f0d22"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-05",
+      "sha256": "0dd8666165ccf7f4ae3745738c62a9d7c065a108b7065f0e324df0682c668c88"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-06",
+      "sha256": "3623f1b63d531a2aac99791a022f43a93e87e7427a6b012ce34fa122959b5ca9"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-07",
+      "sha256": "a85e8972762b3a1f0e4fcb6e4fecbc332182d57a239e9979b94e0af094216c51"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-08",
+      "sha256": "a63f03b15c9b6443d268e5b46ffbc4a43e7cb302f9af097146b5ac7969fff49f"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-09",
+      "sha256": "841dc2449e7c95ec598c20d22941b583462f7f7176432b7ec3fb71a01f840dde"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-10",
+      "sha256": "073db49356b1fbad4f93e04abffc39e0223c4f2cd92d04c60ce6849e35a85d52"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-11",
+      "sha256": "bdd3893a3b0314d709f46fa6b7eacc23c6687bbdedfd423398f4ccf4950ee8cf"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2025-12",
+      "sha256": "b852eb39ab43e7e4bb5bde406aeac0c5e09b880bdd6aa1d95c826c36b8b9365d"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-01",
+      "sha256": "785dc3544ce8b6fe1ae713c0a0f5652cce9ef130d7d00765ef555c500adabfab"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-02",
+      "sha256": "2461d9ec3becbe353132b5bc526a7d5e676cc0a2eea2d2489418782746a0b794"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-03",
+      "sha256": "e68d3945de67afa2ecd3634be703c04efea1e5dd5d9b9638bd01bccba1bd316d"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-04",
+      "sha256": "2b110cc1ce0b88a55b4b45411bd28744a9b262112f5cf33fd1f6840ac40c92fc"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-05",
+      "sha256": "99ab01ac27a28b678fa6a75d2ba91db9bd0dad95e64823a67fe1d62b69d43c8b"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-06",
+      "sha256": "3baf697f30a004763eb63709e6f9fabed4ad0343552719b2dc41f0fef172451e"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-07",
+      "sha256": "cd9c05d5b0e45a0a35e9003189f29023415c970fee7c92698bb86783ec094eb7"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-08",
+      "sha256": "da20c8e69171095a89b8b7ab9c1b21394d2ab55d44009ef71189e9d9b9cf0282"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-09",
+      "sha256": "baa3af34a6c4beb0cab198e27bdcff27a1f138a6038316b0ce71f0caa27c92e8"
+    },
+    {
+      "symbol": "LINKUSDT",
+      "month": "2026-10",
+      "sha256": "ada37e6ac2311abb94fa35e7ff871fe83626f6b97692be4e33bb31ecf2260ca8"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-01",
+      "sha256": "50db2e3534afb146636e37b5d0f21e48c25c84427f63482a2954c0723afa8dd9"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-02",
+      "sha256": "a0a5609980b72d4ba72b7032a2be5463e7c0c0ffaadec6b23bce49a529ad5e15"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-03",
+      "sha256": "a2d24c55aa82802f9f32e4c58faa86a611ddcf9a75671db4bf833b2299513520"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-04",
+      "sha256": "03be26e11f13668e07a3f646adcce4f4219224cd8f442d6b2e7acd821132b41e"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-05",
+      "sha256": "74bca49176a82bfcbd04d39bec2924acc8dce874e44389db68b9340be1116333"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-06",
+      "sha256": "a45dd7e1dac1f0c8e5e275ec2a42186bcfbc11691401e83c0d710863f14a97ac"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-07",
+      "sha256": "8131b54dd189e6110f45b0f6d9949d614263a10f15b1fbd753057e8ca766c314"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-08",
+      "sha256": "7f0d3026aa0988dac79ba4f6a25505be2de927bb5b2e1948f4e4f864cc8f60ee"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-09",
+      "sha256": "9b386715abedd6c61bfdc82c0b6b55df536c31e1d47caacee3ad92768430dc49"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-10",
+      "sha256": "da9fe5c0213cc3176b2fdb521306b664badfa077eeb8dd8e307f8a98c03a29bc"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-11",
+      "sha256": "cd7976e2c26723c904d7a5c3db161b1f2eeb11e23b0609c0dac356d482a93cf3"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2025-12",
+      "sha256": "b4395eeb54424a99e62c328f6fff3bbb2e37768a7bc07c14bac0d49677a946bd"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-01",
+      "sha256": "64f4dafceb5e7f20968f1a0abdb19c846a5fae087db0c1742bdce2961ccaf514"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-02",
+      "sha256": "d4868d031e2770a55d577fb90a4f4befe43f067dd6092b6eb8047093e67001fb"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-03",
+      "sha256": "ef501172acad09f20a8a7aa09f679460f104334e8abed0dbbbcc7e2fb75148b9"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-04",
+      "sha256": "5ae72524816904eb52e7be8c0e1c86f452a067633796df3c479948ea30d12637"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-05",
+      "sha256": "0fe939676edb224c9169981e625237e5675c7a409af1b0631a601c3160c7efc2"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-06",
+      "sha256": "136329da3a797cc32024b7a0ed831c272e39ca29ee9b1fe81bdb76c7c370a181"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-07",
+      "sha256": "ac1f7ceac03cb039233a91712d80276336e7d786276e69df49aee89b0e81f355"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-08",
+      "sha256": "fe8a4da680892fa7a4c0a997407d7cbe04452b2a02b099ed203b4e2ab1f66b7a"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-09",
+      "sha256": "9f0220be8a9fc8e9e3e83ac50f9ccfc9acfd743ecd81586a8ce1fa311c0d8ea4"
+    },
+    {
+      "symbol": "SUIUSDT",
+      "month": "2026-10",
+      "sha256": "0014d5ce723403121e3664fc3733fa7547a266fbb580383b7fb768def9d15763"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-01",
+      "sha256": "cc67ac9c2fc7c05a97fed57c90c071e8dcf2c5def6859a946ebbaf6bbf2cac2c"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-02",
+      "sha256": "15df15731326945897977f6ddf0414a13533d8d7dd167e7a59cdc2fcda3b8d85"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-03",
+      "sha256": "aa98ac5adb06a3be6ed65340f2223597244d13c282b9600d4d6df1e5dd3feecc"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-04",
+      "sha256": "423f30b85f71463002fe00f65310e63196e48555f2a7d3c68c0888d83ace6fee"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-05",
+      "sha256": "84a5802110fd625b21754b87a00c462d3af9b6e07bd8d22c90feed6f921cf03d"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-06",
+      "sha256": "3a178ab37a2e232d3009e270832a50dfbb29d9f2ddfba8695391af74dd3de57d"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-07",
+      "sha256": "e017c9d37daa1f2fe3a254dbe5409f31ae1056037f969476ee6cf9eb7a908b01"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-08",
+      "sha256": "86c99b5d9c086b61db1f971b0b996ec35919169f7bf511ed852c4437cafd06f4"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-09",
+      "sha256": "49c661705b3edd784bd377b6d246708621593e441d2f31623f259542c3242b39"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-10",
+      "sha256": "ed34570f78990bb424befefd3fc4d4b3cabb515419b9b6788c7db908a5a381a1"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-11",
+      "sha256": "70859a6e2bac16816dc57897ed8803950211d7602b1d62e647076fd1dc8d1501"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2025-12",
+      "sha256": "d00dc838513bf910a0d80ae913e4bedc2b9aa5e116503c6acf0ec4ffd7107dfe"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-01",
+      "sha256": "6ed895f7c4889a7c98198b88366d61d40bb7ce5e90aea97d70ce790b44c45d63"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-02",
+      "sha256": "f9f638e2364572fa21597ec822bd7e0c67942ebed737456f0069672b40eb128f"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-03",
+      "sha256": "10e3ce90b30d31c0fa0a926374ad6891c057eba9e45058d240f7582dbbf29ff2"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-04",
+      "sha256": "fb7d637f6544dc642d325d017c1a9247d62046b5c3b0e8275a04031b29d5b0a7"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-05",
+      "sha256": "c57b6888032fa70f474b601ea0e58dd619037853af65240ba1d56f45afc563c1"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-06",
+      "sha256": "1d8406368d6cd42f717ce98d2ef138e55144b6ce84f56973cb5628fbc93b026b"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-07",
+      "sha256": "f14086dffdaa52559c6ca84df70f6442ef1ccf7a0fc3806104fd8d9f546aeaf8"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-08",
+      "sha256": "639520f80d6ffcf52a0e77657685c3c0541bd878095ddf24ac77edaee17710ea"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-09",
+      "sha256": "c7abc5d20f7a9583673b445dc8c495d85065b86d31ab3c9930df6b4217e5656f"
+    },
+    {
+      "symbol": "ADAUSDT",
+      "month": "2026-10",
+      "sha256": "354763961f44bb32ba768f43f62832238c1b6894fae940bf373da76fd4465d8c"
+    }
+  ]
+}

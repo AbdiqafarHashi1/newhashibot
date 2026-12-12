@@ -125,7 +125,7 @@ Configuration readiness is separate from runtime proof. The API explicitly retur
 
 ## Verification
 
-**45 focused tests passed**, including:
+**48 focused tests passed**, including:
 
 - Actual migration/state/outbox tests for the 21-ID release, immutable outcomes, cancellation, rollback, receipt gating and post-pause management.
 - Native lifecycle recovery, no invented gap results, and source-specific management.
@@ -134,12 +134,14 @@ Configuration readiness is separate from runtime proof. The API explicitly retur
 - Repeated editorial deferral beyond five scheduling visits without exhausting transport attempts; lost lease and signal misuse rejection.
 - Current approval, campaign/role/destination pause, quiet-hours and guide-readiness checks in PGlite.
 - Recurring Free invitation freshness, VIP promotion blocking, destination mismatch, safe guide copy and reachable scheduled morning CTA.
+- The launch guide requires the published strategy's reference entry, entry deadline and confirmation rules; it does not promise a universal later entry message or equate a chart reference with a broker fill. The neighboring copy assertions were checked for the same obsolete promise.
 - The existing connected-demo mock contract cases; their transport is injected and no real provider or Telegram request is made.
 
 The new readiness module passes targeted TypeScript checking. `phase-o-agents`, `phase-o-worker` and `canonical-reporting-worker` bundle successfully with external runtime imports excluded. Test command:
 
 ```sh
 node --import tsx --test \
+  tests/conditionalSignals/launch.test.ts \
   tests/conditionalSignals/intelligenceDelivery.test.ts \
   tests/telegram/signalModeReadiness.test.ts \
   tests/telegram/editorialDeferral.database.test.ts \
