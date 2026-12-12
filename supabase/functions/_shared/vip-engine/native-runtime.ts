@@ -2,7 +2,7 @@ import { advanceNative,emptyNativeState,type NativeState,type NativeSeries } fro
 import { nativeSignalCatalog,nativeSpec,NATIVE_VERSION } from './native-catalog.ts';
 import { WIDTH,type Bar,type Timeframe } from './types.ts';
 import { decodeNativeKline } from '../native-kline.ts';
-import { loadMT5Candles } from '../mt5-market-data-provider.ts';
+import { createSignalForexReader, assertSignalForexStateSource, type SignalForexReader } from '../signal-forex-feed.ts';
 import { consecutiveMarketBars } from '../conditional-market.ts';
 import { readForexCalendar,captureForexCalendar } from './forex-calendar.ts';
 import { forexChartCost } from './forex-reference-cost.ts';
@@ -10,7 +10,7 @@ import type { BatchArbitration,CandidateGate } from './unified-arbitration.ts';
 
 type Control={strategy_id:string;version:string;enabled_symbols:string[];publication_symbols:string[];shadow_enabled:boolean;publication_enabled:boolean;release_status:string};
 type Mode='SHADOW'|'PUBLISH';
-export type NativeRuntimeOptions={mode:Mode;crypto:boolean;forex:boolean;now?:number;fetcher?:typeof fetch;feedIdentity?:string;calendarUrl?:string;cryptoBudget?:number;arbitration?:BatchArbitration<BatchStats>};
+export type NativeRuntimeOptions={mode:Mode;crypto:boolean;forex:boolean;now?:number;fetcher?:typeof fetch;feedIdentity?:string;calendarUrl?:string;cryptoBudget?:number;arbitration?:BatchArbitration<BatchStats>;signalForexReader?:SignalForexReader};
 export type BatchStats={symbols:number;candles:number;events:number;confirmed:number;errors:string[];occupied:string[]};
 const step=WIDTH['5m'];
 const venue='https://data-api.binance.vision/api/v3/klines';
@@ -53,7 +53,7 @@ function toBar(b:{open_time:string;open:number;high:number;low:number;close:numb
   return {at:Date.parse(b.open_time)+WIDTH[frame],open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume};
 }
 async function readFx(db:any,symbol:string,frame:NativeSeries['frame'],at:number,options:NativeRuntimeOptions,limit=240):Promise<NativeSeries>{
-  const r=await loadMT5Candles(db,symbol,frame,limit,{now:options.now??Date.now(),feedIdentity:options.feedIdentity,vipAnalysis:true});
+  const r=await options.signalForexReader!.load(symbol,frame,limit);
   if(r.error)throw Error('NATIVE_FX_FEED_UNAVAILABLE');
   return {symbol,venue:'FX_BID',frame,bars:r.candles.map(b=>toBar(b,frame)).filter(b=>b.at<=at)};
 }
@@ -62,6 +62,8 @@ async function pool<T>(rows:readonly T[],task:(row:T)=>Promise<void>){
 }
 export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):Promise<BatchStats>{
   const now=options.now??Date.now(),at=Math.floor(now/step)*step;
+  const forexReader=options.signalForexReader??createSignalForexReader(db,{now,fetcher:options.fetcher,feedIdentity:options.feedIdentity});
+  options={...options,signalForexReader:forexReader};
   const out:BatchStats={symbols:0,candles:0,events:0,confirmed:0,errors:[],occupied:[]};
   const [saved,configuration,legacy]=await Promise.all([
     db.from('vip_native_signal_state').select('version,state').eq('mode',options.mode).single(),
@@ -70,6 +72,7 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
   ]);
   if(saved.error||!saved.data||configuration.error||legacy.error){out.errors.push('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE');return out;}
   const previous:NativeState=saved.data.state?.positions?saved.data.state:emptyNativeState();
+  assertSignalForexStateSource(previous,forexReader,[...Object.values(previous.positions),...Object.values(previous.watches)].some(p=>!p.symbol.endsWith('USDT')));
   out.occupied=[...new Set(Object.values(previous.positions).map(p=>p.symbol))];
   if(previous.at>=at)return out;
   const controls=(configuration.data??[]) as Control[];
@@ -113,7 +116,8 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
     fxCost:(symbol,entry,exit,opened,closed)=>forexChartCost(symbol,entry,exit,opened,closed,()=>[]),maxNew:4});
   const finish=async(candidateGate?:CandidateGate):Promise<BatchStats>=>{
   const advanced=evaluate(candidateGate);
-  const r=await db.rpc('commit_native_vip_signal_batch',{p_mode:options.mode,p_version:saved.data.version,p_state:advanced.state,p_events:advanced.events,p_results:advanced.results});
+  const sourcedEvents=advanced.events.map(event=>event.symbol.endsWith('USDT')?event:{...event,price_basis:forexReader.priceBasis??'Bid reference price',signal_feed:forexReader.identity,signal_data_provider:forexReader.provider});
+  const r=await db.rpc('commit_native_vip_signal_batch',{p_mode:options.mode,p_version:saved.data.version,p_state:{...advanced.state,forexFeedIdentity:forexReader.identity},p_events:sourcedEvents,p_results:advanced.results});
   if(r.error||r.data!==true)throw Error('NATIVE_SIGNAL_BATCH_COMMIT_FAILED');
   out.symbols=new Set(series.map(s=>s.symbol)).size;out.candles=series.reduce((n,s)=>n+s.bars.length,0);
   out.events=advanced.events.length;out.confirmed=advanced.events.filter(e=>e.signal_status==='CONFIRMED').length;

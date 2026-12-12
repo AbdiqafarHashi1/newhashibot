@@ -5,6 +5,8 @@ import { nativeSignalCatalog,nativeSpec,nativeKey,NATIVE_VERSION } from './nativ
 import { WIDTH,type Bar,type Direction,type Channel } from './types.ts';
 import { vipCandidate,type CandidateGate } from './unified-arbitration.ts';
 
+import { PRICE_OBSERVATION, SUBSCRIBER_RISK, subscriberPriceBasis, subscriberTime } from '../subscriber-delivery.ts';
+
 const FIVE=WIDTH['5m'], fee=.001;
 export const NATIVE_GAP_GRACE_MS=60*60_000;
 export type NativeSeries={symbol:string;venue:'SPOT'|'FX_BID';frame:'5m'|'15m'|'1h'|'4h';bars:readonly Bar[];nextOpen?:number};
@@ -13,7 +15,7 @@ export type NativePosition={id:string;strategy:string;symbol:string;direction:Di
 export type NativeWatch={id:string;strategy:string;symbol:string;direction:Direction;entry:number;stop:number;target:number;at:number;expires:number};
 export type NativeState={at:number;positions:Record<string,NativePosition>;lastSignal:Record<string,number>;watches:Record<string,NativeWatch>};
 export const emptyNativeState=():NativeState=>({at:0,positions:{},lastSignal:{},watches:{}});
-export type NativeEvent={management:'NATIVE_REFERENCE';strategy_id:string;strategy_version:string;symbol:string;direction:Direction;
+export type NativeEvent={price_basis?:string;management:'NATIVE_REFERENCE';strategy_id:string;strategy_version:string;symbol:string;direction:Direction;
   channel:Channel;instrument:'SPOT'|'FX_BID';track:string;expected_holding:string;setup_frame:string;timestamp_utc:string;signal_status:'CONDITIONAL'|'CONFIRMED'|'CANCELLED';
   conditional_id?:string;parent_conditional_id?:string;entry_price?:number;projected_entry?:number;entry_low:number;entry_high:number;sl:number;
   tp1?:number;tp2?:number;expires_at?:string;entry_expires_at?:string;exit_by?:string;trigger_condition?:string;cancel_reason?:'EXPIRED'|'FRONT_RUN_TP1'|'CORRELATION_BLOCK';
@@ -233,16 +235,17 @@ export function renderNativeSignal(e:NativeEvent){
   if(e.signal_status==='CANCELLED')return 'HASHIBOT · '+e.symbol+' · '+spec.label+'\nSetup closed without entry.\nRef '+e.parent_conditional_id;
   const reference=e.entry_price??e.projected_entry;
   if(!finite(reference)||!validPlan(reference,e.sl,e.tp1??null,e.direction)||!(e.entry_low<=reference&&reference<=e.entry_high))throw Error('NATIVE_SIGNAL_TERMS');
-  const plan=['HASHIBOT · '+e.symbol+' · '+(e.direction==='LONG'?'BUY':'SELL')+' · '+spec.track,spec.label+' · '+(spec.venue==='SPOT'?'Binance Spot':'Forex broker BID reference'),
+  const plan=['HASHIBOT · '+e.symbol+' · '+(e.direction==='LONG'?'BUY':'SELL')+' · '+spec.track,spec.label+' · '+subscriberPriceBasis(e.price_basis,spec.venue==='SPOT'?'Binance Spot reference':'Forex broker BID reference'),
     e.signal_status==='CONDITIONAL'?'SETUP WATCH':'ENTRY CONFIRMED',e.trigger_condition??'',
     'Entry zone '+price(e.entry_low)+'–'+price(e.entry_high)+' · SL '+price(e.sl),
-    e.tp1!==undefined?'Target '+price(e.tp1):'Follow strategy exit updates; no fixed profit target.',
-    e.exit_by?'Time exit '+e.exit_by:'',e.entry_expires_at?'Entry expires '+e.entry_expires_at:e.expires_at?'Watch expires '+e.expires_at:'',
+    e.tp1!==undefined?'Target '+price(e.tp1):'No fixed target. Follow this strategy’s indicator, ROI schedule and trailing-stop updates where applicable.',
+    e.exit_by?'Time exit '+subscriberTime(e.exit_by):'',e.entry_expires_at?'Entry expires '+subscriberTime(e.entry_expires_at):e.expires_at?'Watch expires '+subscriberTime(e.expires_at):'',
     'Ref '+(e.parent_conditional_id??e.conditional_id)];
   if(spec.source){
     const p=externalSpotRules[spec.source];
-    plan.splice(5,0,'ROI exit thresholds (minutes / return): '+p.roi.map(([m,r])=>m+'m / '+(r*100).toFixed(1)+'%').join(', '));
+    plan.splice(5,0,'Strategy exit schedule (minutes / price change from reference): '+p.roi.map(([m,r])=>m+'m / '+(r*100).toFixed(1)+'%').join(', '));
     if('trailing' in p)plan.splice(6,0,'Trailing protection follows the native strategy schedule.');
   }
+  plan.push(e.signal_status==='CONDITIONAL'?'Wait for a confirmed entry update.':'Skip entry if the zone is missed or the stop/target has already traded.',PRICE_OBSERVATION,SUBSCRIBER_RISK);
   return plan.filter(Boolean).join('\n');
 }

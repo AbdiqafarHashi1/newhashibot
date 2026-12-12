@@ -36,6 +36,8 @@ jobs:
           node --import tsx --test --test-concurrency=2
           tests/telegram/signalModeReadiness.test.ts
           tests/telegram/editorialDeferral.database.test.ts
+          tests/telegram/subscriberDelivery.test.ts
+          tests/telegram/subscriberDelivery.database.test.ts
       - run: npm run test:mission2
       - run: npm run typecheck:mission2
       - run: npm run test:operations-readiness

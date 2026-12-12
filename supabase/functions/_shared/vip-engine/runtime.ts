@@ -6,7 +6,7 @@ import { trendRetestRule } from './trend-retest.ts';
 import { fxPractical } from './practical-strategies.ts';
 import { conditionalWatchFeed } from '../conditional-watch-feed.ts';
 import { decodeNativeKline } from '../native-kline.ts';
-import { loadMT5Candles } from '../mt5-market-data-provider.ts';
+import { createSignalForexReader, assertSignalForexStateSource, type SignalForexReader } from '../signal-forex-feed.ts';
 import { captureForexCalendar, readForexCalendar } from './forex-calendar.ts';
 import { forexChartCost, forexChartCostVersion } from './forex-reference-cost.ts';
 import { halfHourBars, signalModeStrategies } from './forex-signal-mode.ts';
@@ -78,9 +78,11 @@ const cryptoCache = new Map<string, { period: number; rows: Bar[] }>();
 export type VipBatchStats={at:number;symbols:number;candles:number;events:number;confirmed:number;errors:string[];skipped:boolean};
 export async function runVipBatch(db: any, options: {
   crypto: boolean; forex: boolean; mode: Mode; cryptoBudget?: number; feedIdentity?: string; calendarUrl?: string;
-  silver?: boolean; forexResearchShadow?: boolean; now?: number; fetcher?: typeof fetch; nativeOccupied?: readonly string[]; arbitration?:BatchArbitration<VipBatchStats>;
+  silver?: boolean; forexResearchShadow?: boolean; now?: number; fetcher?: typeof fetch; nativeOccupied?: readonly string[]; arbitration?:BatchArbitration<VipBatchStats>; signalForexReader?: SignalForexReader;
 }):Promise<VipBatchStats> {
-  const now = options.now ?? Date.now(), fetcher = options.fetcher ?? fetch;
+  const workerStarted = Date.now();
+  const now = options.now ?? workerStarted, fetcher = options.fetcher ?? fetch;
+  const forexReader = options.signalForexReader ?? createSignalForexReader(db, { now, fetcher, feedIdentity: options.feedIdentity });
   const shadow = options.mode === 'SHADOW';
   const stepWidth = shadow ? WIDTH['5m'] : WIDTH['15m'];
   const at = Math.floor(now / stepWidth) * stepWidth;
@@ -90,6 +92,11 @@ export async function runVipBatch(db: any, options: {
   const { data: saved, error } = await db.from(stateTable).select('version,state').eq('id', 1).single();
   if (error || !saved) throw Error('VIP_ENGINE_STATE_UNAVAILABLE');
   const previous: EngineState = saved.state.at === undefined ? initialState() : saved.state;
+  const openForex = [...Object.values(previous.pending), ...Object.values(previous.active),
+    ...Object.values(previous.signalPending ?? {}).map(w => w.plan)].some(p => !p.symbol.endsWith('USDT'));
+  assertSignalForexStateSource(previous, forexReader, openForex);
+  const sourceEvents = <T extends { symbol: string }>(events: T[]) => events.map(event => event.symbol.endsWith('USDT') ? event :
+    { ...event, price_basis: forexReader.priceBasis ?? 'Bid reference price', signal_feed: forexReader.identity, signal_data_provider: forexReader.provider });
   if (previous.at > at) throw Error('VIP_SCANNER_CLOCK_REGRESSION');
   if (previous.at === at) {
     const pendingSymbols = [...new Set(Object.values(previous.pending).map(p => p.symbol))];
@@ -101,8 +108,8 @@ export async function runVipBatch(db: any, options: {
           if (!Array.isArray(row) || Number(row[0]) !== at) return;
           return { symbol, from: at, at: now, high: Number(row[2]), low: Number(row[3]) };
         }
-        const quote = await loadMT5Candles(db, symbol, '15m', 1, { now, feedIdentity: options.feedIdentity, vipAnalysis: true });
-        return intrabarFxQuote(symbol, quote.lineage, at, now);
+        const quote = await forexReader.load(symbol, '15m', 1);
+        return intrabarFxQuote(symbol, quote.lineage, at, now + Math.max(0, Date.now() - workerStarted));
       } catch {
         return;
       }
@@ -110,7 +117,7 @@ export async function runVipBatch(db: any, options: {
     const updates = observePending(previous, quotes.filter(q => q !== undefined), true);
     if (updates.changed) {
       const result = await db.rpc(commit, {
-        p_version: saved.version, p_state: updates.state, p_events: updates.events,
+        p_version: saved.version, p_state: { ...updates.state, forexFeedIdentity: forexReader.identity }, p_events: sourceEvents(updates.events),
       });
       if (result.error || result.data !== true) throw Error('VIP_ENGINE_INTRABAR_COMMIT_FAILED');
     }
@@ -196,7 +203,7 @@ export async function runVipBatch(db: any, options: {
         } else {
           const result = isCrypto
             ? await conditionalWatchFeed(db, symbol, tf as '15m'|'1h'|'4h', now, undefined, fetcher, 240, 'USDT_PERPETUAL')
-            : await loadMT5Candles(db, symbol, tf, 240, { now, feedIdentity: options.feedIdentity, vipAnalysis: true });
+            : await forexReader.load(symbol, tf, 240);
           if (result.error) throw Error('FRAME_UNAVAILABLE_OR_STALE');
           rows = toBars(result.candles, tf).filter(row => row.at <= at);
           if (isCrypto && tf==='4h') markets.get(symbol)!.h4Candles=result.candles.filter(b => Date.parse(b.open_time)+WIDTH['4h']<=at);
@@ -358,7 +365,7 @@ export async function runVipBatch(db: any, options: {
   if (Object.keys(spots).length || advanced.state.spotTrend) advanced.state.spotTrend=spots;
   if(!preview){
   const { data: committed, error: commitError } = await db.rpc(commit, {
-    p_version: saved.version, p_state: advanced.state, p_events: [...events,...spotEvents], p_results: [...results,...spotResults],
+    p_version: saved.version, p_state: { ...advanced.state, forexFeedIdentity: forexReader.identity }, p_events: sourceEvents([...events,...spotEvents]), p_results: [...results,...spotResults],
   });
   if (commitError || committed !== true) throw Error('VIP_ENGINE_BATCH_COMMIT_FAILED');
   }

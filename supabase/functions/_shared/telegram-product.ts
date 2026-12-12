@@ -1,4 +1,5 @@
-import {assertVipStrategy,vipSetupTag,VIP_RISK_FOOTER,CRYPTO_VIP_SOURCE_POLICY,CRYPTO_VIP_TP1_FRACTION} from './vip-signal-policy.ts';
+import {assertVipStrategy,vipSetupTag,VIP_RISK_FOOTER,CRYPTO_VIP_SOURCE_POLICY} from './vip-signal-policy.ts';
+import { containsAccountResult, SUBSCRIBER_RISK } from './subscriber-delivery.ts';
 import type { TelegramChannelKey } from "./telegram-registry.ts";
 import { escapeMarkdown, formatEastAfricaTime, formatInstrumentPrice } from "./telegram-templates.ts";
 
@@ -44,6 +45,7 @@ export function editorialDestinations(publication: EditorialPublication): string
 export function validateEditorialPublication(publication: EditorialPublication, now = new Date()): { valid: boolean; reason?: string; stale?: boolean } {
   if (!publication.content_id || !publication.dedupe_key || publication.source_ids.length === 0) return { valid: false, reason: "SOURCE_EVIDENCE_REQUIRED" };
   try{editorialDestinations(publication)}catch{return {valid:false,reason:'EDITORIAL_MARKET_SCOPE_INVALID'}}
+  if (publication.audience !== 'admin' && containsAccountResult([publication.title, ...publication.sections.map(s => s.body)].join(' '))) return { valid: false, reason: 'SUBSCRIBER_ACCOUNT_RESULT_BLOCKED' };
   if (publication.compliance_state !== "APPROVED") return { valid: false, reason: "COMPLIANCE_NOT_APPROVED" };
   if (publication.requires_approval && publication.approval_state !== "APPROVED") return { valid: false, reason: "EDITORIAL_APPROVAL_REQUIRED" };
   if (publication.audience === "admin" && !ADMIN_CONTENT.has(publication.content_type)) return { valid: false, reason: "ADMIN_OPERATIONS_ONLY" };
@@ -61,7 +63,7 @@ export function validateEditorialPublication(publication: EditorialPublication, 
 export function renderEditorialPublication(publication: EditorialPublication): string {
   const validation = validateEditorialPublication(publication);
   if (!validation.valid) throw new Error(validation.reason);
-  return [`*${escapeMarkdown(publication.title)}*`, "", ...publication.sections.flatMap((s) => [s.heading ? `*${escapeMarkdown(s.heading)}*` : "", escapeMarkdown(s.body), ""]), `Source: ${escapeMarkdown(publication.source_type)} · ${escapeMarkdown(publication.evidence_class)}`, `Time: ${formatEastAfricaTime(publication.generated_at, false)}`].filter(Boolean).join("\n");
+  return [`*${escapeMarkdown(publication.title)}*`, "", ...publication.sections.flatMap((s) => [s.heading ? `*${escapeMarkdown(s.heading)}*` : "", escapeMarkdown(s.body), ""]), `Evidence: ${{LIVE:'Current recorded sources',FORWARD:'Forward observations',RESEARCH:'Historical research'}[publication.evidence_class]}`, `Updated: ${formatEastAfricaTime(publication.generated_at, true)}`, publication.audience === "admin" ? "" : "Market context and education. Use a separately confirmed signal for entry instructions."].filter(Boolean).join("\n");
 }
 
 export interface CanonicalSignalPresentation {
@@ -86,31 +88,20 @@ export function renderCanonicalVipSignal(signal: CanonicalSignalPresentation): s
   if(entry==null||stop==null||!targets.length||![entry,stop,...targets].every(Number.isFinite))throw Error('VIP_PLAN_GEOMETRY_REQUIRED');
   const risk=(entry-stop)*(buy?1:-1),last=targets.at(-1)!;
   if(risk<=0||targets.some(t=>(t-entry)*(buy?1:-1)<=0))throw Error('VIP_PLAN_GEOMETRY_REQUIRED');
-  const rr=(last-entry)*(buy?1:-1)/risk;
   const price=(n:number)=>formatInstrumentPrice(n,signal.market,signal.symbol);
+  const levels=[...new Set(targets)];
+  if (levels.some((v,i)=>i>0&&(v-levels[i-1])*(buy?1:-1)<=0)) throw Error('VIP_PLAN_GEOMETRY_REQUIRED');
   const paperPreview=signal.paper_policy===CRYPTO_VIP_SOURCE_POLICY;
-  if (paperPreview || signal.management_policy===CRYPTO_VIP_SOURCE_POLICY) {
-    if(signal.market!=='crypto'||targets.length>2||(last-targets[0])*(buy?1:-1)<0)throw Error('VIP_PLAN_GEOMETRY_REQUIRED');
-    const single = targets[0] === last;
-    const expiry=signal.expires_at&&Number.isFinite(Date.parse(signal.expires_at))?(paperPreview?signal.expires_at:formatEastAfricaTime(signal.expires_at,true)):undefined;
-    return [paperPreview?'HASHIBOT VIP · CRYPTO · PAPER PREVIEW':'HASHIBOT VIP · CRYPTO', signal.symbol, buy ? 'BUY' : 'SELL',
-      `Entry: ${price(signal.entry_low ?? entry)} – ${price(signal.entry_high ?? entry)}`,
-      `Stop: ${price(stop)}`,
-      single ? `Full target: ${price(last)}` : `TP1: close ${CRYPTO_VIP_TP1_FRACTION*100}% at ${price(targets[0])}, move remaining stop to entry`,
-      single ? '' : `TP2: close remainder at ${price(last)}`,
-      expiry?`Expires: ${expiry}`:'', `Reference: ${signal.signal_id}`].filter(Boolean).join('\n');
-  }
-  const checkpoint=entry+(buy?1:-1)*1.5*risk;
-  const rows=[`HASHIBOT VIP · ${marketLabel(signal.market,signal.symbol)}`,vipSetupTag(signal.strategy!),`${signal.symbol.toUpperCase()} · ${buy?'BUY / LONG':'SELL / SHORT'}`,
-   `Entry Zone: ${price(signal.entry_low??entry)} – ${price(signal.entry_high??entry)}`,
-   `Stop Loss (-1R): ${price(stop)}`,
-   rr>=1.5?`TP1 subscriber checkpoint (1.5R — Move SL to Breakeven): ${price(checkpoint)}`:`TP1: ${price(targets[0])} · target is below the 1.5R checkpoint`,
-   `TP2 canonical target (${rr.toFixed(2)}R): ${price(last)}`,
-   `Target R:R ratio: 1:${rr.toFixed(2)}`,
-   rr<3?'Canonical target is below 3.0R; do not extend it to match the runner label.':'TP2: 3.0R+ target',
-   'Setup tags describe subscriber objectives, not guaranteed holding times. The 1.5R checkpoint is subscriber guidance; automated execution retains its assigned plan.',
-   `Time: ${formatEastAfricaTime(signal.occurred_at,false)}`,`Reference: ${signal.signal_id}`,'',VIP_RISK_FOOTER];
-  return rows.join('\n');
+  if(paperPreview && signal.market!=='crypto')throw Error('VIP_PLAN_GEOMETRY_REQUIRED');
+  const rows=[`HASHIBOT VIP · ${marketLabel(signal.market,signal.symbol)}${paperPreview?' · PAPER PREVIEW':''}`,vipSetupTag(signal.strategy!),`${signal.symbol.toUpperCase()} · ${buy?'BUY / LONG':'SELL / SHORT'}`,
+    `Entry zone: ${price(signal.entry_low??entry)} – ${price(signal.entry_high??entry)}`,
+    `Stop loss: ${price(stop)}`,
+    ...levels.map((v,i)=>`${levels.length===1?'Full target':`TP${i+1}`}: ${price(v)}`),
+    signal.expires_at?`Entry deadline: ${formatEastAfricaTime(signal.expires_at,true)}`:'',
+    paperPreview?'Paper reference plan only. Observe the original conditions and levels; this preview does not confirm execution.':'Enter only while the original conditions and price levels remain valid. Skip a missed entry; do not chase.',
+    signal.management_policy===CRYPTO_VIP_SOURCE_POLICY && levels.length>1?'Plan management: take half at TP1 and move the remaining stop to entry; close the remainder at TP2.':'Follow the published strategy management and subsequent price updates.',
+    `Time: ${formatEastAfricaTime(signal.occurred_at,false)}`,`Reference: ${signal.signal_id}`,'',SUBSCRIBER_RISK,VIP_RISK_FOOTER];
+  return rows.filter(Boolean).join('\n');
 }
 
 export interface AuthoritativeOutcome { signal_id: string; market: string; strategy?: string; status: "OPEN" | "WIN" | "LOSS" | "BREAK_EVEN" | "CANCELLED"; realized_r?: number; evidence_class: EvidenceClass; symbol?: string; }

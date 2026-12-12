@@ -1,3 +1,4 @@
+import {authenticateAdministrator,fulfillAdministratorIdentity} from './support/authFixture';
 import { test, expect, type Page } from '@playwright/test';
 import { EXPECTED_SUPABASE_PROJECT_REF } from '../../src/lib/supabaseEnv';
 
@@ -11,7 +12,7 @@ const account = {
 };
 const scopedUrl = `/admin/providers?customer=${customer}&account=${accountId}`;
 async function shell(page: Page) {
-  await page.addInitScript(() => sessionStorage.setItem('hashibot.owner-preview.v1', 'admin-shell'));
+  await authenticateAdministrator(page);
 }
 async function authenticatedAdmin(page: Page) {
   const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'admin@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
@@ -30,7 +31,7 @@ test('provider links apply customer, account, mode and environment before pagina
   await shell(page);
   const requests: URL[] = [];
   let label = account.display_label;
-  await page.route('**/*.supabase.co/**', async route => {
+  await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/execution_accounts_safe')) {
       requests.push(url); return route.fulfill({ json: [{ ...account, display_label: label }] });
@@ -42,7 +43,7 @@ test('provider links apply customer, account, mode and environment before pagina
         : { state: 'LOADED', data: [], owner_approved_ids: [], released_ids: [] } });
     }
     return route.fulfill({ json: [] });
-  });
+});
   await page.goto(`${scopedUrl}&mode=personal-forex-gold&provider=MT5&environment=demo`);
   const selected = page.getByRole('region', { name: 'Selected provider account' });
   await expect(selected).toContainText('Scoped Gold account · demo');
@@ -66,7 +67,7 @@ test('changing provider scope removes the prior account while the new filtered r
   let releaseLive: () => void = () => {};
   const liveGate = new Promise<void>(resolve => { releaseLive = resolve; });
   let liveQuery: URL | null = null;
-  await page.route('**/*.supabase.co/**', async route => {
+  await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/execution_accounts_safe')) {
       if (url.searchParams.get('environment') === 'eq.live') {
@@ -80,7 +81,7 @@ test('changing provider scope removes the prior account while the new filtered r
       return route.fulfill({ json: { state: 'LOADED', data: body.action === 'admin_account_detail' ? snapshot : [], owner_approved_ids: [] } });
     }
     return route.fulfill({ json: [] });
-  });
+});
   await page.goto(scopedUrl);
   await expect(page.getByRole('region', { name: 'Selected provider account' })).toBeVisible();
   await page.getByLabel('Environment filter').selectOption('live');
@@ -97,10 +98,10 @@ test('changing provider scope removes the prior account while the new filtered r
 test('invalid provider scopes never broaden into an unfiltered account request', async ({ page }) => {
   await shell(page);
   let accountRequests = 0;
-  await page.route('**/*.supabase.co/**', route => {
+  await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;
     if (new URL(route.request().url()).pathname.endsWith('/execution_accounts_safe')) accountRequests++;
     return route.fulfill({ json: [] });
-  });
+});
   for (const query of ['customer=invalid', 'account=invalid', 'environment=paper', 'mode=unknown', 'page=0']) {
     await page.goto(`/admin/providers?${query}`);
     await expect(page.getByRole('alert').filter({ hasText: /invalid|unsupported/i })).toBeVisible();
@@ -113,7 +114,7 @@ test('invalid provider scopes never broaden into an unfiltered account request',
 test('accepted strategy changes with failed readback show unavailable data and cannot retain stale controls', async ({ page }) => {
   const user = await authenticatedAdmin(page);
   let readbackFails = false;
-  await page.route('**/*.supabase.co/**', async route => {
+  await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/auth/v1/user')) return route.fulfill({ json: user });
     if (url.pathname.endsWith('/profiles')) return route.fulfill({ json: { ...user, role: 'admin', full_name: 'Owner browser fixture' } });
@@ -130,7 +131,7 @@ test('accepted strategy changes with failed readback show unavailable data and c
       return route.fulfill({ json: { state: 'LOADED', data: body.action === 'admin_account_detail' ? snapshot : [], owner_approved_ids: [], released_ids: [] } });
     }
     return route.fulfill({ json: [] });
-  });
+});
   await page.goto(scopedUrl);
   const preset = page.getByRole('region', { name: 'Account strategy selection', exact: true }).getByRole('button', { name: 'Apply default account tier preset', exact: true });
   await expect(preset).toBeEnabled();

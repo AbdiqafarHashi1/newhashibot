@@ -1,4 +1,4 @@
-import {actionStillValid,boundedBackoffSeconds,classifyTelegramError} from "./telegram-membership.ts";
+import {actionStillValid,boundedBackoffSeconds,classifyTelegramError,membershipAudienceLabel,productAudienceMatches} from "./telegram-membership.ts";
 const safe = (value: unknown) => String(value instanceof Error ? value.message : value).replace(/https?:\/\/\S+/g, "[redacted]").slice(0, 240);
 /** Shared by the authenticated Edge worker and mocked end-to-end tests. */
 export async function processTelegramFulfillmentJobs(db:any,token:string|undefined,telegram:(token:string,method:string,body:Record<string,unknown>)=>Promise<any>) {
@@ -7,11 +7,15 @@ export async function processTelegramFulfillmentJobs(db:any,token:string|undefin
   const results: Array<Record<string, unknown>> = [];
   for (const job of jobs ?? []) {
     try {
-      const [{ data: entitlement }, { data: link }, { data: config }] = await Promise.all([
-        db.from("phase_h_entitlements").select("state,updated_at,product_code,valid_from,valid_until").eq("id", job.entitlement_id).single(),
+      const [entitlementRead, linkRead, configRead] = await Promise.all([
+        db.from("phase_h_entitlements").select("customer_id,state,updated_at,product_code,valid_from,valid_until").eq("id", job.entitlement_id).maybeSingle(),
         db.from("telegram_links").select("id,telegram_user_id").eq("user_id", job.customer_id).not("telegram_user_id", "is", null).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
-        db.from("telegram_audience_configuration").select("audience,chat_id,enabled,bot_permission_verified_at,join_mode").eq("audience", job.audience).single(),
+        db.from("telegram_audience_configuration").select("audience,product_code,chat_id,enabled,bot_permission_verified_at,join_mode").eq("audience", job.audience).maybeSingle(),
       ]);
+      if (entitlementRead.error || linkRead.error || configRead.error) throw new Error('FULFILLMENT_AUTHORITY_UNAVAILABLE');
+      const entitlement=entitlementRead.data, link=linkRead.data, config=configRead.data;
+      if (entitlement && (entitlement.customer_id !== job.customer_id || entitlement.product_code !== job.access_type)) throw Object.assign(new Error('FULFILLMENT_CUSTOMER_PRODUCT_MISMATCH'), { status: 400 });
+      if (entitlement && (!productAudienceMatches(entitlement.product_code, job.audience) || config && (config.audience !== job.audience || config.product_code !== entitlement.product_code))) throw Object.assign(new Error('FULFILLMENT_AUDIENCE_PRODUCT_MISMATCH'), { configuration: true });
       let effectiveState=entitlement?.state;
       if(entitlement?.product_code==='VIP_SIGNALS'){
         const authority=await db.rpc('has_product_entitlement',{p_user_id:job.customer_id,p_product_slug:'crypto_signal_room',p_at:new Date().toISOString()});
@@ -37,7 +41,9 @@ export async function processTelegramFulfillmentJobs(db:any,token:string|undefin
       if (["ADD", "RESTORE"].includes(job.action) && !active) {
         if (job.action === "RESTORE" && member?.status === "kicked") await telegram(token, "unbanChatMember", { chat_id: config.chat_id, user_id: link.telegram_user_id, only_if_banned: true });
         const invite = await telegram(token, "createChatInviteLink", { chat_id: config.chat_id, expire_date: Math.floor(Date.now() / 1000) + 600, creates_join_request: true, name: `HashiBot ${job.audience} ${job.id.slice(0, 8)}` });
-        await telegram(token, "sendMessage", { chat_id: link.telegram_user_id, text: "Your verified HashiBot access is ready. Join within 10 minutes; access becomes active only after Telegram confirms membership.", reply_markup: { inline_keyboard: [[{ text: "Join channel", url: invite.invite_link }]] } });
+        if (typeof invite?.invite_link !== 'string' || !/^https:\/\/t\.me\//.test(invite.invite_link)) throw new Error('INVITATION_LINK_NOT_VERIFIED');
+        const room=membershipAudienceLabel(job.audience);
+        await telegram(token, "sendMessage", { chat_id: link.telegram_user_id, text: `HASHIBOT · ${room}\nYour subscription was verified. Open this invitation within 10 minutes using the Telegram account you linked to HashiBot.\nYour join request is checked against that identity and your current access. Membership becomes active after Telegram confirms it.\nIf this invitation expires, return to your HashiBot dashboard to check Telegram access.`, reply_markup: { inline_keyboard: [[{ text: `Join ${room}`, url: invite.invite_link }]] } });
         state = "ACTION_REQUIRED"; classification = "INVITE_SENT_AWAITING_EVIDENCE"; membershipState = "ACTION_REQUIRED"; evidence = { telegram_status: member?.status };
       } else if (job.action === "SUSPEND") {
         if (active) await telegram(token, "banChatMember", { chat_id: config.chat_id, user_id: link.telegram_user_id, revoke_messages: false });

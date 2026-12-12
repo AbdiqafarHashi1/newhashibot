@@ -1,15 +1,16 @@
 import {phaseHApi} from '../../lib/phaseHApi';
-import {isOwnerPreview} from '../../lib/ownerPreview/state';
+import {Power,Pause,Square} from 'lucide-react';
+import {Link} from 'react-router-dom';
 import {PropProfitCycle} from './PropProfitCycle';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from '../../lib/supabase';
 
-type Snapshot={equityHistory?:{at:string;equity:number}[];capitalSuitability?:{warning:boolean;notice?:string|null};assignedStrategies?:string[];riskState?:Record<string,unknown>|null;dispatches?:Record<string,unknown>[];certifications?:Record<string,unknown>[];observedAt:string|null;source:string|null;finance:Record<string,number|string|null>|null;positions:Record<string,unknown>[]|null;orders:Record<string,unknown>[]|null;outcomes:Record<string,unknown>[];entitlements:{id:string;state:string;source:string;valid_until:string|null;product_code:string}[];decisions:Record<string,unknown>[];truncated?:Record<string,boolean>};
+type Snapshot={runtime?:{control:string|null;executionEnabled:boolean;providerHealth:string|null;lastSynchronizedAt:string|null;readiness:string|null};equityHistory?:{at:string;equity:number}[];capitalSuitability?:{warning:boolean;notice?:string|null};assignedStrategies?:string[];riskState?:Record<string,unknown>|null;dispatches?:Record<string,unknown>[];certifications?:Record<string,unknown>[];observedAt:string|null;source:string|null;finance:Record<string,number|string|null>|null;positions:Record<string,unknown>[]|null;orders:Record<string,unknown>[]|null;outcomes:Record<string,unknown>[];entitlements:{id:string;state:string;source:string;valid_until:string|null;product_code:string}[];decisions:Record<string,unknown>[];truncated?:Record<string,boolean>};
 type CompactAccount={runtime_control:string;account_mode:string;policy_overrides?:{approved_prop_rules?:Record<string,unknown>}};
 const display=(value:unknown)=>value===null||value===undefined?'Unknown':typeof value==='number'?value.toLocaleString('en-KE',{maximumFractionDigits:4}):typeof value==='object'?JSON.stringify(value):String(value);
 const when=(value:string|null)=>value?new Date(value).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',hour12:true})+' EAT':'No observation';
 /** Each selection loads only its own server-authorized account. Older responses cannot replace a newer selection. */
-export function AccountSnapshot({accountId,customerId,admin=false,compactAccount}:{accountId:string;customerId?:string;admin?:boolean;compactAccount?:CompactAccount}){
+export function AccountSnapshot({accountId,customerId,admin=false,compactAccount,allowStart=true}:{accountId:string;customerId?:string;admin?:boolean;compactAccount?:CompactAccount;allowStart?:boolean}){
  const [data,setData]=useState<Snapshot|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[now,setNow]=useState(Date.now());const generation=useRef(0),lock=useRef(false);
  const [equityPoints,setEquityPoints]=useState<{at:string;equity:number}[]>([]);
  const [controlPending,setControlPending]=useState(false),[controlMessage,setControlMessage]=useState(''),[runtime,setRuntime]=useState<string>();
@@ -18,11 +19,12 @@ export function AccountSnapshot({accountId,customerId,admin=false,compactAccount
  if(fresh.equityHistory?.length)setEquityPoints(fresh.equityHistory);
  else if(typeof equity==='number'&&Number.isFinite(equity)&&at)setEquityPoints(points=>points.at(-1)?.at===at?points:[...points.slice(-47),{at,equity}]);
  setError('');setNow(Date.now())}}catch{if(run===generation.current)setError('Account report could not be refreshed. Any displayed report is the last saved observation.')}finally{if(run===generation.current){lock.current=false;setBusy(false)}}},[accountId,customerId,admin]);
- useEffect(()=>{generation.current++;lock.current=false;setData(null);setEquityPoints([]);setRuntime(undefined);setError('');void load();const timer=setInterval(()=>{setNow(Date.now());if(document.visibilityState==='visible')void load()},15000);return()=>{generation.current++;clearInterval(timer)}},[load]);
+ useEffect(()=>{generation.current++;lock.current=false;setData(null);setEquityPoints([]);setRuntime(undefined);setControlMessage('');setControlPending(false);setError('');void load();const timer=setInterval(()=>{setNow(Date.now());if(document.visibilityState==='visible')void load()},15000);return()=>{generation.current++;clearInterval(timer)}},[load]);
  const stale=!data?.observedAt||!Number.isFinite(Date.parse(data.observedAt))||now-Date.parse(data.observedAt)>90000||Date.parse(data.observedAt)>now;
  if(compactAccount){
-  const activeRuntime=runtime??compactAccount.runtime_control;
-  const running=activeRuntime==='START'||activeRuntime==='RESUME';
+  const activeRuntime=runtime??data?.runtime?.control??compactAccount.runtime_control;
+  const startRequested=activeRuntime==='START'||activeRuntime==='RESUME';
+  const requestedLabel=startRequested?'Start requested':activeRuntime==='STOP_AFTER_FLAT'?'Stop after flat requested':activeRuntime==='PAUSE_NEW_ENTRIES'?'Pause requested':activeRuntime==='MANAGE_ONLY'?'Manage-only requested':'Ready to request start';
   const rules=compactAccount.policy_overrides?.approved_prop_rules;
   const target=Number(rules?.account_stage==='FUNDED'?(rules.payout_harvest as {mid_month?:number}|undefined)?.mid_month:rules?.evaluation_target);
   const initial=Number(rules?.initial_balance);
@@ -32,20 +34,28 @@ export function AccountSnapshot({accountId,customerId,admin=false,compactAccount
   const peak=equityPoints.length?Math.max(...equityPoints.map(point=>point.equity)):0;
   const drawdown=peak>0&&typeof currentEquity==='number'?Math.max(0,(peak-currentEquity)/peak*100):null;
   const range=Math.max(1,peak-Math.min(...equityPoints.map(point=>point.equity)));
-  async function changeRuntime(){
+  async function changeRuntime(control:'START'|'PAUSE_NEW_ENTRIES'|'STOP_AFTER_FLAT'){
+   if(controlPending)return;
+   const run=generation.current;
    setControlPending(true);setControlMessage('');
    try{
-    const result=await phaseHApi.control(accountId,running?'PAUSE_NEW_ENTRIES':'START');
-    if(!['RECORDED','SAVED'].includes(result.state))throw Error(result.reason??'Account control was declined.');
-    setRuntime(running?'PAUSE_NEW_ENTRIES':'START');await load();
-   }catch(e){setControlMessage(e instanceof Error?e.message.replaceAll('_',' '):'Account control was unavailable.');}
-   finally{setControlPending(false);}
+    const result=await phaseHApi.control(accountId,control);
+    if(run!==generation.current)return;
+    if(!['RECORDED','SAVED'].includes(result.state)||result.data?.execution_account_id!==accountId||result.data?.runtime_control!==control)throw Error(result.reason??'Account control was not confirmed for this account.');
+    setRuntime(control);setControlMessage(control==='START'?'Start request recorded. The connected runner must still confirm execution on this account.':control==='STOP_AFTER_FLAT'?'Stop after flat recorded. New entries are stopped; existing positions retain their management until they close.':'Pause recorded. New entries are paused; existing positions retain their management.');await load();
+   }catch(e){if(run===generation.current)setControlMessage(e instanceof Error?e.message.replaceAll('_',' '):'Account control was unavailable.');}
+   finally{if(run===generation.current)setControlPending(false);}
   }
   return <div className="mt-4 space-y-4 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
-   <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Provider telemetry</h3>
-    <p className={`text-xs ${stale?'text-amber-200':'text-zinc-400'}`}>{stale?'Awaiting a fresh provider observation':when(data?.observedAt??null)}</p></div>
-    {!admin&&<button type="button" disabled={controlPending||isOwnerPreview()||(!running&&stale)} onClick={()=>void changeRuntime()} className="rounded-lg border border-blue-600 px-3 py-2 text-sm font-semibold text-blue-300 disabled:opacity-50">{controlPending?'Updating…':running?'Pause new entries':'Start bot'}</button>}
-   </div>
+   {!admin&&<section aria-label="Bot controls" className="rounded-2xl border border-blue-900/70 bg-gradient-to-b from-blue-950/50 to-zinc-950 p-5 sm:p-7">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-semibold">Your trading bot</h3><p className="mt-1 text-xs text-zinc-400">Control this selected account.</p></div><span className="rounded-full border border-zinc-700 px-3 py-1 text-xs text-zinc-300">{requestedLabel}</span></div>
+    <div className="my-6 flex justify-center"><button type="button" aria-label={startRequested?'Pause bot':'Start bot'} disabled={controlPending||(!startRequested&&(!allowStart||stale||Boolean(error)))} onClick={()=>void changeRuntime(startRequested?'PAUSE_NEW_ENTRIES':'START')} className={`flex h-44 w-44 flex-col items-center justify-center gap-3 rounded-full border-4 text-center shadow-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 sm:h-48 sm:w-48 ${startRequested?'border-amber-300/60 bg-amber-500/10 text-amber-200':'border-blue-300/70 bg-blue-500/15 text-blue-100 hover:bg-blue-500/25'}`}><Power size={38}/><span className="text-lg font-bold">{controlPending?'Sending request…':startRequested?'Pause bot':'Start bot'}</span><span className="px-4 text-xs opacity-80">{startRequested?'Pause new entries':!allowStart?'Execution access required':stale?'Waiting for provider':'Request trading'}</span></button></div>
+    <div className="flex flex-wrap justify-center gap-3"><button type="button" disabled={controlPending} onClick={()=>void changeRuntime('PAUSE_NEW_ENTRIES')} className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 text-sm disabled:opacity-40"><Pause size={15}/>Pause new entries</button><button type="button" disabled={controlPending} onClick={()=>void changeRuntime('STOP_AFTER_FLAT')} className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2 text-sm disabled:opacity-40"><Square size={15}/>Stop after positions close</button></div>
+    <p className="mt-4 text-center text-xs leading-5 text-zinc-400">Pause stops new entries. Stop after positions close keeps position management active until the account is flat. These controls do not close your positions immediately.</p>
+    <dl className="mt-5 grid gap-3 sm:grid-cols-3"><div className="rounded-lg bg-zinc-900/70 p-3"><dt className="text-xs text-zinc-400">Provider observation</dt><dd className={`mt-1 text-sm ${stale||error?'text-amber-200':'text-emerald-200'}`}>{stale||error?'Awaiting fresh data':'Fresh data received'}</dd></div><div className="rounded-lg bg-zinc-900/70 p-3"><dt className="text-xs text-zinc-400">Account readiness</dt><dd className="mt-1 text-sm">{data?.runtime?.readiness?.replaceAll('_',' ')??'Awaiting service check'}</dd></div><div className="rounded-lg bg-zinc-900/70 p-3"><dt className="text-xs text-zinc-400">Trading state</dt><dd className="mt-1 text-sm">{requestedLabel}</dd></div></dl>
+    <Link className="mt-4 inline-block text-sm text-blue-300" to="/app/execution-onboarding">Account setup & connection</Link>
+   </section>}
+   <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Provider telemetry</h3><p className={`text-xs ${stale?'text-amber-200':'text-zinc-400'}`}>{stale?'Awaiting a fresh provider observation':when(data?.observedAt??null)}</p></div><button disabled={busy} onClick={()=>void load()} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs disabled:opacity-40">{busy?'Refreshing…':'Refresh account'}</button></div>
    {error&&<p role="alert" className="text-sm text-amber-200">{error}</p>}
    {controlMessage&&<p role="status" className="text-sm text-amber-200">{controlMessage}</p>}
    <dl className="grid gap-3 sm:grid-cols-3">{[['Balance',data?.finance?.balance],['Equity',currentEquity],['Observed drawdown',drawdown===null?null:`${drawdown.toFixed(2)}%`]].map(([label,value])=><div key={label} className="rounded-lg border border-zinc-800 p-3"><dt className="text-xs text-zinc-400">{label}</dt><dd className="mt-1 text-lg font-semibold">{display(value)}</dd></div>)}</dl>

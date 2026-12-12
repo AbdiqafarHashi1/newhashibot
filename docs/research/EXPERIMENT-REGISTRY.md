@@ -1,5 +1,9 @@
 # Mission 1 experiment registry
 
+## December 12, 2026 · Buyer journey and Phase 5 preparation (engineering only)
+
+[Market-readiness release](../releases/PHASE4-MARKET-READINESS-20261212.md) follows PR #299. Controlled payment/subscription, authentication, two-room Telegram and observed-price lifecycle tests are delivery evidence, not new economic research. OANDA is an optional source for Signal Mode analysis; its connected eligibility, quality and usage permission remain to be checked. Preserve all saved experiments and draft PR #298. No backtest rerun or new performance claim is made. [Next worker: restoration, reconciliation and actual buyer-journey receipts](../releases/PHASE5-CONNECTED-SETUP.md).
+
 ## December 12, 2026 · Phase 4 admin integration (engineering only)
 
 The latest owner instruction defines Phase 4 as the seven-workspace God Mode admin UI and frontend deployment; Supabase activation follows. [Release checkpoint](../releases/PHASE4-ADMIN-20261212.md). This corrects earlier sequencing below without changing historical experiment receipts.

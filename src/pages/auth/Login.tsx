@@ -1,8 +1,7 @@
-import { enterOwnerPreview } from '../../lib/ownerPreview/state';
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth, SafeAuthError } from '../../contexts/AuthContext';
-import { Zap, KeyRound, Download } from 'lucide-react';
+import { Zap } from 'lucide-react';
 
 function friendlyError(error: SafeAuthError): string {
   const msg = (error.message ?? '').toLowerCase();
@@ -16,7 +15,7 @@ function friendlyError(error: SafeAuthError): string {
 }
 
 export default function Login() {
-  const { signIn } = useAuth();
+  const { signIn, user, loading: authLoading } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const [search] = useSearchParams();
@@ -27,13 +26,11 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [profileWarning, setProfileWarning] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    setProfileWarning('');
     setLoading(true);
 
     const { error, profileError } = await signIn(email, password);
@@ -51,9 +48,7 @@ export default function Login() {
     nav(from, { replace: true });
   }
 
-  function handleOwnerPreview() {
-    enterOwnerPreview();
-  }
+  useEffect(() => { if (user && !authLoading) nav(from, { replace: true }); }, [user, authLoading, nav, from]);
 
   return (
     <div className="min-h-screen bg-zinc-950 flex items-center justify-center px-4 py-8">
@@ -71,11 +66,7 @@ export default function Login() {
           <h1 className="text-xl font-bold mb-1">Welcome back</h1>
           <p className="text-sm text-zinc-500 mb-6">Sign in to your HashiBot account</p>
 
-          {profileWarning && (
-            <div className="bg-amber-500/10 border border-amber-500/30 text-amber-300 text-sm px-3 py-2.5 rounded-lg mb-4">
-              {profileWarning}
-            </div>
-          )}
+
 
           {error && (
             <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-3 py-2.5 rounded-lg mb-4">
@@ -85,8 +76,9 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs text-zinc-400 mb-1.5">Email</label>
+              <label htmlFor="login-email" className="block text-xs text-zinc-400 mb-1.5">Email</label>
               <input
+                id="login-email" autoComplete="email"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -96,8 +88,9 @@ export default function Login() {
               />
             </div>
             <div>
-              <label className="block text-xs text-zinc-400 mb-1.5">Password</label>
+              <label htmlFor="login-password" className="block text-xs text-zinc-400 mb-1.5">Password</label>
               <input
+                id="login-password" autoComplete="current-password"
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -114,25 +107,8 @@ export default function Login() {
               {loading ? 'Signing in...' : 'Sign In'}
           </button>
           </form>
+          <p className="mt-4 text-center text-sm"><Link to="/forgot-password" className="text-blue-300 hover:text-blue-200">Forgot your password?</Link></p>
 
-          {/* Admin Pass Button */}
-          <div className="mt-6 pt-5 border-t border-zinc-800/80 space-y-2">
-            <button
-              type="button"
-              onClick={handleOwnerPreview}
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-mono text-xs transition-colors"
-            >
-              <KeyRound size={13} />
-              <span>Admin Pass — simulated UI</span>
-            </button>
-            <Link
-              to="/app/visual-bridge"
-              className="w-full flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg bg-zinc-800/50 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 font-mono text-[11px] transition-colors"
-            >
-              <Download size={12} />
-              <span>Download MT5 Visual Bridge directly</span>
-            </Link>
-          </div>
         </div>
 
         <p className="text-center text-xs text-zinc-600 mt-4">

@@ -11,7 +11,7 @@ const start=()=>advanceNative(emptyNativeState(),{at,series:[spot(history,.1)],a
 test('source ROI, stop-first ambiguity, pause and duplicate scan',()=>{
  const first=start(),confirmed=first.events.find(e=>e.signal_status==='CONFIRMED');
  assert.ok(confirmed);assert.equal(confirmed.tp1,undefined);assert.ok(Math.abs(first.state.positions[k].stop-.0712)<1e-10);
- assert.match(renderNativeSignal(confirmed),/ROI exit thresholds/);
+ assert.match(renderNativeSignal(confirmed),/Strategy exit schedule/);
  assert.equal(advanceNative(first.state,{at,series:[],allows:()=>true}).events.length,0);
  const hit={...bar(at+five,.1,.001),high:.13,close:.12};
  const result=advanceNative(first.state,{at:at+five,series:[spot([...history,hit])],allows:()=>false});

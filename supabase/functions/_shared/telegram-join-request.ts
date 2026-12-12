@@ -1,3 +1,4 @@
+import { productAudienceMatches } from './telegram-membership.ts';
 /** Join requests are authorized against the linked identity and canonical, unexpired entitlement. */
 export async function handleTelegramJoinRequest(db: any, request: any, telegram: (method: string, body: Record<string, unknown>) => Promise<any>, now = new Date()) {
   const userId = request?.from?.id, chatId = request?.chat?.id;
@@ -7,7 +8,7 @@ export async function handleTelegramJoinRequest(db: any, request: any, telegram:
     db.from('telegram_links').select('id,user_id,telegram_user_id').eq('telegram_user_id', userId).order('updated_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (configError || linkError) throw Error('JOIN_AUTHORITY_UNAVAILABLE');
-  if (!config?.bot_permission_verified_at || !config.product_code) return { state: 'UNMANAGED_CHANNEL' };
+  if (!config?.bot_permission_verified_at || !config.product_code || !productAudienceMatches(config.product_code, config.audience)) return { state: 'UNMANAGED_CHANNEL' };
   let entitled = false;
   if (link) {
     let query=db.from('phase_h_entitlements').select('id,valid_until').eq('customer_id',link.user_id).eq('product_code',config.product_code).in('state',['ACTIVE','TRIAL','GRACE']).lte('valid_from',now.toISOString());

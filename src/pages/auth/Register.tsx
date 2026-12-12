@@ -13,6 +13,9 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmationRequired, setConfirmationRequired] = useState(false);
+  const requestedReturn=search.get('returnTo');
+  const returnTo=requestedReturn?.startsWith('/')&&!requestedReturn.startsWith('//')&&!requestedReturn.includes('\\')?requestedReturn:'/app/dashboard';
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -22,16 +25,11 @@ export default function Register() {
       return;
     }
     setLoading(true);
-    const { error } = await signUp(email, password, fullName);
+    const { error, confirmationRequired: confirmEmail } = await signUp(email, password, fullName, returnTo);
     setLoading(false);
     if (error) {
       setError(error.message);
-    } else {
-      const returnTo = search.get('returnTo');
-      if (returnTo?.startsWith('/') && !returnTo.startsWith('//')) { nav(returnTo); return; }
-      const pkg = search.get('package');
-      nav(pkg ? `/app/package-request?package=${pkg}` : '/dashboard');
-    }
+    } else if(confirmEmail) { setConfirmationRequired(true); } else { nav(returnTo); }
   }
 
   return (
@@ -48,7 +46,7 @@ export default function Register() {
 
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
           <h1 className="text-xl font-bold mb-1">Create your account</h1>
-          <p className="text-sm text-zinc-500 mb-6">Start your HashiBot journey</p>
+          <p className="text-sm text-zinc-400 mb-6">Create a free account. Choose a paid plan when you are ready.</p>
 
           {error && (
             <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-3 py-2 rounded-lg mb-4">
@@ -56,10 +54,11 @@ export default function Register() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {confirmationRequired?<section role="status" className="space-y-3 rounded-xl border border-blue-800 bg-blue-950/40 p-4"><h2 className="font-semibold">Check your email</h2><p className="text-sm text-zinc-300">If this address can be registered, we have sent a confirmation link. Open it to confirm your account and continue to your selected page.</p><Link className="inline-block text-sm text-blue-300 underline" to={'/login?returnTo='+encodeURIComponent(returnTo)}>Return to sign in</Link></section>:<form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs text-zinc-400 mb-1.5">Full Name</label>
+              <label htmlFor="signup-name" className="block text-xs text-zinc-400 mb-1.5">Full Name</label>
               <input
+                id="signup-name" autoComplete="name"
                 type="text"
                 value={fullName}
                 onChange={e => setFullName(e.target.value)}
@@ -69,8 +68,9 @@ export default function Register() {
               />
             </div>
             <div>
-              <label className="block text-xs text-zinc-400 mb-1.5">Email</label>
+              <label htmlFor="signup-email" className="block text-xs text-zinc-400 mb-1.5">Email</label>
               <input
+                id="signup-email" autoComplete="email"
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -80,8 +80,9 @@ export default function Register() {
               />
             </div>
             <div>
-              <label className="block text-xs text-zinc-400 mb-1.5">Password</label>
+              <label htmlFor="signup-password" className="block text-xs text-zinc-400 mb-1.5">Password</label>
               <input
+                id="signup-password" autoComplete="new-password" minLength={6}
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -97,12 +98,12 @@ export default function Register() {
             >
               {loading ? 'Creating account...' : 'Create Account'}
             </button>
-          </form>
+          </form>}
         </div>
 
         <p className="text-center text-xs text-zinc-600 mt-4">
           Already have an account?{' '}
-          <Link to="/login" className="text-zinc-400 hover:text-white transition-colors">Sign in</Link>
+          <Link to={'/login?returnTo='+encodeURIComponent(returnTo)} className="text-zinc-400 hover:text-white transition-colors">Sign in</Link>
         </p>
       </div>
     </div>

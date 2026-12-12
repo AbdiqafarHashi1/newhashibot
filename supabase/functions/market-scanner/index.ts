@@ -58,6 +58,7 @@ import { commitScannerDecision, scannerConfigurationVersion, scannerCycleKey, sc
 import { admitClosedRuntimeCandles, boundedScannerLimit, boundedScannerTimeframes, boundedScannerUniverse, SCANNER_HARD_LIMITS } from "../_shared/scanner-limits.ts";
 import type { DeepReadonly, StrategyPlan } from "../_shared/strategy-plan.ts";
 import { loadMT5Candles } from "../_shared/mt5-market-data-provider.ts";
+import { createSignalForexReader, signalForexConfiguration } from "../_shared/signal-forex-feed.ts";
 import { pinnedClaimFromQualifiedSet, routeProductionEligibility, type EligibilityClaim, type EligibilityProduct, type RuntimeQualifiedSet } from "../_shared/trading-domain/production-eligibility-router.ts";
 import { FOREX_RUNTIME_INSTRUMENTS, FOREX_RUNTIME_SYMBOLS, FOREX_STRATEGY_CONTRACTS, MT5_PROVIDER_MARKET_DATA_TIMEFRAMES, forexScannerFetchPlan, forexStrategyEligibility, forexStrategyTimeframes, isForexRuntimeSymbol, roundRuntimePrice, runtimeInstrument, runtimePipDistance } from "../_shared/forex-runtime-contracts.ts";
 import { FOREX_PRODUCTION_EVALUATORS } from "../_shared/forex-production-strategies.ts";
@@ -2815,8 +2816,32 @@ Deno.serve(async (req: Request) => {
     );
 
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const token = authHeader.replace("Bearer ", "");
+    const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const isServiceInvocation = !!serviceRole && token === serviceRole;
+    if (!isServiceInvocation) {
+      const auth = await authorizeInternalOrAdmin(req, supabase);
+      if (!auth.ok) return new Response(JSON.stringify({ error: auth.error }), { status: auth.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const requestedRunType = body.run_type ?? body.run_type_override;
     const runType = requestedRunType === "scheduled" ? "scheduled" : "manual";
+    if (body.debug_signal_forex_test === true) {
+      const reader = createSignalForexReader(supabase);
+      const symbols = Array.isArray(body.symbols) ? [...new Set(body.symbols.map(String))].slice(0, 14) : ['XAUUSD'];
+      const timeframe = typeof body.timeframe === 'string' ? body.timeframe : '15m';
+      const results = await Promise.all(symbols.map(async symbol => {
+        const result = await reader.load(symbol, timeframe, 110);
+        return { provider: reader.provider, input_symbol: symbol, mapped_symbol: result.lineage?.broker_symbol ?? symbol,
+          timeframe, candle_count: result.candles.length, classified_status: result.error ? 'provider_error' : 'ok',
+          first_candle_time: result.candles[0]?.open_time ?? null, last_candle_time: result.candles.at(-1)?.open_time ?? null,
+          quote_observed_at: result.lineage?.last_update_at ?? null, price_basis: 'bid',
+          fallback_attempted: false, error: result.error };
+      }));
+      return new Response(JSON.stringify({ success: symbols.length > 0 && results.every(r => r.classified_status === 'ok' && r.candle_count >= 55),
+        provider: reader.provider, creates_candidates: false, configuration_error: reader.configurationError, results }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
     if (body.debug_provider_config === true) {
       const signalEnableCryptoEnv = envBool("SIGNAL_ENABLE_CRYPTO", true);
       const signalEnableForexEnv = envBool("SIGNAL_ENABLE_FOREX", true);
@@ -2826,6 +2851,10 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({
         success: true,
         provider: C2_FOREX_PROVIDER,
+        signal_forex_provider: signalForexConfiguration().provider,
+        signal_forex_environment: signalForexConfiguration().provider === 'oanda' ? signalForexConfiguration().environment : null,
+        signal_forex_configuration_error: signalForexConfiguration().error,
+        signal_forex_runtime_policy: 'explicit_source_no_fallback_separate_from_execution',
         crypto_provider: cryptoProvider,
         market_mode: signalMarketMode(signalEnableCryptoEnv, signalEnableForexEnv),
         signal_enable_crypto: signalEnableCryptoEnv,
@@ -2896,16 +2925,6 @@ Deno.serve(async (req: Request) => {
       }));
       return new Response(JSON.stringify({ success: results.every(r => r.classified_status === "ok" && r.candle_count >= 55), provider: C2_FOREX_PROVIDER, creates_candidates: false, symbols_tested: symbolsToTest, fallback_attempted: false, results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const token = authHeader.replace("Bearer ", "");
-    const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const isServiceInvocation = token === serviceRole;
-
-    if (!isServiceInvocation) {
-      const auth = await authorizeInternalOrAdmin(req, supabase);
-      if (!auth.ok) return new Response(JSON.stringify({ error: auth.error }), { status: auth.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-
     // Load scanner config
     const { data: configRow } = await supabase.from("scanner_config").select("*").eq("id", 1).maybeSingle();
     if (!configRow?.is_enabled) {
@@ -2939,7 +2958,11 @@ Deno.serve(async (req: Request) => {
     // The dedicated owner-controlled HashiBridge feed is the primary Forex/Gold authority.
     // loadMT5Candles validates dedicated identity, health, freshness and closed-candle evidence;
     // failed evidence remains a per-symbol no-trade exclusion and never falls back silently.
-    if (signalEnableForex && !Deno.env.get("MT5_MARKET_DATA_FEED_ID")) {
+    const vipSignalMode = ['SHADOW', 'PUBLISH'].includes(Deno.env.get('VIP_ARBITRATION_MODE') ?? '');
+    if (signalEnableForex && vipSignalMode && signalForexConfiguration().error) {
+      return new Response(JSON.stringify({ success: false, blocked: true, reason: signalForexConfiguration().error, forex_provider_calls_attempted: 0 }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if (signalEnableForex && !vipSignalMode && !Deno.env.get("MT5_MARKET_DATA_FEED_ID")) {
       return new Response(JSON.stringify({ success: false, blocked: true, reason: "MT5_DEDICATED_FEED_CONFIGURATION_REQUIRED", forex_provider_calls_attempted: 0 }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -2986,18 +3009,21 @@ Deno.serve(async (req: Request) => {
               run_type: runType, source: runSource ?? 'admin_manual', is_automatic: runType === 'scheduled' }).select('id').single();
         if (runError || !run) throw Error('VIP_SCANNER_RUN_UNAVAILABLE');
         try {
+          // All lanes share one as-of clock with the cached feed. A later shadow
+          // pass must not advance its slot using candles from an earlier clock.
+          const passNow = Date.now();
+          const signalForexReader = createSignalForexReader(supabase, { now: passNow });
           const settings = {
             crypto: config.signal_enable_crypto, forex: config.signal_enable_forex,
             silver: Deno.env.get("VIP_INCLUDE_SILVER") === "TRUE",
             cryptoBudget: Number(Deno.env.get("VIP_CRYPTO_SYMBOL_BUDGET")),
             calendarUrl: Deno.env.get('VIP_FX_CALENDAR_URL'),
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
-            feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID') };
+            feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID'), signalForexReader };
           const runCombined=async(mode:'SHADOW'|'PUBLISH')=>{
-            const now=Date.now();
             const {native,legacy:result,proposed,selected}=await coordinateVipBatches(
-              arbitration=>runNativeSignalBatch(supabase,{...settings,mode,now,arbitration}),
-              (nativeOccupied,arbitration)=>runVipBatch(supabase,{...settings,mode,now,nativeOccupied,arbitration}));
+              arbitration=>runNativeSignalBatch(supabase,{...settings,mode,now:passNow,arbitration}),
+              (nativeOccupied,arbitration)=>runVipBatch(supabase,{...settings,mode,now:passNow,nativeOccupied,arbitration}));
             return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
               events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native,arbitration:{proposed,selected}};
           };

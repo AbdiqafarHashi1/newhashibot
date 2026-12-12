@@ -83,7 +83,8 @@ test('closed candles only, exact payload fields, idempotent close and primary/ru
   const stop = { at: at + 3 * quarter, open: 104, high: 105, low: 101, close: 102, volume: 100 };
   const runner = step(reached.state, at + 3 * quarter, [market('BTCUSDT', [trigger, hit, stop])]);
   assert.equal(runner.state.active[armed.conditional_id], undefined);
-  assert.deepEqual(runner.results, []);
+  assert.deepEqual(runner.results, [{setupId:armed.conditional_id,outcome:'RUNNER_STOP',closedAt:stop.at,exitPrice:signal.entry_price,observedBar:{at:stop.at,open:stop.open,high:stop.high,low:stop.low,close:stop.close}}]);
+  assert.deepEqual(runner.state.edge,reached.state.edge,'runner price observations do not rescore the primary result');
   assert.equal(runner.state.edge['BTCUSDT:CR-test'].length, 60);
 });
 

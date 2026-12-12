@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {SCANNER_PRODUCT_STRATEGIES,PERSONAL_GROWTH_STRATEGIES,productEntryQuality,loadProductEntryQuality} from '../../supabase/functions/_shared/strategy-deployment-policy.ts';
 import {VIP_CONFIG_IDS} from '../../supabase/functions/_shared/vip-signal-policy.ts';
 import {rotationEntry} from '../../supabase/functions/_shared/conditional-market.ts';
+import type {ConditionalSetup} from '../../supabase/functions/_shared/conditional-signal-service.ts';
 test('eight-engine product roster has explicit independent IDs and Gold quality cannot use future or unknown volume',()=>{
  assert.equal(SCANNER_PRODUCT_STRATEGIES.length,8);assert.equal(new Set(PERSONAL_GROWTH_STRATEGIES).size,8);assert.deepEqual(VIP_CONFIG_IDS,PERSONAL_GROWTH_STRATEGIES);
  const strategy='gold.rsi-trailing-15-48-1.5-5-h96',setup={strategy,fillAt:'2026-11-18T12:00:00Z',intelligence:{observedAt:'2026-11-18T11:59:00Z',volumeRatio:1}};
@@ -22,10 +23,16 @@ test('Gold overlay reloads persisted scoped setup evidence and cannot be supplie
 
 test('retired conditional strategies can finish an already delivered watch, but cannot publish a new watch',async()=>{
  (globalThis as any).Deno={env:{get:()=>undefined}};const {renderCanonicalTruth,SupabasePublicationStore}=await import('../../supabase/functions/_shared/canonical-publication-runtime.ts');
- const setup={strategy:'gold.frontier-compression-15-24-1.5-5-h96',status:'CLOSED'},truth:any={entityType:'lifecycle_event',entityId:'event',eventType:'CONDITIONAL_SETUP',eventVersion:1,occurredAt:'2026-11-18T12:00:00Z',payload:{setup_id:'old-watch',market_type:'forex',policy:'conditional-signals/v1',message:'Gold watch closed at its recorded stop.',state:setup}};
+ const setup:ConditionalSetup={id:'old-watch',symbol:'XAUUSD',market:'forex',timeframe:'15m',track:'INTRADAY',side:'buy',
+  strategy:'gold.frontier-compression-15-24-1.5-5-h96',variant:'STRATEGY',policy:'conditional-signals/v1',source:'ISOLATED_TEST',sourceClose:'2026-11-18T10:00:00Z',
+  trigger:100,stop:90,tp1:115,tp2:130,expiresAt:'2026-11-18T10:30:00Z',holdBars:48,score:85,reason:'Original recorded Gold watch.',
+  status:'CLOSED',version:4,lastBar:'2026-11-18T11:45:00Z',armedAt:'2026-11-18T10:15:00Z',fill:100,fillAt:'2026-11-18T10:15:00Z',exit:90,result:'STOP'};
+ const truth:any={entityType:'lifecycle_event',entityId:'event',eventType:'CONDITIONAL_SETUP',eventVersion:1,occurredAt:'2026-11-18T12:00:00Z',payload:{setup_id:'old-watch',market_type:'forex',policy:'conditional-signals/v1',message:'Gold watch closed at its recorded stop.',state:setup}};
  assert.throws(()=>renderCanonicalTruth(truth,'vip_forex_gold'),/VIP_STRATEGY_NOT_ADMITTED/);
  let delivered=false;const db={from(table:string){const q:any={select:()=>q,eq:()=>q,or:()=>q,contains:()=>q,lt:()=>q,order:()=>q,in:()=>q,limit:()=>q,then:(yes:any)=>Promise.resolve({data:[{id:'prior'}],error:null}).then(yes),maybeSingle:async()=>({error:null,data:table==='canonical_lifecycle_events'?{id:'event',event_type:'CONDITIONAL_SETUP',event_version:1,occurred_at:truth.occurredAt,payload:truth.payload}:table==='conditional_signal_setups'?{state:setup}:delivered?{id:'sent'}:null})};return q;}};
  const claim:any={id:'work',entityType:'lifecycle_event',entityId:'event',eventType:'CONDITIONAL_SETUP',eventVersion:1,destination:'vip_forex_gold'};
  const store=new SupabasePublicationStore(db),blocked=(await store.loadTruth(claim))!;assert.throws(()=>renderCanonicalTruth(blocked,'vip_forex_gold'),/VIP_STRATEGY_NOT_ADMITTED/);
  delivered=true;const allowed=(await store.loadTruth(claim))!;assert.doesNotThrow(()=>renderCanonicalTruth(allowed,'vip_forex_gold'));
+ assert.match(renderCanonicalTruth(allowed,'vip_forex_gold')[0].text,/Signal entry reference 100 → exit 90[\s\S]*Stop reached/);
+ assert.throws(()=>renderCanonicalTruth({...allowed,payload:{...allowed.payload,state:{...setup,exit:undefined}}},'vip_forex_gold'),/CONDITIONAL_SIGNAL_TERMS_INVALID/);
 });

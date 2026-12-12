@@ -2,7 +2,7 @@
   "baseCommit": "de55838aed5b2ace36098022b9032b3aef683403",
   "scope": "All available admin page and operations component source; static inventory, not proof of server permission or genuine provider behavior.",
   "routeCount": 72,
-  "surfaceCount": 144,
+  "surfaceCount": 145,
   "routes": [
     {
       "route": "/admin/investor",
@@ -374,7 +374,7 @@
     },
     {
       "file": "src/pages/admin/CommerceOperations.tsx",
-      "sourceHash": "6da9dc96e73133828b0ddf060aa348b29ca0651889f3d14e2b624ebe779b2908",
+      "sourceHash": "6a873d8fa9705e381be219ec08e98ee6d54adc4bed1c975e1b601593e522fb0c",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -703,7 +703,7 @@
     },
     {
       "file": "src/pages/admin/ProviderHealth.tsx",
-      "sourceHash": "53da11c45513fc8ce51a7a63c224ef382af8525d9c3ecd0b00f8edf3f1972524",
+      "sourceHash": "47adab720edd1a5c20002556a57f77442d4b8e4500df892dc60aa1da6fc26bf1",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1341,7 +1341,7 @@
     },
     {
       "file": "src/components/operations/AccountSnapshot.tsx",
-      "sourceHash": "5b93e1d922bd45afb16e54a9803e58fdfaa7d67b73c556e68700e73813bd52be",
+      "sourceHash": "35d2293ab36ff190eca2d18fdaf1176a85c34451665f444f6025cf44b4cf8a69",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1583,7 +1583,7 @@
     },
     {
       "file": "src/components/operations/ExecutionSubscriptionCheckout.tsx",
-      "sourceHash": "4387253c8866066304c96077bdf3dee4d9c6e4b4a9dd4ee92c36eef70bc355ec",
+      "sourceHash": "1d526d743dcb2abc8f6cc8d4c8624443643e60fbe7cda48405b81b0a28d0015d",
       "internalUiLabels": [],
       "backendReferences": [
         {
@@ -1706,6 +1706,31 @@
         {
           "method": "from",
           "target": "'customer_system_certification_runs'"
+        }
+      ],
+      "directMutationEdges": [],
+      "verification": "STATIC_SOURCE_INVENTORY_NOT_RUNTIME_CERTIFICATION"
+    },
+    {
+      "file": "src/components/operations/ManualPaymentReview.tsx",
+      "sourceHash": "a9258ac783a01303bb0bb2d0a2de6696ff8c239b636ff96882fb60628658b6d6",
+      "internalUiLabels": [],
+      "backendReferences": [
+        {
+          "method": "rpc",
+          "target": "'review_manual_mpesa_payment'"
+        },
+        {
+          "method": "from",
+          "target": "'commerce_manual_payments'"
+        },
+        {
+          "method": "from",
+          "target": "'commerce_manual_payment_settings'"
+        },
+        {
+          "method": "rpc",
+          "target": "'set_manual_mpesa_enabled'"
         }
       ],
       "directMutationEdges": [],

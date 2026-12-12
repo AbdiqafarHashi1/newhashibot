@@ -205,7 +205,7 @@ export default function AISignals() {
             Join the VIP Signal Room Today
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400">
-            Get instant access to structured signals, risk levels, and Telegram alerts from 3,500 KES / month (or 1,200 KES / 7-day trial).
+            Choose VIP for structured signals, risk plans and updates in the Crypto and Forex & Gold rooms. Your confirmed plan and Telegram link appear in your account after payment verification.
           </p>
           <div className="flex items-center justify-center gap-3">
             <Link

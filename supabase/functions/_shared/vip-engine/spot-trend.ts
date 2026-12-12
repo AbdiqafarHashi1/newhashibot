@@ -1,3 +1,4 @@
+import { PRICE_OBSERVATION, SUBSCRIBER_RISK, subscriberTime } from '../subscriber-delivery.ts';
 import { calculateActiveIndicators } from '../active-validation-runtime.ts';
 import { admitDailyRows, dailySeries, evaluateDailyTrend } from '../daily-trend.ts';
 import { DAILY_TREND_ID, DAILY_SYMBOLS } from '../daily-trend-contract.ts';
@@ -13,7 +14,7 @@ const spec = signalCatalog[DAILY_TREND_ID];
 export type SpotHistory = { candles: StrategyCandle[]; nextOpen: number; at: number };
 type Position = { id: string; openedAt: number; lastDaily: number; entry: number; initialStop: number; stop: number };
 export type SpotPositions = Record<string, Position>;
-type EntryTerms = { channel:'vip_crypto'; strategy_id:string; strategy_version:string; symbol:string; direction:'LONG';
+type EntryTerms = { price_basis?:string; channel:'vip_crypto'; strategy_id:string; strategy_version:string; symbol:string; direction:'LONG';
   management:'DAILY_SPOT_TRAIL'; track:'SWING'; expected_holding:string; sl:number; entry_low:number; entry_high:number;
   timestamp_utc:string; setup_frame:'1d'; instrument:'SPOT' };
 export type SpotEvent = EntryTerms & (
@@ -135,9 +136,9 @@ export function renderSpotTrend(e: SpotEvent) {
   const p=(v:number)=>Number(v.toPrecision(9));
   const heading='HASHIBOT · '+e.symbol+' · LONG · SWING · Binance Spot';
   if (e.signal_status==='CANCELLED') return heading+'\nSetup cancelled. Ref '+e.parent_conditional_id;
-  if (e.signal_status==='CONDITIONAL') return heading+'\nSETUP WATCH\n'+e.trigger_condition+'\nWatch expires '+e.expires_at+'. Wait for confirmation.\nRef '+e.conditional_id;
+  if (e.signal_status==='CONDITIONAL') return heading+'\nSETUP WATCH\n'+e.trigger_condition+'\nWatch expires '+subscriberTime(e.expires_at)+'. Wait for confirmation.\nRef '+e.conditional_id;
   return [heading,'ENTRY CONFIRMED · Daily spot trend',
-    'Entry zone '+p(e.entry_low)+'–'+p(e.entry_high)+' until '+e.entry_expires_at+'. Skip if the stop has traded.',
+    'Entry zone '+p(e.entry_low)+'–'+p(e.entry_high)+' until '+subscriberTime(e.entry_expires_at)+'. Skip if the stop has traded.',
     'Protective stop '+p(e.sl)+'. Raise it on the next daily candle to the greater of the current stop and the last close minus 3 ATR.',
-    'Hold for days to weeks. Exit on a stop or the next daily open following a trend reversal.','Ref '+e.parent_conditional_id].join('\n');
+    'Hold for days to weeks. Exit on a stop or the next daily open following a trend reversal. No fixed TP1/TP2 targets.',PRICE_OBSERVATION,SUBSCRIBER_RISK,'Ref '+e.parent_conditional_id].join('\n');
 }

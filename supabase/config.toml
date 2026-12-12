@@ -15,6 +15,10 @@ verify_jwt = false
 [functions.market-scanner]
 verify_jwt = false
 
+# Auth.getUser plus verified configured-owner binding is enforced by the handler.
+[functions.admin-bootstrap]
+verify_jwt = false
+
 [functions.binance-testnet-execution]
 verify_jwt = false
 

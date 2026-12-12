@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { advance, initialState } from '../../supabase/functions/_shared/vip-engine/state_manager.ts';
+import { subscriberTime } from '../../supabase/functions/_shared/subscriber-delivery.ts';
 import { renderVipLifecycle } from '../../supabase/functions/_shared/vip-engine/narration.ts';
 import { selectSignalEntries, SIGNAL_FAMILIES, SIGNAL_SYMBOLS, confirmSignalWatch, signalWatches,
   signalReferenceExit, type SignalFamily } from '../../supabase/functions/_shared/vip-engine/signal_mode.ts';
@@ -34,7 +35,9 @@ for (const family of SIGNAL_FAMILIES) {
     const c = entry.events.find(e => e.signal_status === 'CONFIRMED' && e.parent_conditional_id === f.id);
     assert.ok(c && c.signal_status === 'CONFIRMED');
     assert.deepEqual([c.entry_low, c.entry_high, c.sl, c.tp1, c.tp2], [...f.zone, f.stop, f.target, f.target]);
-    assert.match(renderVipLifecycle(c), /Enter within 15 minutes/);
+    const entryDeadline=c.entry_expires_at?Date.parse(c.entry_expires_at):next.at+quarter;
+    assert.equal(entryDeadline-next.at,15*60_000,'the confirmed entry window stays exactly fifteen minutes');
+    assert.ok(renderVipLifecycle(c).includes('Entry deadline '+subscriberTime(next.at+quarter)));
     assert.doesNotMatch(renderVipLifecycle(c), /runner|A\+\+/);
     assert.deepEqual(advance(entry.state, { ...input, at: next.at }).events, []);
     const both = { ...next, at: next.at + quarter, low: Math.min(f.stop, f.target), high: Math.max(f.stop, f.target) };

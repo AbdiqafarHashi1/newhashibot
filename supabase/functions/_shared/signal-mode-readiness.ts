@@ -1,5 +1,6 @@
 import { customerSignalSymbols, signalCatalog, SIGNAL_VERSION } from './vip-engine/release-catalog.ts';
 import { nativeSignalCatalog } from './vip-engine/native-catalog.ts';
+import { signalForexConfiguration } from './signal-forex-feed.ts';
 
 /** Source release scope, not an assertion about a connected database or returns. */
 export const SIGNAL_MODE_RELEASE_SCOPE = Object.entries({
@@ -53,9 +54,14 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
   return {...spec,ready,state:!row?'MISSING':!scopeReady?'SCOPE_INCOMPLETE':row.release_status!=='ELIGIBLE'?'RELEASE_HELD':!row.publication_enabled?'PAUSED_BY_ADMIN':'PREPARED',shadowEnabled:row?.shadow_enabled===true};
  });
  check('approved_strategy_scope','signals',strategies.every(s=>s.ready),'All 21 source-approved IDs and their exact instrument scopes must be prepared; pauses remain explicit and are not overridden.');
- const feedId=env('MT5_MARKET_DATA_FEED_ID');
- check('VIP_MARKET_DATA','signals',env('VIP_MARKET_DATA')==='TRUE','Forex/Gold uses the dedicated owner-controlled analysis feed.');
- check('MT5_MARKET_DATA_FEED_ID','signals',!!feedId&&!!snapshot.feeds?.some(f=>f.feed_identity===feedId&&f.enabled===true&&f.owner_controlled===true&&f.execution_account_id==null),'A matching enabled owner analysis feed must exist independently of customer execution accounts.');
+ const feed=signalForexConfiguration(env),feedId=env('MT5_MARKET_DATA_FEED_ID');
+ check('SIGNAL_FOREX_PROVIDER','signals',!feed.error,'Choose an explicit signal-analysis provider and configure its owner feed. MT5 execution remains independent.');
+ if(feed.provider==='mt5'){
+  check('VIP_MARKET_DATA','signals',env('VIP_MARKET_DATA')==='TRUE','The MT5 analysis source uses the dedicated owner-controlled feed.');
+  check('MT5_MARKET_DATA_FEED_ID','signals',!!feedId&&!!snapshot.feeds?.some(f=>f.feed_identity===feedId&&f.enabled===true&&f.owner_controlled===true&&f.execution_account_id==null),'A matching enabled owner analysis feed must exist independently of customer execution accounts.');
+ }else if(feed.provider==='oanda'){
+  check('OANDA_SIGNAL_CONFIGURATION','signals',!feed.error,'Requires an eligible v20 account, server-side token and named feed. Connected checks must confirm instrument coverage, UTC bid/ask candles, quotes and permitted publication use.');
+ }
  let calendarUrl=false;try{calendarUrl=new URL(env('VIP_FX_CALENDAR_URL')??'').protocol==='https:'}catch{}
  check('VIP_FX_CALENDAR_URL','signals',calendarUrl,'Configure a source-attributed HTTPS calendar; current completeness and freshness are checked on every scan.');
  check('SCANNER_CRON_SECRET','signals',!!(env('SCANNER_CRON_SECRET')||env('HASHIBOT_CRON_TOKEN')),'Scheduled scanner requests need their existing configured authorization.');
@@ -83,10 +89,11 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
   scannerOnlyConfigurationReady:prepared,state:!prepared?'PREPARATION_REQUIRED':snapshot.scanner?.is_enabled?'CONFIGURED_SCANNER_ON':'PREPARED_SCANNER_PAUSED',
   finalSwitch:{key:'scanner_config.is_enabled',enabled:snapshot.scanner?.is_enabled===true},
   sourceApprovedStrategyIds:strategies.length,preparedStrategyIds:strategies.filter(s=>s.ready).length,
+  signalForexFeed:{provider:feed.provider,environment:feed.provider==='oanda'?feed.environment:null,configurationError:feed.error,connectedProven:false},
   channels:channelRows,strategies,features,checks,
   connectedDeliveryProven:false,
   remainingLiveEvidence:['Current Spot and perpetual source continuity','Owner Forex/Gold feed, mappings, closed candles and calendar freshness','Authenticated schedule execution receipts','Bot permissions, webhook registration and membership fulfillment','Canonical Telegram receipt and duplicate/retry rehearsal'],
-  phaseOrder:['Performance and strategy selection','Phase 4 Admin UI','Supabase/backend deployment and provider connection','Connected rehearsal and explicit scanner activation'],
+  phaseOrder:['Performance and strategy selection','Phase 4 Admin UI and market-ready customer journeys','Phase 5 Supabase restoration, reconciliation and connected setup','Connected rehearsal and explicit scanner activation'],
  };
 }
 
@@ -102,7 +109,7 @@ export async function loadSignalModeReadiness(db:any,env:(key:string)=>string|un
   ['destinations',()=>db.from('phase_o_destinations').select('id,platform,audience,enabled,configuration_state,permission_verified_at,external_identity_ref').limit(100)],
   ['guides',()=>db.rpc('signal_mode_free_guide_state')],
   ['campaigns',()=>db.from('phase_o_campaigns').select('id,status').limit(100)],
-  ['feeds',()=>db.from('mt5_scanner_feeds').select('feed_identity,enabled,owner_controlled,execution_account_id').limit(20)],
+  ['feeds',()=>signalForexConfiguration(env).provider==='mt5'?db.from('mt5_scanner_feeds').select('feed_identity,enabled,owner_controlled,execution_account_id').limit(20):Promise.resolve({data:[],error:null})],
  ];
  const snapshot:any={unavailable:[]};
  const results=await Promise.allSettled(queries.map(([,query])=>query()));

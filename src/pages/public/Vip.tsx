@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle, LockKeyhole, Send, ShieldCheck, Sparkles } fro
 import { CommerceLayout } from '../../components/layout/CommerceLayout';
 import { MpesaCheckout } from '../../components/commerce/MpesaCheckout';
 import { WhopCheckout } from '../../components/commerce/WhopCheckout';
+import { ManualMpesaCheckout } from '../../components/commerce/ManualMpesaCheckout';
 
 const benefits = ['Actionable setups', 'Entry zones', 'Protective stops', 'Targets or trailing exits', 'Trade updates', 'Two private VIP channels', 'Forex + Gold + Crypto'];
 
@@ -13,16 +14,16 @@ export default function Vip() {
       <div className="relative mx-auto max-w-4xl text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-blue-300"><Sparkles size={13}/> HashiBot VIP Signals</div>
         <h1 className="mt-4 text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl">Trade the setup.<br/><span className="text-blue-400">Skip the noise.</span></h1>
-        <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-6 text-zinc-300 sm:text-base sm:leading-7">One membership, two Telegram channels. Follow Crypto and Gold trade setups, Forex market analysis, key price levels and trade updates. Each channel shares actionable entries as opportunities arise.</p>
-        <div className="mx-auto mt-6 max-w-sm"><WhopCheckout product="HASHIBOT_VIP_SIGNALS" compact/></div>
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-zinc-500"><LockKeyhole size={12}/> $29/month through Whop · cancel according to your checkout terms</p>
+        <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-6 text-zinc-300 sm:text-base sm:leading-7">One membership, two Telegram channels and your customer dashboard. Follow Crypto, Forex and Gold setups with explanations, entry conditions, protective stops and price updates as opportunities arise.</p>
+        <a href="#vip-purchase" className="mx-auto mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-blue-600 px-7 py-3 font-bold text-white hover:bg-blue-500">Choose your payment option</a>
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-zinc-400"><LockKeyhole size={12}/> KES 3,500 / 30 days · USD 29/month option</p>
       </div>
     </section>
 
     <div className="mx-auto max-w-3xl px-4 py-5 text-center text-sm text-zinc-400">Conditional setups, entry zones, protective stops and follow-ups in one clear format. Signal frequency varies with market conditions.</div>
     <SignalDemo />
 
-    <section id="vip-purchase" className="border-b border-zinc-800 bg-zinc-900/30 px-4 py-10 sm:px-6"><div className="mx-auto max-w-5xl"><div className="text-center"><p className="text-xs font-black uppercase tracking-widest text-emerald-400">Choose your VIP term</p><h2 className="mt-2 text-3xl font-black text-white">Kenya or international</h2><p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Kenya: KES 3,500 for 30 days through M-Pesa. International: USD 29 per month through Whop. M-Pesa renewal requires a new verified payment.</p></div><div className="mt-7 grid gap-4 lg:grid-cols-2"><MpesaCheckout termDays={30}/><WhopCheckout product="HASHIBOT_VIP_SIGNALS"/></div></div></section>
+    <section id="vip-purchase" className="scroll-mt-20 border-b border-zinc-800 bg-zinc-900/30 px-4 py-10 sm:px-6"><div className="mx-auto max-w-5xl"><div className="text-center"><p className="text-xs font-black uppercase tracking-widest text-emerald-400">Choose your VIP term</p><h2 className="mt-2 text-3xl font-black text-white">Pay, confirm access, link Telegram.</h2><p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Manual M-Pesa is reviewed before your subscription activates. Your account shows the payment status, expiry and next Telegram step. Available automatic checkout options appear below.</p></div><div id="manual-mpesa" className="mx-auto mt-7 max-w-2xl scroll-mt-20"><ManualMpesaCheckout/></div><details className="mt-5 rounded-xl border border-zinc-800 p-4"><summary className="cursor-pointer text-sm font-bold text-zinc-200">Automatic and international checkout</summary><div className="mt-4 grid gap-4 lg:grid-cols-2"><MpesaCheckout termDays={30}/><WhopCheckout product="HASHIBOT_VIP_SIGNALS"/></div></details></div></section>
 
 
 
@@ -48,7 +49,7 @@ function SignalDemo() {
           <header className="flex items-center justify-between gap-3 border-b border-zinc-800 bg-[#131925] px-3.5 py-3 sm:px-4">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white ring-2 ring-blue-400/20"><Send size={16}/></span>
-              <div className="min-w-0"><div className="flex items-center gap-1.5"><h3 className="truncate text-sm font-extrabold text-white">HashiBot VIP</h3><span aria-label="Verified" className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-500 text-[9px] font-black text-white">✓</span></div><p className="text-[11px] font-medium text-blue-300">Private VIP Signal</p></div>
+              <div className="min-w-0"><h3 className="truncate text-sm font-extrabold text-white">HashiBot VIP</h3><p className="text-[11px] font-medium text-blue-300">Private VIP Signal</p></div>
             </div>
             <span className="shrink-0 rounded-full border border-amber-400/25 bg-amber-400/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-amber-200">Example template</span>
           </header>
@@ -77,7 +78,7 @@ function SignalDemo() {
 
         <article aria-label="Illustrative HashiBot management update message" className="ml-auto max-w-[95%] overflow-hidden rounded-xl rounded-tr-sm border border-blue-500/25 bg-blue-950/25 sm:max-w-[88%]">
           <header className="flex items-center gap-2 border-b border-blue-500/15 px-3.5 py-2.5"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white"><Send size={12}/></span><div><h3 className="text-xs font-bold text-white">HashiBot Management Update</h3><p className="text-[10px] text-blue-300">EURUSD BUY</p></div></header>
-          <div className="space-y-1 px-3.5 py-3 text-xs leading-5 text-zinc-300"><p className="font-extrabold text-emerald-400">✅ TP1 HIT</p><p>Stop moved to <strong className="text-white">BREAK EVEN</strong>.</p><p>TP2 remains active.</p><p>Original risk plan remains in effect.</p><p className="pt-1 text-[11px] text-zinc-500">This demonstrates how HashiBot follows the signal lifecycle after entry.</p></div>
+          <div className="space-y-1 px-3.5 py-3 text-xs leading-5 text-zinc-300"><p className="font-extrabold text-emerald-400">✅ TP1 REACHED · 1.17480</p><p>The reference feed reached the first target.</p><p>For this example plan, protect the remainder at your entry if you chose to follow its TP2 runner.</p><p>TP2 remains the next published level. Check your own broker price and fills.</p><p className="pt-1 text-[11px] text-zinc-500">A price update does not report money earned or change a signal subscriber’s account.</p></div>
         </article>
       </div>
 

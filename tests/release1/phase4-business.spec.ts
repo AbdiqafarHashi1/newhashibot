@@ -1,3 +1,4 @@
+import {authenticateAdministrator,fulfillAdministratorIdentity} from './support/authFixture';
 import {test, expect} from '@playwright/test';
 
 const executionCustomer = '22222222-2222-4222-8222-222222222222';
@@ -8,11 +9,11 @@ const countHeaders = (range: string) => ({'content-range': range, 'access-contro
 const retryHeaders = {'retry-after': '0', 'access-control-expose-headers': 'retry-after'};
 
 test('customer workspace shows execution and both access, exact account links and preserves support inputs on refresh failure', async ({page}) => {
-  await page.addInitScript(() => sessionStorage.setItem('hashibot.owner-preview.v1', 'admin-shell'));
+  await authenticateAdministrator(page);
   let unavailable = false;
   let completeEvidence = true;
   let executionProductsRequested = false;
-  await page.route('**/*.supabase.co/**', async route => {
+  await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/profiles')) {
       if (unavailable) return route.fulfill({status: 503, headers: retryHeaders, json: {message: 'Unavailable'}});
@@ -34,7 +35,7 @@ test('customer workspace shows execution and both access, exact account links an
     ]});
     if (url.pathname.endsWith('/telegram_memberships')) return route.fulfill({headers: countHeaders('*/0'), json: []});
     return route.fulfill({json: []});
-  });
+});
   await page.goto('/admin/customers');
   const executionCard = page.locator('article').filter({hasText: 'Execution customer'});
   const bothCard = page.locator('article').filter({hasText: 'Combined customer'});
@@ -64,9 +65,9 @@ test('customer workspace shows execution and both access, exact account links an
 });
 
 test('commerce scopes every evidence query to selected customer and keeps shared provider settings explicit', async ({page}) => {
-  await page.addInitScript(() => sessionStorage.setItem('hashibot.owner-preview.v1', 'admin-shell'));
+  await authenticateAdministrator(page);
   const seen = new Set<string>();
-  await page.route('**/*.supabase.co/**', async route => {
+  await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;
     const url = new URL(route.request().url());
     const table = url.pathname.split('/').at(-1)!;
     if (['commerce_payment_attempts', 'commerce_subscriptions', 'phase_h_entitlements', 'commerce_audit_events'].includes(table)) {
@@ -84,7 +85,7 @@ test('commerce scopes every evidence query to selected customer and keeps shared
     }
     if (table === 'commerce-configuration') return route.fulfill({json: {state: 'OK', settings: {}, callbackUrl: 'https://example.test/callback'}});
     return route.fulfill({json: []});
-  });
+});
   await page.goto(`/admin/commerce?customer=${executionCustomer}`);
   await expect(page.getByRole('heading', {name: 'Selected customer billing'})).toBeVisible();
   await expect(page.getByRole('region', {name: 'Commerce evidence'}).locator('dl dd')).toHaveText(['2', '1', '1', '1']);
@@ -98,15 +99,16 @@ test('commerce scopes every evidence query to selected customer and keeps shared
 });
 
 test('unavailable commerce never reports zero payments or a fabricated revenue total', async ({page}) => {
-  await page.addInitScript(() => sessionStorage.setItem('hashibot.owner-preview.v1', 'admin-shell'));
+  await authenticateAdministrator(page);
   let missingPayload = false;
-  await page.route('**/*.supabase.co/**', route => missingPayload ? route.fulfill({json: null}) : route.fulfill({status: 503, headers: retryHeaders, json: {message: 'Backend unavailable'}}));
+  await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;return missingPayload ? route.fulfill({json: null}) : route.fulfill({status: 503, headers: retryHeaders, json: {message: 'Backend unavailable'}});
+});
   await page.goto('/admin/commerce');
-  await expect(page.getByRole('alert')).toContainText('Commerce records are unavailable');
+  await expect(page.getByRole('region', {name: 'Commerce evidence'}).getByRole('alert')).toContainText('Commerce records are unavailable');
   await expect(page.locator('dl dd')).toHaveText(['Unavailable', 'Unavailable', 'Unavailable', 'Unavailable']);
   await expect(page.getByText('Confirmed gross in these displayed records:', {exact: false})).toHaveCount(0);
   missingPayload = true;
   await page.getByRole('button', {name: 'Refresh billing'}).click();
-  await expect(page.getByRole('alert')).toContainText('Commerce records are unavailable');
+  await expect(page.getByRole('region', {name: 'Commerce evidence'}).getByRole('alert')).toContainText('Commerce records are unavailable');
   await expect(page.locator('dl dd')).toHaveText(['Unavailable', 'Unavailable', 'Unavailable', 'Unavailable']);
 });

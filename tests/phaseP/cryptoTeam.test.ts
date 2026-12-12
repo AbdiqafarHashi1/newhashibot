@@ -70,6 +70,9 @@ test('measured runtime recognizes the four role identities but configuration alo
  }
  const message=renderCanonicalVipSignal({...preview,strategy:'crypto.launch-trend-pullback-48-1.5-5'});
  assert.match(message,/PAPER PREVIEW/);assert.match(message,/Full target:/);assert.doesNotMatch(message,/TP1|TP2|breakeven/);
+ assert.match(message,/Paper reference plan only/);assert.doesNotMatch(message,/PnL|realized|net.*R|paper (?:balance|equity)/i);
+ const subscriber=renderCanonicalVipSignal({...preview,paper_policy:undefined,management_policy:CRYPTO_VIP_SOURCE_POLICY,strategy:'crypto.launch-trend-pullback-48-1.5-5'});
+ assert.doesNotMatch(subscriber,/PAPER PREVIEW|Paper reference plan only/);
 });
 test('virtual reference outcomes never turn expiry or invalid/missing levels into zero or a verified fill',async()=>{
  const {signalReferenceR}=await import('../../supabase/functions/_shared/signal-level-outcomes.ts'),levels={entry:100,stop:98,tp1:106,tp2:106,direction:'buy'};
