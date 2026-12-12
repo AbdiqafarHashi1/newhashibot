@@ -1,8 +1,26 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 12 — All-mode report audit and C2 management correction
+
+The owner requested the complete wired-configuration/performance-versus-target report, not another partial progress answer. The evidence cut is main `08c93094` and PR #298 research head `963b5a82`; the new 100/112 approach catalogue still has no final per-mode scorecards. Existing approved availability and prior positive/negative research receipts remain unchanged.
+
+The report audit found and repaired unreachable MT5 C2 break-even handling after a confirmed TP1 partial. Commit `91929748` makes break-even confirmation a separate persisted stage; 17 focused native management/Cell47 tests pass. This is an execution correctness repair, not a new performance result. [Exact correction, checks and next-worker instructions](../research/execution-breadth-20261212/AUDIT-CORRECTIONS.md).
+
+One separate unresolved mismatch remains: `gold.rsi-trailing-15-48-1.5-5-h96` has approved demo/live configuration rows, while native ATR-trailing dispatch and management still require demo. Do not describe every selectable MT5 configuration as live-complete. This does not apply to the fixed-exit Gold H1 reference or native Gold Turbo. Continue from the existing draft PR; finish the full account-mode scorecards and these specific gaps before the Admin UI, then Supabase/connected deployment. No account, channel or backend was activated for this audit.
+
+## December 12 — Execution performance breadth and Signal Mode completion
+
+**Current branch:** `research/execution-breadth-20261212`, from merged PR #297 / main `08c9309450bddd31dd582912a119e26ed41294c4`. The owner's latest instruction corrects the roadmap: finish execution strategy/performance research, choose and wire the best supported configurations, and complete Signal Mode delivery readiness first. **Phase 4 is the Admin control UI. Supabase and connected deployment come after that.** The earlier attribution of Supabase to Phase 4 was incorrect.
+
+Start with the exact source-selected lineup and settings for each Personal and Prop mode, separately from available choices and actual account assignments. Test at least 100 predeclared, meaningfully different complete approaches per market group across each applicable execution mode; report economic families, approach definitions, parameter scenarios and account replays separately. Do not inflate the approach count with sizing changes or repeat the completed 104/504 grids. Compare both the full goals and the strongest supported next-best option. Preserve final holdouts and all failed outcomes.
+
+Personal Standard retains 5–10% monthly; Smart Growth has a controlled-growth objective without an invented numeric promise. Aggressive retains 15–30% monthly, with the latest priority of 30% average monthly and capital doubling within 90 days. Gold, Forex and Crypto Turbo remain separately measured. Evaluation targets at least 70% eventual full completion and a majority under 30 days; the owner's accepted approximately 32-day Crypto option remains a next-best comparison. Funded targets 5% per cycle/month and Instant 3% or the actual account contract. These are objectives, not achieved results.
+
+The new [scope and research protocol](../research/execution-breadth-20261212/PROTOCOL.md) governs this continuation. Source approval permits development and supported availability; it does not fabricate performance, deployed state or provider receipts. The Signal audit includes all approved strategy routes, arbitration, canonical delivery, outcomes and editorial/incentive destinations. No backend activation, channel message or account start is part of this work.
+
 ## December 12 — Customer availability completion and distinct performance searches
 
-Current continuation: `release/phases-1-3-customer-readiness`, based on merged Phase 3 PR #296 (`9a1b93de`). The owner authorizes ordinary customer availability after reported external Gemini testing and defers Supabase activation to Phase 4. [Scope and acceptance protocol](../research/phases-1-3-readiness-20261212/PROTOCOL.md).
+Completed continuation: `release/phases-1-3-customer-readiness`, merged as PR #297 (`08c93094`). The owner authorizes ordinary customer availability after reported external Gemini testing. Supabase activation remains deferred until after the Admin UI phase; the latest roadmap correction above supersedes the previous phase label. [Scope and acceptance protocol](../research/phases-1-3-readiness-20261212/PROTOCOL.md).
 
 Signal Mode already has 21 customer-approved strategy IDs in the latest source (13 native plus eight legacy), as recorded in [owner publication](../research/external-strategies/OWNER-PUBLICATION.md). The four-strategy historical section below predates this decision. Preserve its economic evidence, but do not use it to describe current publication availability.
 

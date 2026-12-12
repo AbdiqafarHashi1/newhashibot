@@ -1,12 +1,28 @@
 # Mission 1 experiment registry
 
+## December 12, 2026 · Report audit and confirmed C2 break-even repair
+
+Classification: retained-evidence audit plus native management correction; no new strategy experiment, price download or holdout access. The report compares all source-wired modes with their own retained results and the owner's targets. It preserves the distinction between merged defaults, draft entry-only references, approved availability and measured account performance.
+
+MT5 C2 previously returned after confirmed TP1 while the break-even code remained inside the same conditional and became unreachable. Commit `91929748` adds the missing separate stage. Verification: 17 focused tests, including three regressions for exact partial/deal confirmation, buy/sell restart, missing H4 data, rejected stop retry and never loosening an already better stop. No historical return or provider outcome is changed. [Receipt and continuation](execution-breadth-20261212/AUDIT-CORRECTIONS.md).
+
+The audit also records the optional Gold RSI ATR-trailing demo/live mismatch for later source correction. All broad research grids and reserved final dates remain untouched; no live/provider/channel action occurred.
+
+## December 12, 2026 · All-mode execution breadth and Telegram completion
+
+**Active branch:** `research/execution-breadth-20261212`, based on merged PR #297 / main `08c9309450bddd31dd582912a119e26ed41294c4`. [Governing protocol](execution-breadth-20261212/PROTOCOL.md). The latest owner instruction puts execution performance and best-lineup integration first, **Phase 4 Admin UI second**, and Supabase afterward. Earlier text assigning Supabase to Phase 4 was a roadmap error.
+
+This study starts from exact source defaults, immutable available configurations and prior receipts, then freezes a broader set of complete approaches for each market group and applies each to the applicable Personal and Prop modes. Family counts, approach counts, parameter variants and account replays are recorded separately. Native Gold rapid tests require observed bid/ask tick paths; M5 evidence alone cannot establish seconds-level Turbo performance. Previously inspected data remain reused research periods. The completed 104 Crypto and 504 Forex/Gold grids below remain frozen.
+
+Parallel engineering audits every approved Signal Mode route, arbitration, delivery acknowledgement, lifecycle update and editorial/incentive channel. Source fixes and offline tests are authorized; actual publication and account/backend activation remain deferred. Results and exact reproducible receipts will be recorded here when the new runs finish.
+
 ## December 12, 2026 · Phases 1–3 customer availability and new mechanism studies
 
 The owner explicitly approved customer demo/live strategy availability following reported external testing. [Engineering and research protocol](phases-1-3-readiness-20261212/PROTOCOL.md). Owner authorization is retained separately from internal measured performance. Preserve the latest 21-ID VIP publication catalog and all prior economic receipts.
 
 Completed predeclared grids: [Forex/Gold results](phase3-distinct-20261212/RESULTS.md), 504 configurations across two mechanisms; [Crypto results](crypto-performance-20261212/RESULTS.md), 104 strategy/filter/exit/portfolio configurations and 27,968 account replays including controls and capital scenarios. All three Forex/Gold development nominees failed at least one later cost/block check. The Crypto development nominees did not establish an improvement over retained controls on the later period. Neither study earns a new performance promotion. Existing owner-approved releases remain available. Both studies are preserved in `e5a07b4c4ea6dfa9a0e19374c7d5519ea5d97aa4`; do not rerun them unchanged. Reused chronological periods are not independent holdouts and replay counts are not independent strategy counts.
 
-Engineering adds immutable owner approval, complete stream coverage, ordinary customer account authority, profile-aware live permissions, purchased Hyro Instant evidence/cycle controls and native demo-to-live certification. The resumed integration fixes are recorded with exact focused checks in the customer-readiness checkpoint. Supabase restoration/deployment, account starts and connected receipts remain Phase 4 by owner instruction.
+Engineering adds immutable owner approval, complete stream coverage, ordinary customer account authority, profile-aware live permissions, purchased Hyro Instant evidence/cycle controls and native demo-to-live certification. The resumed integration fixes are recorded with exact focused checks in the customer-readiness checkpoint. Supabase restoration/deployment, account starts and connected receipts remain deferred until after Phase 4 Admin UI, following the owner's corrected roadmap.
 
 ## December 12, 2026 · Phase 3 execution integration (engineering, no new backtest)
 

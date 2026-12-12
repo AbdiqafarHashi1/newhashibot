@@ -202,6 +202,7 @@ class ManagedPositions:
             record['result'] = {'success':True,'lifecycle_event':'TP1_FILLED','children':record['legs']}
             self._save(path,record)
             return  # Report the observed partial before a later breakeven event.
+        if not state.get('breakeven_confirmed'):
             if side*(stop-entry)<0:
                 self.client.modify_position(ticket,sl=entry,tp=0)
                 observed = self._position(leg,self.client.get_positions())

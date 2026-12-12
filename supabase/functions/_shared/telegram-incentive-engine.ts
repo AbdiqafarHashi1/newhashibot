@@ -135,9 +135,9 @@ export function getUpgradeIncentiveBlock(customCta?: string): string {
     ``,
     `━━━━━━━━━━━━━━━━━━━━━━`,
     `💎 *UPGRADE TO HASHIBOT VIP*`,
-    `Unlock real-time institutional Crypto & Forex setups, complete entry zones, dynamic SL/TPs, and automatic break-even trailing management.`,
+    `Unlock the eligible Crypto & Forex/Gold setup streams, published entry conditions and each strategy's own risk and exit plan, with tracked follow-ups.`,
     ``,
-    `🔗 *Direct Upgrade:* [hashibot.trade/vip](${VIP_UPGRADE_LINK})`,
+    `🔗 *Direct Upgrade:* [hashibot.app/vip](${VIP_UPGRADE_LINK})`,
     `💬 *Manual Access & Inquiries:* Text ${VIP_CONTACT_HANDLE} on Telegram`,
     `━━━━━━━━━━━━━━━━━━━━━━`,
   ].join("\n");
@@ -151,7 +151,7 @@ export function getContextualCTA(trigger: CtaTrigger): string {
     case "after_tp1":
       return [
         `🎯 *Target 1 Smashed!* (Real-Time Trade Management)`,
-        `VIP members had SL moved to Breakeven automatically. Never miss live execution alerts.`,
+        `The published reference reached its first target. Follow the original strategy's management instructions; a channel result does not verify a subscriber's fill or stop change.`,
         getUpgradeIncentiveBlock(),
       ].join("\n");
     case "after_tp2":
@@ -163,7 +163,7 @@ export function getContextualCTA(trigger: CtaTrigger): string {
     case "after_stop_loss":
       return [
         `🛡️ *Institutional Capital Preservation in Action.*`,
-        `Consistent profitability is built on rigorous 0.5%–1.0% risk sizing and automated protection.`,
+        `The published reference reached its stop. Losses remain part of trading; keep position size and protection within your account plan.`,
         getUpgradeIncentiveBlock(),
       ].join("\n");
     case "after_expiry":

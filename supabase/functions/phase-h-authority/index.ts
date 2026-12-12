@@ -20,6 +20,7 @@ import {buildCanonicalDemoBundle} from '../_shared/canonical-demo-release.ts';
 import {EXECUTION_CANONICAL_REVIEWS} from '../_shared/execution-canonical-reviews.ts';
 import {enabledScannerEntryReleases,executionCandidateModeAllowed,executionStrategyChoices,isExecutionCandidateSelection,selectableEntryReleases,validateExecutionStrategySelection} from '../_shared/execution-strategy-selection.ts';
 import {validateAdminAccountControls} from '../_shared/admin-account-controls.ts';
+import {executionResearchReference} from '../_shared/execution-research-references.ts';
 import {loadAccountOperationsDetail} from '../_shared/account-operations-detail.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -254,6 +255,8 @@ Deno.serve(async req=>{
     }
     if(action==='admin_strategy_choices')return reply({state:'LOADED',
      data:executionStrategyChoices(provider,environment,releasedIds,ownerApprovedIds).filter(c=>executionCandidateModeAllowed(c.id,mode)),
+     source_default_strategy_ids:defaultTierStrategies(provider,environment,mode,ownerApprovedIds),
+     research_reference:executionResearchReference(provider,mode),risk_policy_applied_by_preset:false,
      released_ids:releasedIds,owner_approved_ids:ownerApprovedIds,availability:(ownerReleases??[]).filter((r:any)=>ownerApprovedIds.includes(r.strategy_id)).map((r:any)=>({strategyId:r.strategy_id,...ownerApprovedAvailability(r)})),owner_trial_choices:ownerTrial?ownerPersonalChoices().map(x=>({id:x.id,label:x.label,market:'CRYPTO',demoOnly:false})):[],owner_trial_available:ownerTrial});
     const strategies=validateExecutionStrategySelection(provider,environment,body.strategies,releasedIds,ownerApprovedIds);
     if(strategies.some(id=>!executionCandidateModeAllowed(id,mode)))

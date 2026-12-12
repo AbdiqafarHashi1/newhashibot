@@ -1,0 +1,1270 @@
+{
+  "input_cache_sha256": "493082c70fed1683dbfa89438cd20facac5acf437e3605615319c88cc9f2d766",
+  "hourly_volume_archives": [
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2024-10.zip",
+      "sha256": "e3dcb9fe9d70fea19dfbdc5294044da69b9061c6f7411e99468825fac1ce8d61",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2024-11.zip",
+      "sha256": "0675e55056748489b8750cf6088a666f65dd4fd932d7ca5bd30491f5996b5f3d",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2024-12.zip",
+      "sha256": "b072f3147b3e390c81dcbf35830a12ff7d53a73236aa44a9eea78199502529cb",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-01.zip",
+      "sha256": "9ebc05c9b3d5ab3591edf65bc5c7e5dbc2f96c1efc4adc4ea198c651a99a41b1",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-02.zip",
+      "sha256": "077d761098eb5f2dbde65457833b9edab41ea6475284a77fcce0d4bec1bfb5cf",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-03.zip",
+      "sha256": "08043384c3336b0fa3eeee06e113a6f1eceb6d3fbe7b2971e9b9fa83625fdfb9",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-04.zip",
+      "sha256": "2adf7c1be412e43b04a128e997f4cb1e5e7f895f55b6e1bf66621807f221f274",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-05.zip",
+      "sha256": "2e736b9e792d5ae9d4607d7426e4530020762cb898d580b18d3fb0faf9d2ba8e",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-06.zip",
+      "sha256": "d1d9d5dbc540c19dd882305937f864f59ffffe3f5449a6b05b3f95efe7ca4fbc",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-07.zip",
+      "sha256": "3f471677b97cd3c5c21e9c1420bd7d58c1fe4041a3d2e195369277298ca01ea2",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-08.zip",
+      "sha256": "a240d3f766cd5c3db4e0702cf660ae54e327ec67aba169dda55abc90cae055f2",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-09.zip",
+      "sha256": "b15817c45e6ca13a907772591664a57e00b711fecbd4285f2a16ced3c7023019",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-10.zip",
+      "sha256": "b173469216acad36058ecfb0a5432471ec58b3c49032246d4d687dd3af8ae34a",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-11.zip",
+      "sha256": "75c4069b8ff93aa5e4064e885077426fd60f1cf6239a728b2d4ca543c0210d5a",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2025-12.zip",
+      "sha256": "41e977a06b7806ce1398aca5f9075befffd1e6303db891795f3b179c762709ec",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-01.zip",
+      "sha256": "6c15ac5fd895f26bf8e12b99df6ab9aff637dc94b37128e92c75c19887d0e3b3",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-02.zip",
+      "sha256": "886fca9764139a1d71d97ca28e0a2cb30fe7d6f44df9be2539452c02e3c4e775",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-03.zip",
+      "sha256": "41199df2dd62c333ea306d28de331bfffbbfed03609d100c63b2de1d173f7414",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-04.zip",
+      "sha256": "c822801b16eb317f4672e376a73664f2e5f9180409c57b6c7517707f4f873e8c",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-05.zip",
+      "sha256": "9a367708c90de999a7a9d3114fd111ff28203b13c8daef77d154b5216fb571f7",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-06.zip",
+      "sha256": "30bba473837a672a6a00a181a447446852414e6927bbda6684f873571788e9aa",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-07.zip",
+      "sha256": "a09f135066ace6925ce051ddbbdd4345c103423fbe35d32b568942de978dcc7c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-08.zip",
+      "sha256": "b594301740cbb39818ba60f2835e4636aa06ad53308e25b1b312f1443fe0ccfe",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-09.zip",
+      "sha256": "07ab960882feb6d3120673a851f2a654c4c3f31f3a74d1f3fc4b0351a8ee1483",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BTCUSDT-1h-2026-10.zip",
+      "sha256": "da0ec480b8857600067635308423022972e994d9dffe8b0251f0b7813018e2c8",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2024-10.zip",
+      "sha256": "b4cda93568426a315e1de2fc7ca0ffb56586495680b233ffd7ce6bec11d18713",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2024-11.zip",
+      "sha256": "3e8286eb77062f7c1047ee32aa1ce98dbf42f8e8029acebe38cc1bdd33967c63",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2024-12.zip",
+      "sha256": "330397f0cfd0dc62253ce6cf61ec142714fe65592a9f8447e4b88ca428bb4c9c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-01.zip",
+      "sha256": "99928eb8fdc5d565d317b0e9685e07fc5f9487510a39b8675d7374cfdfcbec82",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-02.zip",
+      "sha256": "d7466620f50bb4048080ece1deab8eb0298274413a3eb2a9f4c728536ab3c647",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-03.zip",
+      "sha256": "9dbad1e542ff8344fe8610450cf71d5cb98e1af2e8f2d7a31dbe8679ef263535",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-04.zip",
+      "sha256": "238c691129962d9fe08aaca46ea367f911e62c58a820a8e5ded371bff7f4eec4",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-05.zip",
+      "sha256": "201829c864a26677ad0b53df5b0491e9eab00e6f48e1a8bf5204dc7d794dd7ea",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-06.zip",
+      "sha256": "45763ee27ad110703c6f71d9ec80711de151b8211b14ad98cc978c4d5ede82ce",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-07.zip",
+      "sha256": "e9c3dcdc09de72386d465800c665169c9bb011f35d350f9ba9bc7b4d7a69876a",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-08.zip",
+      "sha256": "51e3ca163e71691ebb43b55d32698fc5c25506ee2e663a195d8e5863194908c2",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-09.zip",
+      "sha256": "9bab9763c1cb2514df907fe6e746405428c6b92cbba12ff987e4820b2a8726f0",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-10.zip",
+      "sha256": "6c51ad0250f4174431c659a3c78f604be087e844c6357e5feb48ba66e6bb1862",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-11.zip",
+      "sha256": "4b5622c5a4021b1a0bbd2d1fa754bb9d13f16b996d79b153b423bce0ec154f26",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2025-12.zip",
+      "sha256": "80080e1303ab2c291e53103d703b5364ef7a3da36dff5eaf45044cca74e764ca",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-01.zip",
+      "sha256": "d710e68cf0dc90759814647dff64be482b4ddd05bf332adb73126885cb2979d7",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-02.zip",
+      "sha256": "97a6c569361290917a525d54d5f964af1642dc2d281e162834b4685157016540",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-03.zip",
+      "sha256": "9ec5e28db1e0cf093d5c756b85329b43db730d6f95d6ed142a9717044b1423c2",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-04.zip",
+      "sha256": "b72f5a102bd468d1e3d0c3b88619f1354a29e81616f9a55935d2e00837958e4b",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-05.zip",
+      "sha256": "5353c7cd71f610eca5a58824606ba1016efe34ea62fd6e6cd4b7be4b99277915",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-06.zip",
+      "sha256": "138bcb6c7c8be4c5bdd8048fa417be551fbeffe4024f64e5bef5ed30d3069d8c",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-07.zip",
+      "sha256": "2036043c65c50a1d9c817db4c93db0c97366851d7cc972efb8c5e951cb3b5cdd",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-08.zip",
+      "sha256": "52ede96e424bdc696b4b7a30aa4f2f56cd32e58c6598400f25f7b3a8dc6cf50a",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-09.zip",
+      "sha256": "f4331baae4c38dea1c123836808f3353473cc28e6c434ef38669698ae79599fc",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ETHUSDT-1h-2026-10.zip",
+      "sha256": "ead58fea8a5e4a3f173818428b7e32f0bacfda035896b96fd13a25f0823d5ff5",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2024-10.zip",
+      "sha256": "ae94c6ea35e4b98c5a2e41a32a9d75e18793ced7c3e55c9e524a3e0c43ae75d7",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2024-11.zip",
+      "sha256": "620f261485e352e46458f683129cdf5141d2f70222a70b65228d6473f884ca81",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2024-12.zip",
+      "sha256": "bdb5c900670da54eac3653f7be69529dbfeb13574aa6072049ff1c419d7f5567",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-01.zip",
+      "sha256": "372c98abd2da7bbf5e3cbe39e77296efe8ef4e94790c3566da3e7313049be7b8",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-02.zip",
+      "sha256": "863aeb10c3a31a5a9da82bfbcd120740c0dfad5078a579366caf166f58aa9b34",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-03.zip",
+      "sha256": "04b504d8b18dd7e1dce1783add7bf40df0132e6aeb9932a46aa950abb36534c8",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-04.zip",
+      "sha256": "6d8784d0f2a936547897208aada8b57d65104bd3307cfad32fb39070fdec061c",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-05.zip",
+      "sha256": "b20e5bf7b4b3b3d5c0720ab2d845e03933ef08f15d3f06570b009463ba12bad9",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-06.zip",
+      "sha256": "72d6fb9cab913d98220a06a08eab70a361b5d3fe84ea9701420e5f2cc6600c7c",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-07.zip",
+      "sha256": "5493328c22d7804c5d64298e8ac475786eba0810cdb31ed6e6134f5720c5a2bc",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-08.zip",
+      "sha256": "ff753c960ffa6954d3ffbd9cf6f6a0f8d2b280753cf868ebe4732d0afa5a14fd",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-09.zip",
+      "sha256": "9cbc37023b21bc91802c38689466e2bb69eff22e55d6012c6feb0bb0bce56004",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-10.zip",
+      "sha256": "8d96a116ab53375ce88316e027fed319d625a35756122ed4af79d75584133b97",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-11.zip",
+      "sha256": "2a74a61262338c2cf49d65d3c2d8e5a27ccda3aadedeaeed87da0544b13fb372",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2025-12.zip",
+      "sha256": "7c25b753fd893dc697b5e7e8a1d0db904150181be7b7991cc05ba5b08f81cdf8",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-01.zip",
+      "sha256": "cc16e807c075689a73f096b7603c34f1eb289bb2d782ca8f6147e4c42632ed0e",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-02.zip",
+      "sha256": "fa733e5400163477fa7eb544a9a7e04b5c679656720ccb7f92787fcf33b739a3",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-03.zip",
+      "sha256": "5e9440665d3e4209c320e2dab897b5c3cec578800e669e1c8fd3503f157e49f1",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-04.zip",
+      "sha256": "2f466580c7e6d2e02a67a968428c0f9b987108cc1a3d2ba73061e329aacc208d",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-05.zip",
+      "sha256": "0d1aef19746005c140421825e55e482813330b19a82cbc24c792aaa0464778c2",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-06.zip",
+      "sha256": "5b6913a64843d8fbadeb1783a2ef064291355a33e6eee84f1a03c7e8786acfc8",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-07.zip",
+      "sha256": "4a88a47617d14ba94ae2154732ba724497a8cad66b1d7fd0dc4f88216101e0be",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-08.zip",
+      "sha256": "a25ab3dfcabcf739bd8bdd0aa9b1302865d5c571a5af1ffbb6e4a2b5c26ab833",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-09.zip",
+      "sha256": "e57f44b7df1f4269a06395c161d3618d9bc3d56e623825fc77c615d713a19263",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SOLUSDT-1h-2026-10.zip",
+      "sha256": "01758aa27caa6379505f3a50c0c096a3002de3b2c1ecbb516c6f155c8d31196c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2024-10.zip",
+      "sha256": "61cbf128a512f6465fa4f4b37e197be6a2c609425bc1ed47fa5fa3b769b3f0b8",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2024-11.zip",
+      "sha256": "a750faf8eda4dcaa25a8ad54dc7722a68933a437eff20aab15ebe9ab1a3015a8",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2024-12.zip",
+      "sha256": "08f0de25e68d8f913f16abbdc13f49047d8b6f624cb748c89900231f75b2bba5",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-01.zip",
+      "sha256": "480e6a9873f8186a2f4d3b2d6e4fd85a91b951f3cec01a3775c272cd76630781",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-02.zip",
+      "sha256": "924fde9c32553b6d2dc05259a6e963555a0cca9e8fe522d04a0adc71729c0d27",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-03.zip",
+      "sha256": "5efb970f41e93decca8a1a63565a96e7e254f005629f2c0eb0658a195441cd9f",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-04.zip",
+      "sha256": "332087b75ad18a7d26831c6d7f330b8b56ec4a48994ff4f2f631d841a021e91f",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-05.zip",
+      "sha256": "f915ca779e9a4374fdbf67e4c6fad61d658a1ba88ad6c87ab1c30e4a0e49ed81",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-06.zip",
+      "sha256": "fdc070996205a34c55c14eeed845d0bd1fe61df6fe88f4425de239e450410895",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-07.zip",
+      "sha256": "0ff42769eeadf4bc0980a5d4d9b072de8d67a2752ba90f90cf8d5f824ffcb6f2",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-08.zip",
+      "sha256": "7799b5fc05c2c545fb93f138a996e9668b620fb6a2efd8aeb02286c33729be0a",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-09.zip",
+      "sha256": "71b5dc897f0114388ac7abe9dbc9591179fdd2ccc51eac04cbb95956defa720a",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-10.zip",
+      "sha256": "f14f961a508616a7729228f99f493f4f33c60baee3dcc5fdde702e903a1ccb78",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-11.zip",
+      "sha256": "9d79ab1156dca1589557316f7657c898e0dfd20464b5eebdc71b65bd9a98f508",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2025-12.zip",
+      "sha256": "50eb3f3519bc4ebea682d886edc2eb61be66c399963fbc11605e1b96a67cee97",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-01.zip",
+      "sha256": "304aeb41cbe641e8e4d39d9c6b839dc372e07efdd49e5b14d9b62a5128f1deb8",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-02.zip",
+      "sha256": "bd95d4f6cb4988b981b3e6ae88d6a8ab4123364faf44d6e5ddd93956618d5564",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-03.zip",
+      "sha256": "916f1669dd934c78b9d94c655d9fe20e95ab355e11650f2aced3561efde05f1b",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-04.zip",
+      "sha256": "ab93b4954e1b531766ba46e4a079a06f767a40b16cc14a9f8f321ab80af19ae2",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-05.zip",
+      "sha256": "30273c8778fab32eff2cc1343b3f0fd1087005bca859786cffe4fe8169b4cd97",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-06.zip",
+      "sha256": "f26db58471a44843813bd757923e999a9d8d8b421fabb11292c015993795d2b6",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-07.zip",
+      "sha256": "9dbdf2f4b57be325d70455ac36cdf403cf8b90d56688bbe72e930fdf74b832de",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-08.zip",
+      "sha256": "387e1aa225a3984ac4add2764a9b948c0a255fb38c24b8714690d1d5dce4d48c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-09.zip",
+      "sha256": "490701edf518fec0d78441d9bc6adcd92e62c837aca2f4e4e7d6ef37a6c9c68a",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/XRPUSDT-1h-2026-10.zip",
+      "sha256": "4bf9373e1045c019420a6b62409958bfd188e5e90b2a6beba430165036c8b3c6",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2024-10.zip",
+      "sha256": "a18e0817ae976c6b0859f8a5cb1fd22cf0e69c8992f9dff2bfab098ef4010849",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2024-11.zip",
+      "sha256": "6c1ad7c2aeaa31a5221c9eb96cf6076eb318851c5d15ff4e60921b6419405b2c",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2024-12.zip",
+      "sha256": "324c97541d0395d7c5d882f5fecb0e85b74e0569265f70319b3afd3860f3a466",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-01.zip",
+      "sha256": "d7a3c3240f2214756249042ec7d914008d13457d2fdba41571607e5243a2513d",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-02.zip",
+      "sha256": "3cc05e52175fbee8638a83472b29cae87ed409d3ff95391fe260f94f2a991bf1",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-03.zip",
+      "sha256": "eab50e62bc9d8c8c65b9da0e34af0f80bce41624a6b385148a5c1bea05216999",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-04.zip",
+      "sha256": "0c2472f4288c96f99b3e0ad4ff705658c7d62b922a52fa1ac9d3abadcc25d9b4",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-05.zip",
+      "sha256": "e9efa6d5f3980d3c5be1a9b3f45d96a1b6bc116b53149d311e506ae1280ffde8",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-06.zip",
+      "sha256": "b828c5ecd697ea470abb5745a41589987198213d08a2c205ffa128258d071f84",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-07.zip",
+      "sha256": "d88f08146b11fae863886e93981ac9860f59c99924409f759eb3954993bf2e6a",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-08.zip",
+      "sha256": "be006aede18c8a2e77c77a705994f0eccf0b7364850df35d27e4b2c4cc443db9",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-09.zip",
+      "sha256": "2d3d4c796ea41015339f0e16142a6da13bc6d1cb5ebcd202a1164ca791cb4350",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-10.zip",
+      "sha256": "d771a6b2e109daa57db991ca7ea5c723da5f1af25d039d6f316c657a096824de",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-11.zip",
+      "sha256": "75de6507975d1d2e615a97aa4b9fb1054f89c14922910b822a0e3b1b71718dc7",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2025-12.zip",
+      "sha256": "a545fd0880bb7fe0a1790897de4e5e2bd25b993832bc2d4c27176b3108832c50",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-01.zip",
+      "sha256": "e7e14cf37810e776f93007d3799448855bd078005c98357a6d16584022290e46",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-02.zip",
+      "sha256": "9beb008667ca86ea8a1fe9739f8a7e1793c2ec539ba9bde329eba93973d9f177",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-03.zip",
+      "sha256": "1e50c1fb04976debffed8500fc95e8418233a0a020497e813774b700b3bba6aa",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-04.zip",
+      "sha256": "197440860948507349cda7242530861f42c8879e551e2673a7bd144a286b3303",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-05.zip",
+      "sha256": "61c5e4bd190326a5de1dbb69a91716b75212573a282792b260b7cced9a335709",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-06.zip",
+      "sha256": "d3760589416bf315de18bb9557cb9ced5d4f92bc89d1bfcd4dbbe2733ba5d355",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-07.zip",
+      "sha256": "1f5f1a843bd6347c9b9ff2afd8f1d90038dfa999ae20840dc14f4561d3d48d50",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-08.zip",
+      "sha256": "20c98a1ccd5eb2f8d8d120d1d96e7d63dd5cacd79062813e2fa8097b92cff39c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-09.zip",
+      "sha256": "2ebd9f79a198e86070fe860b7a3cfbacc1cffbb85cf281f981ce3d9363c4e6a7",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/BNBUSDT-1h-2026-10.zip",
+      "sha256": "bfc19635c0f337b83aff15ae6b4072d269e61da3528496a62976ff179a8ea647",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2024-10.zip",
+      "sha256": "c7e5bcdcb880bbbeb2d01f7e71aa13399b9527419b904ecd7fb7b2af52c0cc34",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2024-11.zip",
+      "sha256": "0371403300da1fc250d657f7261093366ee38faf8ff09da926d1866065ff8cf8",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2024-12.zip",
+      "sha256": "8d1c5b6c642ab19b5d5427b54fb72f3794aa548640c2c6b92afb371ddb4c812a",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-01.zip",
+      "sha256": "427a82105e4175baad3486e4b47e1cc604aef880865fe30236a7b6b431703481",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-02.zip",
+      "sha256": "617fe97855251983542f1bfb8badf2a30f908d4c88ad87d89d6ac205944fc056",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-03.zip",
+      "sha256": "adbf47f194daaee202e2de6d4d607b393705d17d3c84bafa84fa79480419d187",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-04.zip",
+      "sha256": "54ac07724ed6db19c0600627b318f1efa36bcacdb727538f9aa0c2085c01be0d",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-05.zip",
+      "sha256": "5efb8967b310b24a583a3ee67ee1777519cd4ebb2d6e11cf5521ffe03e899d1d",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-06.zip",
+      "sha256": "9a15a61f50ede3a051bcd04f31f5989f01bc4d07c4421fa84d53e65bb75eee04",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-07.zip",
+      "sha256": "e69cbf8ea04f67369d12bc54d26e2e041c33a0099b398d7372500efeff0130d7",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-08.zip",
+      "sha256": "bc384b2253ad9d7fc4e6633aa053ec91df72339b2dc7760bfa33187d021cdfd5",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-09.zip",
+      "sha256": "39e138a7cd56e74f5f18eff6569712f86dc87789621c75d8787cc544d6f60881",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-10.zip",
+      "sha256": "df73f1b2509f9d33d2956c8adc42f1d5ceb7c54aa1622cd5b2ca5680a7b38dbe",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-11.zip",
+      "sha256": "ba04cf65120b38cda631142bf739a7c69f330021d7b568173e4678eb60c81d55",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2025-12.zip",
+      "sha256": "58a8271d49a8dd9fcf3044849e8fdbb4722b70b4e00061464bdcb069529b5442",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-01.zip",
+      "sha256": "cbc685e1bc177a494010c94b040bebcc9eaba60b7650f38fec08cbdfcaa57e2c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-02.zip",
+      "sha256": "eaf60970a1ec65c6249ea96ab981a2c408c80905a3bf86069b526a0ac3785e93",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-03.zip",
+      "sha256": "a860e9dd8d6f336f8b00ced16765c7204481eb62a8ae07b38cbfc6979b922a41",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-04.zip",
+      "sha256": "5ff55e9f57612317342b5b7376a173ded35f303b952c2deb46d33d2379449ce0",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-05.zip",
+      "sha256": "57b1a7622b5dc452882376e8aa9374d94a054f68f54719962ac9bbd6d1a10e3b",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-06.zip",
+      "sha256": "a7f64ab230b73294500e5e12efcb2ca7e6124e067dc5509f4874909a578f7dfd",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-07.zip",
+      "sha256": "74da55c804cb4a3bea951205b24bd2583c360624e0abdc43eb51dd54d4920ccc",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-08.zip",
+      "sha256": "71247f5f7704590576a4cecef0606135f8601a46ae91d1368aab0dbb809e736a",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-09.zip",
+      "sha256": "554d03c9b5f688e25d7143791099884de8f4c582240aabe934eeca917e91f0c7",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/DOGEUSDT-1h-2026-10.zip",
+      "sha256": "ea95f5acc38193e72c50ddfd0c7abbe9690b803d11d0a2b0059fe55f23602cc2",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2024-10.zip",
+      "sha256": "26e9695ff1240db2e55b470eb03b7513e0aa419fe64c21e5ff0d3cb00e2bd6d2",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2024-11.zip",
+      "sha256": "ae174ce29c78660acd502dda2d9d6099a97da38854728802d2b8aaafc1d824d8",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2024-12.zip",
+      "sha256": "9de45a59308307109b1a0356fab9a317685861e9e4012e33d2cb703d094ded51",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-01.zip",
+      "sha256": "53a311b0c7aa0cf0e5f5d4728b386a4ed81dca86dfc20f78dc507b3edc6e6761",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-02.zip",
+      "sha256": "04c24f476d0bcdb121daff8dac9ea979d657a2433a5b6c5c315744ca17af670f",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-03.zip",
+      "sha256": "23d01b3ff0e243d8daef911dfd392ffb905e221741afd7bb2159ef440e237cc5",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-04.zip",
+      "sha256": "058e73f16ca89b66a39c2fea121d228d36414358ffe23636165663c1c2fa4626",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-05.zip",
+      "sha256": "5a1cec74bf5966540cb917cba7261e9ee09129b2875c6e89d91cf2fa7a5b4a94",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-06.zip",
+      "sha256": "704b2961a9bc86f1e817962ba8cf63f3a6b0a55559595c6b51a020bdedf7771f",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-07.zip",
+      "sha256": "2790f3164f97785530cfb369e540b2efcfc0610f36782a63d0d765614660c0cd",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-08.zip",
+      "sha256": "28aca3def5a284c4c3bada1acb9f419c5afbf380f60322957013cb0b7d7eb5b8",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-09.zip",
+      "sha256": "78deea929f5962f785cc8ee57863189c4e51625f367eb3b86b9095e569793855",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-10.zip",
+      "sha256": "b8f43124972edb985af2443f69183ca128e75f93233c4eba1aa9f59da9bd848f",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-11.zip",
+      "sha256": "2615beaf43d4819a15264e6adc4cd6e9019539ab9620cd58b1027ff6e1462dbe",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2025-12.zip",
+      "sha256": "b422cc2a0e75d23d6e72e917d8655ebc50a3b7a2102b3592353893bbaa0d044c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-01.zip",
+      "sha256": "841ad95dc050bf8235137aa6db14e379eb9a0cd5e904905bbbeb416226ca54bf",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-02.zip",
+      "sha256": "52b7c3ae67b9e5faa38d49697b0ab8a3058899dc159f949aa817eb91d0d43d08",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-03.zip",
+      "sha256": "dc9c74c842c8dc9d739f689bc1e6c843cfaa10a6aa9b66f7f14ef322e53f6991",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-04.zip",
+      "sha256": "330c5145366e46d3ce11c0554e549e250df703be7570184fefd86a4db4ad8eb7",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-05.zip",
+      "sha256": "eff9574f5906bbf0f026c91961f900c36e5379e5918802960aa6386b7946c141",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-06.zip",
+      "sha256": "d0deb5c979fbc81b7dfdd1b35c0bb5425941b5f7ac270f30baeaa466208e3edc",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-07.zip",
+      "sha256": "4375f0ac4ae192e863fb4722df9afec601409a3fa48e1f7bdcac0419f4159389",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-08.zip",
+      "sha256": "9b6515797f5fbdbd5aa4d44ab021be3602c4681138d79db794154e8a07f86975",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-09.zip",
+      "sha256": "0cebff0a67f03f9f460a66305d74b0f51dd3d6115184701a57bed5c0c5a16f69",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/AVAXUSDT-1h-2026-10.zip",
+      "sha256": "4fee84769ad879ddcda18de0c00fa49b7cfb8526c8091455ac92326847dbcb4b",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2024-10.zip",
+      "sha256": "1f1c02e319c04a8ba3fd0d62760567f6868b781de2e9661d49f5d8da1236d01f",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2024-11.zip",
+      "sha256": "e91669c64348377b593398eff836b64c09a149e6d80fb90cd50b5d32936586c4",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2024-12.zip",
+      "sha256": "fce2aa49ee43b716abe37b235b680d4692530235ccf0c2ee4d281daaf70698d9",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-01.zip",
+      "sha256": "04edde44f5fe5aa72bb935e4ce110b570e22dfd7e49832efb5755c4db5750601",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-02.zip",
+      "sha256": "6888afba85650ae4a9f8a64ba1d975cfbafd7f3bcf8ebcbbc534118afb493ed8",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-03.zip",
+      "sha256": "1cbe649d0f91846bbcc1f3563f8179bf875e01b8b6b2bb074c3594234b13fc8a",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-04.zip",
+      "sha256": "2998afdca7b4d9d2c328ea1261b478d011af0469b9cc00246825c44940d1ef61",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-05.zip",
+      "sha256": "ba574e76e7e394db368df3dae93028f6c1e7039c0513b3cc50d0ab82ec8c18a0",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-06.zip",
+      "sha256": "e5db5f3c3586190e79f3a07d2de9128ae8f8a8b57e2fd7cf0fdd275954c89f24",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-07.zip",
+      "sha256": "cc46f354c454f6a605d6ba46e297101c3a76c0b3bd3715b9fd0baf3f09a1bef7",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-08.zip",
+      "sha256": "c1fc858b4e8e66b23a44de8fc1425c011a0f7d5ea3de6ce4a353e449d151663d",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-09.zip",
+      "sha256": "a2446b829ed50ee36fcc9dcb8ec7f3f13020780038fba463e4b3c4886f7a50e9",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-10.zip",
+      "sha256": "14405bb15e83736a3f6dd7002d9c004e7e4ac995048c0a255a3b353ccbf15143",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-11.zip",
+      "sha256": "7f742dc542fd1a44c939c280a930a60d6cd09f80ecda663b0a4d68a6d78dbffc",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2025-12.zip",
+      "sha256": "c3cce27fef03ab32877eb50b16b5f9e6c1f8cad851d3fc8b8d595acab489c6aa",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-01.zip",
+      "sha256": "b7265a8b978b0711cf3052c3636a3a860e4110a6f5b1e3bad860ef0867dbf8a6",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-02.zip",
+      "sha256": "1fe8d004e6727b305ea2065b0f6e91041fcd0b23b77d7559d23bf6bf6b91eca1",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-03.zip",
+      "sha256": "c9ea03089caab7774d455df3a85c99b14b6e11af7b280c84ca380ac48ca52c46",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-04.zip",
+      "sha256": "10c78e9a5dd554125dad89aeb5066a89b42d2895a107921450d5b25e2f5a53a9",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-05.zip",
+      "sha256": "fece4fba9d49887f6e87063cc24b5ee7bf5aab2d19b347e21b8588323c72e2a5",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-06.zip",
+      "sha256": "1959745f56af66b7c9b6977c213fb828568b766b910d3798ffc3096bf5f00af2",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-07.zip",
+      "sha256": "627adcc5610e00deae964e78a60486c273eeb1d821b6124e31f919369925f71e",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-08.zip",
+      "sha256": "dbc869b6098dcd781b959a2fc36c56ef31ed718f5b2019765b886a0d434464f3",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-09.zip",
+      "sha256": "d8fa671d4a22ac66ffbbc4f79c598b679bc7ac9a735bd15278b55738625f666d",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/LINKUSDT-1h-2026-10.zip",
+      "sha256": "70250c0c68ce300e631f4f5115275822b093cd9b32716d234538de92268a9b91",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2024-10.zip",
+      "sha256": "8ec14ec1c2c2378a94576e0e86a1c554804fb1ecce0543f29f67c9fee65aca8f",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2024-11.zip",
+      "sha256": "3b837aa2122ea31f9537a60909ed3f50460c4b15408a4ef5bb670c9d64fe25d2",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2024-12.zip",
+      "sha256": "4b865a902f465b3b947fb5a4b539aebfcf23d512caa0900e5d655642cb012e9f",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-01.zip",
+      "sha256": "315e9c400fc4a7b8fba977ec977f39a8ec663901ba7ca209946b65bb3ef8e21b",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-02.zip",
+      "sha256": "f1257d71580905d76ea4852e7766340a4666c2d849d42cfc7865351cb48cd700",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-03.zip",
+      "sha256": "aef15475022d76f3d594cc6846f718ed84ffea2be2c0ebca87b7cf1525c74c49",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-04.zip",
+      "sha256": "5f199888cdeb3212cac4fc193077fd2fff312360bb9b2c89560e83eb266eae59",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-05.zip",
+      "sha256": "a426d570ff007165de27f69115ee43752f0c0ec94154d8b8bb08eaf1ce665b08",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-06.zip",
+      "sha256": "1a74bf1ec6784a46a3598abca120d7f6c36558de9f6b676b0a6c0dd880bebad7",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-07.zip",
+      "sha256": "c9ddd21c1145f65dc9008cb9dcfa06704872feb6b4d802f0b32eb6ad18b05c08",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-08.zip",
+      "sha256": "a2865cf41f121baef6b19f2c4c86a73dc74f1c3b651f0e6beb41566a91c2f349",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-09.zip",
+      "sha256": "51244de764f3d036f6d9a06c310bf0f04213217d51e99fd02777bbfe1855cd64",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-10.zip",
+      "sha256": "080df03d50967b4a9c569ed122e14d5fff2eea25ed5a47fbc8291065bbf0fc84",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-11.zip",
+      "sha256": "0453f5eac93b83f75f7a77fcd1cf7c9b7f825e9648c588f8d4811ba4875b872b",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2025-12.zip",
+      "sha256": "a95407e4cdd7ac7925c6eacf2eb6472540caadd4cb66b8390f7d9b696751b05c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-01.zip",
+      "sha256": "98bd1c293e3bb12b64afeec2933ef68e260b2b78a7e3fc6546f21133357ff081",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-02.zip",
+      "sha256": "8aa6bd5ec02df88d0b2e35dfd0367237ce2c246c8ff67d0729a7b53a22680288",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-03.zip",
+      "sha256": "bcce75a306f10931ddfc4b4cd5f06e0534b92bf1e10aa96220139bf59bdf2fec",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-04.zip",
+      "sha256": "07185d0fecd4048c4c05feb853101609c5a5b6cdfe95eb46efa1f1de24b799fa",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-05.zip",
+      "sha256": "cd3d1a5984d6ab0d13d191cf65954844bedcf601b2e507a2d68b65e77fd16464",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-06.zip",
+      "sha256": "5d8237fbf1ad0cf4cff17176f3a39391cdf9f0e75d94f70c399239d9963b0f9e",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-07.zip",
+      "sha256": "f13172472762036b453eb64c8a0ca2cf0bc4ac992e356e5868b77fa7181cfffa",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-08.zip",
+      "sha256": "90ce775645a0a5ebdab10c74c94ccf50e9283291cf8fbc5ee5ddcab7b1e9dfcc",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-09.zip",
+      "sha256": "df463773ddb86176b887638cafd14c026ed19fa550bbb824e15c7cb70831c1eb",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/SUIUSDT-1h-2026-10.zip",
+      "sha256": "47b470385e70fad1d3e9475f70b64317b1c87a74991259c299ea1fb00b803e17",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2024-10.zip",
+      "sha256": "883e960011b0a10a773bad66c66ba54695f72ba2435d91b3b283d2dd5d95cc00",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2024-11.zip",
+      "sha256": "6bf7afb2126cfaa2ace32b3551de1e9cf7cf3d95ab6636f686ac0a3494850d40",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2024-12.zip",
+      "sha256": "989a91a71dd93b5511c5ce7c2374acd215c0a51a2d0ddf477d35a8261fae90f5",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-01.zip",
+      "sha256": "27fb80bcc9c164ae67ce8bf2084c748d4c28d956083e1cfe61c0d9f803ce0ee7",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-02.zip",
+      "sha256": "f79607b33b72502f72d13676a1d30609bb42ab0ad865a55d725ff87b0efa8f36",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-03.zip",
+      "sha256": "6ed5c1f5b931720d693f9ade3de8c03a825a53d97fc1f6d8f0a964b0fe295639",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-04.zip",
+      "sha256": "e328a24f922020dd2de0481ee828e3ea9e003a6524c5ba381a8ec5b8644bff43",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-05.zip",
+      "sha256": "fd2dc99c786632bd85279aa1fb8bb7f8c9ef16b17cc1d9b5cde68552ab5abbcf",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-06.zip",
+      "sha256": "6db0555c0976c8795430b788ab0e811714f784bb177dd523750fd9cf053dbb39",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-07.zip",
+      "sha256": "66fbcda819d8ac503c4e0a9ce8194b3f089242df17155a4843e958dab33d2a4c",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-08.zip",
+      "sha256": "f9cbef69305dbd4902bf33a0607f676fb8370688055444d7beb641fa1270a21b",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-09.zip",
+      "sha256": "beae8bca90347d2be4ab0ce2a805b048d1fa9ab62a87d16d61d0fb3f621d0271",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-10.zip",
+      "sha256": "bff3332ea1dae3c96608d181d2559ade917a5316f5158d3b6a8b74faf1be9dfb",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-11.zip",
+      "sha256": "db3a259d5f89d71c936c5241aa76985c88d3cdddca5697ab27c0e02863fe85e9",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2025-12.zip",
+      "sha256": "1b6199268628f8a656b3591fc87c2997b464aff42ea1d9affcbbf054a1eaba7b",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-01.zip",
+      "sha256": "0980489110cafbe0340bed14dfe08d6ec6b5afd31ce1123c17b7fd655cc672f0",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-02.zip",
+      "sha256": "2cbecbc4e3291b363895e93618cac3d4328f737ee34af2b1dbb446b3447522ce",
+      "rows": 672
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-03.zip",
+      "sha256": "ff5904ca0403f13d03dd46f2e84992f328f05d1c19b6d35702882981b123fc87",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-04.zip",
+      "sha256": "50f5e57f0a20a83bb49e485afd0bb6725a01ad4bd16e179dc9028ad4ea9ff7de",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-05.zip",
+      "sha256": "946ae68bd3e3e97eaa5a94998b67130aab3bed1c9bcde0444280d6e22c1ad12e",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-06.zip",
+      "sha256": "d09ab1f1574e388622ac742fae2988e3e0ff7041cf1b1a40835a4e4fa3a76209",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-07.zip",
+      "sha256": "00ed276f06a95b516d80deabf294d9bcb0dc646878454ac70e7840e684b8ffc4",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-08.zip",
+      "sha256": "fb9dda5a4c5e4f12d332222fb169490eb51f02bc96b724bdd96fcef009d8eff6",
+      "rows": 744
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-09.zip",
+      "sha256": "8572741425df966b21360797a9a6cd1df71fd4ab275cee670182d29927c9fa65",
+      "rows": 720
+    },
+    {
+      "path": ".tmp/crypto-prop-2step/klines/ADAUSDT-1h-2026-10.zip",
+      "sha256": "6f596dd7788030985b5f2b7c07f8e284550ddd46d4b3a3b944cf45d5dc5bfc66",
+      "rows": 744
+    }
+  ],
+  "zero_volume_hours_by_symbol": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "zero_volume_policy": "No synthetic volume; imbalance zero at no-trade hour; warmup-only event. Actual zero funding observations supersede old rates.",
+  "catalogue_sha256": "653f6e65fa2e2dc0dbae65ff751e5a06565957f62f52bc2ec8d17fc75251b323",
+  "catalogue_code_sha256": "f4e57fe8b4cf777d9dcbd7e67642e35d4fdf9d1075b69152a35f1d8d7bd34ee6"
+}

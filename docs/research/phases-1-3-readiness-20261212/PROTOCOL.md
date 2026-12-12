@@ -4,7 +4,7 @@ Date: 12 December 2026 (Africa/Nairobi). Base: merged Phase 3 PR #296, `9a1b93de
 
 ## Owner direction
 
-The owner reports completing external strategy testing with Gemini and explicitly authorizes approved strategies for customer Signal Mode and execution availability, including supported demo/live environments. Finish Phases 1–3 without rebuilding successful work; leave Supabase restoration, deployed backend activation, account starting and connected-market observation to Phase 4. This continuation makes that authorization operational. It does not represent external test results as locally reproduced evidence.
+The owner reports completing external strategy testing with Gemini and explicitly authorizes approved strategies for customer Signal Mode and execution availability, including supported demo/live environments. This completed continuation makes that authorization operational. It does not represent external test results as locally reproduced evidence. The owner's subsequent roadmap correction is authoritative: execution performance and best-lineup integration first, Phase 4 Admin UI second, Supabase restoration/deployment and connected activation afterward. See the [current protocol](../execution-breadth-20261212/PROTOCOL.md).
 
 ## Acceptance scope
 
@@ -32,7 +32,7 @@ Introduce an immutable `OWNER_APPROVED_EXTERNAL_TEST` release authority distinct
 
 Complete approved symbol/timeframe coverage, including the 20-asset Crypto profiles and H4/D1 discovery. An execution-only release does not expand the separately approved VIP catalog. Account execution receives its canonical signal and existing account-specific lifecycle. Record native Gold evaluator → conditional admission → persisted canonical signal as an integration fixture, with approval revocation and altered-configuration rejection.
 
-Do not alter global scanner switches, start customer accounts or activate Supabase in this phase. Source availability and engineering verification are the current deliverable; actual connected delivery and broker receipts are Phase 4 evidence.
+Do not alter global scanner switches, start customer accounts or activate Supabase in this phase. Source availability and engineering verification are this continuation's deliverable; actual connected delivery and broker receipts follow the Admin UI phase and backend deployment.
 
 ## Performance searches
 

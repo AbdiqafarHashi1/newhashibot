@@ -1,0 +1,278 @@
+{
+  "schema": "crypto-rapid100-frozen-nominations/v1",
+  "frame": 15,
+  "catalogue_sha256": "f986825eba2bb144229f6292c6ef6f2c4e2019fdbc7327772a2059480ef7d171",
+  "selection": "2025adverse-only;>=30naturalcloses;survival/positive return thenmonthlytargetdistance,drawdown",
+  "status": "NO_PROFITABLE_NOMINEE_LEAST_LOSS_DIAGNOSTICS_ONLY",
+  "nominated": [
+    "A061",
+    "A069",
+    "A066"
+  ],
+  "details": [
+    {
+      "period": "development",
+      "frame": 15,
+      "approach": "A061",
+      "family": "A061",
+      "cost": "adverse",
+      "policy": {
+        "riskPct": 0.5,
+        "openRiskPct": 1,
+        "dailyLossPct": 2,
+        "peakLossPct": 10,
+        "maxLeverage": 3,
+        "legs": 5,
+        "maxBaskets": 2,
+        "exit": "PARTIAL_RUNNER"
+      },
+      "months": [
+        {
+          "month": "2025-01",
+          "return_pct": -1.4512094021928656
+        },
+        {
+          "month": "2025-02",
+          "return_pct": -5.518108611150518
+        },
+        {
+          "month": "2025-03",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-04",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-05",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-06",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-07",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-08",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-09",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-10",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-11",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-12",
+          "return_pct": 0
+        }
+      ],
+      "monthly_arithmetic_mean_pct": -0.5807765011119487,
+      "positive_months": 0,
+      "worst_month_pct": -5.518108611150518,
+      "rolling_90day_windows": 276,
+      "rolling_90day_doubled_count": 0,
+      "rolling_90day_median_pct": 0,
+      "opportunities": 1324,
+      "entries": 146,
+      "closed": 146,
+      "natural_closes": 146,
+      "terminal_liquidations": 0,
+      "return_pct": -6.8892387023551604,
+      "geometric_30d_pct": -0.5849707263331005,
+      "drawdown_pct": 9.999743502768322,
+      "trades_per_calendar_day": 0.4,
+      "win_rate_pct": 39.726027397260275,
+      "net_profit_factor": 0.6740053504489498,
+      "fees": 1093.2235123039623,
+      "funding": 1.780032238410044,
+      "peak_locked": false,
+      "unresolved_positions": 0
+    },
+    {
+      "period": "development",
+      "frame": 15,
+      "approach": "A069",
+      "family": "A069",
+      "cost": "adverse",
+      "policy": {
+        "riskPct": 0.5,
+        "openRiskPct": 1,
+        "dailyLossPct": 2,
+        "peakLossPct": 10,
+        "maxLeverage": 3,
+        "legs": 5,
+        "maxBaskets": 2,
+        "exit": "PARTIAL_RUNNER"
+      },
+      "months": [
+        {
+          "month": "2025-01",
+          "return_pct": -1.036720049745321
+        },
+        {
+          "month": "2025-02",
+          "return_pct": 4.3989500862875675
+        },
+        {
+          "month": "2025-03",
+          "return_pct": -3.7147055140114293
+        },
+        {
+          "month": "2025-04",
+          "return_pct": 1.2242337761755984
+        },
+        {
+          "month": "2025-05",
+          "return_pct": -1.4761676690630776
+        },
+        {
+          "month": "2025-06",
+          "return_pct": -2.5652959704093425
+        },
+        {
+          "month": "2025-07",
+          "return_pct": -1.5051926427108508
+        },
+        {
+          "month": "2025-08",
+          "return_pct": 2.22205979520278
+        },
+        {
+          "month": "2025-09",
+          "return_pct": 0.4698594912984966
+        },
+        {
+          "month": "2025-10",
+          "return_pct": -4.449821052634251
+        },
+        {
+          "month": "2025-11",
+          "return_pct": -0.3494312645719533
+        },
+        {
+          "month": "2025-12",
+          "return_pct": 0
+        }
+      ],
+      "monthly_arithmetic_mean_pct": -0.5651859178484818,
+      "positive_months": 4,
+      "worst_month_pct": -4.449821052634251,
+      "rolling_90day_windows": 276,
+      "rolling_90day_doubled_count": 0,
+      "rolling_90day_median_pct": -2.8283751627921183,
+      "opportunities": 391,
+      "entries": 195,
+      "closed": 195,
+      "natural_closes": 195,
+      "terminal_liquidations": 0,
+      "return_pct": -6.894639958016535,
+      "geometric_30d_pct": -0.5854447356230863,
+      "drawdown_pct": 9.99967332892343,
+      "trades_per_calendar_day": 0.5342465753424658,
+      "win_rate_pct": 44.61538461538461,
+      "net_profit_factor": 0.7826350530489777,
+      "fees": 1684.394653791428,
+      "funding": -0.6990666754316187,
+      "peak_locked": false,
+      "unresolved_positions": 0
+    },
+    {
+      "period": "development",
+      "frame": 15,
+      "approach": "A066",
+      "family": "A066",
+      "cost": "adverse",
+      "policy": {
+        "riskPct": 0.5,
+        "openRiskPct": 1,
+        "dailyLossPct": 2,
+        "peakLossPct": 10,
+        "maxLeverage": 3,
+        "legs": 5,
+        "maxBaskets": 2,
+        "exit": "PARTIAL_RUNNER"
+      },
+      "months": [
+        {
+          "month": "2025-01",
+          "return_pct": -4.649668425852404
+        },
+        {
+          "month": "2025-02",
+          "return_pct": -3.259958850981437
+        },
+        {
+          "month": "2025-03",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-04",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-05",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-06",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-07",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-08",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-09",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-10",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-11",
+          "return_pct": 0
+        },
+        {
+          "month": "2025-12",
+          "return_pct": 0
+        }
+      ],
+      "monthly_arithmetic_mean_pct": -0.6591356064028201,
+      "positive_months": 0,
+      "worst_month_pct": -4.649668425852404,
+      "rolling_90day_windows": 276,
+      "rolling_90day_doubled_count": 0,
+      "rolling_90day_median_pct": 0,
+      "opportunities": 2535,
+      "entries": 119,
+      "closed": 119,
+      "natural_closes": 119,
+      "terminal_liquidations": 0,
+      "return_pct": -7.758049999443973,
+      "geometric_30d_pct": -0.6615432252530362,
+      "drawdown_pct": 9.999866377098476,
+      "trades_per_calendar_day": 0.32602739726027397,
+      "win_rate_pct": 36.97478991596638,
+      "net_profit_factor": 0.6024018988444906,
+      "fees": 1129.123106921356,
+      "funding": 4.772582063482598,
+      "peak_locked": false,
+      "unresolved_positions": 0
+    }
+  ]
+}
