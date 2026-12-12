@@ -1,0 +1,863 @@
+{
+  "configurationVariants": 504,
+  "configurationsHash": "74946fb2f1fc3d98667d0bb6966e749dabf00ea9bd0435134ca13483c358c927",
+  "data": {
+    "M5Bars": 294502,
+    "allDatesPreviouslyUsed": true,
+    "artifactId": 16601198377,
+    "originalQuoteTicks": 99383570,
+    "reservedHoldoutsOpened": false,
+    "runId": 48938064184,
+    "symbolMonths": 48,
+    "zipSha256": "61d3032eeb913f314b8be6c64eacfa5ee56f6d4cc557cf7bb8c383301be45e3f"
+  },
+  "date": "2026-12-12",
+  "decision": {
+    "explanation": "London noise adds coverage under ordinary costs but fails adverse execution. Relative momentum loses chronology; NY noise is unstable and has an unresolved April quote path. Preserve the native Gold development control and existing source-approved releases.",
+    "nativeContractEdits": false,
+    "newPerformancePromotion": false,
+    "preserveDefault": "forex.custom-replacement-gold-rsi-h1-v1"
+  },
+  "developmentEligibleConfigurations": 5,
+  "developmentNominees": 3,
+  "integrationNominees": 0,
+  "limitations": [
+    "Chronological reused development data, not independent holdout",
+    "M5 quote bars cannot establish exact intrabar ordering, broker latency or sub-30-second Quick Strike compliance",
+    "Costs and native contract/margin assumptions are scenarios, not customer fills",
+    "Prop is single-slot booked-R review with retrospective MAE stress, not tick-equity certification",
+    "Conditional withdrawal illustrations are not actual payouts or authority"
+  ],
+  "mechanisms": 2,
+  "necessaryRepeat": {
+    "defect": "Isolated candidate entry timestamps were not inserted into the mark-event clock",
+    "entryRulesOrSelectionChanged": false,
+    "fix": "Insert every candidate start into the chronological clock; test an isolated entry and unresolved-position continuation",
+    "scope": "Personal matched account event clock only"
+  },
+  "noiseVariants": 432,
+  "personal": {
+    "bestCompleteRolling90Pct": 38.33824825568814,
+    "bestObservedAdverseComplete": {
+      "best90DayPct": 5.810589917357567,
+      "book": "CONTROL",
+      "closedTrades": 24,
+      "cost": "adverse",
+      "dataReconciliationRequired": false,
+      "entries": 24,
+      "initial": 500,
+      "maxObservedDrawdownPct": 7.48991964082401,
+      "openPositions": 0,
+      "peakStop": false,
+      "returnPct": 6.082669191102852,
+      "riskPct": 2.0,
+      "slots": 1,
+      "worst90DayPct": -3.676667853153215
+    },
+    "bestObservedOrdinaryComplete": {
+      "best90DayPct": 17.286191084746605,
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "closedTrades": 231,
+      "cost": "ordinary",
+      "dataReconciliationRequired": false,
+      "entries": 231,
+      "initial": 500,
+      "maxObservedDrawdownPct": 17.892258117656144,
+      "openPositions": 0,
+      "peakStop": false,
+      "returnPct": 19.07837982635754,
+      "riskPct": 2.0,
+      "slots": 2,
+      "worst90DayPct": -11.413373641080781
+    },
+    "completePaths": 202,
+    "doubling90DayCountComplete": 0,
+    "entryContribution": [
+      {
+        "addedEntries": 0,
+        "book": "CONTROL",
+        "cost": "ordinary",
+        "displacedControl": 0,
+        "retainedControl": 84
+      },
+      {
+        "addedEntries": 100,
+        "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+        "cost": "ordinary",
+        "displacedControl": 7,
+        "retainedControl": 77
+      },
+      {
+        "addedEntries": 191,
+        "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+        "cost": "ordinary",
+        "displacedControl": 0,
+        "retainedControl": 84
+      },
+      {
+        "addedEntries": 0,
+        "book": "CONTROL",
+        "cost": "adverse",
+        "displacedControl": 0,
+        "retainedControl": 84
+      },
+      {
+        "addedEntries": 91,
+        "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+        "cost": "adverse",
+        "displacedControl": 11,
+        "retainedControl": 73
+      },
+      {
+        "addedEntries": 191,
+        "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+        "cost": "adverse",
+        "displacedControl": 0,
+        "retainedControl": 84
+      }
+    ],
+    "monthly30PctCountComplete": 0,
+    "representative25000OnePercentTwoSlots": [
+      {
+        "best90DayPct": 5.926332353369856,
+        "book": "CONTROL",
+        "closedTrades": 84,
+        "cost": "ordinary",
+        "dataReconciliationRequired": false,
+        "entries": 84,
+        "initial": 25000,
+        "maxObservedDrawdownPct": 8.047738972735228,
+        "openPositions": 0,
+        "peakStop": false,
+        "returnPct": 3.901439762527703,
+        "riskPct": 1.0,
+        "slots": 2,
+        "worst90DayPct": -5.0616743079282545
+      },
+      {
+        "best90DayPct": 18.00093704293402,
+        "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+        "closedTrades": 177,
+        "cost": "ordinary",
+        "dataReconciliationRequired": false,
+        "entries": 177,
+        "initial": 25000,
+        "maxObservedDrawdownPct": 19.998649266462852,
+        "openPositions": 0,
+        "peakStop": false,
+        "returnPct": -2.9381744850090152,
+        "riskPct": 1.0,
+        "slots": 2,
+        "worst90DayPct": -15.622603098696553
+      },
+      {
+        "best90DayPct": 7.664714758376645,
+        "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+        "closedTrades": 275,
+        "cost": "ordinary",
+        "dataReconciliationRequired": false,
+        "entries": 275,
+        "initial": 25000,
+        "maxObservedDrawdownPct": 12.040676338584975,
+        "openPositions": 0,
+        "peakStop": false,
+        "returnPct": 8.069116087488148,
+        "riskPct": 1.0,
+        "slots": 2,
+        "worst90DayPct": -6.058125851437568
+      },
+      {
+        "best90DayPct": 5.6174979912730905,
+        "book": "CONTROL",
+        "closedTrades": 84,
+        "cost": "adverse",
+        "dataReconciliationRequired": false,
+        "entries": 84,
+        "initial": 25000,
+        "maxObservedDrawdownPct": 8.375707038601199,
+        "openPositions": 0,
+        "peakStop": false,
+        "returnPct": 3.1307773093628866,
+        "riskPct": 1.0,
+        "slots": 2,
+        "worst90DayPct": -5.3023838344250285
+      },
+      {
+        "best90DayPct": 12.003698897447412,
+        "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+        "closedTrades": 164,
+        "cost": "adverse",
+        "dataReconciliationRequired": false,
+        "entries": 164,
+        "initial": 25000,
+        "maxObservedDrawdownPct": 19.999583510001962,
+        "openPositions": 0,
+        "peakStop": false,
+        "returnPct": -8.211394053163268,
+        "riskPct": 1.0,
+        "slots": 2,
+        "worst90DayPct": -18.781816486991787
+      },
+      {
+        "best90DayPct": -0.3512649159545522,
+        "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+        "closedTrades": 275,
+        "cost": "adverse",
+        "dataReconciliationRequired": false,
+        "entries": 275,
+        "initial": 25000,
+        "maxObservedDrawdownPct": 19.74212169141083,
+        "openPositions": 0,
+        "peakStop": false,
+        "returnPct": -12.565857605364227,
+        "riskPct": 1.0,
+        "slots": 2,
+        "worst90DayPct": -12.760502424703102
+      }
+    ],
+    "sameConfigurationAdverse": {
+      "best90DayPct": -0.6132911501493754,
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "closedTrades": 129,
+      "cost": "adverse",
+      "dataReconciliationRequired": false,
+      "entries": 129,
+      "initial": 500,
+      "maxObservedDrawdownPct": 19.8113736650238,
+      "openPositions": 0,
+      "peakStop": false,
+      "returnPct": -10.602209551854402,
+      "riskPct": 2.0,
+      "slots": 2,
+      "worst90DayPct": -15.981633001391849
+    },
+    "scenarioRows": 288,
+    "unresolvedPaths": 86
+  },
+  "portfolioHash": "01a0c7c6165f3cced7c76ab839b02e3b65993d1c1e6737e2ba34adea7a88b8bb",
+  "prop": {
+    "actualPayouts": 0,
+    "continuousCycleRows": 192,
+    "evaluation": [
+      {
+        "horizonDays": 30,
+        "maximumCompletionPct": 0,
+        "maximumFullCompletions": 0,
+        "maximumPhase1Passes": 0,
+        "scenarioRows": 96,
+        "startsPerScenario": [
+          26
+        ]
+      },
+      {
+        "horizonDays": 90,
+        "maximumCompletionPct": 0,
+        "maximumFullCompletions": 0,
+        "maximumPhase1Passes": 1,
+        "scenarioRows": 96,
+        "startsPerScenario": [
+          18
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+        "completedHypotheticalCycles": 1,
+        "cost": "ordinary",
+        "endingBalance": 9588.077409135522,
+        "finalState": "RESEARCH_ENTRY_CANDIDATE",
+        "halt": null,
+        "hypotheticalTraderCash": 406.1027960639738,
+        "program": "FTMO_TWO_STEP",
+        "resetScenario": "FTMO_PRAGUE",
+        "riskPct": 0.5
+      },
+      {
+        "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+        "completedHypotheticalCycles": 1,
+        "cost": "ordinary",
+        "endingBalance": 9682.364632460607,
+        "finalState": "RESEARCH_ENTRY_CANDIDATE",
+        "halt": null,
+        "hypotheticalTraderCash": 252.74874887497865,
+        "program": "FTMO_INSTANT",
+        "resetScenario": "FTMO_PRAGUE",
+        "riskPct": 0.25
+      },
+      {
+        "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+        "completedHypotheticalCycles": 1,
+        "cost": "adverse",
+        "endingBalance": 9312.806474331057,
+        "finalState": "RESEARCH_ENTRY_CANDIDATE",
+        "halt": null,
+        "hypotheticalTraderCash": 460.45380026159256,
+        "program": "FTMO_TWO_STEP",
+        "resetScenario": "FTMO_PRAGUE",
+        "riskPct": 0.5
+      },
+      {
+        "book": "CONTROL_PLUS:relative-459542b552b6aa4b",
+        "completedHypotheticalCycles": 1,
+        "cost": "adverse",
+        "endingBalance": 9364.48904660411,
+        "finalState": "HOLD",
+        "halt": null,
+        "hypotheticalTraderCash": 251.59286494874834,
+        "program": "FTMO_INSTANT",
+        "resetScenario": "FTMO_PRAGUE",
+        "riskPct": 0.25
+      }
+    ],
+    "maximumConditionalCycles": 1,
+    "sequentialRows": 192
+  },
+  "rejectedGroupDiagnostics": 11,
+  "relativeVariants": 72,
+  "schema": "phase3-distinct-summary/v1",
+  "selectionHash": "c595536aeaf0b7a82ef3f726370a435e508d5230b2845856c7f6604a1deb005b",
+  "sources": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://concretumgroup.com/exclusive-interview-with-carlo-zarattini-combining-quantitative-and-discretionary-trading/",
+    "https://www.bis.org/publications/working-paper-366-currency-momentum-strategies",
+    "https://www.exness.com/tick-history/"
+  ],
+  "standalone": [
+    {
+      "configuration": {
+        "family": "FX_RELATIVE",
+        "hold_minutes": 720,
+        "id": "relative-459542b552b6aa4b",
+        "lookback": 72,
+        "persistence": 2,
+        "rank_gap": 1.0,
+        "reward": 1.25,
+        "stop_atr": 1.0
+      },
+      "disposition": "DEVELOPMENT_NOMINEE",
+      "integrationEvidencePassed": false,
+      "zeroDelayScores": [
+        {
+          "block": "development",
+          "cost": "ordinary",
+          "entries": 36,
+          "entriesPerWeekday": 0.5625,
+          "netR": 12.23859144180224,
+          "profitFactor": 1.9894809354158451,
+          "resolved": 36,
+          "unresolved": 0,
+          "winRatePct": 63.888888888888886,
+          "zeroEntryWeekdays": 52
+        },
+        {
+          "block": "development",
+          "cost": "adverse",
+          "entries": 36,
+          "entriesPerWeekday": 0.5625,
+          "netR": 7.382140035762477,
+          "profitFactor": 1.5943399954006128,
+          "resolved": 36,
+          "unresolved": 0,
+          "winRatePct": 63.888888888888886,
+          "zeroEntryWeekdays": 52
+        },
+        {
+          "block": "validation",
+          "cost": "ordinary",
+          "entries": 33,
+          "entriesPerWeekday": 0.75,
+          "netR": -4.275179454997055,
+          "profitFactor": 0.7539005800290902,
+          "resolved": 33,
+          "unresolved": 0,
+          "winRatePct": 45.45454545454545,
+          "zeroEntryWeekdays": 34
+        },
+        {
+          "block": "validation",
+          "cost": "adverse",
+          "entries": 33,
+          "entriesPerWeekday": 0.75,
+          "netR": -9.40934083395002,
+          "profitFactor": 0.4600512133255794,
+          "resolved": 33,
+          "unresolved": 0,
+          "winRatePct": 45.45454545454545,
+          "zeroEntryWeekdays": 34
+        },
+        {
+          "block": "later",
+          "cost": "ordinary",
+          "entries": 31,
+          "entriesPerWeekday": 0.6888888888888889,
+          "netR": -10.935808643445787,
+          "profitFactor": 0.45321706009733653,
+          "resolved": 31,
+          "unresolved": 0,
+          "winRatePct": 35.483870967741936,
+          "zeroEntryWeekdays": 35
+        },
+        {
+          "block": "later",
+          "cost": "adverse",
+          "entries": 31,
+          "entriesPerWeekday": 0.6888888888888889,
+          "netR": -14.73085525284354,
+          "profitFactor": 0.26348724173797977,
+          "resolved": 31,
+          "unresolved": 0,
+          "winRatePct": 35.483870967741936,
+          "zeroEntryWeekdays": 35
+        }
+      ]
+    },
+    {
+      "configuration": {
+        "exit_mode": "BAND_RETURN",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 120,
+        "id": "noise-89bd4f5844fa0880",
+        "lookback_sessions": 14,
+        "multiplier": 1.0,
+        "session": "LONDON",
+        "stop_atr": 1.5,
+        "symbol": "USDJPY"
+      },
+      "disposition": "DEVELOPMENT_NOMINEE",
+      "integrationEvidencePassed": false,
+      "zeroDelayScores": [
+        {
+          "block": "development",
+          "cost": "ordinary",
+          "entries": 89,
+          "entriesPerWeekday": 1.390625,
+          "netR": 9.868579573998133,
+          "profitFactor": 1.4714212139609388,
+          "resolved": 89,
+          "unresolved": 0,
+          "winRatePct": 47.19101123595506,
+          "zeroEntryWeekdays": 11
+        },
+        {
+          "block": "development",
+          "cost": "adverse",
+          "entries": 89,
+          "entriesPerWeekday": 1.390625,
+          "netR": 0.4971907589295419,
+          "profitFactor": 1.0207692259675987,
+          "resolved": 89,
+          "unresolved": 0,
+          "winRatePct": 38.20224719101124,
+          "zeroEntryWeekdays": 11
+        },
+        {
+          "block": "validation",
+          "cost": "ordinary",
+          "entries": 59,
+          "entriesPerWeekday": 1.3409090909090908,
+          "netR": 1.543763054360674,
+          "profitFactor": 1.1159219388648463,
+          "resolved": 59,
+          "unresolved": 0,
+          "winRatePct": 50.847457627118644,
+          "zeroEntryWeekdays": 9
+        },
+        {
+          "block": "validation",
+          "cost": "adverse",
+          "entries": 59,
+          "entriesPerWeekday": 1.3409090909090908,
+          "netR": -4.051678181339726,
+          "profitFactor": 0.7296893333130853,
+          "resolved": 59,
+          "unresolved": 0,
+          "winRatePct": 44.067796610169495,
+          "zeroEntryWeekdays": 9
+        },
+        {
+          "block": "later",
+          "cost": "ordinary",
+          "entries": 64,
+          "entriesPerWeekday": 1.4222222222222223,
+          "netR": 1.1513240896489019,
+          "profitFactor": 1.064817633606112,
+          "resolved": 64,
+          "unresolved": 0,
+          "winRatePct": 37.5,
+          "zeroEntryWeekdays": 7
+        },
+        {
+          "block": "later",
+          "cost": "adverse",
+          "entries": 64,
+          "entriesPerWeekday": 1.4222222222222223,
+          "netR": -6.108639269875665,
+          "profitFactor": 0.7017436814539014,
+          "resolved": 64,
+          "unresolved": 0,
+          "winRatePct": 32.8125,
+          "zeroEntryWeekdays": 7
+        }
+      ]
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_2R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 240,
+        "id": "noise-4a4d7d7e28e5a44b",
+        "lookback_sessions": 14,
+        "multiplier": 0.75,
+        "session": "NEW_YORK",
+        "stop_atr": 1.5,
+        "symbol": "USDJPY"
+      },
+      "disposition": "DEVELOPMENT_NOMINEE",
+      "integrationEvidencePassed": false,
+      "zeroDelayScores": [
+        {
+          "block": "development",
+          "cost": "ordinary",
+          "entries": 83,
+          "entriesPerWeekday": 1.296875,
+          "netR": 9.895683963704476,
+          "profitFactor": 1.3372990742001525,
+          "resolved": 82,
+          "unresolved": 1,
+          "winRatePct": 44.57831325301205,
+          "zeroEntryWeekdays": 6
+        },
+        {
+          "block": "development",
+          "cost": "adverse",
+          "entries": 83,
+          "entriesPerWeekday": 1.296875,
+          "netR": 1.9199073651159326,
+          "profitFactor": 1.062566464790847,
+          "resolved": 82,
+          "unresolved": 1,
+          "winRatePct": 40.963855421686745,
+          "zeroEntryWeekdays": 6
+        },
+        {
+          "block": "validation",
+          "cost": "ordinary",
+          "entries": 57,
+          "entriesPerWeekday": 1.2954545454545454,
+          "netR": -4.14210311991846,
+          "profitFactor": 0.8400429082519781,
+          "resolved": 57,
+          "unresolved": 0,
+          "winRatePct": 40.35087719298246,
+          "zeroEntryWeekdays": 1
+        },
+        {
+          "block": "validation",
+          "cost": "adverse",
+          "entries": 57,
+          "entriesPerWeekday": 1.2954545454545454,
+          "netR": -8.978420352569387,
+          "profitFactor": 0.662774360031886,
+          "resolved": 57,
+          "unresolved": 0,
+          "winRatePct": 38.59649122807018,
+          "zeroEntryWeekdays": 1
+        },
+        {
+          "block": "later",
+          "cost": "ordinary",
+          "entries": 40,
+          "entriesPerWeekday": 0.8888888888888888,
+          "netR": 8.172558173537936,
+          "profitFactor": 1.7130006306768906,
+          "resolved": 40,
+          "unresolved": 0,
+          "winRatePct": 55.0,
+          "zeroEntryWeekdays": 11
+        },
+        {
+          "block": "later",
+          "cost": "adverse",
+          "entries": 40,
+          "entriesPerWeekday": 0.8888888888888888,
+          "netR": 3.0792915908055036,
+          "profitFactor": 1.2470679245873715,
+          "resolved": 40,
+          "unresolved": 0,
+          "winRatePct": 47.5,
+          "zeroEntryWeekdays": 11
+        }
+      ]
+    },
+    {
+      "configuration": {
+        "family": "CONTROL",
+        "id": "forex.custom-replacement-gold-rsi-h1-v1"
+      },
+      "disposition": "UNCHANGED_CONTROL",
+      "integrationEvidencePassed": false,
+      "zeroDelayScores": [
+        {
+          "block": "development",
+          "cost": "ordinary",
+          "entries": 30,
+          "entriesPerWeekday": 0.46875,
+          "netR": 5.242119543268238,
+          "profitFactor": 1.535334575566249,
+          "resolved": 30,
+          "unresolved": 0,
+          "winRatePct": 60.0,
+          "zeroEntryWeekdays": 40
+        },
+        {
+          "block": "development",
+          "cost": "adverse",
+          "entries": 30,
+          "entriesPerWeekday": 0.46875,
+          "netR": 4.9580658969110285,
+          "profitFactor": 1.5054436378965947,
+          "resolved": 30,
+          "unresolved": 0,
+          "winRatePct": 60.0,
+          "zeroEntryWeekdays": 40
+        },
+        {
+          "block": "validation",
+          "cost": "ordinary",
+          "entries": 24,
+          "entriesPerWeekday": 0.5454545454545454,
+          "netR": 0.8933481338183993,
+          "profitFactor": 1.0996828754798287,
+          "resolved": 24,
+          "unresolved": 0,
+          "winRatePct": 54.166666666666664,
+          "zeroEntryWeekdays": 26
+        },
+        {
+          "block": "validation",
+          "cost": "adverse",
+          "entries": 24,
+          "entriesPerWeekday": 0.5454545454545454,
+          "netR": 0.7692056373380645,
+          "profitFactor": 1.0857290460203195,
+          "resolved": 24,
+          "unresolved": 0,
+          "winRatePct": 54.166666666666664,
+          "zeroEntryWeekdays": 26
+        },
+        {
+          "block": "later",
+          "cost": "ordinary",
+          "entries": 30,
+          "entriesPerWeekday": 0.6666666666666666,
+          "netR": -2.011548098754035,
+          "profitFactor": 0.8225338172805727,
+          "resolved": 30,
+          "unresolved": 0,
+          "winRatePct": 43.333333333333336,
+          "zeroEntryWeekdays": 23
+        },
+        {
+          "block": "later",
+          "cost": "adverse",
+          "entries": 30,
+          "entriesPerWeekday": 0.6666666666666666,
+          "netR": -2.2537525280919857,
+          "profitFactor": 0.8019469268207449,
+          "resolved": 30,
+          "unresolved": 0,
+          "winRatePct": 43.333333333333336,
+          "zeroEntryWeekdays": 23
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "existingProviderSequentialTypeScript": 21,
+    "newPython": 18,
+    "totalExecuted": 39
+  },
+  "vipFiveMinuteArrival": [
+    {
+      "block": "validation",
+      "book": "CONTROL",
+      "cost": "ordinary",
+      "delayMinutes": 5,
+      "entries": 18,
+      "entriesPerWeekday": 0.4090909090909091,
+      "nairobiWeekdays": 44,
+      "netR": -3.514622512007742,
+      "profitFactor": 0.5955723745166972,
+      "resolved": 18,
+      "unresolved": 0,
+      "winRatePct": 44.44444444444444,
+      "zeroEntryWeekdays": 30
+    },
+    {
+      "block": "later",
+      "book": "CONTROL",
+      "cost": "ordinary",
+      "delayMinutes": 5,
+      "entries": 23,
+      "entriesPerWeekday": 0.5111111111111111,
+      "nairobiWeekdays": 45,
+      "netR": -1.1945144315084621,
+      "profitFactor": 0.8656979369484568,
+      "resolved": 23,
+      "unresolved": 0,
+      "winRatePct": 47.82608695652174,
+      "zeroEntryWeekdays": 28
+    },
+    {
+      "block": "validation",
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "cost": "ordinary",
+      "delayMinutes": 5,
+      "entries": 48,
+      "entriesPerWeekday": 1.0909090909090908,
+      "nairobiWeekdays": 44,
+      "netR": -0.6050881002726962,
+      "profitFactor": 0.9587666941697816,
+      "resolved": 48,
+      "unresolved": 0,
+      "winRatePct": 54.166666666666664,
+      "zeroEntryWeekdays": 13
+    },
+    {
+      "block": "later",
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "cost": "ordinary",
+      "delayMinutes": 5,
+      "entries": 54,
+      "entriesPerWeekday": 1.2,
+      "nairobiWeekdays": 45,
+      "netR": -4.649683386754614,
+      "profitFactor": 0.7666093221009519,
+      "resolved": 54,
+      "unresolved": 0,
+      "winRatePct": 50.0,
+      "zeroEntryWeekdays": 14
+    },
+    {
+      "block": "validation",
+      "book": "CONTROL_PLUS_ALL",
+      "cost": "ordinary",
+      "delayMinutes": 5,
+      "entries": 80,
+      "entriesPerWeekday": 1.8181818181818181,
+      "nairobiWeekdays": 44,
+      "netR": -10.142845033432465,
+      "profitFactor": 0.6867950638073903,
+      "resolved": 80,
+      "unresolved": 0,
+      "winRatePct": 46.25,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "later",
+      "book": "CONTROL_PLUS_ALL",
+      "cost": "ordinary",
+      "delayMinutes": 5,
+      "entries": 88,
+      "entriesPerWeekday": 1.9555555555555555,
+      "nairobiWeekdays": 45,
+      "netR": -8.915356963163514,
+      "profitFactor": 0.7501238590617475,
+      "resolved": 88,
+      "unresolved": 0,
+      "winRatePct": 46.59090909090909,
+      "zeroEntryWeekdays": 6
+    },
+    {
+      "block": "validation",
+      "book": "CONTROL",
+      "cost": "adverse",
+      "delayMinutes": 5,
+      "entries": 18,
+      "entriesPerWeekday": 0.4090909090909091,
+      "nairobiWeekdays": 44,
+      "netR": -3.59026742253688,
+      "profitFactor": 0.5871841999995677,
+      "resolved": 18,
+      "unresolved": 0,
+      "winRatePct": 44.44444444444444,
+      "zeroEntryWeekdays": 30
+    },
+    {
+      "block": "later",
+      "book": "CONTROL",
+      "cost": "adverse",
+      "delayMinutes": 5,
+      "entries": 23,
+      "entriesPerWeekday": 0.5111111111111111,
+      "nairobiWeekdays": 45,
+      "netR": -1.3851852637707194,
+      "profitFactor": 0.8447271070924145,
+      "resolved": 23,
+      "unresolved": 0,
+      "winRatePct": 47.82608695652174,
+      "zeroEntryWeekdays": 28
+    },
+    {
+      "block": "validation",
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "cost": "adverse",
+      "delayMinutes": 5,
+      "entries": 48,
+      "entriesPerWeekday": 1.0909090909090908,
+      "nairobiWeekdays": 44,
+      "netR": -3.734307574629614,
+      "profitFactor": 0.7581440459061816,
+      "resolved": 48,
+      "unresolved": 0,
+      "winRatePct": 45.833333333333336,
+      "zeroEntryWeekdays": 13
+    },
+    {
+      "block": "later",
+      "book": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "cost": "adverse",
+      "delayMinutes": 5,
+      "entries": 54,
+      "entriesPerWeekday": 1.2,
+      "nairobiWeekdays": 45,
+      "netR": -8.04551714071156,
+      "profitFactor": 0.6065480949713045,
+      "resolved": 54,
+      "unresolved": 0,
+      "winRatePct": 46.2962962962963,
+      "zeroEntryWeekdays": 14
+    },
+    {
+      "block": "validation",
+      "book": "CONTROL_PLUS_ALL",
+      "cost": "adverse",
+      "delayMinutes": 5,
+      "entries": 80,
+      "entriesPerWeekday": 1.8181818181818181,
+      "nairobiWeekdays": 44,
+      "netR": -15.90369085481508,
+      "profitFactor": 0.5227597797449147,
+      "resolved": 80,
+      "unresolved": 0,
+      "winRatePct": 42.5,
+      "zeroEntryWeekdays": 7
+    },
+    {
+      "block": "later",
+      "book": "CONTROL_PLUS_ALL",
+      "cost": "adverse",
+      "delayMinutes": 5,
+      "entries": 88,
+      "entriesPerWeekday": 1.9555555555555555,
+      "nairobiWeekdays": 45,
+      "netR": -16.327741394711403,
+      "profitFactor": 0.5556030336917709,
+      "resolved": 88,
+      "unresolved": 0,
+      "winRatePct": 43.18181818181818,
+      "zeroEntryWeekdays": 6
+    }
+  ]
+}

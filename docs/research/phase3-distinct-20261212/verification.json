@@ -1,0 +1,50 @@
+{
+  "accountRepair": {
+    "defect": "Isolated candidate entry timestamps were not inserted into the mark-event clock",
+    "entryRulesOrSelectionChanged": false,
+    "fix": "Insert every candidate start into the chronological clock; test an isolated entry and unresolved-position continuation",
+    "scope": "Personal matched account event clock only"
+  },
+  "code": {
+    "docs/research/phase3-distinct-20261212/PROTOCOL.md": "39b1bd92c8a70e19ac41e8ff545bb16d482a4a1ade104dd260454d549e474297",
+    "scripts/research/phase3-distinct/accounts.py": "24dde4310bf37019dfb6c68aded78fafc09f88c34f5b3e0a6b170fbbb87b2032",
+    "scripts/research/phase3-distinct/control.ts": "5a703dbc934a629b1afe36e8d7fe9b97a525516a626d73f375042112ec27f6e1",
+    "scripts/research/phase3-distinct/execution.py": "d4f5441e56fc58063a0d359f69a4a5ca1b2d0271f4b63d576258071157a76152",
+    "scripts/research/phase3-distinct/market.py": "b08e559eaeec7d83327b71b5a55ba3999c286b82dfb430a7ede610d324a2eed1",
+    "scripts/research/phase3-distinct/prop.ts": "d962c46ad457fcc722c5886e73d82d11563ea910691002876e3a606e2562a6a0",
+    "scripts/research/phase3-distinct/report.py": "899eaba5ad5d6677ca4769824ec7d51ce17fdbcffdcf60ef9fcb13e7c424a4cc",
+    "scripts/research/phase3-distinct/study.py": "4dad6fc62577614fa22796b8d1d150d2aa7bad3258855db8c3eb12631dc4aa31",
+    "scripts/research/phase3-distinct/test_study.py": "53e2a56bab7d85cadecfcf61fe41bd2251d207044af08e8f259e46201fbfe8f4"
+  },
+  "configurationHash": "74946fb2f1fc3d98667d0bb6966e749dabf00ea9bd0435134ca13483c358c927",
+  "economicReplayAfterSelection": "Fixed nominees only; no parameter changes",
+  "resultFiles": {
+    "docs/research/phase3-distinct-20261212/ACCOUNT-MODEL.md": "5abb840c44bf4f042e535539f92ff692ae8e2988fe71934b29ba8344ea670ae9",
+    "docs/research/phase3-distinct-20261212/PROTOCOL.md": "39b1bd92c8a70e19ac41e8ff545bb16d482a4a1ade104dd260454d549e474297",
+    "docs/research/phase3-distinct-20261212/README.md": "a667229efc37a12d3419da88c2f4b12eb9663fb8f2dcadfb258d3cbf7d55570e",
+    "docs/research/phase3-distinct-20261212/RESULTS.md": "877b52e7da4f55529907a3ec7dbd646c3fa58b5fa3762f6aceb22a20c429f9b8",
+    "docs/research/phase3-distinct-20261212/control-events.json": "8c22179fe6b18d1bd6aecd27202463f931a3e666d0f8db99b96bb2ebcb2d01bb",
+    "docs/research/phase3-distinct-20261212/coverage.json": "658832e1e7f220ea92d8a49e2612ff75e583875c44ccdb57a8cbf59a6b4e827b",
+    "docs/research/phase3-distinct-20261212/data-receipt.json": "259faf00bea390f37e50e5354f9a7dec16d3bd8ba60aa218f7412e6a7aed6ae0",
+    "docs/research/phase3-distinct-20261212/development.json.gz": "2155422bf9b8dc70050d6b5b8f4c39212fe7fca29208557e38f0a408377d27a9",
+    "docs/research/phase3-distinct-20261212/evaluation.json.gz": "5d02268619a6b03966e4c46fcb34a506f3841ea84be06e90bd30ea600c3f08e5",
+    "docs/research/phase3-distinct-20261212/frozen-events.json.gz": "c83cc6143ffbd65d3b51b907a377e46340fe70adfea70a93630648aa2c3addc9",
+    "docs/research/phase3-distinct-20261212/frozen-portfolios.json": "040c77acdc06a1f3b7c35b380c52d3d691ef72869053bde3c14983d73a29d5e5",
+    "docs/research/phase3-distinct-20261212/frozen-selection.json": "50064b45f252470d9cdb8bd03652528db4333812e5cda85b0181857553e17171",
+    "docs/research/phase3-distinct-20261212/personal-portfolios.json.gz": "010157d093f42f7d6f8b0d2581de70a69ce091a8012b0ee24652c972b5ab1e15",
+    "docs/research/phase3-distinct-20261212/priced-candidates.json.gz": "a1909d99f1f16b1907da0e159c292ec26ef11000e24243d5435246af70755911",
+    "docs/research/phase3-distinct-20261212/prop-portfolios.json.gz": "a6f20f62fdc4e39cab4596ffe7af40deb392780dea03b2ce392093d955c3e52d",
+    "docs/research/phase3-distinct-20261212/serialization-receipt.json": "c082c155100eb6f0d35b21d83de42308a8af811a471302094d3037b1e4ce5bfe",
+    "docs/research/phase3-distinct-20261212/summary.json": "cd50dbbab357853a929c1c2f5cc551c7b90d375b047678d137b7c515474c33d4",
+    "docs/research/phase3-distinct-20261212/trade-ledgers.json.gz": "0387ac28fa66215c34639ee4c49f54b7d483f704763547ea89d18ac34d771041",
+    "docs/research/phase3-distinct-20261212/vip-admissions.json.gz": "d2c76021a37299c7b6eb8e902218f81eb6e9e7376dec9b2b5cd99b884c1c134a",
+    "docs/research/phase3-distinct-20261212/vip-portfolios.json": "28aa2a12d994bd95d5e3a11d1c323789b4fa871d973a737b7b41e15b2d378542"
+  },
+  "selectionHash": "c595536aeaf0b7a82ef3f726370a435e508d5230b2845856c7f6604a1deb005b",
+  "storage": "Large detail tables deterministically compressed; original conversion hashes retained in serialization-receipt.json. Its earlier Personal hash is superseded by the documented event-clock repair.",
+  "tests": {
+    "allPassed": true,
+    "python": 18,
+    "typescriptProviderSequential": 21
+  }
+}

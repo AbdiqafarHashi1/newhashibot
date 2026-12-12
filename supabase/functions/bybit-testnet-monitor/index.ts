@@ -1,5 +1,6 @@
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
 import {collectCryptoProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
+import {syncHyroInstantEvidence} from '../_shared/hyro-instant-evidence.ts';
 import {synchronizeCanonicalMonitor} from '../_shared/canonical-monitor-observations.ts';
 import {admitProviderPositions} from "../_shared/provider-snapshot-admission.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -191,8 +192,9 @@ async function bybitRequest<T>(credential: EdgeProviderCredential, path: string,
     headers: { "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": timestamp, "X-BAPI-RECV-WINDOW": String(recvWindow), "X-BAPI-SIGN": signature, "X-BAPI-SIGN-TYPE": "2" },
     signal: AbortSignal.timeout(10000),
   });
-  const data = await res.json().catch(() => ({})) as { retCode?: number; retMsg?: string; result?: T };
+  const data = await res.json().catch(() => ({})) as { retCode?: number; retMsg?: string; result?: T;time?:number };
   if (!res.ok || data.retCode !== 0) throw new Error(`Bybit ${path} failed: ${data.retCode ?? res.status} ${data.retMsg ?? res.statusText}`);
+  if(path==='/v5/account/wallet-balance'&&data.result&&typeof data.result==='object')return {...data.result,_bybit_response_time:data.time} as T;
   return data.result as T;
 }
 
@@ -376,6 +378,7 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
       collectBybitPages(cursor=>bybitRequest(credential,"/v5/order/realtime",{category:"linear",settleCoin:"USDT",openOnly:0,limit:50,...(cursor?{cursor}:{})})),
     ]));
     const positionList = admitProviderPositions(positions,"bybit") as Json[];
+    const snapshotObservedAt=new Date().toISOString();
     const orderList = orders as Json[];
     const positionSymbols = new Set(positionList.filter((p) => Math.abs(Number(p.size ?? 0)) > 0).map((p) => String(p.symbol ?? "")));
     const orderSymbols = new Set(orderList.map((o) => String(o.symbol ?? "")));
@@ -386,7 +389,7 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     const unrealizedPnl = activePositions.reduce((sum, p) => sum + Number(p.unrealisedPnl ?? 0), 0);
     const walletTotals=walletList[0]??{};
     const observedNumber=(value:unknown)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
-    Object.assign(stats,{account_wallet_balance:observedNumber(walletTotals.totalWalletBalance),account_equity:observedNumber(walletTotals.totalEquity),trading_available_balance:observedNumber(walletTotals.totalAvailableBalance),account_initial_margin:observedNumber(walletTotals.totalInitialMargin),account_unrealized_pnl:observedNumber(walletTotals.totalPerpUPL),account_currency:'USD'});
+    Object.assign(stats,{account_wallet_balance:observedNumber(walletTotals.totalWalletBalance),account_equity:observedNumber(walletTotals.totalEquity),trading_available_balance:observedNumber(walletTotals.totalAvailableBalance),account_initial_margin:observedNumber(walletTotals.totalInitialMargin),account_unrealized_pnl:observedNumber(walletTotals.totalPerpUPL),account_currency:'USD',bybit_snapshot:{schema:'bybit-signed-account-snapshot/v1',observed_at:snapshotObservedAt,wallet,positions:positionList,orders:orderList}});
     Object.assign(stats, { account_sync: true, balance_sync: true, open_positions_sync: true, open_orders_sync: true, wallet_balance: Number((usdt as Json).walletBalance ?? 0), available_balance: observedNumber(walletTotals.totalAvailableBalance), equity: Number((usdt as Json).equity ?? 0), unrealized_pnl: unrealizedPnl, bybit_positions_count: positionSymbols.size, bybit_open_orders_count: orderList.length, active_symbols: Array.from(new Set([...positionSymbols, ...orderSymbols])), positions: activePositions.map((p) => ({ symbol: p.symbol, side: p.side, size: p.size, leverage: p.leverage, margin_mode: p.tradeMode ?? p.marginMode, entry_price: p.avgPrice, mark_price: p.markPrice, liquidation_price: p.liqPrice, unrealized_pnl: p.unrealisedPnl, stop_loss:p.stopLoss, take_profit:p.takeProfit, position_idx:p.positionIdx, updated_time:p.updatedTime })), open_orders: orderList.map((o) => ({ symbol: o.symbol, order_id: o.orderId, side: o.side, type: o.orderType ?? o.stopOrderType, qty: o.qty, price: o.price, trigger_price: o.triggerPrice, reduce_only: o.reduceOnly })) });
 
     const { data: rows } = await supabase.from("execution_orders").select("*").eq("execution_scope_key", ownership.execution_scope_key).eq("exchange", `bybit_usdt_${bybitEnvironment()}`).eq("environment", bybitEnvironment() === "live" ? "live" : bybitEnvironment()).in("status", ACTIVE_STATUSES).order("updated_at", { ascending: true }).limit(MONITOR_ROW_LIMIT);
@@ -669,8 +672,9 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     const result = releaseBybitMonitorLease({ ...stats, run_id: runId, last_monitor_run_at: startedAt, last_successful_sync_at: completedAt, monitor_health: "healthy", wallet, open_position_symbols: Array.from(positionSymbols), open_order_symbols: Array.from(orderSymbols) }, "completed", runId, startedAt);
     await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: true, monitor_status: "healthy", positions_seen: activePositions.length, orders_seen: orderList.length, executions_checked: Number(stats.rows_checked), protections_created: Number(stats.protections_created), protections_missing: Number(stats.protections_missing), stale_orders_cleaned: Number(stats.stale_orders_cleaned), positions_closed: Number(stats.positions_closed), latest_recovery_action: Number(stats.protections_created) > 0 ? "protection_created" : Number(stats.stale_orders_cleaned) > 0 ? "stale_orders_cleaned" : null, errors: [], metadata: result });
     await updateProvider(supabase, { status: "connected", last_status_at: new Date().toISOString(), last_error: null, metadata: { bybit_monitor: { ...result, environment: bybitEnvironment(), base_url: bybitBaseUrl() } } });
-    const {error:proofError}=await supabase.from("execution_account_runtime_proof").upsert({ ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: "healthy", account_state: {...result,flat_verified:activePositions.length===0&&orderList.filter(isActiveOrder).length===0}, observed_at: completedAt, updated_at: completedAt }, { onConflict: "execution_scope_key" });
+    const {error:proofError}=await supabase.from("execution_account_runtime_proof").upsert({ ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: "healthy", account_state: {...result,flat_verified:activePositions.length===0&&orderList.filter(isActiveOrder).length===0}, observed_at: snapshotObservedAt, updated_at: completedAt }, { onConflict: "execution_scope_key" });
     if(proofError)throw Error("PROVIDER_SNAPSHOT_NOT_PERSISTED");
+    try{await syncHyroInstantEvidence(supabase,ownership,(path,params)=>bybitRequest(credential,path,params),snapshotObservedAt);}catch{(stats.warnings as unknown[]).push({warning:'HYRO_INSTANT_EVIDENCE_PENDING_NEW_ENTRIES_UNAVAILABLE'});}
     await collectCryptoProviderOutcomes(supabase,ownership,'BYBIT',(path,params)=>bybitRequest(credential,path,params));
     await supabase.from("execution_settings").update({ bybit_latest_monitor_run_at: startedAt, bybit_latest_successful_sync_at: result.last_successful_sync_at, bybit_latest_monitor_error: null, bybit_latest_monitor_result: result, updated_at: new Date().toISOString() }).eq("id", 1);
     await releaseExecutionLease(supabase, ownership, runId, "completed");

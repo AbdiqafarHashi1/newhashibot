@@ -43,11 +43,11 @@ export async function preparePortableSubmission(db:any,actor:string,body:Record<
     if(new Set(data.map((x:any)=>`${x.symbol}:${x.timeframe}`)).size!==data.length)throw new WorkerFault('REPLAY_DUPLICATE_SYMBOL_TIMEFRAME',true);
     if(payload.entryPolicyVersion==='entry-decision/v1'){
       if(['fees','funding','spread','slippage'].some(k=>payload[k]!==0))throw new WorkerFault('POLICY_VERIFICATION_USES_FROZEN_ENGINE_COSTS',true);
-      const [configs,releases]=await Promise.all([db.from('strategy_configs').select('*'),db.from('strategy_release_candidates').select('id,strategy_id,state,immutable_configuration').eq('state','PROMOTED')]);
-      if(configs.error||releases.error)throw new WorkerFault('STRATEGY_CONFIGURATION_UNAVAILABLE');
-      const definitions=watchedStrategyCatalog(configs.data??[],releases.data??[]).filter(d=>!payload.strategyIds||payload.strategyIds.includes(d.id));
+      const [configs,releases,ownerReleases]=await Promise.all([db.from('strategy_configs').select('*'),db.from('strategy_release_candidates').select('id,strategy_id,state,immutable_configuration').eq('state','PROMOTED'),db.from('owner_approved_strategy_releases').select('*').eq('state','APPROVED')]);
+      if(configs.error||releases.error||ownerReleases.error)throw new WorkerFault('STRATEGY_CONFIGURATION_UNAVAILABLE');
+      const definitions=watchedStrategyCatalog(configs.data??[],releases.data??[],undefined,ownerReleases.data??[]).filter(d=>!payload.strategyIds||payload.strategyIds.includes(d.id));
       if(!definitions.length||payload.strategyIds?.length!==undefined&&definitions.length!==payload.strategyIds.length)throw new WorkerFault('STRATEGY_SELECTION_NOT_APPROVED',true);
-      const canonicalSnapshot={configurations:configs.data??[],releases:releases.data??[],strategyIds:definitions.map(d=>d.id)};
+      const canonicalSnapshot={configurations:configs.data??[],releases:releases.data??[],ownerReleases:ownerReleases.data??[],strategyIds:definitions.map(d=>d.id)};
       const configuration={version:'canonical-policy-verification/v1',strategies:definitions.map(d=>({id:d.id,version:d.version,configuration:d.config}))};
       const canonicalInputHash=await canonicalSnapshotFingerprint({configuration,canonicalSnapshot});
       Object.assign(payload,{configuration,canonicalSnapshot,canonicalInputHash,policyVerificationOnly:true,datasets:payload.datasetIds.map((id:string)=>({id,hash:data.find((x:any)=>x.id===id).dataset_hash})),assumptions:{model:'canonical-signal-reference-costs',brokerFills:false,qualificationEligible:false}});

@@ -1,0 +1,60 @@
+{
+  "books": [
+    {
+      "id": "CONTROL",
+      "strategies": [
+        "forex.custom-replacement-gold-rsi-h1-v1"
+      ]
+    },
+    {
+      "id": "ALONE:relative-459542b552b6aa4b",
+      "strategies": [
+        "relative-459542b552b6aa4b"
+      ]
+    },
+    {
+      "id": "ALONE:noise-89bd4f5844fa0880",
+      "strategies": [
+        "noise-89bd4f5844fa0880"
+      ]
+    },
+    {
+      "id": "ALONE:noise-4a4d7d7e28e5a44b",
+      "strategies": [
+        "noise-4a4d7d7e28e5a44b"
+      ]
+    },
+    {
+      "id": "CONTROL_PLUS:relative-459542b552b6aa4b",
+      "strategies": [
+        "forex.custom-replacement-gold-rsi-h1-v1",
+        "relative-459542b552b6aa4b"
+      ]
+    },
+    {
+      "id": "CONTROL_PLUS:noise-89bd4f5844fa0880",
+      "strategies": [
+        "forex.custom-replacement-gold-rsi-h1-v1",
+        "noise-89bd4f5844fa0880"
+      ]
+    },
+    {
+      "id": "CONTROL_PLUS:noise-4a4d7d7e28e5a44b",
+      "strategies": [
+        "forex.custom-replacement-gold-rsi-h1-v1",
+        "noise-4a4d7d7e28e5a44b"
+      ]
+    },
+    {
+      "id": "CONTROL_PLUS_ALL",
+      "strategies": [
+        "forex.custom-replacement-gold-rsi-h1-v1",
+        "relative-459542b552b6aa4b",
+        "noise-89bd4f5844fa0880",
+        "noise-4a4d7d7e28e5a44b"
+      ]
+    }
+  ],
+  "booksHash": "01a0c7c6165f3cced7c76ab839b02e3b65993d1c1e6737e2ba34adea7a88b8bb",
+  "selectionHash": "c595536aeaf0b7a82ef3f726370a435e508d5230b2845856c7f6604a1deb005b"
+}

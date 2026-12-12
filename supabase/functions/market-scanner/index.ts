@@ -6,11 +6,13 @@ import {loadPaperLearning} from '../_shared/paper-learning.ts';
 import {watchedStrategyCatalog} from '../_shared/watched-strategy-catalog.ts';
 import {discoverWatchedStrategies} from '../_shared/watched-strategy-discovery.ts';
 import {watchedMarketContext} from '../_shared/watched-market-context.ts';
-import type {WatchTimeframe} from '../_shared/conditional-contract.ts';
+import {WATCH_TIMEFRAMES,type WatchTimeframe} from '../_shared/conditional-contract.ts';
+import {watchedStreams,watchedHigherTimeframe} from '../_shared/watched-streams.ts';
+import {GOLD_DOLLAR_EXECUTION_ID} from '../_shared/execution-entry-strategies.ts';
 import {conditionalWatchFeed} from '../_shared/conditional-watch-feed.ts';
 import {ConditionalSignalStore,observeConditionalSymbol,admitConditionalBatch} from '../_shared/conditional-signal-runtime.ts';
 import type {ConditionalSetup} from '../_shared/conditional-signal-service.ts';
-import {CORE_CRYPTO_SYMBOLS} from '../_shared/opportunity-universe.ts';
+
 import {CRYPTO_TEAM_MANAGEMENT} from '../_shared/coordinated-crypto-management.ts';
 import {fetchCoordinatedCryptoHistory} from '../_shared/coordinated-crypto-feed.ts';
 import {coordinatedCryptoDefinitions} from '../_shared/coordinated-crypto.ts';
@@ -1586,6 +1588,8 @@ async function runScanPipeline(
   if(strategyConfigError||!Array.isArray(strategyConfigs))throw new Error("STRATEGY_CONFIGURATION_UNAVAILABLE");
   const {data:measuredReleases,error:releaseError}=await supabase.from("strategy_release_candidates").select("id,strategy_id,state,immutable_configuration").eq("state","PROMOTED");
   if(releaseError||!Array.isArray(measuredReleases))throw new Error("MEASURED_STRATEGY_RELEASES_UNAVAILABLE");
+  const {data:ownerReleases,error:ownerReleaseError}=await supabase.from("owner_approved_strategy_releases").select("*").eq("state","APPROVED");
+  if(ownerReleaseError||!Array.isArray(ownerReleases))throw new Error("OWNER_APPROVED_STRATEGY_RELEASES_UNAVAILABLE");
   const getStratCfg = (name: string): StrategyConfig => {
     const cfg = (strategyConfigs ?? []).find((s: Record<string, unknown>) => s.strategy_name === name);
     const isForex = name.startsWith("Forex") || name === "GoldVolatilityBreakout";
@@ -1612,7 +1616,8 @@ async function runScanPipeline(
 
   const conditionalEnabled=true;
   console.info('Strategy deployment',STRATEGY_DEPLOYMENT_VERSION,{default_scanner_ids:SCANNER_PRODUCT_STRATEGIES});
-  const watchedDefinitions=conditionalEnabled?watchedStrategyCatalog(strategyConfigs,measuredReleases):[];
+  const watchedDefinitions=conditionalEnabled?watchedStrategyCatalog(strategyConfigs,measuredReleases,undefined,ownerReleases):[];
+  const approvedStreams=watchedStreams(watchedDefinitions);
   const sourceRead=conditionalEnabled?await supabase.from('intelligence_events').select('event_id,market,created_at,metadata,data_sources').gte('created_at',new Date(Date.now()-1800000).toISOString()).order('created_at',{ascending:false}).limit(100):{data:[],error:null};
   const watchedSources=(sourceRead.error?[]:sourceRead.data??[]).map((r:any)=>({...r,id:r.event_id}));
   const conditionalStore=new ConditionalSignalStore(supabase);
@@ -1848,12 +1853,13 @@ async function runScanPipeline(
   // Phase K: limits are validated before the provider loop. Invalid or excessive
   // configuration aborts the whole cycle rather than silently scanning a larger
   // universe. Forex cannot exceed the six symbols whose contracts are locked.
-  if(conditionalEnabled&&config.signal_enable_crypto)cryptoToScan=CORE_CRYPTO_SYMBOLS.map(symbol=>({symbol,market_type:"crypto" as const,is_active:true}));
-  const boundedUniverse = boundedScannerUniverse(cryptoToScan, forexToScan, Deno.env.get("SCANNER_MAX_CRYPTO_SYMBOLS") ?? undefined, Deno.env.get("SCANNER_MAX_FOREX_SYMBOLS") ?? (conditionalEnabled?"6":undefined), Deno.env.get("SCANNER_MAX_SYMBOLS_PER_SCAN") ?? (conditionalEnabled?"16":undefined));
+  const approvedCryptoSymbols=[...new Set(approvedStreams.filter(s=>s.symbol.endsWith("USDT")).map(s=>s.symbol))];
+  if(conditionalEnabled&&config.signal_enable_crypto)cryptoToScan=approvedCryptoSymbols.map(symbol=>({symbol,market_type:"crypto" as const,is_active:true}));
+  const boundedUniverse = boundedScannerUniverse(cryptoToScan, forexToScan, Deno.env.get("SCANNER_MAX_CRYPTO_SYMBOLS") ?? (conditionalEnabled?String(approvedCryptoSymbols.length):undefined), Deno.env.get("SCANNER_MAX_FOREX_SYMBOLS") ?? (conditionalEnabled?"6":undefined), Deno.env.get("SCANNER_MAX_SYMBOLS_PER_SCAN") ?? (conditionalEnabled?String(approvedCryptoSymbols.length+6):undefined));
   forexToScan = boundedUniverse.forex;
   cryptoToScan = boundedUniverse.crypto;
   if(conditionalEnabled&&config.signal_enable_forex&&forexToScan.length!==6)throw new Error("CONDITIONAL_SIX_FOREX_SYMBOL_BUDGET_REQUIRED");
-  if(conditionalEnabled&&config.signal_enable_crypto&&cryptoToScan.length!==10)throw new Error("CONDITIONAL_TEN_SYMBOL_BUDGET_REQUIRED");
+  if(conditionalEnabled&&config.signal_enable_crypto&&cryptoToScan.length!==approvedCryptoSymbols.length)throw new Error("APPROVED_CRYPTO_RELEASE_SYMBOL_BUDGET_REQUIRED");
 
   const symbols = [
     ...cryptoToScan,
@@ -1933,9 +1939,9 @@ async function runScanPipeline(
     if (marketType === "forex") {
       forexSymbolsScanned++;
     }
-    const timeframesToScan = marketType === "forex" ? forexScanTimeframes : conditionalEnabled?["5m","15m","1h"]:config.active_timeframes;
+    const timeframesToScan = conditionalEnabled?approvedStreams.filter(s=>s.symbol===normalizedSymbol).map(s=>s.tf):marketType === "forex"?forexScanTimeframes:config.active_timeframes;
     for (const tf of timeframesToScan) {
-      if (tf === "4h" && marketType === "crypto" && !["BTCUSDT", "ETHUSDT", "SOLUSDT", "XAUUSD"].includes(sym.symbol)) continue;
+      if (!conditionalEnabled && tf === "4h" && marketType === "crypto" && !["BTCUSDT", "ETHUSDT", "SOLUSDT", "XAUUSD"].includes(sym.symbol)) continue;
       if (marketType === "forex" && forexBudget && !forexBudget.allowedPairs.has(`${normalizedSymbol}|${tf}`)) {
         forexSkippedCount++;
         await recordForexRejection(normalizedSymbol, tf, "forex_budget_limited", "PROVIDER_ERROR", `Forex provider budget skipped ${normalizedSymbol} ${tf} before MT5 durable provider read`);
@@ -2007,10 +2013,11 @@ async function runScanPipeline(
         })), { onConflict: "symbol,timeframe,open_time" });
 
         }
-        if(conditionalEnabled&&(marketType==="crypto"||marketType==="forex")&&['5m','15m','1h'].includes(tf)){
-          const at=Date.now(),higherTf=tf==='5m'?'15m':tf==='15m'?'1h':'4h';
+        if(conditionalEnabled&&(marketType==="crypto"||marketType==="forex")&&WATCH_TIMEFRAMES.includes(tf as WatchTimeframe)){
+          const at=Date.now(),higherTf=watchedHigherTimeframe(tf as WatchTimeframe);
           const higher=marketType==='crypto'?await fetchCryptoCandlesForRun(normalizedSymbol,higherTf):(await fetchForexCandlesForRun(normalizedSymbol,higherTf)).candles;
-          const anchor=marketType==='crypto'&&normalizedSymbol!=='BTCUSDT'?await fetchCryptoCandlesForRun('BTCUSDT',tf):undefined;
+          const dollarRequired=normalizedSymbol==='XAUUSD'&&tf==='1h'&&watchedDefinitions.some(d=>d.id===GOLD_DOLLAR_EXECUTION_ID&&d.config.enabled);
+          const anchor=marketType==='crypto'&&normalizedSymbol!=='BTCUSDT'?await fetchCryptoCandlesForRun('BTCUSDT',tf):dollarRequired?(await loadMT5Candles(supabase,'DXY','1h',240,{now:at,feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID'),vipAnalysis:true})).candles:undefined;
           const quote=marketType==='forex'?await fetchForexCandlesForRun(normalizedSymbol,tf):undefined;
           const contextOptions={higher:higher??[],anchor:anchor??undefined,sources:watchedSources,spreadPrice:quote?.spreadPrice,spreadObservedAt:quote?.spreadObservedAt};
           await observeConditionalSymbol(conditionalStore,normalizedSymbol,tf as WatchTimeframe,admitted.candles,at,{intelligence:(rows,time)=>watchedMarketContext(rows,time,contextOptions),qualification:s=>currentWatchQualification(s,watchedDefinitions),confirmation:(s,rows,time)=>frozenStrategyConfirmation(s,rows,time,contextOptions)});

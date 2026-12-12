@@ -11,15 +11,18 @@ import type {StrategyCandle} from './professional-strategies.ts';
 import {validClosedBars} from './conditional-signal-service.ts';
 import {strategyContextDecision,type WatchedIntelligence} from './watched-market-context.ts';
 import {classifyEntryRegime,entryRegimeRejection,type EntryRegimeEvidence} from './entry-regime.ts';
+import {ownerApprovedRuntimeProvenance,type OwnerApprovedRuntimeProvenance} from './owner-approved-runtime.ts';
 export const ENTRY_ENGINE_VERSION=1;
 export const entryPolicyQualified=(configuration:{config_source?:string;params:Record<string,unknown>})=>configuration.config_source?.startsWith('measured_release:')===true&&configuration.params.entry_engine_version===ENTRY_ENGINE_VERSION;
 export const entryPolicyResearchAuthorized=(c:{config_source?:string;params:Record<string,unknown>})=>/^research_authorization:v1:[0-9a-f]{64}$/.test(c.config_source??'')&&c.params.entry_engine_version===ENTRY_ENGINE_VERSION;
-export const entryPolicyEvaluable=(c:{config_source?:string;params:Record<string,unknown>})=>entryPolicyQualified(c)||entryPolicyResearchAuthorized(c);
+export const entryPolicyOwnerApproved=(c:{config_source?:string;params:Record<string,unknown>;owner_approved_release?:OwnerApprovedRuntimeProvenance})=>ownerApprovedRuntimeProvenance(c)!==null&&(c.params.entry_engine_version===undefined||c.params.entry_engine_version===ENTRY_ENGINE_VERSION);
+export const entryPolicyExecutable=(c:{config_source?:string;params:Record<string,unknown>;owner_approved_release?:OwnerApprovedRuntimeProvenance})=>entryPolicyQualified(c)||entryPolicyOwnerApproved(c);
+export const entryPolicyEvaluable=(c:{config_source?:string;params:Record<string,unknown>;owner_approved_release?:OwnerApprovedRuntimeProvenance})=>entryPolicyExecutable(c)||entryPolicyResearchAuthorized(c);
 export type EntryDecisionKind='IMMEDIATE_CONFIRMED'|'CONDITIONAL_WATCH'|'NO_TRADE';
 export interface EntryDecision {
  schema:'entry-decision/v1'; kind:EntryDecisionKind; opportunityId:string; strategyVersion:string;
  evaluatedAt:string; dataClose:string; reasons:string[]; netRewardRisk:number|null;
- regime?:EntryRegimeEvidence; authorizationScope?:'RESEARCH';
+ regime?:EntryRegimeEvidence; authorizationScope?:'RESEARCH'|'OWNER_APPROVED';
  confirmation:'COMPLETE'|'INCOMPLETE'|'UNAVAILABLE'; executionEligible:boolean;
 }
 /** Reused for signal reference and observed next-open feasibility; never a broker fill claim. */
@@ -38,6 +41,7 @@ export function decideEntry(input:{setup:ConditionalSetup;rows:readonly Strategy
  const {setup:s,rows,now,intelligence:intel}=input,sign=s.side==='buy'?1:-1,last=rows.at(-1),w=({ '5m':300000,'15m':900000,'1h':3600000,'4h':14400000,'1d':86400000 } as Record<string,number>)[s.timeframe];
  const out:EntryDecision={schema:'entry-decision/v1',kind:'NO_TRADE',opportunityId:s.id,strategyVersion:s.origin?.version??'legacy',evaluatedAt:Number.isFinite(now)?new Date(now).toISOString():'',dataClose:last&&Number.isFinite(Date.parse(last.open_time)+w)?new Date(Date.parse(last.open_time)+w).toISOString():'',reasons:[],netRewardRisk:null,confirmation:'UNAVAILABLE',executionEligible:false};
  if(s.origin&&entryPolicyResearchAuthorized(s.origin.configuration))out.authorizationScope='RESEARCH';
+ if(s.origin&&entryPolicyOwnerApproved(s.origin.configuration))out.authorizationScope='OWNER_APPROVED';
  if(!validClosedBars(rows,s.symbol,s.timeframe,now))out.reasons.push('STALE_OR_INCOMPLETE_DATA');
  if(!conditionalMarket(s.symbol))out.reasons.push('UNSUPPORTED_INSTRUMENT');
  if(!Number.isFinite(now))out.reasons.push('INVALID_EVALUATION_CLOCK');

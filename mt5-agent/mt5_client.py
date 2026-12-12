@@ -256,7 +256,7 @@ class MT5Client:
             return None
         self.last_history_range = {"from": history_from.isoformat(), "to": history_to.isoformat()}
         return [{"ticket": str(d.ticket), "order": str(d.order), "symbol": d.symbol,
-                 "type": int(d.type), "comment": str(getattr(d,"comment","")), "volume": float(d.volume), "price": float(d.price),
+                 "type": int(d.type), "magic": int(getattr(d,"magic",0)), "comment": str(getattr(d,"comment","")), "volume": float(d.volume), "price": float(d.price),
                  "profit": float(d.profit), "commission": float(d.commission), "swap": float(d.swap), "fee": float(d.fee), "entry": int(d.entry), "position_id": str(d.position_id), "time": int(d.time), "time_msc": int(getattr(d,"time_msc",d.time*1000))} for d in rows]
 
     def get_positions(self) -> List[Dict[str, Any]]:
@@ -626,10 +626,10 @@ class MT5Client:
             raise RuntimeError('TURBO_HISTORY_UNAVAILABLE')
         rows=mt5.history_deals_get(datetime.fromtimestamp(from_ms/1000,timezone.utc),datetime.now(timezone.utc))
         if rows is None:raise RuntimeError('TURBO_HISTORY_UNAVAILABLE')
-        return [{"ticket":str(d.ticket),"order":str(d.order),"symbol":d.symbol,"type":int(d.type),
+        return [{"ticket":str(d.ticket),"order":str(d.order),"symbol":d.symbol,"type":int(d.type),"magic":int(getattr(d,"magic",0)),
             "comment":str(d.comment),"volume":float(d.volume),"price":float(d.price),"profit":float(d.profit),
             "commission":float(d.commission),"fee":float(d.fee),"swap":float(d.swap),"entry":int(d.entry),
-            "position_id":str(d.position_id),"time":int(d.time)} for d in rows]
+            "position_id":str(d.position_id),"time":int(d.time),"time_msc":int(getattr(d,"time_msc",d.time*1000))} for d in rows]
 
     def gold_turbo_ticks(self, symbol, from_ms, maximum=20000):
         """Actual ordered quote history; no cloud publication or inferred ticks."""

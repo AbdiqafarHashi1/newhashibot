@@ -26,6 +26,8 @@ import {regimeResearchDefinitions} from './regime-opportunities.ts';
 import {intradayResearchDefinitions} from './intraday-opportunities.ts';
 import {costAwareResearchDefinitions} from './cost-aware-opportunities.ts';
 import {measuredRuntimeConfiguration} from './measured-strategy-runtime.ts';
+import {isSourceBoundOwnerExecutionRelease} from './owner-approved-execution-catalog.ts';
+import {ownerApprovedRuntimeSource} from './owner-approved-runtime.ts';
 
 export const CORE_WATCH_STRATEGIES=[
  {id:'crypto.micro-scalper',name:'MicroScalper',frames:['5m','15m'],hold:24,evaluate:evalMicroScalper},
@@ -34,7 +36,8 @@ export const CORE_WATCH_STRATEGIES=[
  {id:'crypto.swing-continuation',name:'SwingContinuation',frames:['15m','1h'],hold:96,evaluate:evalSwingContinuation},
 ] as const;
 /** Uses the real evaluator functions. Analysis configuration grants no account execution or research promotion. */
-export function watchedStrategyCatalog(configurations:readonly any[]=[],releases:readonly any[]=[],preview?:'mission-c'|'crypto-mode'):StrategyDefinition[] {
+export function watchedStrategyCatalog(configurations:readonly any[]=[],releases:readonly any[]=[],preview?:'mission-c'|'crypto-mode',ownerReleases:readonly any[]=[]):StrategyDefinition[] {
+ const approved=ownerReleases.filter(isSourceBoundOwnerExecutionRelease);
  const config=(name:string,frames:readonly string[],symbols:readonly string[],hold:number,id:string,version:string):StrategyRuntimeConfig=>{
   const r=configurations.find(r=>r.strategy_name===name);
   const base={strategy_name:name,config_source:r?'db':'missing',enabled:r?.enabled===true&&(!r.allowed_timeframes?.length||r.allowed_timeframes.some((tf:string)=>frames.includes(tf)))&&(!symbols.length||!r.allowed_symbols?.length||r.allowed_symbols.some((s:string)=>symbols.includes(s))),min_score:r?.min_score??(name==='QuickScalp'?82:name==='MicroScalper'?72:name.startsWith('Forex')||name==='GoldVolatilityBreakout'?78:75),min_rr:r?.min_rr??(name==='QuickScalp'?1.15:name.startsWith('Forex')||name==='GoldVolatilityBreakout'?1.4:1.2),max_bars_in_trade:r?.max_bars_in_trade??hold,allowed_symbols:r?.allowed_symbols?.length?r.allowed_symbols.filter((s:string)=>!symbols.length||symbols.includes(s)):[...symbols],allowed_timeframes:r?.allowed_timeframes?.length?r.allowed_timeframes.filter((tf:string)=>frames.includes(tf)):[...frames],params:{...r?.params}};
@@ -49,7 +52,11 @@ export function watchedStrategyCatalog(configurations:readonly any[]=[],releases
  for(const d of research){if(seen.has(d.id))throw Error(`DUPLICATE_WATCH_STRATEGY:${d.id}`);seen.add(d.id);
   const current=configurations.find(r=>r.strategy_name===d.legacyName), scopedReleases=d.id.startsWith('forex.custom-')?releases.filter(phase3ForexReleaseScope):customCryptoRule(d.id)?releases.filter(customCryptoReleaseScope):isExpandedGrowthId(d.id)?releases.filter(expandedGrowthReleaseScope):customCryptoProfile(d.id)?releases.filter(revisedCryptoReleaseScope):[...releases],cfg=measuredRuntimeConfiguration(d.legacyName,{...d.config,...current,config_source:current?'db':'missing'},[...scopedReleases],'A',{id:d.id,version:d.version});
   const released=cfg.enabled===true&&cfg.config_source?.startsWith('measured_release:');
-  core.push({...d,certification:released?'PRODUCTION':d.certification,lifecycle:released?'ENABLED':'DISABLED',publicationMode:released?'LIVE':'SHADOW',config:released?cfg:{...d.config,enabled:false}});
+  const owner=approved.find(r=>r.strategy_id===d.id&&r.strategy_version===d.version);
+  const frozen=owner?.immutable_configuration.strategies[0],provenance=owner?{id:owner.id,version:owner.release_version,configuration_hash:owner.configuration_hash}:undefined;
+  // Approval enables the exact source-pinned strategy; it never manufactures a measured release.
+  const ownerConfig:StrategyRuntimeConfig|undefined=frozen&&provenance?{...d.config,config_source:ownerApprovedRuntimeSource(provenance),owner_approved_release:provenance,enabled:true,min_score:frozen.minScore,min_rr:frozen.minRiskReward,max_bars_in_trade:frozen.maxBarsInTrade,allowed_symbols:[...frozen.symbols],allowed_timeframes:[...frozen.timeframes],params:{...frozen.parameters}}:undefined;
+  core.push({...d,certification:released?'PRODUCTION':d.certification,lifecycle:released||ownerConfig?'ENABLED':'DISABLED',publicationMode:released||ownerConfig?'LIVE':'SHADOW',config:released?cfg:ownerConfig??{...d.config,enabled:false}});
  }
  if(preview==='mission-c')core.push(...commercialCGoldDefinitions());
  // The ten frozen profiles missed their economic screen. They are inspectable
@@ -58,3 +65,4 @@ export function watchedStrategyCatalog(configurations:readonly any[]=[],releases
  new ProfessionalStrategyRegistry(core); // validates inventory uniqueness at startup
  return core;
 }
+

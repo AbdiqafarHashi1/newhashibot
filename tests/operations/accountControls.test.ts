@@ -45,13 +45,17 @@ test('Personal Growth and Aggressive profiles produce scoped risk decisions with
  for(const [profile,risk] of [['GROWTH_2PCT',2],['AGGRESSIVE_5PCT',5]] as const){
   const configured={...input(),configuration:{...config('GROWTH'),houseMoney:'house-money/v1' as const,personalRiskProfile:profile},houseMoneyFacts:facts,context:context('a1','customer-a',false,{leverage:100})};
   const allowed=evaluateAccountSignal(configured);assert.equal(allowed.decision,'ALLOW');assert.equal(allowed.authorizedRiskPct,risk);assert.equal(allowed.equity_phase,'PERSONAL_'+profile);
-  assert.throws(()=>evaluateAccountSignal({...configured,context:{...configured.context,environment:'LIVE'}}),/SANDBOX/);
+  const live={...configured,context:{...configured.context,environment:'LIVE' as const}};
+  assert.equal(evaluateAccountSignal(live).decision,'BLOCK','a supported live profile still requires explicit account permission');
+  const grant={execution_account_id:'a1',customer_id:'customer-a',expires_at:'2026-09-26T12:00:00Z',maximum_equity:1000000,maximum_risk_pct:risk,consent_version:'profile-aware-live/v2'};
+  const liveDecision=evaluateAccountSignal({...live,liveAuthorization:grant});assert.equal(liveDecision.decision,'ALLOW',liveDecision.reasonCodes.join('|'));assert.equal(liveDecision.authorizedRiskPct,risk);
+  assert.equal(evaluateAccountSignal({...live,liveAuthorization:{...grant,consent_version:'bounded-live/v1'}}).decision,'BLOCK');
   assert.throws(()=>evaluateAccountSignal({...configured,account:account('a1','customer-a',true),context:context('a1','customer-a',true),basePolicy:DEFAULT_MT5_PROP_EVALUATION_POLICY,product:'FOREX_PROP'}),/FORBIDDEN_FOR_PROP/);
   const stale=evaluateAccountSignal({...configured,houseMoneyFacts:{...facts,observedAt:'2026-09-25T11:58:00Z'}});assert.equal(stale.authorizedRiskPct,0);
   assert.equal(houseMoneyRisk('PERSONAL',facts,now,false,.75,profile).applied_risk_pct,risk*.75);
   const admin={id:'a1',customer_id:'customer-a',provider:'MT5_PERSONAL',account_mode:'PERSONAL',environment:'demo',policy_profile_id:DEFAULT_MT5_PERSONAL_POLICY.policy_id,policy_version:DEFAULT_MT5_PERSONAL_POLICY.policy_version,policy_overrides:{policy_configuration:{preset:'GROWTH',houseMoney:'house-money/v1'}}};
   const saved=validateAdminAccountControls(admin,{limits:{personalRiskProfile:profile}},{actorRole:'admin'});assert.equal(saved.configuration.riskPerTradePct,risk);assert.equal(saved.configuration.maxLeverage,100);
-  assert.throws(()=>validateAdminAccountControls({...admin,environment:'live'},{limits:{personalRiskProfile:profile}},{actorRole:'admin'}),/SANDBOX/);
+  assert.equal(validateAdminAccountControls({...admin,environment:'live'},{limits:{personalRiskProfile:profile}},{actorRole:'admin'}).configuration.riskPerTradePct,risk);
  }
  assert.equal(houseMoneyRisk('PROP_CHALLENGE_PASS',facts,now).applied_risk_pct,.85);
  assert.equal(houseMoneyRisk('PROP_CHALLENGE_PASS',facts,now,false,1,'AGGRESSIVE_5PCT').block_reason,'PERSONAL_RISK_PROFILE_FORBIDDEN_FOR_PROP');

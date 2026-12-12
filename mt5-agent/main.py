@@ -170,6 +170,7 @@ class MT5AgentDaemon:
             Config.RUNTIME_DIR,lambda:read_economic_calendar(os.getenv('MT5_NEWS_CONTEXT_PATH',''),Config.ACCOUNT_NUMBER,Config.SERVER))
         self.command_processor.local_turbo = self.gold_turbo
         self.heartbeat_mgr.gold_turbo = self.gold_turbo
+        self.state_sync_mgr.gold_turbo = self.gold_turbo
         def refresh():
             while not self.gold_turbo_stop.is_set():
                 try:self.gold_turbo.set_lease(self.cloud_client.gold_turbo_lease())

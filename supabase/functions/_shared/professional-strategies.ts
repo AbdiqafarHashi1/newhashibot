@@ -52,6 +52,7 @@ export interface ProfessionalStrategyResult {
 
 export interface StrategyRuntimeConfig {
   config_source?: string;
+  owner_approved_release?: {id:string;version:string;configuration_hash:string};
   strategy_name: string;
   enabled: boolean;
   min_score: number;
@@ -247,3 +248,4 @@ export function evaluateReversalExhaustion(context: StrategyEvaluationContext): 
 }
 
 export const RESEARCH_STRATEGY_CONFIG: StrategyRuntimeConfig = { strategy_name: "research", enabled: false, min_score: 0, min_rr: 0, max_bars_in_trade: 8, allowed_symbols: [], allowed_timeframes: ["15m", "1h"], params: {} };
+

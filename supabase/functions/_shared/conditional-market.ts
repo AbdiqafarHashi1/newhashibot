@@ -1,10 +1,10 @@
 import type {StrategyCandle} from './professional-strategies.ts';
-import { CORE_CRYPTO_SYMBOLS } from './opportunity-universe.ts';
+import { CORE_CRYPTO_SYMBOLS,EXECUTION_CRYPTO_SYMBOLS } from './opportunity-universe.ts';
 import { FOREX_RUNTIME_SYMBOLS, runtimeInstrument } from './forex-runtime-contracts.ts';
 
 export type ConditionalMarket = 'crypto'|'forex';
 export function conditionalMarket(symbol:string):ConditionalMarket|null {
- if(CORE_CRYPTO_SYMBOLS.includes(symbol))return 'crypto';
+ if(EXECUTION_CRYPTO_SYMBOLS.includes(symbol))return 'crypto';
  return FOREX_RUNTIME_SYMBOLS.includes(symbol as typeof FOREX_RUNTIME_SYMBOLS[number])?'forex':null;
 }
 export const CONDITIONAL_ASSETS=[...CORE_CRYPTO_SYMBOLS,...FOREX_RUNTIME_SYMBOLS];
@@ -37,7 +37,7 @@ export function conditionalCost(symbol:string,price:number,instrumentType?:'SPOT
  if(!(Number.isFinite(price)&&price>0))throw Error('INVALID_COST_PRICE');
  if(conditionalMarket(symbol)==='crypto'){
   if(instrumentType==='USDT_PERPETUAL')return {price:price*16/10000,label:'16bps modeled perpetual round trip; funding charged separately in account research'};
-  const reserve:Record<string,number>={BTCUSDT:25,ETHUSDT:25,BNBUSDT:27,SOLUSDT:30,XRPUSDT:32,ADAUSDT:35,DOGEUSDT:40,LINKUSDT:35,AVAXUSDT:40,LTCUSDT:32};
+  const reserve:Record<string,number>={BTCUSDT:25,ETHUSDT:25,BNBUSDT:27,SOLUSDT:30,XRPUSDT:32,ADAUSDT:35,DOGEUSDT:40,LINKUSDT:35,AVAXUSDT:40,LTCUSDT:32,SUIUSDT:45,APTUSDT:45,SEIUSDT:50,NEARUSDT:45,UNIUSDT:45,BCHUSDT:35,AAVEUSDT:45,INJUSDT:50,'1000PEPEUSDT':65,'1000SHIBUSDT':65};
   const bps=reserve[symbol];return {price:price*bps/10000,label:`${bps}bps modeled spot round trip, including asset liquidity reserve; not an observed spread or derivatives funding`};
  }
  if(!conditionalMarket(symbol))throw Error('UNSUPPORTED_COST_INSTRUMENT');
@@ -60,6 +60,7 @@ export function weekendRotation(at:string|number){
  const d=new Date(t),day=d.getUTCDay(),hour=d.getUTCHours();return day===5&&hour>=20||day===6||day===0&&hour<21;
 }
 export function rotationEntry(symbol:string,at:string|number,enabledMt5Crypto=false,allPersonalCrypto=false){
- const weekend=weekendRotation(at),crypto=(allPersonalCrypto&&CORE_CRYPTO_SYMBOLS.includes(symbol))||['BTCUSDT','ETHUSDT','SOLUSDT'].includes(symbol)||(enabledMt5Crypto&&/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(symbol));
+ const weekend=weekendRotation(at),crypto=(allPersonalCrypto&&EXECUTION_CRYPTO_SYMBOLS.includes(symbol))||['BTCUSDT','ETHUSDT','SOLUSDT'].includes(symbol)||(enabledMt5Crypto&&/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(symbol));
  return {allowed:!weekend||crypto,weekend,riskMultiplier:weekend?.75:1,reason:weekend&&!crypto?'WEEKEND_FX_METALS_OR_INELIGIBLE_CRYPTO':null};
 }
+

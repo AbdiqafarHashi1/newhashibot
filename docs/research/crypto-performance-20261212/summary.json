@@ -1,0 +1,2003 @@
+{
+  "schema": "crypto-performance-summary/v1",
+  "date": "2026-12-12",
+  "decision": "Retain prior releases. No new candidate meets the full mode requirement or earns automatic promotion.",
+  "counts": {
+    "new_configs": 104,
+    "control_configs": 3,
+    "mode_cost_period_rows": 2568,
+    "full_account_replays": 27820,
+    "validation_reused_not_untouched": true,
+    "grid_sha256": "39597a1a3502f0af0d52fd0d6eca29ac613cee97adc8cb2e3af9ab4bb0b42000",
+    "personal_risk_scenarios": 96,
+    "nominee_ledger_replays": 48,
+    "extra_core3_retained_control_replays": 4,
+    "total_successfully_reported_account_replays": 27968,
+    "mechanisms": 6,
+    "genuinely_new_mechanisms": 2,
+    "primary_archives": 970,
+    "checksum_verified_daily_mark_supplements": 10
+  },
+  "chronology": {
+    "development": "2025-01-01 through2025-12-31",
+    "validation": "2026-01-01 through2026-10-31",
+    "both_previously_researched": true,
+    "excluded": "All November/December2026 data"
+  },
+  "modes": {
+    "VIP": {
+      "frozen_nominees": [
+        "S011",
+        "S003"
+      ],
+      "comparisons": {
+        "S011": {
+          "development": {
+            "ordinary": {
+              "return_pct": 31.32823409049228,
+              "trades_per_calendar_day": 0.43561643835616437,
+              "win_rate_pct": 57.861635220125784,
+              "net_profit_factor": 1.4609709570261924,
+              "drawdown_pct": 14.39452590697812,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 4.5355875121438345,
+              "max_margin_equity_pct": 17.025803780019302
+            },
+            "adverse": {
+              "return_pct": 23.121506531358026,
+              "trades_per_calendar_day": 0.4328767123287671,
+              "win_rate_pct": 56.32911392405063,
+              "net_profit_factor": 1.3529810959207107,
+              "drawdown_pct": 14.987456868250268,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 3.427288956221375,
+              "max_margin_equity_pct": 16.579481901547215
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "return_pct": -27.904256669649318,
+              "trades_per_calendar_day": 0.4309210526315789,
+              "win_rate_pct": 40.458015267175576,
+              "net_profit_factor": 0.5614471001969906,
+              "drawdown_pct": 27.969553227363154,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 215,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -6.522793311148789,
+              "max_margin_equity_pct": 34.4236669193104
+            },
+            "adverse": {
+              "return_pct": -31.158197691599,
+              "trades_per_calendar_day": 0.4309210526315789,
+              "win_rate_pct": 38.16793893129771,
+              "net_profit_factor": 0.5116669762228426,
+              "drawdown_pct": 31.209023150613575,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 215,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -8.096617232094804,
+              "max_margin_equity_pct": 32.69717204772153
+            }
+          }
+        },
+        "S003": {
+          "development": {
+            "ordinary": {
+              "return_pct": 28.687813775492167,
+              "trades_per_calendar_day": 0.7397260273972602,
+              "win_rate_pct": 54.44444444444444,
+              "net_profit_factor": 1.2637298363088747,
+              "drawdown_pct": 16.449381288321476,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 7.40092931175671,
+              "max_margin_equity_pct": 27.35876794292193
+            },
+            "adverse": {
+              "return_pct": 18.51528091799002,
+              "trades_per_calendar_day": 0.736986301369863,
+              "win_rate_pct": 53.15985130111524,
+              "net_profit_factor": 1.186390394763926,
+              "drawdown_pct": 16.562380202824194,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 5.365490761732272,
+              "max_margin_equity_pct": 27.822231854868456
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "return_pct": -22.900462424644342,
+              "trades_per_calendar_day": 0.7203947368421053,
+              "win_rate_pct": 45.205479452054796,
+              "net_profit_factor": 0.7748162024005977,
+              "drawdown_pct": 26.00692495010195,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 215,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -6.547877349291154,
+              "max_margin_equity_pct": 34.423666919310406
+            },
+            "adverse": {
+              "return_pct": -27.973260493492823,
+              "trades_per_calendar_day": 0.7171052631578947,
+              "win_rate_pct": 43.57798165137615,
+              "net_profit_factor": 0.7159763086654614,
+              "drawdown_pct": 30.39989285238201,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 215,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -7.8691973131991055,
+              "max_margin_equity_pct": 32.69717204772152
+            }
+          }
+        },
+        "CONTROL_CELL47": {
+          "development": {
+            "ordinary": {
+              "return_pct": -29.808047380476022,
+              "trades_per_calendar_day": 2.0547945205479454,
+              "win_rate_pct": 43.46666666666667,
+              "net_profit_factor": 0.9542806983039054,
+              "drawdown_pct": 46.426974167415004,
+              "failure": null,
+              "monthly_30pct_count": 1,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -10.343147750399728,
+              "max_margin_equity_pct": 42.321373720451724
+            },
+            "adverse": {
+              "return_pct": -41.434800268281805,
+              "trades_per_calendar_day": 2.0712328767123287,
+              "win_rate_pct": 42.98941798941799,
+              "net_profit_factor": 0.9120091841844574,
+              "drawdown_pct": 50.70370010090054,
+              "failure": null,
+              "monthly_30pct_count": 1,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -12.541203417848335,
+              "max_margin_equity_pct": 40.05098205334121
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "return_pct": -40.10782035774814,
+              "trades_per_calendar_day": 2.0559210526315788,
+              "win_rate_pct": 41.44,
+              "net_profit_factor": 0.9029566897743062,
+              "drawdown_pct": 55.55728526374014,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 215,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -15.780361463502068,
+              "max_margin_equity_pct": 48.51815066378518
+            },
+            "adverse": {
+              "return_pct": -51.346677301703835,
+              "trades_per_calendar_day": 2.0559210526315788,
+              "win_rate_pct": 40.64,
+              "net_profit_factor": 0.8469110930699665,
+              "drawdown_pct": 62.91164651706889,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 215,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -21.325267940382286,
+              "max_margin_equity_pct": 45.539067434949246
+            }
+          }
+        },
+        "CONTROL_PERSONAL_H4": {
+          "development": {
+            "ordinary": {
+              "return_pct": 59.12508600865447,
+              "trades_per_calendar_day": 0.9671232876712329,
+              "win_rate_pct": 23.796033994334277,
+              "net_profit_factor": 1.287369034238332,
+              "drawdown_pct": 46.3601764310345,
+              "failure": null,
+              "monthly_30pct_count": 2,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 3.358229377878119,
+              "max_margin_equity_pct": 35.185854220657426
+            },
+            "adverse": {
+              "return_pct": 28.552694169766603,
+              "trades_per_calendar_day": 0.9808219178082191,
+              "win_rate_pct": 22.905027932960895,
+              "net_profit_factor": 1.2016849360910948,
+              "drawdown_pct": 52.56991251715777,
+              "failure": null,
+              "monthly_30pct_count": 2,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -2.228715882688687,
+              "max_margin_equity_pct": 34.263986527488
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "return_pct": -53.552989961705876,
+              "trades_per_calendar_day": 0.944078947368421,
+              "win_rate_pct": 16.72473867595819,
+              "net_profit_factor": 0.7825803062973472,
+              "drawdown_pct": 70.0395176938231,
+              "failure": null,
+              "monthly_30pct_count": 1,
+              "rolling_90d_windows": 215,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -21.89788117675826,
+              "max_margin_equity_pct": 38.90228017345711
+            },
+            "adverse": {
+              "return_pct": -57.279076644690804,
+              "trades_per_calendar_day": 0.9572368421052632,
+              "win_rate_pct": 16.151202749140893,
+              "net_profit_factor": 0.7499696794029178,
+              "drawdown_pct": 71.98767897231176,
+              "failure": null,
+              "monthly_30pct_count": 1,
+              "rolling_90d_windows": 215,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -23.75906252083364,
+              "max_margin_equity_pct": 37.94653559503626
+            }
+          }
+        }
+      },
+      "new_grid_adverse_validation_full_goal_matches": 0,
+      "validation_only_diagnostic_maximum_not_a_selection": {
+        "config": "S016",
+        "metrics": {
+          "return_pct": 1.5965857172090425,
+          "trades_per_calendar_day": 0.7730263157894737,
+          "win_rate_pct": 42.12765957446808,
+          "net_profit_factor": 1.0685806432085398,
+          "drawdown_pct": 37.904613853951595,
+          "failure": null,
+          "monthly_30pct_count": 1,
+          "rolling_90d_windows": 215,
+          "rolling_90d_doubled_count": 0,
+          "rolling_90d_median_pct": -7.588131281322418,
+          "max_margin_equity_pct": 28.924038720415673
+        }
+      }
+    },
+    "PERSONAL": {
+      "frozen_nominees": [
+        "S011",
+        "CONTROL_PERSONAL_H4"
+      ],
+      "comparisons": {
+        "S011": {
+          "development": {
+            "ordinary": {
+              "return_pct": 43.330376022593796,
+              "trades_per_calendar_day": 0.3041095890410959,
+              "win_rate_pct": 57.65765765765766,
+              "net_profit_factor": 1.4530299837107763,
+              "drawdown_pct": 16.84259584198245,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 14.578782476662067,
+              "max_margin_equity_pct": 28.374575885991288
+            },
+            "adverse": {
+              "return_pct": 29.938046919780525,
+              "trades_per_calendar_day": 0.2958904109589041,
+              "win_rate_pct": 55.55555555555556,
+              "net_profit_factor": 1.330702454814691,
+              "drawdown_pct": 18.718106512541347,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 12.460625739186526,
+              "max_margin_equity_pct": 26.51978743356014
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "return_pct": -19.99999999998646,
+              "trades_per_calendar_day": 0.27631578947368424,
+              "win_rate_pct": 39.285714285714285,
+              "net_profit_factor": 0.5120005319467696,
+              "drawdown_pct": 19.999999999986496,
+              "failure": "PERSONAL_PEAK_GUARD",
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 203,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -0.21186922927438623,
+              "max_margin_equity_pct": 17.34672158930211
+            },
+            "adverse": {
+              "return_pct": -19.999999999946983,
+              "trades_per_calendar_day": 0.2532894736842105,
+              "win_rate_pct": 36.36363636363637,
+              "net_profit_factor": 0.49009790182662605,
+              "drawdown_pct": 19.99999999996058,
+              "failure": "PERSONAL_PEAK_GUARD",
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 194,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -0.3012075268159997,
+              "max_margin_equity_pct": 16.533122597165786
+            }
+          }
+        },
+        "CONTROL_PERSONAL_H4": {
+          "development": {
+            "ordinary": {
+              "return_pct": 33.733375124518886,
+              "trades_per_calendar_day": 0.3178082191780822,
+              "win_rate_pct": 23.275862068965516,
+              "net_profit_factor": 1.2482318079029762,
+              "drawdown_pct": 19.999981256480634,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 17.61435447744829,
+              "max_margin_equity_pct": 17.15463295724322
+            },
+            "adverse": {
+              "return_pct": 27.95816909536759,
+              "trades_per_calendar_day": 0.3150684931506849,
+              "win_rate_pct": 24.347826086956523,
+              "net_profit_factor": 1.2461707194792928,
+              "drawdown_pct": 19.999977973501426,
+              "failure": null,
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 276,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": 15.738375895104628,
+              "max_margin_equity_pct": 16.788021779345037
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "return_pct": -10.114845501389569,
+              "trades_per_calendar_day": 0.19736842105263158,
+              "win_rate_pct": 18.333333333333332,
+              "net_profit_factor": 0.9082196644278105,
+              "drawdown_pct": 19.999999999972022,
+              "failure": "PERSONAL_PEAK_GUARD",
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 168,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -0.027245755851246223,
+              "max_margin_equity_pct": 19.207671005541478
+            },
+            "adverse": {
+              "return_pct": -10.794234347269905,
+              "trades_per_calendar_day": 0.19736842105263158,
+              "win_rate_pct": 18.333333333333332,
+              "net_profit_factor": 0.8839403935116124,
+              "drawdown_pct": 19.999999999976335,
+              "failure": "PERSONAL_PEAK_GUARD",
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 168,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -0.02569983213414062,
+              "max_margin_equity_pct": 18.6871094590874
+            }
+          }
+        },
+        "CONTROL_CELL47": {
+          "development": {
+            "ordinary": {
+              "return_pct": -14.281821041159414,
+              "trades_per_calendar_day": 0.3178082191780822,
+              "win_rate_pct": 35.3448275862069,
+              "net_profit_factor": 0.6841167973807929,
+              "drawdown_pct": 19.999999999971866,
+              "failure": "PERSONAL_PEAK_GUARD",
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 88,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -5.88032949812421,
+              "max_margin_equity_pct": 18.565943491374114
+            },
+            "adverse": {
+              "return_pct": -15.513770400195181,
+              "trades_per_calendar_day": 0.32602739726027397,
+              "win_rate_pct": 34.45378151260504,
+              "net_profit_factor": 0.6560770108778886,
+              "drawdown_pct": 19.99999999996252,
+              "failure": "PERSONAL_PEAK_GUARD",
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 91,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -9.057432545106249,
+              "max_margin_equity_pct": 17.58668346923887
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "return_pct": 1.29822327229141,
+              "trades_per_calendar_day": 0.5822368421052632,
+              "win_rate_pct": 43.50282485875706,
+              "net_profit_factor": 0.9206815833516919,
+              "drawdown_pct": 19.999999999971774,
+              "failure": "PERSONAL_PEAK_GUARD",
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 133,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -4.8569536780361355,
+              "max_margin_equity_pct": 36.770838893763845
+            },
+            "adverse": {
+              "return_pct": -3.897344937481928,
+              "trades_per_calendar_day": 0.5296052631578947,
+              "win_rate_pct": 41.61490683229814,
+              "net_profit_factor": 0.8162867351746382,
+              "drawdown_pct": 19.999999999982965,
+              "failure": "PERSONAL_PEAK_GUARD",
+              "monthly_30pct_count": 0,
+              "rolling_90d_windows": 102,
+              "rolling_90d_doubled_count": 0,
+              "rolling_90d_median_pct": -5.3616704948692195,
+              "max_margin_equity_pct": 33.70553423558297
+            }
+          }
+        }
+      },
+      "new_grid_adverse_validation_full_goal_matches": 0,
+      "validation_only_diagnostic_maximum_not_a_selection": {
+        "config": "S052",
+        "metrics": {
+          "return_pct": 46.312046122622874,
+          "trades_per_calendar_day": 0.5723684210526315,
+          "win_rate_pct": 37.93103448275862,
+          "net_profit_factor": 1.0470042326236875,
+          "drawdown_pct": 19.99999999998133,
+          "failure": "PERSONAL_PEAK_GUARD",
+          "monthly_30pct_count": 1,
+          "rolling_90d_windows": 0,
+          "rolling_90d_doubled_count": 0,
+          "rolling_90d_median_pct": null,
+          "max_margin_equity_pct": 52.57491440062897
+        }
+      }
+    },
+    "CFT_EVAL": {
+      "frozen_nominees": [
+        "S022",
+        "S011"
+      ],
+      "comparisons": {
+        "S022": {
+          "development": {
+            "ordinary": {
+              "starts": 27,
+              "completed": 19,
+              "complete_rate_pct": 70.37037037037037,
+              "by_day": {
+                "30": 0,
+                "60": 6,
+                "90": 13,
+                "180": 19
+              },
+              "passing_median_days": 66.70833333333333,
+              "failures": {},
+              "censored": 8,
+              "worst_drawdown_pct": 10.554440635237967,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 27,
+              "completed": 19,
+              "complete_rate_pct": 70.37037037037037,
+              "by_day": {
+                "30": 0,
+                "60": 2,
+                "90": 8,
+                "180": 19
+              },
+              "passing_median_days": 104.91666666666667,
+              "failures": {},
+              "censored": 8,
+              "worst_drawdown_pct": 10.301177906163412,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {},
+              "censored": 18,
+              "worst_drawdown_pct": 14.190503391401185,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {},
+              "censored": 18,
+              "worst_drawdown_pct": 13.21977037936922,
+              "numeric_conditions_at_target": 0
+            }
+          }
+        },
+        "S011": {
+          "development": {
+            "ordinary": {
+              "starts": 27,
+              "completed": 23,
+              "complete_rate_pct": 85.18518518518519,
+              "by_day": {
+                "30": 0,
+                "60": 7,
+                "90": 14,
+                "180": 23
+              },
+              "passing_median_days": 76.875,
+              "failures": {},
+              "censored": 4,
+              "worst_drawdown_pct": 12.017306949101975,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 27,
+              "completed": 19,
+              "complete_rate_pct": 70.37037037037037,
+              "by_day": {
+                "30": 0,
+                "60": 3,
+                "90": 6,
+                "180": 19
+              },
+              "passing_median_days": 133.79166666666666,
+              "failures": {},
+              "censored": 8,
+              "worst_drawdown_pct": 11.416573859897014,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {},
+              "censored": 18,
+              "worst_drawdown_pct": 11.75613886945041,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {},
+              "censored": 18,
+              "worst_drawdown_pct": 11.641325615566227,
+              "numeric_conditions_at_target": 0
+            }
+          }
+        },
+        "CONTROL_CELL47": {
+          "development": {
+            "ordinary": {
+              "starts": 27,
+              "completed": 2,
+              "complete_rate_pct": 7.407407407407407,
+              "by_day": {
+                "30": 1,
+                "60": 2,
+                "90": 2,
+                "180": 2
+              },
+              "passing_median_days": 25.208333333333332,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 25
+              },
+              "censored": 0,
+              "worst_drawdown_pct": 14.764730962947272,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 27,
+              "completed": 2,
+              "complete_rate_pct": 7.407407407407407,
+              "by_day": {
+                "30": 1,
+                "60": 2,
+                "90": 2,
+                "180": 2
+              },
+              "passing_median_days": 25.270833333333336,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 25
+              },
+              "censored": 0,
+              "worst_drawdown_pct": 15.206686424415464,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 18,
+              "completed": 15,
+              "complete_rate_pct": 83.33333333333333,
+              "by_day": {
+                "30": 5,
+                "60": 9,
+                "90": 13,
+                "180": 15
+              },
+              "passing_median_days": 47.625,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 3
+              },
+              "censored": 0,
+              "worst_drawdown_pct": 12.055186071324268,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 18,
+              "completed": 10,
+              "complete_rate_pct": 55.55555555555556,
+              "by_day": {
+                "30": 3,
+                "60": 6,
+                "90": 9,
+                "180": 10
+              },
+              "passing_median_days": 37.20833333333333,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 7
+              },
+              "censored": 1,
+              "worst_drawdown_pct": 11.791941543892207,
+              "numeric_conditions_at_target": 0
+            }
+          }
+        },
+        "CONTROL_PERSONAL_H4": {
+          "development": {
+            "ordinary": {
+              "starts": 27,
+              "completed": 18,
+              "complete_rate_pct": 66.66666666666667,
+              "by_day": {
+                "30": 5,
+                "60": 11,
+                "90": 12,
+                "180": 18
+              },
+              "passing_median_days": 43.60416666666667,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 3
+              },
+              "censored": 6,
+              "worst_drawdown_pct": 11.778537731982224,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 27,
+              "completed": 20,
+              "complete_rate_pct": 74.07407407407408,
+              "by_day": {
+                "30": 6,
+                "60": 13,
+                "90": 15,
+                "180": 20
+              },
+              "passing_median_days": 39.9375,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 3
+              },
+              "censored": 4,
+              "worst_drawdown_pct": 11.681958676291218,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 18,
+              "completed": 3,
+              "complete_rate_pct": 16.666666666666668,
+              "by_day": {
+                "30": 1,
+                "60": 3,
+                "90": 3,
+                "180": 3
+              },
+              "passing_median_days": 32.083333333333336,
+              "failures": {},
+              "censored": 15,
+              "worst_drawdown_pct": 14.511464021011324,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 18,
+              "completed": 3,
+              "complete_rate_pct": 16.666666666666668,
+              "by_day": {
+                "30": 1,
+                "60": 3,
+                "90": 3,
+                "180": 3
+              },
+              "passing_median_days": 32.083333333333336,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 1
+              },
+              "censored": 14,
+              "worst_drawdown_pct": 15.087435012440894,
+              "numeric_conditions_at_target": 0
+            }
+          }
+        }
+      },
+      "new_grid_adverse_validation_full_goal_matches": 0,
+      "validation_only_diagnostic_maximum_not_a_selection": {
+        "config": "C074",
+        "metrics": {
+          "starts": 18,
+          "completed": 12,
+          "complete_rate_pct": 66.66666666666667,
+          "by_day": {
+            "30": 4,
+            "60": 10,
+            "90": 12,
+            "180": 12
+          },
+          "passing_median_days": 40.27083333333333,
+          "failures": {
+            "INTERNAL_STATIC_GUARD": 5
+          },
+          "censored": 1,
+          "worst_drawdown_pct": 13.05588997669581,
+          "numeric_conditions_at_target": 0
+        }
+      }
+    },
+    "HYRO_EVAL": {
+      "frozen_nominees": [
+        "S013",
+        "S011"
+      ],
+      "comparisons": {
+        "S013": {
+          "development": {
+            "ordinary": {
+              "starts": 27,
+              "completed": 7,
+              "complete_rate_pct": 25.925925925925927,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 1,
+                "180": 7
+              },
+              "passing_median_days": 109.0,
+              "failures": {
+                "PROVIDER_DRAWDOWN_PROXY": 2
+              },
+              "censored": 18,
+              "worst_drawdown_pct": 12.00947519956373,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 27,
+              "completed": 7,
+              "complete_rate_pct": 25.925925925925927,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 1,
+                "180": 7
+              },
+              "passing_median_days": 109.0,
+              "failures": {},
+              "censored": 20,
+              "worst_drawdown_pct": 14.522357765979981,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 13
+              },
+              "censored": 5,
+              "worst_drawdown_pct": 15.736158923102888,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 15
+              },
+              "censored": 3,
+              "worst_drawdown_pct": 14.730372379394154,
+              "numeric_conditions_at_target": 0
+            }
+          }
+        },
+        "S011": {
+          "development": {
+            "ordinary": {
+              "starts": 27,
+              "completed": 9,
+              "complete_rate_pct": 33.333333333333336,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 9
+              },
+              "passing_median_days": 135.58333333333334,
+              "failures": {
+                "PROVIDER_DRAWDOWN_PROXY": 1
+              },
+              "censored": 17,
+              "worst_drawdown_pct": 11.070861666198233,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 27,
+              "completed": 6,
+              "complete_rate_pct": 22.22222222222222,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 6
+              },
+              "passing_median_days": 125.41666666666666,
+              "failures": {
+                "PROVIDER_DRAWDOWN_PROXY": 5
+              },
+              "censored": 16,
+              "worst_drawdown_pct": 10.68542664939941,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {},
+              "censored": 18,
+              "worst_drawdown_pct": 11.756138716312966,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {},
+              "censored": 18,
+              "worst_drawdown_pct": 11.64132560393336,
+              "numeric_conditions_at_target": 0
+            }
+          }
+        },
+        "CONTROL_CELL47": {
+          "development": {
+            "ordinary": {
+              "starts": 27,
+              "completed": 1,
+              "complete_rate_pct": 3.7037037037037037,
+              "by_day": {
+                "30": 0,
+                "60": 1,
+                "90": 1,
+                "180": 1
+              },
+              "passing_median_days": 46.625,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 26
+              },
+              "censored": 0,
+              "worst_drawdown_pct": 17.432894818788576,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 27,
+              "completed": 1,
+              "complete_rate_pct": 3.7037037037037037,
+              "by_day": {
+                "30": 0,
+                "60": 1,
+                "90": 1,
+                "180": 1
+              },
+              "passing_median_days": 46.625,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 25
+              },
+              "censored": 1,
+              "worst_drawdown_pct": 17.7797779307359,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 18,
+              "completed": 6,
+              "complete_rate_pct": 33.333333333333336,
+              "by_day": {
+                "30": 2,
+                "60": 5,
+                "90": 5,
+                "180": 6
+              },
+              "passing_median_days": 34.958333333333336,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 2
+              },
+              "censored": 10,
+              "worst_drawdown_pct": 23.077403468797453,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 18,
+              "completed": 4,
+              "complete_rate_pct": 22.22222222222222,
+              "by_day": {
+                "30": 2,
+                "60": 4,
+                "90": 4,
+                "180": 4
+              },
+              "passing_median_days": 31.291666666666664,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 4
+              },
+              "censored": 10,
+              "worst_drawdown_pct": 18.62114571349784,
+              "numeric_conditions_at_target": 0
+            }
+          }
+        },
+        "CONTROL_PERSONAL_H4": {
+          "development": {
+            "ordinary": {
+              "starts": 27,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {
+                "PROVIDER_DRAWDOWN_PROXY": 3,
+                "INTERNAL_STATIC_GUARD": 2
+              },
+              "censored": 22,
+              "worst_drawdown_pct": 31.336823865704723,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 27,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {
+                "PROVIDER_DRAWDOWN_PROXY": 5,
+                "INTERNAL_STATIC_GUARD": 2
+              },
+              "censored": 20,
+              "worst_drawdown_pct": 31.275423305333067,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {
+                "PROVIDER_DRAWDOWN_PROXY": 2,
+                "INTERNAL_STATIC_GUARD": 1
+              },
+              "censored": 15,
+              "worst_drawdown_pct": 19.31222633687737,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 18,
+              "completed": 0,
+              "complete_rate_pct": 0.0,
+              "by_day": {
+                "30": 0,
+                "60": 0,
+                "90": 0,
+                "180": 0
+              },
+              "passing_median_days": null,
+              "failures": {
+                "INTERNAL_STATIC_GUARD": 1
+              },
+              "censored": 17,
+              "worst_drawdown_pct": 23.216909958100846,
+              "numeric_conditions_at_target": 0
+            }
+          }
+        }
+      },
+      "new_grid_adverse_validation_full_goal_matches": 0,
+      "validation_only_diagnostic_maximum_not_a_selection": {
+        "config": "S062",
+        "metrics": {
+          "starts": 18,
+          "completed": 5,
+          "complete_rate_pct": 27.77777777777778,
+          "by_day": {
+            "30": 2,
+            "60": 5,
+            "90": 5,
+            "180": 5
+          },
+          "passing_median_days": 35.125,
+          "failures": {
+            "INTERNAL_STATIC_GUARD": 13
+          },
+          "censored": 0,
+          "worst_drawdown_pct": 17.839306729211238,
+          "numeric_conditions_at_target": 0
+        }
+      }
+    },
+    "FUNDED": {
+      "frozen_nominees": [
+        "CONTROL_PERSONAL_H4",
+        "S044"
+      ],
+      "comparisons": {
+        "CONTROL_PERSONAL_H4": {
+          "development": {
+            "ordinary": {
+              "starts": 10,
+              "completed": 7,
+              "complete_rate_pct": 70.0,
+              "by_day": {
+                "30": 3,
+                "60": 6,
+                "90": 7,
+                "180": 7
+              },
+              "passing_median_days": 36.75,
+              "failures": {},
+              "censored": 3,
+              "worst_drawdown_pct": 7.187126158746546,
+              "numeric_conditions_at_target": 4
+            },
+            "adverse": {
+              "starts": 10,
+              "completed": 7,
+              "complete_rate_pct": 70.0,
+              "by_day": {
+                "30": 3,
+                "60": 6,
+                "90": 7,
+                "180": 7
+              },
+              "passing_median_days": 36.75,
+              "failures": {},
+              "censored": 3,
+              "worst_drawdown_pct": 6.676371853143544,
+              "numeric_conditions_at_target": 4
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 8,
+              "completed": 2,
+              "complete_rate_pct": 25.0,
+              "by_day": {
+                "30": 1,
+                "60": 1,
+                "90": 2,
+                "180": 2
+              },
+              "passing_median_days": 47.354166666666664,
+              "failures": {},
+              "censored": 6,
+              "worst_drawdown_pct": 8.397912131056781,
+              "numeric_conditions_at_target": 1
+            },
+            "adverse": {
+              "starts": 8,
+              "completed": 2,
+              "complete_rate_pct": 25.0,
+              "by_day": {
+                "30": 1,
+                "60": 1,
+                "90": 2,
+                "180": 2
+              },
+              "passing_median_days": 54.625,
+              "failures": {},
+              "censored": 6,
+              "worst_drawdown_pct": 8.30963902383704,
+              "numeric_conditions_at_target": 1
+            }
+          }
+        },
+        "S044": {
+          "development": {
+            "ordinary": {
+              "starts": 10,
+              "completed": 5,
+              "complete_rate_pct": 50.0,
+              "by_day": {
+                "30": 2,
+                "60": 4,
+                "90": 5,
+                "180": 5
+              },
+              "passing_median_days": 37.833333333333336,
+              "failures": {},
+              "censored": 5,
+              "worst_drawdown_pct": 7.736556936693869,
+              "numeric_conditions_at_target": 3
+            },
+            "adverse": {
+              "starts": 10,
+              "completed": 5,
+              "complete_rate_pct": 50.0,
+              "by_day": {
+                "30": 2,
+                "60": 4,
+                "90": 5,
+                "180": 5
+              },
+              "passing_median_days": 37.875,
+              "failures": {},
+              "censored": 5,
+              "worst_drawdown_pct": 7.772255462661547,
+              "numeric_conditions_at_target": 3
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 8,
+              "completed": 2,
+              "complete_rate_pct": 25.0,
+              "by_day": {
+                "30": 1,
+                "60": 2,
+                "90": 2,
+                "180": 2
+              },
+              "passing_median_days": 40.770833333333336,
+              "failures": {},
+              "censored": 6,
+              "worst_drawdown_pct": 7.3723706873469155,
+              "numeric_conditions_at_target": 1
+            },
+            "adverse": {
+              "starts": 8,
+              "completed": 2,
+              "complete_rate_pct": 25.0,
+              "by_day": {
+                "30": 0,
+                "60": 2,
+                "90": 2,
+                "180": 2
+              },
+              "passing_median_days": 45.729166666666664,
+              "failures": {},
+              "censored": 6,
+              "worst_drawdown_pct": 7.087388461571967,
+              "numeric_conditions_at_target": 2
+            }
+          }
+        },
+        "CONTROL_CELL47": {
+          "development": {
+            "ordinary": {
+              "starts": 10,
+              "completed": 1,
+              "complete_rate_pct": 10.0,
+              "by_day": {
+                "30": 1,
+                "60": 1,
+                "90": 1,
+                "180": 1
+              },
+              "passing_median_days": 17.0,
+              "failures": {},
+              "censored": 9,
+              "worst_drawdown_pct": 8.262600752135592,
+              "numeric_conditions_at_target": 0
+            },
+            "adverse": {
+              "starts": 10,
+              "completed": 1,
+              "complete_rate_pct": 10.0,
+              "by_day": {
+                "30": 1,
+                "60": 1,
+                "90": 1,
+                "180": 1
+              },
+              "passing_median_days": 17.0,
+              "failures": {},
+              "censored": 9,
+              "worst_drawdown_pct": 8.71884697607824,
+              "numeric_conditions_at_target": 0
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 8,
+              "completed": 5,
+              "complete_rate_pct": 62.5,
+              "by_day": {
+                "30": 0,
+                "60": 4,
+                "90": 5,
+                "180": 5
+              },
+              "passing_median_days": 52.0,
+              "failures": {},
+              "censored": 3,
+              "worst_drawdown_pct": 9.324563784508506,
+              "numeric_conditions_at_target": 5
+            },
+            "adverse": {
+              "starts": 8,
+              "completed": 5,
+              "complete_rate_pct": 62.5,
+              "by_day": {
+                "30": 0,
+                "60": 3,
+                "90": 5,
+                "180": 5
+              },
+              "passing_median_days": 52.125,
+              "failures": {},
+              "censored": 3,
+              "worst_drawdown_pct": 9.031752863403932,
+              "numeric_conditions_at_target": 5
+            }
+          }
+        }
+      },
+      "new_grid_adverse_validation_full_goal_matches": 0,
+      "validation_only_diagnostic_maximum_not_a_selection": {
+        "config": "C078",
+        "metrics": {
+          "starts": 8,
+          "completed": 5,
+          "complete_rate_pct": 62.5,
+          "by_day": {
+            "30": 1,
+            "60": 4,
+            "90": 5,
+            "180": 5
+          },
+          "passing_median_days": 35.791666666666664,
+          "failures": {},
+          "censored": 3,
+          "worst_drawdown_pct": 6.968506809173919,
+          "numeric_conditions_at_target": 4
+        }
+      }
+    },
+    "INSTANT": {
+      "frozen_nominees": [
+        "CONTROL_PERSONAL_H4",
+        "S044"
+      ],
+      "comparisons": {
+        "CONTROL_PERSONAL_H4": {
+          "development": {
+            "ordinary": {
+              "starts": 10,
+              "completed": 7,
+              "complete_rate_pct": 70.0,
+              "by_day": {
+                "30": 3,
+                "60": 6,
+                "90": 7,
+                "180": 7
+              },
+              "passing_median_days": 30.333333333333332,
+              "failures": {},
+              "censored": 3,
+              "worst_drawdown_pct": 4.645620235313,
+              "numeric_conditions_at_target": 6
+            },
+            "adverse": {
+              "starts": 10,
+              "completed": 7,
+              "complete_rate_pct": 70.0,
+              "by_day": {
+                "30": 3,
+                "60": 6,
+                "90": 7,
+                "180": 7
+              },
+              "passing_median_days": 30.416666666666668,
+              "failures": {},
+              "censored": 3,
+              "worst_drawdown_pct": 4.683718555864296,
+              "numeric_conditions_at_target": 6
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 8,
+              "completed": 4,
+              "complete_rate_pct": 50.0,
+              "by_day": {
+                "30": 1,
+                "60": 2,
+                "90": 4,
+                "180": 4
+              },
+              "passing_median_days": 60.35416666666667,
+              "failures": {},
+              "censored": 4,
+              "worst_drawdown_pct": 5.798435318781772,
+              "numeric_conditions_at_target": 4
+            },
+            "adverse": {
+              "starts": 8,
+              "completed": 3,
+              "complete_rate_pct": 37.5,
+              "by_day": {
+                "30": 1,
+                "60": 2,
+                "90": 3,
+                "180": 3
+              },
+              "passing_median_days": 55.583333333333336,
+              "failures": {},
+              "censored": 5,
+              "worst_drawdown_pct": 5.763230758760366,
+              "numeric_conditions_at_target": 3
+            }
+          }
+        },
+        "S044": {
+          "development": {
+            "ordinary": {
+              "starts": 10,
+              "completed": 5,
+              "complete_rate_pct": 50.0,
+              "by_day": {
+                "30": 2,
+                "60": 4,
+                "90": 5,
+                "180": 5
+              },
+              "passing_median_days": 37.833333333333336,
+              "failures": {},
+              "censored": 5,
+              "worst_drawdown_pct": 4.952058339703956,
+              "numeric_conditions_at_target": 5
+            },
+            "adverse": {
+              "starts": 10,
+              "completed": 5,
+              "complete_rate_pct": 50.0,
+              "by_day": {
+                "30": 2,
+                "60": 4,
+                "90": 5,
+                "180": 5
+              },
+              "passing_median_days": 37.875,
+              "failures": {},
+              "censored": 5,
+              "worst_drawdown_pct": 4.92399721157024,
+              "numeric_conditions_at_target": 5
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 8,
+              "completed": 2,
+              "complete_rate_pct": 25.0,
+              "by_day": {
+                "30": 1,
+                "60": 2,
+                "90": 2,
+                "180": 2
+              },
+              "passing_median_days": 40.75,
+              "failures": {},
+              "censored": 6,
+              "worst_drawdown_pct": 5.217521834501087,
+              "numeric_conditions_at_target": 2
+            },
+            "adverse": {
+              "starts": 8,
+              "completed": 2,
+              "complete_rate_pct": 25.0,
+              "by_day": {
+                "30": 0,
+                "60": 2,
+                "90": 2,
+                "180": 2
+              },
+              "passing_median_days": 43.10416666666667,
+              "failures": {},
+              "censored": 6,
+              "worst_drawdown_pct": 5.319278960825594,
+              "numeric_conditions_at_target": 2
+            }
+          }
+        },
+        "CONTROL_CELL47": {
+          "development": {
+            "ordinary": {
+              "starts": 10,
+              "completed": 1,
+              "complete_rate_pct": 10.0,
+              "by_day": {
+                "30": 1,
+                "60": 1,
+                "90": 1,
+                "180": 1
+              },
+              "passing_median_days": 16.416666666666668,
+              "failures": {},
+              "censored": 9,
+              "worst_drawdown_pct": 5.725124314523118,
+              "numeric_conditions_at_target": 1
+            },
+            "adverse": {
+              "starts": 10,
+              "completed": 1,
+              "complete_rate_pct": 10.0,
+              "by_day": {
+                "30": 1,
+                "60": 1,
+                "90": 1,
+                "180": 1
+              },
+              "passing_median_days": 16.416666666666668,
+              "failures": {},
+              "censored": 9,
+              "worst_drawdown_pct": 5.792011471309542,
+              "numeric_conditions_at_target": 1
+            }
+          },
+          "validation": {
+            "ordinary": {
+              "starts": 8,
+              "completed": 7,
+              "complete_rate_pct": 87.5,
+              "by_day": {
+                "30": 1,
+                "60": 5,
+                "90": 7,
+                "180": 7
+              },
+              "passing_median_days": 51.958333333333336,
+              "failures": {},
+              "censored": 1,
+              "worst_drawdown_pct": 3.6998901675946048,
+              "numeric_conditions_at_target": 7
+            },
+            "adverse": {
+              "starts": 8,
+              "completed": 5,
+              "complete_rate_pct": 62.5,
+              "by_day": {
+                "30": 0,
+                "60": 4,
+                "90": 5,
+                "180": 5
+              },
+              "passing_median_days": 52.0,
+              "failures": {},
+              "censored": 3,
+              "worst_drawdown_pct": 6.67978602284312,
+              "numeric_conditions_at_target": 5
+            }
+          }
+        }
+      },
+      "new_grid_adverse_validation_full_goal_matches": 0,
+      "validation_only_diagnostic_maximum_not_a_selection": {
+        "config": "C078",
+        "metrics": {
+          "starts": 8,
+          "completed": 5,
+          "complete_rate_pct": 62.5,
+          "by_day": {
+            "30": 2,
+            "60": 4,
+            "90": 5,
+            "180": 5
+          },
+          "passing_median_days": 32.208333333333336,
+          "failures": {},
+          "censored": 3,
+          "worst_drawdown_pct": 4.611908551057981,
+          "numeric_conditions_at_target": 5
+        }
+      }
+    }
+  },
+  "all_candidate_promotions": [],
+  "retained_original_personal_control": [
+    {
+      "control": "ORIGINAL_CORE3_PERSONAL_2PCT_TWO_SLOTS_HOURLY_PROXY",
+      "period": "development",
+      "cost": "ordinary",
+      "metrics": {
+        "mode": "PERSONAL",
+        "cost": "ordinary",
+        "start": 1735689600,
+        "end": 1767225600,
+        "return_pct": 82.03658554450021,
+        "return_including_hypothetical_cycles_pct": 82.03658554450021,
+        "entries": 69,
+        "closed": 69,
+        "trades_per_calendar_day": 0.18904109589041096,
+        "win_rate_pct": 33.333333333333336,
+        "net_profit_factor": 1.9541811944213825,
+        "net_r": 43.214995591466824,
+        "drawdown_pct": 17.09164806606336,
+        "min_equity": 21215.21528855718,
+        "max_notional_initial_multiple": 2.69288910924235,
+        "max_margin_initial_pct": 26.928891092423502,
+        "max_margin_equity_pct": 21.919165926995863,
+        "assumed_leverage": 10,
+        "failure": null,
+        "failure_at": null,
+        "completed": false,
+        "days_to_complete": null,
+        "phases": [],
+        "cycles": [],
+        "provider_numeric_conditions": false,
+        "actual_payout_approved": false,
+        "funding": -253.26118967045468,
+        "fees": 1506.0765159830871,
+        "months": [
+          {
+            "month": "2025-01",
+            "return_pct": -14.196237069632566
+          },
+          {
+            "month": "2025-02",
+            "return_pct": 17.789029431395754
+          },
+          {
+            "month": "2025-03",
+            "return_pct": 5.034851749663649
+          },
+          {
+            "month": "2025-04",
+            "return_pct": 0.9508263161569941
+          },
+          {
+            "month": "2025-05",
+            "return_pct": 16.21390645773806
+          },
+          {
+            "month": "2025-06",
+            "return_pct": -0.551061495073546
+          },
+          {
+            "month": "2025-07",
+            "return_pct": 18.04271216227953
+          },
+          {
+            "month": "2025-08",
+            "return_pct": 14.841555994300283
+          },
+          {
+            "month": "2025-09",
+            "return_pct": 4.204003748738949
+          },
+          {
+            "month": "2025-10",
+            "return_pct": -5.037533408346584
+          },
+          {
+            "month": "2025-11",
+            "return_pct": 11.027111757987896
+          },
+          {
+            "month": "2025-12",
+            "return_pct": -1.21101807799322
+          }
+        ],
+        "monthly_30pct_count": 0,
+        "rolling_90d_windows": 276,
+        "rolling_90d_doubled_count": 0,
+        "rolling_90d_median_pct": 21.135470137828616,
+        "doubled_days": null,
+        "open_at_end_marked_closed": 2,
+        "stats": {
+          "entries": 69,
+          "funding_events": 1393,
+          "concurrency_rejected": 370,
+          "headroom_rejected": 4
+        }
+      }
+    },
+    {
+      "control": "ORIGINAL_CORE3_PERSONAL_2PCT_TWO_SLOTS_HOURLY_PROXY",
+      "period": "development",
+      "cost": "adverse",
+      "metrics": {
+        "mode": "PERSONAL",
+        "cost": "adverse",
+        "start": 1735689600,
+        "end": 1767225600,
+        "return_pct": 64.89192382289886,
+        "return_including_hypothetical_cycles_pct": 64.89192382289886,
+        "entries": 77,
+        "closed": 77,
+        "trades_per_calendar_day": 0.21095890410958903,
+        "win_rate_pct": 28.571428571428573,
+        "net_profit_factor": 1.5925863174325543,
+        "net_r": 32.24933569721868,
+        "drawdown_pct": 19.011831642792604,
+        "min_equity": 21210.583912701513,
+        "max_notional_initial_multiple": 2.6405169746288553,
+        "max_margin_initial_pct": 26.405169746288554,
+        "max_margin_equity_pct": 19.568035960725854,
+        "assumed_leverage": 10,
+        "failure": null,
+        "failure_at": null,
+        "completed": false,
+        "days_to_complete": null,
+        "phases": [],
+        "cycles": [],
+        "provider_numeric_conditions": false,
+        "actual_payout_approved": false,
+        "funding": -232.6758637462584,
+        "fees": 1577.9840411927364,
+        "months": [
+          {
+            "month": "2025-01",
+            "return_pct": -14.229433732251772
+          },
+          {
+            "month": "2025-02",
+            "return_pct": 23.861903191674983
+          },
+          {
+            "month": "2025-03",
+            "return_pct": 5.088194406994062
+          },
+          {
+            "month": "2025-04",
+            "return_pct": 0.5108935069650267
+          },
+          {
+            "month": "2025-05",
+            "return_pct": 15.7969310297416
+          },
+          {
+            "month": "2025-06",
+            "return_pct": 4.716479890021996
+          },
+          {
+            "month": "2025-07",
+            "return_pct": 15.729071079227918
+          },
+          {
+            "month": "2025-08",
+            "return_pct": -0.24446847064119037
+          },
+          {
+            "month": "2025-09",
+            "return_pct": -0.08341218700579356
+          },
+          {
+            "month": "2025-10",
+            "return_pct": -5.35193686633294
+          },
+          {
+            "month": "2025-11",
+            "return_pct": 12.854744986881705
+          },
+          {
+            "month": "2025-12",
+            "return_pct": -1.4820561270074029
+          }
+        ],
+        "monthly_30pct_count": 0,
+        "rolling_90d_windows": 276,
+        "rolling_90d_doubled_count": 0,
+        "rolling_90d_median_pct": 19.744481782474764,
+        "doubled_days": null,
+        "open_at_end_marked_closed": 2,
+        "stats": {
+          "entries": 77,
+          "funding_events": 1355,
+          "concurrency_rejected": 363,
+          "headroom_rejected": 3
+        }
+      }
+    },
+    {
+      "control": "ORIGINAL_CORE3_PERSONAL_2PCT_TWO_SLOTS_HOURLY_PROXY",
+      "period": "validation",
+      "cost": "ordinary",
+      "metrics": {
+        "mode": "PERSONAL",
+        "cost": "ordinary",
+        "start": 1767225600,
+        "end": 1793491200,
+        "return_pct": -6.774135682129634,
+        "return_including_hypothetical_cycles_pct": -6.774135682129636,
+        "entries": 42,
+        "closed": 42,
+        "trades_per_calendar_day": 0.13815789473684212,
+        "win_rate_pct": 14.285714285714286,
+        "net_profit_factor": 0.6434408974752158,
+        "net_r": -12.570432977471539,
+        "drawdown_pct": 19.999999999965958,
+        "min_equity": 21892.19444525756,
+        "max_notional_initial_multiple": 1.7551793557812658,
+        "max_margin_initial_pct": 17.55179355781266,
+        "max_margin_equity_pct": 18.911522477635458,
+        "assumed_leverage": 10,
+        "failure": "PERSONAL_PEAK_GUARD",
+        "failure_at": 1785049200,
+        "completed": false,
+        "days_to_complete": null,
+        "phases": [],
+        "cycles": [],
+        "provider_numeric_conditions": false,
+        "actual_payout_approved": false,
+        "funding": -67.79361070608257,
+        "fees": 279.253778799151,
+        "months": [
+          {
+            "month": "2026-01",
+            "return_pct": 3.818123611627966
+          },
+          {
+            "month": "2026-02",
+            "return_pct": 0.03254988930652125
+          },
+          {
+            "month": "2026-03",
+            "return_pct": -10.231904988148276
+          },
+          {
+            "month": "2026-04",
+            "return_pct": -2.4098956241669356e-05
+          },
+          {
+            "month": "2026-05",
+            "return_pct": -8.864008416153979e-08
+          },
+          {
+            "month": "2026-06",
+            "return_pct": -2.0041923676217266e-08
+          },
+          {
+            "month": "2026-07",
+            "return_pct": -6.987210809938915e-09
+          }
+        ],
+        "monthly_30pct_count": 0,
+        "rolling_90d_windows": 117,
+        "rolling_90d_doubled_count": 0,
+        "rolling_90d_median_pct": -0.3741675109796061,
+        "doubled_days": null,
+        "open_at_end_marked_closed": 0,
+        "stats": {
+          "entries": 42,
+          "funding_events": 479,
+          "concurrency_rejected": 91,
+          "headroom_rejected": 56
+        }
+      }
+    },
+    {
+      "control": "ORIGINAL_CORE3_PERSONAL_2PCT_TWO_SLOTS_HOURLY_PROXY",
+      "period": "validation",
+      "cost": "adverse",
+      "metrics": {
+        "mode": "PERSONAL",
+        "cost": "adverse",
+        "start": 1767225600,
+        "end": 1793491200,
+        "return_pct": -7.341314237867957,
+        "return_including_hypothetical_cycles_pct": -7.3413142378679614,
+        "entries": 42,
+        "closed": 42,
+        "trades_per_calendar_day": 0.13815789473684212,
+        "win_rate_pct": 11.904761904761905,
+        "net_profit_factor": 0.6216751563908453,
+        "net_r": -13.418706523597473,
+        "drawdown_pct": 19.99999999996621,
+        "min_equity": 21878.498206755816,
+        "max_notional_initial_multiple": 1.7163690989499103,
+        "max_margin_initial_pct": 17.163690989499102,
+        "max_margin_equity_pct": 17.54231648590016,
+        "assumed_leverage": 10,
+        "failure": "PERSONAL_PEAK_GUARD",
+        "failure_at": 1784566800,
+        "completed": false,
+        "days_to_complete": null,
+        "phases": [],
+        "cycles": [],
+        "provider_numeric_conditions": false,
+        "actual_payout_approved": false,
+        "funding": -67.55548295319201,
+        "fees": 274.91466748531883,
+        "months": [
+          {
+            "month": "2026-01",
+            "return_pct": 3.42488878493159
+          },
+          {
+            "month": "2026-02",
+            "return_pct": -0.06812210086670767
+          },
+          {
+            "month": "2026-03",
+            "return_pct": -10.348586901785872
+          },
+          {
+            "month": "2026-04",
+            "return_pct": -2.62528425887254e-05
+          },
+          {
+            "month": "2026-05",
+            "return_pct": -1.1821131851164068e-07
+          },
+          {
+            "month": "2026-06",
+            "return_pct": -4.082734150756551e-09
+          },
+          {
+            "month": "2026-07",
+            "return_pct": -1.0879852574419147e-09
+          }
+        ],
+        "monthly_30pct_count": 0,
+        "rolling_90d_windows": 111,
+        "rolling_90d_doubled_count": 0,
+        "rolling_90d_median_pct": -2.0442628887557657,
+        "doubled_days": null,
+        "open_at_end_marked_closed": 0,
+        "stats": {
+          "entries": 42,
+          "funding_events": 465,
+          "concurrency_rejected": 88,
+          "headroom_rejected": 55
+        }
+      }
+    }
+  ],
+  "prior_vip_benchmark_not_newly_replayed": {
+    "source": "docs/research/crypto-vip-signal-mode/RESULTS.md",
+    "period": "Jan\u2013Oct2026",
+    "basis_breadth_closes": 1601,
+    "calendar_days": 304,
+    "trades_per_day": 5.27,
+    "win_rate_pct": 47.22,
+    "net_profit_factor": 1.049,
+    "adverse_profitable": false,
+    "current_customer_release_unchanged": true
+  },
+  "limitations": [
+    "104 configurations are not104 independent edges:6 entry families,3 variants,4 exits and predefined combinations. Risk scenarios are sizing variations.",
+    "Prior market periods are reused; chronological validation is not an untouched holdout. Cohorts overlap and are dependent.",
+    "10 retained contracts; no survivorship-free market claim. Original3-asset Personal2% control is separately reported. Existing20-asset release remains unchanged.",
+    "Hourly trade/mark replay with actual funding and fixed cost scenarios cannot certify broker/Bybit spread,tick,liquidation,margin-tier or provider fill parity.",
+    "CFT reset00:05 is approximated at hourly boundary; tighter margin assumptions/current public rules make these controls different from earlier legacy-engine receipts.",
+    "Payouts are not approved. Repeat-cycle debits are explicit hypothetical review/reset assumptions.",
+    "Development froze two nominees/mode before validation. Validation-only maxima are diagnostics, not replacement winners.",
+    "The first execution attempt failed at JSON checkpoint serialization of a NumPy integer; it produced no published outcome set or nominee selection. The repaired successful run is counted once."
+  ],
+  "reproduction": [
+    "python scripts/research/crypto-performance-20261212/grid.py",
+    "python scripts/research/crypto-performance-20261212/acquire.py --minutes --workers 12",
+    "python scripts/research/crypto-performance-20261212/features.py",
+    "python scripts/research/crypto-performance-20261212/study.py --workers 6",
+    "python scripts/research/crypto-performance-20261212/report.py"
+  ]
+}

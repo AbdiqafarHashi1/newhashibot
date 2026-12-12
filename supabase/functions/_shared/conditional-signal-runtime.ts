@@ -49,6 +49,10 @@ export class ConditionalSignalStore implements ConditionalStore {
 export async function observeConditionalSymbol(store:ConditionalStore,symbol:string,tf:WatchTimeframe,rows:readonly StrategyCandle[],now:number,options?:{discover?:boolean;qualification?:(s:ConditionalSetup)=>boolean;confirmation?:(s:ConditionalSetup,rows:readonly StrategyCandle[],at:number)=>ReturnType<typeof frozenStrategyConfirmation>;intelligence?:(rows:readonly StrategyCandle[],at:number)=>WatchedIntelligence}):Promise<ConditionalSetup[]> {
  const open=await store.open(symbol,tf);
  for(const saved of open){let state=saved;
+  // A scanner's current discovery venue may change after release revocation.
+  // Only the persisted venue can establish a gap or outcome for this setup;
+  // the independent watcher keeps that source alive for lifecycle management.
+  if(rows.length&&rows[0].source!==state.source)continue;
   for(const bar of rows.slice(firstUnobservedBar(rows,state.lastBar))){if(Date.parse(bar.open_time)<=Date.parse(state.lastBar)||Date.parse(bar.open_time)+watchWidth(tf)>now)continue;
    let next=advanceConditionalSetup(state,bar,rows.filter(r=>Date.parse(r.open_time)<=Date.parse(bar.open_time)));if(next===state){
     if(['WAITING','ARMED'].includes(state.status)&&state.evaluationOutcome!=='DATA_UNAVAILABLE')await store.save({...state,version:state.version+1,evaluationOutcome:'DATA_UNAVAILABLE',observedAt:new Date(now).toISOString()},state.version);

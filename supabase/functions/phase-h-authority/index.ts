@@ -1,8 +1,13 @@
 import {ownerPersonalChoices,validateOwnerPersonalTrial} from '../_shared/owner-crypto-personal-trial.ts';
+import {ownerApprovedExecutionReleaseIds} from '../_shared/owner-approved-execution-catalog.ts';
+import {ownerApprovedAvailability} from '../_shared/owner-approved-release.ts';
 import {validateOwnerForexTrial} from '../_shared/owner-forex-phase3-trial.ts';
 import {refreshPhase3PropCycleReview} from '../_shared/phase3-prop-runtime.ts';
 import {previewCryptoDemo} from '../_shared/crypto-custom-demo-preview.ts';
 import {buildCell47AccountSelection} from '../_shared/prop-account-profile.ts';
+import {validateDemoPropSelection} from '../_shared/cell47-demo-engine-selection.ts';
+import {HYRO_INSTANT_PRESET,isHyroInstantRules} from '../_shared/hyro-instant-program.ts';
+import {refreshHyroInstantReview} from '../_shared/hyro-instant-evidence.ts';
 import {CRYPTO_AGGRESSIVE_PULLBACK,personalCryptoAggressiveDemoLimits} from '../_shared/personal-crypto-aggressive-demo.ts';
 import {watchedStrategyCatalog} from '../_shared/watched-strategy-catalog.ts';
 import {saveGoldTurboConfig,loadGoldTurboStatus} from '../_shared/gold-turbo-admin.ts';
@@ -42,6 +47,44 @@ Deno.serve(async req=>{
  const owns=async(account:string)=>{const {data}=await service.from("connected_execution_accounts").select("id,provider,environment,account_mode").eq("id",account).eq("customer_id",subjectId).maybeSingle();return data};
  const refreshProviderReport=async(accountId:string)=>{const {data:a,error}=await service.from('connected_execution_accounts').select('account_id,provider').eq('id',accountId).eq('customer_id',subjectId).maybeSingle();if(error||!a)throw Error('ACCOUNT_OWNERSHIP_REQUIRED');if(String(a.provider).toUpperCase().startsWith('MT5'))return 'BRIDGE_PUSH';try{const role=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;const r=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/${String(a.provider).toLowerCase()==='binance'?'binance-testnet-monitor':'bybit-testnet-monitor'}`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${role}`,apikey:role},body:JSON.stringify({source:'customer_account_refresh',customer_id:subjectId,account_id:a.account_id}),signal:AbortSignal.timeout(12000)});return r.ok?'REQUESTED':'PENDING'}catch{return 'PENDING'}};
  try{
+  if(['configure_hyro_instant_program','hyro_instant_status','record_hyro_instant_day_equity','confirm_hyro_instant_reward','reset_hyro_instant_after_withdrawal'].includes(action)){
+   if(action!=='hyro_instant_status'&&actorProfile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);
+   const accountId=String(body.execution_account_id??'');
+   const {data:account,error:accountError}=await service.from('connected_execution_accounts').select('*').eq('id',accountId).eq('customer_id',subjectId).maybeSingle();
+   if(accountError||!account)return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);
+   if(action==='configure_hyro_instant_program'){
+    const balance=Number(body.initial_balance),issued=Date.parse(String(body.issued_at??''));
+    if(!Number.isFinite(issued)||issued>Date.now())return reply({state:'BLOCKED',reason:'HYRO_CONTRACT_ISSUE_TIME_REQUIRED'},422);
+    const rules=buildCell47AccountSelection(account,HYRO_INSTANT_PRESET,'FUNDED',balance,body.strategies,user.id,false,{actorAuthorized:true});
+    const binding={initial_balance:balance,currency:'USDT',issued_at:new Date(issued).toISOString(),
+     contract_reference:safeText(body.contract_reference,500),contract_verified:body.contract_verified===true,
+     automation_permission_reference:safeText(body.automation_permission_reference,500),automation_permission_verified:body.automation_permission_verified===true};
+    const saved=await service.rpc('configure_hyro_instant_program',{p_actor:user.id,p_account:accountId,p_rules:rules,p_binding:binding});
+    if(saved.error)return reply({state:'BLOCKED',reason:saved.error.message},409);
+    await audit('HYRO_INSTANT_PROGRAM_CONFIGURED',accountId,{program:HYRO_INSTANT_PRESET});
+    return reply({state:'SAVED',data:saved.data});
+   }
+   if(!isHyroInstantRules(account.policy_overrides?.approved_prop_rules))return reply({state:'BLOCKED',reason:'HYRO_SOURCE_PROGRAM_REQUIRED'},409);
+   if(action==='hyro_instant_status')return reply({state:'LOADED',data:await refreshHyroInstantReview(service,account)});
+   let operation:string,args:Record<string,unknown>;
+   const reference=safeText(body.reference,500).trim();
+   if(!reference)return reply({state:'BLOCKED',reason:'PROVIDER_REVIEW_REFERENCE_REQUIRED'},422);
+   if(action==='record_hyro_instant_day_equity'){
+    const day=String(body.provider_day??''),equity=Number(body.equity);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(equity)||equity<=0)return reply({state:'BLOCKED',reason:'HYRO_VERIFIED_DAY_EQUITY_REQUIRED'},422);
+    operation='record_hyro_instant_day_equity';args={p_actor:user.id,p_account:accountId,p_day:day,p_equity:equity,p_reference:reference};
+   }else if(action==='confirm_hyro_instant_reward'){
+    if(typeof body.eligible!=='boolean')return reply({state:'BLOCKED',reason:'PROVIDER_REVIEW_RESULT_REQUIRED'},422);
+    operation='confirm_hyro_instant_reward';args={p_actor:user.id,p_account:accountId,p_cycle:String(body.cycle_id??''),p_reference:reference,p_eligible:body.eligible};
+   }else{
+    const ids=body.transaction_ids;
+    if(!Array.isArray(ids)||ids.length<1||ids.length>50||ids.some(x=>typeof x!=='string'||!x.trim()||x.length>200)||new Set(ids).size!==ids.length)return reply({state:'BLOCKED',reason:'HYRO_SIGNED_WITHDRAWAL_TRANSACTIONS_REQUIRED'},422);
+    operation='reset_hyro_instant_after_withdrawal';args={p_actor:user.id,p_account:accountId,p_cycle:String(body.cycle_id??''),p_reference:reference,p_transaction_ids:ids};
+   }
+   const saved=await service.rpc(operation,args);if(saved.error)return reply({state:'BLOCKED',reason:saved.error.message},409);
+   await audit(action.toUpperCase(),accountId,{cycle_id:String(body.cycle_id??'')});
+   return reply({state:'RECORDED',data:saved.data});
+  }
   if(action==='configure_owner_forex_phase3_trial'||action==='owner_forex_trial_status'||action==='revoke_owner_forex_phase3_trial'){
    if(actorProfile?.role!=='admin')return reply({state:'BLOCKED',reason:'OWNER_FOREX_ADMIN_ACCOUNT_REQUIRED'},403);
    const accountId=String(body.execution_account_id??'');
@@ -90,6 +133,15 @@ Deno.serve(async req=>{
    const bundle=buildCanonicalDemoBundle(body.strategies,EXECUTION_CANONICAL_REVIEWS);return reply(await installReviewedDemoBundle(service,user.id,bundle));
   }
   if(action==='refresh_account_data'){if(!await owns(String(body.execution_account_id??'')))return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);return reply({state:await refreshProviderReport(String(body.execution_account_id))})}
+  if(action==='account_strategy_availability'){
+   const id=String(body.execution_account_id??'');if(!await owns(id))return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);
+   const {data:a,error:accountError}=await service.from('connected_execution_accounts').select('provider,environment,account_mode,policy_overrides,runtime_control,execution_enabled').eq('id',id).eq('customer_id',subjectId).maybeSingle();
+   if(accountError||!a)return reply({state:'BLOCKED',reason:'ACCOUNT_AVAILABILITY_UNAVAILABLE'},409);
+   const {data:rows,error}=await service.from('owner_approved_strategy_releases').select('*').eq('state','APPROVED');
+   if(error)return reply({state:'BLOCKED',reason:'OWNER_APPROVED_RELEASE_INVENTORY_UNAVAILABLE'},409);
+   const ids=ownerApprovedExecutionReleaseIds(String(a.provider),String(a.environment),String(a.account_mode),rows??[]);
+   return reply({state:'LOADED',data:{selected:a.policy_overrides?.policy_configuration?.allowedStrategies??[],runtimeControl:a.runtime_control,executionEnabled:a.execution_enabled===true,available:(rows??[]).filter((r:any)=>ids.includes(r.strategy_id)).map((r:any)=>({strategyId:r.strategy_id,...ownerApprovedAvailability(r)}))}});
+  }
   if(action==="load_onboarding"){const {data,error}=await service.from("customer_onboarding_sessions").select("preferences,stage,status,updated_at").eq("customer_id",subjectId).order("updated_at",{ascending:false}).limit(1).maybeSingle();if(error)return reply({state:"READY_FOR_CONFIGURATION",reason:"PHASE_H_SCHEMA_UNAVAILABLE"},503);return reply({state:data?"DRAFT":"NOT_STARTED",data:{session:data?{...(data.preferences as object),stage:data.stage}:null}})}
   if(action==="save_onboarding"){const d=validateOnboardingDraft(body.draft),key=String(body.idempotency_key??"");if(!key||!d)return reply({state:"BLOCKED",reason:"IDEMPOTENCY_KEY_REQUIRED"},400);const provider=String(d.provider),mode=String(d.mode),asset=String(d.asset);if(d.access==="AUTO"&&!brain(provider,mode)||provider==="MT5"&&asset!=="FOREX"||provider!=="MT5"&&asset!=="CRYPTO")return reply({state:"BLOCKED",reason:"UNSUPPORTED_PROVIDER_MODE"},422);const row={customer_id:subjectId,idempotency_key:key,stage:Number(d.stage)||0,status:"IN_PROGRESS",package_code:String(d.packageCode??"FREE_SIGNALS"),preferences:d,updated_at:new Date().toISOString()};const {data,error}=await service.from("customer_onboarding_sessions").upsert(row,{onConflict:"customer_id,idempotency_key"}).select("stage,updated_at").single();if(error)return reply({state:"READY_FOR_CONFIGURATION",reason:"DURABLE_PERSISTENCE_UNAVAILABLE"},503);await audit("ONBOARDING_STEP_SAVED",undefined,{stage:row.stage});return reply({state:"SAVED",data,version:new Date(data.updated_at).getTime()})}
   if(action==='authorize_live_account'){
@@ -98,7 +150,7 @@ Deno.serve(async req=>{
    if(readError||!account)return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);
    const {data,error}=account.policy_overrides?.owner_crypto_personal_trial
     ?await service.rpc('authorize_owner_crypto_personal_live',{p_actor:user.id,p_account:target,p_demo:String(body.demo_account_id??''),p_max_equity:body.maximum_equity,p_max_risk:body.maximum_risk_pct,p_confirmation:String(body.confirmation??'')})
-    :await service.rpc('authorize_customer_live_account',{p_actor:user.id,p_account:target,p_demo_account:String(body.demo_account_id??''),p_maximum_equity:body.maximum_equity,p_maximum_risk_pct:body.maximum_risk_pct,p_confirmation:String(body.confirmation??'')});
+    :await service.rpc('authorize_customer_live_account_with_evidence',{p_actor:user.id,p_account:target,p_demo_account:String(body.demo_account_id??''),p_maximum_equity:body.maximum_equity,p_maximum_risk_pct:body.maximum_risk_pct,p_confirmation:String(body.confirmation??''),p_certification_run_id:body.certification_run_id?String(body.certification_run_id):null});
    if(error)return reply({state:'BLOCKED',reason:error.message},409);return reply({state:'AUTHORIZED',data});
   }
   if(action==='revoke_live_permission'){
@@ -140,16 +192,19 @@ Deno.serve(async req=>{
     const limits=personalCryptoAggressiveDemoLimits(String(a.provider),String(a.environment),String(a.account_mode));
     if(!limits)return reply({state:'BLOCKED',reason:'CRYPTO_AGGRESSIVE_DEMO_ACCOUNT_REQUIRED'},409);
     const definition=watchedStrategyCatalog().find(d=>d.id===CRYPTO_AGGRESSIVE_PULLBACK)!;
-    const [configs,releases]=await Promise.all([
+    const [configs,releases,approvals]=await Promise.all([
      service.from('strategy_configs').select('*').eq('strategy_name',definition.legacyName),
      service.from('strategy_release_candidates').select('*').eq('strategy_id',definition.id).eq('state','PROMOTED'),
+     service.from('owner_approved_strategy_releases').select('*').eq('strategy_id',definition.id).eq('state','APPROVED'),
     ]);
-    const watched=watchedStrategyCatalog(configs.data??[],releases.data??[]).find(d=>d.id===definition.id);
-    if(configs.error||releases.error||!watched?.config.enabled||
-       !watched.config.config_source?.startsWith('measured_release:')||
+    const ownerAuthorized=ownerApprovedExecutionReleaseIds(String(a.provider),String(a.environment),String(a.account_mode),approvals.data??[]).includes(definition.id);
+    const watched=watchedStrategyCatalog(configs.data??[],releases.data??[],undefined,approvals.data??[]).find(d=>d.id===definition.id);
+    if(configs.error||releases.error||approvals.error||!watched?.config.enabled||
+       (!watched.config.config_source?.startsWith('measured_release:')&&!ownerAuthorized)||
        !watched.config.allowed_timeframes?.includes('4h')||
        !limits.allowedSymbols.every(symbol=>watched.config.allowed_symbols?.includes(symbol)))
-     return reply({state:'BLOCKED',reason:'CURRENT_MEASURED_EXECUTION_RELEASE_REQUIRED'},409);
+     return reply({state:'BLOCKED',reason:'CURRENT_STRATEGY_AUTHORITY_REQUIRED'},409);
+    if(a.policy_overrides?.owner_crypto_personal_trial||a.policy_overrides?.owner_forex_phase3_trial)return reply({state:'BLOCKED',reason:'REPLACE_PRIVATE_TRIAL_WITH_APPROVED_STRATEGIES_FIRST'},409);
     const current=a.policy_overrides?.policy_configuration;
     // Explicit application restores this preset's 2% ceiling even after a manually lowered Growth setting.
     const draft={...a,policy_overrides:{...a.policy_overrides,policy_configuration:{...current,personalRiskProfile:'STANDARD'}}};
@@ -161,9 +216,15 @@ Deno.serve(async req=>{
     if(error)throw error;
     return reply({state:'SAVED',data});
    }
-   if(action==='admin_apply_tier_preset'){const strategies=validateExecutionStrategySelection(String(a.provider),String(a.environment),defaultTierStrategies(String(a.provider),String(a.environment),String(a.account_mode)));const {data,error}=await service.rpc('admin_set_account_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies});if(error)throw error;return reply({state:'SAVED',data});}
-   if(action==='admin_strategy_choices'||action==='admin_account_strategies'){
+   if(action==='admin_strategy_choices'||action==='admin_account_strategies'||action==='admin_apply_tier_preset'){
     const provider=String(a.provider),environment=String(a.environment),mode=String(a.account_mode);
+    const {data:ownerReleases,error:ownerReleaseError}=await service.from('owner_approved_strategy_releases').select('*').eq('state','APPROVED');
+    if(ownerReleaseError)return reply({state:'BLOCKED',reason:'OWNER_APPROVED_RELEASE_INVENTORY_UNAVAILABLE'},409);
+    const ownerApprovedIds=ownerApprovedExecutionReleaseIds(provider,environment,mode,ownerReleases??[]);
+    if(action==='admin_apply_tier_preset'){
+     const strategies=validateExecutionStrategySelection(provider,environment,defaultTierStrategies(provider,environment,mode,ownerApprovedIds),[],ownerApprovedIds);
+     const {data,error}=await service.rpc('admin_set_owner_approved_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies,p_replace_private_trial:body.replace_private_trial===true});if(error)throw error;return reply({state:'SAVED',data});
+    }
     const ownerTrial=user.id===a.customer_id&&provider.toUpperCase()==='BYBIT'&&['demo','live'].includes(environment)&&mode==='PERSONAL';
     if(action==='admin_account_strategies'&&body.owner_trial===true){
      const trial=validateOwnerPersonalTrial(a,user.id,body.strategies,body.risk_pct);
@@ -171,7 +232,8 @@ Deno.serve(async req=>{
      if(error)return reply({state:'BLOCKED',reason:error.message},409);
      return reply({state:'SAVED',data});
     }
-    if(action==='admin_account_strategies'&&a.policy_overrides?.owner_crypto_personal_trial)return reply({state:'BLOCKED',reason:'OWNER_TRIAL_SELECTED_USE_TRIAL_CONFIGURATION'},409);
+    const privateProfile=!!(a.policy_overrides?.owner_crypto_personal_trial||a.policy_overrides?.owner_forex_phase3_trial);
+    if(action==='admin_account_strategies'&&privateProfile&&body.replace_private_trial!==true)return reply({state:'BLOCKED',reason:'PRIVATE_TRIAL_REPLACEMENT_CONFIRMATION_REQUIRED'},409);
 
     const rawIds=action==='admin_account_strategies'&&Array.isArray(body.strategies)?body.strategies:[];
     const needsRelease=action==='admin_strategy_choices'||environment==='live'||rawIds.some((id:unknown)=>typeof id==='string'&&isExecutionCandidateSelection(id));
@@ -191,21 +253,24 @@ Deno.serve(async req=>{
      }
     }
     if(action==='admin_strategy_choices')return reply({state:'LOADED',
-     data:executionStrategyChoices(provider,environment,releasedIds).filter(c=>executionCandidateModeAllowed(c.id,mode)),
-     released_ids:releasedIds,owner_trial_choices:ownerTrial?ownerPersonalChoices().map(x=>({id:x.id,label:x.label,market:'CRYPTO',demoOnly:false})):[],owner_trial_available:ownerTrial});
-    const strategies=validateExecutionStrategySelection(provider,environment,body.strategies,releasedIds);
+     data:executionStrategyChoices(provider,environment,releasedIds,ownerApprovedIds).filter(c=>executionCandidateModeAllowed(c.id,mode)),
+     released_ids:releasedIds,owner_approved_ids:ownerApprovedIds,availability:(ownerReleases??[]).filter((r:any)=>ownerApprovedIds.includes(r.strategy_id)).map((r:any)=>({strategyId:r.strategy_id,...ownerApprovedAvailability(r)})),owner_trial_choices:ownerTrial?ownerPersonalChoices().map(x=>({id:x.id,label:x.label,market:'CRYPTO',demoOnly:false})):[],owner_trial_available:ownerTrial});
+    const strategies=validateExecutionStrategySelection(provider,environment,body.strategies,releasedIds,ownerApprovedIds);
     if(strategies.some(id=>!executionCandidateModeAllowed(id,mode)))
      return reply({state:'BLOCKED',reason:'STRATEGY_ACCOUNT_MODE_MISMATCH'},409);
-    if(strategies.some(id=>isExecutionCandidateSelection(id)&&!releasedIds.includes(id)))
-     return reply({state:'BLOCKED',reason:'CURRENT_MEASURED_EXECUTION_RELEASE_REQUIRED'},409);
-    const {data,error}=await service.rpc('admin_set_account_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies});
+    if(strategies.some(id=>isExecutionCandidateSelection(id)&&!releasedIds.includes(id)&&!ownerApprovedIds.includes(id)))
+     return reply({state:'BLOCKED',reason:'CURRENT_STRATEGY_AUTHORITY_REQUIRED'},409);
+    const ownerSelection=strategies.every(id=>ownerApprovedIds.includes(id));
+    if(privateProfile&&!ownerSelection)return reply({state:'BLOCKED',reason:'CURRENT_OWNER_APPROVED_SELECTION_REQUIRED'},409);
+    const {data,error}=await service.rpc(ownerSelection?'admin_set_owner_approved_strategies':'admin_set_account_strategies',{p_actor:user.id,p_customer:customer,p_account:account,p_expected:body.expected_strategies??[],p_strategies:strategies,...(ownerSelection?{p_replace_private_trial:body.replace_private_trial===true}:{})});
     if(error)throw error;
     return reply({state:'SAVED',data});
    }
    if(action==='admin_account_controls'&&Object.hasOwn(body,'firm_profile')){
     const instant=body.demo_product==='INSTANT';
-    const base=buildCell47AccountSelection(a,body.firm_profile,body.account_stage,body.stage_starting_balance,instant?undefined:body.strategy_lineup,user.id);
-    const picked=instant?validateDemoPropSelection(a,base,body.strategy_lineup,true,user.id):base;
+    const selectionAuthority={actorAuthorized:profile.role==='admin'};
+    const base=buildCell47AccountSelection(a,body.firm_profile,body.account_stage,body.stage_starting_balance,instant?undefined:body.strategy_lineup,user.id,false,selectionAuthority);
+    const picked=instant?validateDemoPropSelection(a,base,body.strategy_lineup,true,user.id,selectionAuthority):base;
     const {data,error}=await service.rpc('admin_set_cell47_account_controls',{p_actor:user.id,p_customer:customer,p_account:account,p_rules:picked});
     if(error)return reply({state:'BLOCKED',reason:error.message},409);
     return reply({state:'SAVED',data});

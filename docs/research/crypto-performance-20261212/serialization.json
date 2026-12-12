@@ -1,0 +1,21 @@
+{
+  "schema": "lossless-json-storage/v1",
+  "files": [
+    {
+      "file": "development.json.gz",
+      "format": "UTF-8 JSON, gzip mtime=0; lossless, no numeric rounding",
+      "raw_bytes": 35556698,
+      "gzip_bytes": 3807919,
+      "raw_sha256": "10447a583b93b4753fd98aa26877097fd90fa2d319b1bc99f1d0278b5bac279e",
+      "gzip_sha256": "8f92d84dcab42d675203a2f477257e4be5267fcd79529fd3f125ea5e9a440a20"
+    },
+    {
+      "file": "validation.json.gz",
+      "format": "UTF-8 JSON, gzip mtime=0; lossless, no numeric rounding",
+      "raw_bytes": 25705887,
+      "gzip_bytes": 2764745,
+      "raw_sha256": "c23388b65a9152c79647402507c892e265fec3f87ec0d3bdce6570fcae357c28",
+      "gzip_sha256": "8ea9de43107a75854d4f63261b102ee544386cf37ee33a151e919a06c3e75097"
+    }
+  ]
+}

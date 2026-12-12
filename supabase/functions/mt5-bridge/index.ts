@@ -463,7 +463,7 @@ Deno.serve(async (req: Request) => {
         verifyMt5SnapshotEnvironment(snap as Record<string,unknown>,target,logical.data?.[0]??null);
 
         // Insert snapshot into mt5_account_snapshots
-        const { error: snapshotError } = await supabase
+        const { data: savedSnapshot, error: snapshotError } = await supabase
           .from("mt5_account_snapshots")
           .insert({
             account_id: target.id,
@@ -495,10 +495,24 @@ Deno.serve(async (req: Request) => {
             open_positions_count: positions.length,
             pending_orders_count: orders.length,
             captured_at: nowIso,
-          });
+          }).select('id').single();
 
-        if (snapshotError) {
+        if (snapshotError||!savedSnapshot) {
           throw new Error("MT5_SNAPSHOT_NOT_PERSISTED");
+        }
+        // These receipts cannot create orders or claim a canonical decision.
+        // SQL joins the authorization issued before the native send to this
+        // authenticated account's actual complete deal history and protection.
+        const nativeReceipts=(snap as Record<string,unknown>).gold_turbo_certifications;
+        if(Array.isArray(nativeReceipts)&&nativeReceipts.length){
+          let accepted=0,lastError:string|null=null;
+          for(const receipt of nativeReceipts.slice(-50)){
+            const {data,error}=await supabase.rpc('record_gold_turbo_demo_roundtrip',{p_authorization:receipt?.authorization_id,p_snapshot:savedSnapshot.id,p_evidence:receipt});
+            if(error)lastError=error.message;else if(data)accepted++;
+          }
+          await supabase.from('mt5_certification_results').upsert({account_id:target.id,owner_id:realOwnerId,bridge_id:payload.bridge_id,
+            check_key:'gold_native_roundtrip',status:accepted?'PASS':'FAIL',error_code:accepted?null:lastError??'GOLD_NATIVE_ROUNDTRIP_PENDING',
+            evidence:{accepted,snapshot_id:savedSnapshot.id,profitability_claim:false},checked_at:nowIso},{onConflict:'account_id,check_key'});
         }
         const historyCoverage=(snap as Record<string,any>).history_coverage;
         if(historyCoverage){

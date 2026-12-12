@@ -5,7 +5,7 @@ import {cryptoShortProfile} from './crypto-short-families.ts';
 import {brokerFamilyProfile} from './broker-strategy-families.ts';
 import {launchFamilyProfile} from './launch-strategy-families.ts';
 import {createStrategyPlan} from './strategy-plan.ts';
-import {decideEntry,entryPolicyEvaluable,entryPolicyQualified,type EntryDecision} from './entry-decision.ts';
+import {decideEntry,entryPolicyEvaluable,entryPolicyExecutable,type EntryDecision} from './entry-decision.ts';
 import {applyPaperLearning,type PaperLearningSnapshot} from './paper-learning.ts';
 import {ProfessionalStrategyRegistry,type StrategyDefinition,type StrategyCandle,type StrategyEvaluationContext,type RegistryEvaluation} from './professional-strategies.ts';
 import {calculateActiveIndicators} from './active-validation-runtime.ts';
@@ -39,7 +39,7 @@ export function watchedSetupFromEvaluation(e:RegistryEvaluation,ctx:StrategyEval
  const keys=side==='buy'?['asian_range_high','range_high','box_high','channel_high','breakout_level']:['asian_range_low','range_low','box_low','channel_low','breakout_level'];
  const observedBoundary=keys.map(k=>r.score_breakdown[k]).find(v=>typeof v==='number'&&Number.isFinite(v));
  const boundary=family==='BREAKOUT'&&typeof observedBoundary==='number'?observedBoundary:r.stop_loss;
- const namedDirection=r.score_breakdown.complementary_policy==='complementary/v1'&&entryPolicyQualified(d.config);
+ const namedDirection=r.score_breakdown.complementary_policy==='complementary/v1'&&entryPolicyExecutable(d.config);
  const thesis:StrategyThesis={...(namedDirection?{directionPolicy:'NAMED_STRATEGY' as const}:{}),family,boundary,minimumVolumeRatio:launch?0:family==='BREAKOUT'?.7:.35,maximumRangeAtr:3,sessions:sessions(d.id),higherRequired:!launch&&!namedDirection&&family==='TREND',maximumCostR:.4,strategyDefined:!!launch,anchorRequired:!launch&&!namedDirection&&ctx.market==='crypto'&&ctx.symbol!=='BTCUSDT'&&family==='TREND'};
  const contextDecision=strategyContextDecision(thesis,side,ctx.candles,intel);
  if(contextDecision!=='VALID')return reject('SETUP_CONTEXT_'+contextDecision);

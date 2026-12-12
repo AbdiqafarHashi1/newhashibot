@@ -16,7 +16,7 @@ async function authority<T>(action:string, payload:Record<string,unknown>={}):Pr
   return data as AuthorityResult<T>;
 }
 export const phaseHApi = {
-  authorizeLive: (executionAccountId:string,demoAccountId:string,maximumEquity:number,maximumRiskPct:number,confirmation:string) => authority('authorize_live_account',{execution_account_id:executionAccountId,demo_account_id:demoAccountId,maximum_equity:maximumEquity,maximum_risk_pct:maximumRiskPct,confirmation}),
+  authorizeLive: (executionAccountId:string,demoAccountId:string,maximumEquity:number,maximumRiskPct:number,confirmation:string,certificationRunId?:string) => authority('authorize_live_account',{execution_account_id:executionAccountId,demo_account_id:demoAccountId,maximum_equity:maximumEquity,maximum_risk_pct:maximumRiskPct,confirmation,certification_run_id:certificationRunId}),
   refreshAccountData: (executionAccountId:string) => authority('refresh_account_data',{execution_account_id:executionAccountId}),
   revokeLive: (executionAccountId:string) => authority('revoke_live_permission',{execution_account_id:executionAccountId}),
   ownerDemoAccess: (executionAccountId:string) => authority('grant_owner_demo_access',{execution_account_id:executionAccountId}),

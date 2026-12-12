@@ -1,0 +1,3120 @@
+{
+  "allDatesPreviouslyUsed": true,
+  "blocks": {
+    "development": [
+      "2025-02-01",
+      "2025-05-01"
+    ],
+    "later": [
+      "2025-07-01",
+      "2025-09-01"
+    ],
+    "validation": [
+      "2025-05-01",
+      "2025-07-01"
+    ]
+  },
+  "code": {
+    "docs/research/phase3-distinct-20261212/PROTOCOL.md": "39b1bd92c8a70e19ac41e8ff545bb16d482a4a1ade104dd260454d549e474297",
+    "scripts/research/phase3-distinct/control.ts": "5a703dbc934a629b1afe36e8d7fe9b97a525516a626d73f375042112ec27f6e1",
+    "scripts/research/phase3-distinct/execution.py": "d4f5441e56fc58063a0d359f69a4a5ca1b2d0271f4b63d576258071157a76152",
+    "scripts/research/phase3-distinct/market.py": "b08e559eaeec7d83327b71b5a55ba3999c286b82dfb430a7ede610d324a2eed1",
+    "scripts/research/phase3-distinct/study.py": "11697aec899acd54c192d015396faba5c53ae2a34ce827972e876c64f1ab9d21",
+    "scripts/research/phase3-distinct/test_study.py": "e1ada46e188a6a60b7bdfc45ff944fe0fcbefbcdd09b9c8683ca6d7ee2d87ca0"
+  },
+  "configurationsHash": "74946fb2f1fc3d98667d0bb6966e749dabf00ea9bd0435134ca13483c358c927",
+  "nominees": [
+    {
+      "configuration": {
+        "family": "FX_RELATIVE",
+        "hold_minutes": 720,
+        "id": "relative-49f35c8697d42967",
+        "lookback": 24,
+        "persistence": 2,
+        "rank_gap": 1.0,
+        "reward": 1.25,
+        "stop_atr": 2.0
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 29,
+          "spread_over_ten_percent_risk": 1
+        },
+        "conservative_netR": 2.296044992098157,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 13,
+        "entriesPerWeekday": 0.203125,
+        "expectancyR": 0.1766188455460121,
+        "grossLossR": 4.3217456360508475,
+        "grossWinR": 6.617790628149005,
+        "maxDrawdownR": 1.3552915857486392,
+        "months": [
+          {
+            "conservative_netR": 2.6493664005487307,
+            "entries": 6,
+            "entriesPerWeekday": 0.3,
+            "expectancyR": 0.4415610667581218,
+            "grossLossR": 1.1578102726204438,
+            "grossWinR": 3.8071766731691743,
+            "maxDrawdownR": 1.1578102726204438,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 2.6493664005487307,
+            "netRWithoutBestDay": 1.5568061745643453,
+            "profitFactor": 3.288256084092676,
+            "resolved": 6,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 66.66666666666667,
+            "winRateWilson95Pct": [
+              29.999331513839202,
+              90.32285888942195
+            ],
+            "worstDayR": -1.0000000000000127,
+            "zeroEntryWeekdays": 15
+          },
+          {
+            "conservative_netR": 0.023765453321180408,
+            "entries": 2,
+            "entriesPerWeekday": 0.09090909090909091,
+            "expectancyR": 0.011882726660590204,
+            "grossLossR": 0.9998524811669847,
+            "grossWinR": 1.023617934488165,
+            "maxDrawdownR": 0.9998524811669847,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": 0.023765453321180408,
+            "netRWithoutBestDay": -0.9998524811669847,
+            "profitFactor": 1.0237689596903758,
+            "resolved": 2,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 50.0,
+            "winRateWilson95Pct": [
+              9.453120573423075,
+              90.54687942657694
+            ],
+            "worstDayR": -0.9998524811669847,
+            "zeroEntryWeekdays": 20
+          },
+          {
+            "conservative_netR": -0.3770868617717541,
+            "entries": 5,
+            "entriesPerWeekday": 0.21739130434782608,
+            "expectancyR": -0.07541737235435082,
+            "grossLossR": 2.1640828822634193,
+            "grossWinR": 1.7869960204916655,
+            "maxDrawdownR": 1.3552915857486394,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -0.3770868617717541,
+            "netRWithoutBestDay": -1.1858781582865343,
+            "profitFactor": 0.8257521165837429,
+            "resolved": 5,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 40.0,
+            "winRateWilson95Pct": [
+              11.762077423264783,
+              76.9275718723987
+            ],
+            "worstDayR": -0.9037210835853494,
+            "zeroEntryWeekdays": 19
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 2.296044992098157,
+        "netRWithoutBestDay": 1.2034847661137718,
+        "profitFactor": 1.5312772165361062,
+        "resolved": 13,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 53.84615384615385,
+        "winRateWilson95Pct": [
+          29.143795714506005,
+          76.79393219046169
+        ],
+        "worstDayR": -1.0000000000000127,
+        "zeroEntryWeekdays": 53
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 29,
+          "spread_over_ten_percent_risk": 1
+        },
+        "conservative_netR": 3.19867776891511,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 13,
+        "entriesPerWeekday": 0.203125,
+        "expectancyR": 0.24605213607039306,
+        "grossLossR": 4.256839637882917,
+        "grossWinR": 7.455517406798027,
+        "maxDrawdownR": 1.2631021777337144,
+        "months": [
+          {
+            "conservative_netR": 3.174065192776994,
+            "entries": 6,
+            "entriesPerWeekday": 0.3,
+            "expectancyR": 0.5290108654628324,
+            "grossLossR": 1.1159652748747675,
+            "grossWinR": 4.2900304676517615,
+            "maxDrawdownR": 1.1159652748747675,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 3.174065192776994,
+            "netRWithoutBestDay": 1.9893590418904454,
+            "profitFactor": 3.8442329382813316,
+            "resolved": 6,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 66.66666666666667,
+            "winRateWilson95Pct": [
+              29.999331513839202,
+              90.32285888942195
+            ],
+            "worstDayR": -0.9999999999999782,
+            "zeroEntryWeekdays": 15
+          },
+          {
+            "conservative_netR": 0.16309615506219377,
+            "entries": 2,
+            "entriesPerWeekday": 0.09090909090909091,
+            "expectancyR": 0.08154807753109689,
+            "grossLossR": 0.9999505986700193,
+            "grossWinR": 1.1630467537322131,
+            "maxDrawdownR": 0.9999505986700193,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": 0.16309615506219377,
+            "netRWithoutBestDay": -0.9999505986700193,
+            "profitFactor": 1.163104212627223,
+            "resolved": 2,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 50.0,
+            "winRateWilson95Pct": [
+              9.453120573423075,
+              90.54687942657694
+            ],
+            "worstDayR": -0.9999505986700193,
+            "zeroEntryWeekdays": 20
+          },
+          {
+            "conservative_netR": -0.1384835789240786,
+            "entries": 5,
+            "entriesPerWeekday": 0.21739130434782608,
+            "expectancyR": -0.027696715784815716,
+            "grossLossR": 2.1409237643381305,
+            "grossWinR": 2.0024401854140517,
+            "maxDrawdownR": 1.2631021777337146,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -0.1384835789240786,
+            "netRWithoutBestDay": -1.0163051655284943,
+            "profitFactor": 0.9353159691013607,
+            "resolved": 5,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 40.0,
+            "winRateWilson95Pct": [
+              11.762077423264783,
+              76.9275718723987
+            ],
+            "worstDayR": -0.899305504428826,
+            "zeroEntryWeekdays": 19
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 3.19867776891511,
+        "netRWithoutBestDay": 2.0139716180285614,
+        "profitFactor": 1.7514207818516576,
+        "resolved": 13,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 53.84615384615385,
+        "winRateWilson95Pct": [
+          29.143795714506005,
+          76.79393219046169
+        ],
+        "worstDayR": -0.9999999999999782,
+        "zeroEntryWeekdays": 53
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "FX_RELATIVE:24"
+    },
+    {
+      "configuration": {
+        "family": "FX_RELATIVE",
+        "hold_minutes": 720,
+        "id": "relative-459542b552b6aa4b",
+        "lookback": 72,
+        "persistence": 2,
+        "rank_gap": 1.0,
+        "reward": 1.25,
+        "stop_atr": 1.0
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 26
+        },
+        "conservative_netR": 7.382140035762477,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 36,
+        "entriesPerWeekday": 0.5625,
+        "expectancyR": 0.2050594454378466,
+        "grossLossR": 12.420735762173582,
+        "grossWinR": 19.802875797936053,
+        "maxDrawdownR": 2.842642733776199,
+        "months": [
+          {
+            "conservative_netR": 0.6548344884756605,
+            "entries": 12,
+            "entriesPerWeekday": 0.6,
+            "expectancyR": 0.05456954070630504,
+            "grossLossR": 4.999714976661905,
+            "grossWinR": 5.654549465137565,
+            "maxDrawdownR": 1.9997149766618763,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 0.6548344884756605,
+            "netRWithoutBestDay": -1.6703107295616038,
+            "profitFactor": 1.1309743638452097,
+            "resolved": 12,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 58.333333333333336,
+            "winRateWilson95Pct": [
+              31.951131254954973,
+              80.67396863412435
+            ],
+            "worstDayR": -1.3568368432505074,
+            "zeroEntryWeekdays": 15
+          },
+          {
+            "conservative_netR": 1.878416189234338,
+            "entries": 9,
+            "entriesPerWeekday": 0.4090909090909091,
+            "expectancyR": 0.20871290991492644,
+            "grossLossR": 2.9999999999999702,
+            "grossWinR": 4.878416189234309,
+            "maxDrawdownR": 1.1723320042145948,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": 1.878416189234338,
+            "netRWithoutBestDay": -1.1723320042145944,
+            "profitFactor": 1.6261387297447858,
+            "resolved": 9,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 66.66666666666667,
+            "winRateWilson95Pct": [
+              35.420213558039634,
+              87.9416181613089
+            ],
+            "worstDayR": -1.1723320042145948,
+            "zeroEntryWeekdays": 20
+          },
+          {
+            "conservative_netR": 4.848889358052477,
+            "entries": 15,
+            "entriesPerWeekday": 0.6521739130434783,
+            "expectancyR": 0.32325929053683183,
+            "grossLossR": 4.421020785511708,
+            "grossWinR": 9.269910143564186,
+            "maxDrawdownR": 1.0001433792507672,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 4.848889358052477,
+            "netRWithoutBestDay": 2.7059812952782534,
+            "profitFactor": 2.0967804933066487,
+            "resolved": 15,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 66.66666666666667,
+            "winRateWilson95Pct": [
+              41.71354773851977,
+              84.82367556028527
+            ],
+            "worstDayR": -0.561620518570852,
+            "zeroEntryWeekdays": 18
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 7.382140035762477,
+        "netRWithoutBestDay": 4.331391842313545,
+        "profitFactor": 1.5943399954006128,
+        "resolved": 36,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 63.888888888888886,
+        "winRateWilson95Pct": [
+          47.57507548555804,
+          77.52440705348462
+        ],
+        "worstDayR": -1.3568368432505074,
+        "zeroEntryWeekdays": 52
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 26
+        },
+        "conservative_netR": 12.23859144180224,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 36,
+        "entriesPerWeekday": 0.5625,
+        "expectancyR": 0.3399608733833956,
+        "grossLossR": 12.368698580997696,
+        "grossWinR": 24.607290022799933,
+        "maxDrawdownR": 2.065664296663426,
+        "months": [
+          {
+            "conservative_netR": 2.3019600734354415,
+            "entries": 12,
+            "entriesPerWeekday": 0.6,
+            "expectancyR": 0.19183000611962012,
+            "grossLossR": 4.999903939815431,
+            "grossWinR": 7.301864013250871,
+            "maxDrawdownR": 1.999903939815416,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 2.3019600734354415,
+            "netRWithoutBestDay": -0.7747666116434999,
+            "profitFactor": 1.4604008599254041,
+            "resolved": 12,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 58.333333333333336,
+            "winRateWilson95Pct": [
+              31.951131254954973,
+              80.67396863412435
+            ],
+            "worstDayR": -1.0656642966634733,
+            "zeroEntryWeekdays": 15
+          },
+          {
+            "conservative_netR": 3.302204026488826,
+            "entries": 9,
+            "entriesPerWeekday": 0.4090909090909091,
+            "expectancyR": 0.36691155849875845,
+            "grossLossR": 2.999999999999979,
+            "grossWinR": 6.302204026488805,
+            "maxDrawdownR": 1.000000000000016,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": 3.302204026488826,
+            "netRWithoutBestDay": -0.9364667487027472,
+            "profitFactor": 2.100734675496283,
+            "resolved": 9,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 66.66666666666667,
+            "winRateWilson95Pct": [
+              35.420213558039634,
+              87.9416181613089
+            ],
+            "worstDayR": -0.936466748702747,
+            "zeroEntryWeekdays": 20
+          },
+          {
+            "conservative_netR": 6.634427341877972,
+            "entries": 15,
+            "entriesPerWeekday": 0.6521739130434783,
+            "expectancyR": 0.4422951561251981,
+            "grossLossR": 4.368794641182284,
+            "grossWinR": 11.003221983060257,
+            "maxDrawdownR": 1.0000482766462646,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 6.634427341877972,
+            "netRWithoutBestDay": 4.139370384518413,
+            "profitFactor": 2.5185944606639974,
+            "resolved": 15,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 66.66666666666667,
+            "winRateWilson95Pct": [
+              41.71354773851977,
+              84.82367556028527
+            ],
+            "worstDayR": -0.3097717474661477,
+            "zeroEntryWeekdays": 18
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 12.23859144180224,
+        "netRWithoutBestDay": 7.9999206666106675,
+        "profitFactor": 1.9894809354158451,
+        "resolved": 36,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 63.888888888888886,
+        "winRateWilson95Pct": [
+          47.57507548555804,
+          77.52440705348462
+        ],
+        "worstDayR": -1.0656642966634733,
+        "zeroEntryWeekdays": 52
+      },
+      "disposition": "DEVELOPMENT_NOMINEE",
+      "group": "FX_RELATIVE:72"
+    },
+    {
+      "configuration": {
+        "exit_mode": "BAND_RETURN",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 240,
+        "id": "noise-5dfa09ff1f474f60",
+        "lookback_sessions": 14,
+        "multiplier": 0.75,
+        "session": "LONDON",
+        "stop_atr": 1.5,
+        "symbol": "AUDUSD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "spread_over_ten_percent_risk": 1
+        },
+        "conservative_netR": -16.647990235480435,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 134,
+        "entriesPerWeekday": 2.09375,
+        "expectancyR": -0.11765406192090552,
+        "grossLossR": 48.49694944178171,
+        "grossWinR": 32.848959206301274,
+        "maxDrawdownR": 19.62970070071365,
+        "months": [
+          {
+            "conservative_netR": -4.038419775233044,
+            "entries": 43,
+            "entriesPerWeekday": 2.15,
+            "expectancyR": -0.09391673895890801,
+            "grossLossR": 14.159571716491808,
+            "grossWinR": 10.121151941258764,
+            "maxDrawdownR": 7.874304349463776,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -4.038419775233044,
+            "netRWithoutBestDay": -5.784461298548085,
+            "profitFactor": 0.7147922369340132,
+            "resolved": 43,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 30.232558139534884,
+            "winRateWilson95Pct": [
+              18.60200013584818,
+              45.105364177729605
+            ],
+            "worstDayR": -2.180001599534689,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": -9.679301009606874,
+            "entries": 51,
+            "entriesPerWeekday": 2.3181818181818183,
+            "expectancyR": -0.1897902158746446,
+            "grossLossR": 22.91783788892181,
+            "grossWinR": 13.238536879314935,
+            "maxDrawdownR": 13.761662724169083,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -9.679301009606874,
+            "netRWithoutBestDay": -11.693850666423316,
+            "profitFactor": 0.5776520867055385,
+            "resolved": 51,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 23.529411764705884,
+            "winRateWilson95Pct": [
+              14.004948834462844,
+              36.76222516016529
+            ],
+            "worstDayR": -2.8901121303498165,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": -2.9302694506405143,
+            "entries": 40,
+            "entriesPerWeekday": 1.7391304347826086,
+            "expectancyR": -0.049494088477961905,
+            "grossLossR": 11.419539836368088,
+            "grossWinR": 9.489270385727574,
+            "maxDrawdownR": 4.36351169593994,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -1.9302694506405143,
+            "netRWithoutBestDay": -4.446212876778532,
+            "profitFactor": 0.8309678429867079,
+            "resolved": 39,
+            "unresolved": 1,
+            "unresolved_fraction": 0.025,
+            "winRatePct": 37.5,
+            "winRateWilson95Pct": [
+              24.222979167233266,
+              52.96756086269889
+            ],
+            "worstDayR": -1.5094566489883126,
+            "zeroEntryWeekdays": 4
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -15.647990235480435,
+        "netRWithoutBestDay": -18.16393366161845,
+        "profitFactor": 0.6773407314151768,
+        "resolved": 133,
+        "unresolved": 1,
+        "unresolved_fraction": 0.007462686567164179,
+        "winRatePct": 29.850746268656717,
+        "winRateWilson95Pct": [
+          22.752479282389473,
+          38.07207926334976
+        ],
+        "worstDayR": -2.8901121303498165,
+        "zeroEntryWeekdays": 5
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "spread_over_ten_percent_risk": 1
+        },
+        "conservative_netR": -3.3501896488020564,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 134,
+        "entriesPerWeekday": 2.09375,
+        "expectancyR": -0.017670598863173355,
+        "grossLossR": 43.84703293203395,
+        "grossWinR": 41.4968432832319,
+        "maxDrawdownR": 11.929839352536572,
+        "months": [
+          {
+            "conservative_netR": 0.9853152852263873,
+            "entries": 43,
+            "entriesPerWeekday": 2.15,
+            "expectancyR": 0.022914308958753193,
+            "grossLossR": 12.316072571058685,
+            "grossWinR": 13.301387856285075,
+            "maxDrawdownR": 4.707359476124848,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 0.9853152852263873,
+            "netRWithoutBestDay": -1.2209229093880012,
+            "profitFactor": 1.0800023935829808,
+            "resolved": 43,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 34.883720930232556,
+            "winRateWilson95Pct": [
+              22.418589997352704,
+              49.82821800714795
+            ],
+            "worstDayR": -1.9386026638639628,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": -4.433294342516089,
+            "entries": 51,
+            "entriesPerWeekday": 2.3181818181818183,
+            "expectancyR": -0.08692734004933508,
+            "grossLossR": 21.072040251040505,
+            "grossWinR": 16.638745908524417,
+            "maxDrawdownR": 11.631202217747662,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -4.433294342516089,
+            "netRWithoutBestDay": -6.929392147961074,
+            "profitFactor": 0.7896124774962321,
+            "resolved": 51,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 27.45098039215686,
+            "winRateWilson95Pct": [
+              17.114275234644882,
+              40.94665076077909
+            ],
+            "worstDayR": -2.7820598056641215,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": 0.09778940848764561,
+            "entries": 40,
+            "entriesPerWeekday": 1.7391304347826086,
+            "expectancyR": 0.028148446371478092,
+            "grossLossR": 10.45892010993476,
+            "grossWinR": 11.556709518422407,
+            "maxDrawdownR": 4.049766256868368,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 1.0977894084876456,
+            "netRWithoutBestDay": -1.646368736845063,
+            "profitFactor": 1.104962022555739,
+            "resolved": 39,
+            "unresolved": 1,
+            "unresolved_fraction": 0.025,
+            "winRatePct": 42.5,
+            "winRateWilson95Pct": [
+              28.509392559950374,
+              57.80493145800892
+            ],
+            "worstDayR": -1.3619757561604087,
+            "zeroEntryWeekdays": 4
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -2.3501896488020564,
+        "netRWithoutBestDay": -5.094347794134765,
+        "profitFactor": 0.9464002580871318,
+        "resolved": 133,
+        "unresolved": 1,
+        "unresolved_fraction": 0.007462686567164179,
+        "winRatePct": 34.32835820895522,
+        "winRateWilson95Pct": [
+          26.82672592868976,
+          42.70348627355187
+        ],
+        "worstDayR": -2.7820598056641215,
+        "zeroEntryWeekdays": 5
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:AUDUSD:LONDON"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_1_25R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 240,
+        "id": "noise-0082881d02450666",
+        "lookback_sessions": 14,
+        "multiplier": 0.75,
+        "session": "NEW_YORK",
+        "stop_atr": 1.0,
+        "symbol": "AUDUSD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 12
+        },
+        "conservative_netR": -21.796896937674163,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 105,
+        "entriesPerWeekday": 1.640625,
+        "expectancyR": -0.20758949464451584,
+        "grossLossR": 53.33192241564183,
+        "grossWinR": 31.53502547796767,
+        "maxDrawdownR": 24.70724653963231,
+        "months": [
+          {
+            "conservative_netR": -10.544249811556226,
+            "entries": 30,
+            "entriesPerWeekday": 1.5,
+            "expectancyR": -0.35147499371854085,
+            "grossLossR": 16.51125788324369,
+            "grossWinR": 5.967008071687464,
+            "maxDrawdownR": 12.392912864318902,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -10.544249811556226,
+            "netRWithoutBestDay": -11.719153808068198,
+            "profitFactor": 0.36139027770519117,
+            "resolved": 30,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 33.333333333333336,
+            "winRateWilson95Pct": [
+              19.230498083676135,
+              51.219948355456154
+            ],
+            "worstDayR": -3.0000000000000426,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -5.496320748443539,
+            "entries": 36,
+            "entriesPerWeekday": 1.6363636363636365,
+            "expectancyR": -0.15267557634565387,
+            "grossLossR": 16.6228945945804,
+            "grossWinR": 11.12657384613686,
+            "maxDrawdownR": 7.340881762199016,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -5.496320748443539,
+            "netRWithoutBestDay": -6.654610225168894,
+            "profitFactor": 0.6693523671722301,
+            "resolved": 36,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 52.77777777777778,
+            "winRateWilson95Pct": [
+              37.00593802298759,
+              68.01395848482095
+            ],
+            "worstDayR": -1.9999999999999485,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -5.756326377674396,
+            "entries": 39,
+            "entriesPerWeekday": 1.6956521739130435,
+            "expectancyR": -0.14759811224806144,
+            "grossLossR": 20.197769937817743,
+            "grossWinR": 14.44144356014335,
+            "maxDrawdownR": 8.961748194228708,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -5.756326377674396,
+            "netRWithoutBestDay": -7.567678060231746,
+            "profitFactor": 0.7150018840992733,
+            "resolved": 39,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 46.15384615384615,
+            "winRateWilson95Pct": [
+              31.566885606727844,
+              61.43055172948425
+            ],
+            "worstDayR": -3.1977699378177946,
+            "zeroEntryWeekdays": 3
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -21.796896937674163,
+        "netRWithoutBestDay": -23.60824862023151,
+        "profitFactor": 0.5912973703104072,
+        "resolved": 105,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 44.76190476190476,
+        "winRateWilson95Pct": [
+          35.60327891916607,
+          54.290278077234134
+        ],
+        "worstDayR": -3.1977699378177946,
+        "zeroEntryWeekdays": 6
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 12
+        },
+        "conservative_netR": -9.994282277151754,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 105,
+        "entriesPerWeekday": 1.640625,
+        "expectancyR": -0.09518364073477861,
+        "grossLossR": 52.76298009753712,
+        "grossWinR": 42.76869782038536,
+        "maxDrawdownR": 13.87401272815134,
+        "months": [
+          {
+            "conservative_netR": -7.159342887116288,
+            "entries": 30,
+            "entriesPerWeekday": 1.5,
+            "expectancyR": -0.23864476290387626,
+            "grossLossR": 16.05196624630969,
+            "grossWinR": 8.892623359193399,
+            "maxDrawdownR": 11.215665134174017,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -7.159342887116288,
+            "netRWithoutBestDay": -8.960802452847979,
+            "profitFactor": 0.5539896622470031,
+            "resolved": 30,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 33.333333333333336,
+            "winRateWilson95Pct": [
+              19.230498083676135,
+              51.219948355456154
+            ],
+            "worstDayR": -3.0000000000000884,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -0.40974284087922697,
+            "entries": 36,
+            "entriesPerWeekday": 1.6363636363636365,
+            "expectancyR": -0.011381745579978527,
+            "grossLossR": 16.55731562979468,
+            "grossWinR": 16.147572788915454,
+            "maxDrawdownR": 4.885847949172669,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -0.40974284087922697,
+            "netRWithoutBestDay": -2.1757787672317264,
+            "profitFactor": 0.9752530633563633,
+            "resolved": 36,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 52.77777777777778,
+            "winRateWilson95Pct": [
+              37.00593802298759,
+              68.01395848482095
+            ],
+            "worstDayR": -1.999999999999942,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -2.42519654915624,
+            "entries": 39,
+            "entriesPerWeekday": 1.6956521739130435,
+            "expectancyR": -0.06218452690144206,
+            "grossLossR": 20.153698221432744,
+            "grossWinR": 17.728501672276504,
+            "maxDrawdownR": 7.740573039604724,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -2.42519654915624,
+            "netRWithoutBestDay": -4.6008152492039684,
+            "profitFactor": 0.879664936801667,
+            "resolved": 39,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 46.15384615384615,
+            "winRateWilson95Pct": [
+              31.566885606727844,
+              61.43055172948425
+            ],
+            "worstDayR": -3.153698221432775,
+            "zeroEntryWeekdays": 3
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -9.994282277151754,
+        "netRWithoutBestDay": -12.169900977199482,
+        "profitFactor": 0.8105815429932801,
+        "resolved": 105,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 44.76190476190476,
+        "winRateWilson95Pct": [
+          35.60327891916607,
+          54.290278077234134
+        ],
+        "worstDayR": -3.153698221432775,
+        "zeroEntryWeekdays": 6
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:AUDUSD:NEW_YORK"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_1_25R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 240,
+        "id": "noise-c659972a8ebec704",
+        "lookback_sessions": 14,
+        "multiplier": 1.25,
+        "session": "LONDON",
+        "stop_atr": 1.5,
+        "symbol": "EURUSD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 12
+        },
+        "conservative_netR": -1.2844729646141866,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 65,
+        "entriesPerWeekday": 1.015625,
+        "expectancyR": -0.019761122532525946,
+        "grossLossR": 23.462092890686645,
+        "grossWinR": 22.17761992607246,
+        "maxDrawdownR": 8.072724510130044,
+        "months": [
+          {
+            "conservative_netR": -1.7732583674856128,
+            "entries": 20,
+            "entriesPerWeekday": 1.0,
+            "expectancyR": -0.08866291837428064,
+            "grossLossR": 6.981393971110761,
+            "grossWinR": 5.2081356036251485,
+            "maxDrawdownR": 5.260182395458766,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -1.7732583674856128,
+            "netRWithoutBestDay": -2.9749729305642516,
+            "profitFactor": 0.7460022490030767,
+            "resolved": 20,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 45.0,
+            "winRateWilson95Pct": [
+              25.81978582556243,
+              65.79146575496577
+            ],
+            "worstDayR": -1.0377439062612435,
+            "zeroEntryWeekdays": 6
+          },
+          {
+            "conservative_netR": -2.652227655860302,
+            "entries": 25,
+            "entriesPerWeekday": 1.1363636363636365,
+            "expectancyR": -0.10608910623441208,
+            "grossLossR": 9.92040194365693,
+            "grossWinR": 7.2681742877966276,
+            "maxDrawdownR": 7.580701732063497,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -2.652227655860302,
+            "netRWithoutBestDay": -4.485606253549369,
+            "profitFactor": 0.7326491738012564,
+            "resolved": 25,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 44.0,
+            "winRateWilson95Pct": [
+              26.665638881067345,
+              62.93266813020123
+            ],
+            "worstDayR": -2.0258487555549105,
+            "zeroEntryWeekdays": 5
+          },
+          {
+            "conservative_netR": 3.1410130587317284,
+            "entries": 20,
+            "entriesPerWeekday": 0.8695652173913043,
+            "expectancyR": 0.15705065293658643,
+            "grossLossR": 6.560296975918954,
+            "grossWinR": 9.701310034650684,
+            "maxDrawdownR": 2.5549839294578116,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 3.1410130587317284,
+            "netRWithoutBestDay": 1.901397647206285,
+            "profitFactor": 1.4787912910439154,
+            "resolved": 20,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 60.0,
+            "winRateWilson95Pct": [
+              38.65815007622531,
+              78.1193467627183
+            ],
+            "worstDayR": -1.0000000000000262,
+            "zeroEntryWeekdays": 10
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -1.2844729646141866,
+        "netRWithoutBestDay": -3.1178515623032537,
+        "profitFactor": 0.9452532657423729,
+        "resolved": 65,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 49.23076923076923,
+        "winRateWilson95Pct": [
+          37.46383945854143,
+          61.083547512724515
+        ],
+        "worstDayR": -2.0258487555549105,
+        "zeroEntryWeekdays": 20
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 12
+        },
+        "conservative_netR": 5.66656743110021,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 65,
+        "entriesPerWeekday": 1.015625,
+        "expectancyR": 0.08717796047846478,
+        "grossLossR": 22.68346925643553,
+        "grossWinR": 28.350036687535745,
+        "maxDrawdownR": 6.302097384983923,
+        "months": [
+          {
+            "conservative_netR": 0.6311192377317811,
+            "entries": 20,
+            "entriesPerWeekday": 1.0,
+            "expectancyR": 0.03155596188658906,
+            "grossLossR": 6.606387755668786,
+            "grossWinR": 7.237506993400569,
+            "maxDrawdownR": 4.3955432873241405,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 0.6311192377317811,
+            "netRWithoutBestDay": -1.0844386701751285,
+            "profitFactor": 1.0955316673911903,
+            "resolved": 20,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 55.0,
+            "winRateWilson95Pct": [
+              34.20853424503424,
+              74.18021417443758
+            ],
+            "worstDayR": -1.0082829603994394,
+            "zeroEntryWeekdays": 6
+          },
+          {
+            "conservative_netR": 0.11049578077218714,
+            "entries": 25,
+            "entriesPerWeekday": 1.1363636363636365,
+            "expectancyR": 0.004419831230887485,
+            "grossLossR": 9.644369354940572,
+            "grossWinR": 9.754865135712762,
+            "maxDrawdownR": 6.136693713684635,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": 0.11049578077218714,
+            "netRWithoutBestDay": -2.097800318437867,
+            "profitFactor": 1.0114570249962054,
+            "resolved": 25,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 52.0,
+            "winRateWilson95Pct": [
+              33.49851695035678,
+              69.96871404588704
+            ],
+            "worstDayR": -1.9341974054202973,
+            "zeroEntryWeekdays": 5
+          },
+          {
+            "conservative_netR": 4.924952412596243,
+            "entries": 20,
+            "entriesPerWeekday": 0.8695652173913043,
+            "expectancyR": 0.24624762062981215,
+            "grossLossR": 6.432712145826174,
+            "grossWinR": 11.357664558422416,
+            "maxDrawdownR": 2.3777055738893775,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 4.924952412596243,
+            "netRWithoutBestDay": 3.4856490815493237,
+            "profitFactor": 1.765610569997566,
+            "resolved": 20,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 60.0,
+            "winRateWilson95Pct": [
+              38.65815007622531,
+              78.1193467627183
+            ],
+            "worstDayR": -1.000000000000023,
+            "zeroEntryWeekdays": 10
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 5.66656743110021,
+        "netRWithoutBestDay": 3.458271331890156,
+        "profitFactor": 1.2498104397982488,
+        "resolved": 65,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 55.38461538461539,
+        "winRateWilson95Pct": [
+          43.33781867780397,
+          66.83047252333449
+        ],
+        "worstDayR": -1.9341974054202973,
+        "zeroEntryWeekdays": 20
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:EURUSD:LONDON"
+    },
+    {
+      "configuration": {
+        "exit_mode": "BAND_RETURN",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 120,
+        "id": "noise-8ae6be0dd03c3d1f",
+        "lookback_sessions": 14,
+        "multiplier": 0.75,
+        "session": "NEW_YORK",
+        "stop_atr": 1.0,
+        "symbol": "EURUSD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {},
+        "conservative_netR": -25.87875223330062,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 104,
+        "entriesPerWeekday": 1.625,
+        "expectancyR": -0.24154128381845263,
+        "grossLossR": 49.913941075102045,
+        "grossWinR": 25.03518884180143,
+        "maxDrawdownR": 25.681606144346958,
+        "months": [
+          {
+            "conservative_netR": -7.294340945087016,
+            "entries": 28,
+            "entriesPerWeekday": 1.4,
+            "expectancyR": -0.26051217661025056,
+            "grossLossR": 15.298289285937592,
+            "grossWinR": 8.003948340850576,
+            "maxDrawdownR": 8.076122550739559,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -7.294340945087016,
+            "netRWithoutBestDay": -9.39595703445792,
+            "profitFactor": 0.5231923773469181,
+            "resolved": 28,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 21.428571428571427,
+            "winRateWilson95Pct": [
+              10.21246033289788,
+              39.53858565372187
+            ],
+            "worstDayR": -2.3666255262643796,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -8.971092332618717,
+            "entries": 39,
+            "entriesPerWeekday": 1.7727272727272727,
+            "expectancyR": -0.23002800852868505,
+            "grossLossR": 16.403826621156785,
+            "grossWinR": 7.43273428853807,
+            "maxDrawdownR": 12.86313333350925,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -8.971092332618717,
+            "netRWithoutBestDay": -10.956058970588856,
+            "profitFactor": 0.45310978104046307,
+            "resolved": 39,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 23.076923076923077,
+            "winRateWilson95Pct": [
+              12.64580412514285,
+              38.33625722834177
+            ],
+            "worstDayR": -2.0913546177793516,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": -9.61331895559489,
+            "entries": 37,
+            "entriesPerWeekday": 1.608695652173913,
+            "expectancyR": -0.23925885987763584,
+            "grossLossR": 18.211825168007675,
+            "grossWinR": 9.598506212412785,
+            "maxDrawdownR": 12.874950604109326,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -8.61331895559489,
+            "netRWithoutBestDay": -10.77995108067765,
+            "profitFactor": 0.5270480099531307,
+            "resolved": 36,
+            "unresolved": 1,
+            "unresolved_fraction": 0.02702702702702703,
+            "winRatePct": 24.324324324324323,
+            "winRateWilson95Pct": [
+              13.361352989116398,
+              40.11729212144265
+            ],
+            "worstDayR": -2.2006380708881315,
+            "zeroEntryWeekdays": 3
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -24.87875223330062,
+        "netRWithoutBestDay": -27.04538435838338,
+        "profitFactor": 0.5015670632806317,
+        "resolved": 103,
+        "unresolved": 1,
+        "unresolved_fraction": 0.009615384615384616,
+        "winRatePct": 23.076923076923077,
+        "winRateWilson95Pct": [
+          16.026407469596943,
+          32.04551161199662
+        ],
+        "worstDayR": -2.3666255262643796,
+        "zeroEntryWeekdays": 5
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {},
+        "conservative_netR": -15.290815524220546,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 104,
+        "entriesPerWeekday": 1.625,
+        "expectancyR": -0.138745781788549,
+        "grossLossR": 46.38626112586505,
+        "grossWinR": 32.095445601644506,
+        "maxDrawdownR": 17.368333558689674,
+        "months": [
+          {
+            "conservative_netR": -3.889793945545227,
+            "entries": 28,
+            "entriesPerWeekday": 1.4,
+            "expectancyR": -0.13892121234090096,
+            "grossLossR": 14.243441022389701,
+            "grossWinR": 10.353647076844473,
+            "maxDrawdownR": 6.984533204728989,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -3.889793945545227,
+            "netRWithoutBestDay": -6.441307150805652,
+            "profitFactor": 0.7269063044926614,
+            "resolved": 28,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 21.428571428571427,
+            "winRateWilson95Pct": [
+              10.21246033289788,
+              39.53858565372187
+            ],
+            "worstDayR": -2.313564098611895,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -4.708560186792807,
+            "entries": 39,
+            "entriesPerWeekday": 1.7727272727272727,
+            "expectancyR": -0.12073231248186686,
+            "grossLossR": 14.80143485038871,
+            "grossWinR": 10.092874663595902,
+            "maxDrawdownR": 10.143714074123206,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -4.708560186792807,
+            "netRWithoutBestDay": -7.255498153440366,
+            "profitFactor": 0.6818848824869737,
+            "resolved": 39,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 35.8974358974359,
+            "winRateWilson95Pct": [
+              22.742085458992868,
+              51.581851440451466
+            ],
+            "worstDayR": -2.0000000000000613,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": -6.692461391882511,
+            "entries": 37,
+            "entriesPerWeekday": 1.608695652173913,
+            "expectancyR": -0.158123927552292,
+            "grossLossR": 17.341385253086642,
+            "grossWinR": 11.64892386120413,
+            "maxDrawdownR": 11.629123104492487,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -5.692461391882511,
+            "netRWithoutBestDay": -8.179330746343192,
+            "profitFactor": 0.6717412531464697,
+            "resolved": 36,
+            "unresolved": 1,
+            "unresolved_fraction": 0.02702702702702703,
+            "winRatePct": 29.72972972972973,
+            "winRateWilson95Pct": [
+              17.489478649832016,
+              45.783135911135666
+            ],
+            "worstDayR": -2.1575350966756557,
+            "zeroEntryWeekdays": 3
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -14.290815524220546,
+        "netRWithoutBestDay": -16.842328729480972,
+        "profitFactor": 0.6919170638598428,
+        "resolved": 103,
+        "unresolved": 1,
+        "unresolved_fraction": 0.009615384615384616,
+        "winRatePct": 29.807692307692307,
+        "winRateWilson95Pct": [
+          21.864009635527715,
+          39.18992967566746
+        ],
+        "worstDayR": -2.313564098611895,
+        "zeroEntryWeekdays": 5
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:EURUSD:NEW_YORK"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_2R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 240,
+        "id": "noise-ef76482051de7373",
+        "lookback_sessions": 14,
+        "multiplier": 1.25,
+        "session": "LONDON",
+        "stop_atr": 1.5,
+        "symbol": "GBPUSD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 14
+        },
+        "conservative_netR": -8.518053294506354,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 66,
+        "entriesPerWeekday": 1.03125,
+        "expectancyR": -0.12906141355312656,
+        "grossLossR": 29.850506211253155,
+        "grossWinR": 21.3324529167468,
+        "maxDrawdownR": 10.710425350159007,
+        "months": [
+          {
+            "conservative_netR": -2.6187850435471325,
+            "entries": 18,
+            "entriesPerWeekday": 0.9,
+            "expectancyR": -0.14548805797484068,
+            "grossLossR": 7.147539867545146,
+            "grossWinR": 4.528754823998013,
+            "maxDrawdownR": 3.674469717615099,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -2.6187850435471325,
+            "netRWithoutBestDay": -3.8560487106925083,
+            "profitFactor": 0.6336102922016207,
+            "resolved": 18,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 33.333333333333336,
+            "winRateWilson95Pct": [
+              16.27877475083369,
+              56.25053270405489
+            ],
+            "worstDayR": -1.228282799602041,
+            "zeroEntryWeekdays": 6
+          },
+          {
+            "conservative_netR": -3.5411658500489316,
+            "entries": 26,
+            "entriesPerWeekday": 1.1818181818181819,
+            "expectancyR": -0.13619868654034353,
+            "grossLossR": 12.497452758735042,
+            "grossWinR": 8.956286908686112,
+            "maxDrawdownR": 8.268521630810081,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -3.5411658500489316,
+            "netRWithoutBestDay": -6.439029951154503,
+            "profitFactor": 0.716648990925463,
+            "resolved": 26,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 42.30769230769231,
+            "winRateWilson95Pct": [
+              25.54444331365656,
+              61.05138625340828
+            ],
+            "worstDayR": -1.5425756105255162,
+            "zeroEntryWeekdays": 5
+          },
+          {
+            "conservative_netR": -2.3581024009102887,
+            "entries": 22,
+            "entriesPerWeekday": 0.9565217391304348,
+            "expectancyR": -0.10718647276864948,
+            "grossLossR": 10.205513584972964,
+            "grossWinR": 7.847411184062675,
+            "maxDrawdownR": 2.999999999999967,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -2.3581024009102887,
+            "netRWithoutBestDay": -4.034509557485507,
+            "profitFactor": 0.7689383898932376,
+            "resolved": 22,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 40.90909090909091,
+            "winRateWilson95Pct": [
+              23.25581619647187,
+              61.26518152368487
+            ],
+            "worstDayR": -1.9999999999999962,
+            "zeroEntryWeekdays": 8
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -8.518053294506354,
+        "netRWithoutBestDay": -11.415917395611926,
+        "profitFactor": 0.7146429198143652,
+        "resolved": 66,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 39.39393939393939,
+        "winRateWilson95Pct": [
+          28.503000494619545,
+          51.45159919960708
+        ],
+        "worstDayR": -1.9999999999999962,
+        "zeroEntryWeekdays": 18
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 14
+        },
+        "conservative_netR": -1.135207842132932,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 66,
+        "entriesPerWeekday": 1.03125,
+        "expectancyR": -0.01720011882019594,
+        "grossLossR": 28.76725503205991,
+        "grossWinR": 27.632047189926976,
+        "maxDrawdownR": 8.034461094646039,
+        "months": [
+          {
+            "conservative_netR": -0.47307764738724345,
+            "entries": 18,
+            "entriesPerWeekday": 0.9,
+            "expectancyR": -0.026282091521513524,
+            "grossLossR": 6.50114929341745,
+            "grossWinR": 6.028071646030207,
+            "maxDrawdownR": 2.501149293417443,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -0.47307764738724345,
+            "netRWithoutBestDay": -2.1480302894091796,
+            "profitFactor": 0.9272316899619204,
+            "resolved": 18,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 38.888888888888886,
+            "winRateWilson95Pct": [
+              20.30524657216362,
+              61.3809583977621
+            ],
+            "worstDayR": -1.1294376652966238,
+            "zeroEntryWeekdays": 6
+          },
+          {
+            "conservative_netR": -0.32953490813128455,
+            "entries": 26,
+            "entriesPerWeekday": 1.1818181818181819,
+            "expectancyR": -0.012674419543510944,
+            "grossLossR": 12.200150794299647,
+            "grossWinR": 11.870615886168364,
+            "maxDrawdownR": 7.493357529728625,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -0.32953490813128455,
+            "netRWithoutBestDay": -3.8528033786697753,
+            "profitFactor": 0.9729892758140946,
+            "resolved": 26,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 46.15384615384615,
+            "winRateWilson95Pct": [
+              28.755853530391217,
+              64.54206125314121
+            ],
+            "worstDayR": -1.4002912339209819,
+            "zeroEntryWeekdays": 5
+          },
+          {
+            "conservative_netR": -0.33259528661440346,
+            "entries": 22,
+            "entriesPerWeekday": 0.9565217391304348,
+            "expectancyR": -0.015117967573381975,
+            "grossLossR": 10.065954944342806,
+            "grossWinR": 9.733359657728403,
+            "maxDrawdownR": 2.9999999999999534,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -0.33259528661440346,
+            "netRWithoutBestDay": -2.2089815099994197,
+            "profitFactor": 0.9669583970469363,
+            "resolved": 22,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 45.45454545454545,
+            "winRateWilson95Pct": [
+              26.920294180813308,
+              65.34020467926504
+            ],
+            "worstDayR": -2.000000000000014,
+            "zeroEntryWeekdays": 8
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -1.135207842132932,
+        "netRWithoutBestDay": -4.658476312671422,
+        "profitFactor": 0.9605381938294845,
+        "resolved": 66,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 43.93939393939394,
+        "winRateWilson95Pct": [
+          32.62812091954944,
+          55.91736462000863
+        ],
+        "worstDayR": -2.000000000000014,
+        "zeroEntryWeekdays": 18
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:GBPUSD:LONDON"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_1_25R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 240,
+        "id": "noise-46bf457d98dd86a6",
+        "lookback_sessions": 14,
+        "multiplier": 1.0,
+        "session": "NEW_YORK",
+        "stop_atr": 1.5,
+        "symbol": "GBPUSD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 13
+        },
+        "conservative_netR": -17.92830316796227,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 69,
+        "entriesPerWeekday": 1.078125,
+        "expectancyR": -0.24894563482297455,
+        "grossLossR": 30.37309378219459,
+        "grossWinR": 13.444790614232318,
+        "maxDrawdownR": 18.83808426288751,
+        "months": [
+          {
+            "conservative_netR": -6.172868534507475,
+            "entries": 20,
+            "entriesPerWeekday": 1.0,
+            "expectancyR": -0.30864342672537376,
+            "grossLossR": 9.905438201133258,
+            "grossWinR": 3.7325696666257833,
+            "maxDrawdownR": 7.031721163729119,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -6.172868534507475,
+            "netRWithoutBestDay": -7.074297716490701,
+            "profitFactor": 0.3768202467003175,
+            "resolved": 20,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 30.0,
+            "winRateWilson95Pct": [
+              14.54772448676043,
+              51.89728183535235
+            ],
+            "worstDayR": -1.999999999999965,
+            "zeroEntryWeekdays": 4
+          },
+          {
+            "conservative_netR": -4.435960476343464,
+            "entries": 24,
+            "entriesPerWeekday": 1.0909090909090908,
+            "expectancyR": -0.184831686514311,
+            "grossLossR": 9.731777811350966,
+            "grossWinR": 5.295817335007503,
+            "maxDrawdownR": 5.976779295542628,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -4.435960476343464,
+            "netRWithoutBestDay": -5.375021272640224,
+            "profitFactor": 0.5441777892658585,
+            "resolved": 24,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 33.333333333333336,
+            "winRateWilson95Pct": [
+              17.97219032729775,
+              53.293683161868245
+            ],
+            "worstDayR": -1.5663301649433712,
+            "zeroEntryWeekdays": 3
+          },
+          {
+            "conservative_netR": -7.319474157111333,
+            "entries": 25,
+            "entriesPerWeekday": 1.0869565217391304,
+            "expectancyR": -0.26331142321297224,
+            "grossLossR": 10.735877769710363,
+            "grossWinR": 4.416403612599033,
+            "maxDrawdownR": 7.370402622814924,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -6.319474157111333,
+            "netRWithoutBestDay": -7.398302554829123,
+            "profitFactor": 0.41136865632535796,
+            "resolved": 24,
+            "unresolved": 1,
+            "unresolved_fraction": 0.04,
+            "winRatePct": 36.0,
+            "winRateWilson95Pct": [
+              20.247880774458224,
+              55.48150225183514
+            ],
+            "worstDayR": -1.5509034781982123,
+            "zeroEntryWeekdays": 6
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -16.92830316796227,
+        "netRWithoutBestDay": -18.00713156568006,
+        "profitFactor": 0.44265463079411305,
+        "resolved": 68,
+        "unresolved": 1,
+        "unresolved_fraction": 0.014492753623188406,
+        "winRatePct": 33.333333333333336,
+        "winRateWilson95Pct": [
+          23.35105070168671,
+          45.07352457128168
+        ],
+        "worstDayR": -1.999999999999965,
+        "zeroEntryWeekdays": 12
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 13
+        },
+        "conservative_netR": -12.628160291852643,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 69,
+        "entriesPerWeekday": 1.078125,
+        "expectancyR": -0.1710023572331271,
+        "grossLossR": 28.906005775346735,
+        "grossWinR": 17.27784548349409,
+        "maxDrawdownR": 14.514454162251553,
+        "months": [
+          {
+            "conservative_netR": -4.785675779204336,
+            "entries": 20,
+            "entriesPerWeekday": 1.0,
+            "expectancyR": -0.2392837889602168,
+            "grossLossR": 9.564008321754539,
+            "grossWinR": 4.778332542550204,
+            "maxDrawdownR": 6.159171388660811,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -4.785675779204336,
+            "netRWithoutBestDay": -5.873851165475543,
+            "profitFactor": 0.4996161004671322,
+            "resolved": 20,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 30.0,
+            "winRateWilson95Pct": [
+              14.54772448676043,
+              51.89728183535235
+            ],
+            "worstDayR": -1.9999999999999871,
+            "zeroEntryWeekdays": 4
+          },
+          {
+            "conservative_netR": -2.1805325529507336,
+            "entries": 24,
+            "entriesPerWeekday": 1.0909090909090908,
+            "expectancyR": -0.0908555230396139,
+            "grossLossR": 8.968762337164954,
+            "grossWinR": 6.78822978421422,
+            "maxDrawdownR": 4.390981092423667,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -2.1805325529507336,
+            "netRWithoutBestDay": -3.296117007368928,
+            "profitFactor": 0.7568747536195719,
+            "resolved": 24,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 33.333333333333336,
+            "winRateWilson95Pct": [
+              17.97219032729775,
+              53.293683161868245
+            ],
+            "worstDayR": -1.5200322159733137,
+            "zeroEntryWeekdays": 3
+          },
+          {
+            "conservative_netR": -5.661951959697573,
+            "entries": 25,
+            "entriesPerWeekday": 1.0869565217391304,
+            "expectancyR": -0.19424799832073222,
+            "grossLossR": 10.37323511642724,
+            "grossWinR": 5.711283156729669,
+            "maxDrawdownR": 6.3424198021908085,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -4.661951959697573,
+            "netRWithoutBestDay": -5.850511724646358,
+            "profitFactor": 0.5505787820894158,
+            "resolved": 24,
+            "unresolved": 1,
+            "unresolved_fraction": 0.04,
+            "winRatePct": 40.0,
+            "winRateWilson95Pct": [
+              23.403302377747973,
+              59.26054264103301
+            ],
+            "worstDayR": -1.3684403789400483,
+            "zeroEntryWeekdays": 6
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -11.628160291852643,
+        "netRWithoutBestDay": -12.816720056801428,
+        "profitFactor": 0.5977251100610367,
+        "resolved": 68,
+        "unresolved": 1,
+        "unresolved_fraction": 0.014492753623188406,
+        "winRatePct": 34.78260869565217,
+        "winRateWilson95Pct": [
+          24.618141928624354,
+          46.552122451042436
+        ],
+        "worstDayR": -1.9999999999999871,
+        "zeroEntryWeekdays": 12
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:GBPUSD:NEW_YORK"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_2R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 120,
+        "id": "noise-6832597afec72ea5",
+        "lookback_sessions": 14,
+        "multiplier": 1.0,
+        "session": "LONDON",
+        "stop_atr": 1.5,
+        "symbol": "USDCAD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 11
+        },
+        "conservative_netR": -20.106031008416462,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 89,
+        "entriesPerWeekday": 1.390625,
+        "expectancyR": -0.22591046076872429,
+        "grossLossR": 37.36627932786264,
+        "grossWinR": 17.260248319446184,
+        "maxDrawdownR": 21.800651556864835,
+        "months": [
+          {
+            "conservative_netR": -8.5576718550661,
+            "entries": 28,
+            "entriesPerWeekday": 1.4,
+            "expectancyR": -0.30563113768093214,
+            "grossLossR": 12.729665704036059,
+            "grossWinR": 4.171993848969959,
+            "maxDrawdownR": 9.809022814268479,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -8.5576718550661,
+            "netRWithoutBestDay": -9.90104887335799,
+            "profitFactor": 0.3277378955558267,
+            "resolved": 28,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 32.142857142857146,
+            "winRateWilson95Pct": [
+              17.93324692249496,
+              50.661156819142384
+            ],
+            "worstDayR": -2.0002767123921985,
+            "zeroEntryWeekdays": 5
+          },
+          {
+            "conservative_netR": -6.71818286753821,
+            "entries": 34,
+            "entriesPerWeekday": 1.5454545454545454,
+            "expectancyR": -0.19759361375112383,
+            "grossLossR": 15.413392706849164,
+            "grossWinR": 8.695209839310952,
+            "maxDrawdownR": 8.019737454794909,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -6.71818286753821,
+            "netRWithoutBestDay": -8.224162328128324,
+            "profitFactor": 0.5641334133689534,
+            "resolved": 34,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 35.294117647058826,
+            "winRateWilson95Pct": [
+              21.48792059487949,
+              52.08603688021826
+            ],
+            "worstDayR": -3.141746820795913,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -4.8301762858121515,
+            "entries": 27,
+            "entriesPerWeekday": 1.173913043478261,
+            "expectancyR": -0.17889541799304265,
+            "grossLossR": 9.223220916977423,
+            "grossWinR": 4.393044631165272,
+            "maxDrawdownR": 5.273445875058144,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -4.8301762858121515,
+            "netRWithoutBestDay": -5.588039483813119,
+            "profitFactor": 0.47630265725055765,
+            "resolved": 27,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 44.44444444444444,
+            "winRateWilson95Pct": [
+              27.585858177023002,
+              62.68697548677552
+            ],
+            "worstDayR": -1.6442611222056542,
+            "zeroEntryWeekdays": 5
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -20.106031008416462,
+        "netRWithoutBestDay": -21.612010469006577,
+        "profitFactor": 0.4619204435100355,
+        "resolved": 89,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 37.07865168539326,
+        "winRateWilson95Pct": [
+          27.7736316499798,
+          47.45295322691212
+        ],
+        "worstDayR": -3.141746820795913,
+        "zeroEntryWeekdays": 11
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 11
+        },
+        "conservative_netR": -8.877360228993739,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 89,
+        "entriesPerWeekday": 1.390625,
+        "expectancyR": -0.09974562055049145,
+        "grossLossR": 35.07141870227238,
+        "grossWinR": 26.194058473278634,
+        "maxDrawdownR": 13.229222736203551,
+        "months": [
+          {
+            "conservative_netR": -5.197328400226925,
+            "entries": 28,
+            "entriesPerWeekday": 1.4,
+            "expectancyR": -0.1856188714366759,
+            "grossLossR": 12.001212271101924,
+            "grossWinR": 6.803883870875,
+            "maxDrawdownR": 7.069585858392941,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -5.197328400226925,
+            "netRWithoutBestDay": -6.9380379841005855,
+            "profitFactor": 0.5669330495268611,
+            "resolved": 28,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 42.857142857142854,
+            "winRateWilson95Pct": [
+              26.508547124123695,
+              60.92921437253123
+            ],
+            "worstDayR": -2.000093301067378,
+            "zeroEntryWeekdays": 5
+          },
+          {
+            "conservative_netR": -1.9607983695643134,
+            "entries": 34,
+            "entriesPerWeekday": 1.5454545454545454,
+            "expectancyR": -0.057670540281303334,
+            "grossLossR": 14.53300073608973,
+            "grossWinR": 12.572202366525419,
+            "maxDrawdownR": 4.631519369291994,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -1.9607983695643134,
+            "netRWithoutBestDay": -4.376344444189039,
+            "profitFactor": 0.8650795933220404,
+            "resolved": 34,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 44.11764705882353,
+            "winRateWilson95Pct": [
+              28.88348224624216,
+              60.54610074379694
+            ],
+            "worstDayR": -3.0407482489265663,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -1.7192334592025031,
+            "entries": 27,
+            "entriesPerWeekday": 1.173913043478261,
+            "expectancyR": -0.06367531330379642,
+            "grossLossR": 8.53720569508072,
+            "grossWinR": 6.8179722358782175,
+            "maxDrawdownR": 4.198838508246299,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -1.7192334592025031,
+            "netRWithoutBestDay": -2.7127484064546095,
+            "profitFactor": 0.7986187142951056,
+            "resolved": 27,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 51.851851851851855,
+            "winRateWilson95Pct": [
+              33.98561575495229,
+              69.25677302378152
+            ],
+            "worstDayR": -1.54318593489861,
+            "zeroEntryWeekdays": 5
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -8.877360228993739,
+        "netRWithoutBestDay": -11.292906303618464,
+        "profitFactor": 0.7468776411825463,
+        "resolved": 89,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 46.06741573033708,
+        "winRateWilson95Pct": [
+          36.08972112390251,
+          56.370543838629814
+        ],
+        "worstDayR": -3.0407482489265663,
+        "zeroEntryWeekdays": 11
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:USDCAD:LONDON"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_1_25R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 120,
+        "id": "noise-726378d7ad2dd54f",
+        "lookback_sessions": 14,
+        "multiplier": 0.75,
+        "session": "NEW_YORK",
+        "stop_atr": 1.0,
+        "symbol": "USDCAD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 13,
+          "spread_over_ten_percent_risk": 2
+        },
+        "conservative_netR": -24.442715732391672,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 106,
+        "entriesPerWeekday": 1.65625,
+        "expectancyR": -0.23059165785275162,
+        "grossLossR": 50.12553449407955,
+        "grossWinR": 25.682818761687873,
+        "maxDrawdownR": 25.048002449047488,
+        "months": [
+          {
+            "conservative_netR": -8.727471725935654,
+            "entries": 30,
+            "entriesPerWeekday": 1.5,
+            "expectancyR": -0.29091572419785516,
+            "grossLossR": 14.382192668426825,
+            "grossWinR": 5.654720942491171,
+            "maxDrawdownR": 9.819930309894659,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -8.727471725935654,
+            "netRWithoutBestDay": -9.819930309894659,
+            "profitFactor": 0.39317516270693265,
+            "resolved": 30,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 36.666666666666664,
+            "winRateWilson95Pct": [
+              21.873920806100706,
+              54.486436345205114
+            ],
+            "worstDayR": -1.9999988303022493,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": -4.569573899345796,
+            "entries": 35,
+            "entriesPerWeekday": 1.5909090909090908,
+            "expectancyR": -0.13055925426702275,
+            "grossLossR": 14.290895747378007,
+            "grossWinR": 9.721321848032211,
+            "maxDrawdownR": 6.954035732579019,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -4.569573899345796,
+            "netRWithoutBestDay": -5.34605032130439,
+            "profitFactor": 0.6802458026338769,
+            "resolved": 35,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 48.57142857142857,
+            "winRateWilson95Pct": [
+              32.99423600250972,
+              64.43119540413142
+            ],
+            "worstDayR": -1.2101062502605224,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -11.145670107110227,
+            "entries": 41,
+            "entriesPerWeekday": 1.7826086956521738,
+            "expectancyR": -0.27184561236854216,
+            "grossLossR": 21.452446078274715,
+            "grossWinR": 10.306775971164491,
+            "maxDrawdownR": 11.750956823766035,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -11.145670107110227,
+            "netRWithoutBestDay": -12.307638575477782,
+            "profitFactor": 0.48044758782087565,
+            "resolved": 41,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 41.46341463414634,
+            "winRateWilson95Pct": [
+              27.756549454252134,
+              56.63289686596986
+            ],
+            "worstDayR": -2.116537030015504,
+            "zeroEntryWeekdays": 2
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -24.442715732391672,
+        "netRWithoutBestDay": -25.604684200759227,
+        "profitFactor": 0.5123699731265974,
+        "resolved": 106,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 42.45283018867924,
+        "winRateWilson95Pct": [
+          33.46963958952346,
+          51.963911483283674
+        ],
+        "worstDayR": -2.116537030015504,
+        "zeroEntryWeekdays": 4
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 13,
+          "spread_over_ten_percent_risk": 2
+        },
+        "conservative_netR": -9.604572852508904,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 106,
+        "entriesPerWeekday": 1.65625,
+        "expectancyR": -0.09060917785385758,
+        "grossLossR": 48.35475575685652,
+        "grossWinR": 38.75018290434761,
+        "maxDrawdownR": 10.724966282849728,
+        "months": [
+          {
+            "conservative_netR": -4.225881215555368,
+            "entries": 30,
+            "entriesPerWeekday": 1.5,
+            "expectancyR": -0.14086270718517896,
+            "grossLossR": 13.53333761486071,
+            "grossWinR": 9.307456399305337,
+            "maxDrawdownR": 5.964085244016703,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -4.225881215555368,
+            "netRWithoutBestDay": -5.964085244016703,
+            "profitFactor": 0.6877428661119774,
+            "resolved": 30,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 43.333333333333336,
+            "winRateWilson95Pct": [
+              27.37748557646652,
+              60.80269299918639
+            ],
+            "worstDayR": -1.9999996692347173,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": 1.3670782274534679,
+            "entries": 35,
+            "entriesPerWeekday": 1.5909090909090908,
+            "expectancyR": 0.039059377927241935,
+            "grossLossR": 13.629879542009991,
+            "grossWinR": 14.99695776946346,
+            "maxDrawdownR": 3.9556632048263642,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": 1.3670782274534679,
+            "netRWithoutBestDay": 0.36586181217955027,
+            "profitFactor": 1.1003000960676037,
+            "resolved": 35,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 48.57142857142857,
+            "winRateWilson95Pct": [
+              32.99423600250972,
+              64.43119540413142
+            ],
+            "worstDayR": -1.050971320949599,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -6.745769864407001,
+            "entries": 41,
+            "entriesPerWeekday": 1.7826086956521738,
+            "expectancyR": -0.1645309723026098,
+            "grossLossR": 21.19153859998582,
+            "grossWinR": 14.445768735578818,
+            "maxDrawdownR": 8.58557134064999,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -6.745769864407001,
+            "netRWithoutBestDay": -8.568336589832501,
+            "profitFactor": 0.6816762580697413,
+            "resolved": 41,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 43.90243902439025,
+            "winRateWilson95Pct": [
+              29.890131736550362,
+              58.959472777893914
+            ],
+            "worstDayR": -2.037913629858223,
+            "zeroEntryWeekdays": 2
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -9.604572852508904,
+        "netRWithoutBestDay": -11.427139577934405,
+        "profitFactor": 0.801372735686975,
+        "resolved": 106,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 45.283018867924525,
+        "winRateWilson95Pct": [
+          36.13772319957925,
+          54.75824622092521
+        ],
+        "worstDayR": -2.037913629858223,
+        "zeroEntryWeekdays": 4
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:USDCAD:NEW_YORK"
+    },
+    {
+      "configuration": {
+        "exit_mode": "BAND_RETURN",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 120,
+        "id": "noise-89bd4f5844fa0880",
+        "lookback_sessions": 14,
+        "multiplier": 1.0,
+        "session": "LONDON",
+        "stop_atr": 1.5,
+        "symbol": "USDJPY"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {},
+        "conservative_netR": 0.4971907589295419,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 89,
+        "entriesPerWeekday": 1.390625,
+        "expectancyR": 0.005586413021680246,
+        "grossLossR": 23.93881985323791,
+        "grossWinR": 24.436010612167447,
+        "maxDrawdownR": 5.914510364875317,
+        "months": [
+          {
+            "conservative_netR": -0.19837745269492407,
+            "entries": 34,
+            "entriesPerWeekday": 1.7,
+            "expectancyR": -0.0058346309616154135,
+            "grossLossR": 8.947639971372896,
+            "grossWinR": 8.74926251867797,
+            "maxDrawdownR": 4.670552380136368,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -0.19837745269492407,
+            "netRWithoutBestDay": -2.182985607494282,
+            "profitFactor": 0.9778290752277008,
+            "resolved": 34,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 32.35294117647059,
+            "winRateWilson95Pct": [
+              19.13164356402551,
+              49.157105406091794
+            ],
+            "worstDayR": -1.736438749197899,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": 0.7464110461945432,
+            "entries": 28,
+            "entriesPerWeekday": 1.2727272727272727,
+            "expectancyR": 0.02665753736409083,
+            "grossLossR": 7.713923256232282,
+            "grossWinR": 8.460334302426824,
+            "maxDrawdownR": 3.0345273736272578,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": 0.7464110461945432,
+            "netRWithoutBestDay": -0.9283267903741541,
+            "profitFactor": 1.0967615338396708,
+            "resolved": 28,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 42.857142857142854,
+            "winRateWilson95Pct": [
+              26.508547124123695,
+              60.92921437253123
+            ],
+            "worstDayR": -1.326527754181494,
+            "zeroEntryWeekdays": 4
+          },
+          {
+            "conservative_netR": -0.05084283457007788,
+            "entries": 27,
+            "entriesPerWeekday": 1.173913043478261,
+            "expectancyR": -0.0018830679470399213,
+            "grossLossR": 7.277256625632731,
+            "grossWinR": 7.226413791062654,
+            "maxDrawdownR": 2.8245935779828013,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -0.05084283457007788,
+            "netRWithoutBestDay": -1.6089772373408748,
+            "profitFactor": 0.9930134613652357,
+            "resolved": 27,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 40.74074074074074,
+            "winRateWilson95Pct": [
+              24.51475707439555,
+              59.2732990319353
+            ],
+            "worstDayR": -1.0001455599517213,
+            "zeroEntryWeekdays": 7
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 0.4971907589295419,
+        "netRWithoutBestDay": -1.487417395869816,
+        "profitFactor": 1.0207692259675987,
+        "resolved": 89,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 38.20224719101124,
+        "winRateWilson95Pct": [
+          28.79491474996802,
+          48.58588013762895
+        ],
+        "worstDayR": -1.736438749197899,
+        "zeroEntryWeekdays": 11
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {},
+        "conservative_netR": 9.868579573998133,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 89,
+        "entriesPerWeekday": 1.390625,
+        "expectancyR": 0.11088291656177678,
+        "grossLossR": 20.933677318169703,
+        "grossWinR": 30.802256892167836,
+        "maxDrawdownR": 3.2109807658885012,
+        "months": [
+          {
+            "conservative_netR": 3.6708232181198244,
+            "entries": 34,
+            "entriesPerWeekday": 1.7,
+            "expectancyR": 0.10796538876823013,
+            "grossLossR": 7.437313689138487,
+            "grossWinR": 11.108136907258311,
+            "maxDrawdownR": 3.2109807658885012,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 3.6708232181198244,
+            "netRWithoutBestDay": 1.3301020996356576,
+            "profitFactor": 1.4935684269282232,
+            "resolved": 34,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 47.05882352941177,
+            "winRateWilson95Pct": [
+              31.45150447508847,
+              63.26328701993107
+            ],
+            "worstDayR": -1.6117773065330891,
+            "zeroEntryWeekdays": 1
+          },
+          {
+            "conservative_netR": 3.916252143327437,
+            "entries": 28,
+            "entriesPerWeekday": 1.2727272727272727,
+            "expectancyR": 0.1398661479759799,
+            "grossLossR": 6.919631664500174,
+            "grossWinR": 10.835883807827612,
+            "maxDrawdownR": 2.5381818349214282,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": 3.916252143327437,
+            "netRWithoutBestDay": 1.9424084644619641,
+            "profitFactor": 1.5659625155221786,
+            "resolved": 28,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 46.42857142857143,
+            "winRateWilson95Pct": [
+              29.531569982795382,
+              64.18731076553209
+            ],
+            "worstDayR": -1.2674001218022108,
+            "zeroEntryWeekdays": 4
+          },
+          {
+            "conservative_netR": 2.281504212550874,
+            "entries": 27,
+            "entriesPerWeekday": 1.173913043478261,
+            "expectancyR": 0.08450015602040274,
+            "grossLossR": 6.576731964531042,
+            "grossWinR": 8.858236177081915,
+            "maxDrawdownR": 2.102222386929594,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 2.281504212550874,
+            "netRWithoutBestDay": 0.15900425064724066,
+            "profitFactor": 1.3469054577342132,
+            "resolved": 27,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 48.148148148148145,
+            "winRateWilson95Pct": [
+              30.74322697621846,
+              66.01438424504771
+            ],
+            "worstDayR": -1.0000488847739386,
+            "zeroEntryWeekdays": 7
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 9.868579573998133,
+        "netRWithoutBestDay": 7.527858455513966,
+        "profitFactor": 1.4714212139609388,
+        "resolved": 89,
+        "unresolved": 0,
+        "unresolved_fraction": 0.0,
+        "winRatePct": 47.19101123595506,
+        "winRateWilson95Pct": [
+          37.15202240274314,
+          57.46245257049423
+        ],
+        "worstDayR": -1.6117773065330891,
+        "zeroEntryWeekdays": 11
+      },
+      "disposition": "DEVELOPMENT_NOMINEE",
+      "group": "SESSION_NOISE:USDJPY:LONDON"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_2R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 240,
+        "id": "noise-4a4d7d7e28e5a44b",
+        "lookback_sessions": 14,
+        "multiplier": 0.75,
+        "session": "NEW_YORK",
+        "stop_atr": 1.5,
+        "symbol": "USDJPY"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 19
+        },
+        "conservative_netR": 0.9199073651159326,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 83,
+        "entriesPerWeekday": 1.296875,
+        "expectancyR": 0.023413504452633325,
+        "grossLossR": 30.685885346630627,
+        "grossWinR": 32.60579271174656,
+        "maxDrawdownR": 11.154506896091902,
+        "months": [
+          {
+            "conservative_netR": 1.8455978242912752,
+            "entries": 22,
+            "entriesPerWeekday": 1.1,
+            "expectancyR": 0.08389081019505797,
+            "grossLossR": 8.48801362204125,
+            "grossWinR": 10.333611446332524,
+            "maxDrawdownR": 3.4855074932303323,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 1.8455978242912752,
+            "netRWithoutBestDay": 0.2643747892894177,
+            "profitFactor": 1.2174357754915377,
+            "resolved": 22,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 36.36363636363637,
+            "winRateWilson95Pct": [
+              19.733204670366124,
+              57.048291909868986
+            ],
+            "worstDayR": -2.1742454755556135,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -3.5168983295490195,
+            "entries": 35,
+            "entriesPerWeekday": 1.5909090909090908,
+            "expectancyR": -0.10048280941568627,
+            "grossLossR": 12.908081172113096,
+            "grossWinR": 9.391182842564078,
+            "maxDrawdownR": 9.235851286037724,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -3.5168983295490195,
+            "netRWithoutBestDay": -5.083750212725173,
+            "profitFactor": 0.7275429025696706,
+            "resolved": 35,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 40.0,
+            "winRateWilson95Pct": [
+              25.55072885938059,
+              56.42729098710749
+            ],
+            "worstDayR": -2.21745380991307,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": 2.5912078703736765,
+            "entries": 26,
+            "entriesPerWeekday": 1.1304347826086956,
+            "expectancyR": 0.14364831481494705,
+            "grossLossR": 9.289790552476283,
+            "grossWinR": 12.88099842284996,
+            "maxDrawdownR": 2.665402856231667,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 3.5912078703736765,
+            "netRWithoutBestDay": 1.8556353644326,
+            "profitFactor": 1.386575762939715,
+            "resolved": 25,
+            "unresolved": 1,
+            "unresolved_fraction": 0.038461538461538464,
+            "winRatePct": 46.15384615384615,
+            "winRateWilson95Pct": [
+              28.755853530391217,
+              64.54206125314121
+            ],
+            "worstDayR": -1.1387065728056986,
+            "zeroEntryWeekdays": 3
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 1.9199073651159326,
+        "netRWithoutBestDay": 0.18433485917485615,
+        "profitFactor": 1.062566464790847,
+        "resolved": 82,
+        "unresolved": 1,
+        "unresolved_fraction": 0.012048192771084338,
+        "winRatePct": 40.963855421686745,
+        "winRateWilson95Pct": [
+          31.012912673980512,
+          51.71423147617564
+        ],
+        "worstDayR": -2.21745380991307,
+        "zeroEntryWeekdays": 6
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 19
+        },
+        "conservative_netR": 8.895683963704476,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 83,
+        "entriesPerWeekday": 1.296875,
+        "expectancyR": 0.12067907272810337,
+        "grossLossR": 29.3380110430792,
+        "grossWinR": 39.23369500678366,
+        "maxDrawdownR": 9.932859788128109,
+        "months": [
+          {
+            "conservative_netR": 4.460461921044452,
+            "entries": 22,
+            "entriesPerWeekday": 1.1,
+            "expectancyR": 0.20274826913838417,
+            "grossLossR": 7.902817678241968,
+            "grossWinR": 12.36327959928642,
+            "maxDrawdownR": 3.2335819124264127,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 4.460461921044452,
+            "netRWithoutBestDay": 2.6366444981141006,
+            "profitFactor": 1.5644141245121967,
+            "resolved": 22,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 36.36363636363637,
+            "winRateWilson95Pct": [
+              19.733204670366124,
+              57.048291909868986
+            ],
+            "worstDayR": -2.0664892248916575,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -0.3487710443616129,
+            "entries": 35,
+            "entriesPerWeekday": 1.5909090909090908,
+            "expectancyR": -0.009964886981760368,
+            "grossLossR": 12.362834948530718,
+            "grossWinR": 12.014063904169106,
+            "maxDrawdownR": 8.547138624624914,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -0.3487710443616129,
+            "netRWithoutBestDay": -2.2376824308585044,
+            "profitFactor": 0.971788748631392,
+            "resolved": 35,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 45.714285714285715,
+            "winRateWilson95Pct": [
+              30.46601928840721,
+              61.81027493151624
+            ],
+            "worstDayR": -2.171807356905527,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": 4.78399308702164,
+            "entries": 26,
+            "entriesPerWeekday": 1.1304347826086956,
+            "expectancyR": 0.23135972348086561,
+            "grossLossR": 9.072358416306507,
+            "grossWinR": 14.85635150332815,
+            "maxDrawdownR": 2.5604138606088087,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 5.78399308702164,
+            "netRWithoutBestDay": 3.918902737343957,
+            "profitFactor": 1.637540187634738,
+            "resolved": 25,
+            "unresolved": 1,
+            "unresolved_fraction": 0.038461538461538464,
+            "winRatePct": 50.0,
+            "winRateWilson95Pct": [
+              32.06059352575905,
+              67.93940647424095
+            ],
+            "worstDayR": -1.0775602323608413,
+            "zeroEntryWeekdays": 3
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 9.895683963704476,
+        "netRWithoutBestDay": 8.006772577207585,
+        "profitFactor": 1.3372990742001525,
+        "resolved": 82,
+        "unresolved": 1,
+        "unresolved_fraction": 0.012048192771084338,
+        "winRatePct": 44.57831325301205,
+        "winRateWilson95Pct": [
+          34.3613029268308,
+          55.2749835632629
+        ],
+        "worstDayR": -2.171807356905527,
+        "zeroEntryWeekdays": 6
+      },
+      "disposition": "DEVELOPMENT_NOMINEE",
+      "group": "SESSION_NOISE:USDJPY:NEW_YORK"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_1_25R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 120,
+        "id": "noise-9616b91ea1015db7",
+        "lookback_sessions": 14,
+        "multiplier": 1.25,
+        "session": "LONDON",
+        "stop_atr": 1.5,
+        "symbol": "XAUUSD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 7
+        },
+        "conservative_netR": -0.6160354512159711,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 93,
+        "entriesPerWeekday": 1.453125,
+        "expectancyR": 0.0041735277041742265,
+        "grossLossR": 30.636423091952167,
+        "grossWinR": 31.020387640736196,
+        "maxDrawdownR": 6.765211826267674,
+        "months": [
+          {
+            "conservative_netR": -2.35205883473028,
+            "entries": 31,
+            "entriesPerWeekday": 1.55,
+            "expectancyR": -0.07587286563646065,
+            "grossLossR": 12.369442469587058,
+            "grossWinR": 10.017383634856778,
+            "maxDrawdownR": 5.641687436582918,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -2.35205883473028,
+            "netRWithoutBestDay": -3.869742836178263,
+            "profitFactor": 0.8098492441746404,
+            "resolved": 31,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 38.70967741935484,
+            "winRateWilson95Pct": [
+              23.733101420380255,
+              56.17589138033927
+            ],
+            "worstDayR": -2.0000000000000435,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -2.7901101776768256,
+            "entries": 33,
+            "entriesPerWeekday": 1.5,
+            "expectancyR": -0.0845487932629341,
+            "grossLossR": 12.718928758984765,
+            "grossWinR": 9.92881858130794,
+            "maxDrawdownR": 5.814158921421477,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -2.7901101776768256,
+            "netRWithoutBestDay": -4.462917471488732,
+            "profitFactor": 0.7806332411677465,
+            "resolved": 33,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 45.45454545454545,
+            "winRateWilson95Pct": [
+              29.842938513876117,
+              62.01406146378255
+            ],
+            "worstDayR": -2.159308875019109,
+            "zeroEntryWeekdays": 3
+          },
+          {
+            "conservative_netR": 4.526133561191132,
+            "entries": 29,
+            "entriesPerWeekday": 1.2608695652173914,
+            "expectancyR": 0.1973619128996833,
+            "grossLossR": 5.548051863380346,
+            "grossWinR": 11.074185424571478,
+            "maxDrawdownR": 2.000000000000025,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 5.526133561191132,
+            "netRWithoutBestDay": 3.8875085766890978,
+            "profitFactor": 1.9960493696293857,
+            "resolved": 28,
+            "unresolved": 1,
+            "unresolved_fraction": 0.034482758620689655,
+            "winRatePct": 58.62068965517241,
+            "winRateWilson95Pct": [
+              40.737835987878576,
+              74.4868226586776
+            ],
+            "worstDayR": -1.012280035172693,
+            "zeroEntryWeekdays": 5
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 0.38396454878402886,
+        "netRWithoutBestDay": -1.2888427450278777,
+        "profitFactor": 1.0125329431452097,
+        "resolved": 92,
+        "unresolved": 1,
+        "unresolved_fraction": 0.010752688172043012,
+        "winRatePct": 47.31182795698925,
+        "winRateWilson95Pct": [
+          37.47394097477208,
+          57.36298108228027
+        ],
+        "worstDayR": -2.159308875019109,
+        "zeroEntryWeekdays": 9
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 7
+        },
+        "conservative_netR": 0.21523201973722905,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 93,
+        "entriesPerWeekday": 1.453125,
+        "expectancyR": 0.013209043692795968,
+        "grossLossR": 30.482389107003723,
+        "grossWinR": 31.697621126740955,
+        "maxDrawdownR": 6.145530957520082,
+        "months": [
+          {
+            "conservative_netR": -2.0566210735345263,
+            "entries": 31,
+            "entriesPerWeekday": 1.55,
+            "expectancyR": -0.0663426152753073,
+            "grossLossR": 12.299240429826709,
+            "grossWinR": 10.242619356292181,
+            "maxDrawdownR": 5.488035908982464,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": -2.0566210735345263,
+            "netRWithoutBestDay": -3.603633223567455,
+            "profitFactor": 0.8327847085136212,
+            "resolved": 31,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 38.70967741935484,
+            "winRateWilson95Pct": [
+              23.733101420380255,
+              56.17589138033927
+            ],
+            "worstDayR": -1.9999999999999956,
+            "zeroEntryWeekdays": 2
+          },
+          {
+            "conservative_netR": -2.439037235922141,
+            "entries": 33,
+            "entriesPerWeekday": 1.5,
+            "expectancyR": -0.07391021927036791,
+            "grossLossR": 12.665388104789312,
+            "grossWinR": 10.226350868867172,
+            "maxDrawdownR": 5.6421470872901995,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -2.439037235922141,
+            "netRWithoutBestDay": -4.160088848480882,
+            "profitFactor": 0.807424990395688,
+            "resolved": 33,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 45.45454545454545,
+            "winRateWilson95Pct": [
+              29.842938513876117,
+              62.01406146378255
+            ],
+            "worstDayR": -2.1511681524746336,
+            "zeroEntryWeekdays": 3
+          },
+          {
+            "conservative_netR": 4.710890329193894,
+            "entries": 29,
+            "entriesPerWeekday": 1.2608695652173914,
+            "expectancyR": 0.20396036889978195,
+            "grossLossR": 5.517760572387704,
+            "grossWinR": 11.2286509015816,
+            "maxDrawdownR": 1.9999999999999976,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": 5.710890329193894,
+            "netRWithoutBestDay": 4.053539805723588,
+            "profitFactor": 2.0350014746512675,
+            "resolved": 28,
+            "unresolved": 1,
+            "unresolved_fraction": 0.034482758620689655,
+            "winRatePct": 58.62068965517241,
+            "winRateWilson95Pct": [
+              40.737835987878576,
+              74.4868226586776
+            ],
+            "worstDayR": -1.0068461899512013,
+            "zeroEntryWeekdays": 5
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": 1.215232019737229,
+        "netRWithoutBestDay": -0.5058195928215121,
+        "profitFactor": 1.0398666920585309,
+        "resolved": 92,
+        "unresolved": 1,
+        "unresolved_fraction": 0.010752688172043012,
+        "winRatePct": 47.31182795698925,
+        "winRateWilson95Pct": [
+          37.47394097477208,
+          57.36298108228027
+        ],
+        "worstDayR": -2.1511681524746336,
+        "zeroEntryWeekdays": 9
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:XAUUSD:LONDON"
+    },
+    {
+      "configuration": {
+        "exit_mode": "FIXED_1_25R",
+        "family": "SESSION_NOISE",
+        "hold_minutes": 120,
+        "id": "noise-6b6c5faa87c0e1ac",
+        "lookback_sessions": 14,
+        "multiplier": 1.0,
+        "session": "NEW_YORK",
+        "stop_atr": 1.5,
+        "symbol": "XAUUSD"
+      },
+      "development_adverse": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 5
+        },
+        "conservative_netR": -2.384342218183099,
+        "cost": "adverse",
+        "delay_minutes": 0,
+        "entries": 84,
+        "entriesPerWeekday": 1.3125,
+        "expectancyR": -0.016678821905820467,
+        "grossLossR": 30.63632369906174,
+        "grossWinR": 29.25198148087864,
+        "maxDrawdownR": 7.337217259938256,
+        "months": [
+          {
+            "conservative_netR": 1.4127676867541414,
+            "entries": 31,
+            "entriesPerWeekday": 1.55,
+            "expectancyR": 0.045573151185617465,
+            "grossLossR": 11.571815446565562,
+            "grossWinR": 12.984583133319704,
+            "maxDrawdownR": 5.977174647834059,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 1.4127676867541414,
+            "netRWithoutBestDay": -0.7459564696882135,
+            "profitFactor": 1.1220869528448487,
+            "resolved": 31,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 48.38709677419355,
+            "winRateWilson95Pct": [
+              31.970251562417307,
+              65.1596045519712
+            ],
+            "worstDayR": -2.394226189243555,
+            "zeroEntryWeekdays": 3
+          },
+          {
+            "conservative_netR": -1.1398845178062018,
+            "entries": 25,
+            "entriesPerWeekday": 1.1363636363636365,
+            "expectancyR": -0.04559538071224807,
+            "grossLossR": 10.556648396317895,
+            "grossWinR": 9.416763878511695,
+            "maxDrawdownR": 5.367394870158881,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -1.1398845178062018,
+            "netRWithoutBestDay": -2.3703652840578027,
+            "profitFactor": 0.8920221196148026,
+            "resolved": 25,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 44.0,
+            "winRateWilson95Pct": [
+              26.665638881067345,
+              62.93266813020123
+            ],
+            "worstDayR": -2.0000000000000373,
+            "zeroEntryWeekdays": 3
+          },
+          {
+            "conservative_netR": -2.6572253871310383,
+            "entries": 28,
+            "entriesPerWeekday": 1.2173913043478262,
+            "expectancyR": -0.06137871804189031,
+            "grossLossR": 8.507859856178282,
+            "grossWinR": 6.850634469047243,
+            "maxDrawdownR": 5.511325916549154,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -1.6572253871310383,
+            "netRWithoutBestDay": -2.8914503283030686,
+            "profitFactor": 0.8052124253166222,
+            "resolved": 27,
+            "unresolved": 1,
+            "unresolved_fraction": 0.03571428571428571,
+            "winRatePct": 50.0,
+            "winRateWilson95Pct": [
+              32.63312745729346,
+              67.36687254270653
+            ],
+            "worstDayR": -2.0000000000000178,
+            "zeroEntryWeekdays": 4
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -1.3843422181830989,
+        "netRWithoutBestDay": -3.543066374625454,
+        "profitFactor": 0.9548136965850933,
+        "resolved": 83,
+        "unresolved": 1,
+        "unresolved_fraction": 0.011904761904761904,
+        "winRatePct": 47.61904761904762,
+        "winRateWilson95Pct": [
+          37.27844721560723,
+          58.16789434827211
+        ],
+        "worstDayR": -2.394226189243555,
+        "zeroEntryWeekdays": 9
+      },
+      "development_ordinary": {
+        "block": "development",
+        "blocked": {
+          "position_occupied": 5
+        },
+        "conservative_netR": -1.7017107448866857,
+        "cost": "ordinary",
+        "delay_minutes": 0,
+        "entries": 84,
+        "entriesPerWeekday": 1.3125,
+        "expectancyR": -0.008454346323935973,
+        "grossLossR": 30.546110629542678,
+        "grossWinR": 29.844399884655996,
+        "maxDrawdownR": 7.085684569177556,
+        "months": [
+          {
+            "conservative_netR": 1.723870077722596,
+            "entries": 31,
+            "entriesPerWeekday": 1.55,
+            "expectancyR": 0.05560871218459987,
+            "grossLossR": 11.536172767881883,
+            "grossWinR": 13.26004284560448,
+            "maxDrawdownR": 5.9397878714565,
+            "month": "2025-02",
+            "nairobiWeekdays": 20,
+            "netR": 1.723870077722596,
+            "netRWithoutBestDay": -0.482530776966142,
+            "profitFactor": 1.149431714695021,
+            "resolved": 31,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 48.38709677419355,
+            "winRateWilson95Pct": [
+              31.970251562417307,
+              65.1596045519712
+            ],
+            "worstDayR": -2.3896759655309134,
+            "zeroEntryWeekdays": 3
+          },
+          {
+            "conservative_netR": -0.8977320119176735,
+            "entries": 25,
+            "entriesPerWeekday": 1.1363636363636365,
+            "expectancyR": -0.03590928047670694,
+            "grossLossR": 10.530129267186158,
+            "grossWinR": 9.632397255268483,
+            "maxDrawdownR": 5.265887513000237,
+            "month": "2025-03",
+            "nairobiWeekdays": 22,
+            "netR": -0.8977320119176735,
+            "netRWithoutBestDay": -2.1533718416485663,
+            "profitFactor": 0.9147463445947264,
+            "resolved": 25,
+            "unresolved": 0,
+            "unresolved_fraction": 0.0,
+            "winRatePct": 48.0,
+            "winRateWilson95Pct": [
+              30.031285954112974,
+              66.50148304964321
+            ],
+            "worstDayR": -1.999999999999997,
+            "zeroEntryWeekdays": 3
+          },
+          {
+            "conservative_netR": -2.527848810691607,
+            "entries": 28,
+            "entriesPerWeekday": 1.2173913043478262,
+            "expectancyR": -0.05658699298857804,
+            "grossLossR": 8.479808594474644,
+            "grossWinR": 6.951959783783035,
+            "maxDrawdownR": 5.4768673840294735,
+            "month": "2025-04",
+            "nairobiWeekdays": 23,
+            "netR": -1.527848810691607,
+            "netRWithoutBestDay": -2.7708647352579505,
+            "profitFactor": 0.8198250828813354,
+            "resolved": 27,
+            "unresolved": 1,
+            "unresolved_fraction": 0.03571428571428571,
+            "winRatePct": 50.0,
+            "winRateWilson95Pct": [
+              32.63312745729346,
+              67.36687254270653
+            ],
+            "worstDayR": -1.9999999999999982,
+            "zeroEntryWeekdays": 4
+          }
+        ],
+        "nairobiWeekdays": 64,
+        "netR": -0.7017107448866857,
+        "netRWithoutBestDay": -2.908111599575424,
+        "profitFactor": 0.9770278202224534,
+        "resolved": 83,
+        "unresolved": 1,
+        "unresolved_fraction": 0.011904761904761904,
+        "winRatePct": 48.80952380952381,
+        "winRateWilson95Pct": [
+          38.408353671938514,
+          59.31481711000114
+        ],
+        "worstDayR": -2.3896759655309134,
+        "zeroEntryWeekdays": 9
+      },
+      "disposition": "REJECTED_DIAGNOSTIC_ONLY",
+      "group": "SESSION_NOISE:XAUUSD:NEW_YORK"
+    }
+  ],
+  "protocolHash": "39b1bd92c8a70e19ac41e8ff545bb16d482a4a1ade104dd260454d549e474297",
+  "schema": "phase3-distinct-nominations/v1",
+  "selectionHash": "c595536aeaf0b7a82ef3f726370a435e508d5230b2845856c7f6604a1deb005b",
+  "validationConsultedForSelection": false
+}

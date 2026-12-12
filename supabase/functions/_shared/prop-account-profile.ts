@@ -1,6 +1,7 @@
-import {validateDemoPropSelection} from './cell47-demo-engine-selection.ts';
+import {validateDemoPropSelection,type Cell47SelectionAuthority} from './cell47-demo-engine-selection.ts';
 import {CELL47_BUNDLE,cell47Selection} from "./cell47-profile.ts";
 import {PROP_SERVICE_MAX_INITIAL_USD} from './prop-service-limits.ts';
+import {HYRO_INSTANT_PRESET,HYRO_INSTANT_PROGRAM,HYRO_INSTANT_VERSION} from './hyro-instant-program.ts';
 import {FTMO_SWING_PROGRAM,isFtmoSwingRules,FTMO_SWING_SOURCE,PHASE3_PROP_ACCOUNT_SCHEMA,isSourceBoundPhase3PropRules} from './prop-program.ts';
 /** Owner-approved firm constraints. No inferred firm rules, reset clock or breach status. */
 export function validatePropAccountProfile(value:any){
@@ -45,7 +46,7 @@ export function approvedPropAccountProfile(account:any){
  return p;
 }
 
-export function buildCell47AccountSelection(account:any, preset:unknown, stage:unknown, initial:unknown, lineup?:unknown, actor?:string, instant=false){
+export function buildCell47AccountSelection(account:any, preset:unknown, stage:unknown, initial:unknown, lineup?:unknown, actor?:string, instant=false,authority?:Cell47SelectionAuthority){
  if(preset==='PERSONAL'){
   if(account.account_mode!=='PERSONAL')throw Error('CELL47_PERSONAL_ACCOUNT_REQUIRED');
   return {firm_profile:'PERSONAL'};
@@ -54,14 +55,16 @@ export function buildCell47AccountSelection(account:any, preset:unknown, stage:u
  const provider=String(account.provider).toUpperCase();
  if((profile.adapter==='MT5_BRIDGE'&&provider!=='MT5_PROP')||(profile.adapter==='BYBIT_API'&&(provider!=='BYBIT'||!['demo','live'].includes(account.environment))))throw Error('CELL47_PROVIDER_MISMATCH');
  if(typeof initial!=='number'||!Number.isFinite(initial)||initial<=0||initial>PROP_SERVICE_MAX_INITIAL_USD)throw Error('CELL47_STAGE_STARTING_BALANCE_REQUIRED');
+ if(firm===HYRO_INSTANT_PRESET&&(account.environment!=='demo'||accountStage!=='FUNDED'||instant))throw Error('HYRO_INSTANT_PROGRAM_SCOPE_REQUIRED');
  const base={schema_version:'crypto-prop-account-rules/v1',bundle:CELL47_BUNDLE,firm_profile:firm,account_stage:accountStage,
   initial_balance:initial,reset_timezone:'UTC',preset_version:'cell47/v1',adapter:profile.adapter,evaluation_target:profile.target[accountStage]??null,
   risk_per_trade:profile.risk[accountStage],sprint_risk:profile.sprint[accountStage]??null,sprint_trigger:.02,
   daily_loss_guard:profile.dailyLoss,static_floor_guard:profile.staticLoss,max_concurrent:profile.slots,
   daily_profit_cap:profile.profitCap[accountStage]??null, funded_throttle:profile.throttle,
   loss_cooldown:accountStage==='FUNDED'?{consecutive_losses:3,hours:48}:null,payout_harvest:profile.harvest,
-  provider_rules:profile.providerRules??null};
- if(lineup!==undefined||instant)return validateDemoPropSelection(account,base,lineup,instant,actor);
+  provider_rules:profile.providerRules??null,
+  ...(firm===HYRO_INSTANT_PRESET?{schema_version:'crypto-prop-account-rules/v2',provider_program_id:HYRO_INSTANT_PROGRAM,provider_program_version:HYRO_INSTANT_VERSION,program_mode:'PROP_INSTANT'}:{})};
+ if(lineup!==undefined||instant)return validateDemoPropSelection(account,base,lineup,instant,actor,authority);
  return base;
 }
 

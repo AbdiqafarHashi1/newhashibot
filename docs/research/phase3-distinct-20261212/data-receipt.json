@@ -1,0 +1,987 @@
+{
+  "artifactId": 16601198377,
+  "manifests": [
+    {
+      "archiveSha256": "f32dfd1290008236067d88b57ee1792dd5baf0c33a56b2bf6c9107100dd5bffe",
+      "firstTick": 1735769171425,
+      "lastTick": 1738360678997,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-01",
+      "rows": 6319,
+      "rowsSha256": "636f5cde367b70c5c13b93b3cc5adf18363732d8d934ccd7ff5917c057b9e1a4",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/AUDUSD_Raw_Spread/2025/01/Exness_AUDUSD_Raw_Spread_2025_01.zip",
+      "symbol": "AUDUSD",
+      "ticks": 919152,
+      "variant": "AUDUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "e5a184324a72728b3a6dc331719ef837c36fce2f17d88e1e4378aa3a48931516",
+      "firstTick": 1738534500281,
+      "lastTick": 1740779878833,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-02",
+      "rows": 5754,
+      "rowsSha256": "c6f8749c53cc9be54226b5072e264846d407a0ac42d50002fe8c9cace74a9d9e",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/AUDUSD_Raw_Spread/2025/02/Exness_AUDUSD_Raw_Spread_2025_02.zip",
+      "symbol": "AUDUSD",
+      "ticks": 775836,
+      "variant": "AUDUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "346398bdd87c4692cbe49edf6905043e6a4e7e9794c237e4e38827def7410f8f",
+      "firstTick": 1740953107333,
+      "lastTick": 1743465599300,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-03",
+      "rows": 6079,
+      "rowsSha256": "ce9f97f99ccbf0bb3ac4a25b0aaafac3afc1e610bd4b724c6a3b339dd3bd27f2",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/AUDUSD_Raw_Spread/2025/03/Exness_AUDUSD_Raw_Spread_2025_03.zip",
+      "symbol": "AUDUSD",
+      "ticks": 801587,
+      "variant": "AUDUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "4b2c47e42f5298d19d4f0c4a2d24d0ff4448112ef7e25fd4aa22fb903a685e4c",
+      "firstTick": 1743465600301,
+      "lastTick": 1746057598441,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-04",
+      "rows": 6320,
+      "rowsSha256": "d6127ee3390556940a136816f7ea9a2fc7b4a8a7bea3f2df6ba1fdc523af96dc",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/AUDUSD_Raw_Spread/2025/04/Exness_AUDUSD_Raw_Spread_2025_04.zip",
+      "symbol": "AUDUSD",
+      "ticks": 1781677,
+      "variant": "AUDUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "e7f5ded531b14571f35ec4aa131c3d12345c4052ada300d72638bcf8e8e4ed88",
+      "firstTick": 1746057600459,
+      "lastTick": 1748638673822,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-05",
+      "rows": 6294,
+      "rowsSha256": "d1e757f72caafb2b20506060d2fb71a99d93513db71fcca0a68037787b00ab4a",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/AUDUSD_Raw_Spread/2025/05/Exness_AUDUSD_Raw_Spread_2025_05.zip",
+      "symbol": "AUDUSD",
+      "ticks": 888330,
+      "variant": "AUDUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "f64299f449720d5a10299765aae732fac10058980fde704e54538f7e051071b3",
+      "firstTick": 1748811925357,
+      "lastTick": 1751327988415,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-06",
+      "rows": 6079,
+      "rowsSha256": "448776ad43223f290571406105c6b0a27e04a991e9a4a7b4a30a8ce257041f06",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/AUDUSD_Raw_Spread/2025/06/Exness_AUDUSD_Raw_Spread_2025_06.zip",
+      "symbol": "AUDUSD",
+      "ticks": 790136,
+      "variant": "AUDUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "4fd779fc3b508fb9d60928f5bb6db4ece0e61d0c8c7b6d3d1cc381f998293a01",
+      "firstTick": 1751328000225,
+      "lastTick": 1754006397724,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-07",
+      "rows": 6620,
+      "rowsSha256": "9006b7bf5d83a4ba9f02a07fa38055e2fcbc3752a41da8c765422a1e41964484",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/AUDUSD_Raw_Spread/2025/07/Exness_AUDUSD_Raw_Spread_2025_07.zip",
+      "symbol": "AUDUSD",
+      "ticks": 778866,
+      "variant": "AUDUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "dd4bbf66333ba407a5385052e9aac7652e9bbf68bec5e0de0eed9c253e287bdc",
+      "firstTick": 1754006400183,
+      "lastTick": 1756684795399,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-08",
+      "rows": 6042,
+      "rowsSha256": "40c05493d3e28df8b850e09787acd5a82ced32a7e7f3cb2979ec92efb5a11d0c",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/AUDUSD_Raw_Spread/2025/08/Exness_AUDUSD_Raw_Spread_2025_08.zip",
+      "symbol": "AUDUSD",
+      "ticks": 594874,
+      "variant": "AUDUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "306d23e3e9f675c141d5ce3569867f03ae0b55b27aeceea63f5e132f1a1a8b38",
+      "firstTick": 1735769115727,
+      "lastTick": 1738360738539,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-01",
+      "rows": 6318,
+      "rowsSha256": "804350ba4a1be2d93d79bf2efd3a39e603417e0df50754127837188d0109ef72",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/EURUSD_Raw_Spread/2025/01/Exness_EURUSD_Raw_Spread_2025_01.zip",
+      "symbol": "EURUSD",
+      "ticks": 1478757,
+      "variant": "EURUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "3674cfab4051d6056c5201c227dba95127efaec8257d81016c39e7c64bed9cb3",
+      "firstTick": 1738533910023,
+      "lastTick": 1740779937063,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-02",
+      "rows": 5756,
+      "rowsSha256": "5a1725e2dca918f1559f7613de75e1fca3f0505da70911bd6103fc927c8dfbe2",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/EURUSD_Raw_Spread/2025/02/Exness_EURUSD_Raw_Spread_2025_02.zip",
+      "symbol": "EURUSD",
+      "ticks": 1226849,
+      "variant": "EURUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "e8baffdc8381ef296ef46f017dca3dc8d04a707f1c3de7135d5ef4ca1e56ebfe",
+      "firstTick": 1740953103877,
+      "lastTick": 1743465595807,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-03",
+      "rows": 6079,
+      "rowsSha256": "9b66fcc06a4f2b997dd3f112bc321627cfcaf4adca8986e2e761571394912eeb",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/EURUSD_Raw_Spread/2025/03/Exness_EURUSD_Raw_Spread_2025_03.zip",
+      "symbol": "EURUSD",
+      "ticks": 1467452,
+      "variant": "EURUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "73e025932bdf4cd8d12784bb3c7cb71dff9b6dd34f17ab1688aaac7a2bc16a9d",
+      "firstTick": 1743465600089,
+      "lastTick": 1746057599760,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-04",
+      "rows": 6314,
+      "rowsSha256": "70ec0de4b8fbb2e689debf7463ffed84fd9f35f86bf4bb622733a0874abb3d33",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/EURUSD_Raw_Spread/2025/04/Exness_EURUSD_Raw_Spread_2025_04.zip",
+      "symbol": "EURUSD",
+      "ticks": 2880296,
+      "variant": "EURUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "7e29e821ef9eef241ce27192b83c385a5d9b3c12371f5b852811a8d57bc9b128",
+      "firstTick": 1746057601359,
+      "lastTick": 1748638737662,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-05",
+      "rows": 6296,
+      "rowsSha256": "da59463f6a53ff816c28054e365de648639197a3f9c5fe205d61aec80c2deeff",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/EURUSD_Raw_Spread/2025/05/Exness_EURUSD_Raw_Spread_2025_05.zip",
+      "symbol": "EURUSD",
+      "ticks": 1707678,
+      "variant": "EURUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "81ae57033d04f8376d221d14633a39d4dee4f3042e3860dc2a4531ec332582ba",
+      "firstTick": 1748811904567,
+      "lastTick": 1751327995309,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-06",
+      "rows": 6079,
+      "rowsSha256": "314f67f6d1443aa084298b11166452dfe6ff31b4ff9ba00c842a912707777343",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/EURUSD_Raw_Spread/2025/06/Exness_EURUSD_Raw_Spread_2025_06.zip",
+      "symbol": "EURUSD",
+      "ticks": 1417170,
+      "variant": "EURUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "7cadec307c45b069a3a100046d7e5cbec93e0d5d3215290315a843eae350c11f",
+      "firstTick": 1751328003433,
+      "lastTick": 1754006397253,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-07",
+      "rows": 6620,
+      "rowsSha256": "3e1950718196dcf2b49f40f8cc9982a57110a9a0ee172b86fda0a3197b66d9fb",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/EURUSD_Raw_Spread/2025/07/Exness_EURUSD_Raw_Spread_2025_07.zip",
+      "symbol": "EURUSD",
+      "ticks": 1308306,
+      "variant": "EURUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "24d8753bec23a9a728b3fc3575f196d3b3df9ee0f89f7be1b726df19ee6c445a",
+      "firstTick": 1754006400095,
+      "lastTick": 1756684795414,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-08",
+      "rows": 6043,
+      "rowsSha256": "9aca73a519d017720016a1469398cbc83a8ba8b6297f8550628ed33420aac5ce",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/EURUSD_Raw_Spread/2025/08/Exness_EURUSD_Raw_Spread_2025_08.zip",
+      "symbol": "EURUSD",
+      "ticks": 1119606,
+      "variant": "EURUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "4a83bcb9d81d7a154898b1782fca4d4896833baf81a1eb68d34a54bc619ce532",
+      "firstTick": 1735769115019,
+      "lastTick": 1738360738297,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-01",
+      "rows": 6318,
+      "rowsSha256": "44d502a13e24cf516bf2109d1d226b7ce75962da740f90cff855a262e226b878",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2025/01/Exness_GBPUSD_Raw_Spread_2025_01.zip",
+      "symbol": "GBPUSD",
+      "ticks": 1911036,
+      "variant": "GBPUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "d1cd8558310ab07ba6771eef4b9c338cd9c39dc2bea2f5b2ec832f9759d96c38",
+      "firstTick": 1738535109483,
+      "lastTick": 1740779938839,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-02",
+      "rows": 5752,
+      "rowsSha256": "2b2d8442c9e9d6bccc21f28b45adccdad9858cb08a19366353f4e07680151f56",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2025/02/Exness_GBPUSD_Raw_Spread_2025_02.zip",
+      "symbol": "GBPUSD",
+      "ticks": 1558136,
+      "variant": "GBPUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "9a4d3ab99bc3279d80d2e08e41ce2233b41071069f1a67a347ef4c6d1cafce1c",
+      "firstTick": 1740953103669,
+      "lastTick": 1743465599685,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-03",
+      "rows": 6079,
+      "rowsSha256": "d9caa57074ae0d990a7aa7d5f3e361f15826d86c61112ba7bbb7d9d751f4f66a",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2025/03/Exness_GBPUSD_Raw_Spread_2025_03.zip",
+      "symbol": "GBPUSD",
+      "ticks": 1598581,
+      "variant": "GBPUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "4a98fdf53eb7fa2773e0b4f0704e5a7a1be613502818452bd31b1debb725f695",
+      "firstTick": 1743465600200,
+      "lastTick": 1746057599628,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-04",
+      "rows": 6324,
+      "rowsSha256": "1c675c3018808f02355db262bb6ec001a12a19d33d787c767fa79a923ae18ea0",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2025/04/Exness_GBPUSD_Raw_Spread_2025_04.zip",
+      "symbol": "GBPUSD",
+      "ticks": 2532388,
+      "variant": "GBPUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "fdf179049bb1b87330be7651c92db95bb64c694012c43345ba42155667bf2e16",
+      "firstTick": 1746057600161,
+      "lastTick": 1748638738438,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-05",
+      "rows": 6295,
+      "rowsSha256": "36e5286d7bf2cdccf06ea4873e380b1fcd21c163d03425e96c62f7ed405711b3",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2025/05/Exness_GBPUSD_Raw_Spread_2025_05.zip",
+      "symbol": "GBPUSD",
+      "ticks": 1706700,
+      "variant": "GBPUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "eb5cbf7f019e7402815fe1b0080baad3bcc0788742379d4fc9c91c26e539b22d",
+      "firstTick": 1748811908640,
+      "lastTick": 1751327999143,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-06",
+      "rows": 6079,
+      "rowsSha256": "a2de77f0874c1a5c93ff74ac29280af57c1cc5710797d3a350e5f8516458091d",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2025/06/Exness_GBPUSD_Raw_Spread_2025_06.zip",
+      "symbol": "GBPUSD",
+      "ticks": 1583744,
+      "variant": "GBPUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "4808b07d61d489b09d8f7e74ba0440a48f1b3b9e2d5b80a2ae4d79eda3e451c4",
+      "firstTick": 1751328000297,
+      "lastTick": 1754006390113,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-07",
+      "rows": 6620,
+      "rowsSha256": "bd80ec8635dc9161f30040a6b2fdd16f9898ff5fb481a7369cd772af6f113dcb",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2025/07/Exness_GBPUSD_Raw_Spread_2025_07.zip",
+      "symbol": "GBPUSD",
+      "ticks": 1618429,
+      "variant": "GBPUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "07cbab7832601167f9c543cb6d7cd19ee6deb161b73e902cecbf467b7d71c7b9",
+      "firstTick": 1754006400234,
+      "lastTick": 1756684778993,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-08",
+      "rows": 6043,
+      "rowsSha256": "39197fa3d54312f128844aeab1aec28ac7a0be16fcc09e34a82092ce1d625f09",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/GBPUSD_Raw_Spread/2025/08/Exness_GBPUSD_Raw_Spread_2025_08.zip",
+      "symbol": "GBPUSD",
+      "ticks": 1323315,
+      "variant": "GBPUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "b611870d189c751150e15f2050e471404ee0636d658bcc1011286ac5e1cc8799",
+      "firstTick": 1735769183323,
+      "lastTick": 1738360738746,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-01",
+      "rows": 6319,
+      "rowsSha256": "91db2edb15d705acda7ed02b226795559310e6e3f83c1c7acebc68f108143e31",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDCAD_Raw_Spread/2025/01/Exness_USDCAD_Raw_Spread_2025_01.zip",
+      "symbol": "USDCAD",
+      "ticks": 867641,
+      "variant": "USDCAD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "169cf962c700326153932a798fa895d2a48eaacb93ccd51dc75398157a605fc0",
+      "firstTick": 1738534616504,
+      "lastTick": 1740779938722,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-02",
+      "rows": 5754,
+      "rowsSha256": "ae6b9a6bbaf98973d6e4581c6ccfdee42cd6539e92333165b7a8c76ed334ba6c",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDCAD_Raw_Spread/2025/02/Exness_USDCAD_Raw_Spread_2025_02.zip",
+      "symbol": "USDCAD",
+      "ticks": 802197,
+      "variant": "USDCAD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "674a880a0b4447ac6802d9511bc3e78a7b87768938afd6c564f6086a76fca04a",
+      "firstTick": 1740953108817,
+      "lastTick": 1743465599372,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-03",
+      "rows": 6074,
+      "rowsSha256": "6ea18081a99ec892c6c9b9b953ce3b20dea94fada659e45495703d9b0ce2dcae",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDCAD_Raw_Spread/2025/03/Exness_USDCAD_Raw_Spread_2025_03.zip",
+      "symbol": "USDCAD",
+      "ticks": 874672,
+      "variant": "USDCAD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "eeeced0604d206442d9d340c7c3639f79d47b1963c42ab845d04e2315822f4d6",
+      "firstTick": 1743465600725,
+      "lastTick": 1746057599462,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-04",
+      "rows": 6318,
+      "rowsSha256": "c8e509584012a9cce79bb7dd4201ef8dac60e24a0ae571e92c5065d82369eb1f",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDCAD_Raw_Spread/2025/04/Exness_USDCAD_Raw_Spread_2025_04.zip",
+      "symbol": "USDCAD",
+      "ticks": 1201219,
+      "variant": "USDCAD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "089fb151bbbc5b1c82e7a5969f3d30a70b130b4bbfe252a4f74eeb642ff4fd15",
+      "firstTick": 1746057601127,
+      "lastTick": 1748638737111,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-05",
+      "rows": 6295,
+      "rowsSha256": "7372c3cd1330212b3bffb00a8de28cc8b11a16f0b1d6ed11555aff541877b86d",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDCAD_Raw_Spread/2025/05/Exness_USDCAD_Raw_Spread_2025_05.zip",
+      "symbol": "USDCAD",
+      "ticks": 618670,
+      "variant": "USDCAD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "00ab48b461bf04705da13e5f6baa8f90e56c0205a35800dec6b2c715b5a982f6",
+      "firstTick": 1748811908165,
+      "lastTick": 1751327986860,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-06",
+      "rows": 6079,
+      "rowsSha256": "913ae4fec81d1b23f67744743a19406b7751bb2c62d5aa9060528668278aef59",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDCAD_Raw_Spread/2025/06/Exness_USDCAD_Raw_Spread_2025_06.zip",
+      "symbol": "USDCAD",
+      "ticks": 651069,
+      "variant": "USDCAD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "479e77715c54dc2d0e2684e31dbd5d078a67aca30846169e98ec4100e656878f",
+      "firstTick": 1751328000503,
+      "lastTick": 1754006394674,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-07",
+      "rows": 6620,
+      "rowsSha256": "d5d6130bff4669f1f5e5faff504005ab8580a25f6d76214bc130d22ba372db07",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDCAD_Raw_Spread/2025/07/Exness_USDCAD_Raw_Spread_2025_07.zip",
+      "symbol": "USDCAD",
+      "ticks": 610626,
+      "variant": "USDCAD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "176ccdac5d3b08202485e33bcaa630c20cf9f166fe285302e0dbd74159def63c",
+      "firstTick": 1754006400260,
+      "lastTick": 1756684799952,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-08",
+      "rows": 6043,
+      "rowsSha256": "cc85e7e5252c88a10660ec74e3100af8e1d15c51261ce16ab0fd332f002ce973",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDCAD_Raw_Spread/2025/08/Exness_USDCAD_Raw_Spread_2025_08.zip",
+      "symbol": "USDCAD",
+      "ticks": 459164,
+      "variant": "USDCAD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "d2f0f693cd8f0a721b70883a04ecd7eef85da64cab4f5d7995ae659673e53712",
+      "firstTick": 1735769118533,
+      "lastTick": 1738360734181,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-01",
+      "rows": 6319,
+      "rowsSha256": "d1b5e091ae619f5b19ac561406a01f81073cad403821a5d784023b59cf2ba67c",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2025/01/Exness_USDJPY_Raw_Spread_2025_01.zip",
+      "symbol": "USDJPY",
+      "ticks": 1985359,
+      "variant": "USDJPY_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "02c225e30239834333c4a04af7645cc64b7749948d7d23929953467f7afa4efb",
+      "firstTick": 1738533909552,
+      "lastTick": 1740779938695,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-02",
+      "rows": 5756,
+      "rowsSha256": "94df7357665fbc6d663d1e70a73c097c44cd2bdf44332b72c2e5543f3926df7c",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2025/02/Exness_USDJPY_Raw_Spread_2025_02.zip",
+      "symbol": "USDJPY",
+      "ticks": 1923967,
+      "variant": "USDJPY_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "9244123067e55110d6776f5bdbcf228f8820cf418c455e46535d8d38b58273de",
+      "firstTick": 1740953106695,
+      "lastTick": 1743465599794,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-03",
+      "rows": 6079,
+      "rowsSha256": "118dabfd6524b8f44bb921e3ad54d441daf79b1b288197dbf663d837df7dd917",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2025/03/Exness_USDJPY_Raw_Spread_2025_03.zip",
+      "symbol": "USDJPY",
+      "ticks": 2454702,
+      "variant": "USDJPY_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "4b61e4e83fbe120b0c4542e4582125e68446e20244f8b9d239f540463bf9a2db",
+      "firstTick": 1743465600565,
+      "lastTick": 1746057598958,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-04",
+      "rows": 6324,
+      "rowsSha256": "dff8e7dd176e07feebbc131860f90e007987a91a73717ad58ca6c9d5f6b27de2",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2025/04/Exness_USDJPY_Raw_Spread_2025_04.zip",
+      "symbol": "USDJPY",
+      "ticks": 4104452,
+      "variant": "USDJPY_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "e408dade2da4ad9fa51d4fe14e6b1d7e7055b95fd52b77d0af0f37451b94c4f4",
+      "firstTick": 1746057600112,
+      "lastTick": 1748638738360,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-05",
+      "rows": 6296,
+      "rowsSha256": "a23a2acdbe14f7c227ec7b5c5ba446d3b91256f0cdcbd4c0da9c4db18f3bc9ef",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2025/05/Exness_USDJPY_Raw_Spread_2025_05.zip",
+      "symbol": "USDJPY",
+      "ticks": 2378003,
+      "variant": "USDJPY_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "0a140cb4fc9d1aa40768bc626b06f1d6c50482315ec322ed0653c4483f3c858f",
+      "firstTick": 1748811904040,
+      "lastTick": 1751327995170,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-06",
+      "rows": 6079,
+      "rowsSha256": "5aa0e9f180a65465fc79000baf489582b88dd4f27ef5c986a00b09e7019ea08d",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2025/06/Exness_USDJPY_Raw_Spread_2025_06.zip",
+      "symbol": "USDJPY",
+      "ticks": 1881425,
+      "variant": "USDJPY_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "f50d92c08f8ba0779dce48bc7379405bec3bfa6edfec775190eee7dd23c04527",
+      "firstTick": 1751328000198,
+      "lastTick": 1754006395297,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-07",
+      "rows": 6620,
+      "rowsSha256": "20b42ef7e488a698cf90959d17816e3bc9ca2ff6295a89476c419f32d2240f5e",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2025/07/Exness_USDJPY_Raw_Spread_2025_07.zip",
+      "symbol": "USDJPY",
+      "ticks": 1803247,
+      "variant": "USDJPY_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "be429330d2b3be8ec0d45e351a0817f72931e1155a76caadbc242846a7e26961",
+      "firstTick": 1754006400057,
+      "lastTick": 1756684796946,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-08",
+      "rows": 6043,
+      "rowsSha256": "30902001bdeeb67fdaafa18172c87465ecfdf61b0f544c09671ef0cc5342d5a6",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/USDJPY_Raw_Spread/2025/08/Exness_USDJPY_Raw_Spread_2025_08.zip",
+      "symbol": "USDJPY",
+      "ticks": 1518477,
+      "variant": "USDJPY_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "21f00528927569f18d6f0aae01e6726484e4a375e6be8a28de4e234846e45876",
+      "firstTick": 1735772707809,
+      "lastTick": 1738360677308,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-01",
+      "rows": 6019,
+      "rowsSha256": "cd52e27f924df46eee48048a8a3348db188089bcccd9df685633aed9ac76de53",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/XAUUSD_Raw_Spread/2025/01/Exness_XAUUSD_Raw_Spread_2025_01.zip",
+      "symbol": "XAUUSD",
+      "ticks": 4586547,
+      "variant": "XAUUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "a19a2a1938fe8b444c856e07843abff5afc86254bad9c5999ccb098203c04b89",
+      "firstTick": 1738537523293,
+      "lastTick": 1740779878953,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-02",
+      "rows": 5482,
+      "rowsSha256": "499ab7fa0a2ee1140a3af52eca9035b0c5d3ed67cb42f11de82678a0d0524323",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/XAUUSD_Raw_Spread/2025/02/Exness_XAUUSD_Raw_Spread_2025_02.zip",
+      "symbol": "XAUUSD",
+      "ticks": 5122547,
+      "variant": "XAUUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "44b001c50aafac3adf8a9211f15e7c0185dfc054610c0a3a35deb1ea768f92e7",
+      "firstTick": 1740956700071,
+      "lastTick": 1743465598829,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-03",
+      "rows": 5815,
+      "rowsSha256": "8282ba434f0835af3532230dcf934a03b877ef25489aac3af30d293875c9ae0b",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/XAUUSD_Raw_Spread/2025/03/Exness_XAUUSD_Raw_Spread_2025_03.zip",
+      "symbol": "XAUUSD",
+      "ticks": 4382715,
+      "variant": "XAUUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "327615805e36d40c4c93a0967ae7c433186d414f3afe1e7ec172afc8ded57892",
+      "firstTick": 1743465600091,
+      "lastTick": 1746057599643,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-04",
+      "rows": 5782,
+      "rowsSha256": "71fb795ffb9ad330a96d3ef67b9b47abaeb41f2fef4030a7ef172a9c1836cb8f",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/XAUUSD_Raw_Spread/2025/04/Exness_XAUUSD_Raw_Spread_2025_04.zip",
+      "symbol": "XAUUSD",
+      "ticks": 7865984,
+      "variant": "XAUUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "f94df24983755b1135e573dd448b683860562888f0ea85ed08c48ec57dfb1551",
+      "firstTick": 1746057600121,
+      "lastTick": 1748638678215,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-05",
+      "rows": 6010,
+      "rowsSha256": "fabfab5247e0aaf786d2c7cd4f2446a373a6447813e9a6d5eceafe808e519bf7",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/XAUUSD_Raw_Spread/2025/05/Exness_XAUUSD_Raw_Spread_2025_05.zip",
+      "symbol": "XAUUSD",
+      "ticks": 6575604,
+      "variant": "XAUUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "55717767b1e9a7e79d24e217c4339e2eba06385bb2e6423af824734fa204648e",
+      "firstTick": 1748815500140,
+      "lastTick": 1751327999257,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-06",
+      "rows": 5770,
+      "rowsSha256": "7316268ff9af9ce53e3df3b75311d36625dd88f6a6b27825f81c69add7a9ca31",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/XAUUSD_Raw_Spread/2025/06/Exness_XAUUSD_Raw_Spread_2025_06.zip",
+      "symbol": "XAUUSD",
+      "ticks": 5157903,
+      "variant": "XAUUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "a4935b30f3aaf53c6544d9cfd3d639ec479c5bebb4b613bf3812c23b72a0eab3",
+      "firstTick": 1751328000310,
+      "lastTick": 1754006399702,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-07",
+      "rows": 6293,
+      "rowsSha256": "8afb92bb8a0e0826fb49934da3b49c0fd4ab3fde179428afcc354ec406678009",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/XAUUSD_Raw_Spread/2025/07/Exness_XAUUSD_Raw_Spread_2025_07.zip",
+      "symbol": "XAUUSD",
+      "ticks": 4167814,
+      "variant": "XAUUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    },
+    {
+      "archiveSha256": "49621118e5d1ad3ea5944f4a3aa9bcabad6dca126e3d255ee95ca806b90ed646",
+      "firstTick": 1754006400410,
+      "lastTick": 1756684799545,
+      "limitations": [
+        "Exness reference prices, not a JustMarkets account execution record",
+        "Broker spread is observed; commission, swap and contract filters remain explicit scenario assumptions",
+        "No synthetic quotes or weekend candles"
+      ],
+      "month": "2025-08",
+      "rows": 5791,
+      "rowsSha256": "645d9d573c688de2f9e1bfb6d1b29538f4c72fefb18e7829821a3f5589e098d8",
+      "source": "EXNESS_BROKER_BID_ASK",
+      "sourceUrl": "https://ticks.ex2archive.com/ticks/XAUUSD_Raw_Spread/2025/08/Exness_XAUUSD_Raw_Spread_2025_08.zip",
+      "symbol": "XAUUSD",
+      "ticks": 3620665,
+      "variant": "XAUUSD_Raw_Spread",
+      "vendorChecksum": false,
+      "volumeMeaning": "Observed quote tick count; not traded volume"
+    }
+  ],
+  "months": [
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08"
+  ],
+  "rows": 294502,
+  "runId": 48938064184,
+  "sourceTicks": 99383570,
+  "symbols": [
+    "AUDUSD",
+    "EURUSD",
+    "GBPUSD",
+    "USDCAD",
+    "USDJPY",
+    "XAUUSD"
+  ],
+  "zipSha256": "61d3032eeb913f314b8be6c64eacfa5ee56f6d4cc557cf7bb8c383301be45e3f"
+}

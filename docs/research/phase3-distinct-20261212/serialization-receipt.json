@@ -1,0 +1,33 @@
+{
+  "reason": "Lossless deterministic compression of large detailed tables; no change to candidate rules, metrics, selections or measured outcomes",
+  "files": [
+    {
+      "path": "development.json.gz",
+      "originalJsonSha256": "ac623a0fad46fca235586da427ba3c683d31ef9c439543e9611628125b4c8e8c",
+      "canonicalContentSha256": "e930c539f0a4f86e77faba8aa05a2f7219c2b1462198b4f59720ea27af5c2684",
+      "gzipSha256": "2155422bf9b8dc70050d6b5b8f4c39212fe7fca29208557e38f0a408377d27a9",
+      "bytes": 431682
+    },
+    {
+      "path": "evaluation.json.gz",
+      "originalJsonSha256": "ca39c426b358f9161e412abbd13b1d9fd1dc22105af9f2c183afff89fad1fced",
+      "canonicalContentSha256": "347f70cc7a164f6fdaf044fa00f9c0ca6dce0a01a0818ff9fb5a3f0728a363f0",
+      "gzipSha256": "5d02268619a6b03966e4c46fcb34a506f3841ea84be06e90bd30ea600c3f08e5",
+      "bytes": 117675
+    },
+    {
+      "path": "personal-portfolios.json.gz",
+      "originalJsonSha256": "1319ed48104f87b2bc72b59b32abeffdc0ca63686568d8e647e49b1f31baa442",
+      "canonicalContentSha256": "47a462f642ece5ea2ece12716b81d1056c548bb51cd967e2333cad08909a1104",
+      "gzipSha256": "eb7ae14e8d74e6c1303c9c949fde586fae0ceefbfd00cccfdb134c9467f5c9b3",
+      "bytes": 888337
+    },
+    {
+      "path": "prop-portfolios.json.gz",
+      "originalJsonSha256": "0db02f275a5d70be2cc46f73fd0f92be1b361647fcd657995cf3e0687c31d641",
+      "canonicalContentSha256": "781d26a757d24d03abcd50ce43fe67f7bd58e2b755e3405bf4e25ad772566a19",
+      "gzipSha256": "a6f20f62fdc4e39cab4596ffe7af40deb392780dea03b2ce392093d955c3e52d",
+      "bytes": 252545
+    }
+  ]
+}

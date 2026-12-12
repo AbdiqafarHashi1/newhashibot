@@ -1,0 +1,58 @@
+name: Phases 1–3 customer readiness
+on:
+  push:
+    branches: [release/phases-1-3-customer-readiness]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: customer-readiness-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  wiring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python3 -m pip install python-dotenv==1.2.4 numpy==2.2.6 pandas==2.2.3
+      - name: Verify approved customer routes and current broker authority
+        run: >-
+          node --import tsx --test --test-concurrency=2
+          tests/conditionalSignals/ownerApprovedScanner.test.ts
+          tests/conditionalSignals/watchSourceLifecycle.test.ts
+          tests/operations/ownerApprovedReleases.test.ts
+          tests/operations/customerOwnerAuthorization.test.ts
+          tests/operations/customerOwnerRelease.database.test.ts
+          tests/operations/cell47CustomerAuthority.test.ts
+          tests/operations/cell47CustomerAuthority.database.test.mjs
+          tests/operations/cell47MigrationChain.test.ts
+          tests/operations/accountControls.test.ts
+          tests/operations/customerTradingAccess.test.ts
+          tests/operations/livePermissions.database.test.mjs
+          tests/operations/nativeCertification.database.test.mjs
+          tests/operations/goldTurboLease.test.mjs
+          tests/operations/hyroInstantProgram.test.ts
+          tests/operations/hyroInstantEvidence.database.test.ts
+      - name: Verify native Gold execution and research accounting invariants
+        run: |
+          PYTHONPATH=mt5-agent python3 -m unittest discover -s mt5-agent/tests -p 'test_gold_turbo*.py'
+          PYTHONPATH=mt5-agent python3 -m unittest discover -s mt5-agent/tests -p 'test_mt5_history_precision.py'
+          PYTHONPATH=mt5-agent python3 -m unittest discover -s mt5-agent/tests -p 'test_runtime_resilience.py'
+          PYTHONPATH=mt5-agent python3 -m unittest discover -s mt5-agent/tests -p 'test_native_protection_payload.py'
+          PYTHONPATH=mt5-agent python3 -m unittest discover -s tests/operations -p 'test_provider_history.py'
+          python3 -m unittest discover -s scripts/research/phase3-distinct -p 'test_*.py'
+          python3 -m unittest discover -s tests/operations -p 'test_crypto_performance_20261212.py'
+      - run: npm run typecheck
+      - run: npm run typecheck:account-authorization
+      - run: npm run typecheck:entry-engine
+      - run: npm run typecheck:cloud
+      - run: npm run check:edge-bundles
+      - run: npm run build:web

@@ -39,5 +39,26 @@ test('live approval requires owned matching demo evidence, typed consent and bou
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);await db.exec('set role authenticated');assert.equal((await db.query('select count(*) n from account_live_permissions')).rows[0].n,1);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[other]);assert.equal((await db.query('select count(*) n from account_live_permissions')).rows[0].n,0);
  await assert.rejects(approve(),/permission denied/);
+ // Apply the actual new profile-aware grant migration over the real legacy
+ // authority. Existing grants are unchanged until a new explicit approval.
+ await db.exec('reset role');
+ function functionSql(source,name){const start=source.search(new RegExp('create(?: or replace)? function public\\.'+name+'\\s*\\(','i'));assert.ok(start>=0,name);const open=source.indexOf('$$',start),end=source.indexOf('$$;',open+2);return source.slice(start,end+3)}
+ const modes=await readFile('supabase/migrations/20261212120000_phase3_prop_account_modes.sql','utf8');
+ for(const name of ['admin_set_account_controls','persist_house_money_decision'])await db.exec(functionSql(modes,name));
+ const cell47=await readFile('supabase/migrations/20261212131000_cell47_customer_execution_scope.sql','utf8');await db.exec(functionSql(cell47,'cell47_live_entry_authorized'));
+ await db.exec(await readFile('supabase/migrations/20261212150000_profile_aware_live_permissions.sql','utf8'));
+ const prior=(await db.query('select maximum_risk_pct,consent_version,revoked_at from account_live_permissions')).rows[0];assert.equal(Number(prior.maximum_risk_pct),.25);assert.equal(prior.consent_version,'bounded-live/v1');assert.ok(prior.revoked_at);
+ for(const risk of [2,5]){
+  const configuration={preset:'GROWTH',riskPerTradePct:risk,personalRiskProfile:risk===2?'GROWTH_2PCT':'AGGRESSIVE_5PCT',houseMoney:'house-money/v1'};
+  await db.query("update connected_execution_accounts set policy_preset='GROWTH',policy_overrides=jsonb_build_object('policy_configuration',$2::jsonb) where id=$1",[live,JSON.stringify(configuration)]);
+  await db.query("update execution_account_policy_decisions set configuration=$1::jsonb where id='decision'",[JSON.stringify(configuration)]);
+  const result=(await approve(owner,'ENABLE LIVE EXECUTION',risk)).rows[0].result;assert.equal(result.execution_enabled,false);
+  const stored=(await db.query('select maximum_risk_pct,consent_version from account_live_permissions')).rows[0];assert.equal(Number(stored.maximum_risk_pct),risk);assert.equal(stored.consent_version,'profile-aware-live/v2');
+  assert.equal((await db.query('select execution_environment_permitted($1) ok',[live])).rows[0].ok,true);
+ }
+ await assert.rejects(approve(owner,'ENABLE LIVE EXECUTION',5.01),/BOUNDED_LIVE_RISK_REQUIRED/);
+ await assert.rejects(db.exec("update account_live_permissions set consent_version='bounded-live/v1'"),/check constraint/);
+ for(const [mode,ceiling] of [['PERSONAL',5],['PROP_EVALUATION',2],['PROP_FUNDED',1],['PROP_INSTANT',.35]])assert.equal(Number((await db.query("select live_permission_risk_ceiling($1,'profile-aware-live/v2') n",[mode])).rows[0].n),ceiling);
+ await db.query("update connected_execution_accounts set account_mode='PROP_FUNDED' where id=$1",[live]);assert.equal((await db.query('select execution_environment_permitted($1) ok',[live])).rows[0].ok,false,'Personal grant cannot become a higher-risk Funded grant by changing mode');
  }finally{await db.close()}
 });

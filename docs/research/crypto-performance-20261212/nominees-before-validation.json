@@ -1,0 +1,672 @@
+{
+  "schema": "crypto-performance-frozen-nominees/v1",
+  "selection_input": "development.json only",
+  "selection_rule": "PROTOCOL.md lexicographic adverse-cost viability, goal distance, simplicity",
+  "ids": {
+    "VIP": [
+      "S011",
+      "S003"
+    ],
+    "PERSONAL": [
+      "S011",
+      "CONTROL_PERSONAL_H4"
+    ],
+    "CFT_EVAL": [
+      "S022",
+      "S011"
+    ],
+    "HYRO_EVAL": [
+      "S013",
+      "S011"
+    ],
+    "FUNDED": [
+      "CONTROL_PERSONAL_H4",
+      "S044"
+    ],
+    "INSTANT": [
+      "CONTROL_PERSONAL_H4",
+      "S044"
+    ]
+  },
+  "details": {
+    "VIP": [
+      {
+        "config": "S011",
+        "adverse_development_score": [
+          true,
+          -1.1231916719596324,
+          1.3529810959207107,
+          23.003757236433508,
+          -14.987456868250268
+        ],
+        "metrics": {
+          "mode": "VIP",
+          "cost": "adverse",
+          "start": 1735689600,
+          "end": 1767225600,
+          "return_pct": 23.121506531358026,
+          "return_including_hypothetical_cycles_pct": 23.121506531358026,
+          "entries": 158,
+          "closed": 158,
+          "trades_per_calendar_day": 0.4328767123287671,
+          "win_rate_pct": 56.32911392405063,
+          "net_profit_factor": 1.3529810959207107,
+          "net_r": 23.003757236433508,
+          "drawdown_pct": 14.987456868250268,
+          "min_equity": 22159.438862050065,
+          "max_notional_initial_multiple": 1.8218151047143014,
+          "max_margin_initial_pct": 18.218151047143014,
+          "max_margin_equity_pct": 16.579481901547215,
+          "assumed_leverage": 10,
+          "failure": null,
+          "failure_at": null,
+          "completed": false,
+          "days_to_complete": null,
+          "phases": [],
+          "cycles": [],
+          "provider_numeric_conditions": false,
+          "actual_payout_approved": false,
+          "funding": -51.07522716536758,
+          "fees": 1299.8915362194878,
+          "months": [
+            {
+              "month": "2025-01",
+              "return_pct": -1.5083200622155846
+            },
+            {
+              "month": "2025-02",
+              "return_pct": 0.0757486399888041
+            },
+            {
+              "month": "2025-03",
+              "return_pct": 0.24337607588151844
+            },
+            {
+              "month": "2025-04",
+              "return_pct": 2.6763289134873913
+            },
+            {
+              "month": "2025-05",
+              "return_pct": -4.456400953451589
+            },
+            {
+              "month": "2025-06",
+              "return_pct": -0.9551027257266087
+            },
+            {
+              "month": "2025-07",
+              "return_pct": 4.128639621830876
+            },
+            {
+              "month": "2025-08",
+              "return_pct": 0.2842753249342689
+            },
+            {
+              "month": "2025-09",
+              "return_pct": 9.078765065814443
+            },
+            {
+              "month": "2025-10",
+              "return_pct": -0.6471406869452578
+            },
+            {
+              "month": "2025-11",
+              "return_pct": 17.5689461651249
+            },
+            {
+              "month": "2025-12",
+              "return_pct": -3.593059066751003
+            }
+          ],
+          "monthly_30pct_count": 0,
+          "rolling_90d_windows": 276,
+          "rolling_90d_doubled_count": 0,
+          "rolling_90d_median_pct": 3.427288956221375,
+          "doubled_days": null,
+          "open_at_end_marked_closed": 1,
+          "stats": {
+            "entries": 158,
+            "funding_events": 941,
+            "partial_closes": 79,
+            "concurrency_rejected": 11
+          }
+        }
+      },
+      {
+        "config": "S003",
+        "adverse_development_score": [
+          true,
+          -1.2069826286439131,
+          1.186390394763926,
+          20.910703467172464,
+          -16.562380202824194
+        ],
+        "metrics": {
+          "mode": "VIP",
+          "cost": "adverse",
+          "start": 1735689600,
+          "end": 1767225600,
+          "return_pct": 18.51528091799002,
+          "return_including_hypothetical_cycles_pct": 18.515280917990022,
+          "entries": 269,
+          "closed": 269,
+          "trades_per_calendar_day": 0.736986301369863,
+          "win_rate_pct": 53.15985130111524,
+          "net_profit_factor": 1.186390394763926,
+          "net_r": 20.910703467172464,
+          "drawdown_pct": 16.562380202824194,
+          "min_equity": 22200.420681394957,
+          "max_notional_initial_multiple": 3.14691143732827,
+          "max_margin_initial_pct": 31.469114373282697,
+          "max_margin_equity_pct": 27.822231854868456,
+          "assumed_leverage": 10,
+          "failure": null,
+          "failure_at": null,
+          "completed": false,
+          "days_to_complete": null,
+          "phases": [],
+          "cycles": [],
+          "provider_numeric_conditions": false,
+          "actual_payout_approved": false,
+          "funding": -109.71146955991114,
+          "fees": 2095.6357910835654,
+          "months": [
+            {
+              "month": "2025-01",
+              "return_pct": -1.0982153190302157
+            },
+            {
+              "month": "2025-02",
+              "return_pct": 1.173589451851842
+            },
+            {
+              "month": "2025-03",
+              "return_pct": -1.8315991377431118
+            },
+            {
+              "month": "2025-04",
+              "return_pct": 2.4036624837518117
+            },
+            {
+              "month": "2025-05",
+              "return_pct": -1.0337503235988366
+            },
+            {
+              "month": "2025-06",
+              "return_pct": -5.154310794706774
+            },
+            {
+              "month": "2025-07",
+              "return_pct": 11.742918644875445
+            },
+            {
+              "month": "2025-08",
+              "return_pct": -1.2727125991230048
+            },
+            {
+              "month": "2025-09",
+              "return_pct": 4.925103557927213
+            },
+            {
+              "month": "2025-10",
+              "return_pct": -5.028443972610164
+            },
+            {
+              "month": "2025-11",
+              "return_pct": 21.066043539625177
+            },
+            {
+              "month": "2025-12",
+              "return_pct": -5.672709395769182
+            }
+          ],
+          "monthly_30pct_count": 0,
+          "rolling_90d_windows": 276,
+          "rolling_90d_doubled_count": 0,
+          "rolling_90d_median_pct": 5.365490761732272,
+          "doubled_days": null,
+          "open_at_end_marked_closed": 1,
+          "stats": {
+            "entries": 269,
+            "funding_events": 1597,
+            "partial_closes": 127,
+            "concurrency_rejected": 34
+          }
+        }
+      }
+    ],
+    "PERSONAL": [
+      {
+        "config": "S011",
+        "adverse_development_score": [
+          true,
+          -2.6298748581055333,
+          2.9272103706944774,
+          -18.718106512541347,
+          29.938046919780525
+        ],
+        "metrics": {
+          "mode": "PERSONAL",
+          "cost": "adverse",
+          "start": 1735689600,
+          "end": 1767225600,
+          "return_pct": 29.938046919780525,
+          "return_including_hypothetical_cycles_pct": 29.93804691978052,
+          "entries": 108,
+          "closed": 108,
+          "trades_per_calendar_day": 0.2958904109589041,
+          "win_rate_pct": 55.55555555555556,
+          "net_profit_factor": 1.330702454814691,
+          "net_r": 14.602903409764505,
+          "drawdown_pct": 18.718106512541347,
+          "min_equity": 20393.82001716606,
+          "max_notional_initial_multiple": 2.8929728795525302,
+          "max_margin_initial_pct": 28.929728795525307,
+          "max_margin_equity_pct": 26.51978743356014,
+          "assumed_leverage": 10,
+          "failure": null,
+          "failure_at": null,
+          "completed": false,
+          "days_to_complete": null,
+          "phases": [],
+          "cycles": [],
+          "provider_numeric_conditions": false,
+          "actual_payout_approved": false,
+          "funding": -70.4701474179319,
+          "fees": 1716.4306128825085,
+          "months": [
+            {
+              "month": "2025-01",
+              "return_pct": -4.681340804743406
+            },
+            {
+              "month": "2025-02",
+              "return_pct": 0.082258165490523
+            },
+            {
+              "month": "2025-03",
+              "return_pct": -1.6494498127264556
+            },
+            {
+              "month": "2025-04",
+              "return_pct": 1.7516386424581532
+            },
+            {
+              "month": "2025-05",
+              "return_pct": -8.407675250327685
+            },
+            {
+              "month": "2025-06",
+              "return_pct": 4.288438579960552
+            },
+            {
+              "month": "2025-07",
+              "return_pct": 6.787059268950024
+            },
+            {
+              "month": "2025-08",
+              "return_pct": 6.706710957451367
+            },
+            {
+              "month": "2025-09",
+              "return_pct": 4.735275486517931
+            },
+            {
+              "month": "2025-10",
+              "return_pct": 4.102782098930802
+            },
+            {
+              "month": "2025-11",
+              "return_pct": 14.566253182596878
+            },
+            {
+              "month": "2025-12",
+              "return_pct": 0.14316306617561114
+            }
+          ],
+          "monthly_30pct_count": 0,
+          "rolling_90d_windows": 276,
+          "rolling_90d_doubled_count": 0,
+          "rolling_90d_median_pct": 12.460625739186526,
+          "doubled_days": null,
+          "open_at_end_marked_closed": 1,
+          "stats": {
+            "entries": 108,
+            "funding_events": 633,
+            "partial_closes": 54,
+            "concurrency_rejected": 61
+          }
+        }
+      },
+      {
+        "config": "CONTROL_PERSONAL_H4",
+        "adverse_development_score": [
+          true,
+          -2.6570015041481305,
+          0.8424147097644274,
+          -19.999977973501426,
+          27.95816909536759
+        ],
+        "metrics": {
+          "mode": "PERSONAL",
+          "cost": "adverse",
+          "start": 1735689600,
+          "end": 1767225600,
+          "return_pct": 27.95816909536759,
+          "return_including_hypothetical_cycles_pct": 27.9581690953676,
+          "entries": 115,
+          "closed": 115,
+          "trades_per_calendar_day": 0.3150684931506849,
+          "win_rate_pct": 24.347826086956523,
+          "net_profit_factor": 1.2461707194792928,
+          "net_r": 21.4404130758265,
+          "drawdown_pct": 19.999977973501426,
+          "min_equity": 20956.317458583675,
+          "max_notional_initial_multiple": 1.9261880909364502,
+          "max_margin_initial_pct": 19.2618809093645,
+          "max_margin_equity_pct": 16.788021779345037,
+          "assumed_leverage": 10,
+          "failure": null,
+          "failure_at": null,
+          "completed": false,
+          "days_to_complete": null,
+          "phases": [],
+          "cycles": [],
+          "provider_numeric_conditions": false,
+          "actual_payout_approved": false,
+          "funding": -361.2170397279673,
+          "fees": 1575.7423546662174,
+          "months": [
+            {
+              "month": "2025-01",
+              "return_pct": -15.038900177075165
+            },
+            {
+              "month": "2025-02",
+              "return_pct": 23.75809653097063
+            },
+            {
+              "month": "2025-03",
+              "return_pct": 7.226898802023962
+            },
+            {
+              "month": "2025-04",
+              "return_pct": -0.9905953440265458
+            },
+            {
+              "month": "2025-05",
+              "return_pct": 10.010289507370885
+            },
+            {
+              "month": "2025-06",
+              "return_pct": 1.7347892972680024
+            },
+            {
+              "month": "2025-07",
+              "return_pct": 14.938176844769458
+            },
+            {
+              "month": "2025-08",
+              "return_pct": 2.2920148865151813
+            },
+            {
+              "month": "2025-09",
+              "return_pct": -3.314854181958571
+            },
+            {
+              "month": "2025-10",
+              "return_pct": -9.509563773909392
+            },
+            {
+              "month": "2025-11",
+              "return_pct": -0.3815365922146374
+            },
+            {
+              "month": "2025-12",
+              "return_pct": -0.04995987773914745
+            }
+          ],
+          "monthly_30pct_count": 0,
+          "rolling_90d_windows": 276,
+          "rolling_90d_doubled_count": 0,
+          "rolling_90d_median_pct": 15.738375895104628,
+          "doubled_days": null,
+          "open_at_end_marked_closed": 2,
+          "stats": {
+            "entries": 115,
+            "funding_events": 1381,
+            "concurrency_rejected": 1100,
+            "headroom_rejected": 116
+          }
+        }
+      }
+    ],
+    "CFT_EVAL": [
+      {
+        "config": "S022",
+        "adverse_development_score": [
+          true,
+          70.37037037037037,
+          0.0,
+          0.7037037037037037,
+          -10.301177906163412
+        ],
+        "metrics": {
+          "starts": 27,
+          "completed": 19,
+          "complete_rate_pct": 70.37037037037037,
+          "by_day": {
+            "30": 0,
+            "60": 2,
+            "90": 8,
+            "180": 19
+          },
+          "passing_median_days": 104.91666666666667,
+          "failures": {},
+          "censored": 8,
+          "worst_drawdown_pct": 10.301177906163412,
+          "numeric_conditions_at_target": 0,
+          "mean_trades_per_day": 0.17695473251028807
+        }
+      },
+      {
+        "config": "S011",
+        "adverse_development_score": [
+          true,
+          70.37037037037037,
+          0.0,
+          0.7037037037037037,
+          -11.416573859897014
+        ],
+        "metrics": {
+          "starts": 27,
+          "completed": 19,
+          "complete_rate_pct": 70.37037037037037,
+          "by_day": {
+            "30": 0,
+            "60": 3,
+            "90": 6,
+            "180": 19
+          },
+          "passing_median_days": 133.79166666666666,
+          "failures": {},
+          "censored": 8,
+          "worst_drawdown_pct": 11.416573859897014,
+          "numeric_conditions_at_target": 0,
+          "mean_trades_per_day": 0.2006172839506173
+        }
+      }
+    ],
+    "HYRO_EVAL": [
+      {
+        "config": "S013",
+        "adverse_development_score": [
+          true,
+          25.925925925925927,
+          0.0,
+          0.2592592592592593,
+          -14.522357765979981
+        ],
+        "metrics": {
+          "starts": 27,
+          "completed": 7,
+          "complete_rate_pct": 25.925925925925927,
+          "by_day": {
+            "30": 0,
+            "60": 0,
+            "90": 1,
+            "180": 7
+          },
+          "passing_median_days": 109.0,
+          "failures": {},
+          "censored": 20,
+          "worst_drawdown_pct": 14.522357765979981,
+          "numeric_conditions_at_target": 0,
+          "mean_trades_per_day": 0.4495884773662552
+        }
+      },
+      {
+        "config": "S011",
+        "adverse_development_score": [
+          false,
+          22.22222222222222,
+          0.0,
+          0.2222222222222222,
+          -10.68542664939941
+        ],
+        "metrics": {
+          "starts": 27,
+          "completed": 6,
+          "complete_rate_pct": 22.22222222222222,
+          "by_day": {
+            "30": 0,
+            "60": 0,
+            "90": 0,
+            "180": 6
+          },
+          "passing_median_days": 125.41666666666666,
+          "failures": {
+            "PROVIDER_DRAWDOWN_PROXY": 5
+          },
+          "censored": 16,
+          "worst_drawdown_pct": 10.68542664939941,
+          "numeric_conditions_at_target": 0,
+          "mean_trades_per_day": 0.2154320987654321
+        }
+      }
+    ],
+    "FUNDED": [
+      {
+        "config": "CONTROL_PERSONAL_H4",
+        "adverse_development_score": [
+          true,
+          70.0,
+          0.3,
+          0.7,
+          -6.676371853143544
+        ],
+        "metrics": {
+          "starts": 10,
+          "completed": 7,
+          "complete_rate_pct": 70.0,
+          "by_day": {
+            "30": 3,
+            "60": 6,
+            "90": 7,
+            "180": 7
+          },
+          "passing_median_days": 36.75,
+          "failures": {},
+          "censored": 3,
+          "worst_drawdown_pct": 6.676371853143544,
+          "numeric_conditions_at_target": 4,
+          "mean_trades_per_day": 0.19222222222222224
+        }
+      },
+      {
+        "config": "S044",
+        "adverse_development_score": [
+          true,
+          50.0,
+          0.2,
+          0.5,
+          -7.772255462661547
+        ],
+        "metrics": {
+          "starts": 10,
+          "completed": 5,
+          "complete_rate_pct": 50.0,
+          "by_day": {
+            "30": 2,
+            "60": 4,
+            "90": 5,
+            "180": 5
+          },
+          "passing_median_days": 37.875,
+          "failures": {},
+          "censored": 5,
+          "worst_drawdown_pct": 7.772255462661547,
+          "numeric_conditions_at_target": 3,
+          "mean_trades_per_day": 0.36444444444444446
+        }
+      }
+    ],
+    "INSTANT": [
+      {
+        "config": "CONTROL_PERSONAL_H4",
+        "adverse_development_score": [
+          true,
+          70.0,
+          0.3,
+          0.6,
+          -4.683718555864296
+        ],
+        "metrics": {
+          "starts": 10,
+          "completed": 7,
+          "complete_rate_pct": 70.0,
+          "by_day": {
+            "30": 3,
+            "60": 6,
+            "90": 7,
+            "180": 7
+          },
+          "passing_median_days": 30.416666666666668,
+          "failures": {},
+          "censored": 3,
+          "worst_drawdown_pct": 4.683718555864296,
+          "numeric_conditions_at_target": 6,
+          "mean_trades_per_day": 0.18888888888888888
+        }
+      },
+      {
+        "config": "S044",
+        "adverse_development_score": [
+          true,
+          50.0,
+          0.2,
+          0.5,
+          -4.92399721157024
+        ],
+        "metrics": {
+          "starts": 10,
+          "completed": 5,
+          "complete_rate_pct": 50.0,
+          "by_day": {
+            "30": 2,
+            "60": 4,
+            "90": 5,
+            "180": 5
+          },
+          "passing_median_days": 37.875,
+          "failures": {},
+          "censored": 5,
+          "worst_drawdown_pct": 4.92399721157024,
+          "numeric_conditions_at_target": 5,
+          "mean_trades_per_day": 0.36
+        }
+      }
+    ]
+  },
+  "commercial_qualification": false
+}

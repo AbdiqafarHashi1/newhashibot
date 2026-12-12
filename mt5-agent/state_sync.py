@@ -49,6 +49,7 @@ class StateSyncManager:
             history=history,
             account_id=__import__('config').Config.ACCOUNT_ID or None,
             snapshot_extra={
+                "gold_turbo_certifications": self.gold_turbo.certification_evidence() if getattr(self,"gold_turbo",None) is not None else [],
                 "economic_calendar": read_economic_calendar(os.getenv("MT5_NEWS_CONTEXT_PATH",""),acc_info.get("login"),acc_info.get("server")),
                 "environment": acc_info.get("environment"), "hedging": acc_info.get("hedging"), "history_coverage": getattr(self.mt5_client, "last_history_range", None),
                 "margin_level": acc_info.get("margin_level"), "currency": acc_info.get("currency"),

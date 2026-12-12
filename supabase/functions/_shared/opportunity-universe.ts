@@ -3,6 +3,8 @@ export interface ObservedUniverseRow {symbol:string;market_type:'crypto';is_acti
   universe_reason:string;quote_volume:number|null;price_change_pct:number|null;volatility_proxy:number|null;}
 export interface NativeExchangeSymbol {symbol?:string;status?:string;contractType?:string;quoteAsset?:string;baseAsset?:string;onboardDate?:number;}
 export const CORE_CRYPTO_SYMBOLS=['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','LINKUSDT','AVAXUSDT','LTCUSDT'];
+/** Explicit instrument support for the approved 20-asset execution profiles. Scanning still follows enabled releases. */
+export const EXECUTION_CRYPTO_SYMBOLS=[...CORE_CRYPTO_SYMBOLS,'SUIUSDT','1000PEPEUSDT','APTUSDT','1000SHIBUSDT','SEIUSDT','NEARUSDT','UNIUSDT','BCHUSDT','AAVEUSDT','INJUSDT'];
 const STABLE=new Set(['USDC','FDUSD','TUSD','BUSD','DAI','USDP','USDE','SUSDE','EUR','TRY','BRL']);
 export function unverifiedCoreRows():ObservedUniverseRow[]{return CORE_CRYPTO_SYMBOLS.map((symbol,i)=>({symbol,market_type:'crypto',is_active:true,
   universe_rank:100-i,universe_reason:'static_core_liquidity_unverified',quote_volume:null,price_change_pct:null,volatility_proxy:null}));}
@@ -45,3 +47,4 @@ export function freshListingObservations(exchange:readonly NativeExchangeSymbol[
       source:'https://fapi.binance.com/fapi/v1/exchangeInfo',classification:'NEW_LISTING_RESEARCH_ONLY' as const}];
   }).sort((a,b)=>b.listedAt.localeCompare(a.listedAt)||a.symbol.localeCompare(b.symbol)).slice(0,10);
 }
+

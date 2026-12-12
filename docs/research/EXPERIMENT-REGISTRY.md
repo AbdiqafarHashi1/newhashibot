@@ -1,5 +1,13 @@
 # Mission 1 experiment registry
 
+## December 12, 2026 · Phases 1–3 customer availability and new mechanism studies
+
+The owner explicitly approved customer demo/live strategy availability following reported external testing. [Engineering and research protocol](phases-1-3-readiness-20261212/PROTOCOL.md). Owner authorization is retained separately from internal measured performance. Preserve the latest 21-ID VIP publication catalog and all prior economic receipts.
+
+Completed predeclared grids: [Forex/Gold results](phase3-distinct-20261212/RESULTS.md), 504 configurations across two mechanisms; [Crypto results](crypto-performance-20261212/RESULTS.md), 104 strategy/filter/exit/portfolio configurations and 27,968 account replays including controls and capital scenarios. All three Forex/Gold development nominees failed at least one later cost/block check. The Crypto development nominees did not establish an improvement over retained controls on the later period. Neither study earns a new performance promotion. Existing owner-approved releases remain available. Both studies are preserved in `e5a07b4c4ea6dfa9a0e19374c7d5519ea5d97aa4`; do not rerun them unchanged. Reused chronological periods are not independent holdouts and replay counts are not independent strategy counts.
+
+Engineering adds immutable owner approval, complete stream coverage, ordinary customer account authority, profile-aware live permissions, purchased Hyro Instant evidence/cycle controls and native demo-to-live certification. The resumed integration fixes are recorded with exact focused checks in the customer-readiness checkpoint. Supabase restoration/deployment, account starts and connected receipts remain Phase 4 by owner instruction.
+
 ## December 12, 2026 · Phase 3 execution integration (engineering, no new backtest)
 
 Named FTMO/FundedNext runtime profiles, Instant persistence and policy, immutable MT5 deal accounting, current-term dispatch checks, provider-confirmed reward review and withdrawal-floor carry are connected. Gold Turbo accepts a properly authorized Personal live account. A separate account-bound private Forex trial admission connects nonretired candidates to the ordinary Brain/native protection without asserting a measured release or publishing customer signals. Revoke/expiry/revision and current live/risk/account evidence remain enforced. [Implementation, exact operating path and limitations](phase3-integration-20261212/README.md).

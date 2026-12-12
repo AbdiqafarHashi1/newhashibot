@@ -14,14 +14,14 @@ import {PROP_STRATEGY_BUNDLES} from './prop-strategy-bundles.ts';
 import {PROP_CURATED_STRATEGIES,strategyPlacement} from './strategy-placement-policy.ts';
 
 /** Selection shortcuts only. Never alter risk, symbols, releases or account authorization. */
-export function executionStrategyPresets(provider:string,environment:string,mode=provider.toUpperCase()==='MT5_PROP'?'PROP_EVALUATION':'PERSONAL'){
+export function executionStrategyPresets(provider:string,environment:string,mode=provider.toUpperCase()==='MT5_PROP'?'PROP_EVALUATION':'PERSONAL',ownerApprovedIds:readonly string[]=[]){
  if(!['MT5','MT5_PERSONAL','MT5_PROP','BINANCE','BYBIT'].includes(provider.toUpperCase())||!['demo','testnet','live'].includes(environment))return [];
  if(accountTierPreset(provider,mode)==='PROP_UNSUPPORTED')return [];
- const available=new Set(executionStrategyChoices(provider,environment).map(c=>c.id));
+ const available=new Set(executionStrategyChoices(provider,environment,[],ownerApprovedIds).map(c=>c.id));
  const reviewed=COST_POSITIVE_CONFIG_IDS.filter(id=>available.has(id));
  const productReviewed=mode==='PERSONAL'?reviewed.filter(id=>PERSONAL_GROWTH_STRATEGIES.includes(id)):reviewed;
  const definitions=[
-  {id:'reviewed',label:provider.toUpperCase()==='MT5_PROP'?'Prop · reviewed Forex & Gold':'Personal · audited growth lineup',ids:defaultTierStrategies(provider,environment,mode)},
+  {id:'reviewed',label:provider.toUpperCase()==='MT5_PROP'?'Prop · reviewed Forex & Gold':'Personal · audited growth lineup',ids:defaultTierStrategies(provider,environment,mode,ownerApprovedIds)},
   {id:'all-reviewed-comparison',label:'Admin comparison · all earlier reviewed configurations',ids:reviewed},
   {id:'gold-trailing',label:'Gold · focused RSI trailing',ids:available.has(GOLD_RSI_TRAILING)&&EXECUTION_CANONICAL_REVIEWS.some(r=>r.strategyId===GOLD_RSI_TRAILING)?[GOLD_RSI_TRAILING]:[]},
   {id:'crypto-focused',label:'Crypto · focused trend pullback',ids:available.has('crypto.launch-trend-pullback-48-1.5-5')?['crypto.launch-trend-pullback-48-1.5-5']:[]},

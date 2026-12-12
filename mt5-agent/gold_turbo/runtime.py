@@ -39,7 +39,7 @@ class GoldTurboRuntime:
         self.intelligence=None;self.engines={};self.tick_cursor=None;self.last_refresh=0
         self.books={};self.links={};self.position_states={};self.action_receipts={};self.seen_opportunities=set()
         self._last_saved=None;self._history={};self._history_at=0;self._history_since=0
-        self._observed_at=0;self._summary=None;self._marks={};self.recent_decisions=deque(maxlen=20);self._decision_keys={}
+        self._observed_at=0;self._summary=None;self._certification_report=[];self._marks={};self.recent_decisions=deque(maxlen=20);self._decision_keys={}
         self.guard={};self._restored_engine_states={};self.last_reason='DISABLED';self.shock_until=0;self._stop=threading.Event()
         if self.path.exists():
             saved=json.loads(self.path.read_text())
@@ -113,7 +113,8 @@ class GoldTurboRuntime:
             for key in ('maximum_equity','maximum_risk_pct','expires_at_ms'):
                 v=p.get(key)
                 if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<=0:raise ValueError('TURBO_LIVE_PERMISSION_INVALID')
-            if p['maximum_risk_pct']>.25 or value['expires_at_ms']>p['expires_at_ms']:raise ValueError('TURBO_LIVE_PERMISSION_INVALID')
+            live_cap = 5 if p.get('consent_version') == 'profile-aware-live/v2' else .25
+            if p['maximum_risk_pct']>live_cap or value['expires_at_ms']>p['expires_at_ms']:raise ValueError('TURBO_LIVE_PERMISSION_INVALID')
             for key in ('risk_pct','max_open_risk_pct'):
                 v=value.get(key)
                 if isinstance(v,bool) or not isinstance(v,(int,float)) or not 0<v<=p['maximum_risk_pct']:raise ValueError('TURBO_LIVE_PERMISSION_RISK_EXCEEDED')
@@ -201,6 +202,15 @@ class GoldTurboRuntime:
             entries=[d for d in history if d['entry']==0 and d['comment']==comment and d['symbol']==link['symbol']]
             for d in entries:
                 pid=str(d['position_id']);p=next((p for p in positions if str(p.get('identifier',p['ticket']))==pid),None)
+                # Retain the actual protected native position while it exists.
+                # A later flat snapshot or a submitted SL/TP request is not proof.
+                cert=link.get('certification')
+                if cert is not None and p is not None:
+                    protected=bool(p.get('sl') and p.get('tp') and p.get('magic')==MAGIC and p.get('comment')==comment and
+                        (float(p['sl'])>=order.plan.stop-1e-8 if order.plan.side=='LONG' else float(p['sl'])<=order.plan.stop+1e-8))
+                    if protected:
+                        cert.setdefault('protections',{}).setdefault(pid,dict(protected_at_ms=now,protected_position={**p,'identifier':pid}))
+                    else:cert['protection_incident']=True
                 book.entry_fill(oid,str(d['ticket']),pid,float(d['volume']),float(d['price']),max(0,-float(d['commission'])-float(d.get('fee',0))),facts,now,
                     bool(p and p.get('sl') and p.get('tp') and (float(p['sl'])>=order.plan.stop-1e-8 if order.plan.side=='LONG' else float(p['sl'])<=order.plan.stop+1e-8)))
                 link['provider_order_id']=str(d['order']);link['status']='OBSERVED'
@@ -214,7 +224,10 @@ class GoldTurboRuntime:
             if book.positions[pid].open_lots < book.orders[p.order_id].filled_lots-1e-9 and pid in self.position_states:
                 self.position_states[pid]['partial_taken']=True
             if native is not None:
-                if not native.get('sl') or not native.get('tp'):book.state='RECOVERY_REQUIRED'
+                if not native.get('sl') or not native.get('tp'):
+                    book.state='RECOVERY_REQUIRED'
+                    cert=self.links[p.order_id].get('certification')
+                    if cert is not None:cert['protection_incident']=True
                 book.mark_carry(pid,float(native.get('swap',0)),now)
         if book.state=='RECOVERY_REQUIRED':
             actual={str(n.get('identifier',n['ticket'])):{'lots':n['quantity'],'stop':n.get('sl') or 0} for n in positions if str(n.get('identifier',n['ticket'])) in book.positions}
@@ -296,12 +309,25 @@ class GoldTurboRuntime:
     def summary(self):
         return json.loads(json.dumps(self._summary)) if self._summary is not None else None
 
+    def certification_evidence(self):
+        """Only protected, fully reconciled demo positions; never a trade request."""
+        return json.loads(json.dumps(self._certification_report))
+
     def _publish_status(self):
         active=[b for b in self.books.values() if b.state!='CLOSED']
         marks=[self._marks.get(b.envelope.basket_id) for b in active]
         known=all(m is not None and m.get('net_money') is not None for m in marks)
         realized=sum(b.realized_net_money for b in self.books.values())
         floating=sum(m.get('floating_net_money',0) for m in marks) if known else None
+        certificates=[]
+        if self.environment=='demo':
+            for book in self.books.values():
+                for pid,p in book.positions.items():
+                    link=self.links.get(p.order_id,{});cert=link.get('certification')
+                    if p.open_lots>1e-9 or not cert or cert.get('protection_incident') or pid not in cert.get('protections',{}):continue
+                    row={k:v for k,v in cert.items() if k not in ('protections','protection_incident')}
+                    certificates.append({**row,**cert['protections'][pid],'position_id':pid})
+        self._certification_report=sorted(certificates,key=lambda c:c['protected_at_ms'])[-50:]
         self._summary=dict(schema='gold-turbo-status/v1',account_id=self.scope['account_id'],owner_id=self.scope['owner_id'],bridge_id=self.scope['bridge_id'],environment=self.environment,
             as_of_ms=self._observed_at,last_reason=self.last_reason,lease_valid=bool(self.lease and self.clock()<self.lease['expires_at_ms']),
             locked=self.guard.get('locked',False),total_locked=self.guard.get('total_locked',False),realized_net_money=realized,
@@ -328,6 +354,10 @@ class GoldTurboRuntime:
     def _send_reserved(self,active,order,plan,lots,native_budget,spec,lease,now,admission=None):
         comment='ht:'+order.order_id[:24]
         self.links[order.order_id]={'book_id':active.envelope.basket_id,'comment':comment,'symbol':spec['broker_symbol'],'status':'SENDING'}
+        if self.environment=='demo' and lease.get('certification_authorization_id'):
+            self.links[order.order_id]['certification']=dict(schema='gold-turbo-roundtrip/v1',authorization_id=lease['certification_authorization_id'],
+                comment=comment,symbol=spec['broker_symbol'],side='BUY' if plan.side=='LONG' else 'SELL',strategy_id=plan.strategy_id,
+                strategy_version=plan.strategy_version,requested_quantity=lots,stop=plan.stop,target=plan.target,submitted_at_ms=now,protections={})
         if admission is not None:
             engine,decision,underlying=admission
             self.seen_opportunities.add(plan.opportunity_id);self.seen_opportunities.add(underlying);engine.record_admission(decision,now)
@@ -341,6 +371,8 @@ class GoldTurboRuntime:
             live_risk_exceeded=native_budget>fresh_account['equity']*lease['risk_pct']/100 or native_risk+reserved>fresh_account['equity']*lease['max_open_risk_pct']/100
         if self.revoked or self.lease is not lease or self.clock()>=lease['expires_at_ms'] or self.clock()>plan.expires_at_ms or not self._guard(fresh_account,lease,self.clock()) or not self._live_entry_permitted(fresh_account,lease) or live_risk_exceeded:
             active.cancel_confirmed(order.order_id,now);self.links[order.order_id]['status']='CANCELLED_BEFORE_SEND';self.save();return
+        cert=self.links[order.order_id].get('certification')
+        if cert is not None:cert['submitted_at_ms']=self.clock();self.save()
         result=self.client.place_order(dict(symbol=spec['broker_symbol'],side='buy' if plan.side=='LONG' else 'sell',volume=lots,
             sl=plan.stop,tp=plan.target,comment=comment,magic=MAGIC,action='market',fill_policy='ioc' if 'ioc' in spec['fill_policies'] else 'fok',authorized_risk_amount=native_budget))
         link=self.links[order.order_id];link['status']='UNCERTAIN';link['provider_order_id']=result.get('provider_order_id')
