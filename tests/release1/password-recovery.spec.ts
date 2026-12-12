@@ -104,7 +104,14 @@ test('a verified recovery session handles password errors and confirms only a su
   requests.updateError = false;
   await page.getByRole('button', { name: 'Update password' }).click();
   await expect(page.getByRole('heading', { name: 'Password updated', exact: true })).toBeVisible();
-  expect(requests.updates).toEqual([{ password: 'Recovery-example-2' }, { password: 'Recovery-example-2' }]);
+  // The SDK adds null PKCE fields. Keep exact attributes so role, email and
+  // user/app metadata mutations cannot be hidden by a partial-match assertion.
+  expect(requests.updates).toHaveLength(2);
+  for (const body of requests.updates) {
+    const { code_challenge, code_challenge_method, ...attributes } = body;
+    expect([code_challenge, code_challenge_method]).toEqual([null, null]);
+    expect(attributes).toEqual({ password: 'Recovery-example-2' });
+  }
   expect(requests.userReads).toBeGreaterThanOrEqual(3);
   expect(requests.logouts).toBe(1);
   await expect(page.getByRole('button', { name: 'Update password' })).toHaveCount(0);

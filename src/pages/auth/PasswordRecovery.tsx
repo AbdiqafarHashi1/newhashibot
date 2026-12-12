@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Zap } from 'lucide-react';
 import { isSupabaseClientEnabled, supabase } from '../../lib/supabase';
 import { hasPasswordRecoverySession, subscribePasswordRecovery, updateRecoveredPassword } from '../../lib/passwordRecovery';
@@ -8,6 +8,8 @@ const inputClass = 'mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-800 
 const buttonClass = 'w-full rounded-lg bg-blue-600 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60';
 
 export default function PasswordRecovery({ mode }: { mode: 'request' | 'reset' }) {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const recovering = useSyncExternalStore(subscribePasswordRecovery, hasPasswordRecoverySession, () => false);
   const [checking, setChecking] = useState(mode === 'reset');
   const [email, setEmail] = useState('');
@@ -20,17 +22,20 @@ export default function PasswordRecovery({ mode }: { mode: 'request' | 'reset' }
 
   useEffect(() => {
     if (mode !== 'reset') return;
+    setChecking(true);
     let alive = true;
     void (async () => {
       try { if (isSupabaseClientEnabled) await supabase.auth.getSession(); } catch { /* Invalid links remain blocked. */ }
       // Auth emits PASSWORD_RECOVERY after completing URL initialization.
       await new Promise(resolve => setTimeout(resolve, 0));
       if (!alive) return;
-      window.history.replaceState(window.history.state, '', window.location.pathname);
+      // A second link may change only this route's fragment without remounting.
+      // Keep Router state and the address bar clean after Auth has consumed it.
+      if (search || hash) navigate({ pathname, search: '', hash: '' }, { replace: true });
       setChecking(false);
     })();
     return () => { alive = false; };
-  }, [mode]);
+  }, [mode, pathname, search, hash, navigate]);
 
   async function requestEmail(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError('');
