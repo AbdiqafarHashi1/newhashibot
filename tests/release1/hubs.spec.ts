@@ -1,10 +1,11 @@
+import {authenticateAdministrator,fulfillAdministratorIdentity} from './support/authFixture';
 import {test,expect} from '@playwright/test';
 // Presentation-only admin shell plus intercepted API fixtures. This grants no backend authorization.
 test('Telegram and Growth hubs: routes, channel controls, two goals and unavailable-state honesty',async({page})=>{
- await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','admin-shell'));
+ await authenticateAdministrator(page);
  const channels=['FREE','VIP_CRYPTO','VIP_FOREX_GOLD','ADMIN'].map((audience,i)=>({audience,chat_id:`-100${i}`,enabled:true,verified_at:'2026-10-29T10:00:00Z',source:'DATABASE',legacy_hint:''}));
  const actions:Record<string,unknown>[]=[];let unavailable=false;
- await page.route('**/*.supabase.co/**',async route=>{const url=new URL(route.request().url());let body:Record<string,unknown>={};try{body=route.request().postDataJSON()??{};}catch{/* GET */}
+ await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;const url=new URL(route.request().url());let body:Record<string,unknown>={};try{body=route.request().postDataJSON()??{};}catch{/* GET */}
   if(url.pathname.endsWith('/phase-o-agents')){actions.push(body);const action=body.action;let value:unknown={state:'OK'};
    if(action==='TELEGRAM_OVERVIEW')value={state:'OK',data:{channels,secrets:{bot:true,webhook:true,membershipWorker:true,agentWorker:true,ai:false},health:[],observedAt:'2026-10-29T10:00:00Z'}};
    if(action==='GROWTH_OVERVIEW'){if(unavailable)return route.fulfill({status:503,json:{error:'BACKEND_UNAVAILABLE'}});value={state:'OK',data:{vip_target:1000,free_target:1000,paid_customers:1201,free_customers:1300,confirmed_free_members:1100,confirmed_vip_members:12,both_vip_channels:10,paid_without_telegram_link:2,pending_fulfillment:0,agent_queue:3,awaiting_approval:1,uncertain_deliveries:0,active_campaigns:2,vip_expiring_7d:4,observed_at:'2026-10-29T10:00:00Z',funnel:{landing_visits:2000,signups:300,checkouts:50,renewals:10,churned:2}}};}
@@ -22,7 +23,7 @@ test('Telegram and Growth hubs: routes, channel controls, two goals and unavaila
   if(url.pathname.endsWith('/admin-scheduler-action'))return route.fulfill({json:{success:true,jobs:[{name:'hashibot_agents_5m',active:false,installed:true}]}});
   if(url.pathname.endsWith('/canonical-reporting-worker'))return route.fulfill({json:{success:true,queue:[]}});
   return route.fulfill({json:[]});
- });
+});
  await page.goto('/admin/telegram');await expect(page.getByRole('heading',{name:'Telegram Hub',exact:true}).last()).toBeVisible();await expect(page.getByLabel('Forex & Gold VIP channel ID')).toHaveValue('-1002');
  await page.screenshot({path:`test-results/telegram-hub-${test.info().project.name}.png`,fullPage:true});
  await page.getByLabel('Forex & Gold VIP channel ID').fill('-1009');const forex=page.locator('article').filter({has:page.getByRole('heading',{name:'Forex & Gold VIP',exact:true})});await forex.getByRole('button',{name:'Save paused',exact:true}).click();await expect.poll(()=>actions.some(a=>a.action==='SAVE_CHANNEL'&&a.audience==='VIP_FOREX_GOLD'&&a.chat_id==='-1009'&&a.enabled===false)).toBe(true);
@@ -39,9 +40,9 @@ test('Telegram and Growth hubs: routes, channel controls, two goals and unavaila
 });
 
 test('manual 30-day grant and four-hour Free guide controls use explicit admin actions',async({page})=>{
- await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','admin-shell'));
+ await authenticateAdministrator(page);
  const actions:Record<string,any>[]=[];
- await page.route('**/*.supabase.co/**',async route=>{
+ await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
   const url=new URL(route.request().url());let b:any={};try{b=route.request().postDataJSON()??{};}catch{/* read */}
   if(!url.pathname.endsWith('/phase-o-agents'))return route.fulfill({json:[]});actions.push(b);
   if(b.action==='TELEGRAM_MEMBERS')return route.fulfill({json:{data:{links:[],hasMore:false}}});
@@ -50,7 +51,7 @@ test('manual 30-day grant and four-hour Free guide controls use explicit admin a
   if(b.action==='EVIDENCE_OPTIONS')return route.fulfill({json:{sources:[]}});
   if(b.action==='PREVIEW_FREE_GUIDE')return route.fulfill({json:{templates:['CONDITIONAL means watch and wait.','INVALIDATED means cancel the unfilled idea.']}});
   return route.fulfill({json:{state:'OK'}});
- });
+});
  await page.goto('/admin/customers');await page.getByLabel('Manual VIP customer email').fill('customer@example.test');await page.getByLabel('Manual VIP reason').fill('Owner confirmed 30-day allowance');await page.getByRole('button',{name:'Grant 30-day VIP access'}).click();
  const accessPanel=page.locator('section').filter({has:page.getByRole('heading',{name:'Access support',exact:true})});
  await expect(accessPanel.getByRole('status')).toContainText('30-day VIP access granted');await expect(accessPanel.getByRole('button',{name:'Recover personal Telegram link'})).toBeVisible();

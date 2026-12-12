@@ -200,7 +200,7 @@ export default function Features() {
         },
         {
           name: 'Transparent Outcome Auditing',
-          detail: 'Every signal tracked to TP1/TP2 hit or SL exit with verified outcome metrics.',
+          detail: 'Follow the published entry conditions, observed targets, stops, expiry and strategy-specific exits. These are price observations, not a subscriber profit statement.',
           why: 'Eliminates cherry-picked performance marketing with raw, verifiable data.',
           status: 'Available',
         },

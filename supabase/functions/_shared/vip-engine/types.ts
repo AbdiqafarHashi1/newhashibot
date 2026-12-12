@@ -38,7 +38,7 @@ export type EntryWindow = { zone_low: number; zone_high: number; entry_deadline_
 export type Targets = { sl: number; tp1: number; tp2: number };
 export type SignalTerms = { entry_low: number; entry_high: number; management: 'FULL_TARGET';
   exit_by: string; setup_frame: string; grade?: 'A++' };
-type Identity = { strategy_version?: string; track?: SignalTrack; expected_holding?: string; entry_expires_at?: string; channel: Channel; strategy_id: string; symbol: string; direction: Direction };
+type Identity = { price_basis?: string; strategy_version?: string; track?: SignalTrack; expected_holding?: string; entry_expires_at?: string; channel: Channel; strategy_id: string; symbol: string; direction: Direction };
 export type CancelReason = 'FRONT_RUN_TP1' | 'EXPIRED' | 'CORRELATION_BLOCK';
 export type LifecycleEvent =
   | (Identity & Targets & Partial<SignalTerms> & { signal_status: 'CONDITIONAL'; conditional_id: string; trigger_condition: string;

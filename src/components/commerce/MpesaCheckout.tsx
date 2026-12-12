@@ -33,7 +33,7 @@ export function MpesaCheckout({termDays,productCode='VIP_SIGNALS',executionAccou
       }));
       updatePurchaseAttempt(attemptScope, error ? 'UNCERTAIN' : data?.state === 'ACTION_REQUIRED' || data?.state === 'PROVIDER_PENDING' ? 'PENDING' : data?.state === 'FAILED' ? 'FAILED' : 'READY', data?.checkout_id);
     } catch { updatePurchaseAttempt(attemptScope,'UNCERTAIN'); setMessage('Confirmation was interrupted. Check Billing before trying another payment.'); return; } finally { submitting.current = false; setBusy(false); }
-    if (error || data?.state === 'CHECKOUT_NOT_CONFIGURED') { setMessage('M-Pesa checkout cannot currently be started. Please try again later; do not send money manually.'); return; }
+    if (error || data?.state === 'CHECKOUT_NOT_CONFIGURED') { setMessage('Automated M-Pesa checkout could not be confirmed. Check Billing before using manual verification or starting another payment.'); return; }
     if (data?.checkout_id && (data.state === 'PROVIDER_PENDING' || data.state === 'ACTION_REQUIRED')) {
       setMessage(data.masked_phone ? `Prompt sent to ${data.masked_phone}. Enter your M-Pesa PIN only on your phone. We are awaiting confirmation.` : 'This purchase attempt is already in progress. We are awaiting provider confirmation.');
       navigate(`/payment/result?checkout=${encodeURIComponent(data.checkout_id)}`);

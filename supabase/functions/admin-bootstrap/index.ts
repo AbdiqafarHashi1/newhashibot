@@ -1,85 +1,20 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
-};
-
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
-  }
-
-  try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
-
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
-    if (authErr || !user) {
-      return new Response(JSON.stringify({ error: "Invalid token" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Check if any admin exists
-    const { count } = await supabase
-      .from("profiles")
-      .select("id", { count: "exact" })
-      .eq("role", "admin");
-
-    // Only allow first user to become admin
-    if ((count ?? 0) > 0) {
-      return new Response(
-        JSON.stringify({ error: "Admin already exists. Contact your admin to elevate your role." }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Promote current user to admin
-    const { error: updateErr } = await supabase
-      .from("profiles")
-      .update({ role: "admin" })
-      .eq("id", user.id);
-
-    if (updateErr) {
-      return new Response(JSON.stringify({ error: updateErr.message }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Log this action
-    await supabase.from("audit_logs").insert({
-      actor_user_id: user.id,
-      action: "admin_bootstrap",
-      entity_type: "profile",
-      entity_id: user.id,
-      metadata: { bootstrap: true },
-    });
-
-    return new Response(
-      JSON.stringify({ success: true, message: "You have been promoted to admin!" }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Unknown error";
-    return new Response(JSON.stringify({ error: msg }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+import {createClient} from "npm:@supabase/supabase-js@2.57.4";
+import {configuredOwnerAllowed} from '../_shared/owner-bootstrap.ts';
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization, X-Client-Info, Apikey"};
+const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+Deno.serve(async(req:Request)=>{
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(req.method!=='POST')return reply({state:'BLOCKED',reason:'METHOD_NOT_ALLOWED'},405);
+ try{
+  const db=createClient(Deno.env.get('SUPABASE_URL')??'',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'',{auth:{persistSession:false}});
+  const token=req.headers.get('Authorization')?.replace(/^Bearer\s+/i,'');
+  if(!token)return reply({state:'BLOCKED',reason:'SIGN_IN_REQUIRED'},401);
+  const {data:{user},error}=await db.auth.getUser(token);
+  if(error||!user)return reply({state:'BLOCKED',reason:'SIGN_IN_REQUIRED'},401);
+  if(!configuredOwnerAllowed(Deno.env.get('OWNER_BOOTSTRAP_USER_ID'),user))return reply({state:'BLOCKED',reason:'OWNER_APPROVAL_REQUIRED'},403);
+  const result=await db.rpc('bootstrap_configured_owner',{p_user_id:user.id});
+  if(result.error)return reply({state:'BLOCKED',reason:'OWNER_BOOTSTRAP_UNAVAILABLE'},409);
+  return reply(result.data);
+ }catch{return reply({state:'BLOCKED',reason:'OWNER_BOOTSTRAP_UNAVAILABLE'},503);}
 });

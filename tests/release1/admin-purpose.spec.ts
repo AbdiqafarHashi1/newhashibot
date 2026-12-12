@@ -1,8 +1,9 @@
+import {authenticateAdministrator,fulfillAdministratorIdentity} from './support/authFixture';
 import {test,expect} from '@playwright/test';
 import {EXPECTED_SUPABASE_PROJECT_REF} from '../../src/lib/supabaseEnv';
 test('seven primary workspaces, diagnostics and canonical customer support',async({page})=>{
- await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','admin-shell'));
- await page.route('**/*.supabase.co/**',async route=>{
+ await authenticateAdministrator(page);
+ await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
   const path=new URL(route.request().url()).pathname;
   if(path.endsWith('/profiles'))return route.fulfill({json:[{id:'22222222-2222-4222-8222-222222222222',email:'unlinked@example.test',full_name:'Unlinked customer'}]});
   if(['/phase_h_entitlements','/telegram_memberships','/execution_accounts_safe'].some(table=>path.endsWith(table)))return route.fulfill({json:[],headers:{'content-range':'*/0','access-control-expose-headers':'content-range'}});
@@ -10,7 +11,7 @@ test('seven primary workspaces, diagnostics and canonical customer support',asyn
    return route.fulfill({json:b.action==='TELEGRAM_MEMBERS'?{data:{links:[],hasMore:false}}:{state:'OK',data:{},sources:[]}});
   }
   return route.fulfill({json:[]});
- });
+});
  await page.goto('/admin/customers');await expect(page.getByRole('heading',{name:'Customers & access',exact:true}).last()).toBeVisible();await expect(page.getByText('unlinked@example.test',{exact:true})).toBeVisible();
  if(test.info().project.name==='phone')await page.getByRole('button',{name:'Open Navigation',exact:true}).click();
  const sidebar=page.locator('aside').getByRole('navigation');
@@ -43,8 +44,8 @@ test('retired fictional customer preview cannot grant customer access',async({pa
 });
 
 for (const {product,shown,hidden} of [
- {product:'VIP_SIGNALS',shown:'Live VIP signals',hidden:'Bot execution'},
- {product:'AUTO_EXECUTION',shown:'Bot execution',hidden:'Live VIP signals'},
+ {product:'VIP_SIGNALS',shown:'VIP signals & updates',hidden:'Bot execution'},
+ {product:'AUTO_EXECUTION',shown:'Bot execution',hidden:'VIP signals & updates'},
 ]) {
  test(`customer with ${product} sees only their workspace and cannot open Visual Bridge`,async({page})=>{
   const user={id:'22222222-2222-4222-8222-222222222222',aud:'authenticated',role:'authenticated',email:'workspace@example.test',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
@@ -56,7 +57,7 @@ for (const {product,shown,hidden} of [
     token_type:'bearer',expires_in:3600,expires_at,user,
    }));
   },{ref:EXPECTED_SUPABASE_PROJECT_REF,user});
-  await page.route('**/*.supabase.co/**',route=>{
+  await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
    const url=new URL(route.request().url());
    if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
    if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
@@ -77,7 +78,7 @@ for (const {product,shown,hidden} of [
     occurred_at:'2025-06-03T13:00:00Z',expires_at:'2025-06-03T13:15:00Z',entry:80,stop_loss:78,target1:82,
     target2:84,detail:'Next 15m close above 80.',
    }]});
-   if(url.pathname.endsWith('/my_release1_customer_subscription'))return route.fulfill({body:'null',contentType:'application/json'});
+   if(url.pathname.endsWith('/my_release1_customer_subscription'))return route.fulfill({json:product==='VIP_SIGNALS'?{id:'subscription',user_id:user.id,product_slug:'crypto_signal_room',package_name:'VIP Signals',access_status:'active',payment_status:'paid',verified_commerce:true,starts_at:'2026-01-01T00:00:00Z',expires_at:'2099-01-01T00:00:00Z'}:null});
    const entitled=product==='VIP_SIGNALS';
    if(url.pathname.endsWith('/has_product_entitlement'))return route.fulfill({json:entitled});
    if(url.pathname.endsWith('/my_forex_vip_activity')){
@@ -105,10 +106,10 @@ for (const {product,shown,hidden} of [
    }
    if(url.pathname.endsWith('/phase_h_entitlements')){
     expect(url.searchParams.get('customer_id')).toBe(`eq.${user.id}`);
-    return route.fulfill({json:[{product_code:product,state:'ACTIVE',valid_until:'2099-01-01T00:00:00Z'}]});
+    return route.fulfill({json:[{product_code:product,state:'ACTIVE',valid_from:'2026-01-01T00:00:00Z',valid_until:'2099-01-01T00:00:00Z'}]});
    }
    return route.fulfill({json:[]});
-  });
+});
   await page.goto('/app/dashboard');
   await expect(page.getByRole('heading',{name:shown,exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:hidden,exact:true})).toHaveCount(0);
@@ -158,18 +159,18 @@ for (const {product,shown,hidden} of [
 }
 
 test('Signal Mode admin controls separate reviewed symbols and private evidence',async({page})=>{
-  await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','admin-shell'));
+  await authenticateAdministrator(page);
   const row={strategy_id:'crypto.daily-ema-trend',version:'1.0.0',release_status:'ELIGIBLE',reviewed_symbols:['BTCUSDT','ETHUSDT'],
     enabled_symbols:['BTCUSDT','ETHUSDT'],publication_symbols:['ETHUSDT'],shadow_enabled:false,publication_enabled:false,updated_at:'2026-12-01T00:00:00Z'};
   let saved:any;
-  await page.route('**/*.supabase.co/**',route=>{
+  await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
     const path=new URL(route.request().url()).pathname;
     if(path.endsWith('/vip_signal_strategy_controls'))return route.fulfill({json:[row,{...row,strategy_id:'basis_shock',reviewed_symbols:['AAVEUSDT','BTCUSDT'],enabled_symbols:['AAVEUSDT'],publication_symbols:['AAVEUSDT']},
       {...row,strategy_id:'CR-EMA-SCALP',reviewed_symbols:['SOLUSDT'],enabled_symbols:['SOLUSDT'],release_status:'ELIGIBLE',publication_symbols:['SOLUSDT'],publication_enabled:true},
       {...row,strategy_id:'CR-COMPRESSION',reviewed_symbols:['SOLUSDT'],enabled_symbols:['SOLUSDT'],release_status:'REJECTED',publication_symbols:[]}]});
     if(path.endsWith('/configure_vip_signal_strategy')){saved=route.request().postDataJSON();return route.fulfill({json:null});}
     return route.fulfill({json:[]});
-  });
+});
   await page.goto('/admin/strategies');
   const controls=page.getByRole('region',{name:'Signal Mode strategies'});
   const eth=controls.locator('details').filter({hasText:'BTC/ETH spot trend'});await eth.locator('summary').click();

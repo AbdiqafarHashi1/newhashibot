@@ -34,7 +34,7 @@ export default function FAQ() {
       id: 'sig-2',
       category: 'Signal Mode',
       q: 'Do I need exchange API keys for VIP Signals?',
-      a: 'No. The VIP Signal Room package (3,500 KES/month, 1,200 KES weekly trial, or $29 USD) requires no API keys. Signals are meant for manual execution on any exchange or MT5 broker of your choice.',
+      a: 'No. VIP Signals costs KES 3,500 for 30 days or USD 29 per month through the available checkout. It includes the Crypto and Forex & Gold rooms. You choose whether to trade each setup on a compatible account; broker prices and available instruments may differ.',
     },
     // Crypto Automation
     {
@@ -67,13 +67,25 @@ export default function FAQ() {
       id: 'pay-1',
       category: 'Payments & M-Pesa',
       q: 'How do I pay using M-Pesa?',
-      a: 'Choose M-Pesa on the VIP page and enter your Kenyan phone number. When checkout is activated, enter your PIN only in the Safaricom prompt. Access follows independent provider verification. Do not send money to personal numbers.',
+      a: 'Open Pricing while signed in and follow the current payment instructions. For manual M-Pesa, the payment number is 0748895225. Submit your transaction reference in your account; an administrator verifies the received payment before activating access. Automatic M-Pesa checkout will appear when configured. Never share your M-Pesa PIN.',
     },
     {
       id: 'pay-2',
       category: 'Payments & M-Pesa',
       q: 'How long does account activation take after payment?',
-      a: 'A verified successful provider payment activates your subscription automatically. Pending or uncertain payments do not grant access. Use Billing to check status and recover Telegram access without paying again.',
+      a: 'Manual payment remains pending until the received payment is verified by an administrator. Configured automatic checkout activates access after provider verification. Your Billing page shows the result and expiry. If you already paid, check that status or ask support before paying again.',
+    },
+    {
+      id: 'sig-3', category: 'Signal Mode', q: 'Does a TP1 or TP2 update show my profit?',
+      a: 'No. It records a price level reached on the stated signal feed. Your own entry, spread, fees, position size and fill determine your result. Updates also include stops, cancellations and expiry. Some strategies use a trailing or timed exit instead of fixed targets.',
+    },
+    {
+      id: 'free-1', category: 'General', q: 'Can I use Free without paying?',
+      a: 'Yes. Create your account, choose Free and link Telegram. The Free community includes market context, educational posts and selected previews with private trading levels hidden. No payment or paid subscription is required.',
+    },
+    {
+      id: 'mt5-3', category: 'MT5 Automation', q: 'Can I control the bot from my phone?',
+      a: 'Yes. Use the customer dashboard to see your plan, account and connection status and request Start, Pause new entries or Stop after flat. The requested state and connected runner status are shown separately. MT5 automation still runs on an available Windows terminal or VPS; your phone is the control screen.',
     },
     // Risk & Disclaimers
     {

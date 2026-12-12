@@ -19,6 +19,7 @@ const EXPIRY = 12;
 type Pending = Exposure & { id: string; strategy: string; armedAt: number; observationAt: number; age: number;
   setup: Setup; projected: Targets; public: boolean; params: Params };
 export type PublishedResult = { setupId: string; outcome: 'TP1' | 'STOP' | 'TIME_EXIT'; closedAt: number; exitPrice?: number }
+  | { setupId: string; outcome: 'TP2' | 'RUNNER_STOP'; closedAt: number; exitPrice: number; observedBar: Pick<Bar, 'at'|'open'|'high'|'low'|'close'> }
   | { setupId: string; outcome: 'TIME'; closedAt: number; exitPrice: number }
   | { setupId: string; outcome: 'UNRESOLVED'; closedAt: number; reason:'MISSING_REFERENCE_BARS' };
 type Position = Exposure & { strategy: string; entry: number; targets: Targets; openedAt: number;
@@ -197,6 +198,7 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
         break;
       }
       const adverse = side * (side === 1 ? b.low : b.high), favorable = side * (side === 1 ? b.high : b.low);
+      const runnerWasActive = p.primaryDone;
       const effectiveStop = p.primaryDone ? p.entry : p.targets.sl;
       const stopped = adverse <= effectiveStop * side;
       if (!p.primaryDone && (stopped || favorable >= p.targets.tp1 * side)) {
@@ -211,6 +213,14 @@ function updatePositions(state: EngineState, universe: Map<string, Market['bars'
         p.primaryDone = !stopped;
       }
       if (stopped || favorable >= p.targets.tp2 * side) {
+        // Optional runners retain their original plan. Publish price observations without
+        // changing primary performance records or implying that a subscriber was filled.
+        if (p.published && input.publication && p.targets.tp1 !== p.targets.tp2 && !p.entryWindow &&
+            (runnerWasActive || !stopped && p.primaryDone)) {
+          results.push({setupId:id, outcome:stopped?'RUNNER_STOP':'TP2', closedAt:b.at,
+            exitPrice:stopped?p.entry:p.targets.tp2,
+            observedBar:{at:b.at,open:b.open,high:b.high,low:b.low,close:b.close}});
+        }
         delete state.active[id];
         break;
       }

@@ -49,6 +49,19 @@ test('an admin pause, wrong channel, missing schedule or disabled incentive cann
  assert.equal(shadow.scannerOnlyConfigurationReady,false);
 });
 
+test('OANDA analysis configuration does not require an MT5 runner and is still not connected delivery proof',()=>{
+ const env={...environment,SIGNAL_FOREX_PROVIDER:'oanda',OANDA_SIGNAL_ENVIRONMENT:'practice',OANDA_SIGNAL_TOKEN:'private-token',OANDA_SIGNAL_ACCOUNT_ID:'private-account',OANDA_SIGNAL_FEED_ID:'owner-fx'} as Record<string,string>;
+ delete env.MT5_MARKET_DATA_FEED_ID;delete env.VIP_MARKET_DATA;
+ const snapshot=prepared();snapshot.feeds=[];
+ const report=assessSignalModeReadiness(snapshot,k=>env[k],now);
+ assert.equal(report.scannerOnlyConfigurationReady,true);assert.equal(report.connectedDeliveryProven,false);
+ assert.equal(report.signalForexFeed.provider,'oanda');assert.equal(report.signalForexFeed.connectedProven,false);
+ assert.equal(report.checks.some(c=>c.key==='MT5_MARKET_DATA_FEED_ID'),false);
+ assert.doesNotMatch(JSON.stringify(report),/private-token|private-account/);
+ delete env.OANDA_SIGNAL_TOKEN;
+ assert.equal(assessSignalModeReadiness(snapshot,k=>env[k],now).scannerOnlyConfigurationReady,false);
+});
+
 test('the Admin readiness loader only reads and reports a failed source instead of inventing connected state',async()=>{
  const calls:string[]=[];
  const db={from(table:string){calls.push('read:'+table);const q:any={select:()=>q,eq:()=>q,limit:async()=>({data:[],error:table==='vip_signal_strategy_controls'?{message:'offline'}:null}),maybeSingle:async()=>({data:null,error:null})};return q;},rpc:async(name:string)=>{calls.push(name);return {data:[],error:null};}};

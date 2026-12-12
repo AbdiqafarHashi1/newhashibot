@@ -27,8 +27,8 @@ const apiDb={from:(table:string)=>new Query(table),rpc:async(name:string,args:an
  if(name!=='claim_telegram_fulfillment')throw Error(name);
  const rows=await db.query("with selected as(select id from telegram_fulfillment_requests where status='PENDING' order by created_at limit $1) update telegram_fulfillment_requests set status='CLAIMED',claim_token=gen_random_uuid(),attempt_count=attempt_count+1 where id in(select id from selected) returning *",[args.p_limit]);return {data:rows.rows,error:null};
 }};
-const calls:any[]=[],members=new Map<number,string>();
-const telegram=async(_token:string,method:string,body:any)=>{calls.push({method,body});if(method==='getChatMember')return {status:members.get(Number(body.user_id))??'left'};if(method==='createChatInviteLink'){assert.equal(body.creates_join_request,true);assert.equal(body.member_limit,undefined);return {invite_link:'https://t.me/+fixture'}}if(method==='approveChatJoinRequest')members.set(body.user_id,'member');if(method==='banChatMember')members.set(Number(body.user_id),'kicked');if(method==='unbanChatMember')members.set(Number(body.user_id),'left');return true};
+const calls:any[]=[],members=new Map<string,string>();
+const telegram=async(_token:string,method:string,body:any)=>{calls.push({method,body});if(method==='getChatMember')return {status:members.get(`${body.chat_id}:${body.user_id}`)??'left'};if(method==='createChatInviteLink'){assert.equal(body.creates_join_request,true);assert.equal(body.member_limit,undefined);return {invite_link:'https://t.me/+fixture'}}if(method==='approveChatJoinRequest')members.set(`${body.chat_id}:${body.user_id}`,'member');if(method==='banChatMember')members.set(`${body.chat_id}:${body.user_id}`,'kicked');if(method==='unbanChatMember')members.set(`${body.chat_id}:${body.user_id}`,'left');return true};
 try {
  await db.exec(accountSchema);await commerceSchema(db);
  await db.exec(`create table telegram_links(id uuid primary key default gen_random_uuid(),user_id uuid,telegram_user_id bigint,telegram_username text,telegram_display_name text,status text,product_slug text,access_state text,updated_at timestamptz default now());
@@ -41,10 +41,11 @@ try {
  create table signal_publication_work(id uuid primary key default gen_random_uuid(),signal_id uuid,entity_type text,entity_id uuid,event_type text,event_version integer,destination text,customer_id uuid,event_key text unique,status text,lease_token uuid,lease_expires_at timestamptz);
  create table canonical_lifecycle_events(id uuid primary key default gen_random_uuid(),event_key text,event_type text,event_version integer,signal_id uuid,execution_id uuid,customer_id uuid,account_id uuid,occurred_at timestamptz,payload jsonb,content_hash text);
  create table canonical_telegram_delivery_parts(id uuid primary key default gen_random_uuid(),publication_work_id uuid,message_identity text unique,message_part integer,state text,attempt_count integer,operation text,edited_from_message_id text,telegram_message_id text,updated_at timestamptz);
- insert into telegram_audience_configuration values('VIP','VIP_SIGNALS','-1001',true,now(),'JOIN_REQUEST');
+ insert into telegram_audience_configuration values('VIP_CRYPTO','VIP_SIGNALS','-1001',true,now(),'JOIN_REQUEST'),('VIP_FOREX_GOLD','VIP_SIGNALS','-1002',true,now(),'JOIN_REQUEST');
  insert into commerce_product_prices(product_code,currency,amount_minor,billing_interval,provider,version,fixed_period_days) values('VIP_SIGNALS','KES',350000,'fixed_period','MPESA',1,30);`);
  const j=await readFile('supabase/migrations/20260928180000_phase_j_telegram_membership.sql','utf8');const start=j.indexOf('create or replace function public.consume_telegram_link_token('),end=j.indexOf('\ncreate or replace function public.claim_telegram_fulfillment',start);await db.exec(j.slice(start,end));
  await db.exec(await readFile('supabase/migrations/20261021053541_release1_publication_membership_recovery.sql','utf8'));
+ const deliveryRouting=await readFile('supabase/migrations/20261212204657_subscriber_delivery_contract.sql','utf8');await db.exec(deliveryRouting.slice(0,deliveryRouting.indexOf('-- Retain the existing release')));
  const buy=async(id:string)=>{const co=(await db.query("insert into commerce_checkout_sessions(customer_id,product_code,provider,currency,amount_minor,price_version,idempotency_key,status,safe_return_url,expires_at,external_reference) values($1,'VIP_SIGNALS','MPESA','KES',350000,1,$2,'PROVIDER_PENDING','https://hashibot.app/payment/result',now()+interval '1 hour',$2) returning id",[customer,id])).rows[0].id;
  await db.query("insert into commerce_payment_attempts(checkout_session_id,customer_id,provider,amount_minor,currency,state,provider_state,idempotency_key,external_reference,safe_evidence) values($1,$2,'MPESA',350000,'KES','PENDING','STK_SENT',$3,$3,$4)",[co,customer,id,JSON.stringify({merchant_request_id:'merchant-'+id,sandbox:false})]);return co;};
  const checkout=await buy('request1');assert.equal((await db.query('select count(*)::int n from phase_h_entitlements')).rows[0].n,0,'Pending checkout cannot grant access');
@@ -72,12 +73,14 @@ try {
  await db.query("insert into telegram_onboarding_tokens(user_id,token_hash,expires_at) values($1,'token-hash',now()+interval '10 minutes')",[customer]);
  await db.query("select consume_telegram_link_token('token-hash',7001,'fixture','Fixture')");await assert.rejects(db.query("select consume_telegram_link_token('token-hash',7002,'wrong','Wrong')"),/TOKEN_INVALID_OR_REPLAYED/);
  let run=await processTelegramFulfillmentJobs(apiDb,'mock-token',telegram);assert(run.results.some(x=>x.state==='ACTION_REQUIRED'));
- const join=(user:number)=>handleTelegramJoinRequest(apiDb,{from:{id:user},chat:{id:-1001}},(method,body)=>telegram('mock-token',method,body));
- assert.equal((await join(7002)).state,'DECLINED_NO_ACTIVE_ENTITLEMENT');assert.equal(members.get(7002),undefined);assert.equal((await join(7001)).state,'ACTIVE');
- assert.equal((await db.query('select state from telegram_memberships')).rows[0].state,'ACTIVE');
+ const join=(user:number,chat=-1001)=>handleTelegramJoinRequest(apiDb,{from:{id:user},chat:{id:chat}},(method,body)=>telegram('mock-token',method,body));
+ assert.equal((await join(7002)).state,'DECLINED_NO_ACTIVE_ENTITLEMENT');assert.equal(members.get('-1001:7002'),undefined);assert.equal((await join(7001)).state,'ACTIVE');
+ assert.equal((await db.query("select state from telegram_memberships where audience='VIP_CRYPTO'")).rows[0].state,'ACTIVE');
+ assert.equal((await db.query("select state from telegram_memberships where audience='VIP_FOREX_GOLD'")).rows[0].state,'ACTION_REQUIRED');
+ assert.equal((await join(7001,-1002)).state,'ACTIVE');assert.equal(members.get('-1002:7001'),'member');
  // Renewal uses a distinct server request/payment identity and extends the existing entitlement.
  const renewal=await buy('request2');await process({...event,checkoutId:renewal,providerCheckoutId:'request2',providerPaymentId:'request2'},'renewal');const renewed=(await db.query('select * from phase_h_entitlements')).rows[0];assert(new Date(renewed.valid_until).getTime()>new Date(entitlement.valid_until).getTime());
- await db.query("update phase_h_entitlements set valid_until=now()-interval '1 second'");await db.query('select reconcile_release1_vip_memberships()');run=await processTelegramFulfillmentJobs(apiDb,'mock-token',telegram);assert(run.results.some(x=>x.state==='COMPLETED'));assert.equal(members.get(7001),'left');assert.equal((await join(7001)).state,'DECLINED_NO_ACTIVE_ENTITLEMENT');
+ await db.query("update phase_h_entitlements set valid_until=now()-interval '1 second'");await db.query('select reconcile_release1_vip_memberships()');run=await processTelegramFulfillmentJobs(apiDb,'mock-token',telegram);assert(run.results.some(x=>x.state==='COMPLETED'));assert.equal(members.get('-1001:7001'),'left');assert.equal((await join(7001)).state,'DECLINED_NO_ACTIVE_ENTITLEMENT');
  // The same native processor handles Whop; no redirect or client success grants access.
  const international='44444444-4444-4444-8444-444444444444';await db.query('insert into auth.users(id) values($1)',[international]);
  await db.query("insert into commerce_product_prices(product_code,currency,amount_minor,billing_interval,provider,version,fixed_period_days) values('VIP_SIGNALS','USD',2900,'monthly','WHOP',1,30)");

@@ -42,7 +42,7 @@ async function ordinaryReply(route: Route, url: URL) {
 }
 
 test('readiness without an authenticated session has no inspection call or fabricated prepared count', async ({ page }) => {
-  // Existing local shell access provides presentation only; it creates no session.
+  // A retired browser flag cannot bypass authentication.
   await page.addInitScript(() => sessionStorage.setItem('hashibot.owner-preview.v1', 'admin-shell'));
   let inspections = 0;
   await page.route('**/*.supabase.co/**', route => {
@@ -50,11 +50,8 @@ test('readiness without an authenticated session has no inspection call or fabri
     return route.fulfill({ json: [] });
   });
   await page.goto('/admin/operator/signals?tab=readiness&market=crypto');
-  const panel = page.getByRole('region', { name: 'Signal Mode readiness', exact: true });
-  await expect(panel).toContainText('Configuration unavailable');
-  await expect(panel).toContainText('Sign in as an administrator');
-  await expect(panel.getByRole('button', { name: 'Refresh readiness', exact: true })).toBeDisabled();
-  await expect(panel).not.toContainText('strategies prepared');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('region',{name:'Signal Mode readiness',exact:true})).toHaveCount(0);
   expect(inspections).toBe(0);
 });
 

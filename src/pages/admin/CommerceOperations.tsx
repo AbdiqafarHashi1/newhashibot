@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {AdminLayout} from '../../components/layout/AdminLayout';
 import {CommerceConnections} from '../../components/operations/CommerceConnections';
+import {ManualPaymentReview} from '../../components/operations/ManualPaymentReview';
 import {supabase} from '../../lib/supabase';
 import {
   businessDate, businessMoney, businessProductCodes, confirmedPaymentTotals,
@@ -115,6 +116,7 @@ export default function CommerceOperations() {
       {snapshot && tab === 'subscriptions' && <div className="space-y-3"><p className="text-xs text-zinc-400">Up to {recordLimit} current or attention subscriptions, ordered by period end. Access is enforced by the entitlement service.</p><div className="grid gap-3 sm:grid-cols-2">{snapshot.subscriptions.map(subscription => <article key={subscription.id} className="min-w-0 rounded-lg border border-zinc-800 p-3 text-sm"><h3 className="font-medium">{subscription.product_code.replaceAll('_', ' ')}</h3><p className="mt-1 text-xs text-zinc-400">{subscription.provider} · {businessMoney(subscription.amount_minor, subscription.currency)} · {subscription.status.replaceAll('_', ' ')}</p><p className="mt-2 text-xs text-zinc-400">Period end: {businessDate(subscription.current_period_end)} EAT<br/>Recorded entitlement: {subscription.entitlement_state.replaceAll('_', ' ')}</p><Link className="mt-3 inline-block text-xs text-cyan-300" to={customerLink(subscription.customer_id)}>Customer {subscription.customer_id.slice(0, 8)} · manage access →</Link></article>)}</div>{!snapshot.subscriptions.length && <p className="text-sm text-zinc-400">No current or attention subscriptions in this scope.</p>}</div>}
       {snapshot && tab === 'history' && <div className="space-y-3"><p className="text-xs text-zinc-400">Latest {recordLimit} commerce audit events. Provider references, credentials and restricted evidence are not displayed here.</p>{snapshot.audit.map(event => <article key={event.id} className="flex flex-wrap items-start justify-between gap-2 border-b border-zinc-800 py-2 text-xs"><div><p className="break-words text-zinc-200">{event.event_type.replaceAll('_', ' ')}</p>{event.customer_id && <Link className="mt-1 inline-block text-cyan-300" to={customerLink(event.customer_id)}>Customer {event.customer_id.slice(0, 8)} →</Link>}</div><time className="text-zinc-500" dateTime={event.created_at}>{businessDate(event.created_at)} EAT</time></article>)}{!snapshot.audit.length && <p className="text-sm text-zinc-400">No commerce audit events recorded in this scope.</p>}</div>}
     </section>
+    <ManualPaymentReview customerId={customer || undefined}/>
     <section aria-label="Shared checkout configuration"><h2 className="font-semibold">Shared checkout settings</h2><p className="mt-1 text-sm text-zinc-400">Provider connections and prices below apply to checkout for all customers, including when the billing records above are filtered to one customer.</p><CommerceConnections/></section>
   </main></AdminLayout>;
 }

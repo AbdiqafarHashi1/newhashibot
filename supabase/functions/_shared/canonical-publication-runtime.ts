@@ -1,3 +1,5 @@
+import { conditionalMessage, type ConditionalSetup } from './conditional-signal-service.ts';
+import { PRICE_OBSERVATION, subscriberPriceBasis } from './subscriber-delivery.ts';
 import { renderNativeSignal,type NativeEvent } from './vip-engine/native-reference.ts';
 import { nativeSpec,NATIVE_VERSION } from './vip-engine/native-catalog.ts';
 import { forexVipReleaseEligible } from './forex-vip-releases.ts';
@@ -105,6 +107,16 @@ export class SupabasePublicationStore implements PublicationStore{
       data.payload._publication_hold='CONDITIONAL_PARENT_UNDELIVERED';
    }
   }
+  if(c.entityType==='lifecycle_event' && ['VIP_NATIVE_REFERENCE_RESULT','VIP_FX_REFERENCE_RESULT','VIP_CRYPTO_REFERENCE_OUTCOME','VIP_SPOT_MANAGEMENT'].includes(data.event_type)) {
+    const source=await this.db.from('canonical_lifecycle_events').select('payload').eq('event_key',data.payload?.setup_id+':CONFIRMED').eq('event_type','VIP_CONDITIONAL').maybeSingle();
+    if(source.error)throw Error('REFERENCE_PRICE_BASIS_UNAVAILABLE');
+    const plan=source.data?.payload?.lifecycle;
+    if(plan && source.data.payload.channel===data.payload.channel && plan.parent_conditional_id===data.payload.setup_id) {
+      data.payload={...data.payload, ...(plan.price_basis?{price_basis:plan.price_basis}:{}),
+        ...(data.event_type==='VIP_FX_REFERENCE_RESULT' && data.payload.level==null && ['TP1','STOP'].includes(data.payload.outcome)
+          ? {level:data.payload.outcome==='TP1'?plan.tp1:plan.sl} : {})};
+    }
+  }
   if(c.entityType==='lifecycle_event' && data.event_type==='VIP_NATIVE_REFERENCE_RESULT' &&
       !await this.parentReceived(data.payload?.setup_id+':CONFIRMED:'+c.destination,c.destination))
     data.payload._publication_hold='NATIVE_CONFIRMATION_UNDELIVERED';
@@ -152,10 +164,16 @@ export class SupabasePublicationStore implements PublicationStore{
 }
 export class TelegramCanonicalTransport implements PublicationTransport{
  constructor(private db:any,private fetcher:typeof fetch=fetch){}
- async send(i:{destination:any;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string}):Promise<SendResult>{const token=getBotToken();let chatId=channelRegistry.getDestination(i.destination)?.chatId??"";if(i.destination==="free"||i.destination==="admin"){try{chatId=await resolveHubChat(this.db,i.destination==="free"?"FREE":"ADMIN",chatId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="vip_forex_gold"||i.destination==="vip_crypto"){const audience=i.destination==="vip_forex_gold"?"VIP_FOREX_GOLD":"VIP_CRYPTO";try{chatId=await resolveHubChat(this.db,audience);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="customer"){const {data,error}=await this.db.from("telegram_links").select("telegram_user_id,access_state").eq("user_id",i.customerId).eq("access_state","ACTIVE").maybeSingle();if(error)return{kind:"retry",retryAfterMs:5000,reason:`DESTINATION_LOOKUP:${error.message}`};chatId=String(data?.telegram_user_id??"")}if(!token||!chatId)return{kind:"permanent",reason:!token?"TELEGRAM_BOT_TOKEN_MISSING":"TELEGRAM_DESTINATION_MISSING"};
+ private async customerChatId(customerId:string|null):Promise<string>{
+  if(!customerId)return '';
+  const {data,error}=await this.db.from('telegram_links').select('telegram_user_id').eq('user_id',customerId).eq('status','connected').not('telegram_user_id','is',null).order('updated_at',{ascending:false}).limit(1).maybeSingle();
+  if(error)throw Error('CUSTOMER_TELEGRAM_IDENTITY_UNAVAILABLE');
+  return data?.telegram_user_id==null?'':String(data.telegram_user_id);
+ }
+ async send(i:{destination:any;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string}):Promise<SendResult>{const token=getBotToken();let chatId=channelRegistry.getDestination(i.destination)?.chatId??"";if(i.destination==="free"||i.destination==="admin"){try{chatId=await resolveHubChat(this.db,i.destination==="free"?"FREE":"ADMIN",chatId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="vip_forex_gold"||i.destination==="vip_crypto"){const audience=i.destination==="vip_forex_gold"?"VIP_FOREX_GOLD":"VIP_CRYPTO";try{chatId=await resolveHubChat(this.db,audience);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="customer"){try{chatId=await this.customerChatId(i.customerId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"CUSTOMER_TELEGRAM_IDENTITY_UNAVAILABLE"};}}if(!token||!chatId)return{kind:"permanent",reason:!token?"TELEGRAM_BOT_TOKEN_MISSING":"TELEGRAM_DESTINATION_MISSING"};
   try{const response=await this.fetcher(`https://api.telegram.org/bot${token}/sendMessage`,{method:"POST",headers:{"Content-Type":"application/json","X-HashiBot-Message-Identity":i.identity},body:JSON.stringify({chat_id:chatId,text:i.text,parse_mode:i.parseMode??"HTML",disable_web_page_preview:true}),signal:AbortSignal.timeout(8000)}),body=await response.json().catch(()=>({})) as any;if(response.ok&&body.ok===true&&body.result?.message_id)return{kind:"accepted",messageId:String(body.result.message_id)};const classified=classifyDeliveryError(response.status,String(body.description??response.statusText));return classified.permanent?{kind:"permanent",reason:String(body.description??response.statusText)}:{kind:"retry",retryAfterMs:classified.retryAfterSeconds*1000,reason:String(body.description??response.statusText)}}catch(e){return{kind:"uncertain",reason:`NETWORK_RESULT_UNKNOWN:${safeTransportError(e)}`}}
  }
- async edit(i:{destination:any;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string;messageId:string}):Promise<SendResult>{const token=getBotToken();let chatId=channelRegistry.getDestination(i.destination)?.chatId??"";if(i.destination==="free"||i.destination==="admin"){try{chatId=await resolveHubChat(this.db,i.destination==="free"?"FREE":"ADMIN",chatId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="vip_forex_gold"||i.destination==="vip_crypto"){const audience=i.destination==="vip_forex_gold"?"VIP_FOREX_GOLD":"VIP_CRYPTO";try{chatId=await resolveHubChat(this.db,audience);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="customer"){const {data}=await this.db.from("telegram_links").select("telegram_user_id,access_state").eq("user_id",i.customerId).eq("access_state","ACTIVE").maybeSingle();chatId=String(data?.telegram_user_id??"")}if(!token||!chatId)return{kind:"permanent",reason:"TELEGRAM_DESTINATION_MISSING"};try{const response=await this.fetcher(`https://api.telegram.org/bot${token}/editMessageText`,{method:"POST",headers:{"Content-Type":"application/json","X-HashiBot-Message-Identity":i.identity},body:JSON.stringify({chat_id:chatId,message_id:i.messageId,text:i.text,parse_mode:i.parseMode??"HTML",disable_web_page_preview:true}),signal:AbortSignal.timeout(8000)}),body=await response.json().catch(()=>({})) as any;if(response.ok&&body.ok===true)return{kind:"accepted",messageId:i.messageId};const description=String(body.description??response.statusText);if(response.status===400&&/message to edit not found|message can't be edited/i.test(description))return{kind:"missing_original",reason:description};const classified=classifyDeliveryError(response.status,description);return classified.permanent?{kind:"permanent",reason:description}:{kind:"retry",retryAfterMs:classified.retryAfterSeconds*1000,reason:description}}catch(e){return{kind:"uncertain",reason:`EDIT_RESULT_UNKNOWN:${safeTransportError(e)}`}}}
+ async edit(i:{destination:any;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string;messageId:string}):Promise<SendResult>{const token=getBotToken();let chatId=channelRegistry.getDestination(i.destination)?.chatId??"";if(i.destination==="free"||i.destination==="admin"){try{chatId=await resolveHubChat(this.db,i.destination==="free"?"FREE":"ADMIN",chatId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="vip_forex_gold"||i.destination==="vip_crypto"){const audience=i.destination==="vip_forex_gold"?"VIP_FOREX_GOLD":"VIP_CRYPTO";try{chatId=await resolveHubChat(this.db,audience);}catch{return{kind:"retry",retryAfterMs:5000,reason:"TELEGRAM_CHANNEL_LOOKUP_UNAVAILABLE"};}}if(i.destination==="customer"){try{chatId=await this.customerChatId(i.customerId);}catch{return{kind:"retry",retryAfterMs:5000,reason:"CUSTOMER_TELEGRAM_IDENTITY_UNAVAILABLE"};}}if(!token||!chatId)return{kind:"permanent",reason:"TELEGRAM_DESTINATION_MISSING"};try{const response=await this.fetcher(`https://api.telegram.org/bot${token}/editMessageText`,{method:"POST",headers:{"Content-Type":"application/json","X-HashiBot-Message-Identity":i.identity},body:JSON.stringify({chat_id:chatId,message_id:i.messageId,text:i.text,parse_mode:i.parseMode??"HTML",disable_web_page_preview:true}),signal:AbortSignal.timeout(8000)}),body=await response.json().catch(()=>({})) as any;if(response.ok&&body.ok===true)return{kind:"accepted",messageId:i.messageId};const description=String(body.description??response.statusText);if(response.status===400&&/message to edit not found|message can't be edited/i.test(description))return{kind:"missing_original",reason:description};const classified=classifyDeliveryError(response.status,description);return classified.permanent?{kind:"permanent",reason:description}:{kind:"retry",retryAfterMs:classified.retryAfterSeconds*1000,reason:description}}catch(e){return{kind:"uncertain",reason:`EDIT_RESULT_UNKNOWN:${safeTransportError(e)}`}}}
 }
 export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
@@ -168,17 +186,20 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
     !['LONG','SHORT'].includes(p.direction)||(p.outcome==='UNRESOLVED'?(p.level!=null||p.net_r!=null||!['MISSING_REFERENCE_BARS','MISSING_INDICATOR_HISTORY'].includes(p.reason)):(!Number.isFinite(p.level)||p.level<=0))||
     typeof p.setup_id!=='string'||!p.setup_id.startsWith('vip-v1:'+p.strategy_id+':'+p.symbol+':'+p.direction+':'))throw Error('NATIVE_OUTCOME_INVALID');
   if(p.outcome==='UNRESOLVED')return [{text:'HASHIBOT · '+p.symbol+' · '+spec.label+'\nReference tracking ended: incomplete price history. No verified exit price or scored result. Manage any remaining position according to its original protection.\nRef '+p.setup_id}];
-  const labels:Record<string,string>={TP1:'Profit exit reached',STOP:'Stop reached',TIME_EXIT:'Scheduled exit',REGIME_EXIT:'Strategy exit',TRAIL_UPDATE:'Protective stop raised'};
+  const labels:Record<string,string>={TP1:'Strategy exit threshold reached',STOP:'Stop reached',TIME_EXIT:'Scheduled exit',REGIME_EXIT:'Strategy exit',TRAIL_UPDATE:'Protective stop raised'};
   return [{text:'HASHIBOT · '+p.symbol+' · '+spec.label+'\n'+labels[p.outcome]+' · '+Number(p.level.toPrecision(9))+
-    '\n'+(spec.venue==='SPOT'?'Spot':'Broker BID')+' reference price.\nRef '+p.setup_id}];
+    '\nPrice basis: '+subscriberPriceBasis(p.price_basis,spec.venue==='SPOT'?'Spot reference':'Broker BID reference').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'\n'+PRICE_OBSERVATION+'\nRef '+p.setup_id}];
  }
  if(t.eventType==='VIP_FX_REFERENCE_RESULT'){
   if(audience!=='vip_forex_gold'||p.channel!==audience||p.kind!=='BID_CHART_REFERENCE'||
-     !/^[A-Z]{6}$/.test(p.symbol)||!['TP1','STOP','TIME'].includes(p.outcome)||typeof p.setup_id!=='string'||
+     !/^[A-Z]{6}$/.test(p.symbol)||!['TP1','TP2','RUNNER_STOP','STOP','TIME'].includes(p.outcome)||typeof p.setup_id!=='string'||
      !/^vip-v1:[A-Za-z0-9._:-]+$/.test(p.setup_id))throw Error('FX_REFERENCE_RESULT_INVALID');
   if(p.outcome==='TIME' && !(Number.isFinite(p.exit_price) && p.exit_price>0))throw Error('FX_REFERENCE_RESULT_INVALID');
-  const result=p.outcome==='TIME'?`Scheduled time exit at ${Number(p.exit_price.toPrecision(9))}`:p.outcome==='TP1'?'Primary target reached':'Stop reached';
-  return [{text:`HASHIBOT · ${p.symbol}\n${result} on the broker BID chart.\nRef ${p.setup_id}`}];
+  if(['TP2','RUNNER_STOP'].includes(p.outcome) && !(Number.isFinite(p.level)&&p.level>0))throw Error('FX_REFERENCE_RESULT_INVALID');
+  const labels:Record<string,string>={TP1:'TP1 reached',TP2:'TP2 reached',RUNNER_STOP:'Runner stop at entry reached',STOP:'Stop reached'};
+  const result=p.outcome==='TIME'?`Scheduled time exit at ${Number(p.exit_price.toPrecision(9))}`:labels[p.outcome]+(Number.isFinite(p.level)?' · '+Number(p.level.toPrecision(9)):' · published level');
+  const basis=subscriberPriceBasis(p.price_basis,'broker BID chart').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return [{text:`HASHIBOT · ${p.symbol}\n${result}.\nPrice basis: ${basis}.\n${PRICE_OBSERVATION}\nRef ${p.setup_id}`}];
  }
  if(t.eventType==='VIP_SPOT_MANAGEMENT'){
   const valid=['TRAIL_UPDATE','TRAIL_STOP','REGIME_EXIT'].includes(p.outcome) && p.strategy_version==='1.0.0' &&
@@ -192,13 +213,13 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
   return [{text:'HASHIBOT · '+p.symbol+' · SWING · Binance Spot\n'+description+'\nClosed-candle reference. Subscriber fills and costs can differ.\nRef '+p.setup_id}];
  }
  if(t.eventType==='VIP_CRYPTO_REFERENCE_OUTCOME'){
-  if(audience!=='vip_crypto'||p.channel!=='vip_crypto'||!['STOP','TP1','TIME_EXIT'].includes(p.outcome)||
+  if(audience!=='vip_crypto'||p.channel!=='vip_crypto'||!['STOP','TP1','TP2','RUNNER_STOP','TIME_EXIT'].includes(p.outcome)||
      !/^[A-Z0-9]+USDT$/.test(p.symbol)||!['LONG','SHORT'].includes(p.direction)||
      !/^vip-v1:[A-Za-z0-9_.-]+:[A-Z0-9]+USDT:(LONG|SHORT):[0-9]+$/.test(p.setup_id)||
      !Number.isFinite(p.level)||p.level<=0)throw Error('VIP_REFERENCE_OUTCOME_INVALID');
   const level=Number(p.level.toPrecision(9));
-  const description=p.outcome==='TIME_EXIT'?'Closed at the published time limit':p.outcome==='TP1'?'Primary target reached':'Stop reached';
-  return [{text:`HASHIBOT · ${p.symbol} · ${p.direction}\n${description} · ${level}\nReference outcome from closed market candles. Subscriber fills and costs can differ.\nRef ${p.setup_id}` }];
+  const description=p.outcome==='TIME_EXIT'?'Published time exit':p.outcome==='TP1'?'TP1 reached':p.outcome==='TP2'?'TP2 reached':p.outcome==='RUNNER_STOP'?'Runner stop at entry reached':'Stop reached';
+  return [{text:`HASHIBOT · ${p.symbol} · ${p.direction}\n${description} · ${level}\nObserved price milestone from closed market candles. Subscriber fills and costs can differ.\nRef ${p.setup_id}` }];
  }
  if(t.eventType==='VIP_FREE_SAMPLE'){
   if(audience!=='free')throw Error('FREE_SIGNAL_PUBLICATION_SCOPE_INVALID');
@@ -228,7 +249,7 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
   if(audience==='free')return [{text:renderFreeConditionalSample(p.state),parseMode:'HTML' as const}];
   const conditionalVip=audience==='vip_crypto'||audience==='vip_forex_gold';
   if(conditionalVip&&!p._prior_product_delivery){assertVipStrategy(p.state?.strategy??p.strategy_id);if(!productEntryQuality(p.state?.strategy??p.strategy_id,p.state,t.occurredAt))throw Error('PRODUCT_ENTRY_QUALITY_REQUIRED');}
-  const text=(conditionalVip?vipSetupTag(p.state?.strategy??p.strategy_id)+'\n'+removeRawWinRates(p.message):p.message)+(conditionalVip?'\n\n'+VIP_RISK_FOOTER:'')+(gap?`\nAdmin review: ${p.state.result??'Outcome unknown'}`:'');
+  const text=(conditionalVip?vipSetupTag(p.state?.strategy??p.strategy_id)+'\n'+removeRawWinRates(conditionalMessage(p.state as ConditionalSetup)):p.message)+(conditionalVip?'\n\n'+VIP_RISK_FOOTER:'')+(gap?`\nAdmin review: ${p.state.result??'Outcome unknown'}`:'');
   if(audience!=='admin'&&!subscriberCopySafe(text))throw Error('SUBSCRIBER_DIAGNOSTIC_BLOCKED');
   const escaped=text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   return splitMessageSafely(escaped,4000).map(text=>({text,parseMode:"HTML" as const}));

@@ -1,5 +1,11 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 12 — Market readiness and Phase 5 setup boundary
+
+The owner now explicitly defines **Phase 5 as Supabase restoration and connected setup**, after Phase 4's God Mode/customer/public UI. Current continuation: `codex/market-readiness-phase5-prep-20261212`, based on merged PR #299 (`dd495f2ee83a8b37365ae8e070fc1653450232f7`). [Customer release](../releases/PHASE4-MARKET-READINESS-20261212.md) and [exact restoration sequence, connected proof matrix and owner inputs](../releases/PHASE5-CONNECTED-SETUP.md).
+
+The release adds verified manual M-Pesa, canonical subscription recognition, secure signup/owner bootstrap, customer execution controls, two-room Telegram onboarding and price-based updates, and an optional read-only OANDA Signal Mode feed independent of MT5 execution. Local SQL/browser fixtures are not production customer receipts. The existing Supabase project remains inactive until the owner resolves billing; reconcile existing IDs and schedules rather than reset it. Publish the authorized frontend only, then follow the Phase 5 runbook. No new research, strategy-performance promotion, provider order or real channel send belongs to this release.
+
 ## December 12 — Phase 4 God Mode admin and frontend release
 
 The latest owner instruction makes **Phase 4 the admin UI**, followed by Supabase billing/restoration and connected setup. This supersedes earlier sections that called Supabase activation Phase 4. Branch: `codex/phase4-god-mode-release-20261212`, from merged customer-readiness PR #297 (`08c9309450bddd31dd582912a119e26ed41294c4`). [Release scope and exact continuation](../releases/PHASE4-ADMIN-20261212.md).

@@ -1,4 +1,5 @@
 import type { PaperLifecycleStatus, PaperSide, PaperTransitionEvidence } from "./paper-trade-lifecycle.ts";
+import { containsAccountResult, PRICE_OBSERVATION, SUBSCRIBER_RISK, subscriberTime } from './subscriber-delivery.ts';
 
 export type ProfessionalTelegramMessageType = "NEW_SIGNAL" | "ENTRY_TRIGGERED" | "TP1_HIT" | "BREAK_EVEN_SET" | "TP2_HIT" | "STOP_HIT" | "SIGNAL_EXPIRED" | "SIGNAL_CANCELLED" | "TRADE_CLOSED" | "OPERATIONAL_WARNING";
 export type ProfessionalTelegramChannel = "free" | "vip" | "admin";
@@ -32,17 +33,23 @@ export function channelsForProfessionalMessage(type: ProfessionalTelegramMessage
 
 function safe(value: string): string { return value.replace(/(?:sk_live|service_role|apikey|token|secret|password)[=:]\S+/gi, "[redacted]").replace(/[\u0000-\u001f]/g, " ").trim(); }
 function price(value: number | undefined | null, market: string, symbol: string): string { if (value === undefined || value === null || !Number.isFinite(value)) return "—"; const decimals = symbol.toUpperCase() === "XAUUSD" ? 2 : market.toLowerCase() === "forex" ? symbol.toUpperCase().endsWith("JPY") ? 3 : 5 : Math.abs(value) >= 100 ? 2 : 5; return value.toFixed(decimals); }
-function label(type: ProfessionalTelegramMessageType): string { return ({ NEW_SIGNAL: "🚀 NEW SIGNAL", ENTRY_TRIGGERED: "⚡ ENTRY TRIGGERED", TP1_HIT: "🎯 TP1 HIT", BREAK_EVEN_SET: "🛡️ BREAK EVEN SET", TP2_HIT: "🏁 TP2 HIT", STOP_HIT: "🛑 STOP HIT", SIGNAL_EXPIRED: "⌛ SIGNAL EXPIRED", SIGNAL_CANCELLED: "🚫 SIGNAL CANCELLED", TRADE_CLOSED: "🏁 TRADE CLOSED", OPERATIONAL_WARNING: "⚠️ OPERATIONAL WARNING" } as const)[type]; }
+function label(type: ProfessionalTelegramMessageType): string { return ({ NEW_SIGNAL: "HASHIBOT · NEW SIGNAL", ENTRY_TRIGGERED: "HASHIBOT · ENTRY CONDITION REACHED", TP1_HIT: "HASHIBOT · TP1 REACHED", BREAK_EVEN_SET: "HASHIBOT · STOP REFERENCE MOVED TO ENTRY", TP2_HIT: "HASHIBOT · TP2 REACHED", STOP_HIT: "HASHIBOT · STOP REACHED", SIGNAL_EXPIRED: "HASHIBOT · SIGNAL EXPIRED", SIGNAL_CANCELLED: "HASHIBOT · SIGNAL CANCELLED", TRADE_CLOSED: "HASHIBOT · PRICE TRACKING CLOSED", OPERATIONAL_WARNING: "HASHIBOT · OPERATIONAL WARNING" } as const)[type]; }
 
 export function renderProfessionalTelegramMessage(message: ProfessionalTelegramMessage): string {
   const rows = [label(message.type), "", `Reference: ${safe(message.signal_reference)}`, `Market: ${safe(message.market.toUpperCase())}`, `Symbol: ${safe(message.symbol.toUpperCase())}`, `Direction: ${message.side.toUpperCase()}`];
-  if (message.type === "NEW_SIGNAL") rows.push(`Strategy: ${safe(message.strategy_display_name)}${message.strategy_version ? ` v${safe(message.strategy_version)}` : ""}`, `Timeframe: ${safe(message.timeframe)}`, `Grade / Confidence: ${safe(message.grade ?? "—")} / ${message.confidence ?? "—"}`, `Entry: ${price(message.entry_low, message.market, message.symbol)} – ${price(message.entry_high, message.market, message.symbol)}`, `Stop Loss: ${price(message.stop_loss, message.market, message.symbol)}`, `TP1: ${price(message.tp1, message.market, message.symbol)}`, `TP2: ${price(message.tp2, message.market, message.symbol)}`, `Risk / Reward: ${message.risk_reward?.toFixed(2) ?? "—"}R`, `Expiry: ${message.expires_at ?? "—"}`);
-  else rows.push(`Event Price: ${price(message.event_price, message.market, message.symbol)}`, `Result: ${message.realized_r === undefined || message.realized_r === null ? "—" : `${message.realized_r >= 0 ? "+" : ""}${message.realized_r.toFixed(2)}R`}`);
+  if (message.type === "NEW_SIGNAL") {
+    rows.push(`Strategy: ${safe(message.strategy_display_name)}`, `Timeframe: ${safe(message.timeframe)}`, `Entry zone: ${price(message.entry_low, message.market, message.symbol)} – ${price(message.entry_high, message.market, message.symbol)}`, `Stop loss: ${price(message.stop_loss, message.market, message.symbol)}`);
+    if (Number.isFinite(message.tp1)) rows.push(`${message.tp2 === message.tp1 || message.tp2 == null ? 'Target' : 'TP1'}: ${price(message.tp1, message.market, message.symbol)}`);
+    if (Number.isFinite(message.tp2) && message.tp2 !== message.tp1) rows.push(`TP2: ${price(message.tp2, message.market, message.symbol)}`);
+    if (message.tp1 == null && message.tp2 == null) rows.push('Exit management: follow the original strategy updates; no fixed targets published.');
+    if (message.expires_at) rows.push(`Entry deadline: ${subscriberTime(message.expires_at)}`);
+    rows.push('Only enter while the published entry conditions remain valid. Skip an expired setup or a plan whose stop or target has already traded.');
+  } else if (Number.isFinite(message.event_price)) rows.push(`Observed price: ${price(message.event_price, message.market, message.symbol)}`);
   if (message.session_context) rows.push(`Session: ${safe(message.session_context)}`);
-  if (message.evidence?.length) rows.push(`Evidence: ${message.evidence.slice(0, 3).map(safe).join("; ")}`);
-  if (message.closure_reason) rows.push(`Closure: ${safe(message.closure_reason)}`);
+  if (message.evidence?.length) rows.push(`Price evidence: ${message.evidence.slice(0, 3).filter(v => !containsAccountResult(v)).map(safe).join("; ")}`);
+  if (message.closure_reason && !containsAccountResult(message.closure_reason)) rows.push(`Tracking reason: ${safe(message.closure_reason)}`);
   if (message.warning) rows.push(`Warning: ${safe(message.warning)}`);
-  rows.push(`Time: ${new Date(message.occurred_at).toISOString()}`, "", "Educational signal only. Size risk independently. Not financial advice.");
+  rows.push(`Time: ${subscriberTime(message.occurred_at)}`, "", PRICE_OBSERVATION, SUBSCRIBER_RISK);
   return rows.join("\n").slice(0, 4096);
 }
 

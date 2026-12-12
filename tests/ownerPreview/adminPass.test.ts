@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('Admin workspace opens current state without establishing backend authentication', async () => {
+test('retired Admin workspace entry requires login and storage flags never grant authority', async () => {
   const values = new Map<string, string>();
   const redirects: string[] = [];
   Object.defineProperty(globalThis, 'window', { configurable: true, value: {
@@ -11,9 +11,13 @@ test('Admin workspace opens current state without establishing backend authentic
   try {
     const state = await import('../../src/lib/ownerPreview/state');
     state.enterOwnerPreview();
-    assert.equal(state.isAdminPass(), true);
+    assert.equal(state.isAdminPass(), false);
+    values.set(state.PREVIEW_FLAG, 'active');
     assert.equal(state.isOwnerPreview(), false);
-    assert.equal(redirects[0], '/admin/launch');
+    values.set(state.PREVIEW_FLAG, 'admin-shell');
+    assert.equal(state.isAdminPass(), false);
+    assert.equal(state.isOwnerPreview(), false);
+    assert.equal(redirects[0], '/login?returnTo=%2Fadmin%2Flaunch');
     state.exitOwnerPreview();
     assert.equal(state.isAdminPass(), false);
     assert.equal(redirects[1], '/');

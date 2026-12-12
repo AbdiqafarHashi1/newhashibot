@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { usePreviewViewer } from '../../contexts/OwnerPreviewContext';
 import { supabase } from '../../lib/supabase';
 
-type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1' | 'TIME_EXIT' | 'TRAIL_UPDATE' | 'TRAIL_STOP' | 'REGIME_EXIT' | 'UNRESOLVED';
+type Status = 'CONDITIONAL' | 'CONFIRMED' | 'CANCELLED' | 'STOP' | 'TP1' | 'TP2' | 'RUNNER_STOP' | 'TIME_EXIT' | 'TRAIL_UPDATE' | 'TRAIL_STOP' | 'REGIME_EXIT' | 'UNRESOLVED';
 type ChannelRow = {
   setup_id: string; occurred_at: string; status: Status; symbol: string; direction: string;
   entry: number; stop_loss: number; target1: number | null; target2: number | null; track?: string; expected_holding?: string; management?: string; entry_expires_at?: string; detail: string | null; expires_at?: string | null;
   entry_low?: number | null; entry_high?: number | null; exit_by?: string | null; outcome_price?: number | null;
 };
 const labels: Record<Status, string> = {
-  CONDITIONAL: 'Watching', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', STOP: 'Stop reached', TP1: 'Primary target reached',
+  CONDITIONAL: 'Watching', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', STOP: 'Stop reached', TP1: 'Primary target reached', TP2: 'TP2 reached', RUNNER_STOP: 'Runner stop at entry reached',
   UNRESOLVED: 'Reference outcome unavailable', TIME_EXIT: 'Time limit reached', TRAIL_UPDATE:'Protective stop raised', TRAIL_STOP:'Trailing stop reached', REGIME_EXIT:'Daily trend exit',
 };
 const cancelReasons: Record<string, string> = {
@@ -75,8 +75,8 @@ export function CryptoVipChannel() {
         {row.status === 'CONDITIONAL' && <p className="mt-1 text-sm text-zinc-400">{row.detail}
           {row.expires_at && <> · Expires <time dateTime={row.expires_at}>{localTime.format(new Date(row.expires_at))} EAT</time></>}
         </p>}
-        {['STOP','TP1','TIME_EXIT','TRAIL_STOP','REGIME_EXIT'].includes(row.status) && <p className="mt-1 text-xs text-zinc-400">
-          Reference outcome from closed market candles{row.outcome_price != null && <> · {price.format(row.outcome_price)}</>}.
+        {['STOP','TP1','TP2','RUNNER_STOP','TIME_EXIT','TRAIL_STOP','REGIME_EXIT'].includes(row.status) && <p className="mt-1 text-xs text-zinc-400">
+          Observed price milestone from closed market candles{row.outcome_price != null && <> · {price.format(row.outcome_price)}</>}.
         </p>}
       </li>)}</ul>}
   </section></>;

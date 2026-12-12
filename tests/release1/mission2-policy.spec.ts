@@ -1,3 +1,4 @@
+import {authenticateAdministrator,fulfillAdministratorIdentity} from './support/authFixture';
 import {test,expect,type Page} from '@playwright/test';
 import { EXPECTED_SUPABASE_PROJECT_REF } from '../../src/lib/supabaseEnv';
 
@@ -10,12 +11,12 @@ async function authenticatedLab(page: Page, role = 'admin') {
   const payload = btoa(JSON.stringify({ sub: user.id, role: 'authenticated', exp: Math.floor(Date.now()/1000)+3600 }));
   localStorage.setItem(`sb-${ref}-auth-token`, JSON.stringify({ access_token: `e30.${payload}.fixture`, refresh_token: 'browser-fixture', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now()/1000)+3600, user }));
  }, {ref: EXPECTED_SUPABASE_PROJECT_REF,user});
- await page.route('**/*.supabase.co/**',route=>{
+ await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
   const path = new URL(route.request().url()).pathname;
   if (path.endsWith('/auth/v1/user')) return route.fulfill({json:user});
   if (path.endsWith('/profiles')) return route.fulfill({json:{...user,full_name:'Lab Admin',role}});
   return route.fulfill({json:[]});
- });
+});
 }
 
 test('Backtest Lab distinguishes canonical policy verification from legacy research without inventing results',async({page})=>{
@@ -69,17 +70,18 @@ for (const role of ['user', 'owner']) {
  });
 }
 
-test('temporary Admin workspace runs saved research and CSV tools while Supabase is paused', async ({page}) => {
- await page.addInitScript(()=>sessionStorage.setItem('hashibot.owner-preview.v1','admin-shell'));
- await page.route('**/*.supabase.co/**',route=>route.fulfill({status:503,json:{error:'Supabase paused'}}));
+test('authenticated administrator uses saved research when online history is unavailable', async ({page}) => {
+ await authenticateAdministrator(page);
+ await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;return route.fulfill({status:503,json:{error:'Supabase paused'}});
+});
  const onlineReads: string[] = [];
  page.on('request',r=>{if (/validation_(runs|outcomes)/.test(r.url())) onlineReads.push(r.url());});
  await page.goto('/admin/backtest');
  await expect(page.getByRole('heading',{name:'Backtest Lab',exact:true})).toBeVisible();
  await expect(page.getByRole('status').filter({hasText:'1,159 Trades'})).toBeVisible();
  await page.getByLabel('Trade source', {exact:true}).selectOption('ONLINE');
- await expect(page.getByText(/Admin workspace is offline/)).toBeVisible();
- expect(onlineReads).toEqual([]);
+ await expect(page.getByText(/Online connection unavailable/)).toBeVisible();
+ expect(onlineReads.length).toBeGreaterThan(0);
  const sourceDownload = page.waitForEvent('download');
  await page.getByRole('button',{name:'Download Source CSV',exact:true}).click();
  expect((await sourceDownload).suggestedFilename()).toMatch(/source-trades\.csv$/);
@@ -92,8 +94,9 @@ test('temporary Admin workspace runs saved research and CSV tools while Supabase
  await expect(page.getByRole('navigation',{name:'Backtest workflow'})).toBeVisible();
 });
 
-test('Backtest still requires login without the explicit temporary Admin workspace', async ({page}) => {
- await page.route('**/*.supabase.co/**',route=>route.fulfill({json:[]}));
+test('Backtest requires login', async ({page}) => {
+ await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;return route.fulfill({json:[]});
+});
  await page.goto('/admin/backtest');
  await expect(page).toHaveURL(/\/login$/);
 });

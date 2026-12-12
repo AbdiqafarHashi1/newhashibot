@@ -1,0 +1,139 @@
+# Phase 5 — restore services and prove the customer journey
+
+Owner direction: 12 December 2026, Africa/Nairobi. This follows Phase 4 God Mode and the market-readiness frontend release. It supersedes older checkpoints that called Supabase activation Phase 4.
+
+## What is ready, and what is still a connected check
+
+The release prepares secure signup and owner access, product-aware customer pages, manual M-Pesa collection and review, canonical subscriptions, two-room Telegram onboarding, price-based signal updates, and an optional OANDA signal-analysis feed. The seven existing God Mode workspaces remain the operating interface. The frontend deployment does not deploy SQL, Edge Functions, Telegram configuration or an MT5 runner.
+
+Controlled tests cover important parts of the journey, including real local SQL and browser fixtures. They do not prove that a normal customer has completed the journey against the restored production services. Keep the connected receipt table below explicitly pending until each observation exists. No new strategy-performance result is claimed.
+
+Use the existing Supabase project **`uqiwbzfcntlcyyewawfc`**. Its last observed status was inactive with unpaid invoices. Preserve the existing users, payments, channels, providers and historical evidence; do not create a replacement or reset its database.
+
+## 1. Restore and inspect before enabling work
+
+1. Owner pays all outstanding Supabase invoices, restores the existing project and checks the actual organization plan. Supabase documents that overdue invoices pause projects and downgrade an organization to Free; paying the invoices makes restoration possible. It does not prove restoration has completed.
+2. Inspect actual project health, database size, storage, current usage, migration history, installed functions, secrets by name, active cron jobs, worker flags and existing account controls. Retain a backup/export appropriate to the restored project before changing historical records.
+3. Quiesce existing scanner/editorial/fulfillment/maintenance schedules and execution dispatch while reconciling old configuration. Existing external runners must also remain stopped. A paused project may retain previously active schedules; do not assume a fresh empty installation.
+4. Compare local and remote migration histories with the reviewed activation tooling and `docs/release1/DEPLOYMENT_RUNBOOK.md`. Apply only the missing reviewed migrations in order. Do not edit already-applied migrations or repair history blindly.
+5. Include the prior Phase 4 `20261212160000_signal_editorial_readiness.sql` and this release's manual-commerce, owner-bootstrap and subscriber-delivery migrations. Manual collection starts paused. Confirm that state in Commerce and keep it paused until the controlled connected rehearsal.
+6. Deploy the matching Edge Functions, including the hardened `admin-bootstrap`, before exposing customer signup. Confirm deployed versions. The deploy script discovers the reviewed function set; frontend Git deployment alone is insufficient.
+
+Free can support schema/function setup, signup, receipt review, Telegram rehearsals and a bounded demo pilot if actual resource use fits. Published limits include a 500 MB database, 500,000 Edge Function invocations and a 150-second Free worker wall-clock limit. These are ceilings, not a capacity guarantee. Start with a small scope, measure duration/invocations/database growth, and expand deliberately. Do not enable every scanner, AI/editorial or execution schedule together. Pro does not supply a broker account, market-data licence or MT5 host.
+
+## 2. Authentication and owner access
+
+- Confirm the production Site URL and redirect allowlist for the actual public domain and active Netlify host. Check registration, confirmation, login, logout, password reset and the preserved return destination on a phone.
+- Use a normal customer email address outside the Supabase organization for the signup test. The default Supabase mail service is restricted to organization team addresses; configure custom SMTP or the supported mail hook and verify delivery, rate limits and sender authentication.
+- Inspect the existing administrator roster because old test configuration or the former profile-write policy may have left unintended administrators. Preserve the correct owner and record any correction.
+- Public signup always creates a customer. If there is no existing administrator, bind `OWNER_BOOTSTRAP_USER_ID` to the intended verified owner's exact Auth UUID and use the authenticated bootstrap flow. It cannot be claimed by the first arbitrary signup. If an administrator already exists, bootstrap is closed for other users.
+- Confirm that a forged metadata role, a previous browser bypass flag, a failed profile query and a direct `/admin/...` URL do not confer administrator access.
+
+## 3. Payments and product recognition
+
+Current manual recipient: **0748895225**, M-Pesa Send Money. Confirm the displayed recipient name before publishing the instructions.
+
+The existing canonical VIP prices are **KES 1,200 for seven paid days** and **KES 3,500 for thirty days**. Seven days is a paid term, not a free trial. Prices shown at checkout must come from current server configuration. Execution collection requires an approved account-specific KES price and a connected account; do not infer a KES conversion from the USD marketing price.
+
+Manual flow:
+
+1. Customer signs up, selects the term, pays and submits the M-Pesa reference, sender details and receipt time.
+2. Submission stays pending and grants no access. The owner matches the reference, amount, sender and recipient statement in Commerce, then approves or rejects with a review reason.
+3. Approval creates the canonical payment, subscription and entitlement atomically. Its evidence says `ADMIN_MANUAL_MPESA` and `provider_api_verified: false`; it does not impersonate Daraja. The purchased term begins at approval or extends existing verified paid time.
+4. The dashboard/Billing page must show the same canonical term and expiry. Duplicate submission or approval must not extend it again. Courtesy manual onboarding remains a distinct owner grant, not a fabricated paid receipt.
+
+For the rehearsal, explicitly enable collection in Commerce only for the controlled test interval and pause it again if any connected stage fails. Do not invite ordinary buyers to pay until their onboarding and delivery path has been observed.
+
+When Daraja is ready, enter its credentials through secure configuration, verify the intended Till/Paybill/shortcode, callback destination and production environment, and test actual provider confirmation plus duplicate/failure handling. A browser success page or sandbox callback never establishes production payment. Manual collection can remain available alongside verified automation. Free signup and Free channel access must never call a payment flow.
+
+## 4. Reconcile Telegram destinations and identity
+
+Inventory existing records first. Request a missing channel ID from the owner only if it cannot be recovered and verified from the connected configuration.
+
+| Audience | Intended destination and access |
+|---|---|
+| `FREE` | Public education, market context and appropriately masked previews; no paid subscription required. |
+| `VIP_CRYPTO` | Private Crypto VIP room; canonical active VIP subscription and verified Telegram identity. |
+| `VIP_FOREX_GOLD` | Private Forex & Gold VIP room; the same canonical VIP subscription, independently checked room admission. |
+| `ADMIN` | Private operational alerts, separated from customer rooms. |
+
+One VIP purchase covers both VIP rooms. Existing obsolete `VIP` queue records must be reconciled with the two current audiences; do not point both audiences at one room just to satisfy a configuration check. Preserve execution-customer private messages as their own scope.
+
+Verify the bot username and token, webhook URL/secret, room type and exact numeric ID, and the bot's post/edit/invite/approve/restrict permissions required by the current transport. Use a customer's one-use deep link to bind identity; do not substitute a manually typed username. Validate fresh personal join links, a genuine join request and the corresponding membership receipt in each room.
+
+Check wrong-room denial, expired access removal, renewal readmission, link-token replay, repeated joins, delayed fulfillment and duplicate transport retries. The same room must have a confirmed parent signal receipt before its follow-up can be sent.
+
+## 5. Connect analysis prices without requiring MT5 execution
+
+Crypto keeps its existing exchange klines. Forex/Gold signal analysis can select the new read-only OANDA adapter; the MT5 execution bridge remains independent.
+
+| Secure setting | Purpose |
+|---|---|
+| `SIGNAL_FOREX_PROVIDER=oanda` | Select OANDA for Signal Mode analysis. The default remains `mt5` for compatibility. |
+| `OANDA_SIGNAL_ENVIRONMENT=practice` | Begin with the eligible practice API. `live` selects the live data host, not permission to trade. |
+| `OANDA_SIGNAL_ACCOUNT_ID` | Eligible v20 account whose instrument coverage is checked. |
+| `OANDA_SIGNAL_TOKEN` | Secret API credential; never put it in frontend variables, logs or chat. |
+| `OANDA_SIGNAL_FEED_ID` | Stable non-secret identity for the reconciled analysis feed. |
+
+OANDA is account-authenticated, not an anonymous public forex equivalent of exchange klines. Its v20 API is unavailable for some OANDA divisions. Confirm the owner's eligible account, available instruments including XAU/USD, request limits and permission for the intended paid-signal use. Do not promise universal Kenyan availability or commercial redistribution rights. Twelve Data's free individual tier is not a substitute for a commercial data agreement.
+
+The adapter verifies account coverage, tradeable fresh bid/ask quotes, valid completed UTC candles and fixed read-only endpoints. It rejects stale/closed/malformed data, unavailable Gold and unsupported DXY rather than manufacturing a substitute. An open signal book cannot silently switch its feed identity. Reconcile old open Forex records first; preserve their source and original plan. The identity includes environment and the operator's feed ID: when changing the OANDA account, rotate `OANDA_SIGNAL_FEED_ID` too. Do not reuse an identity for a different account pricing source.
+
+Use the authenticated Provider Health signal-feed test for EUR/USD, GBP/USD and XAU/USD. Record provider/environment, instrument, candle close, quote timestamp and error status. Then run a bounded scanner pass and confirm the actual approved strategy output, source label and correct channel. Check the real calendar/calendar-key path and configured session hours separately. A successful API response is not a strategy-performance result.
+
+## 6. Professional content and observed updates
+
+Subscribers should receive the original setup, why it is being watched, its declared entry/invalidation/management plan and a short risk reminder. Free previews keep entry, stop and target prices hidden under the existing policy.
+
+For a strategy that declares two targets, publish **TP1 reached** and **TP2 reached** from observed market prices, with the original signal reference and source. Retain honest stop/invalidation, expiry, cancellation and unresolved states. A target-free trailing strategy keeps its own management description; never invent TP2 for it. A reference-price event is not a customer's broker fill, realised profit or a cash-return statement. Do not publish paper dollar P&L or turn TP1 into a claim that every customer won.
+
+Reconcile existing approved education, market analysis, risk reminders, Free incentives and editorial schedules. Check each message's intended audience, current approval, quiet hours, cooldown and actual Nairobi send time before enabling the bounded schedule. Do not create performance promises or send repeated promotional content to VIP simply because a scheduler is working.
+
+## 7. Required connected receipts
+
+Record timestamps, scoped non-secret IDs and outcomes in a new dated receipt file. Keep personal information and secret values out of public source.
+
+| Test | Evidence required | Initial status |
+|---|---|---|
+| Normal signup | Non-owner customer confirms email and returns to intended page; role remains customer. | Pending restoration |
+| Free access | Website/Free channel works without checkout or paid grant. | Pending restoration |
+| Manual VIP purchase | Real controlled receipt, owner review, canonical term/expiry and dashboard access. | Pending restoration |
+| Telegram link | One-use token binds the same authenticated customer to the intended Telegram user. | Pending restoration |
+| Both VIP rooms | Separate join request, bot approval and membership observation for Crypto and Forex/Gold. | Pending restoration |
+| Negative access | Unpaid/wrong identity cannot enter VIP; unrelated account records stay inaccessible. | Pending restoration |
+| Transport rehearsal | Clearly labelled TEST setup and updates reach the dedicated test audience, with Telegram message IDs. | Pending restoration |
+| Real signal | A real admitted setup reaches its actual intended room and customer feed with matching source/plan. | Pending real setup |
+| Real follow-up | First genuine price milestone or other lifecycle event refers to its original signal and same room. | Pending real price event |
+| Retry/expiry/renewal | Repeated processing creates no duplicate grant; expired access revoked and verified renewal restored. | Pending restoration |
+| Editorial | Approved education/context/incentive reaches only its mapped audience at the expected Nairobi time. | Pending restoration |
+
+A labelled synthetic transport rehearsal proves delivery mechanics only. A fixture, prewritten TP2 or payment screenshot cannot substitute for the genuine market and provider observations in the following rows.
+
+## 8. First execution pilot
+
+A small demo pilot may run on Free if measured use fits. Choose one exact owner/customer account, provider and environment first. Record credentials securely, contract/instrument specification, balance snapshot, account policy, strategy selection, risk limits, runner heartbeat and order permissions. Start with the existing Bybit demo path if that is the chosen crypto account; do not treat Binance testnet, Bybit demo and a prop account as interchangeable.
+
+For MT5 execution, install the reviewed bridge on an always-on compatible Windows terminal/host and verify the account/server identity. The phone controls HashiBot's interface; selecting Android does not install or run an MT5 EA on the phone. An OANDA analysis feed does not provide this execution host.
+
+Observe Start request → runner acknowledgement → protected demo order → management/close → immutable provider receipt. Then verify Pause new entries and Stop after positions close on that same account. A saved Start request must not display invented running state, accuracy or uptime. Expired execution access still permits protective Pause/Stop but not Start. Supabase Pro can follow after the pilot; upgrade based on measured load and operational requirements.
+
+## Owner's short checklist
+
+1. Pay outstanding Supabase invoices, restore the existing project and tell us when it is accessible.
+2. Confirm the owner login email and a separate test customer email/Telegram account. We can recover UUIDs from the restored project.
+3. Confirm access to the bot and four intended rooms, and grant missing bot rights. Provide only IDs/usernames that cannot be recovered; enter tokens securely.
+4. Confirm the displayed M-Pesa recipient name for 0748895225. Perform one controlled payment and match it in the actual recipient statement during the rehearsal.
+5. Provide an eligible market-data account/token through secure setup if OANDA is chosen. We will check Gold coverage and the intended usage terms before paid publication.
+6. Choose the first demo execution provider/account. MT5 host and terminal setup can follow without blocking Telegram Signal Mode tests.
+7. Later: supply the approved Daraja/Till configuration and decide on Pro after the first measured setup/pilot.
+
+Everything recoverable from existing configuration—channel IDs, provider IDs, old schedules, migrations, products and current owner identity—should be reconciled by the implementation worker rather than asked for again.
+
+## References and continuation
+
+- [Supabase billing FAQ](https://supabase.com/docs/guides/platform/billing-faq), [pricing](https://supabase.com/pricing), [function limits](https://supabase.com/docs/guides/functions/limits), [function pricing](https://supabase.com/docs/guides/functions/pricing), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
+- [OANDA v20 introduction](https://developer.oanda.com/rest-live-v20/introduction/), [development guide](https://developer.oanda.com/rest-live-v20/development-guide/), [account-scoped pricing/candles](https://developer.oanda.com/rest-live-v20/pricing-ep/).
+- [Twelve Data individual pricing](https://twelvedata.com/pricing), [business pricing](https://twelvedata.com/pricing-business), [terms](https://twelvedata.com/terms).
+- [Phase 4 admin release](PHASE4-ADMIN-20261212.md), [market-readiness release](PHASE4-MARKET-READINESS-20261212.md), and `docs/release1/DEPLOYMENT_RUNBOOK.md`.
+
+Next worker: first verify billing restoration and quiesce old jobs, then execute the sequence above and save connected receipts. Do not restart the completed strategy grids or promote draft PR #298 to solve a setup task.

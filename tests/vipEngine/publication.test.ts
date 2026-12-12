@@ -66,7 +66,7 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     assert.equal(audienceAllows(claim, truth), true);
     assert.equal(audienceAllows({ ...claim, destination: 'vip_forex_gold' }, truth), false);
     assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Projected entry 100/);
-    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Expires \d{4}-\d{2}-\d{2} .* UTC/);
+    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Expires .* EAT/);
     assert.throws(() => renderCanonicalTruth(truth, 'vip_forex_gold'), /SCOPE/);
     const next = at + 900_000;
     const nextTime = new Date(next).toISOString();
@@ -141,7 +141,7 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     assert.equal(result.length, 2);
     assert.deepEqual(result[1].payload, { kind: 'RESULT', symbol: 'BTCUSDT', outcome: 'STOP', reference: preview[0].payload.reference });
     const resultTruth = { ...truth, eventType: 'VIP_FREE_SAMPLE', payload: result[1].payload };
-    assert.match(renderCanonicalTruth(resultTruth, 'free')[0].text, /Stopped out/);
+    assert.match(renderCanonicalTruth(resultTruth, 'free')[0].text, /Stop reached/);
     assert.throws(() => renderCanonicalTruth(resultTruth, 'vip_crypto'), /SCOPE/);
 
     const freeLegacy = { ...truth, eventType: 'CONDITIONAL_SETUP', payload: {
@@ -218,7 +218,7 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const timed = (await db.query<any>('select * from my_crypto_vip_channel() where setup_id=$1', [freshId])).rows[0];
     assert.deepEqual([timed.status, +timed.entry_low, +timed.entry_high, +timed.outcome_price], ['TIME_EXIT',98,102,102.5]);
     assert.match(renderCanonicalTruth({ ...outcomeTruth, payload: { ...fact.payload, setup_id: freshId,
-      outcome: 'TIME_EXIT', level: 102.5 } }, 'vip_crypto')[0].text, /time limit · 102.5/);
+      outcome: 'TIME_EXIT', level: 102.5 } }, 'vip_crypto')[0].text, /Published time exit · 102.5/);
     const stillReleased = async () => (await db.query<{ok:boolean}>(
       "select vip_crypto_entry_released($1,'CONFIRMED') as ok", [freshId])).rows[0].ok;
     assert.equal(await stillReleased(), true);

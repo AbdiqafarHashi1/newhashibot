@@ -94,7 +94,7 @@ test('one admitted Gold fixture carries its entry contract through VIP, masked F
   assert.equal(confirmed.sl,98);
   assert.equal(confirmed.tp1,101.5);
   assert.equal(confirmed.tp2,confirmed.tp1);
-  assert.match(renderVipLifecycle(confirmed),/Entry zone 99.3 to 100.7.*12:16 UTC[\s\S]*Full target 101.5[\s\S]*14:00 UTC/);
+  assert.match(renderVipLifecycle(confirmed),/Entry zone 99.3 to 100.7.*15:16 EAT[\s\S]*Full target 101.5[\s\S]*17:00 EAT/);
   const masked=renderFreeVipSample({kind:'PREVIEW',symbol:'XAUUSD',direction:'LONG',reference:'abc123456789',...win},iso(at),at);
   assert.doesNotMatch(masked,/99\.3|100\.7|101\.5|12:16|14:00/);
   const injected={...confirmed,entry_window:{...win,id:'forged',side:'sell',source:'wrong'}};
@@ -147,7 +147,7 @@ test('runtime scans only Gold range dependencies and never publishes a private s
   },rpc:async (name:string,args:any)=>{assert.equal(name,expectedCommit);writes.push(args);return {data:true};}};
   for(const mode of ['SHADOW','PUBLISH'] as const){
     expectedCommit = mode === 'SHADOW' ? 'commit_vip_shadow_batch' : 'commit_vip_engine_batch';
-    const result=await runVipBatch(db,{mode,forex:true,crypto:false,now:at,forexResearchShadow:true});
+    const result=await runVipBatch(db,{mode,forex:true,crypto:false,now:at,forexResearchShadow:true,feedIdentity:'owner'});
     assert.equal(result.symbols,mode==='SHADOW'?1:0);
     assert.equal(result.candles,mode==='SHADOW'?250:0);
     assert.deepEqual(result.errors,[]);

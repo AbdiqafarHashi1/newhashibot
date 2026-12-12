@@ -11,6 +11,9 @@ import { getFrontendSupabaseUrl } from '../../lib/supabaseEnv';
 
 interface RuntimeConfig {
   provider?: string;
+  signal_forex_provider?: string;
+  signal_forex_environment?: string | null;
+  signal_forex_configuration_error?: string | null;
   fallbacks?: string[];
   demo_fallback?: boolean;
   research_providers?: Record<string, { purpose: string; runtime_enabled: boolean }>;
@@ -52,6 +55,7 @@ interface ForexProviderTestRow {
   last_candle_time: string | null;
   candle_count: number;
   quote_latest_price: number | null;
+  quote_observed_at?: string | null;
   classified_status: string;
   error?: string | null;
 }
@@ -281,12 +285,13 @@ export default function ProviderHealth() {
       const res = await fetch(`${getFrontendSupabaseUrl()}/functions/v1/market-scanner`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ debug_forex_provider_test: true, timeframe: '15m' }),
+        body: JSON.stringify({ debug_signal_forex_test: true, timeframe: '15m', symbols: ['EURUSD', 'GBPUSD', 'XAUUSD'] }),
+        signal: AbortSignal.timeout(30_000),
       });
       const json = await res.json() as ForexProviderTestResult;
       setForexTestResult(json);
     } catch (e) {
-      setForexTestResult({ success: false, provider: runtimeConfig?.provider ?? 'mt5', error: e instanceof Error ? e.message : 'unknown' });
+      setForexTestResult({ success: false, provider: runtimeConfig?.signal_forex_provider ?? 'unavailable', error: e instanceof Error ? e.message : 'unknown' });
     } finally {
       setTestingForex(false);
     }
@@ -308,6 +313,7 @@ export default function ProviderHealth() {
     { label: 'SIGNAL_ENABLE_CRYPTO=true', ok: runtimeConfig?.signal_enable_crypto !== false, expected: String(runtimeConfig?.signal_enable_crypto ?? true) },
     { label: 'SIGNAL_ENABLE_FOREX optional', ok: true, expected: String(runtimeConfig?.signal_enable_forex ?? false) },
     { label: 'FOREX_DATA_PROVIDER=mt5', ok: runtimeConfig?.provider === 'mt5', expected: runtimeConfig?.provider ?? 'runtime unavailable' },
+    { label: 'Signal analysis feed', ok: !!runtimeConfig?.signal_forex_provider && !runtimeConfig?.signal_forex_configuration_error, expected: runtimeConfig?.signal_forex_configuration_error ?? ([runtimeConfig?.signal_forex_provider, runtimeConfig?.signal_forex_environment].filter(Boolean).join(' / ') || 'not verified') },
     { label: 'Twelve Data runtime disabled', ok: runtimeConfig?.research_providers?.twelvedata?.runtime_enabled === false, expected: runtimeConfig?.research_providers?.twelvedata?.purpose ?? 'runtime unavailable' },
     { label: 'FOREX_SCAN_MIN_INTERVAL_MINUTES', ok: true, expected: String(runtimeConfig?.forex_scan_min_interval_minutes ?? 60) },
     { label: 'FOREX_MAX_PROVIDER_CALLS_PER_SCAN', ok: true, expected: String(runtimeConfig?.forex_max_provider_calls_per_scan ?? 6) },
@@ -406,8 +412,8 @@ export default function ProviderHealth() {
           {binanceResult && <div className={`mt-3 px-3 py-2.5 rounded-lg text-xs border ${binanceResult.ok ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' : 'bg-red-500/10 border-red-500/20 text-red-300'}`}>{binanceResult.msg}</div>}
         </div>
         <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-          <div className="text-sm font-semibold mb-1 flex items-center gap-2"><Info size={14} className="text-blue-400" /> Forex Provider</div>
-          <p className="text-xs text-zinc-500 mb-3">Reads all six canonical Forex/Gold symbols through MT5MarketDataProvider and its durable latest/candle tables. It never contacts a research provider or creates signals.</p>
+          <div className="text-sm font-semibold mb-1 flex items-center gap-2"><Info size={14} className="text-blue-400" /> Forex & Gold signal feed</div>
+          <p className="text-xs text-zinc-400 mb-3">Checks EURUSD, GBPUSD and XAUUSD on the configured signal feed ({runtimeConfig?.signal_forex_provider ?? 'unverified'}). Reads closed candles and current quotes without creating signals. OANDA analysis can work without an MT5 runner; execution connections are checked separately.</p>
           <button onClick={testForexProvider} disabled={testingForex || !session}
             className="inline-flex items-center gap-2 border border-zinc-700 hover:border-zinc-500 text-zinc-300 hover:text-white px-4 py-2 rounded-lg text-sm transition-colors disabled:opacity-50">
             {testingForex ? <RefreshCw size={13} className="animate-spin" /> : <Wifi size={13} />}
@@ -419,9 +425,10 @@ export default function ProviderHealth() {
               {forexTestResult.results?.map(row => (
                 <div key={row.input_symbol} className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-zinc-300">
                   <span>Symbol</span><span className="font-mono">{row.input_symbol} → {row.mapped_symbol}</span>
-                  <span>Durable read status</span><span className="font-mono">{row.classified_status}</span>
+                  <span>Feed read status</span><span className="font-mono">{row.classified_status}</span>
                   <span>Candles</span><span className="font-mono">{row.candle_count} ({safeDate(row.first_candle_time)} → {safeDate(row.last_candle_time)})</span>
                   <span>Latest price</span><span className="font-mono">{row.quote_latest_price ?? '—'}</span>
+                  <span>Quote observed</span><span>{safeDate(row.quote_observed_at)}</span>
                   {row.error && <><span>Error</span><span className="font-mono break-words">{row.error}</span></>}
                 </div>
               ))}
