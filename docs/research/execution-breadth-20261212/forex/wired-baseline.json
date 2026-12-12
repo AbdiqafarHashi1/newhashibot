@@ -1,0 +1,1914 @@
+{
+  "schema": "execution-breadth-forex-source-baseline/v1",
+  "asOf": "2026-12-12",
+  "sourceMainCommit": "08c9309450bddd31dd582912a119e26ed41294c4",
+  "rows": [
+    {
+      "provider": "MT5_PERSONAL",
+      "mode": "PERSONAL",
+      "defaultSourceIds": [
+        "gold.native-momentum-15-48-2-5",
+        "gold.native-band-reentry-15-48-3-5",
+        "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+        "forex.native-band-reentry-60-12-2-5"
+      ],
+      "ownerApprovedSelectableIds": [
+        "forex.execution-h1-trend-m15-pullback",
+        "forex.execution-london-failed-breakout",
+        "gold.execution-dollar-confirmed-pullback",
+        "forex.execution-session-first-pullback-scalp",
+        "gold.execution-session-first-pullback-scalp",
+        "forex.custom-replacement-gold-rsi-h1-v1",
+        "forex.custom-replacement-eurusd-london-h1-v1",
+        "forex.custom-replacement-eurusd-compression-h1-v1",
+        "forex.complementary-ema-pullback",
+        "gold.native-momentum-15-48-2-5",
+        "gold.native-momentum-60-24-2-5",
+        "gold.native-band-reentry-15-48-3-5",
+        "forex.native-band-reentry-60-12-2-5",
+        "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+        "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+        "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+        "gold.rsi-trailing-15-48-1.5-5-h96",
+        "gold.frontier-compression-15-24-1.5-5-h96"
+      ],
+      "sandboxSelectableChoices": [
+        {
+          "id": "forex.execution-h1-trend-m15-pullback",
+          "label": "forex.execution h1 trend m15 pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.execution-london-failed-breakout",
+          "label": "forex.execution london failed breakout",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.execution-dollar-confirmed-pullback",
+          "label": "gold.execution dollar confirmed pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.execution-session-first-pullback-scalp",
+          "label": "forex.execution session first pullback scalp",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.execution-session-first-pullback-scalp",
+          "label": "gold.execution session first pullback scalp",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-gold-rsi-h1-v1",
+          "label": "forex.custom replacement gold rsi h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-london-h1-v1",
+          "label": "forex.custom replacement eurusd london h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+          "label": "forex.custom replacement eurusd compression h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.complementary-ema-pullback",
+          "label": "forex.complementary-ema-pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.rsi-trailing-15-48-1.5-5-h96",
+          "label": "gold.rsi trailing 15 48 1.5 5 h96",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.frontier-compression-15-24-1.5-5-h96",
+          "label": "gold.frontier compression 15 24 1.5 5 h96",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-momentum-15-48-2-5",
+          "label": "gold.native momentum 15 48 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-momentum-60-24-2-5",
+          "label": "gold.native momentum 60 24 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-band-reentry-15-48-3-5",
+          "label": "gold.native band reentry 15 48 3 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-band-reentry-60-12-2-5",
+          "label": "forex.native band reentry 60 12 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+          "label": "forex.native sweep retest 60 16 2 5 usdjpy h72",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+          "label": "forex.native squeeze 15 48 2 3 usdjpy h12",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+          "label": "forex.native rsi2 15 48 2 5 gbpusd h24 v0.0008",
+          "market": "FOREX",
+          "demoOnly": true
+        }
+      ],
+      "presets": [
+        {
+          "id": "reviewed",
+          "label": "Personal · audited growth lineup",
+          "ids": [
+            "gold.native-momentum-15-48-2-5",
+            "gold.native-band-reentry-15-48-3-5",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+            "forex.native-band-reentry-60-12-2-5"
+          ]
+        },
+        {
+          "id": "all-reviewed-comparison",
+          "label": "Admin comparison · all earlier reviewed configurations",
+          "ids": [
+            "gold.native-momentum-15-48-2-5",
+            "gold.native-momentum-60-24-2-5",
+            "gold.native-band-reentry-15-48-3-5",
+            "forex.native-band-reentry-60-12-2-5",
+            "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+            "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+            "gold.frontier-compression-15-24-1.5-5-h96",
+            "gold.rsi-trailing-15-48-1.5-5-h96",
+            "forex.complementary-ema-pullback"
+          ]
+        },
+        {
+          "id": "gold-trailing",
+          "label": "Gold · focused RSI trailing",
+          "ids": [
+            "gold.rsi-trailing-15-48-1.5-5-h96"
+          ]
+        },
+        {
+          "id": "gold-momentum-focused",
+          "label": "Gold · focused momentum · 15m",
+          "ids": [
+            "gold.native-momentum-15-48-2-5"
+          ]
+        },
+        {
+          "id": "gold-compression",
+          "label": "Admin comparison · Gold compression · full 5R",
+          "ids": [
+            "gold.frontier-compression-15-24-1.5-5-h96"
+          ]
+        },
+        {
+          "id": "gold",
+          "label": "Gold · momentum & reversal",
+          "ids": [
+            "gold.native-momentum-15-48-2-5",
+            "gold.native-band-reentry-15-48-3-5"
+          ]
+        },
+        {
+          "id": "forex",
+          "label": "Forex · reviewed setups",
+          "ids": [
+            "forex.native-band-reentry-60-12-2-5",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008"
+          ]
+        }
+      ],
+      "candidatePresets": [
+        {
+          "id": "forex.custom-replacement-gold-rsi-h1-v1",
+          "label": "Gold H1 · trend RSI pullback (measured release)",
+          "ids": [
+            "forex.custom-replacement-gold-rsi-h1-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-london-h1-v1",
+          "label": "EURUSD H1 · London range break (measured release)",
+          "ids": [
+            "forex.custom-replacement-eurusd-london-h1-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+          "label": "EURUSD H1 · compression release (measured release)",
+          "ids": [
+            "forex.custom-replacement-eurusd-compression-h1-v1"
+          ]
+        },
+        {
+          "id": "forex-standard-candidates",
+          "label": "Forex & Gold Standard · trend candidates",
+          "ids": [
+            "forex.execution-h1-trend-m15-pullback",
+            "gold.execution-dollar-confirmed-pullback"
+          ]
+        },
+        {
+          "id": "forex-aggressive-candidates",
+          "label": "Forex & Gold Aggressive · session and trend candidates",
+          "ids": [
+            "forex.execution-h1-trend-m15-pullback",
+            "forex.execution-london-failed-breakout",
+            "gold.execution-dollar-confirmed-pullback"
+          ]
+        },
+        {
+          "id": "forex-turbo-candidates",
+          "label": "Forex Turbo · five-minute scalp candidate",
+          "ids": [
+            "forex.execution-session-first-pullback-scalp"
+          ]
+        },
+        {
+          "id": "gold-scalp-candidates",
+          "label": "Gold · scanner-based five-minute scalp candidate",
+          "ids": [
+            "gold.execution-session-first-pullback-scalp"
+          ]
+        }
+      ],
+      "actualDatabaseSelection": "NOT_OBSERVED",
+      "actualConnectedAccount": "NOT_OBSERVED"
+    },
+    {
+      "provider": "MT5_PROP",
+      "mode": "PROP_EVALUATION",
+      "defaultSourceIds": [
+        "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+        "forex.native-band-reentry-60-12-2-5"
+      ],
+      "ownerApprovedSelectableIds": [
+        "forex.custom-funded-exhaustion-v1",
+        "forex.execution-h1-trend-m15-pullback",
+        "forex.execution-london-failed-breakout",
+        "gold.execution-dollar-confirmed-pullback",
+        "forex.custom-replacement-gold-rsi-h1-v1",
+        "forex.custom-replacement-eurusd-london-h1-v1",
+        "forex.custom-replacement-eurusd-compression-h1-v1",
+        "forex.complementary-ema-pullback",
+        "gold.native-momentum-15-48-2-5",
+        "gold.native-momentum-60-24-2-5",
+        "gold.native-band-reentry-15-48-3-5",
+        "forex.native-band-reentry-60-12-2-5",
+        "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+        "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+        "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+        "gold.rsi-trailing-15-48-1.5-5-h96",
+        "gold.frontier-compression-15-24-1.5-5-h96"
+      ],
+      "sandboxSelectableChoices": [
+        {
+          "id": "forex.custom-funded-exhaustion-v1",
+          "label": "forex.custom funded exhaustion v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.execution-h1-trend-m15-pullback",
+          "label": "forex.execution h1 trend m15 pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.execution-london-failed-breakout",
+          "label": "forex.execution london failed breakout",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.execution-dollar-confirmed-pullback",
+          "label": "gold.execution dollar confirmed pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-gold-rsi-h1-v1",
+          "label": "forex.custom replacement gold rsi h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-london-h1-v1",
+          "label": "forex.custom replacement eurusd london h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+          "label": "forex.custom replacement eurusd compression h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.complementary-ema-pullback",
+          "label": "forex.complementary-ema-pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.rsi-trailing-15-48-1.5-5-h96",
+          "label": "gold.rsi trailing 15 48 1.5 5 h96",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.frontier-compression-15-24-1.5-5-h96",
+          "label": "gold.frontier compression 15 24 1.5 5 h96",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-momentum-15-48-2-5",
+          "label": "gold.native momentum 15 48 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-momentum-60-24-2-5",
+          "label": "gold.native momentum 60 24 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-band-reentry-15-48-3-5",
+          "label": "gold.native band reentry 15 48 3 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-band-reentry-60-12-2-5",
+          "label": "forex.native band reentry 60 12 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+          "label": "forex.native sweep retest 60 16 2 5 usdjpy h72",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+          "label": "forex.native squeeze 15 48 2 3 usdjpy h12",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+          "label": "forex.native rsi2 15 48 2 5 gbpusd h24 v0.0008",
+          "market": "FOREX",
+          "demoOnly": true
+        }
+      ],
+      "presets": [
+        {
+          "id": "reviewed",
+          "label": "Prop · reviewed Forex & Gold",
+          "ids": [
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+            "forex.native-band-reentry-60-12-2-5"
+          ]
+        },
+        {
+          "id": "all-reviewed-comparison",
+          "label": "Admin comparison · all earlier reviewed configurations",
+          "ids": [
+            "gold.native-momentum-15-48-2-5",
+            "gold.native-momentum-60-24-2-5",
+            "gold.native-band-reentry-15-48-3-5",
+            "forex.native-band-reentry-60-12-2-5",
+            "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+            "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+            "gold.frontier-compression-15-24-1.5-5-h96",
+            "gold.rsi-trailing-15-48-1.5-5-h96",
+            "forex.complementary-ema-pullback"
+          ]
+        },
+        {
+          "id": "forex",
+          "label": "Forex · reviewed setups",
+          "ids": [
+            "forex.native-band-reentry-60-12-2-5",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008"
+          ]
+        },
+        {
+          "id": "prop-intraday",
+          "label": "Prop · intraday comparison",
+          "ids": [
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008"
+          ]
+        }
+      ],
+      "candidatePresets": [
+        {
+          "id": "forex.custom-funded-exhaustion-v1",
+          "label": "Funded · H1 failed range break (measured release)",
+          "ids": [
+            "forex.custom-funded-exhaustion-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-gold-rsi-h1-v1",
+          "label": "Gold H1 · trend RSI pullback (measured release)",
+          "ids": [
+            "forex.custom-replacement-gold-rsi-h1-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-london-h1-v1",
+          "label": "EURUSD H1 · London range break (measured release)",
+          "ids": [
+            "forex.custom-replacement-eurusd-london-h1-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+          "label": "EURUSD H1 · compression release (measured release)",
+          "ids": [
+            "forex.custom-replacement-eurusd-compression-h1-v1"
+          ]
+        },
+        {
+          "id": "prop-session-candidates",
+          "label": "Prop Challenge · session candidates",
+          "ids": [
+            "forex.execution-h1-trend-m15-pullback",
+            "forex.execution-london-failed-breakout",
+            "gold.execution-dollar-confirmed-pullback"
+          ]
+        }
+      ],
+      "actualDatabaseSelection": "NOT_OBSERVED",
+      "actualConnectedAccount": "NOT_OBSERVED"
+    },
+    {
+      "provider": "MT5_PROP",
+      "mode": "PROP_FUNDED",
+      "defaultSourceIds": [
+        "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+        "forex.native-band-reentry-60-12-2-5"
+      ],
+      "ownerApprovedSelectableIds": [
+        "forex.custom-funded-exhaustion-v1",
+        "forex.execution-h1-trend-m15-pullback",
+        "forex.execution-london-failed-breakout",
+        "gold.execution-dollar-confirmed-pullback",
+        "forex.custom-replacement-gold-rsi-h1-v1",
+        "forex.custom-replacement-eurusd-london-h1-v1",
+        "forex.custom-replacement-eurusd-compression-h1-v1",
+        "forex.complementary-ema-pullback",
+        "gold.native-momentum-15-48-2-5",
+        "gold.native-momentum-60-24-2-5",
+        "gold.native-band-reentry-15-48-3-5",
+        "forex.native-band-reentry-60-12-2-5",
+        "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+        "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+        "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+        "gold.rsi-trailing-15-48-1.5-5-h96",
+        "gold.frontier-compression-15-24-1.5-5-h96"
+      ],
+      "sandboxSelectableChoices": [
+        {
+          "id": "forex.custom-funded-exhaustion-v1",
+          "label": "forex.custom funded exhaustion v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.execution-h1-trend-m15-pullback",
+          "label": "forex.execution h1 trend m15 pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.execution-london-failed-breakout",
+          "label": "forex.execution london failed breakout",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.execution-dollar-confirmed-pullback",
+          "label": "gold.execution dollar confirmed pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-gold-rsi-h1-v1",
+          "label": "forex.custom replacement gold rsi h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-london-h1-v1",
+          "label": "forex.custom replacement eurusd london h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+          "label": "forex.custom replacement eurusd compression h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.complementary-ema-pullback",
+          "label": "forex.complementary-ema-pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.rsi-trailing-15-48-1.5-5-h96",
+          "label": "gold.rsi trailing 15 48 1.5 5 h96",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.frontier-compression-15-24-1.5-5-h96",
+          "label": "gold.frontier compression 15 24 1.5 5 h96",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-momentum-15-48-2-5",
+          "label": "gold.native momentum 15 48 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-momentum-60-24-2-5",
+          "label": "gold.native momentum 60 24 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-band-reentry-15-48-3-5",
+          "label": "gold.native band reentry 15 48 3 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-band-reentry-60-12-2-5",
+          "label": "forex.native band reentry 60 12 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+          "label": "forex.native sweep retest 60 16 2 5 usdjpy h72",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+          "label": "forex.native squeeze 15 48 2 3 usdjpy h12",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+          "label": "forex.native rsi2 15 48 2 5 gbpusd h24 v0.0008",
+          "market": "FOREX",
+          "demoOnly": true
+        }
+      ],
+      "presets": [
+        {
+          "id": "reviewed",
+          "label": "Prop · reviewed Forex & Gold",
+          "ids": [
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+            "forex.native-band-reentry-60-12-2-5"
+          ]
+        },
+        {
+          "id": "all-reviewed-comparison",
+          "label": "Admin comparison · all earlier reviewed configurations",
+          "ids": [
+            "gold.native-momentum-15-48-2-5",
+            "gold.native-momentum-60-24-2-5",
+            "gold.native-band-reentry-15-48-3-5",
+            "forex.native-band-reentry-60-12-2-5",
+            "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+            "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+            "gold.frontier-compression-15-24-1.5-5-h96",
+            "gold.rsi-trailing-15-48-1.5-5-h96",
+            "forex.complementary-ema-pullback"
+          ]
+        },
+        {
+          "id": "forex",
+          "label": "Forex · reviewed setups",
+          "ids": [
+            "forex.native-band-reentry-60-12-2-5",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008"
+          ]
+        },
+        {
+          "id": "prop-intraday",
+          "label": "Prop · intraday comparison",
+          "ids": [
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008"
+          ]
+        }
+      ],
+      "candidatePresets": [
+        {
+          "id": "forex.custom-funded-exhaustion-v1",
+          "label": "Funded · H1 failed range break (measured release)",
+          "ids": [
+            "forex.custom-funded-exhaustion-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-gold-rsi-h1-v1",
+          "label": "Gold H1 · trend RSI pullback (measured release)",
+          "ids": [
+            "forex.custom-replacement-gold-rsi-h1-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-london-h1-v1",
+          "label": "EURUSD H1 · London range break (measured release)",
+          "ids": [
+            "forex.custom-replacement-eurusd-london-h1-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+          "label": "EURUSD H1 · compression release (measured release)",
+          "ids": [
+            "forex.custom-replacement-eurusd-compression-h1-v1"
+          ]
+        },
+        {
+          "id": "prop-session-candidates",
+          "label": "Prop Funded · session candidates",
+          "ids": [
+            "forex.execution-h1-trend-m15-pullback",
+            "forex.execution-london-failed-breakout",
+            "gold.execution-dollar-confirmed-pullback"
+          ]
+        }
+      ],
+      "actualDatabaseSelection": "NOT_OBSERVED",
+      "actualConnectedAccount": "NOT_OBSERVED"
+    },
+    {
+      "provider": "MT5_PROP",
+      "mode": "PROP_INSTANT",
+      "defaultSourceIds": [
+        "forex.custom-replacement-gold-rsi-h1-v1"
+      ],
+      "ownerApprovedSelectableIds": [
+        "forex.custom-instant-reclaim-v1",
+        "forex.custom-replacement-gold-rsi-h1-v1",
+        "forex.custom-replacement-eurusd-london-h1-v1",
+        "forex.custom-replacement-eurusd-compression-h1-v1",
+        "forex.complementary-ema-pullback",
+        "gold.native-momentum-15-48-2-5",
+        "gold.native-momentum-60-24-2-5",
+        "gold.native-band-reentry-15-48-3-5",
+        "forex.native-band-reentry-60-12-2-5",
+        "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+        "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+        "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+        "gold.rsi-trailing-15-48-1.5-5-h96",
+        "gold.frontier-compression-15-24-1.5-5-h96"
+      ],
+      "sandboxSelectableChoices": [
+        {
+          "id": "forex.custom-instant-reclaim-v1",
+          "label": "forex.custom instant reclaim v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-gold-rsi-h1-v1",
+          "label": "forex.custom replacement gold rsi h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-london-h1-v1",
+          "label": "forex.custom replacement eurusd london h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+          "label": "forex.custom replacement eurusd compression h1 v1",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.complementary-ema-pullback",
+          "label": "forex.complementary-ema-pullback",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.rsi-trailing-15-48-1.5-5-h96",
+          "label": "gold.rsi trailing 15 48 1.5 5 h96",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.frontier-compression-15-24-1.5-5-h96",
+          "label": "gold.frontier compression 15 24 1.5 5 h96",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-momentum-15-48-2-5",
+          "label": "gold.native momentum 15 48 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-momentum-60-24-2-5",
+          "label": "gold.native momentum 60 24 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "gold.native-band-reentry-15-48-3-5",
+          "label": "gold.native band reentry 15 48 3 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-band-reentry-60-12-2-5",
+          "label": "forex.native band reentry 60 12 2 5",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+          "label": "forex.native sweep retest 60 16 2 5 usdjpy h72",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+          "label": "forex.native squeeze 15 48 2 3 usdjpy h12",
+          "market": "FOREX",
+          "demoOnly": true
+        },
+        {
+          "id": "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+          "label": "forex.native rsi2 15 48 2 5 gbpusd h24 v0.0008",
+          "market": "FOREX",
+          "demoOnly": true
+        }
+      ],
+      "presets": [
+        {
+          "id": "all-reviewed-comparison",
+          "label": "Admin comparison · all earlier reviewed configurations",
+          "ids": [
+            "gold.native-momentum-15-48-2-5",
+            "gold.native-momentum-60-24-2-5",
+            "gold.native-band-reentry-15-48-3-5",
+            "forex.native-band-reentry-60-12-2-5",
+            "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+            "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+            "gold.frontier-compression-15-24-1.5-5-h96",
+            "gold.rsi-trailing-15-48-1.5-5-h96",
+            "forex.complementary-ema-pullback"
+          ]
+        },
+        {
+          "id": "forex",
+          "label": "Forex · reviewed setups",
+          "ids": [
+            "forex.native-band-reentry-60-12-2-5",
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008"
+          ]
+        },
+        {
+          "id": "prop-intraday",
+          "label": "Prop · intraday comparison",
+          "ids": [
+            "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008"
+          ]
+        }
+      ],
+      "candidatePresets": [
+        {
+          "id": "forex.custom-instant-reclaim-v1",
+          "label": "Instant · M15 confirmed rejection (measured release)",
+          "ids": [
+            "forex.custom-instant-reclaim-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-gold-rsi-h1-v1",
+          "label": "Gold H1 · trend RSI pullback (measured release)",
+          "ids": [
+            "forex.custom-replacement-gold-rsi-h1-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-london-h1-v1",
+          "label": "EURUSD H1 · London range break (measured release)",
+          "ids": [
+            "forex.custom-replacement-eurusd-london-h1-v1"
+          ]
+        },
+        {
+          "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+          "label": "EURUSD H1 · compression release (measured release)",
+          "ids": [
+            "forex.custom-replacement-eurusd-compression-h1-v1"
+          ]
+        }
+      ],
+      "actualDatabaseSelection": "NOT_OBSERVED",
+      "actualConnectedAccount": "NOT_OBSERVED"
+    }
+  ],
+  "personalRiskProfiles": {
+    "STANDARD": {
+      "risk": 1,
+      "open": 6,
+      "correlated": 3,
+      "daily": 4,
+      "peak": 18
+    },
+    "SMART_GROWTH": {
+      "risk": 1.5,
+      "open": 7,
+      "correlated": 4.5,
+      "daily": 6,
+      "peak": 14
+    },
+    "GROWTH_2PCT": {
+      "risk": 2,
+      "open": 8,
+      "correlated": 6,
+      "daily": 8,
+      "peak": 40
+    },
+    "AGGRESSIVE_5PCT": {
+      "risk": 5,
+      "open": 15,
+      "correlated": 10,
+      "daily": 15,
+      "peak": 60
+    }
+  },
+  "providerResearchContracts": {
+    "FTMO_TWO_STEP": {
+      "label": "FTMO 2-Step",
+      "firm": "FTMO",
+      "daily": 5,
+      "total": 10,
+      "floor": "STATIC",
+      "targets": [
+        10,
+        5
+      ],
+      "days": 4,
+      "consistency": null,
+      "quickStrike": false,
+      "firstWait": 14,
+      "source": "https://ftmo.com/en/2-step-challenge/",
+      "reset": "Europe/Prague"
+    },
+    "FUNDEDNEXT_STELLAR_TWO_STEP": {
+      "label": "FundedNext Stellar 2-Step",
+      "firm": "FundedNext",
+      "daily": 5,
+      "total": 10,
+      "floor": "STATIC",
+      "targets": [
+        8,
+        5
+      ],
+      "days": 5,
+      "consistency": null,
+      "quickStrike": true,
+      "firstWait": 21,
+      "source": "https://help.fundednext.com/en/articles/17255124-stellar-2-step-challenge",
+      "reset": "BROKER_SERVER"
+    },
+    "FTMO_INSTANT": {
+      "label": "FTMO Instant",
+      "firm": "FTMO",
+      "daily": 3,
+      "total": 10,
+      "floor": "BOOKED_TRAILING",
+      "targets": [],
+      "days": 0,
+      "consistency": 30,
+      "quickStrike": false,
+      "firstWait": 14,
+      "source": "https://ftmo.com/en/instant-account/",
+      "reset": "Europe/Prague"
+    },
+    "FUNDEDNEXT_STELLAR_INSTANT": {
+      "label": "FundedNext Stellar Instant",
+      "firm": "FundedNext",
+      "daily": null,
+      "total": 6,
+      "floor": "CAPPED_BOOKED_TRAILING",
+      "targets": [],
+      "days": 0,
+      "consistency": null,
+      "quickStrike": true,
+      "firstWait": 14,
+      "source": "https://help.fundednext.com/en/articles/17253243-stellar-instant-account",
+      "reset": "BROKER_SERVER"
+    }
+  },
+  "releases": [
+    {
+      "id": "4416e782-731e-410f-801a-3e951733d4be",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.custom-funded-exhaustion-v1",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PROP_EVALUATION",
+        "PROP_FUNDED"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.custom-funded-exhaustion-v1",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "EURUSD",
+              "GBPUSD",
+              "USDJPY",
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.05,
+            "maxBarsInTrade": 8,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:c2d35421c00975d9",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "be1b5fc6-2142-4317-8438-be770c4b1cc6",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.custom-instant-reclaim-v1",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.custom-instant-reclaim-v1",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "EURUSD",
+              "GBPUSD",
+              "USDJPY",
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.05,
+            "maxBarsInTrade": 6,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:7be2c87312d84fa7",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "00249bc5-9fdc-4da2-8690-04f90ef13ec5",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.execution-h1-trend-m15-pullback",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.execution-h1-trend-m15-pullback",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "EURUSD",
+              "USDJPY"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.3,
+            "maxBarsInTrade": 16,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:5db2417d6fcecbf9",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "dd8af004-9edd-4527-8b05-8d7ec3033e46",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.execution-london-failed-breakout",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.execution-london-failed-breakout",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "EURUSD",
+              "GBPUSD"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.05,
+            "maxBarsInTrade": 10,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:4b7925f4baea378d",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "c0d8d622-681d-4e10-8a64-91d59435ab5f",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "gold.execution-dollar-confirmed-pullback",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "gold.execution-dollar-confirmed-pullback",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.3,
+            "maxBarsInTrade": 12,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:f2c8710ee609d705",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "6b983ff6-b4c7-43fa-8c46-4dae9cd6a81d",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.execution-session-first-pullback-scalp",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL"
+      ],
+      "account_modes": [
+        "PERSONAL"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.execution-session-first-pullback-scalp",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "EURUSD"
+            ],
+            "timeframes": [
+              "5m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.05,
+            "maxBarsInTrade": 9,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:a70a013d9567db23",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "274a5cae-4c25-4092-8ffa-7cbeb4253a25",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "gold.execution-session-first-pullback-scalp",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL"
+      ],
+      "account_modes": [
+        "PERSONAL"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "gold.execution-session-first-pullback-scalp",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "5m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.05,
+            "maxBarsInTrade": 9,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:396ad3c2a0d643df",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "1d8bd552-655e-4081-8708-e391b27982cc",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.custom-replacement-gold-rsi-h1-v1",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.custom-replacement-gold-rsi-h1-v1",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.05,
+            "maxBarsInTrade": 6,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:28949ed639e9a086",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "ba1828bc-95ca-462a-8fe0-b1404262f9cd",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.custom-replacement-eurusd-london-h1-v1",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.custom-replacement-eurusd-london-h1-v1",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "EURUSD"
+            ],
+            "timeframes": [
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.3,
+            "maxBarsInTrade": 6,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:2f320c027395fe7c",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "a9fc0327-c140-45be-8eca-3db2d1ff65a1",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.custom-replacement-eurusd-compression-h1-v1",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.custom-replacement-eurusd-compression-h1-v1",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "EURUSD"
+            ],
+            "timeframes": [
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1.3,
+            "maxBarsInTrade": 6,
+            "parameters": {
+              "entry_engine_version": 1
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:443bfc96b15e505e",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "8ddbd428-28eb-4763-80bb-04eb42c9e662",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.complementary-ema-pullback",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.complementary-ema-pullback",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "EURUSD",
+              "GBPUSD",
+              "USDJPY",
+              "AUDUSD",
+              "USDCAD",
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "15m",
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 1,
+            "maxBarsInTrade": 96,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:bbb3001cf7ab0d37",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "b8780542-8f89-4b80-8251-754559be0f6f",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "gold.native-momentum-15-48-2-5",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "gold.native-momentum-15-48-2-5",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 4.4,
+            "maxBarsInTrade": 192,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:eee6ea591875964c",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "c02ca641-9696-4028-869a-1703c9890c97",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "gold.native-momentum-60-24-2-5",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "gold.native-momentum-60-24-2-5",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 4.4,
+            "maxBarsInTrade": 96,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:05dd250ae487708b",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "781a70f4-8dee-4312-892e-76b77ea43345",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "gold.native-band-reentry-15-48-3-5",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "gold.native-band-reentry-15-48-3-5",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 4.4,
+            "maxBarsInTrade": 192,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:d30cbd4886b85830",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "238fc449-4bea-47c1-89a5-2c5ea161ba3c",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.native-band-reentry-60-12-2-5",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.native-band-reentry-60-12-2-5",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "USDJPY"
+            ],
+            "timeframes": [
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 4.4,
+            "maxBarsInTrade": 48,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:89c8f2d709c5a88d",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "7611f8a3-1ba3-455a-8cec-9642338acb9d",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.native-sweep-retest-60-16-2-5-usdjpy-h72",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "USDJPY"
+            ],
+            "timeframes": [
+              "1h"
+            ],
+            "minScore": 75,
+            "minRiskReward": 4.4,
+            "maxBarsInTrade": 72,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:7a7b861935d9ca49",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "c84137e7-afb9-4094-8ee6-a2a7d71cfc63",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.native-squeeze-15-48-2-3-usdjpy-h12",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "USDJPY"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 2.4,
+            "maxBarsInTrade": 12,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:910ca1f0e9869f02",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "00f2d0c1-e382-41ee-864b-f754d7b700e1",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "forex.native-rsi2-15-48-2-5-gbpusd-h24-v0.0008",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "GBPUSD"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 4.4,
+            "maxBarsInTrade": 24,
+            "parameters": {
+              "minimum_atr_fraction": 0.0008
+            }
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:908c481118484496",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "9c65a0a5-9a06-4b81-8f81-5e58e1bdea3c",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "gold.rsi-trailing-15-48-1.5-5-h96",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "gold.rsi-trailing-15-48-1.5-5-h96",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 4.4,
+            "maxBarsInTrade": 96,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:30901eb31161f9da",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    },
+    {
+      "id": "ceeebbd4-46a9-4482-8940-f9adc6181185",
+      "authority": "OWNER_APPROVED_EXTERNAL_TEST",
+      "release_version": "2026-12-12",
+      "state": "APPROVED",
+      "strategy_id": "gold.frontier-compression-15-24-1.5-5-h96",
+      "strategy_version": "1.0.0",
+      "market": "FOREX",
+      "products": [
+        "FOREX_PERSONAL",
+        "FOREX_PROP"
+      ],
+      "account_modes": [
+        "PERSONAL",
+        "PROP_EVALUATION",
+        "PROP_FUNDED",
+        "PROP_INSTANT"
+      ],
+      "environments": [
+        "demo",
+        "live"
+      ],
+      "immutable_configuration": {
+        "minSignalGrade": "A",
+        "strategies": [
+          {
+            "id": "gold.frontier-compression-15-24-1.5-5-h96",
+            "version": "1.0.0",
+            "enabled": true,
+            "symbols": [
+              "XAUUSD"
+            ],
+            "timeframes": [
+              "15m"
+            ],
+            "minScore": 75,
+            "minRiskReward": 4.4,
+            "maxBarsInTrade": 96,
+            "parameters": {}
+          }
+        ]
+      },
+      "configuration_hash": "fnv1a64:312cfcf875ef57cf",
+      "source_reference": "owner-directive/phases-1-3-customer-availability/2026-12-12",
+      "performance_status": "EXTERNAL_TEST_REPORTED_NOT_INDEPENDENTLY_VERIFIED"
+    }
+  ],
+  "hashes": {
+    "execution-tier-presets.ts": "86709be60aa6ca94a23595b9c00d87c2ccb19400b9b6662b3e8203e950dbbae5",
+    "execution-strategy-presets.ts": "816fefccb23d9cf94934bf422c89f1e683efcfe7140e2d233c9e4fc9e04e77e0",
+    "execution-strategy-selection.ts": "aa010141f17e921b31f07cb8cc30d26b825a1c1af5b8b9b44d9e2bd5cee911e7",
+    "strategy-deployment-policy.ts": "9ec5e2e1a962a196881a43b7c5b9fb7a858f1e1611a057a7c38eec5e532f2787",
+    "strategy-placement-policy.ts": "1fcd15a1920c87633ac86f90cc9439c9bcaae8c1686af5538f6438a8f3de33b3",
+    "personal-growth-policy.ts": "8706a314fb80c2622ffe549c2af69067c4ff7b14b50871bca28b97bf62e9823b",
+    "owner-approved-execution-catalog.ts": "0e85ed14fdd2667926d9b99dab958bb687d0bd48b3949b4920aecea1144032cd",
+    "gold-turbo-lease.ts": "c729372449eb89710e37dbe913fdc57b33e34fc177eaa3e65c8af1c0ab00b009",
+    "phase3-prop-programs.ts": "917fca1f0526adb21a2775eb2f56ca8393c1382285a71009dbc3cebe204c2751"
+  },
+  "interpretation": "Selectable source authority and preset defaults do not establish deployed database state, selected account portfolios, or performance qualification."
+}

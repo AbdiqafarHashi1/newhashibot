@@ -43,13 +43,12 @@ Both fixed studies are complete. They are retained without changing the owner's 
 
 These are reused chronological research periods, not newly untouched holdouts. Preserve the retained VIP, Personal, Cell47 and Gold controls and the owner's reported external-testing authority. Do not repeat these grids merely to refresh a checkpoint or label a losing new candidate as an improvement.
 
-## Exact next-worker instructions: Phase 4
+## Corrected next-worker sequence
 
-1. Start from the merged customer-readiness continuation identified by the PR; do not restart Phases 1–3 or recreate the saved research.
-2. Follow the existing reviewed Supabase release procedure against the existing project. Reconcile its actual migration history and source fingerprint before preparing or applying a deployment plan.
-3. The new migrations, in order, are `20261212130000_customer_owner_approved_releases.sql`, `20261212131000_cell47_customer_execution_scope.sql`, `20261212140000_owner_approved_scanner_routes.sql`, `20261212150000_profile_aware_live_permissions.sql`, `20261212151000_hyro_instant_evidence_cycles.sql`, and `20261212152000_native_demo_live_certification.sql`.
-4. Deploy the matching Edge Functions and native MT5 runner together with their reviewed schema. Preserve the existing account selections, permission caps, provider bindings, and paused/start state unless the owner explicitly changes them.
-5. Confirm the real provider account, history, protection and settlement evidence through the normal runtime. Check both VIP delivery channels and acknowledgement-linked outcomes. Use the actual purchased program's account and provider contract for Instant.
-6. Starting accounts and enabling deployed schedules remain Phase 4 actions. Record the exact account-specific activation and actual receipts; do not infer them from source availability or an offline fixture.
+1. Start from merged PR #297, main `08c9309450bddd31dd582912a119e26ed41294c4`. Preserve completed engineering and research receipts.
+2. Complete the owner's expanded execution performance research and best-lineup wiring on `research/execution-breadth-20261212`, following its [protocol](../execution-breadth-20261212/PROTOCOL.md). Complete the Signal Mode arbitration, lifecycle and channel-readiness audit.
+3. **Phase 4 is the Admin control UI**, covering Signal Mode, execution modes, selected strategies, risk settings, provider/account status and operational controls. The earlier next-worker text incorrectly assigned this phase to Supabase.
+4. After the Admin UI phase, follow the reviewed Supabase release procedure against the existing project. Reconcile actual migration history and source fingerprints before deployment. The six customer-readiness migrations run from `20261212130000_customer_owner_approved_releases.sql` through `20261212152000_native_demo_live_certification.sql`; include later reviewed migrations in order.
+5. At that later deployment stage, deploy matching Edge Functions and native runners together with their schema, preserving existing account selections, permission caps, provider bindings and start state. Verify actual channel acknowledgements and provider protection/settlement receipts before claiming connected operation.
 
 No Supabase restoration, backend deployment, account START, broker order, withdrawal or channel activation was performed in this continuation.
