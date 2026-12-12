@@ -73,7 +73,7 @@ jobs:
                       current = (root / workflow).read_text()
                       def job_body(source, name):
                           match = re.search(r'(?ms)^  ' + re.escape(name) + r':\n.*?(?=^  [\w-]+:|\Z)', source)
-                          return re.sub(r'(?m)^    (?:needs|if):.*\n', '', match.group() if match else '')
+                          return re.sub(r'(?m)^    (?:needs|if):.*\n', '', match.group() if match else '').strip()
                       for job, marker in [('rapid-quote-screen', 'scripts/research/gold-turbo/replay.py'), ('rapid-alternative-screen', 'scripts/research/gold-turbo/rapid_research.py'), ('forex-reference-screen', 'scripts/research/phase3/forex-reference.ts'), ('forex-alternative-discovery', 'scripts/research/phase3/alternative-reference.ts')]:
                           if job_body(previous, job) != job_body(current, job):
                               paths.add(marker)
