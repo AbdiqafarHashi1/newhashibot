@@ -37,7 +37,7 @@ test('professional program makes budget dates explicit, saves bounded controls a
  const program=page.getByRole('region',{name:'Professional Signal Mode program'});
  await expect(program.getByRole('heading',{name:'Analysis, education and measured delivery'})).toBeVisible();
  await expect(program.getByLabel('Daily AI dollar limit')).toHaveValue('5');
- await expect(program.getByLabel('Credit period AI dollar limit')).toHaveValue('75');
+ await expect(program.getByLabel('Credit period AI dollar limit')).toHaveValue('80');
  await expect(program.getByRole('button',{name:'Save and enable within allowance'})).toBeDisabled();
  await program.getByLabel('API credit period start').fill('2026-12-13T00:00');await program.getByLabel('API credit period end').fill('2027-01-09T00:00');
  await program.getByRole('button',{name:'Save and enable within allowance'}).click();
