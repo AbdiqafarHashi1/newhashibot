@@ -9,6 +9,8 @@ import { CanonicalReportingQueue } from '../../components/operations/CanonicalRe
 import { ConditionalSignalsPanel } from '../../components/operations/ConditionalSignalsPanel';
 import { PhaseOAgentsOperations } from '../../components/operations/PhaseOAgentsOperations';
 import { ReleaseSchedules } from '../../components/operations/ReleaseSchedules';
+import { ProfessionalSignalProgram } from '../../components/operations/ProfessionalSignalProgram';
+import { SignalDaySummary } from '../../components/operations/SignalDaySummary';
 
 const tabs = [
   ['channels', 'Channels & health'], ['readiness', 'Activation readiness'], ['day', '24-hour review'],
@@ -33,8 +35,9 @@ export default function TelegramHub() {
       <TelegramChannelsPanel/>
       <section className="rounded-xl border border-zinc-800 p-4"><h2 className="font-semibold">Breakout manual alerts</h2><p className="mt-2 text-sm text-zinc-400">Breakout alerts use the linked Telegram identity on each approved manual account.</p><Link className="mt-3 inline-block text-sm text-blue-300" to="/admin/customer-fleet?preset=BREAKOUT_1STEP_MANUAL">Review Breakout routing →</Link></section>
     </>}
-    {tab === 'day' && <TelegramDayReview/>}
+    {tab === 'day' && <><SignalDaySummary/><TelegramDayReview/></>}
     {tab === 'content' && <>
+      <ProfessionalSignalProgram/>
       <section className="rounded-xl border border-zinc-800 p-4 sm:p-5">
         <h2 className="text-lg font-semibold">Subscriber content policy</h2>
         <dl className="mt-4 grid gap-4 text-sm md:grid-cols-3">

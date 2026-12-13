@@ -1,3 +1,4 @@
+import {fixtureGroundedOutput} from '../fixtures/groundedIntelligence.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readSpotContext, spotContextSection } from '../../supabase/functions/_shared/spot-market-context.ts';
@@ -22,9 +23,8 @@ test('spot context uses the last closed venue day, prior levels and a separately
   };
   const context=await readSpotContext('ETHUSDT',now,reader);
   assert.deepEqual(context,{symbol:'ETHUSDT',closedAt:end,close:105,support:90,resistance:110,direction:'rising',accumulation:true});
-  const source={event_id:'sample',event_type:'watchlist_pattern_update',market:'crypto',status:'generated',title:'Market watch',
-    summary:'Latest closed observations.',data_sources:{spot:'Binance Spot daily'},freshness:{generated_at:new Date(now).toISOString()},
-    metadata:{spot_context:[context]}} as Parameters<typeof intelligencePublication>[0];
+  const source=await fixtureGroundedOutput({now,market:'crypto',kind:'watchlist_pattern_update',eventId:'sample'});
+  source.metadata.spot_context=[context];
   const paid=intelligencePublication(source,'vip',now),free=intelligencePublication(source,'free',now);
   assert.equal(paid.content_type,'WATCHLIST_UPDATE');
   const section=paid.sections.find(s=>s.heading==='Spot market context')!;

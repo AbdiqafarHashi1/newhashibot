@@ -1,5 +1,5 @@
 import {cell47TelegramCallback} from '../_shared/cell47-telegram.ts';
-import {intelligencePublication} from "../_shared/intelligence-publication.ts";
+import {deliverIntelligenceOutput} from "../_shared/intelligence-delivery.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { generateIntelligence, storeIntelligenceEvent } from "../_shared/intelligence-engine.ts";
@@ -54,13 +54,8 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ success: false, state: "EDITORIAL_HELD_FOR_REVIEW", event_id: output.event_id, kind, reason: "INTELLIGENCE_EVIDENCE_INSUFFICIENT" }), { status: 202, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const deliveries = [];
-    for (const audience of ["free", "vip"] as const) {
-      const editorial = intelligencePublication(output, audience);
-      deliveries.push(...await routeTelegramEvent(supabase, {event_id:editorial.content_id,event_type:output.event_type,source:"intelligence-engine",channels:[audience],editorial,dedupe:true}));
-    }
-
-    return new Response(JSON.stringify({ success: true, event_id: output.event_id, kind, output, deliveries }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const delivery=await deliverIntelligenceOutput(output,{route:event=>routeTelegramEvent(supabase,event)});
+    return new Response(JSON.stringify({ success: true, event_id: output.event_id, kind, output, ...delivery }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     const error = e instanceof Error ? e.message : "unknown";
     await routeTelegramEvent(supabase, {

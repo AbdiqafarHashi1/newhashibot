@@ -1,3 +1,4 @@
+import {fixtureGroundedOutput} from '../fixtures/groundedIntelligence.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {conditionalCandidates,selectConditionalSetup,advanceConditionalSetup,enterConditionalAtOpen,type ConditionalSetup} from '../../supabase/functions/_shared/conditional-signal-service.ts';
@@ -52,11 +53,11 @@ test('known weekend closure is distinct from missing market-open candles, includ
  assert.equal(consecutiveMarketBars('EURUSD',Date.parse('2026-10-30T20:45:00Z'),Date.parse('2026-11-01T22:00:00Z'),w),true);
  assert.equal(consecutiveMarketBars('EURUSD',t,t+2*w,w),false);
 });
-test('Free intelligence includes only preselected recorded watches and a VIP invitation; paid market routing stays separate',()=>{
+test('raw tracked watches stay outside subscriber intelligence; paid market routing stays separate',async()=>{
  const tracked=[{id:'free-ref',symbol:'EURUSD',track:'INTRADAY',status:'WAITING',strategy:'forex.conditional-intraday',variant:'TREND_PULLBACK',reason:'Recorded plan',free:true},{id:'vip-ref',symbol:'XAUUSD',free:false}];
  assert.equal(trackedSetupSections(tracked,'free')[0].body.includes('vip-ref'),false);assert.equal(trackedSetupSections(tracked,'vip')[0].body.includes('vip-ref'),true);
- const now=Date.now(),output:any={status:'generated',summary:'Observed market analysis',freshness:{generated_at:new Date(now).toISOString()},data_sources:{candles:'owner MT5 feed'},event_id:'record',event_type:'watchlist_pattern_update',market:'forex',title:'Forex watch',metadata:{tracked_setups:tracked}};
- const free=intelligencePublication(output,'free',now),vip=intelligencePublication(output,'vip',now);assert.match(JSON.stringify(free.sections),/VIP analysis/);assert.doesNotMatch(JSON.stringify(free.sections),/vip-ref/);assert.deepEqual(editorialDestinations(vip),['vip_forex_gold']);assert.deepEqual(editorialDestinations(free),['free']);
+ const now=Date.now(),output=await fixtureGroundedOutput({now,market:'forex',kind:'watchlist_pattern_update'});output.metadata.tracked_setups=tracked;
+ const free=intelligencePublication(output,'free',now),vip=intelligencePublication(output,'vip',now);assert.doesNotMatch(JSON.stringify(free.sections),/VIP analysis|https:\/\/hashibot\.app\/vip/);assert.doesNotMatch(JSON.stringify(free.sections),/free-ref|vip-ref/);assert.doesNotMatch(JSON.stringify(vip.sections),/free-ref|vip-ref/);assert.deepEqual(output.metadata.tracked_setups,tracked);assert.deepEqual(editorialDestinations(vip),['vip_forex_gold']);assert.deepEqual(editorialDestinations(free),['free']);
 });
 
 test('confirmation into a known closure is cancelled instead of filling a delayed reopen',()=>{

@@ -14,7 +14,7 @@ const environment: Record<string, string> = {
   VIP_ARBITRATION_MODE: 'PUBLISH', CONDITIONAL_SIGNALS_ENABLED: 'TRUE', VIP_MARKET_DATA: 'TRUE',
   MT5_MARKET_DATA_FEED_ID: 'owner-feed', VIP_FX_CALENDAR_URL: 'https://example.test/calendar',
   TELEGRAM_BOT_TOKEN: 'fixture', HASHIBOT_CRON_TOKEN: 'fixture', PHASE_O_WORKER_SECRET: 'fixture',
-  TELEGRAM_WORKER_SECRET: 'fixture', TELEGRAM_WEBHOOK_SECRET: 'fixture',
+  TELEGRAM_WORKER_SECRET: 'fixture', TELEGRAM_WEBHOOK_SECRET: 'fixture', OPENAI_API_KEY: 'api-fixture',
 };
 function snapshot(): SignalReadinessSnapshot {
   return {
@@ -22,11 +22,13 @@ function snapshot(): SignalReadinessSnapshot {
     controls: SIGNAL_MODE_RELEASE_SCOPE.map(spec => ({ strategy_id: spec.id, version: spec.version, enabled_symbols: spec.symbols, publication_symbols: spec.symbols, publication_enabled: true, shadow_enabled: false, release_status: 'ELIGIBLE' })),
     channels: ['VIP_CRYPTO', 'VIP_FOREX_GOLD', 'FREE', 'ADMIN'].map((audience, i) => ({ audience, chat_id: `-100${i}`, enabled: true, bot_permission_verified_at: new Date(now).toISOString() })),
     schedules: Object.entries(SIGNAL_MODE_SCHEDULES).map(([key, name]) => ({ name, active: true, actual_schedule: key === 'scanner' ? '*/5 * * * *' : key === 'outcomes' ? '1-59/5 * * * *' : key === 'intelligence' ? '4-59/5 * * * *' : key === 'incentives' ? '3-59/5 * * * *' : '* * * * *' })),
-    roles: [{ role: 'GROWTH_ENGAGEMENT', enabled: true, paused_at: null, permitted_tasks: ['UPGRADE_POST'] }],
+    roles: [{ role: 'CONTENT_PROOF', enabled: true, paused_at: null, permitted_tasks: ['MARKET_CONTEXT'] }],
     destinations: [{ id: 'free-destination', platform: 'TELEGRAM', audience: 'FREE', enabled: true, configuration_state: 'READY', permission_verified_at: new Date(now).toISOString(), external_identity_ref: '-1002' }],
-    guides: [{ destination_id: 'free-destination', campaign_id: 'campaign', enabled: true, prepared_templates: 6, valid_until: new Date(now + 86_400_000).toISOString() }],
+    guides: [{ destination_id: 'free-destination', campaign_id: 'campaign', enabled: false, prepared_templates: 6, valid_until: new Date(now + 86_400_000).toISOString() }],
     campaigns: [{ id: 'campaign', status: 'ACTIVE' }],
-    feeds: [{ feed_identity: 'owner-feed', enabled: true, owner_controlled: true, execution_account_id: null }], unavailable: [],
+    program:{enabled:true,education_enabled:true,free_enabled:true,approved_at:new Date(now-1000).toISOString(),valid_until:new Date(now+86400000).toISOString()},
+ aiBudget:{enabled:true,credit_period_start:new Date(now-86400000).toISOString(),credit_period_end:new Date(now+86400000).toISOString(),daily_cost_cap_microusd:5000000,period_cost_cap_microusd:75000000,daily_token_cap:800000,period_token_cap:10000000},
+ feeds: [{ feed_identity: 'owner-feed', enabled: true, owner_controlled: true, execution_account_id: null }], unavailable: [],
   };
 }
 const report = () => assessSignalModeReadiness(snapshot(), key => environment[key], now);

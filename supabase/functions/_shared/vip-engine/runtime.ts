@@ -95,7 +95,9 @@ export async function runVipBatch(db: any, options: {
   const openForex = [...Object.values(previous.pending), ...Object.values(previous.active),
     ...Object.values(previous.signalPending ?? {}).map(w => w.plan)].some(p => !p.symbol.endsWith('USDT'));
   assertSignalForexStateSource(previous, forexReader, openForex);
-  const sourceEvents = <T extends { symbol: string }>(events: T[]) => events.map(event => event.symbol.endsWith('USDT') ? event :
+  const sourceEvents = <T extends { symbol: string; management?: string }>(events: T[]) => events.map(event => event.symbol.endsWith('USDT') ?
+    { ...event, price_basis: event.management==='DAILY_SPOT_TRAIL'?'Binance Spot reference':'Binance USD-M perpetual reference',
+      signal_feed:event.management==='DAILY_SPOT_TRAIL'?'https://data-api.binance.vision/api/v3/klines':`${BINANCE}/klines`,signal_data_provider:'BINANCE' } :
     { ...event, price_basis: forexReader.priceBasis ?? 'Bid reference price', signal_feed: forexReader.identity, signal_data_provider: forexReader.provider });
   if (previous.at > at) throw Error('VIP_SCANNER_CLOCK_REGRESSION');
   if (previous.at === at) {

@@ -235,6 +235,9 @@ test('scanner carries the 23:45 spot watch into one midnight confirmation and st
   const watch=packets[0].p_events[0];assert.equal(watch.signal_status,'CONDITIONAL');assert.ok(state.spotWatches?.[symbol]);
   now=due;assert.equal((await scan()).confirmed,1);
   assert.deepEqual(packets[1].p_events.map((e:any)=>e.signal_status),['CONFIRMED']);
+  assert.equal(packets[1].p_events[0].price_basis,'Binance Spot reference');
+  assert.equal(packets[1].p_events[0].signal_feed,'https://data-api.binance.vision/api/v3/klines');
+  assert.equal(packets[1].p_events[0].signal_data_provider,'BINANCE');
   assert.equal(packets[1].p_events[0].parent_conditional_id,watch.conditional_id);assert.ok(!state.spotWatches?.[symbol]);
   publish=false;now+=day;await scan();
   assert.equal(packets[2].p_events.length,0);assert.equal(packets[2].p_results[0].outcome,'TRAIL_STOP');assert.ok(!state.spotTrend?.[symbol]);

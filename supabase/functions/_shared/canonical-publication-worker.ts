@@ -1,6 +1,6 @@
 /** Phase M server-only consumer of canonical truth. It never creates lifecycle facts. */
 export type PublicationAudience = "free" | "vip" | "vip_forex_gold" | "vip_crypto" | "customer" | "admin" | "owner";
-export type SendResult = { kind: "accepted"; messageId: string } | { kind: "retry"; retryAfterMs: number; reason: string } | { kind: "permanent"; reason: string } | { kind: "uncertain"; reason: string } | {kind:"missing_original";reason:string};
+export type SendResult = { kind: "accepted"; messageId: string; chatId?: string } | { kind: "retry"; retryAfterMs: number; reason: string } | { kind: "permanent"; reason: string } | { kind: "uncertain"; reason: string } | {kind:"missing_original";reason:string};
 export interface PublicationClaim { id:string; entityType:string; entityId:string; eventType:string; eventVersion:number; destination:PublicationAudience; customerId:string|null; attemptCount:number; leaseToken:string }
 export interface CanonicalPublicationTruth { entityType:string; entityId:string; eventType:string; eventVersion:number; occurredAt:string; customerId?:string|null; payload:Readonly<Record<string,unknown>> }
 export interface PublicationPart { text:string; parseMode?:"HTML"|"MarkdownV2"|"Markdown" }
@@ -8,7 +8,7 @@ export interface PublicationStore {
   claim(input:{workerId:string;limit:number;leaseSeconds:number;maxAttempts:number}):Promise<PublicationClaim[]>;
   loadTruth(claim:PublicationClaim):Promise<CanonicalPublicationTruth|null>;
   reservePart(input:{claim:PublicationClaim;part:number;identity:string}):Promise<{state:"SEND"|"DELIVERED"|"UNCERTAIN";deliveryId:string;messageId?:string;operation?:"SEND"|"EDIT"|"FOLLOW_UP";previousMessageId?:string}>;
-  finishPart(input:{deliveryId:string;state:"DELIVERED"|"RETRY"|"DEAD"|"UNCERTAIN";messageId?:string;reason?:string;nextAttemptAt?:string}):Promise<void>;
+  finishPart(input:{deliveryId:string;state:"DELIVERED"|"RETRY"|"DEAD"|"UNCERTAIN";messageId?:string;chatId?:string;reason?:string;nextAttemptAt?:string}):Promise<void>;
   finishClaim(input:{claim:PublicationClaim;state:"SENT"|"RETRY"|"DEAD"|"SUPPRESSED";reason?:string;nextAttemptAt?:string}):Promise<void>;
 }
 export interface PublicationTransport { send(input:{destination:PublicationAudience;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string}):Promise<SendResult>;edit?(input:{destination:PublicationAudience;customerId:string|null;text:string;parseMode?:"HTML"|"MarkdownV2"|"Markdown";identity:string;messageId:string}):Promise<SendResult> }
@@ -54,7 +54,7 @@ export async function processCanonicalPublicationBatch(input:{store:PublicationS
    if(reservation.state==="DELIVERED")continue;
    if(reservation.state==="UNCERTAIN"){failed="UNCERTAIN";reason="PREVIOUS_SUBMISSION_UNCERTAIN";break}
    const request={destination:claim.destination,customerId:claim.customerId,text:parts[i].text,parseMode:parts[i].parseMode,identity};let sent:SendResult;try{sent=reservation.operation==="EDIT"&&reservation.previousMessageId&&input.transport.edit?await input.transport.edit({...request,messageId:reservation.previousMessageId}):await input.transport.send(request);if(sent.kind==="missing_original")sent=await input.transport.send(request)}catch(error){sent={kind:"uncertain",reason:`TRANSPORT_THROW:${error instanceof Error?error.message:String(error)}`}}
-   if(sent.kind==="accepted")await input.store.finishPart({deliveryId:reservation.deliveryId,state:"DELIVERED",messageId:sent.messageId});
+   if(sent.kind==="accepted")await input.store.finishPart({deliveryId:reservation.deliveryId,state:"DELIVERED",messageId:sent.messageId,...(sent.chatId?{chatId:sent.chatId}:{})});
    else if(sent.kind==="retry"){failed="RETRY";reason=sent.reason;retryAt=next(sent.retryAfterMs);await input.store.finishPart({deliveryId:reservation.deliveryId,state:"RETRY",reason,nextAttemptAt:retryAt});break}
    else if(sent.kind==="permanent"){failed="DEAD";reason=sent.reason;await input.store.finishPart({deliveryId:reservation.deliveryId,state:"DEAD",reason});break}
    else {failed="UNCERTAIN";reason=sent.reason;await input.store.finishPart({deliveryId:reservation.deliveryId,state:"UNCERTAIN",reason});break}

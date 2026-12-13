@@ -10,15 +10,17 @@ import { selectVipCandidates } from '../../supabase/functions/_shared/vip-engine
 import { nativeSignalCatalog } from '../../supabase/functions/_shared/vip-engine/native-catalog.ts';
 
 const now=Date.now();
-const environment:Record<string,string>={VIP_ARBITRATION_MODE:'PUBLISH',CONDITIONAL_SIGNALS_ENABLED:'TRUE',VIP_MARKET_DATA:'TRUE',MT5_MARKET_DATA_FEED_ID:'owner-feed',VIP_FX_CALENDAR_URL:'https://example.test/calendar',TELEGRAM_BOT_TOKEN:'secret-token-do-not-expose',HASHIBOT_CRON_TOKEN:'cron-secret',PHASE_O_WORKER_SECRET:'agent-secret',TELEGRAM_WORKER_SECRET:'member-secret',TELEGRAM_WEBHOOK_SECRET:'webhook-secret'};
+const environment:Record<string,string>={VIP_ARBITRATION_MODE:'PUBLISH',CONDITIONAL_SIGNALS_ENABLED:'TRUE',VIP_MARKET_DATA:'TRUE',MT5_MARKET_DATA_FEED_ID:'owner-feed',VIP_FX_CALENDAR_URL:'https://example.test/calendar',TELEGRAM_BOT_TOKEN:'secret-token-do-not-expose',HASHIBOT_CRON_TOKEN:'cron-secret',PHASE_O_WORKER_SECRET:'agent-secret',TELEGRAM_WORKER_SECRET:'member-secret',TELEGRAM_WEBHOOK_SECRET:'webhook-secret',OPENAI_API_KEY:'api-fixture'};
 function prepared():SignalReadinessSnapshot{return {
  scanner:{is_enabled:false,schedule_enabled:true,scan_crypto_enabled:true,scan_forex_enabled:true},
  controls:SIGNAL_MODE_RELEASE_SCOPE.map(s=>({strategy_id:s.id,version:s.version,enabled_symbols:s.symbols,publication_symbols:s.symbols,publication_enabled:true,shadow_enabled:false,release_status:'ELIGIBLE'})),
  channels:['VIP_CRYPTO','VIP_FOREX_GOLD','FREE','ADMIN'].map((audience,i)=>({audience,chat_id:'-100'+i,enabled:true,bot_permission_verified_at:new Date(now).toISOString()})),
  schedules:Object.entries(SIGNAL_MODE_SCHEDULES).map(([key,name])=>({name,active:true,actual_schedule:key==='scanner'?'*/5 * * * *':key==='outcomes'?'1-59/5 * * * *':key==='intelligence'?'4-59/5 * * * *':key==='incentives'?'3-59/5 * * * *':'* * * * *'})),
- roles:[{role:'GROWTH_ENGAGEMENT',enabled:true,paused_at:null,permitted_tasks:['UPGRADE_POST']}],
+ roles:[{role:'CONTENT_PROOF',enabled:true,paused_at:null,permitted_tasks:['MARKET_CONTEXT']}],
  destinations:[{id:'free-destination',platform:'TELEGRAM',audience:'FREE',enabled:true,configuration_state:'READY',permission_verified_at:new Date(now).toISOString(),external_identity_ref:'-1002'}],
- guides:[{destination_id:'free-destination',campaign_id:'approved-campaign',enabled:true,prepared_templates:6,valid_until:new Date(now+86400000).toISOString()}],campaigns:[{id:'approved-campaign',status:'ACTIVE'}],
+ guides:[{destination_id:'free-destination',campaign_id:'approved-campaign',enabled:false,prepared_templates:6,valid_until:new Date(now+86400000).toISOString()}],campaigns:[{id:'approved-campaign',status:'ACTIVE'}],
+ program:{enabled:true,education_enabled:true,free_enabled:true,approved_at:new Date(now-1000).toISOString(),valid_until:new Date(now+86400000).toISOString()},
+ aiBudget:{enabled:true,credit_period_start:new Date(now-86400000).toISOString(),credit_period_end:new Date(now+86400000).toISOString(),daily_cost_cap_microusd:5000000,period_cost_cap_microusd:75000000,daily_token_cap:800000,period_token_cap:10000000},
  feeds:[{feed_identity:'owner-feed',enabled:true,owner_controlled:true,execution_account_id:null}],unavailable:[],
 };}
 
@@ -39,10 +41,10 @@ test('an admin pause, wrong channel, missing schedule or disabled incentive cann
   [s=>s.channels![1].chat_id=s.channels![0].chat_id,'channel.distinct_audiences'],
   [s=>s.channels![0].bot_permission_verified_at=null,'channel.VIP_CRYPTO'],
   [s=>s.schedules!.find(r=>r.name===SIGNAL_MODE_SCHEDULES.reporting)!.active=false,'schedule.reporting'],
-  [s=>s.roles![0].paused_at=new Date(now).toISOString(),'phase_o.GROWTH_ENGAGEMENT'],
-  [s=>s.guides![0].enabled=false,'phase_o.free_guide'],
-  [s=>s.guides![0].prepared_templates=5,'phase_o.free_guide'],
-  [s=>s.destinations![0].external_identity_ref='-other-channel','phase_o.free_guide'],
+  [s=>s.roles![0].paused_at=new Date(now).toISOString(),'phase_o.CONTENT_PROOF'],
+  [s=>s.guides![0].enabled=true,'professional.legacy_guide_paused'],
+  [s=>s.program!.education_enabled=false,'professional.education'],
+  [s=>s.aiBudget!.enabled=false,'ai.credit_period'],
  ];
  for(const [mutate,key] of mutations){const snapshot=prepared();mutate(snapshot);const report=assessSignalModeReadiness(snapshot,k=>environment[k],now);assert.equal(report.scannerOnlyConfigurationReady,false,key);assert.equal(report.checks.find(c=>c.key===key)?.ready,false,key);}
  const shadow=assessSignalModeReadiness(prepared(),k=>k==='VIP_ARBITRATION_MODE'?'SHADOW':environment[k],now);

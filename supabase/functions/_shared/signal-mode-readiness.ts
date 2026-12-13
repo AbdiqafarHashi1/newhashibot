@@ -18,7 +18,7 @@ const schedules:Record<string,string>={scanner:'*/5 * * * *',outcomes:'1-59/5 * 
 const audiences=['VIP_CRYPTO','VIP_FOREX_GOLD','FREE','ADMIN'] as const;
 type Row=Record<string,any>;
 export type SignalReadinessSnapshot={scanner:Row|null;controls:Row[]|null;channels:Row[]|null;schedules:Row[]|null;
- roles:Row[]|null;destinations:Row[]|null;guides:Row[]|null;campaigns:Row[]|null;feeds:Row[]|null;unavailable?:string[]};
+ roles:Row[]|null;destinations:Row[]|null;guides:Row[]|null;campaigns:Row[]|null;feeds:Row[]|null;program?:Row|null;aiBudget?:Row|null;unavailable?:string[]};
 type Feature='signals'|'intelligence'|'incentives'|'membership';
 type Check={key:string;feature:Feature;ready:boolean;reason:string};
 const enabled=(value:string|undefined)=>value===undefined||!['false','0','off','no'].includes(value.toLowerCase());
@@ -68,15 +68,15 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
  check('HASHIBOT_CRON_TOKEN','signals',!!env('HASHIBOT_CRON_TOKEN'),'Reporting, outcome and conditional-watch workers require the scheduled authorization configured during deployment.');
  for(const key of ['scanner','outcomes','reporting','watch'] as const)configuredSchedule(key,'signals');
  configuredSchedule('intelligence','intelligence');
- configuredSchedule('incentives','incentives');
- check('PHASE_O_WORKER_SECRET','incentives',!!env('PHASE_O_WORKER_SECRET'),'The approved editorial worker uses its own secret.');
- const growth=snapshot.roles?.find(r=>r.role==='GROWTH_ENGAGEMENT');
- check('phase_o.GROWTH_ENGAGEMENT','incentives',growth?.enabled===true&&!growth.paused_at&&growth.permitted_tasks?.includes('UPGRADE_POST'),'Prepare the Growth role and permitted upgrade task; this report never enables an agent.');
- const freeGuide=snapshot.guides?.some(g=>g.enabled===true&&Date.parse(g.valid_until)>now&&Number(g.prepared_templates)===6&&
-  snapshot.campaigns?.some(c=>c.id===g.campaign_id&&c.status==='ACTIVE')&&
-  snapshot.destinations?.some(d=>d.id===g.destination_id&&d.platform==='TELEGRAM'&&d.audience==='FREE'&&d.enabled===true&&d.configuration_state==='READY'&&d.permission_verified_at&&
-   (!d.external_identity_ref||d.external_identity_ref===channelRows.find(c=>c.audience==='FREE')?.chatId)));
- check('phase_o.free_guide','incentives',!!freeGuide,'Prepare an approved, unexpired four-hour Free guide, active campaign and matching verified Free destination. Other campaigns retain their individual approvals.');
+ check('OPENAI_API_KEY','intelligence',!!env('OPENAI_API_KEY'),'Configure the server-side OpenAI key; a successful connected response and API credits still require verification.');
+ const analyst=snapshot.roles?.find(r=>r.role==='CONTENT_PROOF');
+ check('phase_o.CONTENT_PROOF','intelligence',analyst?.enabled===true&&!analyst.paused_at&&analyst.permitted_tasks?.includes('MARKET_CONTEXT'),'Enable the bounded analysis role and its permitted market-context task.');
+ const budget=snapshot.aiBudget;
+ check('ai.credit_period','intelligence',budget?.enabled===true&&Date.parse(budget.credit_period_start)<=now&&Date.parse(budget.credit_period_end)>now&&Number(budget.daily_cost_cap_microusd)>0&&Number(budget.period_cost_cap_microusd)>0&&Number(budget.daily_token_cap)>0&&Number(budget.period_token_cap)>0,'Confirm the API credit period and set positive daily/period cost and token limits.');
+ const program=snapshot.program;
+ check('professional.program','intelligence',program?.enabled===true&&!!program.approved_at&&Date.parse(program.valid_until)>now,'Approve the bounded professional content program after reviewing its content and connected channels.');
+ check('professional.education','incentives',program?.enabled===true&&program.education_enabled===true&&program.free_enabled===true&&Date.parse(program.valid_until)>now,'Enable the reviewed daily education and Free selection within the same content program.');
+ check('professional.legacy_guide_paused','incentives',!snapshot.guides?.some(g=>g.enabled===true),'The new program replaces the old four-hour Free guide; do not run both.');
  configuredSchedule('membership','membership');
  check('TELEGRAM_WORKER_SECRET','membership',!!env('TELEGRAM_WORKER_SECRET'),'VIP membership fulfillment needs its worker authorization.');
  check('TELEGRAM_WEBHOOK_SECRET','membership',!!env('TELEGRAM_WEBHOOK_SECRET'),'The membership webhook must use its configured shared secret.');
@@ -106,6 +106,8 @@ export async function loadSignalModeReadiness(db:any,env:(key:string)=>string|un
   ['channels',()=>db.from('telegram_audience_configuration').select('audience,chat_id,enabled,bot_permission_verified_at').limit(20)],
   ['schedules',()=>db.rpc('signal_mode_schedule_state')],
   ['roles',()=>db.from('phase_o_agent_configurations').select('role,enabled,paused_at,permitted_tasks').limit(10)],
+  ['program',()=>db.from('signal_editorial_program').select('*').eq('id',1).maybeSingle()],
+  ['aiBudget',()=>db.from('ai_generation_budget_policy').select('enabled,credit_period_start,credit_period_end,daily_cost_cap_microusd,period_cost_cap_microusd,daily_token_cap,period_token_cap').eq('id',1).maybeSingle()],
   ['destinations',()=>db.from('phase_o_destinations').select('id,platform,audience,enabled,configuration_state,permission_verified_at,external_identity_ref').limit(100)],
   ['guides',()=>db.rpc('signal_mode_free_guide_state')],
   ['campaigns',()=>db.from('phase_o_campaigns').select('id,status').limit(100)],

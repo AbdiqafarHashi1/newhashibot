@@ -39,7 +39,7 @@ test('Telegram and Growth hubs: routes, channel controls, two goals and unavaila
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
 });
 
-test('manual 30-day grant and four-hour Free guide controls use explicit admin actions',async({page})=>{
+test('manual 30-day grant remains available and legacy Free guides can be inspected or paused',async({page})=>{
  await authenticateAdministrator(page);
  const actions:Record<string,any>[]=[];
  await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
@@ -58,9 +58,8 @@ test('manual 30-day grant and four-hour Free guide controls use explicit admin a
  expect(actions.find(a=>a.action==='MANUAL_VIP_GRANT')).toMatchObject({email:'customer@example.test',reason:'Owner confirmed 30-day allowance'});
  await page.screenshot({path:`test-results/manual-vip-${test.info().project.name}.png`,fullPage:true});
  await page.goto('/admin/telegram?tab=content');await page.getByLabel('Free guide campaign').selectOption('campaign');await page.getByLabel('Free guide destination').selectOption('free');await page.getByRole('button',{name:'Preview six messages'}).click();await expect(page.getByText('CONDITIONAL means watch and wait.',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Enable four-hour guide'}).click();await expect.poll(()=>actions.some(a=>a.action==='CONFIGURE_FREE_GUIDE'&&a.enabled===true&&a.destination_id==='free')).toBe(true);
- const contentPanel=page.locator('section').filter({has:page.getByRole('heading',{name:'Content & distribution',exact:true})});
- await expect(contentPanel.getByRole('status')).toContainText('Four-hour Free guide enabled');
+ await expect(page.getByRole('button',{name:'Enable four-hour guide'})).toHaveCount(0);
+ expect(actions.some(a=>a.action==='CONFIGURE_FREE_GUIDE'&&a.enabled===true)).toBe(false);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  await page.screenshot({path:`test-results/free-guide-${test.info().project.name}.png`,fullPage:true});
  await page.getByRole('button',{name:'Pause guide'}).click();await expect.poll(()=>actions.some(a=>a.action==='CONFIGURE_FREE_GUIDE'&&a.enabled===false)).toBe(true);

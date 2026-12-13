@@ -1,10 +1,11 @@
+import {fixtureGroundedOutput,fixtureIntelligenceGenerator} from '../fixtures/groundedIntelligence.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {decodeNativeKline} from '../../supabase/functions/_shared/native-kline.ts';
 import {costAwareFeatures,predictUtility,evaluateCostAware,costAwareResearchDefinitions} from '../../supabase/functions/_shared/cost-aware-opportunities.ts';
 import {chooseObservedUniverse,freshListingObservations,unverifiedCoreRows} from '../../supabase/functions/_shared/opportunity-universe.ts';
-import {editorialDestinations,type EditorialPublication} from '../../supabase/functions/_shared/telegram-product.ts';
+import {editorialDestinations} from '../../supabase/functions/_shared/telegram-product.ts';
 import {calculateActiveIndicators} from '../../supabase/functions/_shared/active-validation-runtime.ts';
 import {generateForexIntelligence} from '../../supabase/functions/_shared/intelligence-engine.ts';
 import {intelligencePublication} from '../../supabase/functions/_shared/intelligence-publication.ts';
@@ -47,24 +48,24 @@ assert.throws(()=>chooseObservedUniverse({...input,limit:26}));
 assert.ok(unverifiedCoreRows().every(r=>r.quote_volume===null&&r.price_change_pct===null));
 const listings=freshListingObservations([{...exchange[0],onboardDate:asOf-1000},{...exchange[0],onboardDate:asOf-1000},{...exchange[1],onboardDate:asOf+1000}],asOf);
 assert.equal(listings.length,1);assert.equal(listings[0].classification,'NEW_LISTING_RESEARCH_ONLY');assert.equal('entry' in listings[0],false);
-const editorial={audience:'vip',market_scope:['crypto']} as EditorialPublication;
+const editorial=intelligencePublication(await fixtureGroundedOutput({market:'crypto'}),'vip');
 assert.deepEqual(editorialDestinations(editorial),['vip_crypto']);
 assert.deepEqual(editorialDestinations({...editorial,market_scope:['forex','gold']}),['vip_forex_gold']);
 assert.deepEqual(editorialDestinations({...editorial,market_scope:[]}),['vip_crypto','vip_forex_gold']);
 assert.throws(()=>editorialDestinations({...editorial,market_scope:['unknown']}));
 // Concrete owner-feed reader is exercised with a query transport, never customer accounts or HTTP.
-(globalThis as any).Deno={env:{get:()=>undefined}};
+(globalThis as any).Deno={env:{get:(key:string)=>key==='MT5_MARKET_DATA_FEED_ID'?'owner':undefined}};
 const readTables:string[]=[];
 function database(healthy:boolean){return {from(table:string){readTables.push(table);const q:any={};for(const method of ['select','eq','in','is','limit','order'])q[method]=()=>q;
- q.maybeSingle=async()=>({data:table==='mt5_scanner_feeds'?{bridge_id:'owner-bridge',feed_identity:'owner',status:healthy?'HEALTHY':'UNHEALTHY',last_heartbeat_at:new Date(asOf).toISOString()}:{last_update_at:new Date(asOf).toISOString(),stale:false}});
- q.then=(resolve:any)=>resolve({data:table.startsWith('conditional_')?[]:Array.from({length:55},(_,i)=>({open_time:new Date(asOf-(i+1)*3600000).toISOString(),open:100,high:102,low:99,close:101,tick_volume:100})),error:null});return q;}};}
-const good=await generateForexIntelligence(database(true) as never,'morning_brief',asOf);
+ q.maybeSingle=async()=>({data:table==='mt5_scanner_feeds'?{bridge_id:'owner-bridge',feed_identity:'owner',status:healthy?'HEALTHY':'UNHEALTHY',last_heartbeat_at:new Date(asOf).toISOString()}:{last_update_at:new Date(asOf).toISOString(),stale:false,market_open:true}});
+ q.then=(resolve:any)=>resolve({data:table==='intelligence_events'||table.startsWith('conditional_')?[]:Array.from({length:55},(_,i)=>({open_time:new Date(asOf-(i+1)*3600000).toISOString(),open:100,high:102,low:99,close:101,tick_volume:100})),error:null});return q;}};}
+const good=await generateForexIntelligence(database(true) as never,'morning_brief',asOf,{generate:fixtureIntelligenceGenerator});
 assert.equal(good.status,'generated');assert.equal(good.market,'forex');assert.equal(good.symbols.length,6);
-const bad=await generateForexIntelligence(database(false) as never,'morning_brief',asOf);
+const bad=await generateForexIntelligence(database(false) as never,'morning_brief',asOf,{generate:fixtureIntelligenceGenerator});
 assert.equal(bad.status,'partial');assert.equal(bad.symbols.length,0);
-assert.ok(readTables.every(t=>['mt5_scanner_feeds','mt5_market_data_latest','mt5_market_candles','conditional_signal_setups','conditional_free_samples'].includes(t)));
-const instant=Date.now(),fresh={...good,freshness:{generated_at:new Date(instant).toISOString()}};
-const fxPublication=intelligencePublication(fresh,'vip',instant),cryptoPublication=intelligencePublication({...fresh,market:'crypto'},'vip',instant);
+assert.ok(readTables.every(t=>['intelligence_events','mt5_scanner_feeds','mt5_market_data_latest','mt5_market_candles','conditional_signal_setups','conditional_free_samples'].includes(t)));
+const instant=Date.now(),fresh=await fixtureGroundedOutput({now:instant,market:'forex'}),freshCrypto=await fixtureGroundedOutput({now:instant,market:'crypto'});
+const fxPublication=intelligencePublication(fresh,'vip',instant),cryptoPublication=intelligencePublication(freshCrypto,'vip',instant);
 assert.notEqual(fxPublication.dedupe_key,cryptoPublication.dedupe_key);
 const queued:unknown[]=[];const queue={rpc:async(name:string,payload:Record<string,unknown>)=>{assert.equal(name,'enqueue_canonical_lifecycle_event');queued.push(payload.p_destinations);return{data:'durable-id',error:null};}};
 assert.equal((await routeTelegramEvent(queue as never,{event_type:'EDITORIAL',editorial:fxPublication}))[0].status,'queued');
