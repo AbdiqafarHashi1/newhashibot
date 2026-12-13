@@ -5,8 +5,8 @@ import {dueIntelligenceKinds} from '../../supabase/functions/_shared/intelligenc
 import {freeIntelligenceSlot} from '../../supabase/functions/_shared/professional-signal-program.ts';
 import {fixtureGroundedOutput} from '../fixtures/groundedIntelligence.ts';
 const now=Date.parse('2026-10-30T12:00:00Z');
-const output=async(patch:any={}):Promise<IntelligenceOutput>=>{
- const stamp=patch.freshness?.generated_at?Date.parse(patch.freshness.generated_at):now;
+const output=async(patch:any={},at=now):Promise<IntelligenceOutput>=>{
+ const stamp=patch.freshness?.generated_at?Date.parse(patch.freshness.generated_at):at;
  const base=await fixtureGroundedOutput({now:stamp,market:patch.market??'crypto',kind:patch.event_type??'morning_brief'});
  return {...base,...patch,metadata:{...base.metadata,...patch.metadata}};
 };
@@ -42,11 +42,28 @@ test('professional analysis excludes acquisition promotions and Free uses only i
  const morning=Date.parse('2026-12-14T05:00:00Z');
  assert.deepEqual(dueIntelligenceKinds(new Date(morning)),['morning_brief']);
  for(const market of ['crypto','forex'])for(const event_type of ['morning_brief','news_digest','watchlist_pattern_update','market_wrap']){
-  const events:any[]=[];const analysis=await output({market,event_type,freshness:{generated_at:new Date(morning).toISOString()}});
-  await deliverIntelligenceOutput(analysis,{route:async e=>{events.push(e);return [];}},morning);
+  // Set the source clock without overwriting the generated provenance: news
+  // preparation can legitimately advance analysis.asOf by elapsed milliseconds.
+  const events:any[]=[];const analysis=await output({market,event_type},morning);
+  const result=await deliverIntelligenceOutput(analysis,{route:async e=>{events.push(e);return [];}},morning);
+  assert.equal(result.state,'QUEUED');
   assert.deepEqual(events.map(e=>e.channels),subscriberChannels(market,event_type,morning));
   const vip=events.find(e=>e.editorial?.audience==='vip').editorial;
   assert.doesNotMatch(JSON.stringify(vip),/https:\/\/hashibot\.app\/(?:execution|vip)/);
   assert.ok(vip.source_ids.includes('source-record'));
  }
+});
+
+test('completed generation keeps its source clock while a rewritten request timestamp is rejected',async()=>{
+ const completedAt=now+2;
+ const analysis=await output({market:'forex',event_type:'news_digest'},completedAt);
+ assert.notEqual(analysis.freshness.generated_at,new Date(now).toISOString());
+ const delivered:any[]=[];
+ const result=await deliverIntelligenceOutput(analysis,{route:async e=>{delivered.push(e);return [];}},completedAt);
+ assert.equal(result.state,'QUEUED');assert.deepEqual(delivered.map(e=>e.channels),[['vip']]);
+ const rewritten={...analysis,freshness:{...analysis.freshness,generated_at:new Date(now).toISOString()}};
+ const diagnostics:any[]=[];
+ const held=await deliverIntelligenceOutput(rewritten,{route:async e=>{diagnostics.push(e);return [];}},completedAt);
+ assert.equal(held.state,'HELD_SOURCE_EVIDENCE');assert.deepEqual(diagnostics.map(e=>e.channels),[['admin']]);
+ assert.match(diagnostics[0].text,/INTELLIGENCE_SOURCE_BINDING_INVALID/);
 });
