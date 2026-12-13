@@ -14,10 +14,11 @@ export interface Cell47Account {
   provider:string;
   account_mode?:string;
   environment?:string;
-  policy_overrides?:{approved_prop_rules?:{firm_profile?:string;account_stage?:string;initial_balance?:number;strategy_lineup?:string[];demo_product?:string}};
+  policy_overrides?:{ai_execution?:Record<string,unknown>;approved_prop_rules?:{firm_profile?:string;account_stage?:string;initial_balance?:number;strategy_lineup?:string[];demo_product?:string}};
 }
 
 export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;onSaved:()=>Promise<void>}) {
+  const ai=Boolean(account.policy_overrides?.ai_execution);
   const profile=account.policy_overrides?.approved_prop_rules;
   const [preset,setPreset]=useState(profile?.firm_profile??'');
   const [stage,setStage]=useState(profile?.account_stage??'PHASE_1');
@@ -25,7 +26,7 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
   const [balance,setBalance]=useState(String(profile?.initial_balance??''));
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
   const [view,setView]=useState<'TWO_STEP'|'INSTANT'>(profile?.demo_product==='INSTANT'||profile?.firm_profile===HYRO_INSTANT_PRESET?'INSTANT':'TWO_STEP');
-  const [instantKind,setInstantKind]=useState<'PROGRAM'|'REHEARSAL'>(profile?.demo_product==='INSTANT'?'REHEARSAL':'PROGRAM');
+  const [instantKind,setInstantKind]=useState<'PROGRAM'|'REHEARSAL'>(!ai&&profile?.demo_product==='INSTANT'?'REHEARSAL':'PROGRAM');
   const provider=account.provider.toUpperCase();
   const presets=(Object.keys(CELL47_PRESETS) as Cell47Preset[]).filter(name=>{
     if(name===HYRO_INSTANT_PRESET)return false;
@@ -37,7 +38,7 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
   const sandbox=provider==='BYBIT'&&account.environment==='demo';
   const customDemo=sandbox&&(view==='INSTANT'||preset==='HYRO_BYBIT_2STEP');
   const nativeLineup=provider==='MT5_PROP'&&['demo','live'].includes(account.environment??'')&&['CFT_2STEP','BRIGHT_2STEP'].includes(preset)&&view==='TWO_STEP';
-  const editableLineup=customDemo||nativeLineup;
+  const editableLineup=!ai&&(customDemo||nativeLineup);
   const lineupOptions=customDemo?demoPropChoices(view==='INSTANT'?'PROP_INSTANT':stage==='FUNDED'?'PROP_FUNDED':'PROP_EVALUATION'):LEGACY_CELL47_LINEUP.map(id=>({id,label:id.replaceAll('_',' ')}));
   const selectedLineup=lineup.filter(id=>lineupOptions.some(x=>x.id===id));
   const selectedProfile=presets.includes(preset as Cell47Preset)?CELL47_PRESETS[preset as Cell47Preset]:undefined;
@@ -59,11 +60,11 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
     finally{setBusy(false);}
   }
   return <section className="space-y-3 rounded-lg border border-zinc-700 p-4">
-    <h3 className="font-semibold text-zinc-100">Crypto Prop · account configuration</h3>
+    <h3 className="font-semibold text-zinc-100">Crypto Prop · provider program</h3>{ai&&<p className="text-sm text-cyan-200">Original AI opportunities feed this account. Choose its purchased provider and phase here; manage asset selection and harvest targets in the AI account controls.</p>}
     <p className="text-xs text-amber-200">New provider scope: CFT, HyroTrader and Breakout. Breakout Two-Step is legacy-only (closed to new purchases September 2026); its existing manual One-Step adapter is not automated. Hyro and Breakout restrict third-party strategies. No provider onboarding or trading permission is implied by this selector.</p>
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Crypto Prop product"><button type="button" aria-pressed={view==='TWO_STEP'} onClick={()=>{setView('TWO_STEP');setLineup([...LEGACY_CELL47_LINEUP]);}} className={`rounded border p-2 text-sm ${view==='TWO_STEP'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Evaluation / Funded</button><button type="button" aria-pressed={view==='INSTANT'} onClick={()=>{setView('INSTANT');setLineup([...LEGACY_CELL47_LINEUP]);}} className={`rounded border p-2 text-sm ${view==='INSTANT'?'border-cyan-600 text-cyan-200':'border-zinc-700'}`}>Instant</button></div>
     {view==='INSTANT'?<>
-      <label className="block text-sm">Instant setup<select value={instantKind} onChange={e=>setInstantKind(e.target.value as 'PROGRAM'|'REHEARSAL')} className="ml-2 rounded bg-zinc-900 p-2"><option value="PROGRAM">Purchased Hyro Instant account</option><option value="REHEARSAL">Independent demo rehearsal</option></select></label>
+      <label className="block text-sm">Instant setup<select value={instantKind} onChange={e=>setInstantKind(e.target.value as 'PROGRAM'|'REHEARSAL')} className="ml-2 rounded bg-zinc-900 p-2"><option value="PROGRAM">Purchased Hyro Instant account</option>{!ai&&<option value="REHEARSAL">Independent demo rehearsal</option>}</select></label>
       {instantKind==='PROGRAM'?<HyroInstantControls account={account} onSaved={onSaved}/>:<div className="space-y-2 rounded border border-amber-800 p-3 text-sm"><p className="font-medium text-amber-200">Instant · independent Bybit demo</p><p className="text-xs text-zinc-400">Choose the approved Instant strategy lineup for a rehearsal account.</p><p>Internal target 3% · static loss guard 4.5% · daily guard 2.5% · risk ceiling 0.35% · exposure cap 25% of starting balance.</p><p className="text-xs text-zinc-400">This rehearsal has no purchased provider contract or provider payout cycle.</p></div>}
     </>:<>
     <div className="grid gap-3 md:grid-cols-3">
@@ -80,12 +81,12 @@ export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;o
       </>}
     </div>
     {editableLineup&&<fieldset className="space-y-2 rounded border border-zinc-700 p-3"><legend className="text-sm font-medium">Engine strategy selection · {nativeLineup?`MT5 ${account.environment}`:'Bybit demo'}</legend><p className="text-xs text-zinc-400">{nativeLineup?'Choose the approved C1/C2/C6 engines for this customer account.':'Choose original or custom engines for this customer account.'} Save while paused and flat. Account permissions, provider rules, current risk limits and native protection remain required. Owner approval and observed strategy performance are recorded separately.</p>{lineupOptions.map(x=><label key={x.id} className="block text-sm"><input type="checkbox" checked={selectedLineup.includes(x.id)} onChange={e=>setLineup(old=>e.target.checked?[...new Set([...old,x.id])]:old.filter(id=>id!==x.id))}/> {x.label}</label>)}</fieldset>}
-    {selectedProfile&&selectedStage&&<div className="rounded border border-zinc-700 p-3 text-xs leading-5 text-zinc-300">{preset==='CFT_2STEP'?(stage==='FUNDED'?'Retained protected Cell47 funded control with verified withdrawal accounting. The target is not a promise of monthly returns.':'Cell47 C1/C2/C6, 10 assets; current execution headroom cap and two-slot limits apply.') : preset==='HYRO_BYBIT_2STEP'?'Select the original or new strategy lineup for the customer Bybit demo. Provider authorization and account checks still apply.':preset==='BREAKOUT_1STEP_MANUAL'?'Manual-only One-Step route; research does not support automated enrollment.':'Legacy profile retained.'}</div>}
-    {selectedProfile&&selectedStage&&<div className="rounded bg-zinc-900 p-3 text-xs leading-6 text-zinc-300">{target!==undefined?`Evaluation target: ${(target*100).toFixed(0)}%`:`Existing funded harvest: ${(selectedProfile.harvest.mid_month*100).toFixed(0)}% mid-month / ${(selectedProfile.harvest.month_end_min*100).toFixed(0)}% month-end minimum`} · Internal daily lock: {Math.abs(selectedProfile.dailyLoss*100).toFixed(1)}% · Internal static lock: {Math.abs(selectedProfile.staticLoss*100).toFixed(1)}% · Slots: {selectedProfile.slots}. Provider confirmation and recertification remain required.</div>}
+    {!ai&&selectedProfile&&selectedStage&&<div className="rounded border border-zinc-700 p-3 text-xs leading-5 text-zinc-300">{preset==='CFT_2STEP'?(stage==='FUNDED'?'Retained protected Cell47 funded control with verified withdrawal accounting. The target is not a promise of monthly returns.':'Cell47 C1/C2/C6, 10 assets; current execution headroom cap and two-slot limits apply.') : preset==='HYRO_BYBIT_2STEP'?'Select the original or new strategy lineup for the customer Bybit demo. Provider authorization and account checks still apply.':preset==='BREAKOUT_1STEP_MANUAL'?'Manual-only One-Step route; research does not support automated enrollment.':'Legacy profile retained.'}</div>}
+    {!ai&&selectedProfile&&selectedStage&&<div className="rounded bg-zinc-900 p-3 text-xs leading-6 text-zinc-300">{target!==undefined?`Evaluation target: ${(target*100).toFixed(0)}%`:`Existing funded harvest: ${(selectedProfile.harvest.mid_month*100).toFixed(0)}% mid-month / ${(selectedProfile.harvest.month_end_min*100).toFixed(0)}% month-end minimum`} · Internal daily lock: {Math.abs(selectedProfile.dailyLoss*100).toFixed(1)}% · Internal static lock: {Math.abs(selectedProfile.staticLoss*100).toFixed(1)}% · Slots: {selectedProfile.slots}. Provider confirmation and recertification remain required.</div>}
     </>}
-    {view==='INSTANT'&&instantKind==='REHEARSAL'&&sandbox&&<><label className="block text-sm">Demo starting balance<input type="number" min="1" max="25000" step="0.01" value={balance} onChange={e=>setBalance(e.target.value)} className="mt-1 block w-full rounded bg-zinc-900 p-2"/></label><fieldset className="space-y-2 rounded border border-zinc-700 p-3"><legend className="text-sm">Instant engine strategies</legend>{lineupOptions.map(x=><label key={x.id} className="block text-sm"><input type="checkbox" checked={selectedLineup.includes(x.id)} onChange={e=>setLineup(old=>e.target.checked?[...new Set([...old,x.id])]:old.filter(id=>id!==x.id))}/> {x.label}</label>)}</fieldset></>}
+    {view==='INSTANT'&&instantKind==='REHEARSAL'&&sandbox&&!ai&&<><label className="block text-sm">Demo starting balance<input type="number" min="1" max="25000" step="0.01" value={balance} onChange={e=>setBalance(e.target.value)} className="mt-1 block w-full rounded bg-zinc-900 p-2"/></label><fieldset className="space-y-2 rounded border border-zinc-700 p-3"><legend className="text-sm">Instant engine strategies</legend>{lineupOptions.map(x=><label key={x.id} className="block text-sm"><input type="checkbox" checked={selectedLineup.includes(x.id)} onChange={e=>setLineup(old=>e.target.checked?[...new Set([...old,x.id])]:old.filter(id=>id!==x.id))}/> {x.label}</label>)}</fieldset></>}
     {(view!=='INSTANT'||instantKind==='REHEARSAL')&&<button type="button" disabled={busy||(view==='INSTANT'?!sandbox||!(Number(balance)>0&&Number(balance)<=25000):!preset||preset!=='PERSONAL'&&(!selectedProfile||!selectedStage||selectedProfile.risk[selectedStage]===undefined||!(Number(balance)>0&&Number(balance)<=25000)))||(editableLineup&&!selectedLineup.length)} onClick={()=>void save()} className="rounded border border-cyan-700 px-3 py-2 text-sm disabled:opacity-50">Save engine configuration</button>}
-    {account.account_mode!=='PERSONAL'&&<CryptoDemoStrategyLab key={account.id+':'+view+':'+(profile?.account_stage??account.account_mode)} account={account} mode={view==='INSTANT'?'PROP_INSTANT':profile?.account_stage==='FUNDED'||account.account_mode==='PROP_FUNDED'?'PROP_FUNDED':'PROP_EVALUATION'}/>}
+    {!ai&&account.account_mode!=='PERSONAL'&&<CryptoDemoStrategyLab key={account.id+':'+view+':'+(profile?.account_stage??account.account_mode)} account={account} mode={view==='INSTANT'?'PROP_INSTANT':profile?.account_stage==='FUNDED'||account.account_mode==='PROP_FUNDED'?'PROP_FUNDED':'PROP_EVALUATION'}/>}
     {notice&&<p role="status" className="text-sm text-amber-200">{notice}</p>}
   </section>;
 }

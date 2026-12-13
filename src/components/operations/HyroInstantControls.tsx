@@ -14,7 +14,8 @@ const numberText=(n:number|undefined|null)=>typeof n==='number'&&Number.isFinite
 export function HyroInstantControls({account,onSaved}:{account:Cell47Account;onSaved:()=>Promise<void>}){
  const profile=account.policy_overrides?.approved_prop_rules;
  const configured=profile?.firm_profile===HYRO_INSTANT_PRESET;
- const compatible=account.provider.toUpperCase()==='BYBIT'&&account.environment==='demo'&&account.account_mode==='PERSONAL';
+ const ai=account.policy_overrides?.ai_execution;
+ const compatible=account.provider.toUpperCase()==='BYBIT'&&account.environment==='demo'&&['PERSONAL','PROP_INSTANT'].includes(account.account_mode??'');
  const [balance,setBalance]=useState(String(configured?profile.initial_balance??'':''));
  const [issuedAt,setIssuedAt]=useState(''),[contract,setContract]=useState(''),[permission,setPermission]=useState('');
  const [contractChecked,setContractChecked]=useState(false),[permissionChecked,setPermissionChecked]=useState(false);
@@ -48,7 +49,7 @@ export function HyroInstantControls({account,onSaved}:{account:Cell47Account;onS
   <div className="space-y-2">
    <h4 className="font-medium text-cyan-100">Hyro Instant · purchased account</h4>
    <p className="text-sm text-zinc-300">Connect the Bybit Demo account assigned to your Hyro Instant contract. This is the provider's trading environment for its actual program.</p>
-   <p className="text-xs text-zinc-400">Internal profit objective 3% · risk per entry up to 0.35% · provider daily loss limit 3% of initial capital from UTC opening equity · static loss limit 5%. First reward review requires three qualifying trading days.</p>
+   <p className="text-xs text-zinc-400">{ai?`AI opportunities only · ${ai.harvest_mode==='PROVIDER_MINIMUM'?'verified provider reward conditions':String(ai.harvest_target_pct??5)+'% booked-profit cycle target'}`:'Internal profit objective 3%'} · risk per entry up to 0.35% · provider daily loss limit 3% of initial capital from UTC opening equity · static loss limit 5%. First reward review requires three qualifying trading days.</p>
    {!compatible&&<p role="status" className="text-sm text-amber-200">Select the connected Bybit Demo account for this program before configuring it.</p>}
   </div>
   <details open={!configured} className="space-y-3">
@@ -63,9 +64,10 @@ export function HyroInstantControls({account,onSaved}:{account:Cell47Account;onS
    <label className="block text-sm"><input type="checkbox" checked={contractChecked} onChange={e=>setContractChecked(e.target.checked)}/> I checked this account's Instant contract and initial balance.</label>
    <label className="block text-sm"><input type="checkbox" checked={permissionChecked} onChange={e=>setPermissionChecked(e.target.checked)}/> This strategy is permitted for this account under the provider's terms or written approval.</label>
    <p className="text-xs text-zinc-400">Hyro restricts third-party and purchased systems. A HashiBot release approval does not replace the provider's permission.</p>
-   <fieldset className="space-y-2"><legend className="mb-2 text-sm font-medium">Instant strategies</legend>
+   {!ai&&<fieldset className="space-y-2"><legend className="mb-2 text-sm font-medium">Instant strategies</legend>
     {choices.map(choice=><label key={choice.id} className="block text-sm"><input type="checkbox" checked={lineup.includes(choice.id)} onChange={e=>setLineup(old=>e.target.checked?[...new Set([...old,choice.id])]:old.filter(id=>id!==choice.id))}/> {choice.label}</label>)}
-   </fieldset>
+   </fieldset>}
+   {ai&&<p className="text-sm text-cyan-200">The AI account brain selects original opportunities and applies this purchased program’s limits. Asset selection and harvest controls are in the AI account panel.</p>}
    <button type="button" className="rounded border border-cyan-700 px-3 py-2 text-sm disabled:opacity-50" disabled={busy||!readyToSave} onClick={()=>void perform(()=>request('configure_hyro_instant_program',{initial_balance:Number(balance),issued_at:new Date(issuedAt).toISOString(),contract_reference:contract.trim(),contract_verified:contractChecked,automation_permission_reference:permission.trim(),automation_permission_verified:permissionChecked,strategies:lineup}),'Instant account configuration saved. Entries remain paused.',false)}>Save Instant configuration</button>
   </details>
   {configured&&<>

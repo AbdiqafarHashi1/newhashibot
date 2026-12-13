@@ -1,4 +1,7 @@
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
+import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
+import {maintainAiNativeLedgerAfterProof} from '../_shared/ai-native-ledger-monitor.ts';
+import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import {collectCryptoProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
 import {syncHyroInstantEvidence} from '../_shared/hyro-instant-evidence.ts';
 import {synchronizeCanonicalMonitor} from '../_shared/canonical-monitor-observations.ts';
@@ -20,7 +23,7 @@ const corsHeaders = {
 
 type SupabaseClient = ReturnType<typeof createClient>;
 type Json = Record<string, unknown>;
-const ACTIVE_STATUSES = ["pending", "failed", "entry_submitted", "entry_filled", "protected", "protected_native", "partially_closed", "pending_protection", "protection_pending", "protection_failed", "protection_recovered", "protected_managed", "pending_managed_protection"];
+const ACTIVE_STATUSES = ["pending_submit", "pending", "failed", "entry_submitted", "entry_filled", "protected", "protected_native", "partially_closed", "pending_protection", "protection_pending", "protection_failed", "protection_recovered", "protected_managed", "pending_managed_protection"];
 
 const MONITOR_TIMEOUT_MS = 25000;
 const MONITOR_ROW_LIMIT = 25;
@@ -346,6 +349,7 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
   const startedMs = Date.now();
   const stageTimings: Json = {};
   const stats: Json = { account_sync: false, balance_sync: false, open_positions_sync: false, open_orders_sync: false, protection_sync: false, recovery_sync: false, profit_lock_sync: false, rows_checked: 0, rows_updated: 0, protections_created: 0, protections_missing: 0, stale_orders_cleaned: 0, positions_closed: 0, warnings: [], stage_timings: stageTimings, bounded_limits: { timeout_ms: MONITOR_TIMEOUT_MS, row_limit: MONITOR_ROW_LIMIT, cancel_limit: MONITOR_CANCEL_LIMIT, repair_limit: MONITOR_REPAIR_LIMIT } };
+  const aiRowErrors:string[]=[];
 
   const providerControl = await supabase.from("execution_provider_controls").select("enabled").eq("provider_name", "bybit").maybeSingle().then((r) => r.data).catch(() => null);
   const hasKeys = Boolean(credential.apiKey && credential.apiSecret);
@@ -432,6 +436,20 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     for (const row of (rows ?? []) as Array<Json & { id: string; symbol: string; status: string }>) {
       assertMonitorBudget(startedMs, `row:${row.symbol}`);
       stats.rows_checked = Number(stats.rows_checked) + 1;
+      if ((row.raw_exchange_response as Json|undefined)?.certified_execution_plan_id || (row.raw_exchange_response as Json|undefined)?.ai_management) {
+        try{
+          if(await monitorAiCryptoRow({store:supabase,row,ownership,provider:'BYBIT',now:new Date().toISOString(),forceCloseReason:access?.state==='EXPIRED'?'EXECUTION_ACCESS_EXPIRED':undefined,
+            venue:createAiCryptoNativeVenue('BYBIT',(method,path,params)=>method==='GET'?bybitRequest(credential,path,params):bybitPost(credential,path,params))})) {stats.rows_updated=Number(stats.rows_updated)+1;continue;}
+        }catch(error){
+          const reason=error instanceof Error?error.message:String(error);aiRowErrors.push(`${row.symbol}:${reason}`);
+          (stats.warnings as Json[]).push({id:row.id,symbol:row.symbol,warning:reason,action:'retain_native_protection_reconcile_ai_row'});
+          try{
+            const saved=await supabase.from('execution_orders').update({latest_monitor_error:reason,recovery_status:'reconciliation_required'}).eq('id',row.id).eq('customer_id',ownership.customer_id).eq('account_id',ownership.account_id).eq('execution_scope_key',ownership.execution_scope_key);
+            if(saved.error)aiRowErrors.push(`${row.symbol}:AI_RECONCILIATION_RECEIPT_NOT_PERSISTED`);
+          }catch{aiRowErrors.push(`${row.symbol}:AI_RECONCILIATION_RECEIPT_NOT_PERSISTED`);}
+          continue;
+        }
+      }
       const position = activePositions.find((p) => String(p.symbol) === row.symbol) ?? null;
       const symbolOrders = orderList.filter((o) => String(o.symbol) === row.symbol && isActiveOrder(o) && (String(o.orderLinkId??"").startsWith(`hb:${compactId(row.id)}:`)||[row.sl_order_id,row.replacement_sl_order_id,row.tp1_order_id,row.tp2_order_id,row.entry_order_id].filter(Boolean).map(String).includes(orderId(o))));
       const reduceOrders = symbolOrders.filter((o) => String(o.reduceOnly) === "true" || o.reduceOnly === true);
@@ -665,15 +683,24 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
       else await sendLifecycleTelegram(supabase, row, "protection_failed", { ...update, side, qty, leverage: position?.leverage, current_price: currentPrice, sl_price: slPrice, tp1_price: tp1Price, tp2_price: tp2Price });
       stats.rows_updated = Number(stats.rows_updated) + 1;
     }
+    // Every other owned position has received its management pass before the
+    // account is marked degraded; a bad row must never fall into legacy exits.
+    if(aiRowErrors.length)throw Error('AI_ROW_RECONCILIATION_REQUIRED:'+aiRowErrors.join('|'));
     Object.assign(stats, { protection_sync: true, recovery_sync: true, profit_lock_sync: true });
     const completedAt = new Date().toISOString();
     await synchronizeCanonicalMonitor({store:supabase,ownership:runtimeOwnershipFields(ownership),provider:'BYBIT',positions:activePositions,orders:orderList.filter(isActiveOrder),complete:true,observedAt:completedAt,lookupEntry:async(symbol,id,clientOrderId)=>{const result=await bybitRequest<{list:Json[]}>(credential,'/v5/order/history',{category:'linear',symbol,...(id?{orderId:id}:{orderLinkId:String(clientOrderId??'')}),limit:1});const order=result.list?.[0];return order?{clientOrderId:String(order.orderLinkId??''),id:String(order.orderId??''),symbol:String(order.symbol??''),side:String(order.side??'').toUpperCase(),status:order.orderStatus==='Filled'?'FILLED':order.orderStatus==='PartiallyFilled'?'PARTIALLY_FILLED':String(order.orderStatus),filledQuantity:Number(order.cumExecQty)}:null}});
     markStage(stageTimings, "finalize", startedMs);
     const result = releaseBybitMonitorLease({ ...stats, run_id: runId, last_monitor_run_at: startedAt, last_successful_sync_at: completedAt, monitor_health: "healthy", wallet, open_position_symbols: Array.from(positionSymbols), open_order_symbols: Array.from(orderSymbols) }, "completed", runId, startedAt);
+    const proof={ ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: "healthy", account_state: {...result,native_reads:{positions:stats.open_positions_sync===true,orders:stats.open_orders_sync===true},flat_verified:activePositions.length===0&&orderList.filter(isActiveOrder).length===0}, observed_at: snapshotObservedAt, updated_at: completedAt };
+    const {error:proofError}=await supabase.from("execution_account_runtime_proof").upsert(proof, { onConflict: "execution_scope_key" });
+    if(proofError)throw Error("PROVIDER_SNAPSHOT_NOT_PERSISTED");
+    // This runs after native management and persisted wallet truth even when
+    // entry or GPT controls are paused. History failure never stops management.
+    const archive=await maintainAiNativeLedgerAfterProof(supabase,ownership,proof);
+    stats.ai_native_ledger_archive=archive;result.ai_native_ledger_archive=archive;
+    if(['HELD','CATCH_UP_REQUIRED'].includes(archive.state))(stats.warnings as unknown[]).push({warning:archive.reason??'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED',action:'native_history_pending_new_entries_held'});
     await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: true, monitor_status: "healthy", positions_seen: activePositions.length, orders_seen: orderList.length, executions_checked: Number(stats.rows_checked), protections_created: Number(stats.protections_created), protections_missing: Number(stats.protections_missing), stale_orders_cleaned: Number(stats.stale_orders_cleaned), positions_closed: Number(stats.positions_closed), latest_recovery_action: Number(stats.protections_created) > 0 ? "protection_created" : Number(stats.stale_orders_cleaned) > 0 ? "stale_orders_cleaned" : null, errors: [], metadata: result });
     await updateProvider(supabase, { status: "connected", last_status_at: new Date().toISOString(), last_error: null, metadata: { bybit_monitor: { ...result, environment: bybitEnvironment(), base_url: bybitBaseUrl() } } });
-    const {error:proofError}=await supabase.from("execution_account_runtime_proof").upsert({ ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: "healthy", account_state: {...result,flat_verified:activePositions.length===0&&orderList.filter(isActiveOrder).length===0}, observed_at: snapshotObservedAt, updated_at: completedAt }, { onConflict: "execution_scope_key" });
-    if(proofError)throw Error("PROVIDER_SNAPSHOT_NOT_PERSISTED");
     try{await syncHyroInstantEvidence(supabase,ownership,(path,params)=>bybitRequest(credential,path,params),snapshotObservedAt);}catch{(stats.warnings as unknown[]).push({warning:'HYRO_INSTANT_EVIDENCE_PENDING_NEW_ENTRIES_UNAVAILABLE'});}
     await collectCryptoProviderOutcomes(supabase,ownership,'BYBIT',(path,params)=>bybitRequest(credential,path,params));
     await supabase.from("execution_settings").update({ bybit_latest_monitor_run_at: startedAt, bybit_latest_successful_sync_at: result.last_successful_sync_at, bybit_latest_monitor_error: null, bybit_latest_monitor_result: result, updated_at: new Date().toISOString() }).eq("id", 1);
@@ -683,7 +710,7 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     latestError = e instanceof Error ? e.message : String(e);
     try {
       // A failed provider read means UNKNOWN, not proof that every account lost protection.
-      await supabase.from("execution_orders").update({latest_monitor_error:latestError,recovery_status:"provider_unavailable"}).eq("execution_scope_key",ownership.execution_scope_key).in("status",ACTIVE_STATUSES);
+      await supabase.from("execution_orders").update({latest_monitor_error:latestError,recovery_status:aiRowErrors.length?'reconciliation_required':"provider_unavailable"}).eq("execution_scope_key",ownership.execution_scope_key).in("status",ACTIVE_STATUSES);
     } catch (_rowErr) {
       // non-blocking
     }

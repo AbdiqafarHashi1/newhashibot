@@ -1,5 +1,21 @@
 # Mission 1 experiment registry
 
+## December 13, 2026 · Complete AI execution integration (engineering only)
+
+The [current execution and Signal Mode audit](../releases/AI-EXECUTION-AND-SIGNAL-MODE-20261213.md) supersedes the helper-only/unavailable-source checkpoint below. Original AI conditional generation is integrated through account objectives, capital sizing, atomic SQL authority and reservations, native provider/MT5 bridge management, owner controls and recorded outcomes. All four product paths are covered; prop P1/P2 and Funded/Instant use their own verified terms and cycles. Signal Mode keeps explicit GPT approval for old strategy setups alongside AI originals.
+
+The final continuation also adds durable, incrementally maintained native crypto history with exact wallet reconciliation and delayed-record recovery. The 50-day archive fixtures and 120-day runtime baseline fixtures verify bookkeeping continuity, not trading performance. Final local core: 206 AI policy/provider/SQL tests and 299 native Python tests passed; release is tracked in [PR #305](https://github.com/AbdiqafarHashi1/newhashibot/pull/305).
+
+Evidence is functional: controlled source/provider fixtures, actual local predecessor/migration functions, native Python contracts, strict types, production bundles and hosted release gates. The source contains neither a new historical strategy experiment nor proof of increased returns, continuous signals, passed challenges or paid-out profits. Preserve the 1,159-trade ledger and all earlier studies. The next step is the owner-deferred Phase 5 deployment/credentials/buyer and provider receipts, not another repetition of unchanged research.
+
+## December 13, 2026 · AI asset and Personal capital policies (engineering only)
+
+Owner-approved continuation adds shared-roster/account/provider asset admission and capital-aware Personal planning helpers. Reference bands are $100, $250, $500, $1,000 and above $1,000; risk percentage remains an explicit separate choice. Verified settled-profit reinvestment is bounded by balance/equity and hard risk limits. Leverage cannot enlarge the approved loss budget. Signal Mode remains hybrid; execution new entries remain AI-origin only.
+
+The helpers are independent planning proposals awaiting integration with the original unavailable working tree. The narrow hosted workflow checks contracts and deterministic rejection/feasibility behavior without provider calls. Verification receipt: [code commit `1e7d50e8`](https://github.com/AbdiqafarHashi1/newhashibot/commit/1e7d50e8f9a88d24f875ab1e446fe5e6a5d20689) passed strict TypeScript and **55/55 targeted tests** (22 asset, 33 capital), [hosted run 49078924367](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/49078924367); no provider calls. This is not a new strategy, backtest, measured probability, provider execution proof or performance promotion; the 1,159-trade ledger and prior experiments remain unchanged. [Decision and continuation record](../releases/AI-ASSETS-CAPITAL-AND-BRIDGE-20261213.md); [original AI recovery checkpoint](../missions/AI-ORIGIN-EXECUTION-RESUME-20261213.md).
+
+Supabase activation and connected setup are explicitly deferred by the owner. Restore and combine the original worktree before claiming the full AI execution system is integrated.
+
 ## December 12, 2026 · Buyer journey and Phase 5 preparation (engineering only)
 
 [Market-readiness release](../releases/PHASE4-MARKET-READINESS-20261212.md) follows PR #299. Controlled payment/subscription, authentication, two-room Telegram and observed-price lifecycle tests are delivery evidence, not new economic research. OANDA is an optional source for Signal Mode analysis; its connected eligibility, quality and usage permission remain to be checked. Preserve all saved experiments and draft PR #298. No backtest rerun or new performance claim is made. [Next worker: restoration, reconciliation and actual buyer-journey receipts](../releases/PHASE5-CONNECTED-SETUP.md).
@@ -409,3 +425,7 @@ Tested dated EURUSD option strikes, dealer-day narrow ranges, the CFE curve, EIA
 
 Owner-directed pause, December 10. All Forex and metals implementations, wins, controls, negative transfers and frozen holdouts are preserved on PR #289. Only venue-source metadata was inspected after `d9aab1d`. No additional strategy was scored. [Final comparisons and source checkpoint](commercial-C-standalone-20261210/PAUSED.md)
 
+
+## 2026-12-13 AI execution engineering recovery checkpoint
+
+Rebuilding and joining AI original opportunities, account objectives, capital envelopes and native management under the user's AI-only execution instruction. Engineering verification only; no historical study or measured performance artifact changed. Supabase and provider activation deferred. This checkpoint is not evidence of profitability or a completed release.

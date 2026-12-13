@@ -24,10 +24,10 @@ Deno.serve(async req=>{
    const {action:_action,...input}=body;const keys=['customer_id','execution_account_id','provider','symbol','observed_at','account_context','contract_specification','routing_policy','capabilities','pending_orders'];
    if(Object.keys(input).some(k=>!keys.includes(k)))throw Error('OBSERVED_EVIDENCE_FIELDS_REQUIRED');
    result=await recordObservedAccountPolicyEvidence(db,input);
-  }else if(body.action==='drain'){
+  }else if(body.action==='drain'||body.action==='drain_ai'){
    if(Object.keys(body).some(k=>k!=='action'))throw Error('CANONICAL_IDENTIFIERS_ONLY');
-   let ownerForex:unknown;
-   try{ownerForex=await enqueueOwnerForexPhase3Trials(db,Date.now(),{feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID')??undefined});}catch(error){ownerForex={state:'EVIDENCE_REQUIRED',reason:error instanceof Error?error.message:'OWNER_FOREX_TRIAL_FEED_UNAVAILABLE'};}
+   let ownerForex:unknown=null;
+   if(body.action!=='drain_ai')try{ownerForex=await enqueueOwnerForexPhase3Trials(db,Date.now(),{feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID')??undefined});}catch(error){ownerForex={state:'EVIDENCE_REQUIRED',reason:error instanceof Error?error.message:'OWNER_FOREX_TRIAL_FEED_UNAVAILABLE'};}
    const authorizations=await drainProductionAccountAuthorizations(db,25,account=>refreshConfirmedEntryProvider(db,account));
    const dispatches=await drainAccountDispatch(db,async(plan,version)=>{
     const secret=Deno.env.get('HASHIBOT_INTERNAL_SECRET');if(!secret)throw Error('INTERNAL_DISPATCH_AUTH_REQUIRED');
@@ -36,7 +36,7 @@ Deno.serve(async req=>{
     return {accepted:response.ok&&receipt.success===true,uncertain:receipt.uncertain===true,receipt:{success:receipt.success,reason:receipt.blocker??receipt.reason??null,execution_plan_id:receipt.execution_plan_id??plan.execution_plan_id,canonical_state:receipt.canonical_state??null}};
    });
    let cell47:unknown=null;
-   if(Deno.env.get('CELL47_NATIVE_ENABLED')==='true'){
+   if(body.action!=='drain_ai'&&Deno.env.get('CELL47_NATIVE_ENABLED')==='true'){
     try{
      await publishCell47MarketBatch(db);
      const queued=await db.rpc('enqueue_cell47_account_intents');
@@ -46,7 +46,7 @@ Deno.serve(async req=>{
     }catch{cell47={state:'CELL47_DRAIN_UNAVAILABLE'};}
    }
    let ownerPersonal:unknown=null;
-   if(Deno.env.get('CELL47_NATIVE_ENABLED')==='true'){
+   if(body.action!=='drain_ai'&&Deno.env.get('CELL47_NATIVE_ENABLED')==='true'){
     try{await enqueueOwnerPersonalTrials(db);}catch(e){console.warn('OWNER_PERSONAL_QUEUE_UNAVAILABLE',e instanceof Error?e.message:'UNKNOWN');}
     try{ownerPersonal=await drainOwnerPersonalTrials(db,{enableBybit:Deno.env.get('CELL47_BYBIT_EXECUTION_ENABLED')==='true'});}catch{ownerPersonal={state:'OWNER_PERSONAL_DRAIN_UNAVAILABLE'};}
    }

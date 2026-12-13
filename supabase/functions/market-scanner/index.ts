@@ -34,6 +34,7 @@ import { runNativeSignalBatch } from '../_shared/vip-engine/native-runtime.ts';
 import { coordinateVipBatches } from '../_shared/vip-engine/unified-arbitration.ts';
 import { reviewScannerCandidates } from '../_shared/scanner-ai-review-runtime.ts';
 import { scoutScannerOpportunities } from '../_shared/opportunity-scout-runtime.ts';
+import {loadAiOpportunityProgram,discoverAiOpportunities,aiOpportunityOccupiedSymbols} from '../_shared/ai-opportunity-runtime.ts';
 import { withScannerLease } from "../_shared/scanner-lease.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
@@ -3015,6 +3016,9 @@ Deno.serve(async (req: Request) => {
           // pass must not advance its slot using candles from an earlier clock.
           const passNow = Date.now();
           const signalForexReader = createSignalForexReader(supabase, { now: passNow });
+          const aiConfiguration=await loadAiOpportunityProgram(supabase).catch(()=>null);
+          const aiReviewConfiguration=await supabase.from('scanner_ai_review_policy').select('mode').eq('id',1).maybeSingle();
+          const aiReviewRequired=!aiConfiguration||aiConfiguration.program.mode!=='OFF'||aiReviewConfiguration.error!==null||aiReviewConfiguration.data?.mode==='REVIEW';
           const settings = {
             crypto: config.signal_enable_crypto, forex: config.signal_enable_forex,
             silver: Deno.env.get("VIP_INCLUDE_SILVER") === "TRUE",
@@ -3023,17 +3027,20 @@ Deno.serve(async (req: Request) => {
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID'), signalForexReader };
           const runCombined=async(mode:'SHADOW'|'PUBLISH')=>{
-            const {native,legacy:result,proposed,selected,review,scout}=await coordinateVipBatches(
+            const {native,legacy:result,proposed,selected,review,scout,discovery}=await coordinateVipBatches(
               arbitration=>runNativeSignalBatch(supabase,{...settings,mode,now:passNow,arbitration}),
               (nativeOccupied,arbitration)=>runVipBatch(supabase,{...settings,mode,now:passNow,nativeOccupied,arbitration}),
               // Review only the primary VIP signal pass. The isolated forward pass and every
               // execution-account pipeline retain their existing deterministic selection.
-              mode===vipMode?{review:candidates=>reviewScannerCandidates(supabase,candidates,{
+              mode===vipMode?{requireReview:aiReviewRequired,review:candidates=>reviewScannerCandidates(supabase,candidates,{
+                requireReview:aiReviewRequired,
                 scope:'VIP_SIGNAL_SELECTION',pipelineMode:mode,scannerRunId:run.id,
                 forexSource:{identity:signalForexReader.identity,provider:signalForexReader.provider,priceBasis:signalForexReader.priceBasis??''}}),
-                scout:(observations,candidates)=>scoutScannerOpportunities(supabase,observations,candidates,{scope:'VIP_OPPORTUNITY_DISCOVERY',pipelineMode:mode,scannerRunId:run.id})}:{});
+                discover:()=>discoverAiOpportunities(supabase,{forexReader:signalForexReader}),
+                occupied:mode==='PUBLISH'?()=>aiOpportunityOccupiedSymbols(supabase):undefined,
+                scout:aiConfiguration?.program.mode==='OFF'?(observations,candidates)=>scoutScannerOpportunities(supabase,observations,candidates,{scope:'VIP_OPPORTUNITY_DISCOVERY',pipelineMode:mode,scannerRunId:run.id}):undefined}:{});
             return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
-              events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native,arbitration:{proposed,selected,review,scout}};
+              events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native,arbitration:{proposed,selected,review,scout,discovery}};
           };
           const batch = await runCombined(vipMode);
           let forward;

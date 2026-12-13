@@ -79,7 +79,7 @@ export function srRetestWatch(rows:readonly Bar[],symbol:string):Omit<NativeWatc
 }
 export type NativeInput={at:number;series:readonly NativeSeries[];allows:(id:string,symbol:string)=>boolean;
   occupied?:ReadonlySet<string>;fxCalendarClear?:(symbol:string)=>boolean;fxAdjacent?:(symbol:string,prev:number,next:number)=>boolean;
-  fxCost?:(symbol:string,entry:number,exit:number,openedAt:number,closedAt:number)=>number|undefined;maxNew?:number;candidateGate?:CandidateGate};
+  fxCost?:(symbol:string,entry:number,exit:number,openedAt:number,closedAt:number)=>number|undefined;maxNew?:number;candidateGate?:CandidateGate;reviewConditionals?:boolean};
 export function advanceNative(previous:NativeState,input:NativeInput){
   const {at}=input;
   if(!Number.isSafeInteger(at)||at<=0||at%FIVE)throw Error('NATIVE_CLOCK');
@@ -213,6 +213,8 @@ export function advanceNative(previous:NativeState,input:NativeInput){
       }else if(id==='FX-EXT-SR-RETEST'){
         const w=srRetestWatch(rows,symbol);if(!w)continue;
         const watch={...w,id:['vip-v1',id,symbol,w.direction,at].join(':'),strategy:id};
+        if(input.reviewConditionals&&input.candidateGate&&!input.candidateGate(vipCandidate(watch.id,symbol,channel(id),w.direction,'native',w.entry,w.stop,w.target,rows,
+          {strategyId:id,frame:spec.frame,source:'SIGNAL_FOREX_READER',regime:'Native conditional breakout retest',entryExpiresAt:w.expires,management:spec.hold})))continue;
         state.watches[nativeKey(id,symbol)]=watch;
         events.push({...terms(id,symbol,w.direction,at,w.entry,w.stop,w.target,null),signal_status:'CONDITIONAL',
           conditional_id:watch.id,projected_entry:w.entry,expires_at:time(w.expires),trigger_condition:'Wait for price to reclaim the breakout level inside the entry zone.'});

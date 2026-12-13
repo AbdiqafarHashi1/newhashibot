@@ -341,8 +341,12 @@ export function calculateCapitalManagerPositionPlan(params: {
   }
 
   const authorizedRiskPct = decision.authorized_risk_pct;
-  const targetRiskAmount = context.balance * (authorizedRiskPct / 100);
-  const effectiveLeverage = Math.min(context.leverage, policy.max_leverage_allowed);
+  const ai=context.ai_capital;
+  if(signal.ai_management && (!ai||ai.opportunityId!==signal.ai_management.opportunityId||ai.planHash!==signal.ai_management.planHash))return null;
+  if(ai&&(!signal.ai_management||![ai.maximumRiskAmount,ai.maximumMarginAmount,ai.maximumNotionalAmount,ai.maximumPositions,ai.maximumLeverage,ai.minimumLeverage,ai.leverageStep,ai.quantityStepMultiplier].every(v=>Number.isFinite(v)&&v>0)||!Number.isSafeInteger(ai.quantityStepMultiplier)||!Number.isFinite(ai.costPerQuantity)||ai.costPerQuantity<0||context.exposure.active_position_count>=ai.maximumPositions))return null;
+  const targetRiskAmount = Math.min(context.balance * (authorizedRiskPct / 100),ai?.maximumRiskAmount??Infinity);
+  // MT5 account leverage is observed/preconfigured; policy controls notional and risk instead.
+  let effectiveLeverage = ai&&provider.startsWith('MT5')?context.leverage:Math.min(context.leverage, policy.max_leverage_allowed,ai?.maximumLeverage??Infinity);
 
   let quantity = 0;
   let contractSize = 1;
@@ -351,20 +355,20 @@ export function calculateCapitalManagerPositionPlan(params: {
   const observed=context.provider_contract;
   if(observed){
     if(observed.provider!==provider||observed.symbol.replace(/[^A-Za-z0-9]/g,'').toUpperCase()!==signal.symbol.replace(/[^A-Za-z0-9]/g,'').toUpperCase())return null;
-    const step=observed.kind==='MT5'?observed.lot_step:observed.quantity_step;
+    const step=(observed.kind==='MT5'?observed.lot_step:observed.quantity_step)*(ai?.quantityStepMultiplier??1);
     const min=observed.kind==='MT5'?observed.minimum_lot:observed.minimum_quantity;
     const max=observed.kind==='MT5'?observed.maximum_lot:observed.maximum_quantity;
     if(![step,min,max,observed.maximum_leverage].every(v=>Number.isFinite(v)&&v>0)||max<min||effectiveLeverage>observed.maximum_leverage)return null;
     if(observed.kind==='MT5'){
       if(![observed.tick_size,observed.tick_value_account_currency,observed.contract_size,observed.quote_to_account_conversion].every(v=>Number.isFinite(v)&&v>0))return null;
       contractSize=observed.contract_size;riskPerPriceUnit=observed.tick_value_account_currency/observed.tick_size;
-      quantity=floorToIncrement(Math.min(max,targetRiskAmount/(slDistance*riskPerPriceUnit)),step);
+      quantity=floorToIncrement(Math.min(max,targetRiskAmount/(slDistance*riskPerPriceUnit+(ai?.costPerQuantity??0))),step);
       expectedNotional=quantity*signal.entry_price*contractSize*observed.quote_to_account_conversion;
     }else{
       if(!Number.isFinite(observed.contract_multiplier)||observed.contract_multiplier<=0)return null;
       const conversion=cryptoQuoteConversion(observed);if(!finitePositive(conversion))return null;
       contractSize=observed.contract_multiplier;riskPerPriceUnit=contractSize*conversion;
-      quantity=floorToIncrement(Math.min(max,targetRiskAmount/(slDistance*riskPerPriceUnit)),step,observed.quantity_precision);
+      quantity=floorToIncrement(Math.min(max,targetRiskAmount/(slDistance*riskPerPriceUnit+(ai?.costPerQuantity??0))),step,observed.quantity_precision);
       expectedNotional=quantity*signal.entry_price*contractSize*conversion;
       if(!Number.isFinite(observed.minimum_notional)||observed.minimum_notional<0||!Number.isFinite(observed.maximum_notional)||observed.maximum_notional<=0||expectedNotional<observed.minimum_notional*conversion||expectedNotional>observed.maximum_notional*conversion)return null;
     }
@@ -398,11 +402,21 @@ export function calculateCapitalManagerPositionPlan(params: {
     expectedNotional = quantity * signal.entry_price;
   }
 
-  const requiredMargin = observed?.kind==='MT5'&&observed.margin_rate!==null?expectedNotional*observed.margin_rate:expectedNotional/effectiveLeverage;
-  const actualRiskAmount = quantity * slDistance * riskPerPriceUnit;
+  const costReserve=quantity*(ai?.costPerQuantity??0);
+  if(ai&&!provider.startsWith('MT5')){
+    const usable=Math.min(context.free_margin,ai.maximumMarginAmount)-costReserve;
+    if(usable<=0)return null;
+    const requiredLeverage=Math.max(ai.minimumLeverage,expectedNotional/usable);
+    effectiveLeverage=ai.minimumLeverage+Math.max(0,Math.ceil((requiredLeverage-ai.minimumLeverage)/ai.leverageStep-1e-12))*ai.leverageStep;
+    if(effectiveLeverage>Math.min(ai.maximumLeverage,policy.max_leverage_allowed,observed?.maximum_leverage??0))return null;
+  }
+  if(ai&&provider.startsWith('MT5')&&(!Number.isFinite(ai.providerMarginPerQuantity)||ai.providerMarginPerQuantity!<=0))return null;
+  const requiredMargin = ai&&provider.startsWith('MT5')?quantity*ai.providerMarginPerQuantity!:observed?.kind==='MT5'&&observed.margin_rate!==null?expectedNotional*observed.margin_rate:expectedNotional/effectiveLeverage;
+  const actualRiskAmount = quantity * slDistance * riskPerPriceUnit + costReserve;
+  if(ai&&(requiredMargin+costReserve>ai.maximumMarginAmount+1e-9||expectedNotional>ai.maximumNotionalAmount+1e-9))return null;
   const actualRiskPct = context.balance > 0 ? (actualRiskAmount / context.balance) * 100 : 0;
 
-  if (![authorizedRiskPct,targetRiskAmount,effectiveLeverage,quantity,requiredMargin,actualRiskAmount].every(x=>Number.isFinite(x)&&x>0)||actualRiskAmount>targetRiskAmount+1e-9||requiredMargin>context.free_margin+1e-9) return null;
+  if (![authorizedRiskPct,targetRiskAmount,effectiveLeverage,quantity,requiredMargin,actualRiskAmount].every(x=>Number.isFinite(x)&&x>0)||actualRiskAmount>targetRiskAmount+1e-9||requiredMargin+costReserve>context.free_margin+1e-9) return null;
   const planIdPrefix = provider.toLowerCase().replace("_", "");
   return Object.freeze({
     plan_id: `plan_${planIdPrefix}_${context.user_id}_${context.account_id}_${signal.signal_id}`,
@@ -417,10 +431,11 @@ export function calculateCapitalManagerPositionPlan(params: {
     take_profit_2: signal.tp2,
     quantity,
     leverage: effectiveLeverage,
-    required_margin: Number(requiredMargin.toFixed(2)),
-    expected_risk_amount: Number(actualRiskAmount.toFixed(2)),
-    expected_risk_pct: Number(actualRiskPct.toFixed(2)),
-    expected_notional: Number(expectedNotional.toFixed(2)),
+    required_margin: ai?requiredMargin:Number(requiredMargin.toFixed(2)),
+    expected_risk_amount: ai?actualRiskAmount:Number(actualRiskAmount.toFixed(2)),
+    ...(ai?{cost_reserve_amount:costReserve}:{}),
+    expected_risk_pct: ai?actualRiskPct:Number(actualRiskPct.toFixed(2)),
+    expected_notional: ai?expectedNotional:Number(expectedNotional.toFixed(2)),
     contract_size: contractSize,
     time_in_force: "GTC",
     reduce_only: false,

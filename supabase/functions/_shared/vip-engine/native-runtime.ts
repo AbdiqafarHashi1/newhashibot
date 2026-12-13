@@ -119,7 +119,7 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
   const canonical=(s:string)=>s==='1000PEPEUSDT'?'PEPEUSDT':s;
   for(const p of Object.values(prior.active??{}) as Array<{symbol:string;published:boolean;primaryDone:boolean}>)if(p.published&&!p.primaryDone)occupied.add(canonical(p.symbol));
   for(const sym of Object.keys(prior.spotTrend??{}))occupied.add(canonical(sym));
-  const evaluate=(candidateGate?:CandidateGate)=>advanceNative(previous,{at,series,allows:allowed,occupied,candidateGate,
+  const evaluate=(candidateGate?:CandidateGate)=>advanceNative(previous,{at,series,allows:allowed,occupied,candidateGate,reviewConditionals:options.arbitration?.reviewRequired,
     fxCalendarClear:symbol=>Boolean(calendar&&calendar.observedAt<=at&&at-calendar.observedAt<=1800000&&
       !calendar.events.some(e=>['USD','EUR','GBP',symbol.slice(0,3),symbol.slice(3)].includes(e.currency)&&Math.abs(e.at-at)<=1800000)),
     fxAdjacent:(symbol,prev,next)=>consecutiveMarketBars(symbol,prev-step,next-step,step),

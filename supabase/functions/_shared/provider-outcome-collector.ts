@@ -13,6 +13,10 @@ export async function collectCryptoProviderOutcomes(db:any,owner:{customer_id:st
   if(r.error||r.data?.length!==1)throw Error('PROVIDER_OUTCOME_ORDER_BINDING_REQUIRED');const row=r.data[0];const start=Date.parse(truth.created_at),end=Date.parse(truth.updated_at);if(!Number.isFinite(start)||!Number.isFinite(end)||end<start||Date.now()-start>180*86400000)throw Error('PROVIDER_HISTORY_RANGE_UNAVAILABLE');
   let requests=0;const request:ProviderRead=async(path,params)=>{if(++requests>64)throw Error('PROVIDER_HISTORY_REQUEST_BOUND');return read(path,params)};
   const known=new Set<string>([row.entry_order_id,row.sl_order_id,row.replacement_sl_order_id,row.tp1_order_id,row.tp2_order_id].filter(Boolean).map(String));
+  const aiMonitor=row.raw_exchange_response?.ai_monitor;
+  if(aiMonitor?.schema==='ai-crypto-monitor/v1'&&aiMonitor.plan_hash===row.raw_exchange_response?.ai_management?.planHash){
+   for(const receipt of [aiMonitor.close_receipt,...(Array.isArray(aiMonitor.close_receipts)?aiMonitor.close_receipts:[])])if(receipt?.fill_order_id&&Number(receipt.quantity)>0)known.add(String(receipt.fill_order_id));
+  }
   if(provider==='BINANCE'){
    // Resolve conditional algorithm identities to the actual filled order, never infer from price.
    for(const field of ['sl_order_id','replacement_sl_order_id','tp1_order_id','tp2_order_id']){if(!row[field])continue;try{const algo=await request('/fapi/v1/algoOrder',{symbol:truth.symbol,algoId:String(row[field])});if(algo.actualOrderId&&String(algo.actualOrderId)!=='0')known.add(String(algo.actualOrderId));}catch(e){if(!/(-2013|-2011|does not exist|Unknown order)/i.test(String(e)))throw e;}}

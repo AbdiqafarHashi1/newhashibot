@@ -1,6 +1,7 @@
 import {phase3PropReview, type Phase3Evidence, type Phase3Program} from './phase3-prop-programs.ts';
 import {isSourceBoundPhase3PropRules} from './prop-program.ts';
 import {approvedPropAccountProfile} from './prop-account-profile.ts';
+import {isAiExecutionSelected,parseAiExecutionAccountPolicy} from './ai-execution-account-policy.ts';
 
 const finite = (v: unknown, name: string) => {
  if (v === null || v === undefined || typeof v === 'boolean' || String(v).trim() === '' || !Number.isFinite(Number(v))) throw Error(`PHASE3_${name}_REQUIRED`);
@@ -110,7 +111,12 @@ export function derivePhase3Mt5Evidence(input:{account:any;profile:any;proof:any
   eodConfirmed:first!==null&&![...daily.keys()].includes(today),newsClear:input.newsClear,providerRewardEligible:confirmed,
   automationPlatform:p.automation_platform,accountSizeUsd:p.account_size_usd,eaEntitlementVerified:p.ea_entitlement_verified,
   ...(c?.cycle_start_floor!=null?{instantCycleStartFloor:Number(c.cycle_start_floor),instantCycleHighestBookedBalance:cycleHigh}:{})};
- const review=phase3PropReview(evidence);
+ const owner=isAiExecutionSelected(a)?parseAiExecutionAccountPolicy(a.policy_overrides.ai_execution):null;
+ const review=phase3PropReview(evidence,owner?{mode:owner.harvest_mode,targetPct:owner.harvest_target_pct}:undefined);
  if(review.state==='EVIDENCE_REQUIRED')throw Error(`PHASE3_${review.reviewReasons[0]}`);
- return {evidence,review,firstTradeAt:first===null?null:new Date(first).toISOString(),historyFingerprint:`${h.snapshot_id}:${deals.length}:${lastDeal}:${balance}`};
+ return {evidence,review,firstTradeAt:first===null?null:new Date(first).toISOString(),historyFingerprint:`${h.snapshot_id}:${deals.length}:${lastDeal}:${balance}`,
+  objectiveLedger:{from:new Date(cycleAt).toISOString(),through:s.captured_at,netRealizedTradingProfitAmount:netCycle,creditedTradingProfitAmount:netCycle,
+   depositsAmount:0,withdrawalsAmount:0,nonTradingAdjustmentsAmount:0,positiveNonTradingAdjustmentsAmount:0,qualifyingDayIds:[...entryDays].sort(),entryDayIds:[...entryDays].sort(),
+   providerDayAtStart:phase3ProviderDay(cycleAt,p,s),providerDayAtObservation:today,complete:true,cashflowsReconciled:true,feesIncluded:true,fundingAndSwapIncluded:true},
+  sourceDealIds:[...seen]};
 }

@@ -111,8 +111,9 @@ function mockDb(mode:ScannerAiPolicy['mode']='SHADOW'){
       }
       if(name==='finish_scanner_ai_review'){
         state.finishes++;if(state.finishFailure)return {data:null,error:{message:'offline'}};
-        const row=[...state.reviews.values()][0],reason=args.p_safe_reason??(state.policyChanged?'SCANNER_AI_POLICY_CHANGED':null),applied=!reason&&state.policy.mode==='RERANK';
-        Object.assign(row,{status:reason?'FALLBACK':applied?'RERANK_SELECTED':'SHADOW',safe_reason:reason,output:args.p_output,proposed_order:args.p_proposed_order,proposed_winners:args.p_proposed_winners,selected_order:applied?args.p_proposed_order:row.baseline_order,selected_winners:applied?args.p_proposed_winners:row.baseline_winners,provenance:args.p_provenance,generation_id:args.p_generation_id});
+        const row=[...state.reviews.values()][0],reason=args.p_safe_reason??(state.policyChanged?'SCANNER_AI_POLICY_CHANGED':null),applied=!reason&&['RERANK','REVIEW'].includes(state.policy.mode),review=state.policy.mode==='REVIEW';
+        const approved=args.p_output?.approvals?.filter((a:any)=>a.decision==='APPROVE').map((a:any)=>a.candidateId),effective=review?args.p_proposed_order?.filter((id:string)=>approved?.includes(id)):args.p_proposed_order;
+        Object.assign(row,{status:reason?'FALLBACK':applied?review?'REVIEW_SELECTED':'RERANK_SELECTED':'SHADOW',safe_reason:reason,output:args.p_output,proposed_order:args.p_proposed_order,proposed_winners:args.p_proposed_winners,selected_order:applied?effective:review?[]:row.baseline_order,selected_winners:applied?args.p_proposed_winners:review?[]:row.baseline_winners,provenance:args.p_provenance,generation_id:args.p_generation_id});
         return {data:structuredClone(row),error:null};
       }
       throw Error('unexpected rpc '+name);
@@ -169,6 +170,34 @@ test('admin saves preserve expiring optimistic authority and do not invoke gener
   await assert.rejects(handleScannerAiAdminAction(db,'owner',{...policy,action:'SAVE_SCANNER_AI_POLICY',expected_version:2,max_rank_shift:6}),/POLICY_INVALID/);
 });
 test('real scanner integration reviews only its primary VIP batch and never overwrites customer signal prose',()=>{
-  const scanner=readFileSync('supabase/functions/market-scanner/index.ts','utf8');assert.match(scanner,/mode===vipMode\?\{review:candidates=>reviewScannerCandidates/);assert.match(scanner,/scope:'VIP_SIGNAL_SELECTION'/);
+  const scanner=readFileSync('supabase/functions/market-scanner/index.ts','utf8');assert.match(scanner,/mode===vipMode\?\{requireReview:aiReviewRequired,review:candidates=>reviewScannerCandidates/);assert.match(scanner,/scope:'VIP_SIGNAL_SELECTION'/);
   const reviewer=readFileSync('supabase/functions/_shared/scanner-ai-review-runtime.ts','utf8');assert.doesNotMatch(reviewer,/from\(['"]signals['"]\)|sendMessage|sendPhoto|fetch\(/);
+});
+
+const approvalOutput=(i:ScannerReviewInput,approved=['first'])=>({...output(i),approvals:i.baselineOrder.map(candidateId=>({candidateId,decision:approved.includes(candidateId)?'APPROVE':'HOLD',reason:claim('candidate:'+candidateId)}))});
+test('required review needs one grounded approve/hold decision per qualified candidate',()=>{
+ const i=input(candidates(),{...policy,mode:'REVIEW'});validateScannerAiOutput(approvalOutput(i),i,2,'REVIEW');
+ for(const altered of [output(i),{...approvalOutput(i),approvals:approvalOutput(i).approvals.slice(1)},{...approvalOutput(i),approvals:approvalOutput(i).approvals.map(a=>({...a,reason:claim('coverage')}))}])assert.throws(()=>validateScannerAiOutput(altered,i,2,'REVIEW'),/SCANNER_AI_(?:APPROVAL|OUTPUT_SCHEMA)/);
+});
+test('required REVIEW admits only explicit approvals and reuses a still-current paid receipt',async()=>{
+ const {db,state}=mockDb('REVIEW');let calls=0;
+ const generate:any=async(_db:any,r:any)=>{calls++;assert.ok(r.schema.schema.properties.approvals);return aiResult(r.requestKey,approvalOutput(r.input));};
+ const first=await reviewScannerCandidates(db,candidates(),{...options,requireReview:true,generate});assert.deepEqual(first.approvedIds,['first']);assert.equal(first.receipt.status,'REVIEW_SELECTED');
+ assert.deepEqual([...state.reviews.values()][0].selected_winners,['first']);
+ const same=await reviewScannerCandidates(db,candidates(),{...options,requireReview:true,generate});assert.deepEqual(same.approvedIds,['first']);assert.equal(same.receipt.cacheHit,true);assert.equal(calls,1);
+ const stale=await reviewScannerCandidates(db,candidates(),{...options,requireReview:true,generate,now:()=>now+91000});assert.deepEqual(stale.approvedIds,[]);assert.equal(calls,1);
+});
+test('required hybrid review fails closed for OFF, optional modes, budget loss and an unpersisted response',async()=>{
+ for(const mode of ['OFF','SHADOW','RERANK'] as const){const {db,state}=mockDb(mode);const r=await reviewScannerCandidates(db,candidates(),{...options,requireReview:true,generate:async()=>{throw Error('unexpected paid request');}});assert.deepEqual(r.approvedIds,[]);assert.equal(state.claims,0);}
+ for(const failure of ['budget','persist','pause','malformed'] as const){const {db,state}=mockDb('REVIEW');state.finishFailure=failure==='persist';state.policyChanged=failure==='pause';
+  const r=await reviewScannerCandidates(db,candidates(),{...options,requireReview:true,generate:async(_db,r)=>{if(failure==='budget')throw Error('AI_COST_CAP_EXHAUSTED');return aiResult(r.requestKey,failure==='malformed'?output(r.input as ScannerReviewInput):approvalOutput(r.input as ScannerReviewInput));}});
+  assert.deepEqual(r.approvedIds,[],failure);assert.equal(r.receipt.applied,false,failure);
+ }
+});
+test('coordinator requires approved immutable candidates and respects newly discovered AI symbol occupancy',async()=>{
+ const cs=[candidate('first'),candidate('other',79,'ETHUSDT')];const committed:string[]=[];let discoveryCompleted=false;
+ const lane=async(a:any)=>{cs.forEach(c=>a.collect(c));a.defer(async(gate:(c:VipCandidate)=>boolean)=>{cs.filter(gate).forEach(c=>committed.push(c.id));return {occupied:[],errors:[]};});return {occupied:[],errors:[]};};
+ await coordinateVipBatches(lane,async()=>({}),{requireReview:true,review:async()=>({order:['first','other'],approvedIds:['first','other'],receipt:{status:'REVIEW_SELECTED'}}),discover:async()=>{discoveryCompleted=true;return {status:'COMPLETE'};},occupied:async()=>{assert.equal(discoveryCompleted,true);return new Set(['crypto:BTCUSDT']);}});
+ assert.deepEqual(committed,['other']);
+ committed.length=0;await coordinateVipBatches(lane,async()=>({}),{requireReview:true,review:async()=>{throw Error('offline');}});assert.deepEqual(committed,[]);
 });

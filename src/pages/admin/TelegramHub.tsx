@@ -11,7 +11,7 @@ import { PhaseOAgentsOperations } from '../../components/operations/PhaseOAgents
 import { ReleaseSchedules } from '../../components/operations/ReleaseSchedules';
 import { ProfessionalSignalProgram } from '../../components/operations/ProfessionalSignalProgram';
 import { ScannerAiReviewPanel } from '../../components/operations/ScannerAiReviewPanel';
-import { OpportunityScoutPanel } from '../../components/operations/OpportunityScoutPanel';
+import { AiOpportunityProgram } from '../../components/operations/AiOpportunityProgram';
 import { WebNewsResearchPanel } from '../../components/operations/WebNewsResearchPanel';
 import { SignalDaySummary } from '../../components/operations/SignalDaySummary';
 
@@ -41,8 +41,8 @@ export default function TelegramHub() {
     {tab === 'day' && <><SignalDaySummary/><TelegramDayReview/></>}
     {tab === 'content' && <>
       <ProfessionalSignalProgram/>
+      <AiOpportunityProgram/>
       <ScannerAiReviewPanel/>
-      <OpportunityScoutPanel/>
       <WebNewsResearchPanel/>
       <section className="rounded-xl border border-zinc-800 p-4 sm:p-5">
         <h2 className="text-lg font-semibold">Subscriber content policy</h2>

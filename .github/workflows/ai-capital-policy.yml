@@ -1,0 +1,47 @@
+name: AI opportunity and execution checks
+on:
+  push:
+    branches: [codex/ai-origin-objective-execution-20261213]
+    paths:
+      - 'supabase/functions/_shared/**'
+      - 'supabase/migrations/20261213*'
+      - 'tests/aiPolicy/**'
+      - 'tests/aiProvider/**'
+      - 'mt5-agent/**'
+      - '.github/workflows/ai-capital-policy.yml'
+  pull_request:
+    paths:
+      - 'supabase/functions/_shared/**'
+      - 'supabase/migrations/20261213*'
+      - 'tests/aiPolicy/**'
+      - 'tests/aiProvider/**'
+      - 'mt5-agent/**'
+      - '.github/workflows/ai-capital-policy.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ai-execution-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit
+      - run: python3 -m pip install python-dotenv==1.2.4 numpy==2.2.6 pandas==2.2.3
+      - name: Typecheck AI source, objective, admission and native management contracts
+        run: npm run typecheck:ai-execution
+      - name: Verify actual source and execution SQL plus provider contracts without external calls
+        run: npm run test:ai-execution
+      - name: Verify native MT5 AI management and constraints without terminal access
+        env:
+          PYTHONPATH: mt5-agent
+        run: python3 -m unittest discover -s mt5-agent/tests -p 'test_ai_*.py'

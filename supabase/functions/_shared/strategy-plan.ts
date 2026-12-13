@@ -48,13 +48,14 @@ export interface StrategyPlan {
     evaluated_at: string;
     config_version: typeof STRATEGY_CONFIG_SCHEMA_VERSION;
     config_hash: string;
+    ai_origin?: Readonly<{opportunityId:string;planHash:string;sourcePolicyVersion:number;priceMapping?:import("./ai-opportunity-contract.ts").AiPriceMapping}>;
     measured_release_id?: string | null;
     owner_approved_release_id?: string | null;
     owner_approved_release_version?: string | null;
     owner_approved_configuration_hash?: string | null;
     owner_trial?: Readonly<{bundle:'OWNER_FOREX_PHASE3_TRIAL';customer_id:string;execution_account_id:string;profile_revision:string;provider_account_identity:string;environment:string;account_mode:string}>;
     evaluated_parameters?:Readonly<Record<string,number>>;
-    indicator_engine_version: typeof INDICATOR_ENGINE_VERSION;
+    indicator_engine_version: typeof INDICATOR_ENGINE_VERSION | "ai-source-observation/v1";
     market_data_source: string;
     candle_boundary: { first_open_time: string | null; last_open_time: string | null; candle_count: number; closed_only: boolean };
   };

@@ -67,7 +67,7 @@ export type EngineInput = {
   parameters?: (strategy: Strategy, symbol: string) => Params;
   signalMode?: SignalMode; clockWidth?: number; signalModeEntries?: boolean;
   strategyEligible?: (strategy:string,symbol:string)=>boolean;
-  candidateGate?:CandidateGate;
+  candidateGate?:CandidateGate;reviewConditionals?:boolean;
   /** Older closed crypto bars recovered for active reference positions only. */
   positionHistory?: ReadonlyMap<string, readonly Bar[]>;
   /** Price-unit round trip cost for primary outcome measurement. */

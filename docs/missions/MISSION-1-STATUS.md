@@ -1,4 +1,36 @@
+## 2026-12-13 — Complete AI execution integration and connected setup handoff
+
+Current release: `codex/ai-origin-objective-execution-20261213`, [PR #305](https://github.com/AbdiqafarHashi1/newhashibot/pull/305); [implementation audit, provider/mode matrix and exact Phase 5 continuation](../releases/AI-EXECUTION-AND-SIGNAL-MODE-20261213.md). The missing original implementation has been rebuilt and integrated. The earlier unavailable-worktree/helper-only sections below are historical checkpoints.
+
+All Personal/Prop new entries are original AI-only. Crypto Personal, Forex/Gold Personal, Crypto Prop and Forex/Gold Prop now share the immutable conditional AI source and use account-specific objective planning, actual native evidence, capital sizing, atomic reservations, provider dispatch, protection/management and closed-trade reconciliation. Prop uses purchased P1/P2 terms; Funded/Instant use 5% default harvest, selectable 2/3/4/5% or verified provider requirements. Source/entry pause preserves existing position management. AI controls and reviewed baseline/cycle controls are exposed in God Mode. The bridge source is part of the release.
+
+Signal Mode remains hybrid: AI originals plus explicitly GPT-approved strategy setups. The connected watch becomes the same confirmed/invalidated/expired plan. Shared allowance pacing, source revision authority, Telegram-only AI content, Free sampling, education/news controls and up to three verified TP1 cards per physical room/day are integrated. Keep prior economic studies and draft research PR #298 unchanged; this is an engineering release, not a new performance result.
+
+Normal crypto monitors now maintain durable native cash/execution history independently of AI or entry enablement. Complete pages remain unverified until the stored wallet balance reconciles; delayed-record recovery preserves the original baseline. Final local receipt: 206/206 AI policy/provider/SQL tests, 299/299 Python tests, strict types, production build and 40/40 Edge bundles. Hosted final-head browser and native migration gates are attached to the PR.
+
+The owner explicitly defers Supabase activation and all connected setup. Continue by applying the exact reviewed source after project restoration, reconciling old IDs/schedules, providing API/provider/bot secrets through secure configuration and collecting real buyer/provider receipts. Do not repeat unchanged research, reconstruct the old inaccessible worktree, or treat local fixtures as connected demo evidence. Final command/hosted receipts belong in the release audit.
+
+## Earlier 2026-12-13 — AI execution recovery checkpoint (historical)
+
+The workspace is available again. Work resumed from `eb58cc19c1ec1616ab3b35fa9700964b5e0afaee` on `codex/ai-origin-objective-execution-20261213`. The original uncommitted AI integration was absent, so the missing integration is being rebuilt from the saved contract checkpoint.
+
+User authority: all Personal/Prop new entries use original AI opportunities only; Signal Mode retains AI originals plus genuinely AI-reviewed existing strategies. Complete all four product paths, complete provider/bridge management, verify the actual migration and runtime joins, then merge to main. Supabase activation and connected credentials remain a separate setup step. Do not send paid model requests or provider orders while doing this engineering work.
+
+Current checkpoint includes original AI contract/lifecycle/discovery/publication work, account objective/evidence modules, provider management, capital/routing integration and the in-progress account authority migration. This is a recovery checkpoint, not a release-ready or production-tested claim. Focused existing asset/capital/routing checks passed 56/56; new provider and objective tests are being developed and checked separately. Continue through integration, SQL rehearsal, account/control UI, end-to-end fixture verification and merge; do not stop at these helpers.
+
 # HashiBot Mission 1 — persistent worker checkpoint
+
+## December 13 — AI asset scope and capital policy continuation (integration pending)
+
+Owner direction: AI-origin only for Personal and Prop new entries; keep hybrid Signal Mode (original AI plus genuinely AI-reviewed strategies), use one owner-controlled market roster with explicit account/provider filtering, and add capital-aware Personal sizing without automatically increasing percentage risk for small accounts. **Leave Supabase activation and connected setup to Phase 5.**
+
+The original AI-generator/objective/bridge working tree is unavailable on the disconnected executor and was not pushed. The remote recovery checkpoint `5ef8a8253b17ce1a03b1d8b8e4923d824132e4b0` preserves exact continuation instructions, not the original implementation. See [original recovery checkpoint](AI-ORIGIN-EXECUTION-RESUME-20261213.md).
+
+This continuation adds independent TypeScript asset-eligibility and Personal capital-envelope modules plus targeted hosted CI on `codex/ai-origin-objective-execution-20261213`. These modules return planning proposals with execution authority explicitly false, not live order instructions. They still need joins to the recovered objective planner, atomic risk reservations, God Mode persistence, Capital Manager and provider preflight. Type checks/test receipt: code commit [`1e7d50e8`](https://github.com/AbdiqafarHashi1/newhashibot/commit/1e7d50e8f9a88d24f875ab1e446fe5e6a5d20689) passed strict TypeScript and all **55 targeted tests, 0 failures** (22 asset + 33 capital) in [hosted run 49078924367](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/49078924367), job `150969260734`. [Implementation scope, decisions and exact integration checklist](../releases/AI-ASSETS-CAPITAL-AND-BRIDGE-20261213.md).
+
+Preserve the existing Capital Manager as quantity owner; bind receipts to account/provider/environment/current opaque policy version; keep capital size separate from risk appetite; disable profit growth on missing ledger evidence; prevent House Money risk-percentage stacking; enforce whole-management minimum trade viability; use least-sufficient crypto leverage only after provider checks and retain MT5's actual account leverage. Asset changes govern new entries while existing positions retain their management. A healthy old bridge heartbeat is not proof that it supports the immutable AI management contract.
+
+No Supabase queries/changes, activation, paid GPT calls, provider orders, real Telegram sends or performance reruns were performed in this continuation. Do not mark complete integration, demo execution, continuous signal supply or economic targets proved. Recover the original working tree, combine it with this branch, finish its known blockers, run focused full-path checks, then merge the complete release. Connected setup follows the owner's Phase 5 boundary.
 
 ## December 12 — Market readiness and Phase 5 setup boundary
 

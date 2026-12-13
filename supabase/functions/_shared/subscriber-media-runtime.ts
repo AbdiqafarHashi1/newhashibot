@@ -1,5 +1,6 @@
 import { getBotToken } from './telegram-registry.ts';
 import { subscriberPhotoCaption, projectSubscriberMediaCard, renderSubscriberMediaPng, sha256Hex, type MediaSnapshot } from './subscriber-media-card.ts';
+import {aiObject,validateAiOpportunityPlan,verifyAiOpportunityPlanHash} from './ai-opportunity-contract.ts';
 
 export interface MediaJob {
   id: string; lease_token: string; destination: string; telegram_chat_id: string;
@@ -22,6 +23,11 @@ export interface PhotoTransport { send(job: MediaJob, artifact: MediaArtifact, c
 
 const safeReason = (error: unknown) => String(error instanceof Error ? error.message : error)
   .replace(/https?:\/\/\S+/g, '[redacted]').replace(/bot\d+:[A-Za-z0-9_-]+/g, 'bot[redacted]').slice(0, 240);
+async function verifyAiMediaSource(job:MediaJob){
+ if(job.source_snapshot?.event?.event_type!=='AI_OPPORTUNITY')return;
+ const proof=job.source_snapshot.ai_origin;if(!aiObject(proof))throw Error('AI_TP1_SOURCE_REQUIRED');validateAiOpportunityPlan(proof.plan);
+ if(!await verifyAiOpportunityPlanHash(proof.plan))throw Error('AI_TP1_SOURCE_HASH_INVALID');
+}
 
 export class SupabaseSubscriberMediaStore implements MediaStore {
   constructor(private db: any) {}
@@ -72,6 +78,7 @@ export class TelegramSubscriberPhotoTransport implements PhotoTransport {
   constructor(private token: string,private fetcher: typeof fetch=fetch) {}
   async send(job: MediaJob, artifact: MediaArtifact, caption: string): Promise<PhotoResult> {
     try{
+      await verifyAiMediaSource(job);
       const approved=subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined));
       if(caption!==approved)return{kind:'SUPPRESSED',reason:'TP1_PHOTO_CAPTION_MISMATCH'};
     }catch(error){return{kind:'SUPPRESSED',reason:safeReason(error)};}
@@ -112,7 +119,7 @@ export async function processSubscriberMedia(input:{store:MediaStore;artifacts:M
   for(const job of jobs.slice(0,1)){
     let png: Awaited<ReturnType<typeof renderSubscriberMediaPng>>,caption: string;
     let card:ReturnType<typeof projectSubscriberMediaCard>;
-    try{card=projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined);caption=subscriberPhotoCaption(card);}
+    try{await verifyAiMediaSource(job);card=projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined);caption=subscriberPhotoCaption(card);}
     catch(error){const reason=safeReason(error);await input.store.finish(job,{kind:'SUPPRESSED',reason});results.push({id:job.id,state:'SUPPRESSED',reason});continue;}
     try{png=await renderSubscriberMediaPng(card);}
     catch(error){const reason=safeReason(error);await input.store.finish(job,{kind:'DEAD',reason});results.push({id:job.id,state:'DEAD',reason});continue;}

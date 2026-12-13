@@ -144,11 +144,12 @@ function systemCredential(provider: ExecutionProvider, environment: EdgeExecutio
       : environment === "testnet"
         ? [["BYBIT_TESTNET_API_KEY", "BYBIT_TESTNET_API_SECRET"]]
         : [["BYBIT_API_KEY", "BYBIT_API_SECRET"]];
-  const selected = candidates.find(([keyName, secretName]) => Boolean(Deno.env.get(keyName) && Deno.env.get(secretName)));
+  const env = (globalThis as typeof globalThis & { Deno?: { env: { get(name: string): string | undefined } } }).Deno?.env;
+  const selected = candidates.find(([keyName, secretName]) => Boolean(env?.get(keyName) && env?.get(secretName)));
   if (!selected) return null;
   const [keyName, secretName] = selected;
-  const apiKey = Deno.env.get(keyName) ?? "";
-  const apiSecret = Deno.env.get(secretName) ?? "";
+  const apiKey = env?.get(keyName) ?? "";
+  const apiSecret = env?.get(secretName) ?? "";
   if (!apiKey || !apiSecret) return null;
   const systemId = provider === "binance" ? "00000000-0000-4000-8000-000000000001" : "00000000-0000-4000-8000-000000000002";
   const ownership = ownershipFromRow({

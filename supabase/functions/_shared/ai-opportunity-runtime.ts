@@ -1,0 +1,89 @@
+import {AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
+import {activeAiOpportunityPolicy,buildAiOpportunityInput,generateAiOpportunities,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
+import {advanceAiOpportunity,validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
+import {createAiOpportunityFeed,type AiRosterRow} from './ai-opportunity-feed.ts';
+import type {SignalForexReader} from './signal-forex-feed.ts';
+import {loadAiOpportunityContext} from './ai-opportunity-context.ts';
+export {loadAiOpportunitySourceQuote} from './ai-opportunity-feed.ts';
+const code=(e:unknown)=>e instanceof Error&&/^[A-Z][A-Z0-9_:.-]{3,160}$/.test(e.message)?e.message:'AI_OPPORTUNITY_RUNTIME_UNAVAILABLE';
+const data=async(q:any,reason:string)=>{const r=await q;if(r.error)throw Error(reason);return r.data;};
+export async function loadAiOpportunityProgram(db:any):Promise<{program:AiOpportunityPolicy;roster:AiRosterRow[]}>{
+ const [program,roster]=await Promise.all([data(db.from('ai_opportunity_program').select('*').eq('id',1).single(),'AI_OPPORTUNITY_PROGRAM_UNAVAILABLE'),data(db.from('ai_opportunity_roster').select('market,symbol,source_symbol,enabled,position').order('position'),'AI_OPPORTUNITY_ROSTER_UNAVAILABLE')]);
+ if(!aiObject(program)||program.id!==1||!Number.isInteger(program.version)||!['OFF','SHADOW','PUBLISH'].includes(program.mode)||!Array.isArray(program.frames)||!program.frames.every((f:string)=>Object.hasOwn(AI_FRAME_MS,f))||typeof program.scalp_enabled!=='boolean'||typeof program.intraday_enabled!=='boolean'||!Array.isArray(roster)||roster.length>40||roster.some((r:any)=>!['crypto','forex'].includes(r.market)||!/^[A-Z0-9]{3,24}$/.test(r.symbol)||!/^[A-Za-z0-9_.-]{3,40}$/.test(r.source_symbol)||typeof r.enabled!=='boolean'||!Number.isInteger(r.position))||new Set(roster.map((r:any)=>r.market+':'+r.symbol)).size!==roster.length)throw Error('AI_OPPORTUNITY_CONFIGURATION_INVALID');
+ return {program:program as AiOpportunityPolicy,roster};
+}
+/** Balanced rotation is independent of whether an older strategy found a setup. */
+export function aiOpportunityRotation(program:AiOpportunityPolicy,roster:readonly AiRosterRow[],now:number):{row:AiRosterRow;frame:AiOpportunityFrame}[]{
+ if(!activeAiOpportunityPolicy(program,now))return [];
+ const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
+ if(!rows.length)return [];
+ const slot=Math.floor(now/(program.min_interval_seconds*1000)),count=Math.min(program.max_symbols_per_pass,rows.length),start=(slot*count)%rows.length;
+ const frames=program.frames.filter(f=>program.intraday_enabled||f!=='1h');if(!frames.length)return [];
+ return Array.from({length:count},(_,i)=>({row:rows[(start+i)%rows.length],frame:frames[(slot+i)%frames.length]}));
+}
+async function occupiedSymbols(db:any):Promise<Set<string>>{
+ const rows=await data(db.from('ai_opportunity_plans').select('plan').eq('mode','PUBLISH').in('status',['WATCH','ARMED','ACTIVE']),'AI_OPPORTUNITY_OCCUPANCY_UNAVAILABLE');
+ const occupied=new Set<string>((rows??[]).map((r:any)=>r.plan?.market+':'+r.plan?.symbol));
+ const [legacy,native]=await Promise.all([data(db.from('vip_engine_state').select('state').eq('id',1).maybeSingle(),'AI_OPPORTUNITY_LEGACY_OCCUPANCY_UNAVAILABLE'),data(db.from('vip_native_signal_state').select('state').eq('mode','PUBLISH').maybeSingle(),'AI_OPPORTUNITY_NATIVE_OCCUPANCY_UNAVAILABLE')]);
+ const add=(value:any)=>{if(!aiObject(value)||typeof value.symbol!=='string')return;const symbol=value.symbol==='1000PEPEUSDT'?'PEPEUSDT':value.symbol;occupied.add((symbol.endsWith('USDT')?'crypto':'forex')+':'+symbol);};
+ for(const state of [legacy?.state,native?.state])if(state){for(const key of ['positions','watches','conditionals','active','spotTrend','spotWatches']){const values=state[key];if(Array.isArray(values))values.forEach(add);else if(aiObject(values))Object.values(values).forEach(add);}for(const p of Object.values(state.pending??{}))if((p as any)?.public===true)add(p);for(const p of Object.values(state.signalPending??{}))add((p as any)?.plan);}
+ return occupied;
+}
+export async function aiOpportunityOccupiedSymbols(db:any):Promise<ReadonlySet<string>>{
+ const rows=await data(db.from('ai_opportunity_plans').select('plan').eq('mode','PUBLISH').in('status',['WATCH','ARMED','ACTIVE']),'AI_OPPORTUNITY_OCCUPANCY_UNAVAILABLE');
+ return new Set((rows??[]).map((r:any)=>r.plan?.market+':'+r.plan?.symbol));
+}
+export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;generate?:typeof generateAiOpportunities}={}){
+ const clock=options.now??Date.now,now=clock();let run:any;let input:any;
+ try{
+  const {program,roster}=await loadAiOpportunityProgram(db);
+  if(!activeAiOpportunityPolicy(program,now))return {status:'OFF',reason:'AI_OPPORTUNITY_PROGRAM_INACTIVE',created:0};
+  const prior=await data(db.from('ai_opportunity_runs').select('created_at').gt('created_at',new Date(now-program.min_interval_seconds*1000).toISOString()).limit(1),'AI_OPPORTUNITY_RECENT_RUN_UNAVAILABLE');
+  if(prior?.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MIN_INTERVAL',created:0};
+  const occupied=program.mode==='PUBLISH'?await occupiedSymbols(db):new Set<string>();
+  const selected=aiOpportunityRotation(program,roster,now).filter(x=>!occupied.has(x.row.market+':'+x.row.symbol));
+  if(!selected.length)return {status:'HELD',reason:'AI_OPPORTUNITY_ROSTER_OCCUPIED',created:0};
+  const reader=createAiOpportunityFeed(db,{now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
+  const loaded=await Promise.all(selected.map(async x=>({...x,result:await reader.load(x.row,x.frame)})));
+  const news=await db.from('intelligence_events').select('metadata,created_at,event_type').gte('created_at',new Date(now-6*3600000).toISOString()).order('created_at',{ascending:false}).limit(12);
+  const context=await loadAiOpportunityContext(db,[...new Set(selected.map(x=>x.row.market))],clock());
+  input=await buildAiOpportunityInput(loaded.flatMap(x=>x.result.observation?[x.result.observation]:[]),program,clock(),{requested:selected.length,failed:loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),newsRows:news.error?[]:news.data,context});
+  const sourceScope={policyVersion:program.version,observations:input.observations.map((o:any)=>({id:o.id,identity:o.identity,bars:o.bars}))},inputHash=await aiOpportunityHash(input),sourceKey=await aiOpportunityHash(sourceScope);
+  const claim=await data(db.rpc('begin_ai_opportunity_generation',{p_input_hash:inputHash,p_source_key:sourceKey,p_input:input,p_input_canonical:canonicalAiValue(input),p_policy_version:program.version,p_source_canonical:canonicalAiValue(sourceScope)}),'AI_OPPORTUNITY_CLAIM_UNAVAILABLE');
+  if(claim?.state!=='CLAIMED')return {status:claim?.state??'HELD',reason:claim?.reason??'AI_OPPORTUNITY_ALREADY_CLAIMED',created:0};run=claim.run;
+  const result=await (options.generate??generateAiOpportunities)(db,input,program,undefined,clock);
+  const plans=await Promise.all(result.plans.map(async plan=>{const unsigned=structuredClone(plan);unsigned.provenance.planHash='';return {plan,canonical:canonicalAiValue(unsigned),source_canonical:canonicalAiValue(input.observations.find((o:any)=>o.id===plan.source.observationId))};}));
+  const finished=await data(db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:result.response.generationId,p_plans:plans,p_response:result.response,p_reason:null}),'AI_OPPORTUNITY_COMMIT_UNAVAILABLE');
+  for(const id of finished?.opportunity_ids??[])await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+  return {status:finished.state,created:finished?.opportunity_ids?.length??0,coverage:input.coverage,generationId:result.response.generationId};
+ }catch(error){const reason=code(error);if(run)await db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:null,p_plans:[],p_response:null,p_reason:reason});return {status:'HELD',reason,created:0,...(input?{coverage:input.coverage}:{})};}
+}
+export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;drain?:(projected:number)=>Promise<void>}={}){
+ const clock=options.now??Date.now,now=clock(),results:any[]=[];let projected=0;
+ const {program}=await loadAiOpportunityProgram(db);
+ const rows=await data(db.from('ai_opportunity_plans').select('*').in('status',['WATCH','ARMED','ACTIVE']).order('updated_at').limit(100),'AI_OPPORTUNITY_TRACKING_UNAVAILABLE');
+ const reader=createAiOpportunityFeed(db,{now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
+ for(const row of rows??[]){try{
+  const plan=row.plan as AiOpportunityPlan,state=row.state as AiOpportunityState;validateAiOpportunityPlan(plan);validateAiOpportunityState(plan,state);
+  if(row.plan_hash!==plan.provenance.planHash||row.version!==state.version||row.status!==state.status||!await verifyAiOpportunityPlanHash(plan))throw Error('AI_OPPORTUNITY_PERSISTED_HASH_INVALID');
+  let advanced:{state:AiOpportunityState;events:AiOpportunityEvent[]};
+  if(state.status!=='ACTIVE'&&(!activeAiOpportunityPolicy(program,now)||program.version!==plan.policyVersion)){
+   const at=new Date(now).toISOString(),event:AiOpportunityEvent={id:plan.id+':INVALIDATED:'+now,opportunityId:plan.id,planHash:row.plan_hash,type:'INVALIDATED',at,price:null,reason:'The source program changed or new entries were paused before activation.',stateVersion:row.version+1};
+   advanced={state:{...state,version:row.version+1,status:'INVALIDATED',closedAt:at,closeReason:'INVALIDATED',evaluatedAt:at,holdReason:null},events:[event]};
+  }else{
+   const loaded=await reader.load({market:plan.market,symbol:plan.symbol,source_symbol:plan.sourceSymbol,enabled:true,position:0},plan.timeframe,plan.source);
+   advanced=advanceAiOpportunity(plan,state,loaded.feed,clock());
+  }
+  const saved=await data(db.rpc('advance_ai_opportunity',{p_opportunity_id:row.id,p_plan_hash:row.plan_hash,p_expected_version:row.version,p_state:advanced.state,p_events:advanced.events}),'AI_OPPORTUNITY_STATE_COMMIT_UNAVAILABLE');
+  if(saved?.state!=='SAVED'){results.push({id:row.id,status:saved?.state??'HELD'});continue;}
+  await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+  // Persisted source admission is mandatory; the execution projection has its own current account authorization.
+  if(advanced.state.status==='ACTIVE'&&row.mode==='PUBLISH'){
+   const projection=await data(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:row.id,p_plan_hash:row.plan_hash}),'AI_OPPORTUNITY_EXECUTION_PROJECTION_UNAVAILABLE');
+   const n=typeof projection==='number'?projection:Number(projection?.projected_count??projection?.projected??0);if(Number.isInteger(n)&&n>0)projected+=n;
+  }
+  results.push({id:row.id,status:advanced.state.status,events:advanced.events.map(e=>e.type),hold:advanced.state.holdReason});
+ }catch(error){results.push({id:row.id,status:'HELD',reason:code(error)});}}
+ if(projected>0&&options.drain)await options.drain(projected);
+ return {results,projected};
+}

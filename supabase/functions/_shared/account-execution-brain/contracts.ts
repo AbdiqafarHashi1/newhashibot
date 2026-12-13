@@ -263,6 +263,35 @@ export const DEFAULT_BYBIT_PERSONAL_POLICY: AccountPolicy = Object.freeze({
   require_certified_claim: false,
 });
 
+/** Crypto prop accounts have their own persisted policy lineage. The verified
+ * purchased programme, native exposure and objective evidence can tighten it. */
+export const DEFAULT_BYBIT_PROP_EVALUATION_POLICY: AccountPolicy = Object.freeze({
+  ...DEFAULT_BYBIT_PERSONAL_POLICY,
+  policy_id: "pol_bybit_prop_eval_v1",
+  account_type: "PROP_EVALUATION",
+  max_risk_per_trade_pct: 0.5,
+  max_portfolio_risk_pct: 1.5,
+  max_daily_drawdown_pct: 4,
+  max_total_drawdown_pct: 8,
+  max_open_positions_total: 3,
+  max_leverage_allowed: 5,
+});
+export const DEFAULT_BYBIT_PROP_FUNDED_POLICY: AccountPolicy = Object.freeze({
+  ...DEFAULT_BYBIT_PROP_EVALUATION_POLICY,
+  policy_id: "pol_bybit_prop_funded_v1",
+  account_type: "PROP_FUNDED",
+});
+export const DEFAULT_BYBIT_PROP_INSTANT_POLICY: AccountPolicy = Object.freeze({
+  ...DEFAULT_BYBIT_PROP_FUNDED_POLICY,
+  policy_id: "pol_bybit_prop_instant_v1",
+  account_type: "PROP_INSTANT",
+  max_risk_per_trade_pct: 0.35,
+  max_portfolio_risk_pct: 0.7,
+  max_daily_drawdown_pct: 1.5,
+  max_total_drawdown_pct: 5,
+  max_open_positions_total: 2,
+});
+
 export const DEFAULT_MT5_PERSONAL_POLICY: AccountPolicy = Object.freeze({
   policy_id: "pol_mt5_personal_v1",
   policy_version: "1.0.0",
@@ -336,6 +365,23 @@ export const DEFAULT_MT5_PROP_FUNDED_POLICY: AccountPolicy = Object.freeze({
   allowed_symbols: Object.freeze(["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "XAUUSD"]),
   max_leverage_allowed: 100,
   require_certified_claim: true,
+});
+
+/** Crypto CFDs use verified provider session/news/holding permissions. They do
+ * not inherit the Forex catalogue or a Forex weekend closing schedule. */
+export const DEFAULT_MT5_CRYPTO_PROP_EVALUATION_POLICY: AccountPolicy = Object.freeze({
+  ...DEFAULT_MT5_PROP_EVALUATION_POLICY,
+  policy_id: "pol_mt5_crypto_prop_eval_v1",
+  allowed_symbols: null,
+  news_restriction: DEFAULT_BYBIT_PERSONAL_POLICY.news_restriction,
+  weekend_restriction: DEFAULT_BYBIT_PERSONAL_POLICY.weekend_restriction,
+});
+export const DEFAULT_MT5_CRYPTO_PROP_FUNDED_POLICY: AccountPolicy = Object.freeze({
+  ...DEFAULT_MT5_PROP_FUNDED_POLICY,
+  policy_id: "pol_mt5_crypto_prop_funded_v1",
+  allowed_symbols: null,
+  news_restriction: DEFAULT_BYBIT_PERSONAL_POLICY.news_restriction,
+  weekend_restriction: DEFAULT_BYBIT_PERSONAL_POLICY.weekend_restriction,
 });
 
 /** Instant has its own internal envelope. The purchased program's observed

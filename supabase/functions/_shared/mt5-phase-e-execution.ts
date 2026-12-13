@@ -1,6 +1,7 @@
 import {CELL47_SYMBOLS} from './cell47-profile.ts';
 import {rotationEntry} from './conditional-market.ts';
 import {validateAtrTrailingPolicy,type AtrTrailingPolicy} from './atr-trailing-policy.ts';
+import {validateAiExecutionManagement,type AiExecutionManagement} from './ai-opportunity-contract.ts';
 /**
  * Phase E boundary between the Phase-D account decision and the existing MT5
  * certified planner/command transport.  This module is deliberately pure: it
@@ -80,16 +81,26 @@ export function createMt5EntryCommand(input: { authorizedRiskAmount?:number;
   maximumIntentAgeMs: number;
   nativeChildOrders?: readonly Record<string,unknown>[];
   maximumHoldingSeconds?:number;
+  aiManagement?:Readonly<AiExecutionManagement>;
+  aiMarket?:'crypto'|'forex';
   trailingPolicy?:AtrTrailingPolicy;
   cell47Symbol?:typeof CELL47_SYMBOLS[number];
   cell47RunnerSymbol?:typeof CELL47_SYMBOLS[number];
 }): Readonly<Mt5EntryCommand> {
   const { lineage, route } = input;
   const runner = input.cell47RunnerSymbol !== undefined;
+  if(input.aiManagement!==undefined){
+    validateAiExecutionManagement(input.aiManagement);
+    const m=input.aiManagement,c=input.nativeChildOrders;
+    requireValue(input.aiMarket==='crypto'||input.aiMarket==='forex','MT5_AI_SOURCE_MARKET_REQUIRED');
+    requireValue(!input.trailingPolicy&&!runner&&input.maximumHoldingSeconds===m.maxHoldingSeconds,'MT5_AI_MANAGEMENT_CONTRACT_MISMATCH');
+    requireValue(!!c&&(m.kind==='FULL_TARGET'?c.length===1&&input.takeProfit1===input.takeProfit2:c.length===2&&input.takeProfit1!==input.takeProfit2),'MT5_AI_TARGET_CONTRACT_MISMATCH');
+    if(m.kind==='TP1_THEN_RUNNER')requireValue(Math.abs(Number(c![0].quantity)-lineage.approvedQuantity*m.tp1Fraction)<1e-9&&Math.abs(Number(c![1].quantity)-lineage.approvedQuantity*(1-m.tp1Fraction))<1e-9,'MT5_AI_PARTIAL_ALLOCATION_MISMATCH');
+  }
   if(runner) requireValue(route.provider==='MT5_PROP' && CELL47_SYMBOLS.includes(input.cell47RunnerSymbol!) && !input.trailingPolicy && input.maximumHoldingSeconds===undefined && input.takeProfit1>0 && Number.isFinite(input.takeProfit1) && input.takeProfit2===0 && input.nativeChildOrders?.length===1,'CELL47_RUNNER_CONTRACT_REQUIRED');
   if(input.cell47Symbol!==undefined) requireValue(route.provider==='MT5_PROP'&&CELL47_SYMBOLS.includes(input.cell47Symbol)&&
     (input.symbol===input.cell47Symbol.replace(/USDT$/,'USD')||input.symbol.startsWith(input.cell47Symbol.replace(/USDT$/,'USD'))),'CELL47_MT5_CRYPTO_SYMBOL_MISMATCH');
-  requireValue(rotationEntry(input.symbol,input.now,!!input.cell47Symbol||runner||/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(input.symbol)).allowed,'WEEKEND_FX_METALS_ENTRY_BLOCKED');
+  requireValue(rotationEntry(input.symbol,input.now,!!input.cell47Symbol||runner||/^(BTC|ETH|SOL)USD(?:[._-].*)?$/.test(input.symbol),false,input.aiManagement?input.aiMarket:undefined).allowed,'WEEKEND_FX_METALS_ENTRY_BLOCKED');
   requireValue(lineage.decision === "ALLOW" || lineage.decision === "REDUCE", "PHASE_D_DECISION_NOT_EXECUTABLE");
   requireValue(lineage.intentId.length > 0 && lineage.decisionId.length > 0, "PHASE_D_LINEAGE_MISSING");
   requireValue(lineage.customerId === route.customerId, "CUSTOMER_SCOPE_MISMATCH");
@@ -125,6 +136,7 @@ export function createMt5EntryCommand(input: { authorizedRiskAmount?:number;
   // Quantity and risk are copied from Phase D. MT5 is not permitted to resize.
   const payload = Object.freeze({
     certified: true,
+    ...(input.aiManagement?{ai_management:Object.freeze({...input.aiManagement}),ai_market:input.aiMarket}:{}),
     ...(input.cell47Symbol?{cell47_symbol:input.cell47Symbol}:{}),
     ...(runner?{cell47_runner:{version:'cell47-c2/v1',symbol:input.cell47RunnerSymbol}}:{}),
     ...(input.trailingPolicy?{trailing_policy:Object.freeze({...input.trailingPolicy})}:{}),

@@ -15,12 +15,14 @@ export async function telegramGodModeFixture(page: Page) {
   policies[0].content.news = false;
   policies[1].content.stop_loss = false;
   const control = {unavailable: false, saveFailure: '' as '' | 'DENIED' | 'READBACK_ERROR' | 'READBACK_STALE',
-    failBudgetReadback: false, failScannerReadback: false, failScoutReadback: false, mismatchedWebReadback: false, deniedWebSave: false, malformedWebUsage: false, holdSave: false, releaseSave: () => {}};
-  let policySaved = false, oldPolicies = structuredClone(policies), media = true, budgetSaved = false, scannerSaved = false, scoutSaved = false;
+    failBudgetReadback: false, failScannerReadback: false, failSourceReadback: false, mismatchedWebReadback: false, deniedWebSave: false, malformedWebUsage: false, holdSave: false, releaseSave: () => {}};
+  let policySaved = false, oldPolicies = structuredClone(policies), media = true, budgetSaved = false, scannerSaved = false, sourceSaved = false;
   let budget = {enabled: false, daily_cost_cap_microusd: 5_000_000, period_cost_cap_microusd: 75_000_000, daily_token_cap: 800_000, period_token_cap: 10_000_000, credit_period_start: new Date(Date.now() - 86400_000).toISOString(), credit_period_end: future()};
   let program = {enabled: true, education_enabled: true, free_enabled: true, daily_vip_limit: 4, daily_free_limit: 3, valid_until: future(), version: 1};
   let reviewer = {id: 1, version: 1, mode: 'OFF', max_candidates: 12, max_rank_shift: 2, daily_review_limit: 24, min_interval_seconds: 300, timeout_ms: 8000, max_output_tokens: 2400, valid_until: null as string | null};
-  let scout = {id: 1, version: 1, mode: 'OFF', max_symbols: 8, max_snapshots: 12, max_hypotheses: 3, daily_review_limit: 12, min_interval_seconds: 1800, timeout_ms: 8000, max_output_tokens: 2400, symbols: [] as string[], valid_until: null as string | null};
+  let source = {id: 1, version: 1, mode: 'OFF', enabled_markets: ['crypto', 'forex'], frames: ['5m', '15m', '1h'], scalp_enabled: true, intraday_enabled: true,
+    max_symbols_per_pass: 6, max_plans_per_run: 3, daily_generation_limit: 48, min_interval_seconds: 900, timeout_ms: 30000, max_output_tokens: 4000, free_sample_every: 5, valid_until: null as string | null};
+  let roster = [{market: 'crypto', symbol: 'BTCUSDT', source_symbol: 'BTCUSDT', enabled: true, position: 1}, {market: 'crypto', symbol: 'ETHUSDT', source_symbol: 'ETHUSDT', enabled: true, position: 2}, {market: 'forex', symbol: 'XAUUSD', source_symbol: 'XAUUSD', enabled: true, position: 16}];
   let web = {version: 1, enabled: false, daily_request_limit: 4, min_interval_seconds: 1800, max_output_tokens: 2200, timeout_ms: 30000, valid_until: null as string | null, price_valid_until: future()};
   let webSaved = false;
   await page.route('**/*.supabase.co/**', async route => {
@@ -61,11 +63,16 @@ export async function telegramGodModeFixture(page: Page) {
       return route.fulfill({json: {state: 'OK', policy: reviewer, recent: [], day: {reviews: 0, generated: 0, fallback: 0, pending: 0, limit: 24}}});
     }
     if (body.action === 'SAVE_SCANNER_AI_POLICY') {reviewer = {...reviewer, ...body, version: reviewer.version + 1}; scannerSaved = true; return route.fulfill({json: {state: 'SAVED', policy: reviewer}});}
-    if (body.action === 'OPPORTUNITY_SCOUT_OVERVIEW') {
-      if (scoutSaved && control.failScoutReadback) return route.fulfill({status: 503, json: {error: 'Fixture scout readback unavailable'}});
-      return route.fulfill({json: {state: 'OK', policy: scout, recent: [], day: {reviews: 0, generated: 0, watchlist: 0, shadow: 0, no_opportunity: 0, held: 0, pending: 0, limit: scout.daily_review_limit, timezone: 'Africa/Nairobi'}}});
+    if (body.action === 'AI_OPPORTUNITY_OVERVIEW') {
+      if (sourceSaved && control.failSourceReadback) return route.fulfill({status: 503, json: {error: 'Fixture source readback unavailable'}});
+      return route.fulfill({json: {program: source, roster, recent_runs: [], plans: [], day: {requests: 0, complete: 0, no_opportunity: 0, held: 0, pending: 0}}});
     }
-    if (body.action === 'SAVE_OPPORTUNITY_SCOUT_POLICY') {scout = {...scout, ...body, version: scout.version + 1}; scoutSaved = true; return route.fulfill({json: {state: 'SAVED', policy: scout}});}
+    if (body.action === 'SAVE_AI_OPPORTUNITY_PROGRAM') {
+      if (body.expected_version !== source.version) return route.fulfill({status: 409, json: {error: 'AI_SOURCE_CHANGED_RELOAD_REQUIRED'}});
+      source = {...source, ...body.program, version: source.version + 1};
+      roster = roster.map(a => ({...a, ...body.roster.find((r: {market: string; symbol: string}) => r.market === a.market && r.symbol === a.symbol)}));
+      sourceSaved = true;return route.fulfill({json: {state: 'SAVED', program: source, roster}});
+    }
     if (body.action === 'WEB_NEWS_OVERVIEW') return route.fulfill({json: {state: 'OK', policy: webSaved && control.mismatchedWebReadback ? {...web, daily_request_limit: 12} : web, day: control.malformedWebUsage ? {} : {requests: 1, cost_microusd: 20_000}, recent: []}});
     if (body.action === 'SAVE_WEB_NEWS_POLICY') {if (control.deniedWebSave) return route.fulfill({status: 403, json: {error: 'ADMIN_AUTHORIZATION_REQUIRED'}}); web = {...web, ...body, version: web.version + 1}; webSaved = true; return route.fulfill({json: {state: 'SAVED', policy: web}});}
     if (body.action === 'SIGNAL_MODE_READINESS') return route.fulfill({json: {state: 'OK', data: assessSignalModeReadiness({scanner: null, controls: null, channels: null, schedules: null, roles: null, destinations: null, guides: null, campaigns: null, feeds: null}, () => undefined)}});

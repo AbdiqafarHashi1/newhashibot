@@ -1,12 +1,14 @@
 /** Deterministic PNGs from immutable canonical facts. No runtime network, model or font service. */
 import { mediaGlyph, MEDIA_FONT_CAP_HEIGHT } from './subscriber-media-font.ts';
+import {aiObject,aiTime,canonicalAiValue,validateAiOpportunityPlan} from './ai-opportunity-contract.ts';
+import {validateAiOpportunityState} from './ai-opportunity-lifecycle.ts';
 export const SUBSCRIBER_MEDIA_TEMPLATE = 'lifecycle-png/v1';
 export type MediaAudience = 'vip_crypto' | 'vip_forex_gold';
 export interface MediaEvent {
   id: string; event_key: string; event_type: string; event_version: number; occurred_at: string;
   payload: Record<string, unknown>;
 }
-export interface MediaSnapshot { event: MediaEvent; parent: MediaEvent; qualification?: MediaSnapshot }
+export interface MediaSnapshot { event: MediaEvent; parent: MediaEvent; qualification?: MediaSnapshot; ai_origin?: unknown }
 export interface RecordedBar { at: number; open: number; high: number; low: number; close: number }
 export interface LifecycleCard {
   symbol: string; direction: 'LONG' | 'SHORT'; audience: MediaAudience; title: string;
@@ -127,7 +129,28 @@ export function projectFreeLifecycleCard(snapshot:MediaSnapshot,qualification:Me
   return verifiedCard({audience:'free',symbol,title:'TP1 reached',outcome:'TP1',asOf:new Date(at).toISOString(),reference});
 }
 export function projectSubscriberMediaCard(snapshot:MediaSnapshot,audience:string,qualification?:MediaSnapshot):SubscriberMediaCard {
+  if(snapshot?.event?.event_type==='AI_OPPORTUNITY')return projectAiOpportunityTp1Card(snapshot,audience,qualification);
   return audience==='free'?projectFreeLifecycleCard(snapshot,qualification??snapshot.qualification):projectLifecycleCard(snapshot,audience);
+}
+/** The source proof comes from the durable AI lifecycle, not the legacy strategy TP1 aliases. */
+function projectAiOpportunityTp1Card(snapshot:MediaSnapshot,audience:string,qualification?:MediaSnapshot):SubscriberMediaCard {
+ const proof=snapshot.ai_origin;if(!aiObject(proof))throw Error('AI_TP1_SOURCE_REQUIRED');
+ const plan=proof.plan,state=proof.state,event=proof.event,p=snapshot.event.payload,parent=snapshot.parent;
+ validateAiOpportunityPlan(plan);validateAiOpportunityState(plan,state);
+ if(!aiObject(event)||event.type!=='TP1'||event.opportunityId!==plan.id||event.planHash!==plan.provenance.planHash||event.price!==plan.tp1||event.stateVersion!==state.version||!state.tp1Reached||aiTime(event.at)!==aiTime(state.tp1ReachedAt)||state.entryPrice===null
+  ||p.event_id!==event.id||p.event_type!=='TP1'||p.opportunity_id!==plan.id||p.plan_hash!==plan.provenance.planHash||p.symbol!==plan.symbol||p.market!==plan.market||aiTime(snapshot.event.occurred_at)!==aiTime(event.at)
+  ||parent.event_type!=='AI_OPPORTUNITY'||parent.payload.event_type!=='ACTIVE'||parent.payload.opportunity_id!==plan.id||parent.payload.plan_hash!==plan.provenance.planHash||aiTime(parent.occurred_at)!==aiTime(state.entryObservedAt)
+  ||snapshot.event.event_key!=='ai-opportunity:'+event.id||parent.event_key!=='ai-opportunity:'+parent.payload.event_id||!Number.isInteger(snapshot.event.event_version)||snapshot.event.event_version<1
+  ||!['free',plan.market==='crypto'?'vip_crypto':'vip_forex_gold'].includes(audience))throw Error('AI_TP1_SOURCE_MISMATCH');
+ if(audience==='free'){
+  if(proof.free_sampled!==true||!qualification||canonicalAiValue(qualification)!==canonicalAiValue(snapshot))throw Error('FREE_AI_TP1_QUALIFICATION_REQUIRED');
+  return verifiedCard({audience:'free',symbol:plan.symbol,title:'TP1 reached',outcome:'TP1',asOf:event.at,reference:publicSignalReference('ai-v1:'+plan.id)});
+ }
+ const levels:LifecycleCard['levels']=[{label:'SOURCE ENTRY',value:state.entryPrice},{label:'INITIAL STOP',value:plan.stop},{label:'TP1',value:plan.tp1}];
+ if(plan.management.kind==='TP1_THEN_RUNNER')levels.push({label:'TP2',value:plan.tp2});
+ return verifiedCard({symbol:plan.symbol,direction:plan.side==='buy'?'LONG':'SHORT',audience:audience as MediaAudience,title:'TP1 reached',outcome:'TP1',level:plan.tp1,levelLabel:'OBSERVED REFERENCE LEVEL',asOf:event.at,priceBasis:plan.source.priceBasis,
+  setupId:'ai-v1:'+plan.id,eventId:snapshot.event.id,eventVersion:snapshot.event.event_version,parentId:parent.id,timeframe:plan.timeframe,levels,observedBar:null,
+  managementNote:plan.management.kind==='FULL_TARGET'?'The declared full target was reached.':plan.management.breakEvenAfterTp1?'The declared runner remains tracked with its reference stop at entry.':'The declared runner retains its original stop.',caution:'Price observation only. Check your own fills and costs.'});
 }
 export function subscriberPhotoCaption(card:SubscriberMediaCard):string {
   assertTp1Card(card);

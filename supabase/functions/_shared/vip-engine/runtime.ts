@@ -311,7 +311,7 @@ export async function runVipBatch(db: any, options: {
   const finish=async(candidateGate?:CandidateGate,preview=false):Promise<VipBatchStats>=>{
   const measured = new Map<string,number>();
   const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot, positionHistory, signalMode,
-    publication: true, clockWidth: stepWidth, publishChannels,candidateGate,
+    publication: true, clockWidth: stepWidth, publishChannels,candidateGate,reviewConditionals:options.arbitration?.reviewRequired,
     strategyEligible: allows, signalModeEntries:true,
     onOutcome: o => measured.set([o.strategy,o.symbol,o.openedAt].join(':'),o.r),
     forexCostVersion: forexChartCostVersion,

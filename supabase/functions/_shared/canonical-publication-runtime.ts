@@ -19,6 +19,8 @@ import {processCanonicalPublicationBatch,type CanonicalPublicationTruth,type Pub
 import {channelRegistry,getBotToken} from "./telegram-registry.ts";
 import {classifyDeliveryError} from "./telegram-router.ts";
 import {renderTelegramTemplate,splitMessageSafely} from "./telegram-templates.ts";
+import {renderAiOpportunity} from './ai-opportunity-publication.ts';
+import {verifyAiOpportunityPlanHash} from './ai-opportunity-contract.ts';
 
 const safeTransportError=(error:unknown)=>String(error instanceof Error?error.message:error).replace(/https?:\/\/\S+/g,"[redacted]").replace(/bot[0-9]+:[A-Za-z0-9_-]+/g,"bot[redacted]").slice(0,300);
 const rowClaim=(r:any):PublicationClaim=>({id:r.id,entityType:r.entity_type,entityId:r.entity_id,eventType:r.event_type,eventVersion:Number(r.event_version),destination:r.destination,customerId:r.customer_id,attemptCount:Number(r.attempt_count),leaseToken:r.lease_token});
@@ -71,6 +73,12 @@ export class SupabasePublicationStore implements PublicationStore{
   const table=c.entityType==="lifecycle_event"?"canonical_lifecycle_events":c.entityType==="account_event"?"execution_event_logs":c.entityType==="certification"?"customer_certification_events":null;if(!table)return null;let query=this.db.from(table).select("*");query=c.entityType==="lifecycle_event"?query.eq("event_type",c.eventType).eq("event_version",c.eventVersion).or(`execution_id.eq.${c.entityId},signal_id.eq.${c.entityId},id.eq.${c.entityId}`):query.eq("id",c.entityId);const {data,error}=await query.maybeSingle();if(error)throw error;if(!data)return null;if(c.entityType==="lifecycle_event"&&data.signal_id&&["free","vip","vip_crypto","vip_forex_gold"].includes(c.destination)){
    const {data:parent,error:parentError}=await this.db.from("signal_publication_work").select("id").eq("entity_type","signal").eq("entity_id",data.signal_id).eq("destination",c.destination).eq("status","sent").limit(1).maybeSingle();
    if(parentError||!parent)data.payload={...(data.payload??{}),_publication_hold:"QUALIFIED_INITIAL_PUBLICATION_REQUIRED"};
+  }
+  if(c.entityType==='lifecycle_event'&&data.event_type==='AI_OPPORTUNITY'){
+   const proof=await this.db.rpc('ai_opportunity_publication_truth',{p_event_id:data.payload?.event_id,p_destination:c.destination});
+   if(proof.error||proof.data?.allowed!==true)data.payload={...data.payload,_publication_hold:proof.data?.reason??'AI_OPPORTUNITY_SOURCE_UNAVAILABLE'};
+   else if(!await verifyAiOpportunityPlanHash(proof.data.plan))data.payload={...data.payload,_publication_hold:'AI_OPPORTUNITY_HASH_INVALID'};
+   else data.payload={...data.payload,...proof.data};
   }
   const vipEntry=data.event_type==='VIP_CONDITIONAL'&&data.payload?.channel==='vip_crypto'&&
     ['CONDITIONAL','CONFIRMED'].includes(data.payload?.lifecycle?.signal_status);
@@ -200,6 +208,7 @@ export function renderCanonicalTruth(t:CanonicalPublicationTruth,audience:any){
  const p=t.payload as any;
  if(p._publication_hold)throw Error(p._publication_hold);
  if(p._editorial_policy_wait)throw Error('EDITORIAL_POLICY_WAIT');
+ if(t.eventType==='AI_OPPORTUNITY')return [{text:renderAiOpportunity(p,audience),parseMode:'HTML' as const}];
  if(t.eventType==='VIP_NATIVE_REFERENCE_RESULT'){
   const spec=nativeSpec(p.strategy_id);
   if(!spec||!spec.symbols.includes(p.symbol)||p.strategy_version!==NATIVE_VERSION||p.channel!==audience||

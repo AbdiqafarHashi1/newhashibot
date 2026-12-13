@@ -1,3 +1,5 @@
+import { validAccountHarvestObjective, type AccountHarvestObjective } from './account-harvest-objective.ts';
+
 /** Actual Hyro Instant contract, separate from legacy sandbox emulation.
  * Sources are current public terms; account permission and payouts are never
  * inferred from these sources or from selecting this profile.
@@ -69,12 +71,14 @@ export type HyroInstantReview={
  maximumRiskFraction:number;remainingNotional:number;remainingMargin:number;rewardProfitCap:number;cycleProfit:number;
 };
 
-export function reviewHyroInstant(e:HyroInstantEvidence):HyroInstantReview{
+export type HyroInstantEntryOrderEvidence={nativeOrderCount:number;pendingEntryOrders:number;verifiedProtectionOrders:number};
+export function reviewHyroInstant(e:HyroInstantEvidence, ownerObjective?:AccountHarvestObjective,entryOrders?:HyroInstantEntryOrderEvidence):HyroInstantReview{
  const result:HyroInstantReview={state:'EVIDENCE_REQUIRED',reasons:[],entryAllowed:false,shouldFlatten:false,internalTargetReached:false,
   providerNumericConditionsMet:false,providerRewardConfirmed:false,qualifyingTradingDays:0,positionLossWarningCount:0,marginWarningCount:0,notionalWarningCount:0,
   marginBreachLatched:false,notionalBreachLatched:false,dailyFloor:null,staticFloor:null,internalDailyFloor:null,internalStaticFloor:null,
   maximumRiskFraction:0,remainingNotional:0,remainingMargin:0,rewardProfitCap:0,cycleProfit:0};
  const missing=(reason:string)=>{result.reasons.push(reason);return result;};
+ if(ownerObjective!==undefined&&!validAccountHarvestObjective(ownerObjective))return missing('HYRO_OWNER_OBJECTIVE_INVALID');
  const b=e?.binding,now=Date.parse(e?.now),observed=Date.parse(e?.observed_at),issued=Date.parse(b?.issued_at),verified=Date.parse(b?.verified_at);
  if(!b||b.execution_account_id!==e.execution_account_id||b.customer_id!==e.customer_id||b.provider_account_identity!==e.provider_account_identity||b.program_id!==HYRO_INSTANT_PROGRAM||b.program_version!==HYRO_INSTANT_VERSION||b.currency!=='USDT'||e.currency!=='USDT'||b.contract_verified!==true||!b.contract_reference?.trim()||b.revoked_at!=null||!Number.isFinite(verified)||verified>now)
   return missing('HYRO_ACCOUNT_CONTRACT_REQUIRED');
@@ -85,6 +89,11 @@ export function reviewHyroInstant(e:HyroInstantEvidence):HyroInstantReview{
  const counts=[e.cycle_number,e.open_positions,e.open_orders,e.lifetime_position_loss_warning_count,e.lifetime_margin_warning_count,e.lifetime_notional_warning_count];
  if(positive.some(x=>typeof x!=='number'||!Number.isFinite(x)||x<=0)||nonnegative.some(x=>typeof x!=='number'||!Number.isFinite(x)||x<0)||counts.some(x=>!Number.isInteger(x)||x<0)||e.cycle_number<1||!e.cycle_id||[e.prior_payout_confirmed,e.withdrawal_reconciled,e.margin_breach_latched,e.notional_breach_latched,e.provider_breach,e.objective_locked].some(x=>typeof x!=='boolean'))
   return missing('HYRO_COMPLETE_ACCOUNT_EVIDENCE_REQUIRED');
+ let pendingEntryOrders=e.open_orders;
+ if(entryOrders!==undefined){
+  if(!ownerObjective||![entryOrders.nativeOrderCount,entryOrders.pendingEntryOrders,entryOrders.verifiedProtectionOrders].every(v=>Number.isInteger(v)&&v>=0)||entryOrders.nativeOrderCount!==e.open_orders||entryOrders.pendingEntryOrders+entryOrders.verifiedProtectionOrders!==e.open_orders)return missing('HYRO_CURRENT_CLASSIFIED_ORDER_INVENTORY_REQUIRED');
+  pendingEntryOrders=entryOrders.pendingEntryOrders;
+ }
  const initial=b.initial_balance,tolerance=Math.max(1e-8,initial*1e-12);
  if(Math.abs(e.cycle_baseline_balance-initial)>tolerance||(e.cycle_number>1&&(!e.prior_payout_confirmed||!e.withdrawal_reconciled)))return missing('HYRO_VERIFIED_WITHDRAWAL_RESET_REQUIRED');
  if(e.day_start_equity_verified!==true||!e.day_start_equity_reference?.trim()||e.provider_day!==new Date(observed).toISOString().slice(0,10))return missing('HYRO_UTC_DAY_START_EQUITY_REQUIRED');
@@ -110,7 +119,10 @@ export function reviewHyroInstant(e:HyroInstantEvidence):HyroInstantReview{
  result.internalDailyFloor=e.day_start_equity-initial*.025;result.internalStaticFloor=initial*.955;
  result.remainingMargin=Math.max(0,initial*.25-e.initial_margin);result.remainingNotional=Math.max(0,initial*2-e.gross_notional);
  result.cycleProfit=e.balance-e.cycle_baseline_balance;result.rewardProfitCap=initial*.05;
- result.internalTargetReached=e.balance>=e.cycle_baseline_balance+initial*.03-tolerance||e.equity>=e.cycle_baseline_balance+initial*.03-tolerance;
+ const ownerTarget=ownerObjective?.mode==='PERCENT_TARGET'?e.cycle_baseline_balance*ownerObjective.targetPct/100:null;
+ result.internalTargetReached=ownerObjective
+  ?ownerTarget!==null&&result.cycleProfit>=ownerTarget
+  :e.balance>=e.cycle_baseline_balance+initial*.03-tolerance||e.equity>=e.cycle_baseline_balance+initial*.03-tolerance;
  const exposed=e.open_positions>0||e.open_orders>0;
  const breached=e.provider_breach||e.equity<Math.max(result.dailyFloor,result.staticFloor)-tolerance||result.positionLossWarningCount>1||result.marginWarningCount>1||result.notionalWarningCount>1;
  if(breached){result.state='PROVIDER_BREACH';result.reasons=['HYRO_PROVIDER_LIMIT_BREACHED'];result.shouldFlatten=exposed;return result;}
@@ -121,9 +133,17 @@ export function reviewHyroInstant(e:HyroInstantEvidence):HyroInstantReview{
  const fxAt=Date.parse(e.reward_conversion_observed_at??''),fx=e.reward_usd_per_usdt;
  const conversion=e.reward_conversion_verified===true&&typeof fx==='number'&&Number.isFinite(fx)&&fx>0&&Number.isFinite(fxAt)&&fxAt<=now&&now-fxAt<=90_000;
  result.providerNumericConditionsMet=!exposed&&result.cycleProfit>0&&conversion&&Math.min(result.cycleProfit,result.rewardProfitCap)*e.profit_split*fx!>=25-tolerance&&dayReady;
+ if(ownerObjective?.mode==='PROVIDER_MINIMUM')result.internalTargetReached=result.providerNumericConditionsMet;
  const c=e.payout_confirmation,confirmed=Date.parse(c?.confirmed_at??'');
  result.providerRewardConfirmed=result.providerNumericConditionsMet&&!!c&&c.eligible===true&&c.execution_account_id===e.execution_account_id&&c.cycle_id===e.cycle_id&&c.program_id===HYRO_INSTANT_PROGRAM&&c.program_version===HYRO_INSTANT_VERSION&&Math.abs(c.balance-e.balance)<=tolerance&&!!c.reference?.trim()&&Number.isFinite(confirmed)&&confirmed<=now&&confirmed>=issued;
  if(result.internalTargetReached||e.objective_locked){
+  if(ownerObjective){
+   // An owner harvest goal pauses NEW entries. Do not substitute a discretionary
+   // close for an AI plan's immutable stop, targets, break-even or time limit.
+   result.state=result.providerRewardConfirmed?'PAYOUT_READY':result.providerNumericConditionsMet?'PAYOUT_WAIT':'OBJECTIVE_REVIEW';
+   result.reasons=[result.providerRewardConfirmed?'HYRO_PROVIDER_REWARD_CONFIRMED':result.internalTargetReached?'HYRO_OWNER_HARVEST_OBJECTIVE':'HYRO_EXISTING_OBJECTIVE_LOCK'];
+   return result;
+  }
   if(exposed){result.state='CLOSING';result.shouldFlatten=true;result.reasons=['HYRO_INTERNAL_3PCT_OBJECTIVE'];return result;}
   if(result.cycleProfit<initial*.03-tolerance){result.state='OBJECTIVE_REVIEW';result.reasons=['HYRO_FLAT_PROFIT_BELOW_INTERNAL_TARGET'];return result;}
   result.state=result.providerRewardConfirmed?'PAYOUT_READY':result.providerNumericConditionsMet?'PAYOUT_WAIT':'OBJECTIVE_REVIEW';
@@ -131,7 +151,7 @@ export function reviewHyroInstant(e:HyroInstantEvidence):HyroInstantReview{
   return result;
  }
  result.maximumRiskFraction=Math.max(0,Math.min(.0035,(.9*Math.min(e.equity-result.internalDailyFloor,e.equity-result.internalStaticFloor)-e.open_stop_risk_cash)/e.equity));
- result.entryAllowed=result.maximumRiskFraction>0&&e.open_orders===0&&result.remainingMargin>0&&result.remainingNotional>0;
+ result.entryAllowed=result.maximumRiskFraction>0&&pendingEntryOrders===0&&result.remainingMargin>0&&result.remainingNotional>0;
  result.state='ACTIVE';result.reasons=[result.entryAllowed?'HYRO_ENTRY_ALLOWED':'HYRO_RECONCILIATION_OR_HEADROOM_REQUIRED'];
  return result;
 }

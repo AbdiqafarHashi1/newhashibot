@@ -8,6 +8,8 @@ async function fixture(page:Page,unavailable=false){
  await page.addInitScript(({ref,user})=>{const expires_at=Math.floor(Date.now()/1000)+3600;localStorage.setItem(`sb-${ref}-auth-token`,JSON.stringify({access_token:`e30.${btoa(JSON.stringify({sub:user.id,role:'authenticated',exp:expires_at}))}.fixture`,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at,user}));},{ref:EXPECTED_SUPABASE_PROJECT_REF,user});
  let program={enabled:false,education_enabled:true,free_enabled:true,daily_vip_limit:4,daily_free_limit:3,valid_until:null as string|null,version:1};
  let scannerPolicy={id:1,version:1,mode:'OFF',max_candidates:12,max_rank_shift:2,daily_review_limit:24,min_interval_seconds:300,timeout_ms:8000,max_output_tokens:2400,valid_until:null as string|null};
+ let aiSource={id:1,version:1,mode:'OFF',enabled_markets:['crypto','forex'],frames:['5m','15m','1h'],scalp_enabled:true,intraday_enabled:true,max_symbols_per_pass:6,max_plans_per_run:3,daily_generation_limit:48,min_interval_seconds:900,timeout_ms:30000,max_output_tokens:4000,free_sample_every:5,valid_until:null as string|null};
+ let aiRoster=[{market:'crypto',symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true,position:1},{market:'crypto',symbol:'ETHUSDT',source_symbol:'ETHUSDT',enabled:true,position:2},{market:'forex',symbol:'XAUUSD',source_symbol:'XAUUSD',enabled:true,position:16}];
  let policy={enabled:false,daily_cost_cap_microusd:0,period_cost_cap_microusd:0,daily_token_cap:0,period_token_cap:0,credit_period_start:null,credit_period_end:null};let media=false;
  await page.route('**/*.supabase.co/**',async route=>{
   const path=new URL(route.request().url()).pathname;
@@ -21,6 +23,8 @@ async function fixture(page:Page,unavailable=false){
   if(path.endsWith('/phase-o-agents')){
    const body=route.request().postDataJSON();
    if(body.action==='SCANNER_AI_OVERVIEW')return route.fulfill({json:{state:'OK',policy:scannerPolicy,recent:[],day:{}}});
+   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:aiSource,roster:aiRoster,recent_runs:[],plans:[],day:{requests:0,complete:0,no_opportunity:0,held:0,pending:0}}});
+   if(body.action==='SAVE_AI_OPPORTUNITY_PROGRAM'){actions.push(body);aiSource={...aiSource,...body.program,version:aiSource.version+1};aiRoster=aiRoster.map(a=>({...a,...body.roster.find((r:{market:string;symbol:string})=>r.market===a.market&&r.symbol===a.symbol)}));return route.fulfill({json:{state:'SAVED',program:aiSource,roster:aiRoster}});}
    if(body.action==='SAVE_SCANNER_AI_POLICY'){actions.push(body);scannerPolicy={...scannerPolicy,...body,version:scannerPolicy.version+1};return route.fulfill({json:{state:'SAVED',policy:scannerPolicy}});}
    if(body.action==='AI_USAGE')return route.fulfill({json:{policy,requests:[],usage:{day_cost_microusd:0,period_cost_microusd:0,day_tokens:0,period_tokens:0}}});
    if(body.action==='SAVE_AI_BUDGET'){actions.push(body);policy={...policy,...body};return route.fulfill({json:{state:'SAVED',policy}});}
@@ -64,7 +68,7 @@ test('scanner AI starts paused and comparison mode records an explicit bounded p
  await expect(review.getByLabel('Maximum review requests / Nairobi day')).toHaveValue('24');
  await expect(review.getByLabel('Minimum seconds between new reviews')).toHaveValue('300');
  await expect(review.getByText('No connected review receipts yet.')).toBeVisible();
- await review.getByRole('radio',{name:/^Compare first/}).check();
+ await review.getByRole('radio',{name:/^Compare only/}).check();
  await review.getByRole('button',{name:'Save scanner review policy'}).click();
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_SCANNER_AI_POLICY'&&x.mode==='SHADOW'&&x.expected_version===1&&x.max_rank_shift===2&&x.daily_review_limit===24)).toBe(true);
  await expect(review.getByText('SHADOW',{exact:true})).toBeVisible();
@@ -73,4 +77,22 @@ test('scanner AI starts paused and comparison mode records an explicit bounded p
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_SCANNER_AI_POLICY'&&x.mode==='OFF'&&x.expected_version===2)).toBe(true);
  await expect(review.getByText('OFF',{exact:true})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('shared AI source keeps drafts local and pauses the saved roster without applying unsaved changes',async({page})=>{
+ const actions=await fixture(page);await page.goto('/admin/telegram?tab=content');const source=page.getByRole('region',{name:'AI opportunity source program'});
+ await expect(source.getByText('OFF',{exact:true})).toBeVisible();await expect(source.getByLabel('Watch BTCUSDT')).toBeChecked();
+ await source.getByRole('radio',{name:/Publish qualified AI plans/}).check();await source.getByLabel('Watch BTCUSDT').uncheck();
+ expect(actions.filter(x=>x.action==='SAVE_AI_OPPORTUNITY_PROGRAM')).toHaveLength(0);
+ await source.getByRole('button',{name:'Save AI source program'}).click();
+ await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_OPPORTUNITY_PROGRAM'&&x.expected_version===1&&(x.program as {mode:string}).mode==='PUBLISH'&&(x.roster as {symbol:string;enabled:boolean}[]).some(a=>a.symbol==='BTCUSDT'&&!a.enabled))).toBe(true);
+ await expect(source.getByText('PUBLISH',{exact:true})).toBeVisible();
+ await source.getByLabel('Watch ETHUSDT').uncheck();await source.getByRole('button',{name:'Pause new AI discovery'}).click();
+ await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_OPPORTUNITY_PROGRAM'&&x.expected_version===2&&(x.program as {mode:string}).mode==='OFF'&&(x.roster as {symbol:string;enabled:boolean}[]).some(a=>a.symbol==='ETHUSDT'&&a.enabled))).toBe(true);
+ await expect(source.getByText('OFF',{exact:true})).toBeVisible();await expect(source.getByLabel('Watch ETHUSDT')).toBeChecked();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+test('required strategy approval is an explicit choice and cannot be enabled through missing source settings',async({page})=>{
+ const actions=await fixture(page);await page.goto('/admin/telegram?tab=content');const review=page.getByRole('region',{name:'Scanner AI candidate review'});
+ await review.getByRole('radio',{name:/Required approval/}).check();expect(actions.some(x=>x.mode==='REVIEW')).toBe(false);await review.getByRole('button',{name:'Save scanner review policy'}).click();
+ await expect.poll(()=>actions.some(x=>x.action==='SAVE_SCANNER_AI_POLICY'&&x.mode==='REVIEW')).toBe(true);await expect(review.getByText('REVIEW',{exact:true})).toBeVisible();
 });

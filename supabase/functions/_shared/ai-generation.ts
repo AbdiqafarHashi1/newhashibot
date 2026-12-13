@@ -3,7 +3,7 @@ import {WEB_NEWS_DOMAINS,WEB_NEWS_TOOL_LIMIT,WEB_NEWS_INPUT_TOKEN_BOUND,readWebN
 export type AiProvider = 'openai' | 'gemini';
 export type AiRole = 'CONTENT_PROOF' | 'GROWTH_ENGAGEMENT' | 'CUSTOMER_GUIDE';
 export interface AiGenerationRequest {
-  operation: 'market_intelligence' | 'editorial' | 'scanner_candidate_review' | 'opportunity_scout' | 'web_news_research';
+  operation: 'market_intelligence' | 'editorial' | 'scanner_candidate_review' | 'opportunity_scout' | 'web_news_research' | 'ai_opportunity_generation';
   requestKey: string;
   modelTier: 'deep' | 'routine';
   instructions: string;

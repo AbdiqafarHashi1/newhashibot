@@ -49,7 +49,7 @@ export function assertSignalForexStateSource(state: Record<string, any>, reader:
  * native, legacy and shadow scans. OANDA requests use only fixed GET endpoints,
  * a server-side token, UTC-aligned bid/ask candles and fresh account quotes. */
 export function createSignalForexReader(db: any, options: {
-  env?: Env; now?: number; fetcher?: typeof fetch; feedIdentity?: string;
+  env?: Env; now?: number; fetcher?: typeof fetch; feedIdentity?: string; clock?: () => number;
   sleep?: (ms: number) => Promise<void>;
 } = {}): SignalForexReader {
   const env = options.env ?? signalForexEnv, config = signalForexConfiguration(env);
@@ -65,7 +65,7 @@ export function createSignalForexReader(db: any, options: {
       load: (symbol, timeframe, limit = 240) => configurationError
         ? Promise.resolve(fail(configurationError))
         : loadMT5Candles(db, symbol, timeframe, limit, {
-          now, feedIdentity, vipAnalysis: true,
+          now, feedIdentity, vipAnalysis: true, clock: options.clock,
         }) as Promise<SignalForexResult>,
     };
   }
@@ -108,8 +108,8 @@ export function createSignalForexReader(db: any, options: {
           const row = Array.isArray(body?.prices) ? body.prices.find((p: any) => p.instrument === instrument) : null;
           const time = Date.parse(row?.time), bid = Number(row?.bids?.[0]?.price), ask = Number(row?.asks?.[0]?.price);
           if (row?.status !== 'tradeable') throw Error('OANDA_SIGNAL_MARKET_CLOSED');
-          const observedNow = now + Math.max(0, Date.now() - started);
-          if (!Number.isFinite(time) || time > observedNow || observedNow - time > 120_000) throw Error('OANDA_SIGNAL_QUOTE_STALE');
+          const observedNow = options.clock?.() ?? now + Math.max(0, Date.now() - started);
+          if (!Number.isFinite(observedNow) || observedNow < now || !Number.isFinite(time) || time > observedNow || observedNow - time > 120_000) throw Error('OANDA_SIGNAL_QUOTE_STALE');
           if (!(Number.isFinite(bid) && Number.isFinite(ask) && bid > 0 && ask >= bid)) throw Error('OANDA_SIGNAL_QUOTE_INVALID');
           return { provider: 'oanda', price_basis: 'bid', environment: config.environment,
             feed_identity: config.identity, broker_symbol: instrument, status: 'HEALTHY',

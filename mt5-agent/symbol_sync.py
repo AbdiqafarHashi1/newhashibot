@@ -41,6 +41,7 @@ class SymbolSyncManager:
                     "volume_step": info["volume_step"],
                     "stops_level_points": info["stops_level_points"],
                     "fill_policies": info["fill_policies"],
+                    "margin_evidence": self.mt5_client.get_symbol_margin_evidence(info["broker_symbol"]),
                     **{key: info.get(key) for key in ("tick_size", "tick_value", "currency_profit", "account_currency", "quote_to_account_conversion", "tick_at", "trade_mode", "bid", "ask")}
                 })
 

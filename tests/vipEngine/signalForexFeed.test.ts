@@ -70,7 +70,7 @@ test('missing metals, stale or closed quotes, malformed and incomplete bars fail
 test('unsupported provider, missing token, DXY or timeframe cannot silently select MT5 or another public source', async () => {
   const { db, fetcher, calls } = fixture();
   for (const changes of [{ SIGNAL_FOREX_PROVIDER: 'twelvedata' }, { OANDA_SIGNAL_TOKEN: '' }, { OANDA_SIGNAL_ENVIRONMENT: 'sandbox' }]) {
-    const env = { ...settings, ...changes };
+    const env: Record<string, string | undefined> = { ...settings, ...changes };
     const reader = createSignalForexReader(db, { env: key => env[key], now, fetcher, sleep: async () => {} });
     assert.ok((await reader.load('EURUSD', '15m')).error);
   }
@@ -109,4 +109,37 @@ test('MT5 analysis never auto-selects an unbound owner feed and an explicit iden
   assert.equal(bound.identity, 'mt5:owner-source');
   const changed = createSignalForexReader(db, { env: () => undefined, now, feedIdentity: 'new-source' });
   assert.throws(() => assertSignalForexStateSource({ forexFeedIdentity: bound.identity }, changed, true), /FEED_CHANGE/);
+});
+
+test('MT5 quote receipt can cross a candle boundary without admitting that newly closed candle', async () => {
+  const started = now + width - 500;
+  async function read(quoteTime: number) {
+    let received = started;
+    const db = {from(name: string) {
+      const query: any = {
+        select() {return query;}, eq() {return query;}, is() {return query;}, order() {return query;}, limit() {return query;},
+        async maybeSingle() {
+          if (name === 'mt5_scanner_feeds') {
+            received = started + 400;
+            return {data: {bridge_id: 'owner-bridge', feed_identity: 'owner-source', status: 'HEALTHY', last_heartbeat_at: new Date(started + 250).toISOString(), validation_evidence: {vip_analysis: true, frames: {EURUSD: ['15m']}}}};
+          }
+          assert.equal(name, 'mt5_market_data_latest');received = started + 2000;
+          return {data: {bridge_id: 'owner-bridge', broker_symbol: 'EURUSD.a', bid: 1.1, ask: 1.1002, stale: false, market_open: true, last_update_at: new Date(quoteTime).toISOString()}};
+        },
+        then(resolve: (value: unknown) => unknown) {
+          assert.equal(name, 'mt5_market_candles');
+          const rows = Array.from({length: 57}, (_, i) => ({open_time: new Date(now - i * width).toISOString(), open: 1.1, high: 1.101, low: 1.099, close: 1.1005, tick_volume: 100}));
+          return Promise.resolve({data: rows}).then(resolve);
+        },
+      };
+      return query;
+    }};
+    return createSignalForexReader(db, {env: () => undefined, feedIdentity: 'owner-source', now: started, clock: () => received}).load('EURUSD', '15m');
+  }
+  const result = await read(started + 1500);
+  assert.equal(result.error, null);
+  assert.equal(result.lineage?.last_update_at, new Date(started + 1500).toISOString());
+  assert.equal(result.candles.at(-1)?.open_time, new Date(now - width).toISOString());
+  assert.equal(result.currentOpen?.open_time, new Date(now).toISOString());
+  assert.equal((await read(started + 2001)).error, 'MT5_CANDLES_STALE');
 });
