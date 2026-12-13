@@ -1,3 +1,4 @@
+import {checkLegacyTelegramDispatch,checkTelegramContentPolicy,editorialContentCategory,type TelegramPolicyAudience} from './telegram-content-policy.ts';
 import {forexVipReleaseEligible} from './forex-vip-releases.ts';
 import {loadProductEntryQuality} from './strategy-deployment-policy.ts';
 // VIP trade cards use the shared 0.5%–1.5% Standard / 0.25%–0.50% Prop footer.
@@ -223,7 +224,11 @@ export async function routeTelegramEvent(supabase: SupabaseClient, event: Telegr
     const checked=validateEditorialPublication(event.editorial);
     const channel=event.editorial.audience;
     if(!checked.valid)return [{channel,chat_id:"blocked",status:"skipped",error_message:checked.reason}];
-    const {data,error}=await supabase.rpc("enqueue_canonical_lifecycle_event",{p_event_key:event.editorial.dedupe_key,p_event_type:"EDITORIAL",p_event_version:1,p_signal_id:null,p_execution_id:null,p_customer_id:null,p_account_id:null,p_occurred_at:event.editorial.generated_at,p_payload:{editorial:event.editorial},p_destinations:editorialDestinations(event.editorial)});
+    const category=editorialContentCategory(event.editorial.content_type);if(!category)return [{channel,chat_id:'blocked',status:'skipped',error_message:'TELEGRAM_CONTENT_SOURCE_UNCLASSIFIED'}];
+    const intended=editorialDestinations(event.editorial),allowed=[];
+    for(const destination of intended){let decision;try{decision=await checkTelegramContentPolicy(supabase,{audience:destination.toUpperCase() as TelegramPolicyAudience,category});}catch{return [{channel,chat_id:'blocked',status:'skipped',error_message:'TELEGRAM_CONTENT_POLICY_UNAVAILABLE'}];}if(decision.allowed)allowed.push(destination);}
+    if(!allowed.length)return [{channel,chat_id:'blocked',status:'skipped',error_message:'TELEGRAM_CONTENT_MUTED'}];
+    const {data,error}=await supabase.rpc("enqueue_canonical_lifecycle_event",{p_event_key:event.editorial.dedupe_key,p_event_type:"EDITORIAL",p_event_version:1,p_signal_id:null,p_execution_id:null,p_customer_id:null,p_account_id:null,p_occurred_at:event.editorial.generated_at,p_payload:{editorial:event.editorial},p_destinations:allowed});
     return [{channel,chat_id:"durable_queue",status:error?"failed":"queued",error_message:error?"EDITORIAL_QUEUE_UNAVAILABLE":undefined,delivery_id:typeof data==="string"?data:undefined}];
   }
   if (event.channels?.length===1 && event.channels[0]==="admin") {
@@ -274,22 +279,9 @@ export async function routeTelegramEvent(supabase: SupabaseClient, event: Telegr
   // - SIGNALS & QUALIFIED TRADES -> 'vip' (and 'free' if qualified/eligible)
   // - EXECUTION/POSITION LIFECYCLE (TP1, TP2, BE lock, Fills) -> 'vip' (VIP real-time management) and 'admin' (execution truth)
   // - RECOVERY, RISK, RUNTIME, TELEGRAM, HEALTH -> 'admin'
-  let rawChannels: TelegramChannelKey[] = event.channels && event.channels.length > 0
+  const rawChannels: TelegramChannelKey[] = event.channels && event.channels.length > 0
     ? event.channels
     : channelRegistry.getChannelsForVisibility(visibility);
-
-  // Non-signal authors enter through a typed, evidence-backed boundary. Their
-  // declared audience is authoritative and may never be widened by callers.
-  if (event.editorial) {
-    const validation = validateEditorialPublication(event.editorial);
-    if (!validation.valid) {
-      const channel = event.editorial.audience;
-      const key = buildIdempotencyKey(event, channel);
-      const deliveryId = await recordDeliveryTruth(supabase, event, channel, "", "skipped", key, validation.reason);
-      return [{ channel, chat_id: "blocked", status: "skipped", error_message: validation.reason, delivery_id: deliveryId, idempotency_key: key }];
-    }
-    rawChannels = [event.editorial.audience];
-  }
 
   const payload: TemplateMessagePayload = {
     eventType: event.event_type,
@@ -456,6 +448,7 @@ export async function routeTelegramEvent(supabase: SupabaseClient, event: Telegr
 
     for (const chunk of textChunks) {
       try {
+        const policy=await checkLegacyTelegramDispatch(supabase,chatId);if(!policy.allowed){sendSuccess=false;lastError=policy.reason??'TELEGRAM_CONTENT_POLICY_UNAVAILABLE';break;}
         const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

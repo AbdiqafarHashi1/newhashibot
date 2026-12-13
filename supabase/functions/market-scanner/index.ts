@@ -33,6 +33,7 @@ import { runVipBatch } from '../_shared/vip-engine/runtime.ts';
 import { runNativeSignalBatch } from '../_shared/vip-engine/native-runtime.ts';
 import { coordinateVipBatches } from '../_shared/vip-engine/unified-arbitration.ts';
 import { reviewScannerCandidates } from '../_shared/scanner-ai-review-runtime.ts';
+import { scoutScannerOpportunities } from '../_shared/opportunity-scout-runtime.ts';
 import { withScannerLease } from "../_shared/scanner-lease.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
@@ -3022,16 +3023,17 @@ Deno.serve(async (req: Request) => {
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID'), signalForexReader };
           const runCombined=async(mode:'SHADOW'|'PUBLISH')=>{
-            const {native,legacy:result,proposed,selected,review}=await coordinateVipBatches(
+            const {native,legacy:result,proposed,selected,review,scout}=await coordinateVipBatches(
               arbitration=>runNativeSignalBatch(supabase,{...settings,mode,now:passNow,arbitration}),
               (nativeOccupied,arbitration)=>runVipBatch(supabase,{...settings,mode,now:passNow,nativeOccupied,arbitration}),
               // Review only the primary VIP signal pass. The isolated forward pass and every
               // execution-account pipeline retain their existing deterministic selection.
               mode===vipMode?{review:candidates=>reviewScannerCandidates(supabase,candidates,{
                 scope:'VIP_SIGNAL_SELECTION',pipelineMode:mode,scannerRunId:run.id,
-                forexSource:{identity:signalForexReader.identity,provider:signalForexReader.provider,priceBasis:signalForexReader.priceBasis??''}})}:{});
+                forexSource:{identity:signalForexReader.identity,provider:signalForexReader.provider,priceBasis:signalForexReader.priceBasis??''}}),
+                scout:(observations,candidates)=>scoutScannerOpportunities(supabase,observations,candidates,{scope:'VIP_OPPORTUNITY_DISCOVERY',pipelineMode:mode,scannerRunId:run.id})}:{});
             return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
-              events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native,arbitration:{proposed,selected,review}};
+              events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native,arbitration:{proposed,selected,review,scout}};
           };
           const batch = await runCombined(vipMode);
           let forward;

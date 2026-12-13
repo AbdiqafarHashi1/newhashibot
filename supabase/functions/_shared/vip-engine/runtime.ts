@@ -17,6 +17,7 @@ import { FLOW_FAMILIES } from './signal_mode_flow.ts';
 import { advance, initialState, observePending, type EngineState, type PriceObservation } from './state_manager.ts';
 import { WIDTH, type Bar, type Market, type Timeframe } from './types.ts';
 import { vipCandidate,type CandidateGate,type BatchArbitration } from './unified-arbitration.ts';
+import { scannerObservation } from '../scanner-observation.ts';
 
 const BINANCE = 'https://fapi.binance.com/fapi/v1';
 const frames = ['15m', '1h', '4h', '1d'] as const;
@@ -259,6 +260,15 @@ export async function runVipBatch(db: any, options: {
   if (halfHours) for (const m of marketList) {
     if (!m.symbol.endsWith('USDT') && m.bars['15m']) m.bars['30m'] = halfHourBars(m.bars['15m']);
   }
+  if(options.arbitration?.observe)for(const m of marketList)for(const [frame,rows] of Object.entries(m.bars)){
+    const crypto=m.symbol.endsWith('USDT');
+    const observation=scannerObservation(m.symbol,crypto?'vip_crypto':'vip_forex_gold',frame as Timeframe,rows,
+      {source:crypto?'BINANCE_USDM_KLINES':'SIGNAL_FOREX_READER',provider:crypto?'BINANCE':forexReader.provider,
+       identity:crypto?`${BINANCE}/klines`:forexReader.identity,url:crypto?`${BINANCE}/klines?symbol=${encodeURIComponent(m.symbol)}&interval=${frame}`:null,
+       priceBasis:crypto?'Binance USD-M completed-candle reference':forexReader.priceBasis??''},
+      [...signalRules.map(s=>s.id),...families].filter(id=>allows(id,m.symbol)),now);
+    if(observation)options.arbitration.observe(observation);
+  }
   const positionHistory = new Map<string, Bar[]>();
   const oldestMissing = new Map<string, number>();
   const step = WIDTH['15m'];
@@ -348,6 +358,11 @@ export async function runVipBatch(db: any, options: {
     try {
       const history=await historyFor(symbol);
       spotRows+=history.candles.length; spotSymbols++;
+      if(options.arbitration?.observe){
+        const observation=scannerObservation(symbol,'vip_crypto','1d',history.candles.map(b=>({at:Date.parse(b.open_time)+WIDTH['1d'],open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume})),
+          {source:'BINANCE_SPOT_KLINES',provider:'BINANCE',identity:'https://data-api.binance.vision/api/v3/klines',url:`https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=1d`,priceBasis:'Binance Spot completed-candle reference'},enabled?[DAILY_TREND_ID]:[],now);
+        if(observation)options.arbitration.observe(observation);
+      }
       const occupiedHere=candidateGate&&Object.values(advanced.state.active).some(p=>p.published&&!p.primaryDone&&p.symbol===symbol);
       const update=advanceSpotTrend(spots,symbol,history,at,enabled&&!occupiedHere);
       const confirmed=update.events.find(e=>e.signal_status==='CONFIRMED');

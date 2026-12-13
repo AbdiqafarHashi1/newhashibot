@@ -27,7 +27,7 @@ export class SupabaseSubscriberMediaStore implements MediaStore {
   constructor(private db: any) {}
   async claim(worker: string): Promise<MediaJob[]> {
     const {data,error}=await this.db.rpc('claim_subscriber_lifecycle_media',{p_worker:worker,p_limit:1});
-    if(error)throw Error('MEDIA_QUEUE_UNAVAILABLE');return data??[];
+    if(error)throw Error('MEDIA_QUEUE_UNAVAILABLE');return (data??[]).filter((row:Record<string,unknown>)=>row.state==='CLAIMED');
   }
   async begin(job: MediaJob, artifact: MediaArtifact) {
     const {data,error}=await this.db.rpc('begin_subscriber_media_send',{p_id:job.id,p_lease:job.lease_token,p_bucket:artifact.bucket,p_path:artifact.path,p_sha256:artifact.sha256});

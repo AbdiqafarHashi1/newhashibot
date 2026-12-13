@@ -1,4 +1,5 @@
 import type { Bar, Channel, Direction, Timeframe } from './types.ts';
+import type { ScannerObservation } from '../scanner-observation.ts';
 export type CandidateContext={strategyId:string;frame:Timeframe;source:'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';
  regime:string;entryExpiresAt:number;management:string;sourceSymbol:string;entry:number;stop:number;target:number|null;
  atr:number|null;fastMean:number|null;slowMean:number|null;trendAgreement:number;closePlacement:number;entryFit:number;stopFit:number;
@@ -6,7 +7,7 @@ export type CandidateContext={strategyId:string;frame:Timeframe;source:'BINANCE_
 export type CandidateMetadata=Pick<CandidateContext,'strategyId'|'frame'|'source'|'regime'|'entryExpiresAt'|'management'>;
 export type VipCandidate={id:string;symbol:string;channel:Channel;direction:Direction;lane:'native'|'legacy';score:number;context?:CandidateContext};
 export type CandidateGate=(candidate:VipCandidate)=>boolean;
-export type BatchArbitration<T>={collect:CandidateGate;defer:(commit:(gate:CandidateGate)=>Promise<T>)=>void};
+export type BatchArbitration<T>={collect:CandidateGate;defer:(commit:(gate:CandidateGate)=>Promise<T>)=>void;observe?:(observation:ScannerObservation)=>void};
 export const canonicalVipSymbol=(symbol:string)=>symbol==='1000PEPEUSDT'?'PEPEUSDT':symbol;
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const mean=(v:readonly number[])=>v.reduce((a,b)=>a+b,0)/v.length;
@@ -71,15 +72,18 @@ export function selectVipCandidates(proposals:readonly VipCandidate[],order?:rea
 export async function coordinateVipBatches<N extends {occupied:readonly string[];errors:readonly string[]},L>(
  native:(arbitration:BatchArbitration<N>)=>Promise<N>,
  legacy:(occupied:readonly string[],arbitration:BatchArbitration<L>)=>Promise<L>,
- options:{review?:(proposals:readonly VipCandidate[])=>Promise<{order?:readonly string[];receipt:Record<string,unknown>}>}={}
+ options:{review?:(proposals:readonly VipCandidate[])=>Promise<{order?:readonly string[];receipt:Record<string,unknown>}>;
+  scout?:(observations:readonly ScannerObservation[],qualifiedCandidates:readonly VipCandidate[])=>Promise<Record<string,unknown>>}={}
 ){
  const proposals:VipCandidate[]=[];
  const collect:CandidateGate=c=>{proposals.push(c);return false;};
+ const observations=new Map<string,ScannerObservation>();
+ const observe=options.scout?(o:ScannerObservation)=>{if(observations.size<256||observations.has(o.id))observations.set(o.id,structuredClone(o));}:undefined;
  let commitNative:((gate:CandidateGate)=>Promise<N>)|undefined;
  let commitLegacy:((gate:CandidateGate)=>Promise<L>)|undefined;
- const n=await native({collect,defer:fn=>{commitNative=fn;}});
+ const n=await native({collect,observe,defer:fn=>{commitNative=fn;}});
  if(n.errors.includes('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE'))throw Error('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE');
- const l=await legacy(n.occupied,{collect,defer:fn=>{commitLegacy=fn;}});
+ const l=await legacy(n.occupied,{collect,observe,defer:fn=>{commitLegacy=fn;}});
  const fingerprints=new Map(proposals.map(c=>[c.id,JSON.stringify(c)]));
  let review:{order?:readonly string[];receipt:Record<string,unknown>}|undefined;
  if(options.review)try{review=await options.review(structuredClone(proposals));}
@@ -89,5 +93,10 @@ export async function coordinateVipBatches<N extends {occupied:readonly string[]
  const gate:CandidateGate=c=>winners.has(c.id)&&fingerprints.get(c.id)===JSON.stringify(c);
  const nativeResult=commitNative?await commitNative(gate):n;
  const legacyResult=commitLegacy?await commitLegacy(gate):l;
- return {native:nativeResult,legacy:legacyResult,proposed:proposals.length,selected:winners.size,review:review?.receipt};
+ // Discovery commentary cannot hold up, veto, or mutate deterministic commits. It also
+ // runs when no strategy qualified a candidate; only acquired observations are provided.
+ let scout:Record<string,unknown>|undefined;
+ if(options.scout)try{scout=await options.scout([...observations.values()],structuredClone(proposals));}
+ catch{scout={status:'HELD',reason:'OPPORTUNITY_SCOUT_UNAVAILABLE',createsSignals:false};}
+ return {native:nativeResult,legacy:legacyResult,proposed:proposals.length,selected:winners.size,review:review?.receipt,scout};
 }

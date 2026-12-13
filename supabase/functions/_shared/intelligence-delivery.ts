@@ -14,7 +14,8 @@ export async function deliverIntelligenceOutput(output:IntelligenceOutput,deps:{
  const admin=async(reason:string)=>deps.route({event_id:`intelligence-source:${output.market}:${output.event_type}:${slot}`,event_type:'admin_intelligence_source_failure',
   text:`HashiBot sourcing report · ${output.market} · ${output.event_type}\nRecord: ${output.event_id}\n${reason}`,channels:['admin'],source:'intelligence-engine',dedupe:true});
  if(failures.length||output.status!=='generated'){
-  const code=String(output.metadata?.analysis?.holdReason??'');
+  const analysis=output.metadata?.analysis;
+  const code=String(analysis&&typeof analysis==='object'&&'holdReason' in analysis?analysis.holdReason??'':'');
   await admin([...failures,...(/^[A-Z0-9_]+$/.test(code)?[`Analysis held: ${code}`]:[])].join('\n')||'Required source evidence incomplete; subscriber update held.');
  }
  if(output.status!=='generated')return {state:'HELD_SOURCE_EVIDENCE',deliveries:[]};

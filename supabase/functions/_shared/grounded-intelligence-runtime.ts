@@ -1,4 +1,5 @@
 import { generateAi, type AiGenerationResult } from './ai-generation.ts';
+import {researchWebNews} from './web-news-research.ts';
 import type { IntelligenceOutput } from './intelligence-engine.ts';
 import {
   GROUNDED_ANALYSIS_INSTRUCTIONS, GROUNDED_ANALYSIS_SCHEMA, GROUNDED_INTELLIGENCE_VERSION,
@@ -8,7 +9,7 @@ import {
 } from './grounded-intelligence.ts';
 
 export type IntelligenceGenerator = typeof generateAi;
-export interface GroundedGenerationOptions { generate?: IntelligenceGenerator; now?: number; requestAt?: number }
+export interface GroundedGenerationOptions { generate?: IntelligenceGenerator; now?: number; requestAt?: number; webResearch?:typeof researchWebNews }
 const hour = 3_600_000;
 
 /** Cache is evidence from a completed, validated generation, never a fabricated provider fallback. */
@@ -80,7 +81,7 @@ export function intelligenceEvidence(output: IntelligenceOutput, now: number): G
     } else if (['funding', 'open_interest'].includes(f.feed_type) && Array.isArray(f.value)) {
       for (const row of f.value.slice(0, 3)) {
         const observedAt = row.observedAt;
-        const facts = f.feed_type === 'funding' ? { fundingRate: row.fundingRate } : { openInterest: row.openInterest, changePercent: row.changePct };
+        const facts: GroundedEvidence['facts'] = f.feed_type === 'funding' ? { fundingRate: row.fundingRate } : { openInterest: row.openInterest, changePercent: row.changePct };
         if (Object.values(facts).some(value => !Number.isFinite(value))) continue;
         add({ id: `feed:${f.feed_type}:${row.symbol}:${observedAt}`, kind: 'MARKET_FEED', source: f.provider,
           url: `https://fapi.binance.com/fapi/v1/${f.feed_type === 'funding' ? 'premiumIndex' : 'openInterest'}?symbol=${encodeURIComponent(row.symbol)}`,
@@ -104,6 +105,7 @@ export function intelligenceEvidence(output: IntelligenceOutput, now: number): G
   for (const excerpt of Array.isArray(output.metadata.news_evidence) ? output.metadata.news_evidence.slice(0, 2) : []) {
     if (['ARTICLE_EXCERPT', 'PROVIDER_EXCERPT'].includes(excerpt.kind) && evidence.length < 46) evidence.push(excerpt);
   }
+  for(const research of Array.isArray(output.metadata.web_news_evidence)?output.metadata.web_news_evidence.slice(0,1):[]){if(research.kind==='WEB_RESEARCH'&&evidence.length<46)evidence.push(research);}
   for (const [index, e] of (Array.isArray(output.metadata.high_impact_events) ? output.metadata.high_impact_events : []).slice(0, 6).entries()) {
     const url = admittedSourceUrl(e.source_url), eventAt = Date.parse(e.at);
     if (!url || !Number.isFinite(eventAt) || eventAt < now - hour || eventAt > now + 24 * hour) continue;
@@ -128,18 +130,33 @@ export function intelligenceEvidence(output: IntelligenceOutput, now: number): G
   add({ id: 'coverage', kind: 'COVERAGE', source: 'Recorded source coverage', url: null, symbol: null, observedAt: fetched,
     facts: { missingFeeds: missingFeeds.join(', ') || 'none of the requested feeds',
       missingSymbols: (Array.isArray(output.metadata.missing_symbols) ? output.metadata.missing_symbols : []).join(', '),
-      newsScope: evidence.some(e => e.kind === 'ARTICLE_EXCERPT') ? 'Bounded primary-source excerpts and headlines; not complete articles'
+      newsScope: evidence.some(e => e.kind === 'WEB_RESEARCH') ? 'Search-assisted primary-source context; cited links are not independent verification or raw full articles'
+        : evidence.some(e => e.kind === 'ARTICLE_EXCERPT') ? 'Bounded primary-source excerpts and headlines; not complete articles'
         : evidence.some(e => e.kind === 'PROVIDER_EXCERPT') ? 'Provider-supplied excerpts and headlines; publisher pages not independently fetched'
         : evidence.some(e => e.kind === 'NEWS_HEADLINE') ? 'Headlines only; article text was not retrieved' : 'No admitted current news',
       calendarScope: evidence.some(e => e.kind === 'CALENDAR') ? 'Only the admitted scheduled events are known' : 'No verified calendar events supplied',
       interpretationLimit: 'Descriptive observations are not a forecast or a trade confirmation' } }, 30 * 60_000);
   validateGroundedEvidence(evidence, now);
-  if (output.event_type === 'news_digest' && !evidence.some(e => e.kind === 'NEWS_HEADLINE')) throw Error('INTELLIGENCE_NEWS_REQUIRED');
+  if (output.event_type === 'news_digest' && !evidence.some(e => e.kind === 'NEWS_HEADLINE'||e.kind==='WEB_RESEARCH')) throw Error('INTELLIGENCE_NEWS_REQUIRED');
   return evidence;
 }
 
 export async function groundIntelligence(db: any, output: IntelligenceOutput, options: GroundedGenerationOptions = {}): Promise<IntelligenceOutput> {
-  const now = options.now ?? Date.now();
+  let now = options.now ?? Date.now();
+  if(output.event_type==='news_digest'){
+    try{
+      const existing=intelligenceEvidence({...output,event_type:'morning_brief'},now);
+      const candles=existing.filter(e=>e.kind==='CLOSED_CANDLES');
+      const ready=output.market==='crypto'?['BTCUSDT','ETHUSDT'].every(s=>candles.some(e=>e.symbol===s)):candles.length>=2;
+      if(ready){
+        const started=Date.now();
+        const researched=await(options.webResearch??researchWebNews)(db,output.market as IntelligenceMarket,{now,generate:options.generate});
+        now+=Math.max(0,Date.now()-started);
+        output={...output,metadata:{...output.metadata,web_news_research:{state:researched.state,reason:researched.reason??null,generationId:researched.generationId??null},
+          ...(researched.evidence.length?{web_news_evidence:researched.evidence,source_evidence_ready:true}:{})}};
+      }
+    }catch{/* Missing/stale price evidence must never be repaired with web snippets. */}
+  }
   const requestKey = intelligenceRequestKey(output.market as IntelligenceMarket, output.event_type, options.requestAt ?? now);
   const base = { ...output, summary: '', status: 'partial' as const,
     metadata: { ...output.metadata, analysis: { status: 'HELD', requestKey, asOf: new Date(now).toISOString(), holdReason: 'INTELLIGENCE_REQUIRED_SOURCES_UNAVAILABLE' } } };
@@ -158,7 +175,7 @@ export async function groundIntelligence(db: any, output: IntelligenceOutput, op
     if (response.provider !== 'openai' || response.requestKey !== requestKey) throw Error('INTELLIGENCE_PROVIDER_RECEIPT_MISMATCH');
     const content = validateGroundedContent(response.structured ?? JSON.parse(response.text), evidence, now);
     const sourceIds = [...new Set(analysisClaims(content).flatMap(claim => claim.sourceIds))];
-    if (output.event_type === 'news_digest' && !evidence.some(e => ['NEWS_HEADLINE','ARTICLE_EXCERPT','PROVIDER_EXCERPT'].includes(e.kind) && sourceIds.includes(e.id))) throw Error('INTELLIGENCE_NEWS_INTERPRETATION_REQUIRED');
+    if (output.event_type === 'news_digest' && !evidence.some(e => ['NEWS_HEADLINE','ARTICLE_EXCERPT','PROVIDER_EXCERPT','WEB_RESEARCH'].includes(e.kind) && sourceIds.includes(e.id))) throw Error('INTELLIGENCE_NEWS_INTERPRETATION_REQUIRED');
     const excerpts = evidence.filter(e => ['ARTICLE_EXCERPT', 'PROVIDER_EXCERPT'].includes(e.kind));
     if (output.event_type === 'news_digest' && excerpts.length && !excerpts.some(e => sourceIds.includes(e.id))) throw Error('INTELLIGENCE_NEWS_EXCERPT_INTERPRETATION_REQUIRED');
     const citedEvidence = evidence.filter(e => sourceIds.includes(e.id));

@@ -217,7 +217,7 @@ function stablecoinFlow(feeds: FeedResult[]): FeedResult {
   const oi = feeds.find((f) => f.feed_type === "open_interest");
   const fund = feeds.find((f) => f.feed_type === "funding");
   const breadth = feeds.find((f) => f.feed_type === "market_breadth");
-  const supported = [dom, oi, fund, breadth].filter((f): f is FeedResult => Boolean(f) && f.status === "available");
+  const supported = [dom, oi, fund, breadth].filter((f): f is FeedResult => f !== undefined && f.status === "available");
   if (supported.length < 3) return feedResult({ feed_type: "stablecoin_flow", value: { supportedFeeds: supported.map((f) => f.feed_type) }, classification: "insufficient_proxy_support", source: "derived_proxy", provider: "derived_from_btc_dominance_oi_funding_breadth", endpoint: "derived", freshness: "Data unavailable", status: "unavailable", error_message: "Stablecoin flow requires at least three healthy proxy feeds; no direct stablecoin-flow provider configured and no fabricated values used.", ranking_eligible: false, update_frequency: "per intelligence run", historical_coverage: "derived latest snapshot only" });
   const breadthValue = breadth?.value as { breadthScore?: number } | null;
   const oiRows = Array.isArray(oi?.value) ? oi.value as Array<{ changePct?: number | null }> : [];

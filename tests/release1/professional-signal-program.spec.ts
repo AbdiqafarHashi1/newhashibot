@@ -8,22 +8,22 @@ async function fixture(page:Page,unavailable=false){
  await page.addInitScript(({ref,user})=>{const expires_at=Math.floor(Date.now()/1000)+3600;localStorage.setItem(`sb-${ref}-auth-token`,JSON.stringify({access_token:`e30.${btoa(JSON.stringify({sub:user.id,role:'authenticated',exp:expires_at}))}.fixture`,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at,user}));},{ref:EXPECTED_SUPABASE_PROJECT_REF,user});
  let program={enabled:false,education_enabled:true,free_enabled:true,daily_vip_limit:4,daily_free_limit:3,valid_until:null as string|null,version:1};
  let scannerPolicy={id:1,version:1,mode:'OFF',max_candidates:12,max_rank_shift:2,daily_review_limit:24,min_interval_seconds:300,timeout_ms:8000,max_output_tokens:2400,valid_until:null as string|null};
- const policy={enabled:false,daily_cost_cap_microusd:0,period_cost_cap_microusd:0,daily_token_cap:0,period_token_cap:0,credit_period_start:null,credit_period_end:null};
+ let policy={enabled:false,daily_cost_cap_microusd:0,period_cost_cap_microusd:0,daily_token_cap:0,period_token_cap:0,credit_period_start:null,credit_period_end:null};let media=false;
  await page.route('**/*.supabase.co/**',async route=>{
   const path=new URL(route.request().url()).pathname;
   if(path.endsWith('/auth/v1/user'))return route.fulfill({json:user});
   if(path.endsWith('/profiles'))return route.fulfill({json:{...user,full_name:'Owner test',role:'admin'}});
   if(unavailable)return route.fulfill({status:503,json:{message:'Fixture backend unavailable'}});
   if(path.endsWith('/signal_editorial_program'))return route.fulfill({json:program});
-  if(path.endsWith('/subscriber_media_settings'))return route.fulfill({json:{enabled:false}});
+  if(path.endsWith('/subscriber_media_settings'))return route.fulfill({json:{enabled:media}});
   if(path.endsWith('/save_signal_editorial_program')){const body=route.request().postDataJSON();actions.push(body);program={...program,enabled:body.p_enabled,version:2,valid_until:new Date(Date.now()+30*86400000).toISOString()};return route.fulfill({json:[program]});}
-  if(path.endsWith('/set_subscriber_media_enabled')){const body=route.request().postDataJSON();actions.push(body);return route.fulfill({json:[{enabled:body.p_enabled}]});}
+  if(path.endsWith('/set_subscriber_media_enabled')){const body=route.request().postDataJSON();actions.push(body);media=body.p_enabled;return route.fulfill({json:[{enabled:media}]});}
   if(path.endsWith('/phase-o-agents')){
    const body=route.request().postDataJSON();
    if(body.action==='SCANNER_AI_OVERVIEW')return route.fulfill({json:{state:'OK',policy:scannerPolicy,recent:[],day:{}}});
    if(body.action==='SAVE_SCANNER_AI_POLICY'){actions.push(body);scannerPolicy={...scannerPolicy,...body,version:scannerPolicy.version+1};return route.fulfill({json:{state:'SAVED',policy:scannerPolicy}});}
    if(body.action==='AI_USAGE')return route.fulfill({json:{policy,requests:[],usage:{day_cost_microusd:0,period_cost_microusd:0,day_tokens:0,period_tokens:0}}});
-   if(body.action==='SAVE_AI_BUDGET'){actions.push(body);return route.fulfill({json:{state:'SAVED'}});}
+   if(body.action==='SAVE_AI_BUDGET'){actions.push(body);policy={...policy,...body};return route.fulfill({json:{state:'SAVED',policy}});}
    if(body.action==='SIGNAL_MODE_READINESS')return route.fulfill({json:{state:'OK',data:assessSignalModeReadiness({scanner:null,controls:null,channels:null,schedules:null,roles:null,destinations:null,guides:null,campaigns:null,feeds:null},()=>undefined)}});
    if(body.action==='EVIDENCE_OPTIONS')return route.fulfill({json:{sources:[]}});
    return route.fulfill({json:{state:'OK',data:{},unavailable:[]}});
@@ -46,7 +46,6 @@ test('professional program makes budget dates explicit, saves bounded controls a
  await program.getByRole('button',{name:'Enable TP1 images'}).click();await expect(program.getByRole('button',{name:'Pause TP1 images'})).toBeVisible();
  await program.getByText('Review the 14 reusable lessons',{exact:true}).click();await expect(program.getByRole('heading',{name:'14. Confidence needs a definition'})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- await page.screenshot({path:`test-results/professional-signal-program-${test.info().project.name}.png`,fullPage:true});
 });
 test('unavailable backend cannot enable AI, editorial or media through default form values',async({page})=>{
  const actions=await fixture(page,true);await page.goto('/admin/telegram?tab=content');

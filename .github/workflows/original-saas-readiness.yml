@@ -36,6 +36,8 @@ jobs:
         run: >-
           node --import tsx --test --test-concurrency=2
           tests/telegram/signalModeReadiness.test.ts
+          tests/telegram/contentPolicy.test.ts
+          tests/telegram/contentPolicy.database.test.ts
           tests/telegram/editorialDeferral.database.test.ts
           tests/telegram/subscriberDelivery.test.ts
           tests/telegram/subscriberDelivery.database.test.ts
