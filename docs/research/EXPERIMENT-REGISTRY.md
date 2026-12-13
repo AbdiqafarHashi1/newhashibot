@@ -4,6 +4,8 @@
 
 The [current execution and Signal Mode audit](../releases/AI-EXECUTION-AND-SIGNAL-MODE-20261213.md) supersedes the helper-only/unavailable-source checkpoint below. Original AI conditional generation is integrated through account objectives, capital sizing, atomic SQL authority and reservations, native provider/MT5 bridge management, owner controls and recorded outcomes. All four product paths are covered; prop P1/P2 and Funded/Instant use their own verified terms and cycles. Signal Mode keeps explicit GPT approval for old strategy setups alongside AI originals.
 
+The final continuation also adds durable, incrementally maintained native crypto history with exact wallet reconciliation and delayed-record recovery. The 50-day archive fixtures and 120-day runtime baseline fixtures verify bookkeeping continuity, not trading performance. Final local core: 206 AI policy/provider/SQL tests and 299 native Python tests passed; release is tracked in [PR #305](https://github.com/AbdiqafarHashi1/newhashibot/pull/305).
+
 Evidence is functional: controlled source/provider fixtures, actual local predecessor/migration functions, native Python contracts, strict types, production bundles and hosted release gates. The source contains neither a new historical strategy experiment nor proof of increased returns, continuous signals, passed challenges or paid-out profits. Preserve the 1,159-trade ledger and all earlier studies. The next step is the owner-deferred Phase 5 deployment/credentials/buyer and provider receipts, not another repetition of unchanged research.
 
 ## December 13, 2026 · AI asset and Personal capital policies (engineering only)

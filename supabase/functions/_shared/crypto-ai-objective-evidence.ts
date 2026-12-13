@@ -1,5 +1,4 @@
-import { providerEnvironmentContract } from './provider-environment.ts';
-import { normalizedQuery, signBybitV5Get } from './bybit-v5-auth.ts';
+import { createAiCryptoNativeGet, syncAiCryptoNativeLedgerArchive, parseAiNativeLedgerArchive, type AiNativeLedgerArchive, type AiNativeLedgerScope } from './ai-native-ledger-archive.ts';
 import { observedFinancialNumber } from './provider-snapshot-admission.ts';
 import type { OpenPositionSummary } from './account-execution-brain/types.ts';
 import type { AiNativeCostEvidence, AiNativeQuoteEvidence, AiReconciledNativeLedger } from './ai-native-account-evidence.ts';
@@ -96,6 +95,7 @@ export interface AiCryptoNativeInputs {
   quote: AiNativeQuoteEvidence; cost: AiNativeCostEvidence; costsBySymbol: Record<string, number>;
   transactions: any[]; executions: any[]; historyFrom: string; historyThrough: string;
   conversion: UsdtUsdConversion; feeRows: any[];
+  archivedLedger?: { scope: AiNativeLedgerScope; projection: AiNativeLedgerArchive };
 }
 export function verifiedAiBaselineCredit(account: any, now: number): number {
   const owner = parseAiExecutionAccountPolicy(account.policy_overrides?.ai_execution), a = owner.personal_capital, r = account.policy_overrides?.provider_credit_confirmation;
@@ -114,33 +114,15 @@ export function verifiedAiBinanceCurrentCredit(account: any, ledger: AiReconcile
 }
 /** A bounded signed reader. Its injected requester permits tests without any provider traffic. */
 export async function readAiCryptoNativeInputs(db: any, account: any, symbol: string, proof: any, request: typeof fetch = fetch, baselineAt?: string): Promise<AiCryptoNativeInputs> {
-  const provider = String(account.provider).toLowerCase(), owner = parseAiExecutionAccountPolicy(account.policy_overrides?.ai_execution);
+  const provider = String(account.provider).toLowerCase();
+  parseAiExecutionAccountPolicy(account.policy_overrides?.ai_execution);
   if (!['binance', 'bybit'].includes(provider) || !/^[A-Z0-9]{3,32}$/.test(symbol)) throw Error('AI_CRYPTO_NATIVE_SCOPE_REQUIRED');
-  const resolved = await db.rpc('resolve_execution_account_credentials', { p_customer_id: account.customer_id, p_provider: provider, p_account_id: account.account_id, p_execution_instance_id: account.execution_instance_id, p_credential_ref: account.credential_ref });
-  const secret = Array.isArray(resolved.data) ? resolved.data[0] : resolved.data;
-  if (resolved.error || !secret?.api_key || !secret?.api_secret) throw Error('AI_OWNED_NATIVE_CREDENTIAL_REQUIRED');
-  const base = providerEnvironmentContract(provider as 'binance' | 'bybit', account.environment).baseUrl;
-  const get = async (path: string, params: Record<string, string | number> = {}): Promise<any> => {
-    const timestamp = String(Date.now()); let query: string, headers: Record<string, string>;
-    if (provider === 'bybit') {
-      query = normalizedQuery(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])));
-      const signature = await signBybitV5Get({ timestamp, apiKey: secret.api_key, apiSecret: secret.api_secret, recvWindow: '5000', query });
-      headers = { 'X-BAPI-API-KEY': secret.api_key, 'X-BAPI-TIMESTAMP': timestamp, 'X-BAPI-RECV-WINDOW': '5000', 'X-BAPI-SIGN': signature.signature };
-    } else {
-      const q = new URLSearchParams(Object.fromEntries(Object.entries({ ...params, timestamp, recvWindow: '5000' }).map(([k, v]) => [k, String(v)])));
-      const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret.api_secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-      const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(q.toString()));
-      q.set('signature', [...new Uint8Array(signature)].map(v => v.toString(16).padStart(2, '0')).join('')); query = q.toString(); headers = { 'X-MBX-APIKEY': secret.api_key };
-    }
-    const response = await request(`${base}${path}?${query}`, { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(8000), headers });
-    if (!response.ok) throw Error('AI_CRYPTO_NATIVE_READ_UNAVAILABLE'); const body = await response.json();
-    if (provider === 'bybit') { if (body.retCode !== 0 || !body.result) throw Error('AI_BYBIT_NATIVE_READ_REJECTED'); return { ...body.result, __observedTime: body.time }; }
-    if (body?.code !== undefined && body.code < 0) throw Error('AI_BINANCE_NATIVE_READ_REJECTED'); return body;
-  };
-  const raw = proof.account_state, observed = Date.parse(proof.observed_at);
-  const baseline = baselineAt ?? owner.personal_capital?.baselineAt ?? account.policy_overrides?.provider_phase_confirmation?.phase_started_at;
-  const from = Date.parse(baseline);
-  if (!Number.isFinite(from) || from > observed || observed - from > 35 * 86400000) throw Error('AI_CRYPTO_COMPLETE_BOUNDED_BASELINE_REQUIRED');
+  const signedGet = await createAiCryptoNativeGet(db, account, request);
+  const get = signedGet as (path: string, params?: Record<string, string | number>) => Promise<any>;
+  const synced = await syncAiCryptoNativeLedgerArchive(db, account, proof, request, signedGet);
+  if (synced.state !== 'READY') throw Error(synced.state === 'SKIPPED' ? synced.reason : synced.reason ?? 'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED');
+  if (baselineAt !== undefined && Date.parse(baselineAt) !== Date.parse(synced.scope.baselineAt)) throw Error('AI_NATIVE_LEDGER_BASELINE_CHANGED');
+  const raw = proof.account_state;
   const nativePositions = provider === 'binance' ? raw.open_binance_positions : raw.positions;
   if (!Array.isArray(nativePositions) || nativePositions.length > 12) throw Error('AI_CRYPTO_BOUNDED_CURRENT_POSITIONS_REQUIRED');
   const symbols = [...new Set([symbol, ...nativePositions.map((p: any) => p.symbol)])];
@@ -175,35 +157,28 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
   // The smallest bracket is an actual conservative provider limit, never an invented leverage cap.
   const first = [...bracketRows].sort((a, b) => Number(a.notionalCap ?? a.riskLimitValue) - Number(b.notionalCap ?? b.riskLimitValue))[0];
   const maxNotional = positive(first.notionalCap ?? first.riskLimitValue, 'BRACKET_NOTIONAL'), maxLeverage = positive(first.initialLeverage ?? first.maxLeverage, 'BRACKET_LEVERAGE');
-  const transactions: any[] = [], executions: any[] = [];
-  for (let start = from; start <= observed; start += 7 * 86400000) {
-    const end = Math.min(observed, start + 7 * 86400000 - 1);
-    if (provider === 'binance') {
-      for (let page = 1; page <= 16; page++) {
-        const rows = await get('/fapi/v1/income', { startTime: start, endTime: end, limit: 1000, page });
-        if (!Array.isArray(rows)) throw Error('AI_BINANCE_COMPLETE_INCOME_REQUIRED'); transactions.push(...rows);
-        if (rows.length < 1000) break; if (page === 16) throw Error('AI_CRYPTO_HISTORY_BOUND_EXCEEDED');
-      }
-    } else {
-      for (const [path, collection] of [['/v5/account/transaction-log', transactions], ['/v5/execution/list', executions]] as const) {
-        let cursor = ''; const seen = new Set<string>();
-        for (let page = 0; page < 32; page++) {
-          const result = await get(path, { category: 'linear', ...(path.includes('transaction') ? { accountType: 'UNIFIED', currency: 'USDT' } : {}), startTime: start, endTime: end, limit: 100, ...(cursor ? { cursor } : {}) });
-          if (!Array.isArray(result.list)) throw Error('AI_BYBIT_COMPLETE_HISTORY_REQUIRED'); collection.push(...result.list);
-          const next = result.nextPageCursor; if (typeof next !== 'string') throw Error('AI_BYBIT_HISTORY_CURSOR_REQUIRED');
-          if (!next) break; if (seen.has(next) || page === 31) throw Error('AI_BYBIT_HISTORY_BOUND_EXCEEDED'); seen.add(next); cursor = next;
-        }
-      }
-    }
-  }
   return { quote: { price: (bid + ask) / 2, bid, ask, observedAt: at, identity: `${provider.toUpperCase()}:${account.environment}:${symbol}:USDT_PERPETUAL`, priceBasis: 'BID_ASK', instrumentType: 'USDT_PERPETUAL', quoteCurrency: 'USDT' },
     cost: { receiptId: `${provider}:native-fee:${symbol}:${at}`, observedAt: at, costPerQuantity: costsBySymbol[symbol], minimumClosingQuantity: NaN, minimumClosingNotionalAmount: NaN,
       leverageStep: 1, minimumLeverage: 1, bracketMaximumLeverage: maxLeverage, bracketMaximumNotionalAmount: maxNotional, marginEvidenceId: `${provider}:native-bracket:${symbol}:${at}`, source: 'SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK', sourceIds: [symbol, at] },
-    costsBySymbol, transactions, executions, historyFrom: new Date(from).toISOString(), historyThrough: proof.observed_at, conversion, feeRows };
+    costsBySymbol, transactions: [], executions: [], historyFrom: synced.scope.baselineAt, historyThrough: synced.archive.through, conversion, feeRows,
+    archivedLedger: { scope: synced.scope, projection: synced.archive } };
 }
 
 export function deriveCryptoAiNativeLedger(input: { account: any; native: AiCryptoNativeInputs; balance: number; baselineBalance: number; snapshotId: string }): AiReconciledNativeLedger {
   const { account: a, native: h } = input, provider = String(a.provider).toUpperCase(), owner = parseAiExecutionAccountPolicy(a.policy_overrides.ai_execution), seen = new Set<string>(), days = new Set<string>(), daily = new Map<string, number>();
+  if (h.archivedLedger) {
+    const { scope } = h.archivedLedger, archived = parseAiNativeLedgerArchive(h.archivedLedger.projection, scope);
+    if (archived.state !== 'READY' || scope.executionAccountId !== a.id || scope.customerId !== a.customer_id || scope.provider !== provider ||
+      scope.environment !== String(a.environment).toUpperCase() || scope.providerAccountId !== a.account_id || scope.providerAccountIdentity !== a.provider_account_identity ||
+      scope.executionInstanceId !== a.execution_instance_id || scope.credentialRef !== a.credential_ref || scope.accountPolicyVersion !== a.policy_version ||
+      input.baselineBalance !== scope.baselineBalance || Date.parse(h.historyFrom) !== Date.parse(scope.baselineAt) || Date.parse(h.historyThrough) !== Date.parse(archived.through) ||
+      h.transactions.length !== 0 || h.executions.length !== 0) throw Error('AI_NATIVE_LEDGER_RECONCILED_SCOPE_REQUIRED');
+    const t = archived.totals;
+    if (Math.abs(scope.baselineBalance + t.netRealizedTradingProfitAmount + t.depositsAmount - t.withdrawalsAmount + t.nonTradingAdjustmentsAmount - input.balance) > Math.max(1e-6, scope.baselineBalance * 1e-10)) throw Error('AI_CRYPTO_BASELINE_BALANCE_RECONCILIATION_REQUIRED');
+    return { receiptId: `native-archive:${archived.archiveId}:${archived.version}:${archived.receiptId}`, from: scope.baselineAt, through: archived.through, baselineBalance: scope.baselineBalance,
+      ...t, qualifyingDayIds: archived.qualifyingDayIds, entryDayIds: archived.entryDayIds, providerDayAtStart: scope.baselineAt.slice(0, 10), providerDayAtObservation: archived.through.slice(0, 10),
+      tradingDayBasis: archived.tradingDayBasis, sourceIds: [`native-archive:${archived.archiveId}`, `native-interval:${archived.receiptId}`] };
+  }
   const start = Date.parse(h.historyFrom), end = Date.parse(h.historyThrough); let profit = 0, deposits = 0, withdrawals = 0, adjustments = 0, positiveAdjustments = 0;
   for (const r of h.transactions) {
     const id = String(provider === 'BINANCE' ? `${r.incomeType}:${r.tranId}` : r.id ?? ''), at = n(provider === 'BINANCE' ? r.time : r.transactionTime, 'LEDGER_TIME');

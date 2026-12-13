@@ -149,7 +149,22 @@ test('parallel accounts share one public conversion fetch, and failures never be
 
 test('actual native reader signs exact account fee/history reads and rejects missing fee evidence', async () => {
   const x = fixture(), now = Date.now(), calls: string[] = []; x.account.policy_overrides.ai_execution.personal_capital.baselineAt = new Date(now - 3000).toISOString(); x.proof.observed_at = new Date(now - 1000).toISOString();
-  const db = { rpc: async (name: string, args: any) => { assert.equal(name, 'resolve_execution_account_credentials'); assert.equal(args.p_customer_id, x.account.customer_id); assert.equal(args.p_credential_ref, x.account.credential_ref); return { data: { api_key: 'fixture-key', api_secret: 'fixture-secret' } }; } };
+  const scope = { executionAccountId: x.account.id, customerId: x.account.customer_id, provider: 'BYBIT', environment: 'DEMO', providerAccountId: x.account.account_id,
+    providerAccountIdentity: x.account.provider_account_identity, executionInstanceId: x.account.execution_instance_id, credentialRef: x.account.credential_ref,
+    accountPolicyVersion: x.account.policy_version, baselineId: 'personal:actual-flat-snapshot-1', baselineAt: x.account.policy_overrides.ai_execution.personal_capital.baselineAt, baselineBalance: 1000, currency: 'USDT' };
+  let archive: any = { state: 'MISSING', version: 0, baselineAt: scope.baselineAt, baselineBalance: 1000, through: scope.baselineAt };
+  const db = { rpc: async (name: string, args: any) => {
+    if (name === 'ai_native_ledger_scope') return { data: scope };
+    if (name === 'ai_native_ledger_read') return { data: archive };
+    if (name === 'ai_native_ledger_append') {
+      assert.equal(args.p_expected_version, 0); assert.equal(args.p_batch.transactionsComplete, true); assert.equal(args.p_batch.executionsComplete, true); assert.deepEqual(args.p_batch.events, []);
+      archive = { state: 'READY', coverageState: 'READY', archiveId: 'actual-ledger-archive', version: 1, receiptId: 'actual-ledger-interval', baselineAt: scope.baselineAt, baselineBalance: 1000,
+        through: x.proof.observed_at, reconciledThrough: x.proof.observed_at, highWaterThrough: x.proof.observed_at, eventCount: 0, entryDayIds: [], qualifyingDayIds: [], tradingDayBasis: 'ENTRY_DAY',
+        totals: { netRealizedTradingProfitAmount: 0, creditedTradingProfitAmount: 0, depositsAmount: 0, withdrawalsAmount: 0, nonTradingAdjustmentsAmount: 0, positiveNonTradingAdjustmentsAmount: 0 } };
+      return { data: { ...archive, state: 'APPENDED' } };
+    }
+    assert.equal(name, 'resolve_execution_account_credentials'); assert.equal(args.p_customer_id, x.account.customer_id); assert.equal(args.p_credential_ref, x.account.credential_ref); return { data: { api_key: 'fixture-key', api_secret: 'fixture-secret' } };
+  } };
   let missing = false;
   const request: typeof fetch = async (url, init) => {
     const u = new URL(String(url)); calls.push(u.pathname);

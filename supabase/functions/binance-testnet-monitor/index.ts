@@ -1,5 +1,6 @@
 import {admitCertifiedBinanceEntry, binanceLifecycleLabel, certifiedBinanceProtectionErrors} from "../_shared/binance-certified-entry-monitor.ts";
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
+import {maintainAiNativeLedgerAfterProof,type AiNativeLedgerMonitorReceipt} from '../_shared/ai-native-ledger-monitor.ts';
 import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
 function binanceEnvironment(): 'testnet'|'live' {try{return currentEdgeProviderCredential('binance').ownership.environment==='live'?'live':'testnet'}catch{return 'testnet'}}
@@ -78,6 +79,7 @@ type MonitorStats = {
   critical_errors: string[];
   unsafe_positions: number;
   monitor_status: MonitorLevel;
+  ai_native_ledger_archive?: AiNativeLedgerMonitorReceipt;
   reconciliation_summary: Record<string, unknown>;
   profit_lock_study: { evaluated: number; reached_0_1r: number; reached_0_2r: number; reached_0_3r: number; reached_0_5r: number; later_reversed: number; actions_taken: number; skipped_reasons: Record<string, number> };
 };
@@ -1727,9 +1729,15 @@ async function refreshAccountState(supabase: SupabaseClient, stats: MonitorStats
     latest_account_state_at: monitorRunAt,
     updated_at: monitorRunAt,
   };
-  const {error:proofError}=await supabase.from("execution_account_runtime_proof").upsert({ ...ownership, provider: "binance", environment: binanceEnvironment(), monitor_status: stats.monitor_status, account_state: {...settingsUpdate,native_reads:{positions:true,orders:conditionalOrdersComplete&&Array.isArray(allOrdersBody)},account_initial_margin:observedFinancialNumber((accountBody as Record<string,unknown>).totalInitialMargin,"totalInitialMargin"),provider_position_risk:positionsBody,...financials,flat_verified:conditionalOrdersComplete&&stats.monitor_status==="healthy"&&Array.isArray(positionsBody)&&Array.isArray(allOrdersBody)&&positions.length===0&&orders.length===0}, observed_at: monitorRunAt, updated_at: monitorRunAt }, { onConflict: "execution_scope_key" });
+  const proof={ ...ownership, provider: "binance", environment: binanceEnvironment(), monitor_status: stats.monitor_status, account_state: {...settingsUpdate,native_reads:{positions:true,orders:conditionalOrdersComplete&&Array.isArray(allOrdersBody)},account_initial_margin:observedFinancialNumber((accountBody as Record<string,unknown>).totalInitialMargin,"totalInitialMargin"),provider_position_risk:positionsBody,...financials,flat_verified:conditionalOrdersComplete&&stats.monitor_status==="healthy"&&Array.isArray(positionsBody)&&Array.isArray(allOrdersBody)&&positions.length===0&&orders.length===0}, observed_at: monitorRunAt, updated_at: monitorRunAt };
+  const {error:proofError}=await supabase.from("execution_account_runtime_proof").upsert(proof, { onConflict: "execution_scope_key" });
   if(proofError)throw Error("PROVIDER_SNAPSHOT_NOT_PERSISTED");
   if(conditionalOrdersComplete&&Array.isArray(allOrdersBody))await synchronizeCanonicalMonitor({store:supabase,ownership,provider:'BINANCE',positions:positions as unknown as Record<string,any>[],orders:orders as Record<string,any>[],complete:true,observedAt:monitorRunAt,lookupEntry:async(symbol,orderId,clientOrderId)=>{let order:Record<string,unknown>;try{order=await binanceRequest('/fapi/v1/order',{symbol,...(orderId?{orderId}:{origClientOrderId:String(clientOrderId??'')})}) as Record<string,unknown>}catch(e){if(String(e).includes('-2013'))return null;throw e}return{clientOrderId:String(order.clientOrderId??''),id:String(order.orderId??''),symbol:String(order.symbol??''),side:String(order.side??''),status:String(order.status??''),filledQuantity:Number(order.executedQty)}}});
+  // Archive reviewed native history even while GPT/new entries are paused.
+  // A ledger hold remains separate from protection and native account truth.
+  stats.ai_native_ledger_archive=await maintainAiNativeLedgerAfterProof(supabase,{...ownership,environment:binanceEnvironment()},proof);
+  if(['HELD','CATCH_UP_REQUIRED'].includes(stats.ai_native_ledger_archive.state))addMonitorWarning(stats,{warning:stats.ai_native_ledger_archive.reason??'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED',action:'native_history_pending_new_entries_held',source:'account_sync'});
+  settingsUpdate.latest_monitor_result=monitorResult(stats);
   const { error } = await supabase.from("execution_settings").update(settingsUpdate).eq("id", 1);
   if (!error) return;
 

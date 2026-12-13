@@ -1,8 +1,8 @@
 # AI execution and professional Signal Mode — implementation audit
 
-Date: 13 December 2026, Africa/Nairobi. Owner: Hashi. Release branch: `codex/ai-origin-objective-execution-20261213`.
+Date: 13 December 2026, Africa/Nairobi. Owner: Hashi. Release branch: `codex/ai-origin-objective-execution-20261213`. [Release PR #305 and hosted checks](https://github.com/AbdiqafarHashi1/newhashibot/pull/305).
 
-This is the current integration record. It supersedes the earlier same-day recovery notes that described an inaccessible, uncommitted implementation and disconnected asset/capital helpers. Those notes remain historical records; the missing source was reconstructed and integrated into this repository. The release is intended for main with services paused until the owner proceeds with connected setup.
+This is the current integration record. It supersedes the earlier same-day recovery notes that described an inaccessible, uncommitted implementation and disconnected asset/capital helpers. Those notes remain historical records; the missing source was reconstructed and integrated into this repository. Code is released through PR #305, with connected services left for the owner's separate setup stage.
 
 ## 1. Product decision implemented
 
@@ -67,6 +67,8 @@ The effective limit is the lowest applicable owner, brain, provider and capital 
 
 Verified settled net profit can contribute an approved fraction to trading capital. Deposits, bonuses, floating profit and unreconciled withdrawals are not silently counted as reinvestable earnings. The existing profit-triggered risk-percentage increase cannot stack on top of this compounding policy.
 
+Crypto accounts retain a durable native ledger rather than losing their original baseline after a short API lookback. Immutable cash/execution records, daily aggregates, complete page intervals and a separately wallet-reconciled frontier preserve that history. Normal Binance/Bybit monitoring maintains it even when GPT or new entries are paused. Repeated pages are deduplicated; conflicting records, missing prefixes and delayed wallet adjustments hold new admission until reconciled. A failed final balance match cannot permanently advance the verified cursor. Recovery never invents zero trading history or rebases an account automatically.
+
 Crypto leverage is chosen only to fit an already permitted position within margin constraints, using the least sufficient allowed setting and native readback. It cannot increase the approved all-in loss budget. MT5 retains the actual broker-account leverage and uses provider-calculated margin; the bridge does not pretend to change account leverage independently on every trade.
 
 ## 5. Entry through closure
@@ -115,14 +117,29 @@ The release includes deterministic full-path authorization checks across Binance
 
 Actual SQL fixtures install the reviewed source/execution migrations over their real predecessor functions. Mock model output passes through the actual local budget/receipt functions, lifecycle confirmation, private projection, owner controls, source authority, capital reservations, certified dispatch/claims, day-completion concurrency, baseline history, purchased HYRO mode binding and objective stop latches. Native provider/bridge tests use controlled transport evidence without submitting external orders.
 
-Core integration verification: **179/179 AI policy/provider/SQL tests passed**, strict AI execution types and full frontend types passed, full production build passed, and repository lint passed with zero errors (23 existing warnings). The prior edge-bundle gate passed 40/40. The final incremental-ledger acceptance and hosted browser/release results are appended when that exact release head completes verification. No connected trade, real customer payment, GPT bill or Telegram message is implied by these fixtures.
+Final local acceptance includes the durable archive and monitor integration:
+
+| Check | Observed result |
+|---|---|
+| `npm run test:ai-execution` | **206 passed, zero failed**, including 7 actual archive SQL cases, 4 monitor cases and 16 archive runtime cases. |
+| `npm run typecheck:ai-execution` | Passed. |
+| `npm run typecheck:account-authorization` | Passed. |
+| Full frontend TypeScript | Passed. |
+| Full production build | Passed. |
+| Edge Function dependency bundles | **40 passed, zero failed**; this is local bundling, not remote runtime execution. |
+| Full native MT5 Python suite | **299 passed**. |
+| Repository ESLint | Zero errors; 23 existing warnings. |
+| Signal Mode regression suite | **115 passed**. |
+| Other required release suites | Conditional, editorial/Telegram, Mission 2, Python, strategy, indicator and account/domain gates passed locally; the missing sparse-checkout fixtures were restored from Git and all 33 affected operations cases then passed. |
+
+The hosted PR additionally runs the full migration chain on **PostgreSQL 15 and 17**, desktop/phone browser flows and the existing required release checks. The initial core migration rehearsal passed both database versions; exact final-head status and logs remain attached to [PR #305](https://github.com/AbdiqafarHashi1/newhashibot/pull/305). Merge requires those final checks to pass. No connected trade, real customer payment, GPT bill or Telegram message is implied by these fixtures.
 
 ## 9. Phase 5 — exact connected continuation
 
 Use the existing project and [connected setup runbook](PHASE5-CONNECTED-SETUP.md). The owner has explicitly deferred activation in this engineering task.
 
 1. Resolve the existing project's observed restoration requirements, then inventory its actual migrations, users, channel/provider IDs, cron jobs and flags. Reconcile historical records instead of replacing the project. Keep new-entry and publication workers paused while installing the matching release.
-2. Deploy the missing reviewed migrations, Edge Functions and matching bridge agent. Verify Auth redirects, SMTP, owner/admin scope and the secure customer signup/invitation flow.
+2. Deploy the missing reviewed migrations, including the source, execution-authority and native-ledger archive migrations, matching Edge Functions and bridge agent. Keep the normal scoped provider monitors running during entry pauses so native history and existing position management remain current. Verify Auth redirects, SMTP, owner/admin scope and the secure customer signup/invitation flow.
 3. Store the dedicated OpenAI project key server-side, confirm grant balance/expiry/model access and price rows, configure the shared allowance, and run one bounded real response test. Do not paste keys into chat or frontend variables.
 4. Verify crypto source coverage. Supply eligible OANDA account/token/feed identity for Forex/Gold, or configure the owner's MT5 market feed. OANDA access and Gold coverage must be checked; it is not an anonymous guaranteed free source.
 5. Verify or rotate the Telegram bot token and reconcile Free, Crypto VIP, Forex/Gold VIP, Admin and test destinations. Check posting, join-request and membership permissions. Enable the intended content policies and source/reviewer settings with actual readback.
@@ -140,6 +157,14 @@ Maintain the distinction between a source-price signal result, native provider e
 - Account planning and source admission: `account-objective-planner.ts`, `account-objective-evidence.ts`, `ai-execution-admission.ts`, `production-account-authorization.ts`, `personal-capital-envelope.ts`, `ai-account-asset-eligibility.ts`.
 - Atomic authority and administrative review: `20261213130000_ai_execution_authority.sql`, `ai-execution-admin.ts`.
 - Native management: `ai-crypto-position-manager.ts`, `ai-crypto-native-venue.ts`, `mt5-phase-e-execution.ts`, `ai-reservation-{observation,runtime}.ts`, `mt5-agent/ai_managed_positions.py` and matching bridge ingestion.
+- Durable native history: `ai-native-ledger-archive.ts`, `ai-native-ledger-monitor.ts`, `crypto-ai-objective-evidence.ts` and `20261213140000_ai_native_ledger_archive.sql`. Archive maintenance does not require a GPT call or a new opportunity.
 - Owner surfaces: `AiExecutionAccountControls.tsx`, `AiOpportunityProgram.tsx`, `ScannerAiReviewPanel.tsx`, `TelegramHub.tsx` and account-mode controls.
 - Acceptance: `tests/aiPolicy`, `tests/aiProvider`, `mt5-agent/tests/test_ai_*.py`, `tests/release1/phase4-fleet.spec.ts`, `tests/release1/professional-signal-program.spec.ts`.
+
+### Official native-history references
+
+- [Binance income history](https://developers.binance.com/docs/derivatives/usds-margined-futures/account/rest-api/Get-Income-History): bounded historical availability and page-based income retrieval.
+- [Bybit transaction log](https://bybit-exchange.github.io/docs/v5/account/transaction-log): account cash records and the transaction-log page limit.
+- [Bybit execution list](https://bybit-exchange.github.io/docs/v5/order/execution): native executions and cursor pagination.
+- [Bybit Demo service](https://bybit-exchange.github.io/docs/v5/demo): Demo history availability differs from live. The archive conservatively requires continuity inside that retained window; unavailable older data stays explicitly unverified.
 

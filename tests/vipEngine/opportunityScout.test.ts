@@ -132,7 +132,7 @@ test('admin CAS handler only saves bounded policy; real scan observations use fe
  await assert.rejects(handleOpportunityScoutAdminAction({},'owner',{...policy,action:'SAVE_OPPORTUNITY_SCOUT_POLICY',expected_version:2,symbols:['bad symbol']}),/POLICY_INVALID/);
  const source=readFileSync('supabase/functions/_shared/opportunity-scout-runtime.ts','utf8');assert.doesNotMatch(source,/fetch\(|from\(['"]signals['"]\)|sendMessage|sendPhoto|web_search/);
  assert.match(readFileSync('supabase/functions/_shared/vip-engine/native-runtime.ts','utf8'),/for\(const s of series\)/);
- assert.match(readFileSync('supabase/functions/market-scanner/index.ts','utf8'),/scout:\(observations,candidates\)=>scoutScannerOpportunities/);
+ assert.match(readFileSync('supabase/functions/market-scanner/index.ts','utf8'),/scout:aiConfiguration\?\.program\.mode==='OFF'\?\(observations,candidates\)=>scoutScannerOpportunities/);
 });
 
 test('public Scout checks actual expiry before a claim; all blocked rooms and unavailable preflight spend nothing',async()=>{

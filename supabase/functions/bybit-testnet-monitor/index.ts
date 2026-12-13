@@ -1,5 +1,6 @@
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
+import {maintainAiNativeLedgerAfterProof} from '../_shared/ai-native-ledger-monitor.ts';
 import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import {collectCryptoProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
 import {syncHyroInstantEvidence} from '../_shared/hyro-instant-evidence.ts';
@@ -690,10 +691,16 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     await synchronizeCanonicalMonitor({store:supabase,ownership:runtimeOwnershipFields(ownership),provider:'BYBIT',positions:activePositions,orders:orderList.filter(isActiveOrder),complete:true,observedAt:completedAt,lookupEntry:async(symbol,id,clientOrderId)=>{const result=await bybitRequest<{list:Json[]}>(credential,'/v5/order/history',{category:'linear',symbol,...(id?{orderId:id}:{orderLinkId:String(clientOrderId??'')}),limit:1});const order=result.list?.[0];return order?{clientOrderId:String(order.orderLinkId??''),id:String(order.orderId??''),symbol:String(order.symbol??''),side:String(order.side??'').toUpperCase(),status:order.orderStatus==='Filled'?'FILLED':order.orderStatus==='PartiallyFilled'?'PARTIALLY_FILLED':String(order.orderStatus),filledQuantity:Number(order.cumExecQty)}:null}});
     markStage(stageTimings, "finalize", startedMs);
     const result = releaseBybitMonitorLease({ ...stats, run_id: runId, last_monitor_run_at: startedAt, last_successful_sync_at: completedAt, monitor_health: "healthy", wallet, open_position_symbols: Array.from(positionSymbols), open_order_symbols: Array.from(orderSymbols) }, "completed", runId, startedAt);
+    const proof={ ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: "healthy", account_state: {...result,native_reads:{positions:stats.open_positions_sync===true,orders:stats.open_orders_sync===true},flat_verified:activePositions.length===0&&orderList.filter(isActiveOrder).length===0}, observed_at: snapshotObservedAt, updated_at: completedAt };
+    const {error:proofError}=await supabase.from("execution_account_runtime_proof").upsert(proof, { onConflict: "execution_scope_key" });
+    if(proofError)throw Error("PROVIDER_SNAPSHOT_NOT_PERSISTED");
+    // This runs after native management and persisted wallet truth even when
+    // entry or GPT controls are paused. History failure never stops management.
+    const archive=await maintainAiNativeLedgerAfterProof(supabase,ownership,proof);
+    stats.ai_native_ledger_archive=archive;result.ai_native_ledger_archive=archive;
+    if(['HELD','CATCH_UP_REQUIRED'].includes(archive.state))(stats.warnings as unknown[]).push({warning:archive.reason??'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED',action:'native_history_pending_new_entries_held'});
     await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: true, monitor_status: "healthy", positions_seen: activePositions.length, orders_seen: orderList.length, executions_checked: Number(stats.rows_checked), protections_created: Number(stats.protections_created), protections_missing: Number(stats.protections_missing), stale_orders_cleaned: Number(stats.stale_orders_cleaned), positions_closed: Number(stats.positions_closed), latest_recovery_action: Number(stats.protections_created) > 0 ? "protection_created" : Number(stats.stale_orders_cleaned) > 0 ? "stale_orders_cleaned" : null, errors: [], metadata: result });
     await updateProvider(supabase, { status: "connected", last_status_at: new Date().toISOString(), last_error: null, metadata: { bybit_monitor: { ...result, environment: bybitEnvironment(), base_url: bybitBaseUrl() } } });
-    const {error:proofError}=await supabase.from("execution_account_runtime_proof").upsert({ ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: "healthy", account_state: {...result,native_reads:{positions:stats.open_positions_sync===true,orders:stats.open_orders_sync===true},flat_verified:activePositions.length===0&&orderList.filter(isActiveOrder).length===0}, observed_at: snapshotObservedAt, updated_at: completedAt }, { onConflict: "execution_scope_key" });
-    if(proofError)throw Error("PROVIDER_SNAPSHOT_NOT_PERSISTED");
     try{await syncHyroInstantEvidence(supabase,ownership,(path,params)=>bybitRequest(credential,path,params),snapshotObservedAt);}catch{(stats.warnings as unknown[]).push({warning:'HYRO_INSTANT_EVIDENCE_PENDING_NEW_ENTRIES_UNAVAILABLE'});}
     await collectCryptoProviderOutcomes(supabase,ownership,'BYBIT',(path,params)=>bybitRequest(credential,path,params));
     await supabase.from("execution_settings").update({ bybit_latest_monitor_run_at: startedAt, bybit_latest_successful_sync_at: result.last_successful_sync_at, bybit_latest_monitor_error: null, bybit_latest_monitor_result: result, updated_at: new Date().toISOString() }).eq("id", 1);
