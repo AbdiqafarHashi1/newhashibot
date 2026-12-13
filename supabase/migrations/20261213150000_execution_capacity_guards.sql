@@ -154,6 +154,7 @@ end$$;
 create function public.assert_ai_execution_capacity(p_evidence jsonb,p_decision jsonb,p_plan jsonb) returns void
 language plpgsql security invoker set search_path=public,pg_temp as $$
 declare state jsonb;receipt jsonb:=p_decision#>'{aiAdmission,capacity}';risk numeric:=(p_decision#>>'{executionIntent,positionPlan,expected_risk_amount}')::numeric;k text;v jsonb;begin
+ if p_plan#>>'{ai_management,kind}' is distinct from p_evidence#>>'{ai_opportunity,plan,management,kind}' then raise exception 'AI_WHOLE_PLAN_POSITION_CAPACITY_REQUIRED';end if;
  state:=public.ai_execution_capacity_state(p_evidence,p_plan#>>'{ai_management,kind}');
  if receipt is null or receipt->>'schema' is distinct from 'ai-execution-capacity/v1' or receipt->>'executionAuthorized' is distinct from 'false' or receipt->>'existingManagementAffected' is distinct from 'false' then raise exception 'AI_ACCOUNT_CAPACITY_RECEIPT_REQUIRED';end if;
  for k,v in select key,value from jsonb_each(state) where key not in('totalOpenRiskAmount','portfolioRiskAmount','correlatedRiskAmount') loop

@@ -173,5 +173,28 @@ class AiManagementTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'SYMBOL_ALREADY_EXPOSED'): self.execute()
         self.assertEqual(self.client.sent,[])
 
+    def test_expired_capacity_after_slow_history_sends_no_child(self):
+        clock=[1000]
+        def history():
+            clock[0]=1031
+            return []
+        self.client.get_history=history
+        with patch('managed_positions.time.time',side_effect=lambda:clock[0]):
+            with self.assertRaisesRegex(RuntimeError,'CAPACITY_RECEIPT_EXPIRED'):
+                self.manager.execute('command',self.payload)
+        self.assertEqual(self.client.sent,[])
+
+    def test_expiry_after_first_child_preserves_protection_and_never_sends_second_child(self):
+        clock=[1000];place=self.client.place_order
+        def delayed(payload):
+            result=place(payload);clock[0]=1031;return result
+        self.client.place_order=delayed
+        with patch('managed_positions.time.time',side_effect=lambda:clock[0]):
+            result=self.manager.execute('command',self.payload)
+        self.assertEqual(result['lifecycle_event'],'PARTIAL_FILL');self.assertEqual(len(self.client.sent),1)
+        self.assertEqual(result['error_code'],'MT5_AI_CAPACITY_RECEIPT_EXPIRED');self.assertEqual(self.client.positions[0]['sl'],90)
+        self.monitor(1032)
+        self.assertEqual(len(self.client.sent),1);self.assertEqual([(ticket,quantity) for ticket,quantity,_ in self.client.closed],[('1',.5)])
+
 
 if __name__=='__main__': unittest.main()

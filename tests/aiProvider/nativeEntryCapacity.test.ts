@@ -27,9 +27,13 @@ for(const provider of ['BINANCE','BYBIT'] as const) {
   const f=fixture(provider);
   f.positions.push(provider==='BINANCE'?{symbol:'ETHUSDT',positionAmt:'1',entryPrice:'100',positionSide:'BOTH'}:{symbol:'ETHUSDT',size:'1',avgPrice:'100',side:'Buy',positionIdx:0});
   f.receipt.expectedPositions=[{symbol:'ETHUSDT',side:'BUY',quantity:1,entry_price:100,stop_loss:95}];
-  f.tracked.push({symbol:'ETHUSDT',sl_order_id:'stop'});f.orders.push({orderId:'stop',symbol:'ETHUSDT',orderType:provider==='BINANCE'?'STOP_MARKET':'Market',reduceOnly:true,triggerPrice:'95',status:'NEW',orderStatus:'Untriggered'});
+  f.tracked.push({symbol:'ETHUSDT',sl_order_id:'stop'});f.orders.push({orderId:'stop',symbol:'ETHUSDT',orderType:provider==='BINANCE'?'STOP_MARKET':'Market',stopOrderType:'StopLoss',side:'Sell',qty:'1',reduceOnly:true,triggerPrice:'95',status:'NEW',orderStatus:'Untriggered'});
   assert.deepEqual(await assertAiCryptoNativeEntryCapacity(f.input),{physicalPositions:1,verifiedProtectionOrders:1});
   f.orders[0].triggerPrice='90';await assert.rejects(assertAiCryptoNativeEntryCapacity(f.input),/PROTECTION_CHANGED/);
+  f.orders[0].triggerPrice='95';f.orders[0].qty='.1';await assert.rejects(assertAiCryptoNativeEntryCapacity(f.input),/PROTECTION_CHANGED/);
+  f.orders[0].qty='1';f.orders[0].side='Buy';await assert.rejects(assertAiCryptoNativeEntryCapacity(f.input),/PROTECTION_CHANGED/);
+  f.orders[0].side='Sell';f.orders[0].orderStatus='Cancelled';await assert.rejects(assertAiCryptoNativeEntryCapacity(f.input),/PROTECTION_CHANGED/);
+  f.orders[0].orderStatus='Untriggered';
   f.orders[0].triggerPrice='95';f.positions[0][provider==='BINANCE'?'positionAmt':'size']='2';await assert.rejects(assertAiCryptoNativeEntryCapacity(f.input),/NATIVE_CAPACITY_CHANGED/);
  });
 }

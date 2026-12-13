@@ -99,12 +99,15 @@ test('capacity migration binds actual whole-plan children and independently reje
   const p=await f.proposal(0),bad=structuredClone(p.decision);bad.aiAdmission.capacity.maximumPositions=99;
   await assert.rejects(p.commit(undefined,bad),/AI_ACCOUNT_CAPACITY_CHANGED/);
   const child=structuredClone(p.plan);child.orders.pop();await assert.rejects(p.commit(undefined,p.decision,child),/AI_WHOLE_PLAN_POSITION_CAPACITY_REQUIRED/);
+  const forgedKind=structuredClone(child),forgedReceipt=structuredClone(p.decision);forgedKind.ai_management.kind='FULL_TARGET';forgedReceipt.aiAdmission.capacity.physicalPositionsRequired=1;
+  await assert.rejects(p.commit(undefined,forgedReceipt,forgedKind),/AI_WHOLE_PLAN_POSITION_CAPACITY_REQUIRED/);
   assert.equal((await p.commit()).result.decision,'ALLOW');
   const r=await row(f.db,'select position_slots,canonical_symbol,provider_symbol,management_kind from ai_execution_reservations');
   assert.deepEqual(r,{position_slots:2,canonical_symbol:'BTCUSDT',provider_symbol:'BTCUSD.r',management_kind:'TP1_THEN_RUNNER'});
   await f.db.query("update connected_execution_accounts set account_id=id::text,policy_overrides=policy_overrides||jsonb_build_object('mt5_account_id',provider_account_identity) where id=$1",[f.a.id]);
   const native=(await row(f.db,'select assert_ai_reserved_entry_capacity($1,$2) result',[f.a.id,p.plan.execution_plan_id])).result;
   assert.notEqual(f.a.native,f.a.id);assert.equal(native.nativeAccountId,f.a.native);assert.equal(native.accountId,f.a.id);
+  assert.equal((await row(f.db,'select ai_certified_entry_current($1,$2) allowed',[p.plan.execution_plan_id,f.a.id])).allowed,true);
   await assert.rejects(f.db.query("update ai_execution_reservations set position_slots=1"),/AI_RESERVATION_CAPACITY_IMMUTABLE/);
   for(const role of ['anon','authenticated'])assert.equal((await row(f.db,"select has_function_privilege($1,'public.assert_ai_reserved_entry_capacity(uuid,text)','EXECUTE') allowed",[role])).allowed,false);
   await assert.rejects(f.db.query("update connected_execution_accounts set policy_overrides=jsonb_set(policy_overrides,'{policy_configuration,maxConcurrentPositions}','1.5') where id=$1",[f.a.id]),/POLICY_BOUND_VIOLATION/);

@@ -1,6 +1,6 @@
 # Execution capacity, exchange prop identity and storage
 
-Date: 13 December 2026, Africa/Nairobi. Branch: `codex/execution-capacity-storage-20261213`. Follow-up to merged [PR #305](https://github.com/AbdiqafarHashi1/newhashibot/pull/305).
+Date: 13 December 2026, Africa/Nairobi. Branch: `codex/execution-capacity-storage-20261213`. [Release PR #306 and exact-head checks](https://github.com/AbdiqafarHashi1/newhashibot/pull/306). Follow-up to merged [PR #305](https://github.com/AbdiqafarHashi1/newhashibot/pull/305).
 
 ## Scope and release boundary
 
@@ -63,6 +63,8 @@ The per-symbol guard prevents a second setup on an occupied symbol. A split setu
 - Preserve actual native position counts and canonical broker mappings in the capital/planner context.
 - Revalidate capacity on the actual native entry-send path. Position protection, partial exits, maximum-hold closure and other existing management do not stop because entry capacity is full.
 
+The final submission review also binds a customer MT5 command to its paired native terminal account, rechecks expiry immediately before each child order, and requires an existing exchange stop to cover the full native position on the correct exit side. If expiry occurs after the first MT5 child fills, that child remains protected and goes through the existing partial-entry reconciliation; the second child is not sent.
+
 ## 3. Reduce repeated storage work
 
 | Change | What is reduced | What is retained |
@@ -83,7 +85,21 @@ Trade/deal identifiers, amounts, payments, subscriptions, objective-cycle state 
 
 ## 4. Verification and connected setup
 
-Focused verification is recorded here after the final shared-tree checks and required hosted gates. The daily-reset suite exercises actual local PostgreSQL-compatible functions, including Nairobi session timezone, rather than replacing the RPC with a canned response. Engineering fixtures prove mechanics; actual broker receipts and project usage are measured after deployment.
+Local verification:
+
+| Check | Result |
+|---|---|
+| Combined AI policy, provider and actual SQL suite | 264 passed. |
+| Final native crypto submission regressions | 8 passed, including changed/undersized stop protection and incomplete inventory. |
+| Complete native MT5 Python suite | 305 passed, including delayed child submission and protected partial-entry handling. |
+| Strict AI and account-authorization TypeScript | Passed. |
+| Frontend TypeScript and production build | Passed. |
+| Edge Function dependency bundles | 40 passed. |
+| Changed frontend ESLint and diff whitespace checks | Passed; repository ESLint does not claim coverage for its ignored Deno/test files. |
+
+Required hosted gates cover the final PR head: AI policy/provider/SQL, native MT5, the existing SaaS checks, desktop/phone browser scenarios and both native PostgreSQL 15/17 migration chains. Consult the PR's exact-head checks for their completion rather than treating local fixtures as hosted or connected evidence.
+
+The daily-reset suite exercises actual local PostgreSQL-compatible functions, including Nairobi session timezone, rather than replacing the RPC with a canned response. The capacity SQL suite exercises concurrent stale admissions, immutable child counts, whole-account limits, pending shared-currency exposure and stricter saved limits before submission. Engineering fixtures prove mechanics; actual broker receipts and project usage are measured after deployment.
 
 Apply these missing additive migrations in sequence with their matching functions and bridge:
 

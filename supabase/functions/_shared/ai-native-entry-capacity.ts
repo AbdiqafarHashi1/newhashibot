@@ -5,6 +5,7 @@ type Row = Record<string, any>;
 const number = (v: unknown) => typeof v === 'number' || typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
 const close = (a: unknown, b: unknown) => Number.isFinite(number(a)) && Number.isFinite(number(b)) && Math.abs(number(a)-number(b)) <= Math.max(1, Math.abs(number(a)), Math.abs(number(b))) * 1e-9;
 const requireValue = (v: unknown, reason: string) => {if (!v) throw Error(reason);};
+const yes = (v: unknown) => v === true || v === 'true';
 
 export function assertAiNativeCapacityFresh(receipt: Row, now = Date.now()) {
   const issued = Date.parse(receipt?.issuedAt), expires = Date.parse(receipt?.expiresAt);
@@ -61,9 +62,15 @@ export async function assertAiCryptoNativeEntryCapacity(input: {
     const stopIds=new Set<string>();
     for(const tracked of input.tracked.filter(t=>t.symbol===actual.symbol)) {
       for(const k of ['sl_order_id','replacement_sl_order_id','native_sl_order_id'])if(tracked[k])stopIds.add(String(tracked[k]));
-      for(const command of Object.values(tracked.raw?.ai_monitor?.commands??{}) as Row[])if(command?.request?.kind==='STOP'&&['VERIFIED','TERMINAL'].includes(command.state)&&command.order_id)stopIds.add(String(command.order_id));
+      for(const command of Object.values(tracked.raw?.ai_monitor?.commands??{}) as Row[])if(command?.request?.kind==='STOP'&&command.state==='VERIFIED'&&command.order_id)stopIds.add(String(command.order_id));
     }
-    requireValue(orders.some(o=>o.symbol===actual.symbol&&stopIds.has(String(o.orderId??o.algoId))&&close(o.triggerPrice??o.stopPrice,expected[0].stop_loss)),'AI_NATIVE_CAPACITY_PROTECTION_CHANGED');
+    const quantity=number(expected[0].quantity),opposite=side==='BUY'?'SELL':'BUY';
+    requireValue(orders.some(o=>o.symbol===actual.symbol&&stopIds.has(String(o.orderId??o.algoId))
+      && !['FILLED','CANCELED','CANCELLED','REJECTED','EXPIRED','DEACTIVATED'].includes(String(o.orderStatus??o.status??o.algoStatus??'').toUpperCase())
+      && String(o.side).toUpperCase()===opposite && /STOP/i.test(String(o.stopOrderType??o.type??o.orderType))
+      && (yes(o.reduceOnly)||yes(o.closePosition)||yes(o.closeOnTrigger))
+      && (yes(o.closePosition)||number(o.qty??o.origQty??o.quantity)+1e-8>=quantity)
+      && close(o.triggerPrice??o.stopPrice,expected[0].stop_loss)),'AI_NATIVE_CAPACITY_PROTECTION_CHANGED');
   }
   return {physicalPositions:active.length,verifiedProtectionOrders:summary.protection};
 }

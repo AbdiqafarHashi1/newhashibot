@@ -16,16 +16,20 @@ def _integer(value):
     return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value) and value == int(value) and value >= 0
 
 
-def assert_ai_entry_capacity(payload, positions, orders, now=None):
-    if 'ai_management' not in payload:
-        return
-    proof = payload.get('ai_capacity')
+def assert_ai_capacity_fresh(proof, now=None):
     now = time.time() if now is None else now
     if not isinstance(proof, dict) or proof.get('schema') != 'ai-native-entry-capacity/v1':
         raise RuntimeError('MT5_AI_CAPACITY_RECEIPT_REQUIRED')
     issued, expires = _time(proof.get('issuedAt')), _time(proof.get('expiresAt'))
     if not math.isfinite(issued) or not math.isfinite(expires) or issued > now or expires <= now or now-issued > 30:
         raise RuntimeError('MT5_AI_CAPACITY_RECEIPT_EXPIRED')
+
+
+def assert_ai_entry_capacity(payload, positions, orders, now=None):
+    if 'ai_management' not in payload:
+        return
+    proof = payload.get('ai_capacity')
+    assert_ai_capacity_fresh(proof, now)
     if (proof.get('executionPlanId') != payload.get('execution_plan_id') or proof.get('decisionId') != payload.get('phase_d_decision_id')
             or proof.get('accountId') != payload.get('execution_account_id') or proof.get('customerId') != Config.OWNER_ID
             or proof.get('nativeAccountId') != Config.ACCOUNT_ID or proof.get('providerSymbol') != payload.get('symbol')
