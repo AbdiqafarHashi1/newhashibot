@@ -1,3 +1,4 @@
+import {checkTelegramContentPolicy,editorialContentCategory} from './telegram-content-policy.ts';
 import { validateEditorialPublication, type EditorialContentType, type EditorialPublication } from './telegram-product.ts';
 import type { AgentTask } from './phase-o-agents.ts';
 import { resolveHubChat, type HubAudience } from './telegram-hub.ts';
@@ -16,6 +17,9 @@ export async function queueApprovedChannelText(db:any,input:{identity:string;tex
  const now=input.approvedAt;if(!Number.isFinite(Date.parse(now)))return {kind:'permanent' as const,reason:'BOUND_APPROVAL_TIMESTAMP_REQUIRED'};
  const contentType=taskContent[input.task];
  if(!contentType)return {kind:'permanent' as const,reason:'CHANNEL_CONTENT_TASK_REQUIRED'};
+ const category=editorialContentCategory(contentType);if(!category)return {kind:'permanent' as const,reason:'TELEGRAM_CONTENT_SOURCE_UNCLASSIFIED'};
+ let permission;try{permission=await checkTelegramContentPolicy(db,{audience:input.audience as HubAudience,category});}catch{return {kind:'permanent' as const,reason:'TELEGRAM_CONTENT_POLICY_UNAVAILABLE'};}
+ if(!permission.allowed)return {kind:'permanent' as const,reason:permission.reason??'TELEGRAM_CONTENT_POLICY_UNAVAILABLE'};
  // Standing product/education approvals can recur after the first six hours.
  // Keep their original approval timestamp and recheck the bound approval at
  // delivery. Time-sensitive market/recap copy must still expire.

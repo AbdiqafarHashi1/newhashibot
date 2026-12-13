@@ -75,7 +75,7 @@ test('the Admin readiness loader only reads and reports a failed source instead 
 
 function queueDb(chat='-1002'){
  const enqueued:any[]=[];
- const db={rpc:async(name:string,args:any)=>{enqueued.push({name,args});return {data:'event-id',error:null};},from(table:string){const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:table==='telegram_audience_configuration'?{chat_id:chat,enabled:true,bot_permission_verified_at:'verified'}:table==='signal_publication_work'?{id:'work-id',status:'pending'}:{telegram_message_id:'receipt'},error:null})};return q;}};
+ const db={rpc:async(name:string,args:any)=>{if(name==='check_telegram_content_policy')return {data:{allowed:true,version:1},error:null};enqueued.push({name,args});return {data:'event-id',error:null};},from(table:string){const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:table==='telegram_audience_configuration'?{chat_id:chat,enabled:true,bot_permission_verified_at:'verified'}:table==='signal_publication_work'?{id:'work-id',status:'pending'}:{telegram_message_id:'receipt'},error:null})};return q;}};
  return {db,enqueued};
 }
 

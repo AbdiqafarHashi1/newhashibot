@@ -1,4 +1,5 @@
 import {verifyAcquisitionDestination} from './acquisition-destinations.ts';
+import {checkTelegramContentPolicy} from './telegram-content-policy.ts';
 export const HUB_AUDIENCES=['FREE','VIP_CRYPTO','VIP_FOREX_GOLD','ADMIN'] as const;
 export type HubAudience=typeof HUB_AUDIENCES[number];
 export const hubAudience=(value:unknown):HubAudience=>{if(!HUB_AUDIENCES.includes(value as HubAudience))throw Error('INVALID_TELEGRAM_AUDIENCE');return value as HubAudience;};
@@ -25,6 +26,7 @@ export async function verifyHubChannel(db:any,env:(key:string)=>string|undefined
 }
 export async function sendHubTest(db:any,env:(key:string)=>string|undefined,audience:HubAudience,fetcher:typeof fetch=fetch){
  const fallback=env(envKey[audience])??'';let chat=await resolveHubChat(db,audience,fallback);if(!chat&&audience==='ADMIN'){const r=await db.from('telegram_audience_configuration').select('chat_id').eq('audience','ADMIN').maybeSingle();if(!r.error&&/^[0-9]+$/.test(r.data?.chat_id??''))chat=r.data.chat_id;}const token=env('TELEGRAM_BOT_TOKEN');if(!token||!chat)throw Error('VERIFIED_ENABLED_CHANNEL_REQUIRED');
+ const permission=await checkTelegramContentPolicy(db,{audience,category:'admin_alerts'});if(!permission.allowed)throw Error(permission.reason??'TELEGRAM_CHANNEL_PAUSED');
  const r=await fetcher(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:chat,text:`HashiBot ${audience.replaceAll('_',' ')} connection test · ${new Date().toISOString()}`}),signal:AbortSignal.timeout(8000)});const p=await r.json().catch(()=>null);
  if(!r.ok||!p?.ok||!p.result?.message_id)throw Error('TELEGRAM_TEST_NOT_CONFIRMED');return{messageId:String(p.result.message_id),chatId:chat};
 }

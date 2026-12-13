@@ -1,8 +1,9 @@
-/** Paid model access lives here. No tools, external URLs, retries or implicit provider fallback. */
+import {WEB_NEWS_DOMAINS,WEB_NEWS_TOOL_LIMIT,WEB_NEWS_INPUT_TOKEN_BOUND,readWebNewsReceipt,type WebNewsReceipt} from './web-news-contract.ts';
+/** Paid model access lives here. Web news is the only explicitly bounded hosted tool; no retries or implicit fallback. */
 export type AiProvider = 'openai' | 'gemini';
 export type AiRole = 'CONTENT_PROOF' | 'GROWTH_ENGAGEMENT' | 'CUSTOMER_GUIDE';
 export interface AiGenerationRequest {
-  operation: 'market_intelligence' | 'editorial' | 'scanner_candidate_review';
+  operation: 'market_intelligence' | 'editorial' | 'scanner_candidate_review' | 'opportunity_scout' | 'web_news_research';
   requestKey: string;
   modelTier: 'deep' | 'routine';
   instructions: string;
@@ -14,6 +15,7 @@ export interface AiGenerationRequest {
   task?: string;
   jobId?: string | null;
   campaignId?: string | null;
+  webNews?: {market:'crypto'|'forex';policyVersion:number};
 }
 export interface AiGenerationResult {
   text: string;
@@ -33,6 +35,7 @@ export interface AiGenerationResult {
   latencyMs: number;
   estimatedCostUsd: number;
   generatedAt: string;
+  webResearch?: WebNewsReceipt;
 }
 export class AiGenerationError extends Error {
   constructor(readonly code: string, readonly generationId?: string) {
@@ -63,7 +66,7 @@ function usageFrom(provider: AiProvider, body: any): Usage | null {
   return { inputTokens, outputTokens, totalTokens, reasoningTokens, cachedInputTokens, cacheWriteTokens };
 }
 
-function outputFrom(provider: AiProvider, body: any): string {
+function outputFrom(provider: AiProvider, body: any, webNews = false): string {
   if (provider === 'gemini') {
     const candidate = body?.candidates?.[0];
     if (body?.promptFeedback?.blockReason || candidate?.finishReason !== 'STOP') throw new AiGenerationError('AI_OUTPUT_INCOMPLETE_OR_REFUSED');
@@ -73,6 +76,7 @@ function outputFrom(provider: AiProvider, body: any): string {
   const text: string[] = [];
   for (const item of body.output ?? []) {
     if (item.type === 'reasoning') continue;
+    if(webNews && item.type==='web_search_call')continue;
     if (item.type !== 'message' || item.role !== 'assistant' || item.status !== 'completed') throw new AiGenerationError('AI_OUTPUT_TYPE_UNEXPECTED');
     for (const part of item.content ?? []) {
       if (part.type !== 'output_text' || typeof part.text !== 'string') throw new AiGenerationError('AI_OUTPUT_INCOMPLETE_OR_REFUSED');
@@ -87,6 +91,8 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
   const fetcher = options.fetcher ?? fetch;
   const role = request.role ?? 'CONTENT_PROOF';
   const task = request.task ?? (request.operation === 'editorial' ? 'EDUCATION' : 'MARKET_CONTEXT');
+  const webNews=request.operation==='web_news_research';
+  if(webNews?(!request.webNews||!['crypto','forex'].includes(request.webNews.market)||!Number.isInteger(request.webNews.policyVersion)||request.webNews.policyVersion<1||request.modelTier!=='deep'||role!=='CONTENT_PROOF'||task!=='MARKET_CONTEXT'||request.schema||request.jobId||request.campaignId):!!request.webNews)throw new AiGenerationError('AI_WEB_SCOPE_INVALID');
   if (!request.instructions.trim() || !/^[A-Za-z0-9:_.@/-]{1,200}$/.test(request.requestKey)) throw new AiGenerationError('AI_REQUEST_INVALID');
   const config = await db.from('phase_o_agent_configurations').select('provider,model,analysis_model,enabled,paused_at,timeout_ms').eq('role', role).single();
   if (config.error || !config.data?.enabled || config.data.paused_at) throw new AiGenerationError('AI_ROLE_DISABLED_OR_TASK_DENIED');
@@ -107,7 +113,9 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
   const body: Record<string, unknown> = provider === 'openai' ? {
     model, instructions: request.instructions, input: serializedInput,
     max_output_tokens: maxOutputTokens, store: false, service_tier: 'default',
-    tools: [], tool_choice: 'none', stream: false,
+    tools:webNews?[{type:'web_search',search_context_size:'low',filters:{allowed_domains:[...WEB_NEWS_DOMAINS]},external_web_access:true,return_token_budget:'default'}]:[],
+    tool_choice:webNews?'required':'none', stream: false,
+    ...(webNews?{max_tool_calls:WEB_NEWS_TOOL_LIMIT,include:['web_search_call.action.sources']}:{}),
     ...(price.data.reasoning_effort ? { reasoning: { effort: price.data.reasoning_effort } } : {}),
     ...(request.schema ? { text: { format: { type: 'json_schema', name: request.schema.name, schema: request.schema.schema, strict: true } } } : {}),
   } : {
@@ -118,10 +126,14 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
   // UTF-8 bytes bound text-token count conservatively, including the schema and wire envelope.
   // Extra envelope margin and a strict size ceiling also prevent long-context pricing tiers.
   const serializedBody = JSON.stringify(body);
-  const inputTokenBound = new TextEncoder().encode(serializedBody).byteLength + 4096;
-  if (inputTokenBound > 131072) throw new AiGenerationError('AI_INPUT_TOO_LARGE');
+  const promptTokenBound = new TextEncoder().encode(serializedBody).byteLength + 4096;
+  if (promptTokenBound > (webNews?32768:131072)) throw new AiGenerationError('AI_INPUT_TOO_LARGE');
+  const inputTokenBound=webNews?WEB_NEWS_INPUT_TOKEN_BOUND:promptTokenBound;
   if (provider === 'openai' && model === 'gpt-6.2-sol' && price.data.reasoning_effort === 'none') throw new AiGenerationError('AI_REASONING_CONFIGURATION_INVALID');
-  const reservation = await db.rpc('reserve_ai_generation', {
+  const reservation = await db.rpc(webNews?'reserve_ai_web_research':'reserve_ai_generation', webNews?{
+    p_request_key:request.requestKey,p_model:model,p_max_output_tokens:maxOutputTokens,
+    p_market:request.webNews!.market,p_policy_version:request.webNews!.policyVersion,
+  }:{
     p_request_key: request.requestKey, p_operation: request.operation, p_role: role, p_task: task,
     p_provider: provider, p_model: model, p_model_tier: request.modelTier,
     p_input_token_bound: inputTokenBound, p_max_output_tokens: maxOutputTokens,
@@ -136,15 +148,17 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const startedAt = Date.now();
   let usage: Usage | null = null, actualModel = model, responseId: string | null = null, requestId: string | null = null;
+  let webResearch:WebNewsReceipt|undefined,searchCalls:number|null=null;
   let settled = false;
   const settle = async (status: 'SUCCEEDED' | 'FAILED' | 'UNKNOWN', code: string | null) => {
-    const result = await db.rpc('settle_ai_generation', {
+    const result = await db.rpc(webNews?'settle_ai_web_research':'settle_ai_generation', {
       p_generation_id: generationId, p_reservation_token: reservation.data.reservation_token,
       p_status: status, p_model: actualModel, p_response_id: responseId, p_request_id: requestId,
       p_input_tokens: usage?.inputTokens ?? null, p_output_tokens: usage?.outputTokens ?? null,
       p_total_tokens: usage?.totalTokens ?? null, p_reasoning_tokens: usage?.reasoningTokens ?? null,
       p_cached_input_tokens: usage?.cachedInputTokens ?? null, p_cache_write_tokens: usage?.cacheWriteTokens ?? null,
       p_latency_ms: Math.min(600000, Date.now() - startedAt), p_safe_error: code,
+      ...(webNews?{p_search_calls:searchCalls}:{}),
     });
     if (result.error || !result.data?.state) throw new AiGenerationError('AI_USAGE_PERSISTENCE_UNCONFIRMED', generationId);
     settled = true;
@@ -165,11 +179,16 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
     const returnedModel = safeId(provider === 'openai' ? payload.model : payload.modelVersion, 100);
     if (returnedModel) actualModel = returnedModel;
     usage = usageFrom(provider, payload);
+    if(webNews&&Array.isArray(payload.output)){
+      const observed=payload.output.filter((x:any)=>x.type==='web_search_call');
+      if(observed.every((x:any)=>['search','open_page','find'].includes(x.action?.type)))searchCalls=observed.filter((x:any)=>x.action.type==='search').length;
+    }
     if (!response.ok) throw new AiGenerationError(`AI_PROVIDER_HTTP_${response.status}`);
     if (provider === 'openai' && payload.service_tier && payload.service_tier !== 'default') { usage = null; throw new AiGenerationError('AI_UNPRICED_SERVICE_TIER'); }
     if (actualModel !== model && !actualModel.startsWith(`${model}-`)) { usage = null; throw new AiGenerationError('AI_MODEL_RESPONSE_MISMATCH'); }
     if (!usage || !responseId) throw new AiGenerationError('AI_USAGE_OR_RESPONSE_ID_MISSING');
-    const text = outputFrom(provider, payload);
+    if(webNews){try{webResearch=readWebNewsReceipt(payload);}catch(e){throw new AiGenerationError(e instanceof Error?e.message:'AI_WEB_RECEIPT_INVALID');}}
+    const text = outputFrom(provider, payload,webNews);
     if (!text || text.length > 50000) throw new AiGenerationError('AI_OUTPUT_INVALID');
     let structured: unknown;
     if (request.schema) { try { structured = JSON.parse(text); } catch { throw new AiGenerationError('AI_STRUCTURED_OUTPUT_INVALID'); } }
@@ -179,7 +198,7 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
       text, ...(request.schema ? { structured } : {}), provider, model: actualModel, responseId, requestId,
       requestKey: request.requestKey, generationId, ...usage,
       latencyMs: Math.min(600000, Date.now() - startedAt), estimatedCostUsd: Number(settlement.charged_cost_microusd) / 1000000,
-      generatedAt: new Date(options.now ?? Date.now()).toISOString(),
+      generatedAt: new Date(options.now ?? Date.now()).toISOString(),...(webResearch?{webResearch}:{}),
     };
   } catch (error) {
     const code = error instanceof AiGenerationError ? error.code : controller.signal.aborted ? 'AI_PROVIDER_TIMEOUT' : 'AI_PROVIDER_NETWORK_UNCERTAIN';

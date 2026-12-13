@@ -67,7 +67,7 @@ assert.ok(readTables.every(t=>['intelligence_events','mt5_scanner_feeds','mt5_ma
 const instant=Date.now(),fresh=await fixtureGroundedOutput({now:instant,market:'forex'}),freshCrypto=await fixtureGroundedOutput({now:instant,market:'crypto'});
 const fxPublication=intelligencePublication(fresh,'vip',instant),cryptoPublication=intelligencePublication(freshCrypto,'vip',instant);
 assert.notEqual(fxPublication.dedupe_key,cryptoPublication.dedupe_key);
-const queued:unknown[]=[];const queue={rpc:async(name:string,payload:Record<string,unknown>)=>{assert.equal(name,'enqueue_canonical_lifecycle_event');queued.push(payload.p_destinations);return{data:'durable-id',error:null};}};
+const queued:unknown[]=[];const queue={rpc:async(name:string,payload:Record<string,unknown>)=>{if(name==='check_telegram_content_policy')return {data:{allowed:true,version:1},error:null};assert.equal(name,'enqueue_canonical_lifecycle_event');queued.push(payload.p_destinations);return{data:'durable-id',error:null};}};
 assert.equal((await routeTelegramEvent(queue as never,{event_type:'EDITORIAL',editorial:fxPublication}))[0].status,'queued');
 assert.equal((await routeTelegramEvent(queue as never,{event_type:'EDITORIAL',editorial:cryptoPublication}))[0].status,'queued');
 assert.deepEqual(queued,[['vip_forex_gold'],['vip_crypto']]);

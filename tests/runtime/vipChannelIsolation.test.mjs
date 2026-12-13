@@ -39,7 +39,7 @@ test('VIP transport uses exact verified destinations and retries DB outages with
     VIP_CRYPTO: { chat_id: '-101', enabled: true, bot_permission_verified_at: 'verified' },
     VIP_FOREX_GOLD: { chat_id: '-202', enabled: true, bot_permission_verified_at: 'verified' },
   };
-  const db = { from(table) {
+  const db = { async rpc(name,args) {assert.equal(name,'authorize_canonical_telegram_dispatch');assert.equal(args.p_identity,'fixture-1');return {data:{allowed:true,version:1},error:null};}, from(table) {
     assert.equal(table, 'telegram_audience_configuration');
     let audience;
     const q = { select: () => q, eq: (_key, value) => (audience = value, q),
@@ -73,13 +73,14 @@ test('Crypto VIP initial message uses actual source targets and does not adverti
  const truth={entityType:'signal',entityId:'geometry-fixture',eventType:'SIGNAL_QUALIFIED',
   eventVersion:1,occurredAt:'2026-10-01T12:00:00Z',payload};
  const message=p=>renderCanonicalTruth({...truth,payload:p},'vip_crypto')[0].text;
- assert.match(message(payload),/TP1: close 50% at 67670\.00, move remaining stop to entry/);
- assert.match(message(payload),/TP2: close remainder at 68340\.00/);
- assert.match(message(payload),/Expires: .*EAT/);
+ assert.match(message(payload),/TP1: 67670\.00/);
+ assert.match(message(payload),/TP2: 68340\.00/);
+ assert.match(message(payload),/Plan management: take half at TP1 and move the remaining stop to entry; close the remainder at TP2/);
+ assert.match(message(payload),/Entry deadline: .*EAT/);
  assert.doesNotMatch(message(payload),/68021\.75|subscriber checkpoint|PAPER PREVIEW/);
  assert.match(message({...payload,tp1:payload.tp2}),/Full target: 68340\.00/);
  assert.doesNotMatch(message({...payload,tp1:payload.tp2}),/close 50%|TP1:|TP2:|breakeven/);
  const sell=message({...payload,direction:'sell',entry_low:100,entry_high:100,stop_loss:110,tp1:90,tp2:80});
- assert.match(sell,/TP1: close 50% at 90\.00/);
+ assert.match(sell,/TP1: 90\.00/);
  assert.throws(()=>message({...payload,tp1:payload.tp2+1}),/VIP_PLAN_GEOMETRY_REQUIRED/);
 });

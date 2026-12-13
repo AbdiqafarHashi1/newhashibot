@@ -6,6 +6,7 @@ import { generateIntelligence,generateForexIntelligence, storeIntelligenceEvent 
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { authJsonResponse, authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { professionalSignalProgramEnabled, runScheduledEducation } from '../_shared/professional-signal-program.ts';
+import {generateIntelligenceWhenAllowed} from '../_shared/telegram-content-policy.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,8 +38,9 @@ Deno.serve(async (req: Request) => {
       for(const kind of dueIntelligenceKinds(new Date(now))) {
         // Both markets share the pass clock; a source failure in one cannot erase the other's receipt.
         const markets = await Promise.allSettled((['crypto','forex'] as const).map(async market => {
-          const output = market === 'forex' ? await generateForexIntelligence(supabase,kind,now)
-            : await generateIntelligence(supabase,kind,{now});
+          const output = await generateIntelligenceWhenAllowed(supabase,{market,kind,at:new Date(now)},()=>market === 'forex' ? generateForexIntelligence(supabase,kind,now)
+            : generateIntelligence(supabase,kind,{now}));
+          if(!output)return {kind,market,state:'SUPPRESSED',reason:'TELEGRAM_CONTENT_MUTED'};
           await storeIntelligenceEvent(supabase,output);
           return {kind,market,analysis:output.metadata.analysis,...await deliverIntelligenceOutput(output,{route:event=>routeTelegramEvent(supabase,event)})};
         }));
@@ -58,7 +60,8 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({success:true,timezone:"Africa/Nairobi",education,results}),{headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
     const kind = isContentKind(body.kind) ? body.kind : "morning_brief";
-    const output = body.market==='forex'?await generateForexIntelligence(supabase,kind,now):await generateIntelligence(supabase, kind,{now});
+    const output = await generateIntelligenceWhenAllowed(supabase,{market:body.market==='forex'?'forex':'crypto',kind,at:new Date(now)},()=>body.market==='forex'?generateForexIntelligence(supabase,kind,now):generateIntelligence(supabase,kind,{now}));
+    if(!output)return new Response(JSON.stringify({success:true,state:'SUPPRESSED',reason:'TELEGRAM_CONTENT_MUTED'}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
     await storeIntelligenceEvent(supabase, output);
     const delivery = await deliverIntelligenceOutput(output,{route:event=>routeTelegramEvent(supabase,event)});
     return new Response(JSON.stringify({ success: true, output, ...delivery }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });

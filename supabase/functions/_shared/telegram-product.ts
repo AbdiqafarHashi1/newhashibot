@@ -14,7 +14,7 @@ export interface EditorialPublication {
   audience: ProductAudience;
   title: string;
   sections: ReadonlyArray<{ heading?: string; body: string }>;
-  source_type: "CANONICAL_RUNTIME" | "APPROVED_INTELLIGENCE" | "HUMAN_APPROVED";
+  source_type: "CANONICAL_RUNTIME" | "APPROVED_INTELLIGENCE" | "HUMAN_APPROVED" | "OPPORTUNITY_SCOUT";
   source_ids: readonly string[];
   generated_at: string;
   expires_at?: string;

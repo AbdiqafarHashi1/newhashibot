@@ -7,6 +7,7 @@ import { consecutiveMarketBars } from '../conditional-market.ts';
 import { readForexCalendar,captureForexCalendar } from './forex-calendar.ts';
 import { forexChartCost } from './forex-reference-cost.ts';
 import type { BatchArbitration,CandidateGate } from './unified-arbitration.ts';
+import { scannerObservation } from '../scanner-observation.ts';
 
 type Control={strategy_id:string;version:string;enabled_symbols:string[];publication_symbols:string[];shadow_enabled:boolean;publication_enabled:boolean;release_status:string};
 type Mode='SHADOW'|'PUBLISH';
@@ -101,6 +102,15 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
     try{series.push(venue==='SPOT'?await readSpot(symbol,frame,at,limit,options.fetcher??fetch):await readFx(db,symbol,frame,at,options,limit));}
     catch(e){out.errors.push('NATIVE_DATA:'+symbol+':'+frame+':'+(e instanceof Error?e.message:'UNAVAILABLE'));}
   });
+  if(options.arbitration?.observe)for(const s of series){
+    const spot=s.venue==='SPOT';
+    const observation=scannerObservation(s.symbol,spot?'vip_crypto':'vip_forex_gold',s.frame,s.bars,
+      {source:spot?'BINANCE_SPOT_KLINES':'SIGNAL_FOREX_READER',provider:spot?'BINANCE':forexReader.provider,
+       identity:spot?venue:forexReader.identity,url:spot?`${venue}?symbol=${encodeURIComponent(s.symbol)}&interval=${s.frame}`:null,
+       priceBasis:spot?'Binance Spot completed-candle reference':forexReader.priceBasis??''},
+      Object.entries(nativeSignalCatalog).filter(([id,spec])=>spec.venue===s.venue&&allowed(id,s.symbol)).map(([id])=>id),now);
+    if(observation)options.arbitration.observe(observation);
+  }
   const fx=[...requests.values()].some(r=>r.venue==='FX_BID');
   const calendar=fx?await readForexCalendar(db,at,Boolean(options.calendarUrl)).catch(()=>undefined):undefined;
   if(fx&&options.calendarUrl)await captureForexCalendar(db,options.calendarUrl,at,options.fetcher??fetch).catch(()=>false);

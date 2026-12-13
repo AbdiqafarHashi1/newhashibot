@@ -1,13 +1,13 @@
 /** Phase M server-only consumer of canonical truth. It never creates lifecycle facts. */
 export type PublicationAudience = "free" | "vip" | "vip_forex_gold" | "vip_crypto" | "customer" | "admin" | "owner";
-export type SendResult = { kind: "accepted"; messageId: string; chatId?: string } | { kind: "retry"; retryAfterMs: number; reason: string } | { kind: "permanent"; reason: string } | { kind: "uncertain"; reason: string } | {kind:"missing_original";reason:string};
+export type SendResult = { kind: "accepted"; messageId: string; chatId?: string } | { kind: "retry"; retryAfterMs: number; reason: string } | { kind: "permanent"; reason: string } | {kind:"suppressed";reason:string} | { kind: "uncertain"; reason: string } | {kind:"missing_original";reason:string};
 export interface PublicationClaim { id:string; entityType:string; entityId:string; eventType:string; eventVersion:number; destination:PublicationAudience; customerId:string|null; attemptCount:number; leaseToken:string }
 export interface CanonicalPublicationTruth { entityType:string; entityId:string; eventType:string; eventVersion:number; occurredAt:string; customerId?:string|null; payload:Readonly<Record<string,unknown>> }
 export interface PublicationPart { text:string; parseMode?:"HTML"|"MarkdownV2"|"Markdown" }
 export interface PublicationStore {
   claim(input:{workerId:string;limit:number;leaseSeconds:number;maxAttempts:number}):Promise<PublicationClaim[]>;
   loadTruth(claim:PublicationClaim):Promise<CanonicalPublicationTruth|null>;
-  reservePart(input:{claim:PublicationClaim;part:number;identity:string}):Promise<{state:"SEND"|"DELIVERED"|"UNCERTAIN";deliveryId:string;messageId?:string;operation?:"SEND"|"EDIT"|"FOLLOW_UP";previousMessageId?:string}>;
+  reservePart(input:{claim:PublicationClaim;part:number;identity:string}):Promise<{state:"SEND"|"DELIVERED"|"UNCERTAIN"|"SUPPRESSED";deliveryId:string;reason?:string;messageId?:string;operation?:"SEND"|"EDIT"|"FOLLOW_UP";previousMessageId?:string}>;
   finishPart(input:{deliveryId:string;state:"DELIVERED"|"RETRY"|"DEAD"|"UNCERTAIN";messageId?:string;chatId?:string;reason?:string;nextAttemptAt?:string}):Promise<void>;
   finishClaim(input:{claim:PublicationClaim;state:"SENT"|"RETRY"|"DEAD"|"SUPPRESSED";reason?:string;nextAttemptAt?:string}):Promise<void>;
 }
@@ -48,18 +48,20 @@ export async function processCanonicalPublicationBatch(input:{store:PublicationS
   const truth=await input.store.loadTruth(claim);
   if(!truth||!audienceAllows(claim,truth)){await input.store.finishClaim({claim,state:"SUPPRESSED",reason:truth?"AUDIENCE_OR_VERSION_MISMATCH":"CANONICAL_TRUTH_MISSING"});results.push({id:claim.id,state:"SUPPRESSED"});continue}
   let parts:PublicationPart[];try{parts=await input.render(truth,claim.destination)}catch(error){await input.store.finishClaim({claim,state:"SUPPRESSED",reason:`PUBLICATION_HELD:${error instanceof Error?error.message:String(error)}`});results.push({id:claim.id,state:"SUPPRESSED"});continue}
-  let failed:false|"RETRY"|"DEAD"|"UNCERTAIN"=false,reason="",retryAt:string|undefined;
+  let failed:false|"RETRY"|"DEAD"|"UNCERTAIN"|"SUPPRESSED"=false,reason="",retryAt:string|undefined;
   for(let i=0;i<parts.length;i++){
    const identity=publicationIdentity(claim,i),reservation=await input.store.reservePart({claim,part:i,identity});
    if(reservation.state==="DELIVERED")continue;
+   if(reservation.state==="SUPPRESSED"){failed="SUPPRESSED";reason=reservation.reason??"TELEGRAM_CONTENT_POLICY_UNAVAILABLE";break}
    if(reservation.state==="UNCERTAIN"){failed="UNCERTAIN";reason="PREVIOUS_SUBMISSION_UNCERTAIN";break}
    const request={destination:claim.destination,customerId:claim.customerId,text:parts[i].text,parseMode:parts[i].parseMode,identity};let sent:SendResult;try{sent=reservation.operation==="EDIT"&&reservation.previousMessageId&&input.transport.edit?await input.transport.edit({...request,messageId:reservation.previousMessageId}):await input.transport.send(request);if(sent.kind==="missing_original")sent=await input.transport.send(request)}catch(error){sent={kind:"uncertain",reason:`TRANSPORT_THROW:${error instanceof Error?error.message:String(error)}`}}
    if(sent.kind==="accepted")await input.store.finishPart({deliveryId:reservation.deliveryId,state:"DELIVERED",messageId:sent.messageId,...(sent.chatId?{chatId:sent.chatId}:{})});
    else if(sent.kind==="retry"){failed="RETRY";reason=sent.reason;retryAt=next(sent.retryAfterMs);await input.store.finishPart({deliveryId:reservation.deliveryId,state:"RETRY",reason,nextAttemptAt:retryAt});break}
+   else if(sent.kind==="suppressed"){failed="SUPPRESSED";reason=sent.reason;await input.store.finishPart({deliveryId:reservation.deliveryId,state:"DEAD",reason});break}
    else if(sent.kind==="permanent"){failed="DEAD";reason=sent.reason;await input.store.finishPart({deliveryId:reservation.deliveryId,state:"DEAD",reason});break}
    else {failed="UNCERTAIN";reason=sent.reason;await input.store.finishPart({deliveryId:reservation.deliveryId,state:"UNCERTAIN",reason});break}
   }
-  const state=failed==="DEAD"?"DEAD":failed?"RETRY":"SENT";await input.store.finishClaim({claim,state,reason:reason||undefined,nextAttemptAt:failed==="UNCERTAIN"?undefined:retryAt});results.push({id:claim.id,state,detail:failed||undefined});
+  const state=failed==="SUPPRESSED"?"SUPPRESSED":failed==="DEAD"?"DEAD":failed?"RETRY":"SENT";await input.store.finishClaim({claim,state,reason:reason||undefined,nextAttemptAt:failed==="UNCERTAIN"?undefined:retryAt});results.push({id:claim.id,state,detail:failed||undefined});
  }
  return results;
 }
