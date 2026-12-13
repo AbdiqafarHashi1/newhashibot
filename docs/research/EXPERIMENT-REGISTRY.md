@@ -1,5 +1,13 @@
 # Mission 1 experiment registry
 
+## December 13, 2026 · AI asset and Personal capital policies (engineering only)
+
+Owner-approved continuation adds shared-roster/account/provider asset admission and capital-aware Personal planning helpers. Reference bands are $100, $250, $500, $1,000 and above $1,000; risk percentage remains an explicit separate choice. Verified settled-profit reinvestment is bounded by balance/equity and hard risk limits. Leverage cannot enlarge the approved loss budget. Signal Mode remains hybrid; execution new entries remain AI-origin only.
+
+The helpers are independent planning proposals awaiting integration with the original unavailable working tree. The narrow hosted workflow checks contracts and deterministic rejection/feasibility behavior without provider calls. Verification receipt: pending. This is not a new strategy, backtest, measured probability, provider execution proof or performance promotion; the 1,159-trade ledger and prior experiments remain unchanged. [Decision and continuation record](../releases/AI-ASSETS-CAPITAL-AND-BRIDGE-20261213.md); [original AI recovery checkpoint](../missions/AI-ORIGIN-EXECUTION-RESUME-20261213.md).
+
+Supabase activation and connected setup are explicitly deferred by the owner. Restore and combine the original worktree before claiming the full AI execution system is integrated.
+
 ## December 12, 2026 · Buyer journey and Phase 5 preparation (engineering only)
 
 [Market-readiness release](../releases/PHASE4-MARKET-READINESS-20261212.md) follows PR #299. Controlled payment/subscription, authentication, two-room Telegram and observed-price lifecycle tests are delivery evidence, not new economic research. OANDA is an optional source for Signal Mode analysis; its connected eligibility, quality and usage permission remain to be checked. Preserve all saved experiments and draft PR #298. No backtest rerun or new performance claim is made. [Next worker: restoration, reconciliation and actual buyer-journey receipts](../releases/PHASE5-CONNECTED-SETUP.md).

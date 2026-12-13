@@ -1,5 +1,17 @@
 # HashiBot Mission 1 — persistent worker checkpoint
 
+## December 13 — AI asset scope and capital policy continuation (integration pending)
+
+Owner direction: AI-origin only for Personal and Prop new entries; keep hybrid Signal Mode (original AI plus genuinely AI-reviewed strategies), use one owner-controlled market roster with explicit account/provider filtering, and add capital-aware Personal sizing without automatically increasing percentage risk for small accounts. **Leave Supabase activation and connected setup to Phase 5.**
+
+The original AI-generator/objective/bridge working tree is unavailable on the disconnected executor and was not pushed. The remote recovery checkpoint `5ef8a8253b17ce1a03b1d8b8e4923d824132e4b0` preserves exact continuation instructions, not the original implementation. See [original recovery checkpoint](AI-ORIGIN-EXECUTION-RESUME-20261213.md).
+
+This continuation adds independent TypeScript asset-eligibility and Personal capital-envelope modules plus targeted hosted CI on `codex/ai-origin-objective-execution-20261213`. These modules return planning proposals with execution authority explicitly false, not live order instructions. They still need joins to the recovered objective planner, atomic risk reservations, God Mode persistence, Capital Manager and provider preflight. Type checks/test receipt: pending the new commit's hosted run. [Implementation scope, decisions and exact integration checklist](../releases/AI-ASSETS-CAPITAL-AND-BRIDGE-20261213.md).
+
+Preserve the existing Capital Manager as quantity owner; bind receipts to account/provider/environment/current opaque policy version; keep capital size separate from risk appetite; disable profit growth on missing ledger evidence; prevent House Money risk-percentage stacking; enforce whole-management minimum trade viability; use least-sufficient crypto leverage only after provider checks and retain MT5's actual account leverage. Asset changes govern new entries while existing positions retain their management. A healthy old bridge heartbeat is not proof that it supports the immutable AI management contract.
+
+No Supabase queries/changes, activation, paid GPT calls, provider orders, real Telegram sends or performance reruns were performed in this continuation. Do not mark complete integration, demo execution, continuous signal supply or economic targets proved. Recover the original working tree, combine it with this branch, finish its known blockers, run focused full-path checks, then merge the complete release. Connected setup follows the owner's Phase 5 boundary.
+
 ## December 12 — Market readiness and Phase 5 setup boundary
 
 The owner now explicitly defines **Phase 5 as Supabase restoration and connected setup**, after Phase 4's God Mode/customer/public UI. Current continuation: `codex/market-readiness-phase5-prep-20261212`, based on merged PR #299 (`dd495f2ee83a8b37365ae8e070fc1653450232f7`). [Customer release](../releases/PHASE4-MARKET-READINESS-20261212.md) and [exact restoration sequence, connected proof matrix and owner inputs](../releases/PHASE5-CONNECTED-SETUP.md).
