@@ -4,9 +4,18 @@
 
 The owner explicitly instructed: finish implementation; leave Supabase restoration, billing, deployment and connected setup for Phase 5. No Supabase call or setting change belongs to this continuation.
 
-The original AI-generator/objective/bridge working tree remains unavailable on the disconnected executor. Its code was not pushed. The preserved implementation checkpoint is [AI-ORIGIN-EXECUTION-RESUME-20261213.md](../missions/AI-ORIGIN-EXECUTION-RESUME-20261213.md). The new independent asset/capital policy modules in this continuation are being saved through GitHub with a narrow hosted verification workflow. Test results remain pending until that workflow completes. They must be connected to the recovered account planner/SQL/UI/provider paths before describing the full system as integrated.
+The original AI-generator/objective/bridge working tree remains unavailable on the disconnected executor. Its code was not pushed. The preserved implementation checkpoint is [AI-ORIGIN-EXECUTION-RESUME-20261213.md](../missions/AI-ORIGIN-EXECUTION-RESUME-20261213.md). The new independent asset/capital policy modules in this continuation are committed through GitHub and passed a narrow hosted verification workflow. They must be connected to the recovered account planner/SQL/UI/provider paths before describing the full system as integrated.
 
 No new strategy performance result, continuous signal supply, profit target or provider execution is established by this engineering work. Existing economic research remains unchanged.
+
+## Verified continuation receipt
+
+- Code commit: [`1e7d50e8f9a88d24f875ab1e446fe5e6a5d20689`](https://github.com/AbdiqafarHashi1/newhashibot/commit/1e7d50e8f9a88d24f875ab1e446fe5e6a5d20689).
+- [GitHub Actions run 49078924367](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/49078924367), job `150969260734`: strict TypeScript check passed; **55 tests passed, 0 failed** (22 asset eligibility and 33 Personal capital cases).
+- Exact checked runtime: Node 24; repository lockfile via `npm ci --no-audit`; isolated strict `tsc`; `node --import tsx --test tests/aiPolicy/*.test.ts`.
+- Review corrected same-kind cross-venue price-comparison bypass, Forex/crypto kind confusion, missing committed daily risk, principal restored by a deposit after loss, withdrawn profits restored by replacement deposits, and ambiguous timestamps.
+- New source paths: `supabase/functions/_shared/ai-account-asset-eligibility.ts` and `supabase/functions/_shared/personal-capital-envelope.ts`. The first returns `executionAuthorized: false`; the second returns `executionAuthority: false`. Neither is an order dispatcher or a replacement for the existing Capital Manager.
+- No full-path, browser, migration-chain, connected provider, Telegram, customer-payment or market-performance proof was run in this continuation. No Supabase service calls or activation were made. The original unpushed AI/bridge working tree remains inaccessible.
 
 ## 1. Who chooses the assets
 
