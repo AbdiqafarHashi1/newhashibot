@@ -89,9 +89,19 @@ test('canonical VIP rendering filters conditional broadcasts and preserves risk 
 
 test('approved channel agents wait for the canonical Telegram receipt instead of treating queued as sent',async()=>{
  const {queueApprovedChannelText}=await import('../../supabase/functions/_shared/channel-agent-publication.ts');let sent=false;
- const db={rpc:async()=>({data:'event-id'}),from(table:string){const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:table==='signal_publication_work'?{id:'work',status:sent?'sent':'pending'}:{telegram_message_id:'telegram-id'},error:null})};return q;}};
- const input={identity:'phase-o:approved-text',text:'Approved analysis',audience:'VIP_CRYPTO',task:'MARKET_CONTEXT' as const,draftId:'approved-draft',approvedAt:new Date().toISOString()};
+ const approvedAt=new Date().toISOString();let allowed=true,queued=0;
+ const db={rpc:async(name:string,args:any)=>{
+  if(name==='check_telegram_content_policy'){
+   assert.deepEqual(args,{p_audience:'VIP_CRYPTO',p_category:'opportunity_watchlist'});
+   return {data:{allowed,version:1,discarded_before:null,...(!allowed?{reason:'TELEGRAM_CHANNEL_PAUSED'}:{})},error:null};
+  }
+  assert.equal(name,'enqueue_canonical_lifecycle_event');queued++;
+  assert.equal(args.p_occurred_at,approvedAt);assert.equal(args.p_payload.editorial.generated_at,approvedAt);
+  assert.deepEqual(args.p_destinations,['vip_crypto']);return {data:'event-id',error:null};
+ },from(table:string){const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>({data:table==='signal_publication_work'?{id:'work',status:sent?'sent':'pending'}:{telegram_message_id:'telegram-id'},error:null})};return q;}};
+ const input={identity:'phase-o:approved-text',text:'Approved analysis',audience:'VIP_CRYPTO',task:'MARKET_CONTEXT' as const,draftId:'approved-draft',approvedAt};
  assert.equal((await queueApprovedChannelText(db,input)).kind,'retry');sent=true;assert.deepEqual(await queueApprovedChannelText(db,input),{kind:'accepted',messageId:'telegram-id'});
+ allowed=false;assert.deepEqual(await queueApprovedChannelText(db,input),{kind:'permanent',reason:'TELEGRAM_CHANNEL_PAUSED'});assert.equal(queued,2,'the paused attempt never reaches the queue');
 });
 
 test('Phase-O retains known queued reasons so content cooldown does not exhaust transport attempts',async()=>{
