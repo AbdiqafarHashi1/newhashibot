@@ -3,6 +3,7 @@ import {checkTelegramContentPolicy,type TelegramPolicyAudience} from './telegram
 import {editorialDestinations,validateEditorialPublication} from './telegram-product.ts';
 import type {ScannerObservation} from './scanner-observation.ts';
 import type {VipCandidate} from './vip-engine/unified-arbitration.ts';
+import {checkScoutPublicationWindow,type ScoutPublicationWindow} from './scout-publication-window.ts';
 import {OPPORTUNITY_SCOUT_CONTRACT,OPPORTUNITY_SCOUT_INSTRUCTIONS,OPPORTUNITY_SCOUT_SCHEMA,scoutPolicyActive,buildScoutInput,scoutBatchKey,validateScoutOutput,scoutPublications,sameScoutPublicationValue,type ScoutInput,type ScoutPolicy} from './opportunity-scout.ts';
 
 export interface OpportunityScoutOptions {scope:string;pipelineMode:string;scannerRunId:string;now?:()=>number;generate?:typeof generateAi;checkPolicy?:typeof checkTelegramContentPolicy}
@@ -21,6 +22,32 @@ export function boundedScoutInput(observations:readonly ScannerObservation[],pol
   if(input.snapshots.length===1)break;count=input.snapshots.length-1;
  }
  throw Error('OPPORTUNITY_SCOUT_INPUT_TOO_LARGE');
+}
+/** Test each market against its own actual evidence deadline, then recheck the
+ * combined bounded input. Removing a blocked market must not stretch any source
+ * clock or let its shorter evidence deadline suppress an otherwise viable room. */
+async function publishableScoutInput(db:any,observations:readonly ScannerObservation[],policy:ScoutPolicy,options:Parameters<typeof buildScoutInput>[2]){
+ const windows=new Map<string,ScoutPublicationWindow>(),eligible=new Set<string>();
+ const build=(selected:readonly ScannerObservation[])=>{
+  const markets=new Set(selected.map(s=>s.channel==='vip_crypto'?'crypto':'forex'));
+  return boundedScoutInput(selected,policy,{...options,newsRows:Array.isArray(options.newsRows)?options.newsRows.filter(r=>markets.has(r?.market)):[]});
+ };
+ for(const channel of new Set(observations.map(s=>s.channel))){
+  let input:ScoutInput;
+  try{input=build(observations.filter(s=>s.channel===channel));}catch(error){
+   if(error instanceof Error&&['OPPORTUNITY_SCOUT_NO_CURRENT_OBSERVATIONS','OPPORTUNITY_SCOUT_EVIDENCE_EXPIRING'].includes(error.message))continue;
+   throw error;
+  }
+  for(const w of await checkScoutPublicationWindow(db,input,policy)){windows.set(w.destination,w);if(w.allowed)eligible.add(w.destination);}
+ }
+ // At most two markets exist; each failed recheck removes at least one market.
+ while(eligible.size){
+  const input=build(observations.filter(s=>eligible.has(s.channel)));
+  const decisions=await checkScoutPublicationWindow(db,input,policy);
+  for(const w of decisions){windows.set(w.destination,w);if(!w.allowed)eligible.delete(w.destination);}
+  if(decisions.every(w=>w.allowed))return {input,windows:[...windows.values()]};
+ }
+ return {input:null,windows:[...windows.values()]};
 }
 async function queuePublications(db:any,row:any,policy:ScoutPolicy,input:ScoutInput,now:number,check:typeof checkTelegramContentPolicy){
  if(row.status!=='WATCHLIST')return [];
@@ -68,7 +95,10 @@ export async function scoutScannerOpportunities(db:any,observations:readonly Sca
   const scoped=publicMode?observations.filter(s=>allowed.has(audienceFor(s.channel))):observations;
   const markets=[...new Set(scoped.map(s=>s.channel==='vip_crypto'?'crypto':'forex'))];let newsRows:unknown=[];
   try{const n=await db.from('intelligence_events').select('market,metadata').in('market',markets).gte('created_at',new Date(now()-1800000).toISOString()).order('created_at',{ascending:false}).limit(4);if(!n.error)newsRows=n.data;}catch{/* Source coverage explicitly records missing news. */}
-  const input=boundedScoutInput(scoped,policy,{now:now(),pipelineMode:options.pipelineMode as 'PUBLISH'|'SHADOW',qualifiedCandidateCount:qualifiedCandidates.length,newsRows});
+  const inputOptions={now:now(),pipelineMode:options.pipelineMode as 'PUBLISH'|'SHADOW',qualifiedCandidateCount:qualifiedCandidates.length,newsRows};
+  const admission=publicMode?await publishableScoutInput(db,scoped,policy,inputOptions):null;
+  if(publicMode&&!admission?.input)return held('OPPORTUNITY_SCOUT_PUBLICATION_UNAVAILABLE',{publicationWindows:admission?.windows??[]});
+  const input=admission?.input??boundedScoutInput(scoped,policy,inputOptions);
   const batchKey=await scoutBatchKey(input,policy.version,versions);
   const start=await db.rpc('begin_opportunity_scout',{p_batch_key:batchKey,p_scanner_run_id:options.scannerRunId,p_pipeline_mode:options.pipelineMode,p_policy_version:policy.version,p_input:input});
   if(start.error||!start.data)throw Error('OPPORTUNITY_SCOUT_CLAIM_UNAVAILABLE');

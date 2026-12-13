@@ -37,11 +37,11 @@ test('professional program makes budget dates explicit, saves bounded controls a
  const program=page.getByRole('region',{name:'Professional Signal Mode program'});
  await expect(program.getByRole('heading',{name:'Analysis, education and measured delivery'})).toBeVisible();
  await expect(program.getByLabel('Daily AI dollar limit')).toHaveValue('5');
- await expect(program.getByLabel('Credit period AI dollar limit')).toHaveValue('75');
+ await expect(program.getByLabel('Credit period AI dollar limit')).toHaveValue('80');
  await expect(program.getByRole('button',{name:'Save and enable within allowance'})).toBeDisabled();
  await program.getByLabel('API credit period start').fill('2026-12-13T00:00');await program.getByLabel('API credit period end').fill('2027-01-09T00:00');
  await program.getByRole('button',{name:'Save and enable within allowance'}).click();
- await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_BUDGET'&&x.daily_cost_cap_microusd===5_000_000&&x.period_cost_cap_microusd===75_000_000&&x.credit_period_end==='2027-01-09T00:00:00.000Z')).toBe(true);
+ await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_BUDGET'&&x.daily_cost_cap_microusd===5_000_000&&x.period_cost_cap_microusd===80_000_000&&x.daily_token_cap===2_000_000&&x.period_token_cap===40_000_000&&x.credit_period_end==='2027-01-09T00:00:00.000Z')).toBe(true);
  await program.getByRole('button',{name:'Approve program for 30 days'}).click();await expect.poll(()=>actions.some(x=>x.p_enabled===true&&x.p_vip_limit===4&&x.p_free_limit===3)).toBe(true);
  await program.getByRole('button',{name:'Enable TP1 images'}).click();await expect(program.getByRole('button',{name:'Pause TP1 images'})).toBeVisible();
  await program.getByText('Review the 14 reusable lessons',{exact:true}).click();await expect(program.getByRole('heading',{name:'14. Confidence needs a definition'})).toBeVisible();

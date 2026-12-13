@@ -2,6 +2,8 @@
 
 Owner direction: 13 December 2026, Africa/Nairobi. This extends the professional Signal Mode and assisted onboarding releases. It does not activate production Supabase, Telegram, paid API calls or execution.
 
+**Later owner decision:** Scout **WATCHLIST** publication is now explicitly authorized. The SHADOW-first scout suggestion and smaller trial quotas below describe the initial release proposal; use the superseding [activation attempt and expanded trial profile](PHASE5-ACTIVATION-ATTEMPT-20261213.md) for setup. The owner reported invoice payment, but actual restoration was rejected because the existing 2.0 GB database is too large for the current Free organization plan. No connected activation is established by either document.
+
 ## What the owner controls
 
 Telegram Hub → Content now contains one channel policy editor for Free, Crypto VIP, Forex & Gold VIP and private Admin. Each audience has a master switch, versioned saved policy, individual content switches, a staged Busy day preset and a TP1 image cap of zero to three per physical channel per Nairobi calendar day.
