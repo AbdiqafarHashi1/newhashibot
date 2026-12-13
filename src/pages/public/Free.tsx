@@ -9,7 +9,7 @@ import { authResumePath, savePurchaseIntent } from '../../lib/purchaseIntent';
 
 const freeBenefits = [
   { icon: Radio, title: 'Daily setup selection', copy: 'Selected previews when a setup qualifies, with private entry, stop and target levels hidden.' },
-  { icon: Sparkles, title: 'Market context', copy: 'Understand the structure behind selected opportunities.' },
+  { icon: Sparkles, title: 'AI market context', copy: 'Selected Telegram briefings explain the evidence and conditions behind market opportunities.' },
   { icon: GraduationCap, title: 'Risk-first education', copy: 'Practical guidance built around disciplined trading.' },
   { icon: BookOpen, title: 'Price updates', copy: 'Follow observed milestones, expiry and cancellations on selected previews.' },
 ];
@@ -31,7 +31,7 @@ export default function Free() {
 
   return <CommerceLayout>
     <div className="pb-16 md:pb-0">
-      <section className="relative overflow-hidden border-b border-zinc-800 px-4 py-9 text-center sm:px-6 sm:py-14"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(16,185,129,.14),transparent_52%)]"/><div className="relative mx-auto max-w-4xl"><div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-emerald-300"><Send size={13}/> Permanent free community</div><h1 className="mt-4 text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl">Start free. <span className="text-emerald-400">See the difference.</span></h1><p className="mx-auto mt-4 max-w-2xl text-[15px] leading-6 text-zinc-300 sm:text-base">Free includes market context, education and selected setup previews with private price levels hidden. VIP adds full trade plans and ongoing updates in both paid channels.</p><div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row"><FreeButton/><Link to="/vip" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-blue-500/40 bg-blue-500/10 px-7 py-3 text-sm font-bold text-blue-300 hover:bg-blue-500/20">Unlock Full VIP — $29/month</Link></div>{enrollmentState && <p role="status" className="mx-auto mt-3 text-xs text-emerald-300">{enrollmentState}</p>}{availability && <p role="status" className="mx-auto mt-3 max-w-md rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">The free community is temporarily unavailable. Please try again shortly.</p>}</div></section>
+      <section className="relative overflow-hidden border-b border-zinc-800 px-4 py-9 text-center sm:px-6 sm:py-14"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(16,185,129,.14),transparent_52%)]"/><div className="relative mx-auto max-w-4xl"><div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-emerald-300"><Send size={13}/> Permanent free community</div><h1 className="mt-4 text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl">Start free. <span className="text-emerald-400">See the difference.</span></h1><p className="mx-auto mt-4 max-w-2xl text-[15px] leading-6 text-zinc-300 sm:text-base">Free includes selected AI market briefings in Telegram, risk education and setup previews with private price levels hidden. VIP adds full trade plans and ongoing updates in both paid channels.</p><div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row"><FreeButton/><Link to="/vip" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-blue-500/40 bg-blue-500/10 px-7 py-3 text-sm font-bold text-blue-300 hover:bg-blue-500/20">Unlock Full VIP — $29/month</Link></div>{enrollmentState && <p role="status" className="mx-auto mt-3 text-xs text-emerald-300">{enrollmentState}</p>}{availability && <p role="status" className="mx-auto mt-3 max-w-md rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">The free community is temporarily unavailable. Please try again shortly.</p>}</div></section>
 
       <Comparison />
 
@@ -48,8 +48,8 @@ export default function Free() {
 }
 
 function Comparison() {
-  const free = ['Selected previews with private price levels hidden', 'Market context, education & recaps', 'Permanent community access'];
-  const vip = ['Every qualified setup', 'Every entry, stop and target level', 'Every lifecycle update', 'Forex + Gold + Crypto', 'Crypto and Forex & Gold VIP rooms'];
+  const free = ['Selected previews with private price levels hidden', 'AI market context, education & recaps', 'Permanent community access'];
+  const vip = ['Full selected signal stream', 'Every entry, stop and target level', 'Every lifecycle update', 'Forex + Gold + Crypto', 'Crypto and Forex & Gold VIP rooms'];
   return <section className="border-b border-zinc-800 bg-zinc-900/30 px-4 py-9 sm:px-6"><div className="mx-auto max-w-5xl"><div className="text-center"><p className="text-[11px] font-bold uppercase tracking-[.16em] text-blue-400">Free vs VIP</p><h2 className="mt-2 text-2xl font-extrabold text-white sm:text-3xl">Choose how complete you want the stream.</h2></div><div className="mt-6 grid overflow-hidden rounded-2xl border border-zinc-800 md:grid-cols-2"><Plan title="HashiBot Free" items={free} tone="free"/><Plan title="HashiBot VIP" items={vip} tone="vip"/></div><div className="mt-5 text-center"><Link to="/vip" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue-600 px-7 py-3 text-sm font-bold text-white hover:bg-blue-500">Unlock Full VIP</Link></div></div></section>;
 }
 

@@ -88,7 +88,9 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
     }
   }
   const occupied = new Set(Object.values(state.active).filter(p => p.published && !p.primaryDone).map(p => p.symbol));
-  const selected = selectSignalEntries(input.candidateGate?candidates.filter(c=>!occupied.has(c.symbol)&&input.candidateGate!(vipCandidate(c.id,c.symbol,'vip_crypto',c.direction,'legacy',c.close,c.plan.stop,c.plan.target,markets.find(m=>m.symbol===c.symbol)?.bars['15m']??[]))):candidates, occupied);
+  const selected = selectSignalEntries(input.candidateGate?candidates.filter(c=>!occupied.has(c.symbol)&&input.candidateGate!(vipCandidate(c.id,c.symbol,'vip_crypto',c.direction,'legacy',c.close,c.plan.stop,c.plan.target,markets.find(m=>m.symbol===c.symbol)?.bars['15m']??[],
+    {strategyId:c.plan.family,frame:'15m',source:'BINANCE_USDM_KLINES',regime:'Qualified '+c.plan.family+' family',
+     entryExpiresAt:at+16*60000,management:'FULL_TARGET'}))):candidates, occupied);
   const selectedIds = new Set(selected.map(c => c.id));
   for (const c of candidates) if (!selectedIds.has(c.id) && !('holdMinutes' in c.plan)) cancel(c.plan, 'CORRELATION_BLOCK');
   for (const { plan: p, close } of selected) {

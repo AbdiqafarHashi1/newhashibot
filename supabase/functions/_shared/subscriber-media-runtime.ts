@@ -4,13 +4,14 @@ import { subscriberPhotoCaption, projectSubscriberMediaCard, renderSubscriberMed
 export interface MediaJob {
   id: string; lease_token: string; destination: string; telegram_chat_id: string;
   parent_message_id: string; text_message_id: string; source_snapshot: MediaSnapshot;
+  tp1_qualification?: MediaSnapshot | null;
   artifact_bucket?: string | null; artifact_path?: string | null; artifact_sha256?: string | null;
 }
 export interface MediaArtifact { bytes: Uint8Array; sha256: string; bucket: string; path: string }
 export type PhotoResult =
   | { kind: 'SENT'; receipt: { chat_id: string; message_id: string; reply_to_message_id: string; file_id: string; file_unique_id: string } }
   | { kind: 'RETRY'; reason: string; retryAfterMs: number }
-  | { kind: 'DEAD' | 'UNCERTAIN'; reason: string };
+  | { kind: 'DEAD' | 'UNCERTAIN' | 'SUPPRESSED'; reason: string };
 export interface MediaStore {
   claim(worker: string): Promise<MediaJob[]>;
   begin(job: MediaJob, artifact: MediaArtifact): Promise<{ allowed: boolean; reason?: string; chat_id?: string; parent_message_id?: string }>;
@@ -70,6 +71,10 @@ export class SupabaseSubscriberMediaArtifacts implements MediaArtifactStore {
 export class TelegramSubscriberPhotoTransport implements PhotoTransport {
   constructor(private token: string,private fetcher: typeof fetch=fetch) {}
   async send(job: MediaJob, artifact: MediaArtifact, caption: string): Promise<PhotoResult> {
+    try{
+      const approved=subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined));
+      if(caption!==approved)return{kind:'SUPPRESSED',reason:'TP1_PHOTO_CAPTION_MISMATCH'};
+    }catch(error){return{kind:'SUPPRESSED',reason:safeReason(error)};}
     if(!this.token)return{kind:'DEAD',reason:'TELEGRAM_BOT_TOKEN_MISSING'};
     if(!/^-?\d{1,20}$/.test(job.telegram_chat_id)||!/^\d+$/.test(job.parent_message_id)
       || !Number.isSafeInteger(Number(job.parent_message_id))||Number(job.parent_message_id)<=0
@@ -106,7 +111,10 @@ export async function processSubscriberMedia(input:{store:MediaStore;artifacts:M
   const jobs=await input.store.claim(input.workerId),results:MediaBatchResult['jobs']=[];
   for(const job of jobs.slice(0,1)){
     let png: Awaited<ReturnType<typeof renderSubscriberMediaPng>>,caption: string;
-    try{const card=projectSubscriberMediaCard(job.source_snapshot,job.destination);caption=subscriberPhotoCaption(card);png=await renderSubscriberMediaPng(card);}
+    let card:ReturnType<typeof projectSubscriberMediaCard>;
+    try{card=projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined);caption=subscriberPhotoCaption(card);}
+    catch(error){const reason=safeReason(error);await input.store.finish(job,{kind:'SUPPRESSED',reason});results.push({id:job.id,state:'SUPPRESSED',reason});continue;}
+    try{png=await renderSubscriberMediaPng(card);}
     catch(error){const reason=safeReason(error);await input.store.finish(job,{kind:'DEAD',reason});results.push({id:job.id,state:'DEAD',reason});continue;}
     let artifact: MediaArtifact;
     try{artifact=await input.artifacts.save(job,png.bytes,png.sha256);}

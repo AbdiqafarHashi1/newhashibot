@@ -4,6 +4,7 @@ import { isSupabaseClientEnabled, supabase, supabaseClientConfig, supabaseConfig
 import { getSupabaseClientConfig } from '../lib/supabaseEnv';
 import { Profile } from '../lib/types';
 import '../lib/passwordRecovery';
+import '../lib/customerInvitation';
 
 interface AuthContextValue {
   user: User | null;

@@ -34,7 +34,7 @@ export default function Features() {
         {
           name: '7-Factor Signal Grading',
           detail: 'Assigns quality scores (A+ 90+, A 80+, B 70+) based on R:R, trend, and volume.',
-          why: 'Only high-probability setups reach subscribers; low-grade noise is filtered out.',
+          why: 'Setups must satisfy their strategy’s qualification checks before publication.',
           status: 'Available',
         },
         {
@@ -182,7 +182,7 @@ export default function Features() {
       features: [
         {
           name: 'Instant Telegram Channel Delivery',
-          detail: 'Formatted signal alerts dispatched to Telegram VIP channels within milliseconds.',
+          detail: 'Formatted signals and linked price updates are delivered to the correct Telegram VIP room, with acknowledged delivery records.',
           why: 'Delivers instant alerts to trader smartphones for manual signal followers.',
           status: 'Available',
         },

@@ -71,7 +71,7 @@ export default function About() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           {[
-            { role: 'Signal Subscribers', desc: 'Traders seeking high-probability Telegram alerts with exact SL/TP targets for manual execution.' },
+            { role: 'Signal Subscribers', desc: 'Traders seeking defined setups, AI market context and risk education in Telegram for their own trading decisions.' },
             { role: 'Personal Crypto Traders', desc: 'Binance and Bybit users who want hands-free execution and disciplined position sizing.' },
             { role: 'Forex MT5 Traders', desc: 'Traders connecting personal MT5 broker terminals to automated forex strategies.' },
             { role: 'Prop Firm Traders', desc: 'Funded account holders requiring strict daily drawdown gates and risk controls for FTMO/FundedNext.' },

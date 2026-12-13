@@ -173,7 +173,9 @@ export function advanceNative(previous:NativeState,input:NativeInput){
     const spec=nativeSpec(id)!;const k=nativeKey(id,symbol);
     if(state.positions[k]||state.lastSignal[k]===at)return false;
     const setupId=watch?.id??['vip-v1',id,symbol,direction,at].join(':');
-    if(input.candidateGate&&!input.candidateGate(vipCandidate(setupId,symbol,channel(id),direction,'native',entry,stop,target,get(spec.venue,symbol,spec.frame)?.bars??[])))return false;
+    if(input.candidateGate&&!input.candidateGate(vipCandidate(setupId,symbol,channel(id),direction,'native',entry,stop,target,get(spec.venue,symbol,spec.frame)?.bars??[],
+      {strategyId:id,frame:spec.frame,source:spec.venue==='SPOT'?'BINANCE_SPOT_KLINES':'SIGNAL_FOREX_READER',
+       regime:'Native rule; no separate regime classification',entryExpiresAt:at+FIVE,management:spec.hold})))return false;
     const p:NativePosition={id:setupId,strategy:id,symbol,channel:channel(id),direction,entry,initialStop:stop,stop,target,deadline,
       openedAt:at,lastAt:at,peak:entry,version:NATIVE_VERSION};
     const t=terms(id,symbol,direction,at,entry,stop,target,deadline);

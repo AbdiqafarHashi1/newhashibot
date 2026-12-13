@@ -17,16 +17,16 @@ async function authenticateCustomer(page:Page){
  },{ref:EXPECTED_SUPABASE_PROJECT_REF,user:customer});
 }
 
-function paymentFixture(){
+function paymentFixture({allowGlobalReview=false}:{allowGlobalReview?:boolean}={}){
  const now=new Date().toISOString();
- const record:ManualPaymentRecord={id:receiptId,public_reference:'HBM-0123456789AB',customer_id:customerId,product_code:'VIP_SIGNALS',execution_account_id:null,amount_minor:350000,currency:'KES',term_days:30,recipient_phone:'0748895225',receipt_reference:'UK12345678',payer_name:'Manual Payer',payer_phone:'254712345678',claimed_paid_at:now,customer_note:'',status:'PENDING',submitted_at:now,reviewed_at:null,review_note:null,payment_id:null,entitlement_id:null};
+ const record:ManualPaymentRecord={id:receiptId,public_reference:'HBM-0123456789AB',customer_id:customerId,product_code:'VIP_SIGNALS',execution_account_id:null,amount_minor:350000,currency:'KES',term_days:30,recipient_phone:'0748895235',receipt_reference:'UK12345678',payer_name:'Manual Payer',payer_phone:'254712345678',claimed_paid_at:now,customer_note:'',status:'PENDING',submitted_at:now,reviewed_at:null,review_note:null,payment_id:null,entitlement_id:null};
  const state={submitted:false,approved:false,free:false,optionsFail:false,submissionFail:false,historyFail:false,reviewDenied:false,readbackFail:false,submissions:[] as Record<string,unknown>[],reviews:[] as Record<string,unknown>[],freeRequests:[] as string[],commerceCheckouts:0,canonicalReads:0};
  async function handler(route:Route){
   if(await fulfillAdministratorIdentity(route))return;
   const request=route.request(),url=new URL(request.url()),table=url.pathname.split('/').at(-1);
   if(table==='user')return route.fulfill({json:customer});
   if(table==='profiles')return route.fulfill({json:{id:customerId,email:customer.email,full_name:'Manual Payer',role:'user'}});
-  if(table==='manual_mpesa_options')return state.optionsFail?route.fulfill({status:503,headers:retryHeaders,json:{message:'Backend unavailable'}}):route.fulfill({json:{enabled:true,recipient_phone:'0748895225',prices:[{id:priceId,product_code:'VIP_SIGNALS',amount_minor:350000,currency:'KES',fixed_period_days:30,version:1}]}});
+  if(table==='manual_mpesa_options')return state.optionsFail?route.fulfill({status:503,headers:retryHeaders,json:{message:'Backend unavailable'}}):route.fulfill({json:{enabled:true,recipient_phone:'0748895235',prices:[{id:priceId,product_code:'VIP_SIGNALS',amount_minor:350000,currency:'KES',fixed_period_days:30,version:1}]}});
   if(table==='submit_manual_mpesa_payment'){
    const body=request.postDataJSON();state.submissions.push(body);
    if(state.submissionFail)return route.fulfill({status:400,json:{message:'REFERENCE_ALREADY_SUBMITTED'}});
@@ -35,13 +35,14 @@ function paymentFixture(){
    return route.fulfill({json:{state:'PENDING',id:receiptId,public_reference:record.public_reference}});
   }
   if(table==='commerce_manual_payments'){
-   expect(url.searchParams.get('customer_id')).toBe(`eq.${customerId}`);
+   if(!allowGlobalReview)expect(url.searchParams.get('customer_id')).toBe(`eq.${customerId}`);
+   else expect([null,`eq.${customerId}`]).toContain(url.searchParams.get('customer_id'));
    expect(Number(url.searchParams.get('limit'))).toBeLessThanOrEqual(26);
    if(state.historyFail||(state.approved&&state.readbackFail))return route.fulfill({status:503,headers:retryHeaders,json:{message:'History unavailable'}});
    const status=url.searchParams.get('status');
    return route.fulfill({json:state.submitted&&(!status||status===`eq.${record.status}`)?[record]:[]});
   }
-  if(table==='commerce_manual_payment_settings')return route.fulfill({json:{enabled:true,recipient_phone:'0748895225'}});
+  if(table==='commerce_manual_payment_settings')return route.fulfill({json:{enabled:true,recipient_phone:'0748895235'}});
   if(table==='review_manual_mpesa_payment'){
    const body=request.postDataJSON();state.reviews.push(body);
    if(state.reviewDenied)return route.fulfill({status:403,json:{message:'ADMIN_REQUIRED'}});
@@ -91,7 +92,7 @@ test('receipt stays pending until admin verification; paid subscription then app
  const fixture=paymentFixture();await authenticateCustomer(page);await page.route('**/*.supabase.co/**',fixture.handler);
  await page.goto('/pricing#manual-mpesa');
  const checkout=page.getByRole('region',{name:'Manual M-Pesa payment',exact:true});
- await expect(checkout.getByText('0748895225',{exact:true})).toBeVisible();
+ await expect(checkout.getByText('0748895235',{exact:true})).toBeVisible();
  await fillReceipt(page);
  await expect(checkout.getByRole('status').filter({hasText:'Awaiting owner verification; no access has been granted'})).toBeVisible();
  await expect(checkout.getByText('Awaiting verification',{exact:true})).toBeVisible();
@@ -169,5 +170,31 @@ test('signed-in Free enrollment needs no checkout and leads to Telegram onboardi
  expect(fixture.state.freeRequests).toHaveLength(1);expect(fixture.state.freeRequests[0]).toMatch(/^[0-9a-f-]{36}$/);
  expect(fixture.state.commerceCheckouts).toBe(0);expect(fixture.state.submissions).toHaveLength(0);expect(fixture.state.reviews).toHaveLength(0);
  await expect(page.getByRole('region',{name:'Manual M-Pesa payment',exact:true})).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('administrator can invite a missing customer and record WhatsApp evidence without granting paid access',async({page})=>{
+ const fixture=paymentFixture({allowGlobalReview:true}),invitations:Record<string,unknown>[]=[],intakes:Record<string,unknown>[]=[];let exists=false;
+ await authenticateAdministrator(page);
+ await page.route('**/*.supabase.co/**',async route=>{
+  const table=new URL(route.request().url()).pathname.split('/').at(-1);
+  if(table==='admin_manual_customer')return route.fulfill({json:exists?{state:'UNCONFIRMED',customer_id:customerId,email:'payer@example.test',full_name:'Manual Payer',accounts:[],prices:[{id:priceId,product_code:'VIP_SIGNALS',amount_minor:350000,currency:'KES',fixed_period_days:30,version:1}]}:{state:'MISSING'}});
+  if(table==='admin-customer-invite'){invitations.push(route.request().postDataJSON());exists=true;return route.fulfill({json:{state:'INVITED'}});}
+  if(table==='record_assisted_manual_payment'){intakes.push(route.request().postDataJSON());fixture.state.submitted=true;return route.fulfill({json:{state:'PENDING',id:receiptId,public_reference:'HBM-0123456789AB'}});}
+  return fixture.handler(route);
+ });
+ await page.goto('/admin/commerce');const queue=page.getByRole('region',{name:'Manual payment verification',exact:true});
+ await queue.getByText('Record WhatsApp payment / invite customer',{exact:true}).click();
+ await queue.getByLabel('Assisted customer email').fill('payer@example.test');await queue.getByLabel('Assisted customer name').fill('Manual Payer');
+ await queue.getByRole('button',{name:'Look up customer',exact:true}).click();await expect(queue.getByText('No account matches this email.',{exact:false})).toBeVisible();
+ await queue.getByRole('button',{name:'Create / invite customer',exact:true}).click();
+ await expect(queue.getByRole('status').filter({hasText:'Invitation sent.'})).toBeVisible();
+ expect(invitations).toEqual([{email:'payer@example.test',full_name:'Manual Payer'}]);
+ await expect(queue.getByRole('status').filter({hasText:'Email confirmation pending'})).toBeVisible();
+ await queue.getByLabel('Assisted receipt reference').fill('UK12345678');await queue.getByLabel('Assisted payer phone').fill('0712345678');await queue.getByLabel('Assisted Telegram contact').fill('@buyer');
+ await queue.getByRole('button',{name:'Record pending payment',exact:true}).click();
+ await expect(queue.getByRole('status').filter({hasText:'saved as pending evidence'})).toBeVisible();
+ expect(intakes).toEqual([{p_email:'payer@example.test',p_customer_id:customerId,p_price_id:priceId,p_receipt_reference:'UK12345678',p_payer_name:'Manual Payer',p_payer_phone:'0712345678',p_paid_at:expect.any(String),p_note:'',p_telegram_contact:'@buyer',p_execution_account_id:null}]);
+ expect(fixture.state.reviews).toHaveLength(0);expect(fixture.state.approved).toBe(false);expect(fixture.state.commerceCheckouts).toBe(0);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

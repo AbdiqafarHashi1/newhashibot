@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { projectLifecycleCard, projectFreeLifecycleCard, projectSubscriberMediaCard, renderLifecyclePng, renderFreeLifecyclePng, renderSubscriberMediaPng, lifecyclePhotoCaption, subscriberPhotoCaption } from '../../supabase/functions/_shared/subscriber-media-card.ts';
+import { projectLifecycleCard, projectFreeLifecycleCard, projectSubscriberMediaCard, renderLifecyclePng, renderFreeLifecyclePng, renderSubscriberMediaPng, lifecyclePhotoCaption, subscriberPhotoCaption, lifecycleLevelLayout } from '../../supabase/functions/_shared/subscriber-media-card.ts';
 import { processSubscriberMedia, publishTextThenOptionalMedia, TelegramSubscriberPhotoTransport, SupabaseSubscriberMediaArtifacts, type MediaArtifact, type PhotoResult, type MediaStore } from '../../supabase/functions/_shared/subscriber-media-runtime.ts';
 import { SupabasePublicationStore } from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
 import { mediaSnapshot, freeMediaSnapshot, mediaJob } from './subscriberMedia.fixtures.ts';
@@ -26,28 +26,50 @@ function decodePng(bytes:Uint8Array) {
 
 test('VIP cards use original declared levels, one actual candle, source and time; ignore PnL and arbitrary copy',async()=>{
   const source=mediaSnapshot(),card=projectLifecycleCard(source,'vip_crypto');
-  assert.equal(card.title,'TP2 reached');assert.deepEqual(card.levels.map(x=>x.value),[100,90,110,120]);assert.equal(card.observedBar?.close,120);
-  const caption=lifecyclePhotoCaption(card);assert.match(caption,/Binance spot reference/);assert.match(caption,/2026-12-13T09:00:00 UTC/);assert.match(caption,/vip-v1:CR-1:BTCUSDT:LONG/);assert.doesNotMatch(caption,/3\.7|999999|profit/i);
+  assert.equal(card.title,'TP1 reached');assert.deepEqual(card.levels.map(x=>x.value),[100,90,110,120]);assert.equal(card.observedBar?.close,110);
+  const caption=lifecyclePhotoCaption(card);assert.match(caption,/Binance spot reference/);assert.match(caption,/2026-12-13T09:00:00 UTC/);assert.match(caption,/^Ref HB-[A-Z0-9]{13}$/m);assert.doesNotMatch(caption,/3\.7|999999|profit|vip-v1:|Event /i);
+  assert.equal(card.setupId,source.event.payload.setup_id);assert.equal(card.eventId,source.event.id);assert.ok(!caption.includes(card.eventId),'full provenance stays internal');
+  const revised=structuredClone(source);revised.event.event_version=2;
+  assert.equal(lifecyclePhotoCaption(projectLifecycleCard(revised,'vip_crypto')),caption,'public reference is stable across event revisions');
+  assert.match(caption,/TP1 is a milestone, not a guarantee of the final result/);
   const first=await renderLifecyclePng(card),second=await renderLifecyclePng(projectLifecycleCard({...source,event:{...source.event,payload:{...source.event.payload,net_r:999_000,customer_profit:'SECRET 12345',caption:'Made up profit'}}},'vip_crypto'));
   assert.deepEqual(first.bytes,second.bytes);assert.equal(first.sha256,second.sha256);assert.ok(first.bytes.length<250_000);
   const decoded=decodePng(first.bytes);assert.equal(decoded.width,900);assert.equal(decoded.height,1120);
   assert.deepEqual([...decoded.raw.subarray(1,4)],[71,222,181]);assert.ok(new Set(decoded.raw).size>12,'actual raster has multiple drawn layers');
 });
 
-test('native and trailing plans never acquire an invented TP2; single full target is labelled correctly',()=>{
-  const source=mediaSnapshot(),plan=source.parent.payload.lifecycle as Record<string,unknown>;
-  source.event.event_type='VIP_NATIVE_REFERENCE_RESULT';Object.assign(source.event.payload,{outcome:'TP1',level:110});delete source.event.payload.observed_bar;
-  Object.assign(plan,{management:'NATIVE_REFERENCE',tp2:110});
-  let card=projectLifecycleCard(source,'vip_crypto');assert.equal(card.title,'Strategy exit threshold');assert.deepEqual(card.levels.map(x=>x.label),['ENTRY','INITIAL STOP','EXIT THRESHOLD']);
-  source.event.payload.outcome='TP2';assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/MEDIA_OUTCOME_INVALID/);
-  source.event.event_type='VIP_SPOT_MANAGEMENT';Object.assign(source.event.payload,{outcome:'TRAIL_UPDATE',level:105});Object.assign(plan,{management:'DAILY_SPOT_TRAIL'});delete plan.tp1;delete plan.tp2;
-  source.parent.event_key=source.parent.event_key.replace('CR-1','crypto.daily-ema-trend');source.event.event_key=source.event.event_key.replace('CR-1','crypto.daily-ema-trend');
-  const dailySetup=String(source.event.payload.setup_id).replace('CR-1','crypto.daily-ema-trend');source.event.payload.setup_id=dailySetup;source.parent.payload.setup_id=dailySetup;
-  Object.assign(plan,{parent_conditional_id:dailySetup,strategy_id:'crypto.daily-ema-trend'});source.event.payload.strategy_id='crypto.daily-ema-trend';
-  card=projectLifecycleCard(source,'vip_crypto');assert.equal(card.title,'Protective stop updated');assert.equal(card.levelLabel,'PUBLISHED PROTECTIVE STOP');assert.deepEqual(card.levels.map(x=>x.label),['ENTRY','INITIAL STOP']);
-  source.event.event_type='VIP_CRYPTO_REFERENCE_OUTCOME';Object.assign(source.event.payload,{outcome:'TP1',level:110});Object.assign(plan,{management:'FULL_TARGET',tp1:110,tp2:110});
-  card=projectLifecycleCard(source,'vip_crypto');assert.equal(card.title,'Full target reached');assert.equal(card.levels.filter(x=>x.label.startsWith('TP')).length,0);
-  source.event.payload.outcome='TP2';assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/MILESTONE_LEVEL_MISMATCH/);
+test('only a genuine named first-target hit is eligible; second target is optional, native/trailing/full exits are excluded',()=>{
+  const single=mediaSnapshot();delete (single.parent.payload.lifecycle as Record<string,unknown>).tp2;
+  assert.equal(projectLifecycleCard(single,'vip_crypto').title,'TP1 reached');
+  for(const outcome of ['TP2','STOP','RUNNER_STOP','TRAIL_STOP','TRAIL_UPDATE','TIME','TIME_EXIT','REGIME_EXIT','UNRESOLVED']){
+    const source=mediaSnapshot();source.event.payload.outcome=outcome;assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/TP1_IMAGE_ONLY/);
+  }
+  for(const management of ['NATIVE_REFERENCE','DAILY_SPOT_TRAIL','FULL_TARGET']){
+    const source=mediaSnapshot();(source.parent.payload.lifecycle as Record<string,unknown>).management=management;
+    assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/NAMED_TP1_REQUIRED/);
+  }
+  for(const eventType of ['VIP_NATIVE_REFERENCE_RESULT','VIP_SPOT_MANAGEMENT','VIP_CONDITIONAL']){
+    const source=mediaSnapshot();source.event.event_type=eventType;assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/TP1_IMAGE_ONLY/);
+  }
+  const collapsed=mediaSnapshot();(collapsed.parent.payload.lifecycle as Record<string,unknown>).tp2=110;
+  assert.throws(()=>projectLifecycleCard(collapsed,'vip_crypto'),/NAMED_TP1_REQUIRED/);
+  const fx=JSON.parse(JSON.stringify(mediaSnapshot()).replaceAll('BTCUSDT','EURUSD').replaceAll('vip_crypto','vip_forex_gold'));
+  fx.event.event_type='VIP_FX_REFERENCE_RESULT';fx.event.payload.kind='BID_CHART_REFERENCE';delete fx.event.payload.level;
+  assert.equal(projectLifecycleCard(fx,'vip_forex_gold').level,110,'recorded FX TP1 status refers to the original declared first target');
+});
+
+test('TP1 chart has one observed target row and closely spaced original levels have separated labels',()=>{
+  const crowded=mediaSnapshot();
+  Object.assign(crowded.parent.payload.lifecycle as Record<string,unknown>,{tp1:100.00001,tp2:100.00002});
+  Object.assign(crowded.event.payload,{level:100.00001,observed_bar:{at:Date.parse(crowded.event.occurred_at),open:100.000004,high:100.00003,low:99,close:100.00002}});
+  const single=mediaSnapshot();delete (single.parent.payload.lifecycle as Record<string,unknown>).tp2;
+  for(const source of [mediaSnapshot(),crowded,single]){
+    const card=projectLifecycleCard(source,'vip_crypto'),{rows}=lifecycleLevelLayout(card);
+    assert.equal(rows.length,card.levels.length,'an observation does not add a fabricated second target row');
+    assert.equal(rows.filter(row=>row.label==='TP1 OBSERVED').length,1);
+    assert.deepEqual(rows.map(row=>row.value).sort((a,b)=>a-b),card.levels.map(level=>level.value).sort((a,b)=>a-b));
+    rows.forEach((row,index)=>{assert.ok(row.labelY>=510&&row.labelY<=690);if(index)assert.ok(row.labelY-rows[index-1].labelY>=28,'labels stay visually separate');});
+  }
 });
 
 test('unsupported candle/source/identity/level facts fail closed instead of drawing plausible data',()=>{
@@ -75,6 +97,42 @@ test('Free is a separate whitelist: injecting private levels, candles, account d
   assert.throws(()=>projectFreeLifecycleCard(mediaSnapshot()),/PARENT_MISMATCH/);
 });
 
+test('Free TP1 needs its genuine canonical first-target proof and never upgrades a native/full-exit alias',async()=>{
+  const source=freeMediaSnapshot();const original=await renderFreeLifecyclePng(projectFreeLifecycleCard(source));
+  for(const mutate of [
+    (s:ReturnType<typeof freeMediaSnapshot>)=>{delete s.qualification;},
+    (s:ReturnType<typeof freeMediaSnapshot>)=>{s.event.payload.outcome='STOP';},
+    (s:ReturnType<typeof freeMediaSnapshot>)=>{s.qualification!.event.event_type='VIP_NATIVE_REFERENCE_RESULT';},
+    (s:ReturnType<typeof freeMediaSnapshot>)=>{(s.qualification!.parent.payload.lifecycle as Record<string,unknown>).management='FULL_TARGET';},
+    (s:ReturnType<typeof freeMediaSnapshot>)=>{s.qualification!.event.payload.level=999;},
+    (s:ReturnType<typeof freeMediaSnapshot>)=>{s.qualification!.parent.id='ffffffff-ffff-4fff-8fff-ffffffffffff';},
+  ]){const altered=structuredClone(source);mutate(altered);assert.throws(()=>projectFreeLifecycleCard(altered));}
+  // Valid private target geometry may differ without changing a single public pixel.
+  const privateChange=structuredClone(source),q=privateChange.qualification!;
+  Object.assign(q.parent.payload.lifecycle as Record<string,unknown>,{entry_price:200,sl:180,tp1:220,tp2:240});q.event.payload.level=220;
+  assert.deepEqual((await renderFreeLifecyclePng(projectFreeLifecycleCard(privateChange))).bytes,original.bytes);
+});
+
+test('direct renderer and transport boundaries refuse initial, TP2, stop and forged card requests',async()=>{
+  const card=projectLifecycleCard(mediaSnapshot(),'vip_crypto');
+  for(const outcome of ['CONFIRMED','TP2','STOP','TIME_EXIT'])await assert.rejects(renderLifecyclePng({...card,outcome}),/TP1_IMAGE_REQUIRED/);
+  await assert.rejects(renderLifecyclePng({...card}),/TP1_IMAGE_REQUIRED/,'unverified card objects cannot bypass canonical projection');
+  const free=projectFreeLifecycleCard(freeMediaSnapshot());await assert.rejects(renderFreeLifecyclePng({...free,outcome:'TP2'}),/TP1_IMAGE_REQUIRED/);
+  let sent=0;const transport=new TelegramSubscriberPhotoTransport('test',async()=>{sent++;throw Error('must not post');});
+  const artifact:MediaArtifact={bytes:new Uint8Array([1]),sha256:'a'.repeat(64),bucket:'phase-o-artifacts',path:'test'};
+  for(const outcome of ['TP2','STOP','TRAIL_UPDATE','TIME_EXIT']){const job=mediaJob();job.source_snapshot.event.payload.outcome=outcome;assert.equal((await transport.send(job,artifact,'TP1 reached')).kind,'SUPPRESSED');}
+  assert.equal((await transport.send(mediaJob(),artifact,'Guaranteed winner')).kind,'SUPPRESSED');assert.equal(sent,0);
+});
+
+test('a legacy claimed non-TP1 row is suppressed before PNG storage, send reservation or HTTP',async()=>{
+  for(const outcome of ['TP2','STOP','TRAIL_UPDATE','REGIME_EXIT']){
+    const job=mediaJob();job.source_snapshot.event.payload.outcome=outcome;const states:string[]=[];
+    const result=await processSubscriberMedia({workerId:'legacy-fixture',store:{claim:async()=>[job],begin:async()=>{throw Error('must not reserve');},finish:async(_job,r)=>{states.push(r.kind);}},
+      artifacts:{save:async()=>{throw Error('must not upload');}},transport:{send:async()=>{throw Error('must not post');}}});
+    assert.deepEqual(states,['SUPPRESSED']);assert.equal(result.jobs[0].state,'SUPPRESSED');
+  }
+});
+
 test('licensed antialiased glyphs remain complete and longest accepted symbols/statuses fit without clipping',async()=>{
   for(const char of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'){
     const glyph=mediaGlyph(char);assert.ok(glyph.width>0&&glyph.height>0&&glyph.advance>0);assert.ok(glyph.alpha.some(a=>a>0));assert.ok(glyph.alpha.some(a=>a>0&&a<255),'coverage has smooth edges for '+char);
@@ -84,7 +142,11 @@ test('licensed antialiased glyphs remain complete and longest accepted symbols/s
   const setup=String(source.event.payload.setup_id).replaceAll('BTCUSDT',symbol);
   Object.assign(source.event.payload,{symbol,setup_id:setup});source.parent.payload.setup_id=setup;Object.assign(source.parent.payload.lifecycle as Record<string,unknown>,{symbol,parent_conditional_id:setup});
   const png=await renderLifecyclePng(projectLifecycleCard(source,'vip_crypto'));assert.equal(decodePng(png.bytes).width,900);
-  const free=freeMediaSnapshot();Object.assign(free.event.payload,{symbol,outcome:'UNRESOLVED'});free.parent.payload.symbol=symbol;
+  const free=freeMediaSnapshot();Object.assign(free.event.payload,{symbol});free.parent.payload.symbol=symbol;
+  for(const node of [free,free.qualification!]){node.parent.event_key=node.parent.event_key.replaceAll('BTCUSDT',symbol);node.event.event_key=node.event.event_key.replaceAll('BTCUSDT',symbol);}
+  const q=free.qualification!,qualifiedSetup=String(q.event.payload.setup_id).replaceAll('BTCUSDT',symbol);
+  q.event.payload.symbol=symbol;q.event.payload.setup_id=qualifiedSetup;q.parent.payload.setup_id=qualifiedSetup;
+  Object.assign(q.parent.payload.lifecycle as Record<string,unknown>,{symbol,parent_conditional_id:qualifiedSetup});
   const freePng=await renderFreeLifecyclePng(projectFreeLifecycleCard(free));const decoded=decodePng(freePng.bytes);
   for(let y=180;y<260;y++)for(let x=855;x<900;x++)assert.deepEqual([...decoded.raw.subarray(y*(900*3+1)+1+x*3,y*(900*3+1)+1+x*3+3)],[7,20,33],'symbol respects right margin');
 });
@@ -114,17 +176,17 @@ test('photo transport posts the real PNG to the exact parent room and stores com
     const photo=form.get('photo') as Blob;assert.equal(photo.type,'image/png');assert.deepEqual(new Uint8Array(await photo.arrayBuffer()),png.bytes);
     return new Response(JSON.stringify({ok:true,result:{message_id:702,reply_to_message:{message_id:700},chat:{id:Number(job.telegram_chat_id)},photo:[{file_id:'small',file_unique_id:'u-small'},{file_id:'photo-file',file_unique_id:'photo-unique'}]}}),{status:200});
   });
-  assert.deepEqual(await transport.send(job,artifact,'Recorded milestone'),{kind:'SENT',receipt:{chat_id:job.telegram_chat_id,message_id:'702',reply_to_message_id:'700',file_id:'photo-file',file_unique_id:'photo-unique'}});assert.equal(calls,1);
+  assert.deepEqual(await transport.send(job,artifact,subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination))),{kind:'SENT',receipt:{chat_id:job.telegram_chat_id,message_id:'702',reply_to_message_id:'700',file_id:'photo-file',file_unique_id:'photo-unique'}});assert.equal(calls,1);
 });
 
 test('ambiguous send, timeout, wrong room and incomplete accepted receipt never become retryable or success',async()=>{
   const job=mediaJob(),artifact:MediaArtifact={bytes:new Uint8Array([1]),sha256:'a'.repeat(64),bucket:'phase-o-artifacts',path:'test'};
   for(const [status,payload] of [[503,{ok:false,description:'unavailable'}],[200,{ok:true,result:{message_id:44,chat:{id:-100999},photo:[{file_id:'x',file_unique_id:'y'}]}}],[200,{ok:true,result:{message_id:44,chat:{id:Number(job.telegram_chat_id)}}}],[200,{ok:true,result:{message_id:44,chat:{id:Number(job.telegram_chat_id)},reply_to_message:{message_id:999},photo:[{file_id:'x',file_unique_id:'y'}]}}]] as const){
-    const t=new TelegramSubscriberPhotoTransport('test',async()=>new Response(JSON.stringify(payload),{status}));assert.equal((await t.send(job,artifact,'x')).kind,'UNCERTAIN');
+    const t=new TelegramSubscriberPhotoTransport('test',async()=>new Response(JSON.stringify(payload),{status}));assert.equal((await t.send(job,artifact,subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination)))).kind,'UNCERTAIN');
   }
-  const network=new TelegramSubscriberPhotoTransport('test',async()=>{throw Error('https://api.telegram.org/bot123:secret timeout');});const failed=await network.send(job,artifact,'x');assert.equal(failed.kind,'UNCERTAIN');assert.doesNotMatch(JSON.stringify(failed),/secret/);
-  const rate=new TelegramSubscriberPhotoTransport('test',async()=>new Response(JSON.stringify({ok:false,error_code:429,parameters:{retry_after:15}}),{status:429}));assert.deepEqual(await rate.send(job,artifact,'x'),{kind:'RETRY',reason:'TELEGRAM_PHOTO_RATE_LIMIT',retryAfterMs:15_000});
-  const reject=new TelegramSubscriberPhotoTransport('test',async()=>new Response(JSON.stringify({ok:false,description:'message to reply not found'}),{status:400}));assert.equal((await reject.send(job,artifact,'x')).kind,'DEAD');
+  const network=new TelegramSubscriberPhotoTransport('test',async()=>{throw Error('https://api.telegram.org/bot123:secret timeout');});const failed=await network.send(job,artifact,subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination)));assert.equal(failed.kind,'UNCERTAIN');assert.doesNotMatch(JSON.stringify(failed),/secret/);
+  const rate=new TelegramSubscriberPhotoTransport('test',async()=>new Response(JSON.stringify({ok:false,error_code:429,parameters:{retry_after:15}}),{status:429}));assert.deepEqual(await rate.send(job,artifact,subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination))),{kind:'RETRY',reason:'TELEGRAM_PHOTO_RATE_LIMIT',retryAfterMs:15_000});
+  const reject=new TelegramSubscriberPhotoTransport('test',async()=>new Response(JSON.stringify({ok:false,description:'message to reply not found'}),{status:400}));assert.equal((await reject.send(job,artifact,subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination)))).kind,'DEAD');
 });
 
 test('optional image failure preserves completed text; media never runs before text or after a text failure',async()=>{
@@ -140,7 +202,7 @@ test('render/storage/lease failures cannot dispatch, and a lost receipt after di
     const store:MediaStore={claim:async()=>[job],begin:async()=>{events.push('begin');if(failure==='lease')throw Error('connection lost');return failure==='denied'?{allowed:false,reason:'MEDIA_ROOM_CHANGED_OR_UNVERIFIED'}:{allowed:true,chat_id:job.telegram_chat_id,parent_message_id:job.parent_message_id};},finish:async(_j,result)=>{finished.push(result);if(failure==='receipt')throw Error('lost result');}};
     const result=await processSubscriberMedia({store,workerId:'test',artifacts:{save:async(_j,bytes,sha256)=>{events.push('upload');if(failure==='storage')throw Error('storage missing');return{bytes,sha256,bucket:'phase-o-artifacts',path:'test'};}},transport:{send:async()=>{transportCalls++;events.push('send');return{kind:'SENT',receipt:{chat_id:job.telegram_chat_id,message_id:'702',reply_to_message_id:'700',file_id:'photo',file_unique_id:'uniq'}};}}});
     if(failure==='receipt'){assert.equal(transportCalls,1);assert.deepEqual(events,['upload','begin','send']);assert.equal(result.jobs[0].state,'RECONCILIATION_REQUIRED');}
-    else{assert.equal(transportCalls,0);assert.equal(result.jobs[0].state,{render:'DEAD',storage:'RETRY',lease:'RECONCILIATION_REQUIRED',denied:'SUPPRESSED'}[failure]);}
+    else{assert.equal(transportCalls,0);assert.equal(result.jobs[0].state,{render:'SUPPRESSED',storage:'RETRY',lease:'RECONCILIATION_REQUIRED',denied:'SUPPRESSED'}[failure]);}
     if(failure==='lease')assert.equal(finished.length,0,'do not roll back a possibly committed SENDING reservation');
   }
 });

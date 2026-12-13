@@ -3,8 +3,8 @@ test('Free → VIP → authentication and payment recovery surfaces',async({page
  const paymentWrites:string[]=[];
  await page.route('**/*.supabase.co/**',route=>{
   const path=new URL(route.request().url()).pathname;
-  if(path.endsWith('/submit_manual_mpesa_payment')||path.endsWith('/commerce-checkout'))paymentWrites.push(path);
-  if(path.endsWith('/manual_mpesa_options'))return route.fulfill({json:{enabled:true,recipient_phone:'0748895225',prices:[{id:'44444444-4444-4444-8444-444444444444',product_code:'VIP_SIGNALS',amount_minor:350000,currency:'KES',fixed_period_days:30,version:1}]}});
+  if(path.endsWith('/submit_manual_mpesa_payment')||path.endsWith('/commerce-checkout')||path.endsWith('/admin-customer-invite')||path.endsWith('/signup')||path.endsWith('/record_assisted_manual_payment'))paymentWrites.push(path);
+  if(path.endsWith('/manual_mpesa_options'))return route.fulfill({json:{enabled:true,recipient_phone:'0748895235',prices:[{id:'44444444-4444-4444-8444-444444444444',product_code:'VIP_SIGNALS',amount_minor:350000,currency:'KES',fixed_period_days:30,version:1}]}});
   if(path.endsWith('/commerce_product_prices'))return route.fulfill({json:[]});
   return route.abort();
  });
@@ -16,9 +16,21 @@ test('Free → VIP → authentication and payment recovery surfaces',async({page
  await page.goto('/pricing');await expect(page).toHaveURL(/\/pricing$/);
  const plans=page.getByRole('region',{name:'HashiBot plans',exact:true});await expect(plans).toContainText('3,500');await expect(plans).toContainText('29');
  const manual=page.getByRole('region',{name:'Manual M-Pesa payment',exact:true});
- await expect(manual.getByText('0748895225',{exact:true})).toBeVisible();
+ await expect(manual.getByText('0748895235',{exact:true})).toBeVisible();
  await expect(manual.getByLabel('M-Pesa transaction reference',{exact:true})).toHaveCount(0);
  await expect(manual.getByRole('button',{name:'Submit receipt for verification'})).toHaveCount(0);
+ const assistance=manual.getByRole('region',{name:'WhatsApp payment assistance'});
+ await assistance.getByLabel('WhatsApp confirmation code').fill('UK12345678');
+ await assistance.getByLabel('Signup email for assistance').fill('new@example.test');
+ await assistance.getByLabel('Name for signup assistance').fill('New Customer');
+ await assistance.getByLabel('Telegram username or contact').fill('@customer');
+ const handoff=assistance.getByRole('link',{name:'Open WhatsApp payment assistance'});
+ const url=new URL((await handoff.getAttribute('href'))!);expect(url.origin).toBe('https://wa.me');expect(url.pathname).toBe('/254748895235');
+ for(const expected of ['UK12345678','new@example.test','New Customer','@customer','VIP Signals'])expect(url.searchParams.get('text')).toContain(expected);
+ // Intercept the outgoing navigation: the test must not send a real message.
+ await page.context().route('https://wa.me/**',route=>route.fulfill({contentType:'text/plain',body:'Mock WhatsApp message review'}));
+ const popupPromise=page.waitForEvent('popup');await handoff.click();const popup=await popupPromise;await popup.waitForLoadState();await popup.close();
+ expect(paymentWrites).toEqual([]);
  await manual.getByRole('link',{name:'Sign in or create an account',exact:true}).click();
  await expect(page).toHaveURL(/\/login\?/);expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/pricing#manual-mpesa');
  await expect(page.getByRole('heading',{name:'Welcome back',exact:true})).toBeVisible();

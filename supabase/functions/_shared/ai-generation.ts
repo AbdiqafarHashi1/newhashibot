@@ -2,7 +2,7 @@
 export type AiProvider = 'openai' | 'gemini';
 export type AiRole = 'CONTENT_PROOF' | 'GROWTH_ENGAGEMENT' | 'CUSTOMER_GUIDE';
 export interface AiGenerationRequest {
-  operation: 'market_intelligence' | 'editorial';
+  operation: 'market_intelligence' | 'editorial' | 'scanner_candidate_review';
   requestKey: string;
   modelTier: 'deep' | 'routine';
   instructions: string;
@@ -86,13 +86,13 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
   const env = options.env ?? defaultEnv;
   const fetcher = options.fetcher ?? fetch;
   const role = request.role ?? 'CONTENT_PROOF';
-  const task = request.task ?? (request.operation === 'market_intelligence' ? 'MARKET_CONTEXT' : 'EDUCATION');
+  const task = request.task ?? (request.operation === 'editorial' ? 'EDUCATION' : 'MARKET_CONTEXT');
   if (!request.instructions.trim() || !/^[A-Za-z0-9:_.@/-]{1,200}$/.test(request.requestKey)) throw new AiGenerationError('AI_REQUEST_INVALID');
   const config = await db.from('phase_o_agent_configurations').select('provider,model,analysis_model,enabled,paused_at,timeout_ms').eq('role', role).single();
   if (config.error || !config.data?.enabled || config.data.paused_at) throw new AiGenerationError('AI_ROLE_DISABLED_OR_TASK_DENIED');
   const provider: AiProvider = config.data.provider;
   if (provider !== 'openai' && provider !== 'gemini') throw new AiGenerationError('AI_PROVIDER_UNCONFIGURED');
-  if (request.operation === 'market_intelligence' && provider !== 'openai') throw new AiGenerationError('AI_MARKET_PROVIDER_REQUIRED');
+  if (request.operation !== 'editorial' && provider !== 'openai') throw new AiGenerationError('AI_MARKET_PROVIDER_REQUIRED');
   const model = String(request.modelTier === 'deep' ? config.data.analysis_model : config.data.model);
   if (!/^[A-Za-z0-9._-]{1,100}$/.test(model)) throw new AiGenerationError('AI_MODEL_INVALID');
   const key = env(provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY');

@@ -4,7 +4,7 @@ import {Check, Copy, Phone, RefreshCw} from 'lucide-react';
 import {useAuth} from '../../contexts/AuthContext';
 import {supabase} from '../../lib/supabase';
 import {businessDate, businessMoney} from '../../lib/phase4Business';
-import {loadManualPaymentOptions, manualPaymentColumns, manualPaymentError, manualPaymentLabel, submitManualPayment,
+import {loadManualPaymentOptions, manualPaymentColumns, manualPaymentError, manualPaymentLabel, manualMpesaWhatsAppUrl, MANUAL_MPESA_PHONE, submitManualPayment,
   type ManualPaymentOptions, type ManualPaymentProduct, type ManualPaymentRecord} from '../../lib/manualMpesa';
 
 const inputStyle = 'mt-1 block w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm text-white';
@@ -56,9 +56,10 @@ export function ManualMpesaCheckout({productCode='VIP_SIGNALS',executionAccountI
   const options = observation?.scope===scope ? observation.data : null;
   const [priceId,setPriceId] = useState(''),[loading,setLoading] = useState(true),[loadError,setLoadError] = useState(''),[refresh,setRefresh] = useState(0);
   const [reference,setReference] = useState(''),[name,setName] = useState(''),[phone,setPhone] = useState(''),[paidAt,setPaidAt] = useState(dateTimeNow),[note,setNote] = useState('');
+  const [signupEmail,setSignupEmail] = useState(''),[telegramContact,setTelegramContact] = useState(''),[savedReference,setSavedReference] = useState('');
   const [busy,setBusy] = useState(false),[message,setMessage] = useState(''),[error,setError] = useState(''),[copied,setCopied] = useState(false),[historyRefresh,setHistoryRefresh] = useState(0);
   const inFlight = useRef(false);
-  useEffect(()=>{setReference('');setName(profile?.full_name??'');setPhone('');setPaidAt(dateTimeNow());setNote('');setMessage('');setError('');setBusy(false);inFlight.current=false;},[scope,profile?.full_name]);
+  useEffect(()=>{setReference('');setName(profile?.full_name??'');setPhone('');setPaidAt(dateTimeNow());setNote('');setMessage('');setError('');setBusy(false);setSignupEmail(user?.email??'');setTelegramContact('');setSavedReference('');inFlight.current=false;},[scope,profile?.full_name,user?.email]);
   useEffect(()=>{
     const controller=new AbortController();setOptions(null);setLoading(true);setLoadError('');
     if(productCode==='FOUNDING_AUTO_EXECUTION'&&!executionAccountId){setLoadError('Connect and select your trading account before checking its payment options.');setLoading(false);return()=>controller.abort();}
@@ -81,7 +82,7 @@ export function ManualMpesaCheckout({productCode='VIP_SIGNALS',executionAccountI
       const result=await submitManualPayment({priceId:price.id,reference,payerName:name,payerPhone:phone,paidAt:new Date(stamp).toISOString(),note,executionAccountId});
       if(currentScope.current!==selectedScope)return;
       setMessage(`${result.public_reference} · ${result.state==='APPROVED'?'This receipt was already approved. Check Billing for current access.':'Receipt saved. Awaiting owner verification; no access has been granted from this submission.'}`);
-      setReference('');setNote('');setHistoryRefresh(value=>value+1);
+      setSavedReference(result.public_reference);setNote('');setHistoryRefresh(value=>value+1);
     }catch(cause){if(currentScope.current===selectedScope)setError(manualPaymentError(cause,'Your receipt could not be confirmed. Refresh your receipt history before submitting it again.'));}
     finally{if(currentScope.current===selectedScope){inFlight.current=false;setBusy(false);}}
   }
@@ -96,7 +97,7 @@ export function ManualMpesaCheckout({productCode='VIP_SIGNALS',executionAccountI
     {options?.enabled&&price&&<>
       <div className="mt-5 grid gap-4 sm:grid-cols-2"><div className="rounded-xl border border-zinc-700 bg-zinc-950 p-4"><p className="text-xs text-zinc-400">M-Pesa · Send Money recipient</p><div className="mt-2 flex flex-wrap items-center gap-3"><strong className="font-mono text-2xl text-white">{options.recipient_phone}</strong><button type="button" onClick={()=>void copyNumber()} className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2.5 py-2 text-xs">{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'Copied':'Copy number'}</button></div><p className="mt-2 text-xs leading-5 text-zinc-400">Confirm the recipient in the M-Pesa prompt before sending. Enter your PIN only on your phone.</p></div>
       <label className="rounded-xl border border-zinc-700 bg-zinc-950 p-4 text-sm text-zinc-300">Choose your term<select aria-label="Manual payment term" disabled={busy} value={priceId} onChange={event=>setPriceId(event.target.value)} className={inputStyle}>{prices.map(row=><option key={row.id} value={row.id}>{businessMoney(row.amount_minor,'KES')} · {row.fixed_period_days} days</option>)}</select><span className="mt-2 block text-xs text-zinc-400">{productCode==='VIP_SIGNALS'?'One VIP subscription covers both Crypto and Forex & Gold channels.':'Payment covers this connected execution account only and does not start trading.'} Time starts after approval and preserves an existing verified term.</span></label></div>
-      {!session?<div className="mt-5 rounded-xl border border-zinc-700 p-4"><p className="text-sm text-zinc-300">Create or sign in to your HashiBot account first so the receipt and subscription belong to you.</p><Link to={authReturn} className="mt-3 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in or create an account</Link><Link to="/free" className="ml-4 inline-block py-2 text-sm text-zinc-300">Continue with Free</Link></div>:
+      {!session?<div className="mt-5 rounded-xl border border-zinc-700 p-4"><p className="text-sm text-zinc-300">You can pay the listed amount and send the details on WhatsApp for assisted signup, or create your account and submit the receipt here. Paid access begins after your email is confirmed and the owner verifies the transfer.</p><Link to={authReturn} className="mt-3 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in or create an account</Link><Link to="/free" className="ml-4 inline-block py-2 text-sm text-zinc-300">Continue with Free</Link></div>:
       <form onSubmit={event=>void submit(event)} className="mt-5 space-y-4">
         <p className="text-sm leading-6 text-zinc-300">Send <strong>{businessMoney(price.amount_minor,'KES')}</strong> for <strong>{price.fixed_period_days} days</strong>, then enter the transaction details below. A receipt submission stays pending until the owner confirms the amount, reference, sender and recipient statement.</p>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2"><label className="text-sm">M-Pesa transaction reference<input aria-label="M-Pesa transaction reference" required minLength={8} maxLength={20} pattern="[A-Za-z0-9]{8,20}" autoComplete="off" value={reference} onChange={event=>setReference(event.target.value.toUpperCase())} placeholder="e.g. UK12345678" className={inputStyle}/></label>
@@ -107,6 +108,18 @@ export function ManualMpesaCheckout({productCode='VIP_SIGNALS',executionAccountI
         <button disabled={busy} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{busy?'Saving receipt…':'Submit receipt for verification'}</button>
       </form>}
     </>}
+    <section aria-label="WhatsApp payment assistance" className="mt-5 space-y-4 rounded-xl border border-emerald-800/60 p-4">
+      <div><h3 className="font-semibold text-white">Send payment details on WhatsApp</h3><p className="mt-1 text-sm leading-6 text-zinc-400">After paying, send your confirmation code, selected plan, signup email (or your name if you need signup help), and Telegram username or contact to <strong className="font-mono text-zinc-200">WhatsApp {MANUAL_MPESA_PHONE}</strong>. The owner verifies the received funds and helps you onboard.</p></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">WhatsApp confirmation code<input maxLength={20} autoComplete="off" value={reference} onChange={event=>{setReference(event.target.value.toUpperCase());setSavedReference('');}} placeholder="M-Pesa transaction code" className={inputStyle}/></label>
+        <label className="text-sm">Signup email for assistance<input type="email" maxLength={254} autoComplete="email" value={signupEmail} onChange={event=>setSignupEmail(event.target.value)} className={inputStyle}/></label>
+        <label className="text-sm">Name for signup assistance<input maxLength={100} autoComplete="name" value={name} onChange={event=>setName(event.target.value)} className={inputStyle}/></label>
+        <label className="text-sm">Telegram username or contact<input maxLength={160} value={telegramContact} onChange={event=>setTelegramContact(event.target.value)} placeholder="@yourusername or contact" className={inputStyle}/></label>
+      </div>
+      <p className="text-sm text-zinc-300">Selected plan: {productCode==='VIP_SIGNALS'?'VIP Signals':'Execution'}{price?` · ${businessMoney(price.amount_minor,'KES')} · ${price.fixed_period_days} days`:' · ask the owner for current availability and price'}</p>
+      <a href={manualMpesaWhatsAppUrl({plan:`${productCode==='VIP_SIGNALS'?'VIP Signals':'Execution'}${price?` · ${businessMoney(price.amount_minor,'KES')} · ${price.fixed_period_days} days`:''}`,reference,signupEmail,name,telegramContact,publicReference:savedReference})} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white">Open WhatsApp payment assistance</a>
+      <p className="text-xs leading-5 text-zinc-400">Review the message in WhatsApp before sending. Opening it grants no access. Your Telegram contact helps support find you; you will still link your own Telegram account securely through the bot. Never send your password, M-Pesa PIN, login code or invitation link.</p>
+    </section>
     {error&&<p role="alert" className="mt-4 text-sm text-amber-200">{error}</p>}{message&&<p role="status" className="mt-4 break-words text-sm text-blue-200">{message}</p>}
     <ManualPaymentHistory refreshKey={historyRefresh} executionAccountId={executionAccountId}/>
   </section>;

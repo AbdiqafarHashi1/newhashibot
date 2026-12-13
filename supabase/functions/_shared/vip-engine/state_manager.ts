@@ -408,7 +408,9 @@ export function advance(previous: EngineState, input: EngineInput) {
     const qualified = p.public && canPublish(p) && (!requiredScalp||Boolean(scalp)) && (input.signalModeEntries && item.setup.signalMode || score >= MIN_QUALITY &&
       !state.governance[governanceKey(p, input)]?.shadow);
     const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && (!input.signalModeEntries || !live.some(x=>x.symbol===p.symbol)) && exposureAllowed(p, live, btc) &&
-      (!input.candidateGate || input.candidateGate(vipCandidate(p.id,p.symbol,p.channel,p.direction,'legacy',reference,plan.sl,plan.tp1,marketBySymbol.get(p.symbol)?.bars[item.setup.tf]?.filter(b=>b.at<=at)??[])));
+      (!input.candidateGate || input.candidateGate(vipCandidate(p.id,p.symbol,p.channel,p.direction,'legacy',reference,plan.sl,plan.tp1,marketBySymbol.get(p.symbol)?.bars[item.setup.tf]?.filter(b=>b.at<=at)??[],
+        {strategyId:p.strategy,frame:item.setup.tf,source:p.channel==='vip_crypto'?'BINANCE_USDM_KLINES':'SIGNAL_FOREX_READER',
+         regime:item.setup.regime,entryExpiresAt:at+(scalp||item.setup.signalMode?16:15)*60000,management:scalp?'FULL_TARGET':'PRIMARY_AND_NATIVE_RUNNER'})));
     if (input.onStage) {
       const stage = eligible ? 'SELECTED_SIGNAL' : !canPublish(p) ? 'CHANNEL_HELD' :
         state.governance[governanceKey(p, input)]?.shadow ? 'GOVERNANCE_HELD' : !p.public ? 'WATCH_NOT_PUBLIC' :

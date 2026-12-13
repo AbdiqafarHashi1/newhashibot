@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 test.use({serviceWorkers:'block'});
 
 test('public pages present the product and measured historical strategy studies',async({page})=>{
- const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await expect(page.getByRole('heading',{name:/Clear signals. Trading under your control./})).toBeVisible();await page.goto('/results');await expect(page.getByRole('heading',{name:'Historical strategy studies'})).toBeVisible();await expect(page.getByRole('table')).toContainText('Trend pullback');await expect(page.getByRole('table')).not.toContainText('80.9%');await expect(page.locator('tbody tr')).toHaveCount(10);await page.getByText('Monthly breakdown & research method',{exact:true}).click();await expect(page.getByText(/Research selection creates selection bias/)).toBeVisible();await page.goto('/ai-signals');await expect(page.getByRole('heading',{name:'Structured AI & Algorithmic Trading Signals'})).toBeVisible();expect(errors).toEqual([]);
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await expect(page.getByRole('heading',{name:/AI market intelligence. Signals with a clear plan./})).toBeVisible();await page.goto('/results');await expect(page.getByRole('heading',{name:'Historical strategy studies'})).toBeVisible();await expect(page.getByRole('table')).toContainText('Trend pullback');await expect(page.getByRole('table')).not.toContainText('80.9%');await expect(page.locator('tbody tr')).toHaveCount(10);await page.getByText('Monthly breakdown & research method',{exact:true}).click();await expect(page.getByText(/Research selection creates selection bias/)).toBeVisible();await page.goto('/ai-signals');await expect(page.getByRole('heading',{name:'AI market intelligence. A clearer trading plan.'})).toBeVisible();expect(errors).toEqual([]);
 });
 
 test('admin research opens from diagnostics and keeps auth protection',async({page})=>{
@@ -53,4 +53,22 @@ test('launch setup exposes the reviewed configurations and their exact account p
  await expect(table.getByRole('columnheader',{name:'Net return',exact:true})).toBeVisible();
  await expect(bundle.getByText(/not monthly returns or a combined portfolio result/)).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+});
+
+test('AI public pages explain Telegram delivery, TP1-only visuals and editable WhatsApp onboarding',async({page})=>{
+ await page.route('**/*.supabase.co/**',route=>route.abort());
+ for(const path of ['/ai-signals','/signal-mode']){
+  await page.goto(path);
+  await expect(page.getByRole('heading',{name:'More understanding behind every decision.'})).toBeVisible();
+  await expect(page.getByText(/AI briefings and commentary are delivered in Telegram/)).toBeVisible();
+  await expect(page.getByRole('heading',{name:'One TP1 milestone image'})).toBeVisible();
+  await expect(page.getByText(/TP2, stops, expiry and other developments remain clear text/)).toBeVisible();
+  const handoff=page.getByRole('link',{name:'Open WhatsApp onboarding'});
+  const target=new URL(await handoff.getAttribute('href') as string);
+  expect(target.origin).toBe('https://wa.me');expect(target.pathname).toBe('/254748895235');
+  expect(target.searchParams.get('text')).toContain('VIP Signals');
+  await expect(page.locator('body')).not.toContainText('0748895225');
+  await expect(page.locator('body')).not.toContainText('Signal Mode — Live now');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
 });

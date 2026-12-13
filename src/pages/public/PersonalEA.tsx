@@ -27,7 +27,7 @@ export default function PersonalEA() {
               <span className="text-blue-400">built for power users</span>
             </h1>
             <p className="text-lg text-zinc-300 leading-relaxed mb-4 max-w-2xl">
-              Crypto Personal Bot connects directly to your Binance or Bybit exchange account to automatically execute high-probability setups identified by HashiBot&apos;s arbitrator.
+              Crypto Personal Bot connects directly to your Binance or Bybit exchange account to automatically execute setups admitted by the configured HashiBot strategy and account checks.
             </p>
             <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 rounded-xl px-4 py-3 text-sm text-blue-200 mb-6">
               Subscription: <span className="font-semibold text-white">$100/month per connected account</span>
