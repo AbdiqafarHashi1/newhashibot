@@ -2,6 +2,8 @@ import type { AccountExecutionContext, BrainAccountType, BrainEnvironment, Brain
 import type { AiExecutionAccountPolicy } from './ai-execution-account-policy.ts';
 import { isSourceBoundPhase3PropRules } from './prop-program.ts';
 import { HYRO_INSTANT_PROGRAM, HYRO_INSTANT_TERMS, HYRO_INSTANT_VERSION, isHyroInstantRules } from './hyro-instant-program.ts';
+import {CFT_BYBIT_PROGRAM,cryptoPropProgramMatchesProvider} from './crypto-prop-program-binding.ts';
+import {exchangePropDay,type AiExchangePropDayEvidence} from './ai-exchange-prop-day-evidence.ts';
 
 /** These receipts are supplied by an authenticated provider/account loader, never a request body. */
 export interface AccountObjectiveScope {
@@ -75,6 +77,8 @@ export interface AccountObjectiveRiskReceipt extends AccountObjectiveReceipt {
   providerBreach: boolean;
   providerEntryAllowed: boolean;
   providerReasonCodes: readonly string[];
+  /** Current exact archive projection for programmes with a purchased reset clock. */
+  exchangePropDay?: AiExchangePropDayEvidence | null;
 }
 export interface AccountObjectiveRewardReceipt extends AccountObjectiveReceipt {
   snapshotId: string;
@@ -84,13 +88,18 @@ export interface AccountObjectiveRewardReceipt extends AccountObjectiveReceipt {
   providerConfirmed: boolean;
   reasonCodes: readonly string[];
 }
-/** Current official terms for the Cell47 programs whose public preset is not a contract. */
+/** Current account-scoped purchased terms. A platform preset is not a contract. */
 export interface AccountObjectiveProgramTerms {
   schema: 'ai-execution-program-terms/v1';
   sourceReference: string;
   profileRevision: string;
   phase: 'PHASE_1' | 'PHASE_2' | 'FUNDED';
   dailyLossPct: number;
+  /** Explicit purchased daily-loss clock and denominator for exchange programmes. */
+  dailyResetUtcMinutes?: number;
+  dailyLossBasis?: 'INITIAL_BALANCE' | 'RESET_BALANCE';
+  /** Qualifying trading days need their own confirmed boundary. */
+  tradingDayResetUtcMinutes?: number;
   totalLossPct: number;
   targetPct: number | null;
   minimumTradingDays: number;
@@ -187,6 +196,9 @@ export function isAccountObjectiveProgramTerms(value: unknown): value is Account
     ['PHASE_1', 'PHASE_2', 'FUNDED'].includes(t.phase) && pct(t.dailyLossPct) && pct(t.totalLossPct) &&
     (t.phase === 'FUNDED' ? t.targetPct === null : pct(t.targetPct)) && count(t.minimumTradingDays) && t.minimumTradingDays <= 366 &&
     ['ENTRY_DAY', 'PROFITABLE_DAY'].includes(t.tradingDayBasis) && (t.tradingDayBasis === 'ENTRY_DAY' ? t.profitableDayMinimumPct === null : pct(t.profitableDayMinimumPct)) &&
+    (t.dailyResetUtcMinutes===undefined||count(t.dailyResetUtcMinutes)&&t.dailyResetUtcMinutes<1440) &&
+    (t.tradingDayResetUtcMinutes===undefined||count(t.tradingDayResetUtcMinutes)&&t.tradingDayResetUtcMinutes<1440) &&
+    (t.dailyLossBasis===undefined||['INITIAL_BALANCE','RESET_BALANCE'].includes(t.dailyLossBasis)) &&
     typeof t.newsTradingAllowed === 'boolean' && typeof t.weekendHoldingAllowed === 'boolean' &&
     [t.accountId, t.customerId, t.policyVersion, t.verifiedBy].every(text) && typeof t.accountCurrency === 'string' && /^[A-Z]{3,10}$/.test(t.accountCurrency) && Number.isFinite(time(t.verifiedAt));
 }
@@ -235,8 +247,8 @@ function terms(x: AccountObjectiveEvidenceInput, now: number): ResolvedTerms | n
       days: phase.cycleNumber === 1 ? HYRO_INSTANT_TERMS.first_reward_qualifying_days : 0, dayBasis: 'QUALIFYING_CLOSED_POSITION_DAY', dailyLossPct: 100 * HYRO_INSTANT_TERMS.daily_loss_limit, totalLossPct: 100 * HYRO_INSTANT_TERMS.static_loss_limit, profitableDayMinimumPct: null };
   }
   const t = a.programTerms;
-  if (r.bundle !== 'CELL47_CRYPTO_PROP' || !['CFT_2STEP', 'BRIGHT_2STEP', 'HYRO_BYBIT_2STEP'].includes(r.firm_profile) || s.market !== 'crypto' ||
-    s.provider !== (r.firm_profile === 'HYRO_BYBIT_2STEP' ? 'BYBIT' : 'MT5_PROP') || !isAccountObjectiveProgramTerms(t) ||
+  if (!cryptoPropProgramMatchesProvider(r,s.provider) || s.market !== 'crypto' || !isAccountObjectiveProgramTerms(t) ||
+    (r.firm_profile===CFT_BYBIT_PROGRAM&&(!count(t.dailyResetUtcMinutes)||t.dailyResetUtcMinutes>=1440||!count(t.tradingDayResetUtcMinutes)||t.tradingDayResetUtcMinutes>=1440||!['INITIAL_BALANCE','RESET_BALANCE'].includes(t.dailyLossBasis??''))) ||
     t.accountId !== s.accountId || t.customerId !== s.customerId || t.policyVersion !== s.accountPolicyVersion || t.accountCurrency !== s.accountCurrency ||
     !text(t.verifiedBy) || !Number.isFinite(time(t.verifiedAt)) || time(t.verifiedAt) > now || !text(t.sourceReference) || !/^https:\/\//.test(t.sourceReference) ||
     !text(t.profileRevision) || !text(r.profile_revision) || t.profileRevision !== r.profile_revision || t.profileRevision !== phase.profileRevision || phase.programId !== r.firm_profile || t.phase !== phase.phase || r.account_stage !== phase.phase ||
@@ -282,6 +294,23 @@ export function deriveAccountObjectiveEvidence(x: AccountObjectiveEvidenceInput,
     const reconciled = p.cycleStartBalance + l.netRealizedTradingProfitAmount + l.depositsAmount - l.withdrawalsAmount + l.nonTradingAdjustmentsAmount;
     if (Math.abs(reconciled - c.balance) > Math.max(1e-6, p.initialBalance * 1e-10)) return wait('ACCOUNT_OBJECTIVE_BOOKED_BALANCE_MISMATCH');
     profit = l.creditedTradingProfitAmount; days = l.qualifyingDayIds.length; ledgerId = l.receiptId;
+  }
+  if(t.programId===CFT_BYBIT_PROGRAM){
+    const d=r.exchangePropDay,official=x.program?.programTerms,l=x.ledger;
+    if(!d||!official||!l||d.schema!=='ai-exchange-prop-day-evidence/v1'||d.programId!==CFT_BYBIT_PROGRAM||!d.scope||
+      d.scope.executionAccountId!==s.accountId||d.scope.customerId!==s.customerId||d.scope.provider!==s.provider||d.scope.environment!==s.environment||
+      d.scope.providerAccountIdentity!==s.providerAccountIdentity||d.scope.accountPolicyVersion!==s.accountPolicyVersion||d.scope.currency!==s.accountCurrency||
+      time(d.scope.baselineAt)!==time(p.startedAt)||d.scope.baselineBalance!==p.cycleStartBalance||!text(d.archiveId)||!text(d.receiptId)||!Number.isInteger(d.archiveVersion)||d.archiveVersion<1||
+      l.receiptId!==`native-archive:${d.archiveId}:${d.archiveVersion}:${d.receiptId}`||time(d.observedAt)!==time(c.updated_at)||d.sourceReference!==t.sourceReference||d.profileRevision!==t.profileRevision||
+      d.programInitialBalance!==p.initialBalance||d.dailyResetUtcMinutes!==official.dailyResetUtcMinutes||d.tradingDayResetUtcMinutes!==official.tradingDayResetUtcMinutes||
+      d.dailyLossBasis!==official.dailyLossBasis||d.dailyLossPct!==official.dailyLossPct||d.tradingDayBasis!==l.tradingDayBasis||
+      !positive(d.resetBalance)||!positive(d.balance)||!number(d.cashChangeSinceReset)||!nonnegative(d.dailyFloorAmount)||
+      Math.abs(d.balance-c.balance)>1e-7||Math.abs(d.resetBalance+d.cashChangeSinceReset-d.balance)>1e-7||
+      Math.abs(d.dailyFloorAmount-(d.resetBalance-(d.dailyLossBasis==='RESET_BALANCE'?d.resetBalance:p.initialBalance)*d.dailyLossPct/100))>1e-7||
+      time(d.resetAt)!==Math.floor((time(c.updated_at)-d.dailyResetUtcMinutes*60_000)/86_400_000)*86_400_000+d.dailyResetUtcMinutes*60_000||time(p.startedAt)>time(d.resetAt)||
+      d.providerDayAtStart!==exchangePropDay(p.startedAt,d.tradingDayResetUtcMinutes)||d.providerDayAtObservation!==exchangePropDay(c.updated_at,d.tradingDayResetUtcMinutes)||
+      l.providerDayAtStart!==d.providerDayAtStart||l.providerDayAtObservation!==d.providerDayAtObservation||JSON.stringify(l.entryDayIds)!==JSON.stringify(d.entryDayIds)||JSON.stringify(l.qualifyingDayIds)!==JSON.stringify(d.qualifyingDayIds)||
+      r.dailyFloorAmount===null||r.dailyFloorAmount+1e-8<d.dailyFloorAmount)return wait('ACCOUNT_OBJECTIVE_EXCHANGE_RESET_EVIDENCE_REQUIRED');
   }
   const w = x.reward;
   if (w !== null && (!bound(w, s, now) || w.observedAt !== c.updated_at || w.snapshotId !== x.snapshotId || w.cycleId !== p.cycleId || w.programId !== p.programId ||

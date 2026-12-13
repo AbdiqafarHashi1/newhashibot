@@ -7,12 +7,14 @@ import {usePortalAccess} from '../../lib/portalAccess';
 import {isOwnerPreview} from '../../lib/ownerPreview/state';
 import {TelegramAccessCard} from './TelegramSetup';
 import {PHASE3_PROP_PROGRAMS,type Phase3Program} from '../../../supabase/functions/_shared/phase3-prop-programs';
+import {CFT_BYBIT_PROGRAM,CRYPTO_PROP_PLATFORM_LABELS} from '../../../supabase/functions/_shared/crypto-prop-program-binding';
 
 const presets:Array<{id:string;label:string;provider:'MT5'|'BYBIT'|'TELEGRAM';program?:Phase3Program}>=[
  ...Object.entries(PHASE3_PROP_PROGRAMS).map(([id,p])=>({id,label:p.label,provider:'MT5' as const,program:id as Phase3Program})),
- {id:'CFT_2STEP',label:'Crypto Fund Trader',provider:'MT5'},
- {id:'BRIGHT_2STEP',label:'BrightFunded',provider:'MT5'},
- {id:'HYRO_BYBIT_2STEP',label:'HyroTrader',provider:'BYBIT'},
+ {id:CFT_BYBIT_PROGRAM,label:CRYPTO_PROP_PLATFORM_LABELS[CFT_BYBIT_PROGRAM],provider:'BYBIT'},
+ {id:'CFT_2STEP',label:CRYPTO_PROP_PLATFORM_LABELS.CFT_2STEP,provider:'MT5'},
+ {id:'BRIGHT_2STEP',label:CRYPTO_PROP_PLATFORM_LABELS.BRIGHT_2STEP,provider:'MT5'},
+ {id:'HYRO_BYBIT_2STEP',label:CRYPTO_PROP_PLATFORM_LABELS.HYRO_BYBIT_2STEP,provider:'BYBIT'},
  {id:'BREAKOUT_1STEP_MANUAL',label:'Breakout · Telegram orders',provider:'TELEGRAM'},
 ];
 const button='rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40';
@@ -77,6 +79,7 @@ export default function ExecutionOnboarding(){
    {mode==='PROP'?<><label className="block text-sm">Firm preset<select className={field} value={presetId} onChange={e=>{const selected=presets.find(p=>p.id===e.target.value);setPresetId(e.target.value);setStage(selected?.program&&PHASE3_PROP_PROGRAMS[selected.program].targets.length===0?'INSTANT':'CHALLENGE');}}>{presets.map(item=><option key={item.id} value={item.id}>{item.label} · {item.id}</option>)}</select></label>
     <label className="block text-sm">Account stage<select className={field} value={stage} onChange={e=>setStage(e.target.value as typeof stage)}>{preset.program&&PHASE3_PROP_PROGRAMS[preset.program].targets.length===0?<option value="INSTANT">Instant funded account</option>:<><option value="CHALLENGE">Phase 1</option>{provider!=='TELEGRAM'&&<option value="VERIFICATION">Phase 2</option>}<option value="FUNDED">Funded</option></>}</select></label></>
     :<label className="block text-sm">Provider<select className={field} value={personalProvider} onChange={e=>setPersonalProvider(e.target.value as typeof personalProvider)}><option>BYBIT</option><option>BINANCE</option><option>MT5</option></select></label>}
+   {mode==='PROP'&&provider!=='TELEGRAM'&&<p className="text-sm text-cyan-200">{provider==='BYBIT'?'Exchange account · Bybit USDT futures. Use the exact Bybit account and environment issued or approved for your purchased programme.':'Broker account · MT5. Crypto presets trade broker crypto CFDs; Forex programmes use their permitted Forex and gold instruments.'}</p>}
    {provider!=='TELEGRAM'&&<label className="block text-sm">Environment<select className={field} value={environment} onChange={e=>setEnvironment(e.target.value as typeof environment)}><option value="sandbox">{provider==='BINANCE'?'Testnet':'Demo'}</option><option value="live">Live</option></select></label>}
    <div className="flex gap-3"><button type="button" className="px-3 text-sm" onClick={back}>Back</button><button type="button" className={button} onClick={()=>setStep(3)}>Continue</button></div>
   </section>}

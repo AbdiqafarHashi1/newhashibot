@@ -1,8 +1,8 @@
-import {syncAiCryptoNativeLedgerArchive} from './ai-native-ledger-archive.ts';
+import {AI_NATIVE_LEDGER_MAINTENANCE_MS,maintainAiCryptoNativeLedgerArchive} from './ai-native-ledger-archive.ts';
 
 type Fields=Record<string,any>;
 export interface AiNativeLedgerMonitorReceipt {
- state:'SKIPPED'|'READY'|'CATCH_UP_REQUIRED'|'HELD';
+ state:'SKIPPED'|'READY'|'DEFERRED'|'CATCH_UP_REQUIRED'|'HELD';
  reason?:string;
  observedAt?:string;
  archiveId?:string;
@@ -11,6 +11,7 @@ export interface AiNativeLedgerMonitorReceipt {
  reconciledThrough?:string;
  highWaterThrough?:string;
  targetThrough?:string;
+ nextDueAt?:string;
  executionAuthority:false;
 }
 type Sync=(db:any,account:Fields,proof:Fields)=>Promise<any>;
@@ -19,7 +20,7 @@ type Sync=(db:any,account:Fields,proof:Fields)=>Promise<any>;
  * Ledger maintenance is independent of entry/AI switches. A failed history
  * read remains a visible hold for new financial evidence, never an exception
  * that interrupts protection, close reconciliation, or the next account. */
-export async function maintainAiNativeLedgerAfterProof(db:any,ownership:Fields,proof:Fields,sync:Sync=syncAiCryptoNativeLedgerArchive):Promise<AiNativeLedgerMonitorReceipt>{
+export async function maintainAiNativeLedgerAfterProof(db:any,ownership:Fields,proof:Fields,sync:Sync=maintainAiCryptoNativeLedgerArchive):Promise<AiNativeLedgerMonitorReceipt>{
  try{
   const provider=String(ownership.provider??'').toLowerCase();
   const fields=['customer_id','account_id','execution_instance_id','credential_ref','execution_scope_key'] as const;
@@ -40,12 +41,14 @@ export async function maintainAiNativeLedgerAfterProof(db:any,ownership:Fields,p
   const result=await sync(db,account,proof);
   if(result?.state==='SKIPPED'&&result.reason==='AI_NATIVE_LEDGER_BASELINE_REQUIRED')return {state:'SKIPPED',reason:result.reason,observedAt:proof.observed_at,executionAuthority:false};
   const archive=result?.archive,through=Date.parse(archive?.through),target=Date.parse(proof.observed_at);
-  if(!['READY','CATCH_UP_REQUIRED'].includes(result?.state)||result.scope?.executionAccountId!==account.id||
+  if(!['READY','DEFERRED','CATCH_UP_REQUIRED'].includes(result?.state)||result.scope?.executionAccountId!==account.id||
    !Number.isFinite(through)||through>target||typeof archive.archiveId!=='string'||!archive.archiveId||typeof archive.receiptId!=='string'||!archive.receiptId||
    result.state==='READY'&&(through!==target||archive.state!=='READY'||Date.parse(archive.reconciledThrough)!==target||Date.parse(archive.highWaterThrough)!==target)||
+   result.state==='DEFERRED'&&(through>=target||archive.state!=='READY'||Date.parse(archive.reconciledThrough)!==through||Date.parse(archive.highWaterThrough)!==through||
+    result.reason!=='AI_NATIVE_LEDGER_MAINTENANCE_NOT_DUE'||Date.parse(result.targetThrough)!==target||Date.parse(result.nextDueAt)!==through+AI_NATIVE_LEDGER_MAINTENANCE_MS||target>=Date.parse(result.nextDueAt))||
    result.state==='CATCH_UP_REQUIRED'&&(through>=target||archive.state!=='PENDING'))throw Error('AI_NATIVE_LEDGER_MONITOR_RECEIPT_REQUIRED');
   const reason=typeof result.reason==='string'&&/^AI_NATIVE_LEDGER_[A-Z0-9_]+$/.test(result.reason)?result.reason:undefined;
-  return {state:result.state,reason,observedAt:proof.observed_at,archiveId:archive.archiveId,receiptId:archive.receiptId,through:archive.through,reconciledThrough:archive.reconciledThrough,highWaterThrough:archive.highWaterThrough,targetThrough:proof.observed_at,executionAuthority:false};
+  return {state:result.state,reason,observedAt:proof.observed_at,archiveId:archive.archiveId,receiptId:archive.receiptId,through:archive.through,reconciledThrough:archive.reconciledThrough,highWaterThrough:archive.highWaterThrough,targetThrough:proof.observed_at,...(result.state==='DEFERRED'?{nextDueAt:result.nextDueAt}:{}),executionAuthority:false};
  }catch(error){
   const message=error instanceof Error?error.message:String(error),reason=/^AI_NATIVE_LEDGER_[A-Z0-9_]+/.exec(message)?.[0]??'AI_NATIVE_LEDGER_SYNC_UNAVAILABLE';
   return {state:'HELD',reason,observedAt:typeof proof.observed_at==='string'?proof.observed_at:undefined,executionAuthority:false};

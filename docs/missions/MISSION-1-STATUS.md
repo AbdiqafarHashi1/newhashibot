@@ -1,4 +1,10 @@
-## 2026-12-13 — Complete AI execution integration and connected setup handoff
+## 2026-12-13 — Position capacity, exchange prop identity and storage follow-up
+
+Owner-requested branch `codex/execution-capacity-storage-20261213`, [PR #306](https://github.com/AbdiqafarHashi1/newhashibot/pull/306), follows merged PR #305. [Exact changes, mode/preset/capital limits and setup continuation](../releases/EXECUTION-CAPACITY-AND-STORAGE-20261213.md). It repairs pending/reserved-entry and MT5 child-position capacity accounting through atomic SQL and the actual native submission path, adds a distinct AI-only CFT Bybit program with purchased daily/trading-day reset evidence, and reduces repeated ledger/heartbeat/AI-input/WATCH writes. Existing position management and financial history remain intact.
+
+Local verification includes 264 combined AI tests, 305 native Python tests, strict types, the production build and 40 Edge bundles; final native-send changes additionally pass their focused regressions. Required hosted exact-head gates govern the merge. Supabase activation and connected setup remain deferred by the owner. Apply the four additive migrations, matching functions and MT5 agent only during Phase 5 after source integration. This is engineering work, not a new economic experiment or a claim that AI provides a constant stream of profitable signals. Preserve the saved research and draft PR #298.
+
+## Earlier 2026-12-13 — Complete AI execution integration and connected setup handoff
 
 Current release: `codex/ai-origin-objective-execution-20261213`, [PR #305](https://github.com/AbdiqafarHashi1/newhashibot/pull/305); [implementation audit, provider/mode matrix and exact Phase 5 continuation](../releases/AI-EXECUTION-AND-SIGNAL-MODE-20261213.md). The missing original implementation has been rebuilt and integrated. The earlier unavailable-worktree/helper-only sections below are historical checkpoints.
 

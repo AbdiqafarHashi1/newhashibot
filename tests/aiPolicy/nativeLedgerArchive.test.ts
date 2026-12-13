@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aiNativeLedgerRetentionFloor, nextAiNativeLedgerWindow, normalizeAiNativeLedgerEvents, parseAiNativeLedgerArchive,
-  readAiNativeLedgerWindow, syncAiCryptoNativeLedgerArchive, type AiNativeLedgerArchive, type AiNativeLedgerDatabase,
+  readAiNativeLedgerWindow, syncAiCryptoNativeLedgerArchive, maintainAiCryptoNativeLedgerArchive, AI_NATIVE_LEDGER_MAINTENANCE_MS, type AiNativeLedgerArchive, type AiNativeLedgerDatabase,
   type AiNativeLedgerScope,
 } from '../../supabase/functions/_shared/ai-native-ledger-archive.ts';
 import { deriveCryptoAiNativeLedger, type AiCryptoNativeInputs } from '../../supabase/functions/_shared/crypto-ai-objective-evidence.ts';
@@ -41,6 +41,42 @@ function fixture(provider: 'BINANCE' | 'BYBIT' = 'BYBIT', ageDays = 1) {
   return { now, scope, account, proof, through, missing, projection, db, calls, store: (v: unknown) => { stored = v; } };
 }
 const noNetwork: typeof fetch = async () => { throw Error('REAL_NETWORK_FORBIDDEN'); };
+
+test('background maintenance defers reconciled history for five minutes while entry accounting still advances to the fresh proof', async () => {
+  const x = fixture(), cursor = iso(Date.parse(x.through) - 60_000); x.store(x.projection(cursor, 8));
+  const deferred = await maintainAiCryptoNativeLedgerArchive(x.db, x.account, x.proof, noNetwork);
+  assert.equal(deferred.state, 'DEFERRED'); if (deferred.state !== 'DEFERRED') throw Error('fixture');
+  assert.equal(deferred.reason, 'AI_NATIVE_LEDGER_MAINTENANCE_NOT_DUE');
+  assert.equal(deferred.archive.through, cursor); assert.equal(deferred.targetThrough, x.through);
+  assert.equal(deferred.nextDueAt, iso(Date.parse(cursor) + AI_NATIVE_LEDGER_MAINTENANCE_MS));
+  assert.deepEqual(x.calls.map(c => c.name), ['ai_native_ledger_scope', 'ai_native_ledger_read']);
+  let reads = 0;
+  const current = await syncAiCryptoNativeLedgerArchive(x.db, x.account, x.proof, noNetwork, async () => { reads++; return { list: [], nextPageCursor: '' }; });
+  assert.equal(reads, 2); assert.equal(current.state, 'READY');
+  if (current.state !== 'READY') throw Error('fixture');
+  assert.equal(current.archive.through, x.through); assert.equal(current.archive.version, 9);
+});
+
+test('background maintenance fetches at the five-minute boundary and never delays missing or PENDING reconciliation', async () => {
+  for (const prior of ['READY', 'PENDING', 'MISSING'] as const) {
+    const x = fixture('BINANCE');
+    if (prior !== 'MISSING') x.store(x.projection(iso(Date.parse(x.through) - (prior === 'READY' ? AI_NATIVE_LEDGER_MAINTENANCE_MS : 1000)), 4, prior));
+    let reads = 0;
+    const result = await maintainAiCryptoNativeLedgerArchive(x.db, x.account, x.proof, noNetwork, async () => { reads++; return []; });
+    assert.equal(reads, 1, prior); assert.equal(result.state, 'READY', prior);
+    assert.equal(x.calls.filter(c => c.name === 'ai_native_ledger_append').length, 1, prior);
+  }
+});
+
+test('background cadence cannot defer foreign, stale or future proof and cannot apply a newer archive backwards', async () => {
+  const x = fixture(); x.store(x.projection(iso(Date.parse(x.through) - 1000), 2));
+  for (const change of [{ customer_id: 'foreign' }, { execution_scope_key: 'foreign' }, { observed_at: iso(x.now - 100_000) }, { observed_at: iso(x.now + 100_000) }]) {
+    await assert.rejects(maintainAiCryptoNativeLedgerArchive(x.db, x.account, { ...x.proof, ...change }, noNetwork), /EXACT.*PROOF|PROOF.*KEY/);
+  }
+  x.store(x.projection(iso(Date.parse(x.through) + 1), 3));
+  await assert.rejects(maintainAiCryptoNativeLedgerArchive(x.db, x.account, x.proof, noNetwork), /NEWER_THAN_WALLET_PROOF/);
+  assert.equal(x.calls.some(c => ['ai_native_ledger_append', 'resolve_execution_account_credentials'].includes(c.name)), false);
+});
 
 test('a 120-day original baseline reads only its archived recent tail and preserves the original native scope', async () => {
   const x = fixture('BYBIT', 120), cursor = iso(x.now - 3000); x.store(x.projection(cursor, 25));

@@ -1,4 +1,6 @@
 import {prepareAiExecutionAdmission,aiAdmissionReceipt} from '../_shared/ai-execution-admission.ts';
+import {assertAiCryptoNativeEntryCapacity,assertAiNativeCapacityFresh} from '../_shared/ai-native-entry-capacity.ts';
+import {readAiTrackedProtectionOrders} from '../_shared/crypto-ai-objective-evidence.ts';
 import {isAiExecutionSelected} from '../_shared/ai-execution-account-policy.ts';
 import {assertOwnerForexTrialLineage} from '../_shared/owner-forex-phase3-trial.ts';
 import {isSourceBoundPhase3PropRules} from '../_shared/prop-program.ts';
@@ -3072,6 +3074,7 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
   return {
     async send(operation, payload, identity) {
       let externalOrderAttempted=false;
+      let nativeCapacity:Json|null=null;
       try {
         let liveVerified=false;
         if(plan.routing?.environment==='LIVE'){const p=await db.rpc('execution_environment_permitted',{p_account:plan.routing.account_id});if(p.error||p.data!==true)throw Error('CURRENT_LIVE_PERMISSION_REQUIRED');liveVerified=true;}
@@ -3098,6 +3101,13 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           const rules={status:'TRADING',last_synced_at:scopedRule.data.observed_at,tick_size:observedContract.tick_size,step_size:observedContract.quantity_step,min_qty:observedContract.minimum_quantity,min_notional:observedContract.minimum_notional};
           const entryOrder=plan.orders.find(o=>o.client_order_id===identity&&o.role.startsWith('ENTRY'));
           if(entryOrder){
+           if(immutableAiManagement(plan)){
+            const capacity=await db.rpc('assert_ai_reserved_entry_capacity',{p_account:decision.execution_account_id,p_plan:plan.execution_plan_id});
+            if(capacity.error||!capacity.data)throw Error('AI_NATIVE_CAPACITY_REVALIDATION_REQUIRED');
+            const tracked=await readAiTrackedProtectionOrders(db,scopedRule.data.account);
+            await assertAiCryptoNativeEntryCapacity({provider:plan.provider,accountId:String(decision.execution_account_id),customerId:String(decision.customer_id),planId:plan.execution_plan_id,symbol,receipt:capacity.data,tracked,request:(method,path,params)=>plan.provider==='BINANCE'?binanceRequest(method,path,params,true):bybitRequest(method,path,params)});
+            nativeCapacity=capacity.data;
+           }
            let bid:number,ask:number;
            if(plan.provider==='BINANCE'){const quote=await binanceRequest<Json>('GET','/fapi/v1/ticker/bookTicker',{symbol});bid=Number(quote.bidPrice);ask=Number(quote.askPrice)}
            else{const quote=await bybitRequest<Json>('GET','/v5/market/tickers',{category:'linear',symbol});if(!Array.isArray(quote.list)||quote.list.length!==1||quote.list[0].symbol!==symbol)throw Error('UNIQUE_NATIVE_ENTRY_QUOTE_REQUIRED');bid=Number(quote.list[0].bid1Price);ask=Number(quote.list[0].ask1Price)}
@@ -3117,6 +3127,7 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           if (truthError) throw new Error(`phase_f_truth_binding_failed:${truthError.message}`);
         }
         if (plan.provider === "BINANCE") {
+          if(nativeCapacity)assertAiNativeCapacityFresh(nativeCapacity);
           const native = clean(payload), endpoint = String(native.endpoint ?? "/fapi/v1/order"), method = String(native.method ?? "POST") as "POST"; delete native.endpoint; delete native.method;
           externalOrderAttempted=true;
           const result = await binanceRequest<Json>(method, endpoint, native, true);
@@ -3124,6 +3135,7 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           return { outcome:"ACKNOWLEDGED", provider_order_id:String(result.orderId), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:String(result.status ?? "ACKNOWLEDGED"), redacted_evidence:{ orderId:result.orderId ?? null, status:result.status ?? null }, error:null };
         }
         if (plan.provider === "BYBIT") {
+          if(nativeCapacity)assertAiNativeCapacityFresh(nativeCapacity);
           externalOrderAttempted=true;
           const result = await bybitRequest<Json>("POST", "/v5/order/create", clean(payload));
           if (!result.orderId) throw Error("NATIVE_ORDER_ID_UNCONFIRMED");

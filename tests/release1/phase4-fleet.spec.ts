@@ -300,3 +300,75 @@ test('accepted AI policy without a verified readback does not claim success or s
   expect(overviewReads).toBe(2);
   expect(writes).toHaveLength(1);
 });
+
+test('CFT Bybit programme uses its connected exchange and reloads scoped Prop terms without guessed clock defaults',async({page})=>{
+ let policy=initialAiPolicy(true),rules:Record<string,unknown>|null=null;
+ const writes:Record<string,any>[]=[];
+ const current=()=>({...aiAccount(policy),provider:'BYBIT',account_mode:rules?'PROP_EVALUATION':'PERSONAL',phase_h_asset_class:'CRYPTO',policy_overrides:{ai_execution:policy,...(rules?{approved_prop_rules:rules}:{})}});
+ const overview=()=>({...aiOverview(policy),account:current(),roster:[{market:'crypto',symbol:'BTCUSDT',enabled:true}]});
+ await adminFixture(page,async(route,url)=>{
+  if(url.pathname.endsWith('/execution_accounts_safe'))return route.fulfill({json:[current()]});
+  if(url.pathname.endsWith('/phase-h-authority')){
+   const body=route.request().postDataJSON();
+   if(body.action==='admin_account_controls'){
+    writes.push(body);expect(body).toEqual({action:'admin_account_controls',customer_id:customerId,execution_account_id:accountId,firm_profile:'CFT_BYBIT_2STEP',account_stage:'PHASE_2',stage_starting_balance:10000,expected_ai_version:2});
+    rules={schema_version:'ai-crypto-prop-account-rules/v1',bundle:'AI_EXCHANGE_CRYPTO_PROP',firm_profile:'CFT_BYBIT_2STEP',adapter:'BYBIT_API',source_policy:'AI_ONLY',account_stage:'PHASE_2',initial_balance:10000,profile_revision:'reviewed-cft-bybit-v1'};
+    policy={...policy,version:3,enabled:false,objective:'PROP_TWO_STEP'};
+    return route.fulfill({json:{state:'SAVED',data:{program_id:'CFT_BYBIT_2STEP',profile_revision:rules.profile_revision,ai_version:3,new_entries_enabled:false}}});
+   }
+   if(!['admin_strategy_choices','admin_account_detail'].includes(body.action))throw Error('UNEXPECTED_RUNTIME_WRITE');
+  }
+  if(url.pathname.endsWith('/phase-o-agents')){
+   const body=route.request().postDataJSON();
+   if(body.action==='AI_EXECUTION_OVERVIEW')return route.fulfill({json:overview()});
+   expect(body.action).toBe('SAVE_AI_EXECUTION_POLICY');writes.push(body);expect(body.expected_version).toBe(3);
+   expect(body.policy.program_terms).toMatchObject({accountId,customerId,profileRevision:'reviewed-cft-bybit-v1',phase:'PHASE_2',dailyResetUtcMinutes:5,tradingDayResetUtcMinutes:0,dailyLossBasis:'RESET_BALANCE',sourceReference:'https://example.test/purchased-cft-programme',accountCurrency:'USDT'});
+   policy=structuredClone(body.policy);return route.fulfill({json:{state:'SAVED',policy}});
+  }
+  return ordinaryReply(route,url);
+ });
+ await page.goto(`/admin/customer-fleet?customer=${customerId}&account=${accountId}`);
+ const selected=page.getByRole('region',{name:'Selected execution account'});
+ await expect(selected.getByText('Connected platform: Bybit USDT futures.',{exact:true})).toBeVisible();
+ const presets=selected.getByLabel('Firm Preset',{exact:true});
+ await expect(presets.locator('option[value="CFT_2STEP"]')).toHaveCount(0);
+ await expect(presets.locator('option[value="CFT_BYBIT_2STEP"]')).toHaveText('CFT · Bybit USDT futures · Two-Step');
+ await presets.selectOption('CFT_BYBIT_2STEP');await selected.getByLabel('Account Stage',{exact:true}).selectOption('PHASE_2');await selected.getByLabel('Stage starting balance',{exact:true}).fill('10000');
+ expect(writes).toHaveLength(0);await expect(selected.getByRole('group',{name:/Engine strategy selection/})).toHaveCount(0);
+ await selected.getByRole('button',{name:'Save CFT Bybit programme',exact:true}).click();
+ await expect(selected.getByRole('status').filter({hasText:'CFT Bybit programme saved and paused.'})).toBeVisible();
+ const ai=selected.getByRole('region',{name:'AI account execution controls'});
+ await expect(ai.getByText('Purchased programme: CFT · Bybit USDT futures · Two-Step',{exact:true})).toBeVisible();
+ await expect(ai.getByText('Policy revision 3',{exact:true})).toBeVisible();
+ await expect(ai.getByText('Capital allocation and settled-profit reinvestment',{exact:true})).toHaveCount(0);
+ await ai.getByText('Verified account program terms',{exact:true}).click();
+ await expect(ai.getByLabel('Daily loss reset time UTC')).toHaveValue('');await expect(ai.getByLabel('Qualifying trading-day boundary UTC')).toHaveValue('');await expect(ai.getByLabel('Daily loss balance basis')).toHaveValue('');
+ await ai.getByLabel('Official provider / contract reference',{exact:true}).fill('https://example.test/purchased-cft-programme');
+ await ai.getByLabel('Daily loss limit %',{exact:true}).fill('5');await ai.getByLabel('Total loss limit %',{exact:true}).fill('10');await ai.getByLabel('Evaluation target %',{exact:true}).fill('5');
+ await ai.getByLabel('Minimum qualifying trading days',{exact:true}).fill('3');await ai.getByLabel('Trading-day definition',{exact:true}).selectOption('ENTRY_DAY');
+ await ai.getByLabel('Provider permits news trading',{exact:true}).selectOption('yes');await ai.getByLabel('Provider permits weekend holding',{exact:true}).selectOption('yes');
+ await ai.getByLabel('Daily loss reset time UTC').fill('00:05');await ai.getByLabel('Qualifying trading-day boundary UTC').fill('00:00');await ai.getByLabel('Daily loss balance basis').selectOption('RESET_BALANCE');
+ await ai.getByRole('button',{name:'Save AI account policy',exact:true}).click();await expect(ai.getByRole('status')).toContainText('AI controls saved.');
+ expect(writes.map(w=>w.action)).toEqual(['admin_account_controls','SAVE_AI_EXECUTION_POLICY']);
+ expect(writes[1].policy.enabled).toBe(false);
+});
+
+test('CFT Bybit configure with failed saved-state verification never claims success or starts entries',async({page})=>{
+ const policy=initialAiPolicy(true);let accepted=false;const writes:Record<string,unknown>[]=[];
+ await adminFixture(page,async(route,url)=>{
+  if(url.pathname.endsWith('/execution_accounts_safe'))return route.fulfill({json:[aiAccount(policy)]});
+  if(url.pathname.endsWith('/phase-o-agents'))return route.fulfill({json:accepted?{state:'BLOCKED',reason:'READBACK_UNAVAILABLE'}:aiOverview(policy)});
+  if(url.pathname.endsWith('/phase-h-authority')){
+   const body=route.request().postDataJSON();
+   if(body.action==='admin_account_controls'){writes.push(body);accepted=true;return route.fulfill({json:{state:'SAVED',data:{program_id:'CFT_BYBIT_2STEP',profile_revision:'accepted-revision',ai_version:3,new_entries_enabled:false}}});}
+  }
+  return ordinaryReply(route,url);
+ });
+ await page.goto(`/admin/customer-fleet?customer=${customerId}&account=${accountId}`);
+ const selected=page.getByRole('region',{name:'Selected execution account'});
+ await selected.getByLabel('Firm Preset',{exact:true}).selectOption('CFT_BYBIT_2STEP');await selected.getByLabel('Stage starting balance',{exact:true}).fill('10000');
+ await selected.getByRole('button',{name:'Save CFT Bybit programme',exact:true}).click();
+ await expect(selected.getByRole('status').filter({hasText:'saved paused state could not be verified'})).toBeVisible();
+ await expect(selected.getByText('CFT Bybit programme saved and paused.',{exact:false})).toHaveCount(0);
+ expect(writes).toHaveLength(1);expect(writes[0]).toMatchObject({expected_ai_version:2,firm_profile:'CFT_BYBIT_2STEP'});
+});

@@ -13,6 +13,7 @@ from config import Config
 from cell47_runner import closed_runner_bars, next_runner_stop, validate_runner
 from atr_trailing import validate_policy, closed_atr, next_stop
 from ai_managed_positions import validate_ai_management, monitor_ai_positions
+from ai_entry_capacity import assert_ai_entry_capacity, assert_ai_capacity_fresh
 
 
 class ManagedPositions:
@@ -103,16 +104,32 @@ class ManagedPositions:
         current = self.client.get_positions()
         if ai and any(p.get('symbol') in {leg['symbol'] for leg in legs} for p in current):
             raise RuntimeError('MT5_AI_SYMBOL_ALREADY_EXPOSED')
+        if ai:
+            assert_ai_entry_capacity(payload, current, self.client.get_orders(), now=time.time())
         history = self.client.get_history()
         if not isinstance(history,list):
             raise RuntimeError('NATIVE_PLAN_HISTORY_UNAVAILABLE')
         if any(p.get('comment') in {l['comment'] for l in legs} for p in current + history):
             raise RuntimeError('NATIVE_PLAN_EXISTS_JOURNAL_RECONCILIATION_REQUIRED')
+        if ai:
+            assert_ai_capacity_fresh(payload.get('ai_capacity'), time.time())
         record = {'submitted_at':time.time(),'command_id':command_id,'payload':payload,'legs':legs,'result':{'success':True,'lifecycle_event':'SUBMISSION_UNCERTAIN'},'completed':False}
         self._save(path, record)
         for leg in legs:
             leg['state'] = 'SUBMITTING'
             self._save(path, record)
+            if ai:
+                try:
+                    assert_ai_capacity_fresh(payload.get('ai_capacity'), time.time())
+                except RuntimeError as error:
+                    # This child has not crossed the native send boundary. Keep
+                    # prior fills protected; the existing partial-entry manager
+                    # reconciles/closes them without ever submitting this leg.
+                    leg['state'] = 'NEW'
+                    partial = any(l.get('position_id') for l in legs)
+                    record['result'] = {'success':partial,'lifecycle_event':'PARTIAL_FILL' if partial else 'ENTRY_REJECTED','children':legs,'error_code':str(error)}
+                    self._save(path,record)
+                    return record['result']
             result = self.client.place_order({**leg,'volume':leg['quantity'],**({'ai_managed':True} if ai else {}),'authorized_risk_amount':(float(payload['authorized_risk_amount'])*float(leg['quantity'])/float(payload['quantity'])) if payload.get('authorized_risk_amount') is not None else None}, **({'managed_stop_only': True} if runner else {}))
             leg['receipt'] = result
             if not result.get('success'):

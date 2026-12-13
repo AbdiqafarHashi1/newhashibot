@@ -32,9 +32,11 @@ export type AiCryptoNativeGet = (path: string, params?: Record<string, string | 
 export type AiNativeLedgerSyncResult =
   | { state: 'SKIPPED'; reason: 'AI_NATIVE_LEDGER_BASELINE_REQUIRED' }
   | { state: 'READY'; scope: AiNativeLedgerScope; archive: AiNativeLedgerArchive }
+  | { state: 'DEFERRED'; reason: 'AI_NATIVE_LEDGER_MAINTENANCE_NOT_DUE'; scope: AiNativeLedgerScope; archive: AiNativeLedgerArchive; targetThrough: string; nextDueAt: string }
   | { state: 'CATCH_UP_REQUIRED'; scope: AiNativeLedgerScope; archive: AiNativeLedgerArchive; remainingFrom: string; targetThrough: string; reason?: string };
 
 const DAY = 86_400_000, MAX_WINDOW = 7 * DAY, MAX_PAGES = 16, MAX_EVENTS = 2000, HISTORY_DEADLINE_MS = 18_000;
+export const AI_NATIVE_LEDGER_MAINTENANCE_MS = 300_000;
 const object = (v: unknown): JsonObject => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('AI_NATIVE_LEDGER_OBJECT_REQUIRED');
   return v as JsonObject;
@@ -240,11 +242,24 @@ export async function readAiNativeLedgerWindow(scope: AiNativeLedgerScope, range
   return normalizeAiNativeLedgerEvents(scope.provider, transactions, executions, range.from, range.through);
 }
 
-/** History-only maintenance for normal monitors, independent of signal/GPT/
- * entry enablement. A reviewed baseline must already exist; this cannot create
- * one. A held archive never prevents a caller from managing existing positions. */
+/** Entry-time accounting always advances to the exact fresh wallet proof.
+ * A reviewed baseline must already exist; this cannot create one. */
 export async function syncAiCryptoNativeLedgerArchive(db: AiNativeLedgerDatabase, accountValue: unknown, proofValue: unknown, request: typeof fetch = fetch,
   suppliedGet?: AiCryptoNativeGet): Promise<AiNativeLedgerSyncResult> {
+  return syncNativeLedgerArchive(db, accountValue, proofValue, request, suppliedGet, false);
+}
+
+/** Background maintenance stays independent of signal/GPT/entry switches.
+ * Previously reconciled history needs a new interval at most every five
+ * minutes; missing or incomplete history catches up on every monitor pass.
+ * DEFERRED is explicitly older coverage, never current financial authority. */
+export async function maintainAiCryptoNativeLedgerArchive(db: AiNativeLedgerDatabase, accountValue: unknown, proofValue: unknown, request: typeof fetch = fetch,
+  suppliedGet?: AiCryptoNativeGet): Promise<AiNativeLedgerSyncResult> {
+  return syncNativeLedgerArchive(db, accountValue, proofValue, request, suppliedGet, true);
+}
+
+async function syncNativeLedgerArchive(db: AiNativeLedgerDatabase, accountValue: unknown, proofValue: unknown, request: typeof fetch,
+  suppliedGet: AiCryptoNativeGet | undefined, background: boolean): Promise<AiNativeLedgerSyncResult> {
   const account = object(accountValue), proof = object(proofValue);
   const resolved = await db.rpc('ai_native_ledger_scope', { p_execution_account_id: account.id, p_customer_id: account.customer_id });
   if (resolved.error) {
@@ -253,6 +268,8 @@ export async function syncAiCryptoNativeLedgerArchive(db: AiNativeLedgerDatabase
   }
   const scope = parseAiNativeLedgerScope(resolved.data);
   assertScope(scope, account, proof, Date.now());
+  const proofId = [scope.customerId, scope.provider.toLowerCase(), scope.providerAccountId, scope.executionInstanceId].join(':');
+  if (proof.execution_scope_key !== undefined && proof.execution_scope_key !== proofId) throw Error('AI_NATIVE_LEDGER_EXACT_PROOF_KEY_REQUIRED');
   const read = await db.rpc('ai_native_ledger_read', { p_scope: scope });
   if (read.error) throw Error(read.error.message || 'AI_NATIVE_LEDGER_ARCHIVE_UNAVAILABLE');
   const stored = parseAiNativeLedgerArchive(read.data, scope), target = iso(proof.observed_at);
@@ -261,14 +278,16 @@ export async function syncAiCryptoNativeLedgerArchive(db: AiNativeLedgerDatabase
     if (stored.state !== 'READY') throw Error('AI_NATIVE_LEDGER_VERIFIED_ARCHIVE_REQUIRED');
     return { state: 'READY', scope, archive: stored };
   }
+  if (background && stored.state === 'READY' && at(target) - at(stored.through) < AI_NATIVE_LEDGER_MAINTENANCE_MS) {
+    return { state: 'DEFERRED', reason: 'AI_NATIVE_LEDGER_MAINTENANCE_NOT_DUE', scope, archive: stored, targetThrough: target,
+      nextDueAt: new Date(at(stored.through) + AI_NATIVE_LEDGER_MAINTENANCE_MS).toISOString() };
+  }
   const get = suppliedGet ?? await createAiCryptoNativeGet(db, account, request);
   const events = await readAiNativeLedgerWindow(scope, range, get);
   // A slow fetch may cross a retention or fresh-wallet boundary. Recheck before
   // claiming completeness; the database also validates the current exact proof.
   assertScope(scope, account, proof, Date.now());
   if (at(range.from) < aiNativeLedgerRetentionFloor(scope, Date.now())) throw Error('AI_NATIVE_LEDGER_PROVIDER_PREFIX_UNAVAILABLE');
-  const proofId = [scope.customerId, scope.provider.toLowerCase(), scope.providerAccountId, scope.executionInstanceId].join(':');
-  if (proof.execution_scope_key !== undefined && proof.execution_scope_key !== proofId) throw Error('AI_NATIVE_LEDGER_EXACT_PROOF_KEY_REQUIRED');
   const batch: AiNativeLedgerBatch = { ...range, observedAt: target, proofId, transactionsComplete: true, executionsComplete: true, events };
   const saved = await db.rpc('ai_native_ledger_append', { p_scope: scope, p_expected_version: stored.version, p_batch: batch });
   if (saved.error) throw Error(saved.error.message || 'AI_NATIVE_LEDGER_APPEND_UNAVAILABLE');

@@ -4,6 +4,8 @@ import type { OpenPositionSummary } from './account-execution-brain/types.ts';
 import type { AiNativeCostEvidence, AiNativeQuoteEvidence, AiReconciledNativeLedger } from './ai-native-account-evidence.ts';
 import { parseAiExecutionAccountPolicy } from './ai-execution-account-policy.ts';
 import { createUsdtUsdConversionReader, readUsdtUsdConversion, type UsdtUsdConversion } from './usdt-usd-conversion.ts';
+import { CFT_BYBIT_PROGRAM, cryptoPropProgramMatchesProvider } from './crypto-prop-program-binding.ts';
+import { parseAiExchangePropDayEvidence, type AiExchangePropDayEvidence } from './ai-exchange-prop-day-evidence.ts';
 
 const n = (v: unknown, name: string, min = 0) => observedFinancialNumber(v, name, min);
 const positive = (v: unknown, name: string) => n(v, name, Number.MIN_VALUE);
@@ -96,6 +98,19 @@ export interface AiCryptoNativeInputs {
   transactions: any[]; executions: any[]; historyFrom: string; historyThrough: string;
   conversion: UsdtUsdConversion; feeRows: any[];
   archivedLedger?: { scope: AiNativeLedgerScope; projection: AiNativeLedgerArchive };
+  exchangePropDay?: AiExchangePropDayEvidence;
+}
+/** Daily proof is tied to the same immutable, wallet-reconciled frontier as the
+ * ledger. A native midnight snapshot cannot substitute for a purchased clock. */
+export function verifiedAiExchangePropDay(account:any,native:AiCryptoNativeInputs,now:number):AiExchangePropDayEvidence|null {
+  if(account.policy_overrides?.approved_prop_rules?.firm_profile!==CFT_BYBIT_PROGRAM)return null;
+  const owner=parseAiExecutionAccountPolicy(account.policy_overrides?.ai_execution),rules=account.policy_overrides.approved_prop_rules;
+  if(!cryptoPropProgramMatchesProvider(rules,account.provider)||!owner.program_terms||!native.archivedLedger||!native.exchangePropDay)throw Error('AI_EXCHANGE_PROP_DAY_EVIDENCE_REQUIRED');
+  const archive=parseAiNativeLedgerArchive(native.archivedLedger.projection,native.archivedLedger.scope);
+  if(archive.state!=='READY')throw Error('AI_EXCHANGE_PROP_DAY_EVIDENCE_REQUIRED');
+  return parseAiExchangePropDayEvidence(native.exchangePropDay,{scope:native.archivedLedger.scope,
+    archive,terms:owner.program_terms,
+    programInitialBalance:rules.initial_balance,now});
 }
 export function verifiedAiBaselineCredit(account: any, now: number): number {
   const owner = parseAiExecutionAccountPolicy(account.policy_overrides?.ai_execution), a = owner.personal_capital, r = account.policy_overrides?.provider_credit_confirmation;
@@ -115,13 +130,21 @@ export function verifiedAiBinanceCurrentCredit(account: any, ledger: AiReconcile
 /** A bounded signed reader. Its injected requester permits tests without any provider traffic. */
 export async function readAiCryptoNativeInputs(db: any, account: any, symbol: string, proof: any, request: typeof fetch = fetch, baselineAt?: string): Promise<AiCryptoNativeInputs> {
   const provider = String(account.provider).toLowerCase();
-  parseAiExecutionAccountPolicy(account.policy_overrides?.ai_execution);
+  const owner=parseAiExecutionAccountPolicy(account.policy_overrides?.ai_execution);
   if (!['binance', 'bybit'].includes(provider) || !/^[A-Z0-9]{3,32}$/.test(symbol)) throw Error('AI_CRYPTO_NATIVE_SCOPE_REQUIRED');
   const signedGet = await createAiCryptoNativeGet(db, account, request);
   const get = signedGet as (path: string, params?: Record<string, string | number>) => Promise<any>;
   const synced = await syncAiCryptoNativeLedgerArchive(db, account, proof, request, signedGet);
   if (synced.state !== 'READY') throw Error(synced.state === 'SKIPPED' ? synced.reason : synced.reason ?? 'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED');
   if (baselineAt !== undefined && Date.parse(baselineAt) !== Date.parse(synced.scope.baselineAt)) throw Error('AI_NATIVE_LEDGER_BASELINE_CHANGED');
+  let exchangePropDay:AiExchangePropDayEvidence|undefined;
+  if(account.policy_overrides?.approved_prop_rules?.firm_profile===CFT_BYBIT_PROGRAM){
+    if(!cryptoPropProgramMatchesProvider(account.policy_overrides.approved_prop_rules,account.provider)||!owner.program_terms)throw Error('AI_BYBIT_OFFICIAL_PROGRAM_TERMS_REQUIRED');
+    const day=await db.rpc('ai_exchange_prop_daily_evidence',{p_scope:{...synced.scope,archiveId:synced.archive.archiveId,archiveVersion:synced.archive.version,observedAt:proof.observed_at}});
+    if(day.error)throw Error(day.error.message?.includes('AI_EXCHANGE_PROP_RESET_HISTORY_REQUIRED')?'AI_EXCHANGE_PROP_RESET_HISTORY_REQUIRED':'AI_EXCHANGE_PROP_DAY_EVIDENCE_UNAVAILABLE');
+    exchangePropDay=parseAiExchangePropDayEvidence(day.data,{scope:synced.scope,archive:synced.archive,terms:owner.program_terms,
+      programInitialBalance:account.policy_overrides.approved_prop_rules.initial_balance,now:Date.now()});
+  }
   const raw = proof.account_state;
   const nativePositions = provider === 'binance' ? raw.open_binance_positions : raw.positions;
   if (!Array.isArray(nativePositions) || nativePositions.length > 12) throw Error('AI_CRYPTO_BOUNDED_CURRENT_POSITIONS_REQUIRED');
@@ -161,10 +184,10 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
     cost: { receiptId: `${provider}:native-fee:${symbol}:${at}`, observedAt: at, costPerQuantity: costsBySymbol[symbol], minimumClosingQuantity: NaN, minimumClosingNotionalAmount: NaN,
       leverageStep: 1, minimumLeverage: 1, bracketMaximumLeverage: maxLeverage, bracketMaximumNotionalAmount: maxNotional, marginEvidenceId: `${provider}:native-bracket:${symbol}:${at}`, source: 'SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK', sourceIds: [symbol, at] },
     costsBySymbol, transactions: [], executions: [], historyFrom: synced.scope.baselineAt, historyThrough: synced.archive.through, conversion, feeRows,
-    archivedLedger: { scope: synced.scope, projection: synced.archive } };
+    archivedLedger: { scope: synced.scope, projection: synced.archive },...(exchangePropDay?{exchangePropDay}:{}) };
 }
 
-export function deriveCryptoAiNativeLedger(input: { account: any; native: AiCryptoNativeInputs; balance: number; baselineBalance: number; snapshotId: string }): AiReconciledNativeLedger {
+export function deriveCryptoAiNativeLedger(input: { account: any; native: AiCryptoNativeInputs; balance: number; baselineBalance: number; snapshotId: string },now=Date.now()): AiReconciledNativeLedger {
   const { account: a, native: h } = input, provider = String(a.provider).toUpperCase(), owner = parseAiExecutionAccountPolicy(a.policy_overrides.ai_execution), seen = new Set<string>(), days = new Set<string>(), daily = new Map<string, number>();
   if (h.archivedLedger) {
     const { scope } = h.archivedLedger, archived = parseAiNativeLedgerArchive(h.archivedLedger.projection, scope);
@@ -175,10 +198,13 @@ export function deriveCryptoAiNativeLedger(input: { account: any; native: AiCryp
       h.transactions.length !== 0 || h.executions.length !== 0) throw Error('AI_NATIVE_LEDGER_RECONCILED_SCOPE_REQUIRED');
     const t = archived.totals;
     if (Math.abs(scope.baselineBalance + t.netRealizedTradingProfitAmount + t.depositsAmount - t.withdrawalsAmount + t.nonTradingAdjustmentsAmount - input.balance) > Math.max(1e-6, scope.baselineBalance * 1e-10)) throw Error('AI_CRYPTO_BASELINE_BALANCE_RECONCILIATION_REQUIRED');
+    const day=verifiedAiExchangePropDay(a,h,now);
     return { receiptId: `native-archive:${archived.archiveId}:${archived.version}:${archived.receiptId}`, from: scope.baselineAt, through: archived.through, baselineBalance: scope.baselineBalance,
-      ...t, qualifyingDayIds: archived.qualifyingDayIds, entryDayIds: archived.entryDayIds, providerDayAtStart: scope.baselineAt.slice(0, 10), providerDayAtObservation: archived.through.slice(0, 10),
-      tradingDayBasis: archived.tradingDayBasis, sourceIds: [`native-archive:${archived.archiveId}`, `native-interval:${archived.receiptId}`] };
+      ...t, qualifyingDayIds: day?.qualifyingDayIds??archived.qualifyingDayIds, entryDayIds: day?.entryDayIds??archived.entryDayIds,
+      providerDayAtStart: day?.providerDayAtStart??scope.baselineAt.slice(0, 10), providerDayAtObservation: day?.providerDayAtObservation??archived.through.slice(0, 10),
+      tradingDayBasis: day?.tradingDayBasis??archived.tradingDayBasis, sourceIds: [`native-archive:${archived.archiveId}`, `native-interval:${archived.receiptId}`] };
   }
+  if(a.policy_overrides?.approved_prop_rules?.firm_profile===CFT_BYBIT_PROGRAM)throw Error('AI_EXCHANGE_PROP_DAY_EVIDENCE_REQUIRED');
   const start = Date.parse(h.historyFrom), end = Date.parse(h.historyThrough); let profit = 0, deposits = 0, withdrawals = 0, adjustments = 0, positiveAdjustments = 0;
   for (const r of h.transactions) {
     const id = String(provider === 'BINANCE' ? `${r.incomeType}:${r.tranId}` : r.id ?? ''), at = n(provider === 'BINANCE' ? r.time : r.transactionTime, 'LEDGER_TIME');

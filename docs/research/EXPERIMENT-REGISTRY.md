@@ -1,5 +1,11 @@
 # Mission 1 experiment registry
 
+## December 13, 2026 · Capacity and storage follow-up (engineering only)
+
+[Execution capacity, exchange prop identity and storage](../releases/EXECUTION-CAPACITY-AND-STORAGE-20261213.md) records the owner's requested follow-up to merged PR #305. Native positions and outstanding entry reservations now share explicit physical capacity, symbol and correlated-risk limits, including the MT5 two-child management plan. A distinct CFT Bybit program uses purchased reset/day terms and existing reconciled cash/execution history. Repeated background writes and duplicate market input are reduced without deleting financial records.
+
+Evidence is targeted functional SQL/provider/bridge verification and hosted release gates. No new historical market research, strategy qualification, profit projection, measured AI win rate, live trading or Supabase resource observation is claimed. Continue the owner-deferred connected setup after source integration; do not rerun the completed strategy grids.
+
 ## December 13, 2026 · Complete AI execution integration (engineering only)
 
 The [current execution and Signal Mode audit](../releases/AI-EXECUTION-AND-SIGNAL-MODE-20261213.md) supersedes the helper-only/unavailable-source checkpoint below. Original AI conditional generation is integrated through account objectives, capital sizing, atomic SQL authority and reservations, native provider/MT5 bridge management, owner controls and recorded outcomes. All four product paths are covered; prop P1/P2 and Funded/Instant use their own verified terms and cycles. Signal Mode keeps explicit GPT approval for old strategy setups alongside AI originals.
