@@ -16,5 +16,5 @@ test('analysis subscription readiness stays separate from strategy certification
 });
 test('provider failures never become subscriber diagnostic drafts',async()=>{
  const job:any={task:'MARKET_CONTEXT',language:'en',evidenceIds:[]};const store:any={loadEvidence:async()=>[],loadBudget:async()=>({remainingUnits:100}),saveDraft:async()=>{throw Error('must not persist diagnostic copy');}};
- await assert.rejects(generateDraft({job,store}),/EDITORIAL_EVIDENCE_DRAFT_UNAVAILABLE/);
+ await assert.rejects(generateDraft({job,store}),/AI_PROVIDER_UNCONFIGURED/);
 });

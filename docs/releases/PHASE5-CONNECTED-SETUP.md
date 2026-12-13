@@ -2,6 +2,8 @@
 
 Owner direction: 12 December 2026, Africa/Nairobi. This follows Phase 4 God Mode and the market-readiness frontend release. It supersedes older checkpoints that called Supabase activation Phase 4.
 
+**13 December update:** deploy the [Professional Signal Mode release](PROFESSIONAL-SIGNAL-MODE-20261213.md) as well. It adds the OpenAI adapter, actual evidence-bound AI analysis, allowance protection, daily education, unified channel caps, data-backed PNG delivery and exact review aggregates. The new professional program replaces the old four-hour Free guide. Confirm the owner's claimed API credit period before enabling the proposed $5 daily / $75 period limits. The program, budget and media remain disabled until connected setup.
+
 ## What is ready, and what is still a connected check
 
 The release prepares secure signup and owner access, product-aware customer pages, manual M-Pesa collection and review, canonical subscriptions, two-room Telegram onboarding, price-based signal updates, and an optional OANDA signal-analysis feed. The seven existing God Mode workspaces remain the operating interface. The frontend deployment does not deploy SQL, Edge Functions, Telegram configuration or an MT5 runner.

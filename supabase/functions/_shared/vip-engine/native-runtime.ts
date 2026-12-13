@@ -116,7 +116,7 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
     fxCost:(symbol,entry,exit,opened,closed)=>forexChartCost(symbol,entry,exit,opened,closed,()=>[]),maxNew:4});
   const finish=async(candidateGate?:CandidateGate):Promise<BatchStats>=>{
   const advanced=evaluate(candidateGate);
-  const sourcedEvents=advanced.events.map(event=>event.symbol.endsWith('USDT')?event:{...event,price_basis:forexReader.priceBasis??'Bid reference price',signal_feed:forexReader.identity,signal_data_provider:forexReader.provider});
+  const sourcedEvents=advanced.events.map(event=>event.symbol.endsWith('USDT')?{...event,price_basis:'Binance Spot reference',signal_feed:venue,signal_data_provider:'BINANCE'}:{...event,price_basis:forexReader.priceBasis??'Bid reference price',signal_feed:forexReader.identity,signal_data_provider:forexReader.provider});
   const r=await db.rpc('commit_native_vip_signal_batch',{p_mode:options.mode,p_version:saved.data.version,p_state:{...advanced.state,forexFeedIdentity:forexReader.identity},p_events:sourcedEvents,p_results:advanced.results});
   if(r.error||r.data!==true)throw Error('NATIVE_SIGNAL_BATCH_COMMIT_FAILED');
   out.symbols=new Set(series.map(s=>s.symbol)).size;out.candles=series.reduce((n,s)=>n+s.bars.length,0);

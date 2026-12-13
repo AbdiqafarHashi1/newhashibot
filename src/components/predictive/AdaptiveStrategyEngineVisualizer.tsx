@@ -10,12 +10,10 @@ import {
   AlertTriangle,
   CheckCircle2,
   XCircle,
-  RefreshCw,
   Sliders,
   Compass,
   Layers,
   Scale,
-  Sparkles,
   ArrowRight,
 } from 'lucide-react';
 import {
@@ -72,17 +70,6 @@ export const AdaptiveStrategyEngineVisualizer: React.FC<AdaptiveStrategyEngineVi
   const [mistakeInsights, setMistakeInsights] = useState<JournalMistakeInsight[]>([]);
   const [arbitrationHistory, setArbitrationHistory] = useState<ArbitrationDecision[]>([]);
   
-  // AI Audit State
-  const [isAuditing, setIsAuditing] = useState(false);
-  const [auditSuccessMsg, setAuditSuccessMsg] = useState<string | null>(null);
-  const [auditErrorMsg, setAuditErrorMsg] = useState<string | null>(null);
-  const [aiAnalysisSummary, setAiAnalysisSummary] = useState<{
-    dominantRegime?: string;
-    summary?: string;
-    identifiedLeakage?: string;
-    confidence?: number;
-  } | null>(null);
-
   // Interactive Arbitrator Simulator State
   const [simAsset, setSimAsset] = useState<string>('XAUUSD');
   const [simRegime, setSimRegime] = useState<MarketRegime>('VOLATILITY_EXPANSION');
@@ -116,133 +103,7 @@ export const AdaptiveStrategyEngineVisualizer: React.FC<AdaptiveStrategyEngineVi
     setArbitrationHistory(getStoredArbitrationLog());
   }, [signals, configuredStrategies]);
 
-  // Run deep Gemini AI Audit using REAL trade data from signals
-  const handleRunAiAudit = async () => {
-    setIsAuditing(true);
-    setAuditSuccessMsg(null);
-    setAuditErrorMsg(null);
-
-    const closedTradesCount = signals.filter(s => s.outcome_category && !['NEW', 'WAITING', 'ACTIVE', 'PENDING'].includes(s.outcome_category.toUpperCase())).length;
-    const winsCount = signals.filter(s => {
-      const cat = (s.outcome_category || '').toUpperCase();
-      const r = s.r_result ?? 0;
-      return cat.includes('TP') || cat.includes('WIN') || r > 0;
-    }).length;
-    const realWinRate = closedTradesCount > 0 ? Number(((winsCount / closedTradesCount) * 100).toFixed(1)) : 0;
-    const closedRValues = signals.map(s => s.r_result).filter((r): r is number => typeof r === 'number' && Number.isFinite(r));
-    const realAvgR = closedRValues.length > 0 ? Number((closedRValues.reduce((a, b) => a + b, 0) / closedRValues.length).toFixed(2)) : 0;
-
-    try {
-      const response = await fetch('/api/ai/adaptive-optimizer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          journalSummary: {
-            closed_trades_count: closedTradesCount,
-            win_rate: realWinRate,
-            avg_r_multiple: realAvgR,
-            recent_losses: mistakeInsights,
-            execution_orders_count: executionOrders.length,
-          },
-          currentRegimes: {
-            XAUUSD: 'VOLATILITY_EXPANSION (Gold ATR surge)',
-            BTCUSDT: 'ORDER_BLOCK_SWEEP (4H liquidity sweep)',
-            EURUSD: 'COMPRESSION_CHOP (Intraday consolidation)',
-            SOLUSDT: 'INSTITUTIONAL_TREND (Higher-low progression)',
-          },
-          activeStrategies: synergyMatrix.map(s => ({
-            symbol: s.symbol,
-            strategy: s.strategyName,
-            status: s.status,
-            win_rate: s.journalWinRate,
-            avg_r: s.avgR,
-          })),
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`AI Engine HTTP ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (data.market_regime_analysis) {
-        setAiAnalysisSummary({
-          dominantRegime: data.market_regime_analysis.dominant_regime,
-          summary: data.market_regime_analysis.summary,
-          identifiedLeakage: data.learning_loop_metrics?.identified_leakage_r || '4.5R',
-          confidence: data.learning_loop_metrics?.model_confidence_pct || 94,
-        });
-      }
-
-      // If AI proposed fresh parameter tweaks, merge them cleanly
-      if (Array.isArray(data.parameter_tweak_proposals) && data.parameter_tweak_proposals.length > 0) {
-        const freshTweaks: ParameterTweakProposal[] = data.parameter_tweak_proposals.map((t: {
-          id?: string;
-          strategy?: string;
-          asset?: string;
-          parameter_name?: string;
-          current_value?: string;
-          proposed_value?: string;
-          projected_roi_delta?: string;
-          projected_drawdown_reduction?: string;
-          confidence_score?: number;
-          justification?: string;
-        }, index: number) => ({
-          id: t.id || `TWEAK-AI-${Date.now()}-${index}`,
-          strategy: t.strategy || 'Adaptive Strategy',
-          asset: t.asset || 'XAUUSD',
-          parameterName: t.parameter_name || 'Dynamic Parameter Optimization',
-          currentValue: t.current_value || 'Default',
-          proposedValue: t.proposed_value || 'Optimized',
-          projectedRoiDelta: t.projected_roi_delta || '+10.5% Net R',
-          projectedDrawdownReduction: t.projected_drawdown_reduction || '-1.2% Max DD',
-          confidenceScore: t.confidence_score || 92,
-          justification: t.justification || 'Generated from journal loss cluster attribution.',
-          status: 'PENDING_ADMIN_APPROVAL',
-          createdAt: new Date().toISOString(),
-        }));
-
-        setTweakProposals(prev => {
-          const merged = [...freshTweaks, ...prev];
-          saveStoredTweakProposals(merged);
-          return merged;
-        });
-      }
-
-      // If AI identified new mistake insights
-      if (Array.isArray(data.journal_mistake_attribution) && data.journal_mistake_attribution.length > 0) {
-        const freshMistakes: JournalMistakeInsight[] = data.journal_mistake_attribution.map((m: {
-          pattern_id?: string;
-          strategy?: string;
-          asset?: string;
-          root_cause?: string;
-          loss_impact_r?: string;
-          prescribed_fix?: string;
-        }, idx: number) => ({
-          id: m.pattern_id || `ERR-AI-${Date.now()}-${idx}`,
-          patternName: `${m.strategy || 'Strategy'} ${m.asset || 'Asset'} Pattern`,
-          strategy: m.strategy || 'System',
-          asset: m.asset || 'XAUUSD',
-          errorCategory: 'SL_PREMATURE_CLIP',
-          tradeCount: 3,
-          lossImpactR: m.loss_impact_r || '-2.4R',
-          rootCause: m.root_cause || 'Identified pattern',
-          prescribedFix: m.prescribed_fix || 'Algorithmic dampening applied.',
-          detectedAt: 'Just now',
-        }));
-
-        setMistakeInsights(prev => [...freshMistakes, ...prev]);
-      }
-
-      setAuditSuccessMsg('AI Market-Aware Intelligence Audit complete! Evaluated regimes, identified journal loss clusters, and updated pending parameter tweaks.');
-    } catch (err: unknown) {
-      console.error('AI audit failed:', err);
-      setAuditErrorMsg((err as Error).message || 'Failed to complete AI deep audit. Using cached historical models.');
-    } finally {
-      setIsAuditing(false);
-    }
-  };
+  const closedTradesCount = signals.filter(s => s.outcome_category && !['NEW', 'WAITING', 'ACTIVE', 'PENDING'].includes(s.outcome_category.toUpperCase())).length;
 
   // Human-in-the-loop: Authorize Tweak
   const handleApproveTweak = (id: string) => {
@@ -356,45 +217,21 @@ export const AdaptiveStrategyEngineVisualizer: React.FC<AdaptiveStrategyEngineVi
             </div>
             <div>
               <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-                Market-Aware Adaptive AI & Strategy Self-Optimizer
+                Recorded strategy review
                 <span className="px-2.5 py-0.5 text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-full">
-                  GEMINI 3.7 FLASH REINFORCED
+                  LEGACY AI AUDIT RETIRED
                 </span>
               </h2>
               <p className="text-xs sm:text-sm text-zinc-400">
-                Continuous Journal Reinforcement Learning · Regime-Based Retirement of Ineffective Strategies · Human-In-The-Loop Parameter Evolution
+                Review supplied signal records, journal patterns and local research proposals.
               </p>
             </div>
           </div>
         </div>
 
-        <button
-          onClick={handleRunAiAudit}
-          disabled={isAuditing}
-          className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-xs sm:text-sm transition-all shadow-lg ${
-            isAuditing
-              ? 'bg-zinc-800 text-zinc-400 cursor-not-allowed'
-              : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20 active:scale-95'
-          }`}
-        >
-          <RefreshCw className={`w-4 h-4 ${isAuditing ? 'animate-spin' : ''}`} />
-          {isAuditing ? 'AI Synthesizing Journal & Regimes...' : 'Run Deep AI Market Audit'}
-        </button>
+        <a href="/admin/telegram" className="rounded-xl border border-blue-500/30 px-4 py-2.5 text-sm font-medium text-blue-300">Open canonical AI controls</a>
       </div>
-
-      {/* AI Notification Banners */}
-      {auditSuccessMsg && (
-        <div className="mt-4 p-3.5 bg-emerald-950/40 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs sm:text-sm flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-          <div className="flex-1">{auditSuccessMsg}</div>
-        </div>
-      )}
-      {auditErrorMsg && (
-        <div className="mt-4 p-3.5 bg-red-950/40 border border-red-500/30 rounded-xl text-red-300 text-xs sm:text-sm flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-400 shrink-0" />
-          <div className="flex-1">{auditErrorMsg}</div>
-        </div>
-      )}
+      <p className="mt-4 text-sm text-zinc-400">The former direct AI audit is unavailable. Telegram Hub uses recorded evidence, an explicit model configuration and the shared spending allowance. This view does not certify automatic strategy changes.</p>
 
       {/* Real-Time Learning Loop Metrics Ribbon */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-6">
@@ -403,22 +240,22 @@ export const AdaptiveStrategyEngineVisualizer: React.FC<AdaptiveStrategyEngineVi
             <span>Journal Trades Analyzed</span>
             <Layers className="w-3.5 h-3.5 text-blue-400" />
           </div>
-          <div className="text-xl font-bold text-white tracking-tight">142 Closed Trades</div>
+          <div className="text-xl font-bold text-white tracking-tight">{closedTradesCount} Closed signal records</div>
           <div className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
-            <TrendingUp className="w-3 h-3" /> Continuous Feedback Active
+            <TrendingUp className="w-3 h-3" /> Supplied records only
           </div>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-3.5">
           <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
-            <span>Identified Loss Leakage</span>
+            <span>Observed journal patterns</span>
             <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
           </div>
           <div className="text-xl font-bold text-amber-400 tracking-tight">
-            {aiAnalysisSummary?.identifiedLeakage || '5.0R Leakage'}
+            {mistakeInsights.length} patterns
           </div>
           <div className="text-[11px] text-zinc-400 mt-1">
-            Across 3 Identified Mistake Clusters
+            Derived from the supplied records
           </div>
         </div>
 
@@ -437,27 +274,15 @@ export const AdaptiveStrategyEngineVisualizer: React.FC<AdaptiveStrategyEngineVi
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-3.5">
           <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
-            <span>Adaptive Sharpe Delta</span>
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Execution records supplied</span>
+            <Layers className="w-3.5 h-3.5 text-emerald-400" />
           </div>
-          <div className="text-xl font-bold text-emerald-400 tracking-tight">+0.45 Sharpe</div>
+          <div className="text-xl font-bold text-emerald-400 tracking-tight">{executionOrders.length} records</div>
           <div className="text-[11px] text-emerald-300 mt-1">
-            Projected ROI +14.2% / 30d
+            No projected return asserted
           </div>
         </div>
       </div>
-
-      {/* AI Regime Executive Briefing (If Available) */}
-      {aiAnalysisSummary && (
-        <div className="mb-6 p-4 bg-gradient-to-r from-blue-950/40 via-indigo-950/30 to-purple-950/20 border border-blue-500/30 rounded-xl">
-          <div className="flex items-center gap-2 text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">
-            <Sparkles className="w-4 h-4 text-blue-400" /> AI Quant Synthesis: {aiAnalysisSummary.dominantRegime || 'Multi-Asset Regime Analysis'}
-          </div>
-          <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-            {aiAnalysisSummary.summary}
-          </p>
-        </div>
-      )}
 
       {/* Navigation Sub-Tabs */}
       <div className="flex items-center gap-1 sm:gap-2 p-1 bg-zinc-900/80 border border-zinc-800 rounded-xl mb-6 overflow-x-auto">
@@ -669,7 +494,7 @@ export const AdaptiveStrategyEngineVisualizer: React.FC<AdaptiveStrategyEngineVi
 
             {pendingTweaks.length === 0 ? (
               <div className="p-8 text-center bg-zinc-900/40 border border-zinc-800 rounded-xl text-zinc-400 text-xs sm:text-sm">
-                No pending parameter tweak proposals. Click <strong>"Run Deep AI Market Audit"</strong> to evaluate fresh trade journal batches.
+                No pending local research proposals. Canonical AI generation is managed in Telegram Hub.
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4">

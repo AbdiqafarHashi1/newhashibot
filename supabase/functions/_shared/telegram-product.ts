@@ -26,6 +26,7 @@ export interface EditorialPublication {
   approval_state: "NOT_REQUIRED" | "PENDING" | "APPROVED" | "REJECTED";
   compliance_state: "PENDING" | "APPROVED" | "REJECTED";
   dedupe_key: string;
+  includes_invitation?: boolean;
 }
 
 const PROHIBITED_TRADING_FIELDS = /(^|[\s_*])(entry|stop(?: loss)?|sl|tp\d*|take profit|leverage|risk override|qualification result|execution command)([\s_*:]|$)/i;
@@ -63,7 +64,7 @@ export function validateEditorialPublication(publication: EditorialPublication, 
 export function renderEditorialPublication(publication: EditorialPublication): string {
   const validation = validateEditorialPublication(publication);
   if (!validation.valid) throw new Error(validation.reason);
-  return [`*${escapeMarkdown(publication.title)}*`, "", ...publication.sections.flatMap((s) => [s.heading ? `*${escapeMarkdown(s.heading)}*` : "", escapeMarkdown(s.body), ""]), `Evidence: ${{LIVE:'Current recorded sources',FORWARD:'Forward observations',RESEARCH:'Historical research'}[publication.evidence_class]}`, `Updated: ${formatEastAfricaTime(publication.generated_at, true)}`, publication.audience === "admin" ? "" : "Market context and education. Use a separately confirmed signal for entry instructions."].filter(Boolean).join("\n");
+  return [`*${escapeMarkdown(publication.title)}*`, "", ...publication.sections.flatMap((s) => [s.heading ? `*${escapeMarkdown(s.heading)}*` : "", escapeMarkdown(s.body), ""]), `Evidence: ${publication.content_type==='EDUCATION'?'Reviewed educational lesson':{LIVE:'Current recorded sources',FORWARD:'Forward observations',RESEARCH:'Historical research'}[publication.evidence_class]}`, `Updated: ${formatEastAfricaTime(publication.generated_at, true)}`, publication.audience === "admin" ? "" : "Market context and education. Use a separately confirmed signal for entry instructions."].filter(Boolean).join("\n");
 }
 
 export interface CanonicalSignalPresentation {

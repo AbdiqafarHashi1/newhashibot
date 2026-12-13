@@ -96,6 +96,9 @@ test('the scanner resolves an hourly basis watch through isolated shadow and onl
     }
     const watch = packets[0].p_events.find((e: any) => e.signal_status === 'CONDITIONAL');
     const confirmation = packets[1].p_events.find((e: any) => e.signal_status === 'CONFIRMED');
+    assert.equal(confirmation.price_basis,'Binance USD-M perpetual reference');
+    assert.equal(confirmation.signal_feed,'https://fapi.binance.com/fapi/v1/klines');
+    assert.equal(confirmation.signal_data_provider,'BINANCE');
     assert.equal(watch.strategy_id, 'basis_shock');
     assert.equal(confirmation.parent_conditional_id, watch.conditional_id);
     assert.equal(confirmation.grade, undefined);
