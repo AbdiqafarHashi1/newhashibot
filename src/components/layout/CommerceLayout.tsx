@@ -23,7 +23,7 @@ export function CommerceLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main>{children}</main>
-      <footer className="border-t border-zinc-800 px-4 py-8 pb-24 text-xs text-zinc-500 sm:px-6 md:pb-8"><div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4"><p>HashiBot · Signals, education and account automation.</p><nav aria-label="Help and support" className="flex gap-5"><Link to="/faq" className="hover:text-zinc-200">FAQ</Link><Link to="/contact" className="hover:text-zinc-200">Contact support</Link><Link to="/app/billing" className="hover:text-zinc-200">Billing & access</Link></nav><p className="w-full max-w-3xl leading-5">Trading involves risk. Signal updates describe price movement on a stated feed; they do not establish your personal trading result. Returns are not guaranteed.</p></div></footer>
+      <footer className="border-t border-zinc-800 px-4 py-8 pb-24 text-xs text-zinc-500 sm:px-6 md:pb-8"><div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4"><p>HashiBot · AI market intelligence, signals and account automation.</p><nav aria-label="Help and support" className="flex gap-5"><Link to="/faq" className="hover:text-zinc-200">FAQ</Link><Link to="/contact" className="hover:text-zinc-200">Contact support</Link><Link to="/app/billing" className="hover:text-zinc-200">Billing & access</Link></nav><p className="w-full max-w-3xl leading-5">Trading involves risk. Signal updates describe price movement on a stated feed; they do not establish your personal trading result. Returns are not guaranteed.</p></div></footer>
     </div>
   );
 }

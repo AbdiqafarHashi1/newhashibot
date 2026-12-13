@@ -351,7 +351,8 @@ export async function runVipBatch(db: any, options: {
       const occupiedHere=candidateGate&&Object.values(advanced.state.active).some(p=>p.published&&!p.primaryDone&&p.symbol===symbol);
       const update=advanceSpotTrend(spots,symbol,history,at,enabled&&!occupiedHere);
       const confirmed=update.events.find(e=>e.signal_status==='CONFIRMED');
-      if(confirmed&&candidateGate&&!candidateGate(vipCandidate(confirmed.parent_conditional_id,symbol,'vip_crypto','LONG','legacy',confirmed.entry_price,confirmed.sl,null,history.candles.map(b=>({at:Date.parse(b.open_time)+WIDTH['1d'],open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume}))))){
+      if(confirmed&&candidateGate&&!candidateGate(vipCandidate(confirmed.parent_conditional_id,symbol,'vip_crypto','LONG','legacy',confirmed.entry_price,confirmed.sl,null,history.candles.map(b=>({at:Date.parse(b.open_time)+WIDTH['1d'],open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume})),
+        {strategyId:DAILY_TREND_ID,frame:'1d',source:'BINANCE_SPOT_KLINES',regime:'Native daily trend rule',entryExpiresAt:Date.parse(confirmed.entry_expires_at),management:'DAILY_SPOT_TRAIL'}))){
         delete spots[symbol];update.events.length=0;
       }
       if(spotWatches[symbol] && at===Date.parse(spotWatches[symbol].expires_at)){

@@ -47,7 +47,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold text-[10px] uppercase tracking-wider">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Market intelligence
+            AI market intelligence
           </span>
           <span>Clear setup conditions, confirmed entries and ongoing updates.</span>
           <Link to="/pricing#pricing-plans" className="text-blue-400 hover:text-blue-300 underline font-medium ml-1">
@@ -412,7 +412,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 <span className="font-extrabold text-xl text-white tracking-tight">Hashi<span className="text-blue-400">Bot</span></span>
               </div>
               <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
-                Clear market setups, explained signals and account automation across Crypto, Forex and Gold. Follow the plan, manage your risk and stay in control from your dashboard.
+                AI market intelligence, systematic signals and practical risk education across Crypto, Forex and Gold. Follow the analysis in Telegram and manage your access from your account.
               </p>
 
               <div className="pt-2 space-y-2 text-xs">

@@ -2,7 +2,9 @@
 
 Owner direction: 12 December 2026, Africa/Nairobi. This follows Phase 4 God Mode and the market-readiness frontend release. It supersedes older checkpoints that called Supabase activation Phase 4.
 
-**13 December update:** deploy the [Professional Signal Mode release](PROFESSIONAL-SIGNAL-MODE-20261213.md) as well. It adds the OpenAI adapter, actual evidence-bound AI analysis, allowance protection, daily education, unified channel caps, data-backed PNG delivery and exact review aggregates. The new professional program replaces the old four-hour Free guide. Confirm the owner's claimed API credit period before enabling the proposed $5 daily / $75 period limits. The program, budget and media remain disabled until connected setup.
+**13 December intelligence update:** also deploy [Signal AI review and assisted onboarding](SIGNAL-AI-REVIEW-AND-ONBOARDING-20261213.md). It adds a bounded scanner candidate reviewer, TP1-only images, corrected manual payment plus WhatsApp onboarding at **0748895235**, and secure owner-assisted customer invitations. The API organization is linked in the owner’s screenshot; confirm that the grant has actually posted and read its expiry before enabling API requests. GPT commentary belongs in Telegram, not the customer website feed. Candidate review starts OFF; begin connected comparison in SHADOW.
+
+**Earlier 13 December update:** deploy the [Professional Signal Mode release](PROFESSIONAL-SIGNAL-MODE-20261213.md) as well. It adds the OpenAI adapter, actual evidence-bound AI analysis, allowance protection, daily education, unified channel caps, data-backed PNG delivery and exact review aggregates. The new professional program replaces the old four-hour Free guide. Confirm the owner's claimed API credit period before enabling the proposed $5 daily / $75 period limits. The program, budget and media remain disabled until connected setup.
 
 ## What is ready, and what is still a connected check
 
@@ -19,13 +21,13 @@ Use the existing Supabase project **`uqiwbzfcntlcyyewawfc`**. Its last observed 
 3. Quiesce existing scanner/editorial/fulfillment/maintenance schedules and execution dispatch while reconciling old configuration. Existing external runners must also remain stopped. A paused project may retain previously active schedules; do not assume a fresh empty installation.
 4. Compare local and remote migration histories with the reviewed activation tooling and `docs/release1/DEPLOYMENT_RUNBOOK.md`. Apply only the missing reviewed migrations in order. Do not edit already-applied migrations or repair history blindly.
 5. Include the prior Phase 4 `20261212160000_signal_editorial_readiness.sql` and this release's manual-commerce, owner-bootstrap and subscriber-delivery migrations. Manual collection starts paused. Confirm that state in Commerce and keep it paused until the controlled connected rehearsal.
-6. Deploy the matching Edge Functions, including the hardened `admin-bootstrap`, before exposing customer signup. Confirm deployed versions. The deploy script discovers the reviewed function set; frontend Git deployment alone is insufficient.
+6. Deploy the matching Edge Functions, including the hardened `admin-bootstrap` and new `admin-customer-invite`, before exposing customer signup. Confirm deployed versions. The deploy script discovers the reviewed function set; frontend Git deployment alone is insufficient.
 
 Free can support schema/function setup, signup, receipt review, Telegram rehearsals and a bounded demo pilot if actual resource use fits. Published limits include a 500 MB database, 500,000 Edge Function invocations and a 150-second Free worker wall-clock limit. These are ceilings, not a capacity guarantee. Start with a small scope, measure duration/invocations/database growth, and expand deliberately. Do not enable every scanner, AI/editorial or execution schedule together. Pro does not supply a broker account, market-data licence or MT5 host.
 
 ## 2. Authentication and owner access
 
-- Confirm the production Site URL and redirect allowlist for the actual public domain and active Netlify host, including each exact `/reset-password` callback. Check registration, confirmation, login, logout, password reset and the preserved return destination on a phone. Login links to `/forgot-password`; resetting requires a genuine Auth recovery event and a server-validated session, not an ordinary cached login or a URL flag.
+- Confirm the production Site URL and redirect allowlist for the actual public domain and active Netlify host, including each exact `/reset-password` and `/accept-invitation` callback. Set server-only `PUBLIC_APP_ORIGIN` to that verified production origin for owner-assisted invitations. Check registration, confirmation, login, logout, password reset and the preserved return destination on a phone. Login links to `/forgot-password`; resetting requires a genuine Auth recovery event and a server-validated session, not an ordinary cached login or a URL flag.
 - Use a normal customer email address outside the Supabase organization for the signup test. The default Supabase mail service is restricted to organization team addresses; configure custom SMTP or the supported mail hook and verify delivery, rate limits and sender authentication.
 - Inspect the existing administrator roster because old test configuration or the former profile-write policy may have left unintended administrators. Preserve the correct owner and record any correction.
 - Public signup always creates a customer. If there is no existing administrator, bind `OWNER_BOOTSTRAP_USER_ID` to the intended verified owner's exact Auth UUID and use the authenticated bootstrap flow. It cannot be claimed by the first arbitrary signup. If an administrator already exists, bootstrap is closed for other users.
@@ -33,16 +35,17 @@ Free can support schema/function setup, signup, receipt review, Telegram rehears
 
 ## 3. Payments and product recognition
 
-Current manual recipient: **0748895225**, M-Pesa Send Money. Confirm the displayed recipient name before publishing the instructions.
+Current manual recipient: **0748895235**, M-Pesa Send Money. Confirm the displayed recipient name before publishing the instructions.
 
 The existing canonical VIP prices are **KES 1,200 for seven paid days** and **KES 3,500 for thirty days**. Seven days is a paid term, not a free trial. Prices shown at checkout must come from current server configuration. Execution collection requires an approved account-specific KES price and a connected account; do not infer a KES conversion from the USD marketing price.
 
 Manual flow:
 
-1. Customer signs up, selects the term, pays and submits the M-Pesa reference, sender details and receipt time.
-2. Submission stays pending and grants no access. The owner matches the reference, amount, sender and recipient statement in Commerce, then approves or rejects with a review reason.
-3. Approval creates the canonical payment, subscription and entitlement atomically. Its evidence says `ADMIN_MANUAL_MPESA` and `provider_api_verified: false`; it does not impersonate Daraja. The purchased term begins at approval or extends existing verified paid time.
-4. The dashboard/Billing page must show the same canonical term and expiry. Duplicate submission or approval must not extend it again. Courtesy manual onboarding remains a distinct owner grant, not a fabricated paid receipt.
+1. Customer confirms the term and active collection amount, pays **0748895235**, then opens the editable WhatsApp handoff to **254748895235** with transaction code, plan, name, signup email and Telegram contact. The link only prepares a message; the customer sends it. Signed-in customers can also submit the canonical receipt directly.
+2. If registration assistance is needed, the owner sends a secure customer invitation from Admin to the customer’s own email. The customer accepts the genuine invitation and chooses their own password. The owner never chooses the customer password, marks an email confirmed manually or grants an admin role. Allowlist the invitation callback and verify actual mail delivery. Record the WhatsApp payment as pending against the confirmed customer email. No entitlement is created by the contact message or invitation.
+3. Submission stays pending and grants no access. The owner matches the reference, amount, sender and recipient statement in Commerce, then approves or rejects with a review reason.
+4. Approval creates the canonical payment, subscription and entitlement atomically. Its evidence says `ADMIN_MANUAL_MPESA` and `provider_api_verified: false`; it does not impersonate Daraja. The purchased term begins at approval or extends existing verified paid time.
+5. The dashboard/Billing page must show the same canonical term and expiry. Duplicate submission or approval must not extend it again. Courtesy manual onboarding remains a distinct owner grant, not a fabricated paid receipt.
 
 For the rehearsal, explicitly enable collection in Commerce only for the controlled test interval and pause it again if any connected stage fails. Do not invite ordinary buyers to pay until their onboarding and delivery path has been observed.
 
@@ -60,6 +63,8 @@ Inventory existing records first. Request a missing channel ID from the owner on
 | `ADMIN` | Private operational alerts, separated from customer rooms. |
 
 One VIP purchase covers both VIP rooms. Existing obsolete `VIP` queue records must be reconciled with the two current audiences; do not point both audiences at one room just to satisfy a configuration check. Preserve execution-customer private messages as their own scope.
+
+First inspect the existing bot with `getMe` and `getWebhookInfo`. “Expired” does not establish that a new bot is necessary: rotate a lost or revoked token through BotFather when the existing bot is still controlled. Create a replacement only if the old bot cannot be recovered, then reconcile its identity, channel administrator rights, links and webhook. Never paste the token in chat or commit it.
 
 Verify the bot username and token, webhook URL/secret, room type and exact numeric ID, and the bot's post/edit/invite/approve/restrict permissions required by the current transport. Use a customer's one-use deep link to bind identity; do not substitute a manually typed username. Validate fresh personal join links, a genuine join request and the corresponding membership receipt in each room.
 
@@ -89,7 +94,23 @@ Subscribers should receive the original setup, why it is being watched, its decl
 
 For a strategy that declares two targets, publish **TP1 reached** and **TP2 reached** from observed market prices, with the original signal reference and source. Retain honest stop/invalidation, expiry, cancellation and unresolved states. A target-free trailing strategy keeps its own management description; never invent TP2 for it. A reference-price event is not a customer's broker fill, realised profit or a cash-return statement. Do not publish paper dollar P&L or turn TP1 into a claim that every customer won.
 
+Only a verified, explicitly named **TP1** milestone may create an optional PNG. The image renderer reads recorded facts and consumes no OpenAI image tokens; ordinary compute, storage and bandwidth still apply. Text is sent first. Entries, TP2, stops, losses, expiry and trailing/full-strategy exits stay text-only. Deploy the matching `phase-o-worker` as well: legacy editorial chart/recap attachments are blocked for Telegram; only the verified TP1 delivery path can publish subscriber images. Native ROI exits internally mapped to TP1 are not a named first-target milestone. Free receives a price-safe TP1 card only if that same signal already had a real Free preview.
+
 Reconcile existing approved education, market analysis, risk reminders, Free incentives and editorial schedules. Check each message's intended audience, current approval, quiet hours, cooldown and actual Nairobi send time before enabling the bounded schedule. Do not create performance promises or send repeated promotional content to VIP simply because a scheduler is working.
+
+
+## 6A. Connect OpenAI and measure candidate review
+
+1. In API billing, verify the issued grant, organization/project, current balance, expiry and any other spending. The owner’s account-link screenshot alone does not prove the balance is usable. Create a dedicated server project key with Responses access and store `OPENAI_API_KEY` in Supabase secrets. Never use a frontend `VITE_` key or paste the key into chat.
+2. Verify the deployed Responses adapter and the current model price rows. Substantive analysis uses the configured `gpt-6.2-sol` with supported reasoning; routine content can use `gpt-6-luna`. Check model access using one bounded test only after the key, budget and real credit period are configured. The application reserves dollar and token allowance before a call, then reconciles actual response usage; unknown charges keep their reservation.
+3. Retain the proposed **$75 per actual credit period / $5 busy-day maximum**, adjusted downward if the grant is smaller or other projects share it. These are HashiBot limits, not a guarantee that all organization spending is capped. Do not auto-buy credits or enable billing recharge as part of this setup.
+4. Deploy the scanner review migration and matching `market-scanner` plus `phase-o-agents`. In Telegram Hub → Content, configure **SHADOW** for the first trial, at most **24 review requests per Nairobi day**, a **five-minute minimum interval**, **12 candidates per batch**, and a seven-day approval. The shared cost/token budget remains a second limit. OFF uses no scanner AI calls.
+5. Confirm one eligible Signal Mode batch produces immutable baseline/AI/final choices and a generation receipt. Repeat the same candidate/evidence batch and confirm reuse. Expire approval, remove a test credential, exhaust a test allowance and supply an invalid model result in controlled tests: the existing selection must continue with an explicit failure/review status. Do not use live customer channels for synthetic results.
+6. Compare candidate choices and resulting price paths before selecting RERANK. RERANK can move eligible candidates only within the configured shift and still runs existing direction conflict and capacity checks. It cannot invent candidates or edit entry/stop/targets, and this Signal Mode setting does not affect execution modes.
+7. Verify actual briefings cite fresh admitted market/news evidence. A model name or URL does not provide live data by itself. The current adapter does not enable OpenAI hosted web search or generative-image tools. Failed article fetches remain unavailable; add a separately bounded search integration only if a later release implements and verifies its retrieval, citation and cost path.
+8. Verify customer website requests never fetch GPT commentary or private scanner-review records. Subscriber commentary is Telegram-only; Admin can inspect diagnostics and review receipts. Normal customer signal history remains available.
+
+A 24-hour run measures post volume, delivery, latency and spending. It cannot establish improved strategy expectancy or a reliable win-rate increase. Keep the full cohort, including skipped candidates, stops, expiry and unresolved events. Use longer forward observations and chronological held-out tests for strategy claims.
 
 ## 7. Required connected receipts
 
@@ -99,6 +120,9 @@ Record timestamps, scoped non-secret IDs and outcomes in a new dated receipt fil
 |---|---|---|
 | Normal signup | Non-owner customer confirms email and returns to intended page; role remains customer. | Pending restoration |
 | Free access | Website/Free channel works without checkout or paid grant. | Pending restoration |
+| Assisted invitation | Owner sends to the customer’s own email; genuine invitation acceptance sets the customer’s password; no role escalation or automatic payment approval. | Pending restoration |
+| AI review and budget | One genuine bounded candidate batch, baseline/AI/final choice, actual usage, cache reuse and explicit fallback status. | Pending restoration |
+| TP1 media | Genuine named TP1 follows confirmed text in the same room; TP2/stops/other exits remain text-only and Free reveals no private prices. | Pending real TP1 |
 | Manual VIP purchase | Real controlled receipt, owner review, canonical term/expiry and dashboard access. | Pending restoration |
 | Telegram link | One-use token binds the same authenticated customer to the intended Telegram user. | Pending restoration |
 | Both VIP rooms | Separate join request, bot approval and membership observation for Crypto and Forex/Gold. | Pending restoration |
@@ -124,10 +148,11 @@ Observe Start request → runner acknowledgement → protected demo order → ma
 1. Pay outstanding Supabase invoices, restore the existing project and tell us when it is accessible.
 2. Confirm the owner login email and a separate test customer email/Telegram account. We can recover UUIDs from the restored project.
 3. Confirm access to the bot and four intended rooms, and grant missing bot rights. Provide only IDs/usernames that cannot be recovered; enter tokens securely.
-4. Confirm the displayed M-Pesa recipient name for 0748895225. Perform one controlled payment and match it in the actual recipient statement during the rehearsal.
-5. Provide an eligible market-data account/token through secure setup if OANDA is chosen. We will check Gold coverage and the intended usage terms before paid publication.
-6. Choose the first demo execution provider/account. MT5 host and terminal setup can follow without blocking Telegram Signal Mode tests.
-7. Later: supply the approved Daraja/Till configuration and decide on Pro after the first measured setup/pilot.
+4. Confirm the displayed M-Pesa recipient name for 0748895235. Perform one controlled payment and match it in the actual recipient statement during the rehearsal.
+5. Verify the OpenAI credit grant and expiry, then enter a dedicated API key through secure server setup. No key in chat.
+6. Provide an eligible market-data account/token through secure setup if OANDA is chosen. We will check Gold coverage and the intended usage terms before paid publication.
+7. Choose the first demo execution provider/account. MT5 host and terminal setup can follow without blocking Telegram Signal Mode tests.
+8. Later: supply the approved Daraja/Till configuration and decide on Pro after the first measured setup/pilot.
 
 Everything recoverable from existing configuration—channel IDs, provider IDs, old schedules, migrations, products and current owner identity—should be reconciled by the implementation worker rather than asked for again.
 

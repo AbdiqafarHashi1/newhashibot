@@ -10,6 +10,7 @@ import { ConditionalSignalsPanel } from '../../components/operations/Conditional
 import { PhaseOAgentsOperations } from '../../components/operations/PhaseOAgentsOperations';
 import { ReleaseSchedules } from '../../components/operations/ReleaseSchedules';
 import { ProfessionalSignalProgram } from '../../components/operations/ProfessionalSignalProgram';
+import { ScannerAiReviewPanel } from '../../components/operations/ScannerAiReviewPanel';
 import { SignalDaySummary } from '../../components/operations/SignalDaySummary';
 
 const tabs = [
@@ -38,6 +39,7 @@ export default function TelegramHub() {
     {tab === 'day' && <><SignalDaySummary/><TelegramDayReview/></>}
     {tab === 'content' && <>
       <ProfessionalSignalProgram/>
+      <ScannerAiReviewPanel/>
       <section className="rounded-xl border border-zinc-800 p-4 sm:p-5">
         <h2 className="text-lg font-semibold">Subscriber content policy</h2>
         <dl className="mt-4 grid gap-4 text-sm md:grid-cols-3">

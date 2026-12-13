@@ -1,0 +1,174 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {vipCandidate,selectVipCandidates,coordinateVipBatches,type VipCandidate} from '../../supabase/functions/_shared/vip-engine/unified-arbitration.ts';
+import {SCANNER_AI_SCOPE,activeScannerAiPolicy,admittedScannerNews,scannerReviewInput,scannerReviewBatchKey,validateScannerAiOutput,type ScannerAiPolicy,type ScannerReviewInput} from '../../supabase/functions/_shared/scanner-ai-review.ts';
+import {reviewScannerCandidates} from '../../supabase/functions/_shared/scanner-ai-review-runtime.ts';
+import type {AiGenerationResult} from '../../supabase/functions/_shared/ai-generation.ts';
+import {handleScannerAiAdminAction} from '../../supabase/functions/_shared/scanner-ai-review-admin.ts';
+
+const now=Date.parse('2026-12-13T03:00:00Z');
+const policy:ScannerAiPolicy={id:1,version:2,mode:'SHADOW',max_candidates:12,max_rank_shift:2,daily_review_limit:24,min_interval_seconds:300,timeout_ms:8000,max_output_tokens:2400,approved_by:'owner',approved_at:new Date(now-60000).toISOString(),valid_until:new Date(now+7*86400000).toISOString()};
+function candidate(id:string,score=80,symbol='BTCUSDT',lane:VipCandidate['lane']='native'):VipCandidate{
+  const rows=Array.from({length:55},(_,i)=>({at:now-60000-(54-i)*300000,open:100+i/10,high:101+i/10,low:99+i/10,close:100.8+i/10,volume:100}));
+  return {...vipCandidate(id,symbol,'vip_crypto','LONG',lane,106.2,103,112,rows,
+    {strategyId:'NATIVE-TREND',frame:'5m',source:lane==='native'?'BINANCE_SPOT_KLINES':'BINANCE_USDM_KLINES',regime:'Qualified native trend',entryExpiresAt:now+300000,management:'Native target and stop'}),score};
+}
+const candidates=()=>[candidate('first',90),candidate('alternative',89,'BTCUSDT','legacy'),candidate('other',80,'ETHUSDT')];
+const input=(cs=candidates(),p=policy)=>scannerReviewInput(cs,{pipelineMode:'PUBLISH',now,policy:p});
+function claim(sourceId:string,text='The supplied close placement supports this comparison while the stop geometry remains a limitation.'){
+  return {text,sourceIds:[sourceId],factRefs:[]};
+}
+function output(i:ScannerReviewInput,order=[...i.baselineOrder]){
+  return {assessment:[claim('candidate:'+i.candidates[0].id)],ranking:order.map(id=>({candidateId:id,reason:claim('candidate:'+id)})),
+    conflicts:i.conflictGroups.map(candidateIds=>({candidateIds,explanation:claim('candidate:'+candidateIds[0],'Opposing qualified directions require abstention until the original strategy rules resolve the conflict.')})),
+    researchSuggestions:[{candidateIds:[i.candidates[0].id],hypothesis:claim('candidate:'+i.candidates[0].id,'A stronger close placement might help distinguish otherwise comparable native setups.'),validationPlan:'Compare the preserved baseline on held-out observations including costs, conflicts and drawdowns before proposing any rule change.'}],
+    uncertainties:[claim('coverage','Current news coverage is unavailable, so external catalysts remain uncertain.')]};
+}
+const aiResult=(requestKey:string,structured:unknown):AiGenerationResult=>({text:JSON.stringify(structured),structured,provider:'openai',model:'fixture-model',responseId:'resp_fixture',requestId:'req_fixture',requestKey,generationId:'generation-fixture',inputTokens:500,outputTokens:300,totalTokens:800,reasoningTokens:50,cachedInputTokens:0,cacheWriteTokens:0,latencyMs:200,estimatedCostUsd:.01,generatedAt:new Date(now).toISOString()});
+
+test('review context keeps native terms, source symbol, completed candles and missing news honest',()=>{
+  const c=candidate('trail',80,'1000PEPEUSDT','legacy');c.context!.target=null;c.context!.management='Native ROI / indicator exit';
+  const i=input([c]);const e=i.evidence[0];
+  assert.equal(e.symbol,'PEPEUSDT');assert.match(e.url!,/fapi\.binance.*symbol=1000PEPEUSDT/);
+  assert.equal(e.facts.target,null);assert.equal(e.facts.entry,c.context!.entry);assert.equal(e.facts.stop,c.context!.stop);
+  assert.equal(i.candidates[0].context!.bars.length,6);assert.match(String(i.evidence.at(-1)!.facts.newsScope),/unavailable/);
+  assert.equal(i.baselineWinners[0],'trail');assert.equal(c.context!.target,null);
+});
+test('forex requires the exact selected feed identity and price basis; it never labels a spot series as futures',()=>{
+  const c=candidate('fx',80,'EURUSD');c.channel='vip_forex_gold';c.context!.source='SIGNAL_FOREX_READER';
+  assert.throws(()=>input([c]),/SOURCE_BINDING_REQUIRED/);
+  const i=scannerReviewInput([c],{pipelineMode:'PUBLISH',now,policy,forexSource:{identity:'oanda:practice:feed',provider:'OANDA',priceBasis:'OANDA practice bid · reference price'}});
+  assert.equal(i.evidence[0].source,'oanda:practice:feed');assert.equal(i.evidence[0].url,null);assert.match(String(i.evidence[0].facts.priceBasis),/practice bid/);
+  assert.match(input([candidate('spot')]).evidence[0].url!,/^https:\/\/api\.binance\.com\/api\/v3\/klines/);
+});
+test('missing, malformed, future, expiring or oversized candidate evidence never reaches GPT',()=>{
+  for(const mutate of [(c:VipCandidate)=>delete c.context,(c:VipCandidate)=>c.context!.bars[0].high=0,(c:VipCandidate)=>c.context!.bars.at(-1)!.at=now+60000,(c:VipCandidate)=>c.context!.entryExpiresAt=now+1000]){
+    const c=candidate('bad');mutate(c);assert.throws(()=>input([c]),/CANDIDATE_EVIDENCE_INVALID/);
+  }
+  assert.throws(()=>input([candidate('same'),candidate('same')]),/CANDIDATE_BOUNDS/);
+  assert.throws(()=>input(candidates(),{...policy,max_candidates:2}),/CANDIDATE_BOUNDS/);
+});
+test('long-frame observations retain their real source close instead of pretending to be a current tick',()=>{
+  const c=candidate('daily');c.context!.frame='1d';c.context!.bars=c.context!.bars.map((b,i)=>({...b,at:now-23*3600000-(5-i)*86400000}));
+  const i=input([c]);assert.equal(i.evidence[0].observedAt,new Date(now-23*3600000).toISOString());assert.equal(i.evidence[0].facts.frame,'1d');
+  c.context!.bars=c.context!.bars.map(b=>({...b,at:b.at-2*3600000}));assert.throws(()=>input([c]),/CANDIDATE_EVIDENCE_INVALID/);
+});
+test('only fresh source news is admitted; GPT summaries and stale or secret-bearing URLs are not news',()=>{
+  const e={id:'news',kind:'ARTICLE_EXCERPT',source:'Federal Reserve',url:'https://www.federalreserve.gov/newsevents/pressreleases/test.htm',symbol:null,observedAt:new Date(now-60000).toISOString(),retrievedAt:new Date(now-30000).toISOString(),expiresAt:new Date(now+600000).toISOString(),facts:{headline:'Policy statement',excerpt:'The official statement describes current policy conditions and material uncertainty. '.repeat(3),contentHash:'a'.repeat(64)}};
+  const rows=[{market:'forex',metadata:{analysis_input_evidence:[e],analysis:{content:{text:'The model invented a source'}}}}];
+  const admitted=admittedScannerNews(rows,now);assert.equal(admitted.length,1);assert.equal(admitted[0].facts.excerpt,e.facts.excerpt);
+  for(const bad of [{...e,expiresAt:new Date(now-1).toISOString()},{...e,expiresAt:'not-a-date'},{...e,url:e.url+'?token=secret'},{...e,facts:{...e.facts,contentHash:'unverified'}}])assert.equal(admittedScannerNews([{market:'forex',metadata:{analysis_input_evidence:[bad]}}],now).length,0);
+});
+test('material batch key ignores polling clock and discovery order but changes for terms, source identity or policy',async()=>{
+  const a=input(),b=scannerReviewInput([...candidates()].reverse(),{pipelineMode:'PUBLISH',now:now+1000,policy});
+  const key=await scannerReviewBatchKey(a,2);assert.equal(key,await scannerReviewBatchKey(b,2));
+  const changed=candidates();changed[0].context!.stop-=.1;
+  assert.notEqual(key,await scannerReviewBatchKey(input(changed),2));assert.notEqual(key,await scannerReviewBatchKey(a,3));
+  const other=input();other.evidence[0].source='different-feed';assert.notEqual(key,await scannerReviewBatchKey(other,2));
+});
+test('strict structured review can reorder only the qualified set within the displacement bound',()=>{
+  const i=input(),o=output(i,['alternative','first','other']);
+  assert.deepEqual(validateScannerAiOutput(o,i,1).ranking.map(r=>r.candidateId),['alternative','first','other']);
+  assert.deepEqual([...selectVipCandidates(i.candidates,o.ranking.map(r=>r.candidateId))],['alternative','other']);
+  assert.throws(()=>validateScannerAiOutput(o,i,0),/RANK_SHIFT_EXCEEDED/);
+  for(const ids of [['alternative','first'],['alternative','alternative','other'],['new-candidate','first','other']])assert.throws(()=>validateScannerAiOutput(output(i,ids),i,2),/CANDIDATE_SET_CHANGED/);
+});
+test('opposing directions remain unconditional abstentions, including cross-venue aliases',()=>{
+  const long=candidate('long',95,'PEPEUSDT'),short=candidate('short',94,'1000PEPEUSDT','legacy');
+  short.direction='SHORT';short.context!.stop=110;short.context!.target=100;
+  const i=input([long,short,candidate('other',90,'ETHUSDT')]),o=output(i);
+  validateScannerAiOutput(o,i,2);assert.deepEqual(i.conflictIds,['long','short']);assert.deepEqual(i.baselineOrder,['other']);
+  assert.throws(()=>validateScannerAiOutput({...o,ranking:[...o.ranking,{candidateId:'long',reason:claim('candidate:long')}]},i,2),/CANDIDATE_SET_CHANGED/);
+  assert.throws(()=>validateScannerAiOutput({...o,conflicts:[]},i,2),/CONFLICTS_REQUIRED/);
+  assert.deepEqual([...selectVipCandidates(i.candidates,['long','other','short'])],['other']);
+});
+test('a conflict-only batch explains the abstention without inventing a tradable candidate',()=>{
+  const long=candidate('long'),short=candidate('short');short.direction='SHORT';short.context!.stop=110;short.context!.target=100;
+  const i=input([long,short]),o=output(i);assert.deepEqual(i.baselineOrder,[]);assert.deepEqual(i.baselineWinners,[]);
+  validateScannerAiOutput(o,i,0);assert.equal(o.ranking.length,0);assert.equal(o.conflicts.length,1);
+  assert.deepEqual([...selectVipCandidates(i.candidates,[])],[]);
+});
+test('claims must cite actual candidate/source facts and cannot invent levels, probabilities or live rule changes',()=>{
+  const i=input();
+  for(const text of ['Expected win probability is excellent.','This setup has a 95% success rate.','Set your stop at the new level.','The price will rise from this setup.','See https://invented.example/news for evidence.']){
+    const o=output(i);o.ranking[0].reason.text=text;assert.throws(()=>validateScannerAiOutput(o,i,2),/UNSUPPORTED_CLAIM|NUMERIC_CLAIM/);
+  }
+  const o=output(i);o.ranking[0].reason=claim('coverage');assert.throws(()=>validateScannerAiOutput(o,i,2),/REASON_UNGROUNDED/);
+  const bad=output(i) as any;bad.ranking[0].reason.factRefs=[{sourceId:'candidate:first',field:'inventedTarget'}];assert.throws(()=>validateScannerAiOutput(bad,i,2),/FACT_REFERENCE_INVALID/);
+  bad.ranking[0].reason.factRefs=[{sourceId:'candidate:first',field:'stop'}];validateScannerAiOutput(bad,i,2);
+  bad.researchSuggestions[0].validationPlan='Change the production rule immediately to improve performance.';assert.throws(()=>validateScannerAiOutput(bad,i,2),/RESEARCH_VALIDATION_REQUIRED/);
+});
+
+function mockDb(mode:ScannerAiPolicy['mode']='SHADOW'){
+  const state={policy:{...policy,mode},reviews:new Map<string,any>(),claims:0,finishes:0,reads:0,finishFailure:false,policyChanged:false};
+  const db={from(name:string){state.reads++;const q:any={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,order:()=>q,limit:async()=>({data:[],error:null}),maybeSingle:async()=>({data:state.policy,error:null})};if(name!=='scanner_ai_review_policy'&&name!=='intelligence_events')throw Error('unexpected source');return q;},
+    async rpc(name:string,args:any){
+      if(name==='begin_scanner_ai_review'){
+        state.claims++;const old=state.reviews.get(args.p_batch_key);if(old)return {data:{state:'CACHED',review:old},error:null};
+        const i=args.p_input,row={id:'review-fixture',claim_token:'claim-fixture',batch_key:args.p_batch_key,scope:i.scope,pipeline_mode:i.pipelineMode,policy_version:state.policy.version,mode:state.policy.mode,status:'PENDING',expires_at:i.expiresAt,baseline_order:i.baselineOrder,baseline_winners:i.baselineWinners,selected_order:i.baselineOrder,selected_winners:i.baselineWinners};
+        state.reviews.set(args.p_batch_key,row);return {data:{state:'CLAIMED',review:row},error:null};
+      }
+      if(name==='finish_scanner_ai_review'){
+        state.finishes++;if(state.finishFailure)return {data:null,error:{message:'offline'}};
+        const row=[...state.reviews.values()][0],reason=args.p_safe_reason??(state.policyChanged?'SCANNER_AI_POLICY_CHANGED':null),applied=!reason&&state.policy.mode==='RERANK';
+        Object.assign(row,{status:reason?'FALLBACK':applied?'RERANK_SELECTED':'SHADOW',safe_reason:reason,output:args.p_output,proposed_order:args.p_proposed_order,proposed_winners:args.p_proposed_winners,selected_order:applied?args.p_proposed_order:row.baseline_order,selected_winners:applied?args.p_proposed_winners:row.baseline_winners,provenance:args.p_provenance,generation_id:args.p_generation_id});
+        return {data:structuredClone(row),error:null};
+      }
+      throw Error('unexpected rpc '+name);
+    }};
+  return {db,state};
+}
+const options={scope:SCANNER_AI_SCOPE,pipelineMode:'PUBLISH',scannerRunId:'scanner-fixture',now:()=>now};
+test('OFF, execution scope, no candidates and expired approval dispatch zero model calls',async()=>{
+  let calls=0;const generate:any=async()=>{calls++;throw Error('must not run');};
+  const {db,state}=mockDb('OFF');assert.equal((await reviewScannerCandidates(db,candidates(),{...options,generate})).receipt.status,'OFF');assert.equal(state.reads,1);
+  state.policy.mode='RERANK';assert.equal((await reviewScannerCandidates(db,candidates(),{...options,scope:'OBSERVED_ACCOUNT_EXECUTION',generate})).receipt.reason,'SCANNER_AI_SCOPE_DENIED');
+  assert.equal((await reviewScannerCandidates(db,[],{...options,generate})).receipt.status,'NO_CANDIDATES');
+  state.policy.valid_until=new Date(now-1).toISOString();assert.equal((await reviewScannerCandidates(db,candidates(),{...options,generate})).receipt.reason,'SCANNER_AI_POLICY_INACTIVE');
+  assert.equal(calls,0);assert.equal(state.claims,0);assert.equal(activeScannerAiPolicy(state.policy,now),false);
+});
+test('SHADOW records the genuine AI alternative but publishes the baseline; identical batch reuses one paid request',async()=>{
+  const {db,state}=mockDb('SHADOW');let calls=0;
+  const generate:any=async(_db:any,r:any)=>{calls++;assert.equal(r.operation,'scanner_candidate_review');assert.equal(r.maxOutputTokens,2400);return aiResult(r.requestKey,output(r.input,['alternative','first','other']));};
+  const a=await reviewScannerCandidates(db,candidates(),{...options,generate});assert.equal(a.order,undefined);assert.equal(a.receipt.status,'SHADOW');assert.equal(a.receipt.applied,false);
+  const row=[...state.reviews.values()][0];assert.deepEqual(row.selected_winners,['first','other']);assert.deepEqual(row.proposed_winners,['alternative','other']);
+  const b=await reviewScannerCandidates(db,[...candidates()].reverse(),{...options,generate});assert.equal(b.receipt.cacheHit,true);assert.equal(b.order,undefined);assert.equal(calls,1);assert.equal(state.finishes,1);
+});
+test('expired unchanged reviews remain baseline even after the request interval; freshness never renews a paid receipt',async()=>{
+  const {db}=mockDb('RERANK'),cs=candidates();for(const c of cs)c.context!.entryExpiresAt=now+600000;let calls=0;
+  const generate:any=async(_db:any,r:any)=>{calls++;return aiResult(r.requestKey,output(r.input,['alternative','first','other']));};
+  assert.equal((await reviewScannerCandidates(db,cs,{...options,generate})).receipt.applied,true);
+  for(const delta of [91000,310000]){
+    const r=await reviewScannerCandidates(db,cs,{...options,generate,now:()=>now+delta});assert.equal(r.order,undefined);assert.equal(r.receipt.cacheHit,true);assert.equal(r.receipt.reason,'SCANNER_AI_CACHED_REVIEW_UNUSABLE');
+  }
+  assert.equal(calls,1);
+});
+test('opt-in RERANK is durable before real coordinator selection and preserves plan/execution fields',async()=>{
+  const {db}=mockDb('RERANK'),cs=candidates(),before=JSON.stringify(cs);let allowed:string[]=[];
+  const generate:any=async(_db:any,r:any)=>aiResult(r.requestKey,output(r.input,['alternative','first','other']));
+  const result=await coordinateVipBatches(async a=>{for(const c of cs.filter(c=>c.lane==='native'))a.collect(c);a.defer(async gate=>{allowed.push(...cs.filter(c=>c.lane==='native'&&gate(c)).map(c=>c.id));return {occupied:[],errors:[]};});return {occupied:[],errors:[]};},async(_,a)=>{a.collect(cs[1]);a.defer(async gate=>{if(gate(cs[1]))allowed.push(cs[1].id);return {};});return {};},{review:c=>reviewScannerCandidates(db,c,{...options,generate})});
+  assert.equal(result.review!.applied,true);assert.deepEqual(allowed.sort(),['alternative','other']);assert.equal(JSON.stringify(cs),before);
+});
+test('invalid output, missing allowance, persistence failure and a paused policy each preserve baseline explicitly',async()=>{
+  for(const failure of ['invalid','budget','persist','pause']){
+    const {db,state}=mockDb('RERANK');state.finishFailure=failure==='persist';state.policyChanged=failure==='pause';
+    const generate:any=async(_db:any,r:any)=>{if(failure==='budget')throw Error('AI_COST_CAP_EXHAUSTED');return aiResult(r.requestKey,output(r.input,failure==='invalid'?['new-id']:['alternative','first','other']));};
+    const r=await reviewScannerCandidates(db,candidates(),{...options,generate});assert.equal(r.order,undefined,failure);assert.equal(r.receipt.applied,false,failure);assert.equal(r.receipt.status,'FALLBACK');assert.ok(r.receipt.reason);
+  }
+});
+test('coordinator rejects a selected ID with changed terms and safely falls back when review throws',async()=>{
+  const c=candidate('original');let mutatedAllowed=true,originalAllowed=false;
+  await coordinateVipBatches(async a=>{a.collect(c);a.defer(async gate=>{mutatedAllowed=gate({...c,context:{...c.context!,stop:102}});originalAllowed=gate(c);return {occupied:[],errors:[]};});return {occupied:[],errors:[]};},async()=>({}),{review:async()=>{throw Error('offline');}});
+  assert.equal(mutatedAllowed,false);assert.equal(originalAllowed,true);
+});
+test('admin saves preserve expiring optimistic authority and do not invoke generation',async()=>{
+  let rpc:any;const db={rpc:async(name:string,args:any)=>{rpc={name,args};return {data:{...policy,version:3},error:null};}};
+  await handleScannerAiAdminAction(db,'owner',{...policy,action:'SAVE_SCANNER_AI_POLICY',expected_version:2,mode:'OFF'});
+  assert.equal(rpc.name,'save_scanner_ai_review_policy');assert.equal(rpc.args.p_actor,'owner');assert.equal(rpc.args.p_valid_until,null);
+  await assert.rejects(handleScannerAiAdminAction(db,'owner',{...policy,action:'SAVE_SCANNER_AI_POLICY',expected_version:2,max_rank_shift:6}),/POLICY_INVALID/);
+});
+test('real scanner integration reviews only its primary VIP batch and never overwrites customer signal prose',()=>{
+  const scanner=readFileSync('supabase/functions/market-scanner/index.ts','utf8');assert.match(scanner,/mode===vipMode\?\{review:candidates=>reviewScannerCandidates/);assert.match(scanner,/scope:'VIP_SIGNAL_SELECTION'/);
+  const reviewer=readFileSync('supabase/functions/_shared/scanner-ai-review-runtime.ts','utf8');assert.doesNotMatch(reviewer,/from\(['"]signals['"]\)|sendMessage|sendPhoto|fetch\(/);
+});

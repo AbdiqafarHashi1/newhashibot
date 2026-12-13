@@ -67,7 +67,7 @@ export default function FAQ() {
       id: 'pay-1',
       category: 'Payments & M-Pesa',
       q: 'How do I pay using M-Pesa?',
-      a: 'Open Pricing while signed in and follow the current payment instructions. For manual M-Pesa, the payment number is 0748895225. Submit your transaction reference in your account; an administrator verifies the received payment before activating access. Automatic M-Pesa checkout will appear when configured. Never share your M-Pesa PIN.',
+      a: 'Open Pricing and confirm the current amount. For manual M-Pesa, pay 0748895235 and send your transaction code, plan, signup email and Telegram contact to the same number on WhatsApp. We verify payment and can help you register before linking your account and Telegram access. Signed-in customers can also submit a receipt directly. Automatic checkout appears when configured. Never share your M-Pesa PIN.',
     },
     {
       id: 'pay-2',

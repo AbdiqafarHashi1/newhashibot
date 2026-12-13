@@ -7,6 +7,7 @@ async function fixture(page:Page,unavailable=false){
  const user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',email:'owner@example.test',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
  await page.addInitScript(({ref,user})=>{const expires_at=Math.floor(Date.now()/1000)+3600;localStorage.setItem(`sb-${ref}-auth-token`,JSON.stringify({access_token:`e30.${btoa(JSON.stringify({sub:user.id,role:'authenticated',exp:expires_at}))}.fixture`,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at,user}));},{ref:EXPECTED_SUPABASE_PROJECT_REF,user});
  let program={enabled:false,education_enabled:true,free_enabled:true,daily_vip_limit:4,daily_free_limit:3,valid_until:null as string|null,version:1};
+ let scannerPolicy={id:1,version:1,mode:'OFF',max_candidates:12,max_rank_shift:2,daily_review_limit:24,min_interval_seconds:300,timeout_ms:8000,max_output_tokens:2400,valid_until:null as string|null};
  const policy={enabled:false,daily_cost_cap_microusd:0,period_cost_cap_microusd:0,daily_token_cap:0,period_token_cap:0,credit_period_start:null,credit_period_end:null};
  await page.route('**/*.supabase.co/**',async route=>{
   const path=new URL(route.request().url()).pathname;
@@ -19,6 +20,8 @@ async function fixture(page:Page,unavailable=false){
   if(path.endsWith('/set_subscriber_media_enabled')){const body=route.request().postDataJSON();actions.push(body);return route.fulfill({json:[{enabled:body.p_enabled}]});}
   if(path.endsWith('/phase-o-agents')){
    const body=route.request().postDataJSON();
+   if(body.action==='SCANNER_AI_OVERVIEW')return route.fulfill({json:{state:'OK',policy:scannerPolicy,recent:[],day:{}}});
+   if(body.action==='SAVE_SCANNER_AI_POLICY'){actions.push(body);scannerPolicy={...scannerPolicy,...body,version:scannerPolicy.version+1};return route.fulfill({json:{state:'SAVED',policy:scannerPolicy}});}
    if(body.action==='AI_USAGE')return route.fulfill({json:{policy,requests:[],usage:{day_cost_microusd:0,period_cost_microusd:0,day_tokens:0,period_tokens:0}}});
    if(body.action==='SAVE_AI_BUDGET'){actions.push(body);return route.fulfill({json:{state:'SAVED'}});}
    if(body.action==='SIGNAL_MODE_READINESS')return route.fulfill({json:{state:'OK',data:assessSignalModeReadiness({scanner:null,controls:null,channels:null,schedules:null,roles:null,destinations:null,guides:null,campaigns:null,feeds:null},()=>undefined)}});
@@ -40,7 +43,7 @@ test('professional program makes budget dates explicit, saves bounded controls a
  await program.getByRole('button',{name:'Save and enable within allowance'}).click();
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_BUDGET'&&x.daily_cost_cap_microusd===5_000_000&&x.period_cost_cap_microusd===75_000_000&&x.credit_period_end==='2027-01-09T00:00:00.000Z')).toBe(true);
  await program.getByRole('button',{name:'Approve program for 30 days'}).click();await expect.poll(()=>actions.some(x=>x.p_enabled===true&&x.p_vip_limit===4&&x.p_free_limit===3)).toBe(true);
- await program.getByRole('button',{name:'Enable data-backed images'}).click();await expect(program.getByRole('button',{name:'Pause data-backed images'})).toBeVisible();
+ await program.getByRole('button',{name:'Enable TP1 images'}).click();await expect(program.getByRole('button',{name:'Pause TP1 images'})).toBeVisible();
  await program.getByText('Review the 14 reusable lessons',{exact:true}).click();await expect(program.getByRole('heading',{name:'14. Confidence needs a definition'})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.screenshot({path:`test-results/professional-signal-program-${test.info().project.name}.png`,fullPage:true});
@@ -53,4 +56,22 @@ test('unavailable backend cannot enable AI, editorial or media through default f
  await expect(program.getByRole('button',{name:'Approve program for 30 days'})).toBeDisabled();
  await expect(program.getByRole('button',{name:'Image setting unavailable'})).toBeDisabled();
  expect(actions).toHaveLength(0);
+});
+
+test('scanner AI starts paused and comparison mode records an explicit bounded policy without changing execution',async({page})=>{
+ const actions=await fixture(page);await page.goto('/admin/telegram?tab=content');
+ const review=page.getByRole('region',{name:'Scanner AI candidate review'});
+ await expect(review.getByText('OFF',{exact:true})).toBeVisible();
+ await expect(review.getByLabel('Maximum review requests / Nairobi day')).toHaveValue('24');
+ await expect(review.getByLabel('Minimum seconds between new reviews')).toHaveValue('300');
+ await expect(review.getByText('No connected review receipts yet.')).toBeVisible();
+ await review.getByRole('radio',{name:/^Compare first/}).check();
+ await review.getByRole('button',{name:'Save scanner review policy'}).click();
+ await expect.poll(()=>actions.some(x=>x.action==='SAVE_SCANNER_AI_POLICY'&&x.mode==='SHADOW'&&x.expected_version===1&&x.max_rank_shift===2&&x.daily_review_limit===24)).toBe(true);
+ await expect(review.getByText('SHADOW',{exact:true})).toBeVisible();
+ expect(actions.some(x=>x.mode==='RERANK')).toBe(false);
+ await review.getByRole('button',{name:'Pause candidate review'}).click();
+ await expect.poll(()=>actions.some(x=>x.action==='SAVE_SCANNER_AI_POLICY'&&x.mode==='OFF'&&x.expected_version===2)).toBe(true);
+ await expect(review.getByText('OFF',{exact:true})).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

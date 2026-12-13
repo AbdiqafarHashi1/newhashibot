@@ -1,5 +1,10 @@
-import type { Bar, Channel, Direction } from './types.ts';
-export type VipCandidate={id:string;symbol:string;channel:Channel;direction:Direction;lane:'native'|'legacy';score:number};
+import type { Bar, Channel, Direction, Timeframe } from './types.ts';
+export type CandidateContext={strategyId:string;frame:Timeframe;source:'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';
+ regime:string;entryExpiresAt:number;management:string;sourceSymbol:string;entry:number;stop:number;target:number|null;
+ atr:number|null;fastMean:number|null;slowMean:number|null;trendAgreement:number;closePlacement:number;entryFit:number;stopFit:number;
+ bars:Bar[]};
+export type CandidateMetadata=Pick<CandidateContext,'strategyId'|'frame'|'source'|'regime'|'entryExpiresAt'|'management'>;
+export type VipCandidate={id:string;symbol:string;channel:Channel;direction:Direction;lane:'native'|'legacy';score:number;context?:CandidateContext};
 export type CandidateGate=(candidate:VipCandidate)=>boolean;
 export type BatchArbitration<T>={collect:CandidateGate;defer:(commit:(gate:CandidateGate)=>Promise<T>)=>void};
 export const canonicalVipSymbol=(symbol:string)=>symbol==='1000PEPEUSDT'?'PEPEUSDT':symbol;
@@ -11,7 +16,7 @@ const mean=(v:readonly number[])=>v.reduce((a,b)=>a+b,0)/v.length;
  * contract is not assigned an invented reward; unknown RR is neutral.
  */
 export function vipCandidate(id:string,symbol:string,channel:Channel,direction:Direction,lane:VipCandidate['lane'],
- entry:number,stop:number,target:number|undefined|null,rows:readonly Bar[]):VipCandidate{
+ entry:number,stop:number,target:number|undefined|null,rows:readonly Bar[],metadata?:CandidateMetadata):VipCandidate{
  const s=direction==='LONG'?1:-1,b=rows.at(-1),risk=s*(entry-stop);
  const recent=rows.slice(-21);
  const tr=recent.slice(1).map((x,i)=>Math.max(x.high-x.low,Math.abs(x.high-recent[i].close),Math.abs(x.low-recent[i].close)));
@@ -24,17 +29,30 @@ export function vipCandidate(id:string,symbol:string,channel:Channel,direction:D
  const stopFit=atr>0&&risk>0?1-clamp(Math.abs(Math.log2(risk/atr/1.5))/5):.5;
  const rr=target!=null&&risk>0?clamp(s*(target-entry)/risk/3):.5;
  const score=20*trend+20*close+20*entryFit+20*stopFit+20*rr;
- return {id,symbol:canonicalVipSymbol(symbol),channel,direction,lane,score:Number.isFinite(score)?score:0};
+ return {id,symbol:canonicalVipSymbol(symbol),channel,direction,lane,score:Number.isFinite(score)?score:0,
+  ...(metadata?{context:{...metadata,sourceSymbol:symbol,entry,stop,target:target??null,atr:Number.isFinite(atr)?atr:null,
+   fastMean:Number.isFinite(fast)?fast:null,slowMean:Number.isFinite(slow)?slow:null,
+   trendAgreement:trend,closePlacement:close,entryFit,stopFit,
+   // These are the actual frozen, completed strategy bars; no additional quote or synthetic candle.
+   bars:rows.slice(-6).map(({at,open,high,low,close,volume})=>({at,open,high,low,close,volume}))}}:{})};
 }
 /** Abstain on opposing qualified directions in the same scan. Rank the remaining
  * per-symbol winners by common geometry, using a stable ID only for exact ties.
  * Preserve the historical lane capacity limits (native 4 total, legacy 2/channel).
  */
-export function selectVipCandidates(proposals:readonly VipCandidate[]):ReadonlySet<string>{
+export function rankVipCandidates(proposals:readonly VipCandidate[]){
  const groups=new Map<string,VipCandidate[]>();
  for(const c of proposals){const k=c.channel+':'+canonicalVipSymbol(c.symbol);groups.set(k,[...(groups.get(k)??[]),c]);}
- const ranked=[...groups.values()].filter(g=>g.every(c=>c.direction===g[0].direction))
-   .flat().sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+ const conflictGroups=[...groups.values()].filter(g=>g.some(c=>c.direction!==g[0].direction));
+ const conflictIds=new Set(conflictGroups.flatMap(g=>g.map(c=>c.id)));
+ const ranked=proposals.filter(c=>!conflictIds.has(c.id)).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+ return {ranked,conflictGroups,conflictIds};
+}
+/** An optional order can only permute the already eligible, non-conflicting set. */
+export function selectVipCandidates(proposals:readonly VipCandidate[],order?:readonly string[]):ReadonlySet<string>{
+ const {ranked:baseline}=rankVipCandidates(proposals);
+ const valid=order&&order.length===baseline.length&&new Set(order).size===order.length&&order.every(id=>baseline.some(c=>c.id===id));
+ const ranked=valid?order.map(id=>baseline.find(c=>c.id===id)!):baseline;
  const chosen=new Set<string>(),occupied=new Set<string>();let native=0;const legacy:Record<Channel,number>={vip_crypto:0,vip_forex_gold:0};
  for(const c of ranked){
    const symbolKey=c.channel+':'+canonicalVipSymbol(c.symbol);
@@ -52,7 +70,8 @@ export function selectVipCandidates(proposals:readonly VipCandidate[]):ReadonlyS
  */
 export async function coordinateVipBatches<N extends {occupied:readonly string[];errors:readonly string[]},L>(
  native:(arbitration:BatchArbitration<N>)=>Promise<N>,
- legacy:(occupied:readonly string[],arbitration:BatchArbitration<L>)=>Promise<L>
+ legacy:(occupied:readonly string[],arbitration:BatchArbitration<L>)=>Promise<L>,
+ options:{review?:(proposals:readonly VipCandidate[])=>Promise<{order?:readonly string[];receipt:Record<string,unknown>}>}={}
 ){
  const proposals:VipCandidate[]=[];
  const collect:CandidateGate=c=>{proposals.push(c);return false;};
@@ -61,8 +80,14 @@ export async function coordinateVipBatches<N extends {occupied:readonly string[]
  const n=await native({collect,defer:fn=>{commitNative=fn;}});
  if(n.errors.includes('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE'))throw Error('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE');
  const l=await legacy(n.occupied,{collect,defer:fn=>{commitLegacy=fn;}});
- const winners=selectVipCandidates(proposals),gate:CandidateGate=c=>winners.has(c.id);
+ const fingerprints=new Map(proposals.map(c=>[c.id,JSON.stringify(c)]));
+ let review:{order?:readonly string[];receipt:Record<string,unknown>}|undefined;
+ if(options.review)try{review=await options.review(structuredClone(proposals));}
+ catch{review={receipt:{status:'FALLBACK',reason:'SCANNER_AI_REVIEW_UNAVAILABLE',applied:false}};}
+ const winners=selectVipCandidates(proposals,review?.order);
+ // Even a returned ID cannot authorize changed terms or a new proposal at commit time.
+ const gate:CandidateGate=c=>winners.has(c.id)&&fingerprints.get(c.id)===JSON.stringify(c);
  const nativeResult=commitNative?await commitNative(gate):n;
  const legacyResult=commitLegacy?await commitLegacy(gate):l;
- return {native:nativeResult,legacy:legacyResult,proposed:proposals.length,selected:winners.size};
+ return {native:nativeResult,legacy:legacyResult,proposed:proposals.length,selected:winners.size,review:review?.receipt};
 }

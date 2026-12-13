@@ -34,8 +34,10 @@ test('explicit Gemini uses its own key and combines candidate + thinking token u
  const f=fixture({provider:'gemini'});let requestUrl='';const result=await generateAi(f.db,{...request,operation:'editorial',jobId:'00000000-0000-0000-0000-000000000003'},{env:f.env,fetcher:async(url,init)=>{requestUrl=String(url);assert.equal(new Headers(init?.headers).get('x-goog-api-key'),'server-only-fixture-key');return new Response(JSON.stringify({responseId:'gemini_response',modelVersion:'gemini-3.7-flash',candidates:[{finishReason:'STOP',content:{parts:[{text:'A private thought',thought:true},{text:'A measured market observation.'}]}}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:20,thoughtsTokenCount:30,totalTokenCount:150}}))}});
  assert.equal(requestUrl,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.7-flash:generateContent');assert.ok(!requestUrl.includes('key='));assert.equal(result.outputTokens,50);assert.equal(result.reasoningTokens,30);assert.equal(result.text,'A measured market observation.');assert.equal(result.provider,'gemini');
 });
-test('market intelligence rejects legacy Gemini before reserving allowance or dispatching',async()=>{
- const f=fixture({provider:'gemini'});let sent=0;
- await assert.rejects(()=>generateAi(f.db,request,{env:f.env,fetcher:async()=>{sent++;return new Response('{}')}}),/AI_MARKET_PROVIDER_REQUIRED/);
- assert.equal(sent,0);assert.deepEqual(f.calls,[]);
+test('market intelligence and scanner review reject legacy Gemini before reserving allowance or dispatching',async()=>{
+ for(const operation of ['market_intelligence','scanner_candidate_review'] as const){
+  const f=fixture({provider:'gemini'});let sent=0;
+  await assert.rejects(()=>generateAi(f.db,{...request,operation},{env:f.env,fetcher:async()=>{sent++;return new Response('{}')}}),/AI_MARKET_PROVIDER_REQUIRED/);
+  assert.equal(sent,0);assert.deepEqual(f.calls,[]);
+ }
 });
