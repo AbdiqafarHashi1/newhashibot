@@ -43,6 +43,7 @@ jobs:
           tests/telegram/subscriberDelivery.database.test.ts
           tests/telegram/professionalProgram.test.ts
           tests/telegram/professionalProgram.database.test.ts
+          tests/telegram/scoutEditorialCapacity.database.test.ts
           tests/telegram/subscriberMedia.test.ts
           tests/telegram/subscriberMedia.database.test.ts
       - run: npm run test:mission2

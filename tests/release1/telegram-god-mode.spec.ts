@@ -129,6 +129,75 @@ test('failed allowance readback cannot be overwritten by an API-spending success
   await expect(panel.getByText(/API spending limits saved/)).toHaveCount(0);
 });
 
+test('active watchlist preset remains an unsaved draft until confirmed without changing API or channel allowances', async ({page}) => {
+  const fixture = await telegramGodModeFixture(page);
+  await page.goto('/admin/telegram?tab=content');
+  const scout = page.getByRole('region', {name: 'AI opportunity scout'});
+  const program = page.getByRole('region', {name: 'Professional Signal Mode program'});
+  await expect(scout.getByText('OFF', {exact: true})).toBeVisible();
+  await scout.getByRole('button', {name: 'Prepare active watchlist'}).click();
+  await expect(scout.getByRole('radio', {name: /^Labelled VIP watchlists/})).toBeChecked();
+  await expect(scout.getByLabel('Scout requests per Nairobi day')).toHaveValue('48');
+  await expect(scout.getByLabel('Scout minimum interval (seconds)')).toHaveValue('1800');
+  await expect(scout.getByText('OFF', {exact: true})).toBeVisible();
+  await expect(scout.getByText('Unsaved scout draft. The saved mode remains in effect.')).toBeVisible();
+  expect(fixture.actions.some(a => a.action?.startsWith('SAVE_'))).toBe(false);
+  await scout.getByRole('button', {name: 'Save opportunity scout policy'}).click();
+  await expect(scout.getByRole('status')).toContainText('Watchlist mode saved and reloaded');
+  await expect(scout.getByText('WATCHLIST', {exact: true})).toBeVisible();
+  await expect(scout.getByText('0 / 48', {exact: true})).toBeVisible();
+  expect(fixture.actions.filter(a => a.action === 'SAVE_OPPORTUNITY_SCOUT_POLICY')).toHaveLength(1);
+  expect(fixture.actions.find(a => a.action === 'SAVE_OPPORTUNITY_SCOUT_POLICY')).toMatchObject({mode: 'WATCHLIST', expected_version: 1,
+    daily_review_limit: 48, min_interval_seconds: 1800, max_symbols: 8, max_snapshots: 12, max_hypotheses: 3, timeout_ms: 8000, max_output_tokens: 2400, symbols: []});
+  expect(fixture.actions.some(a => ['SAVE_AI_BUDGET', 'SAVE_TELEGRAM_CONTENT_POLICY', 'SAVE_SCANNER_AI_POLICY'].includes(a.action))).toBe(false);
+  await expect(program.getByLabel('Daily AI dollar limit')).toHaveValue('5');
+  await expect(program.getByLabel('Credit period AI dollar limit')).toHaveValue('75');
+  await expect(program.getByLabel('VIP daily editorial limit')).toHaveValue('4');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('watchlist preset with failed readback remains unavailable without reporting saved activation', async ({page}) => {
+  const fixture = await telegramGodModeFixture(page); fixture.control.failScoutReadback = true;
+  await page.goto('/admin/telegram?tab=content');
+  const scout = page.getByRole('region', {name: 'AI opportunity scout'});
+  await expect(scout.getByRole('button', {name: 'Prepare active watchlist'})).toBeEnabled();
+  await scout.getByRole('button', {name: 'Prepare active watchlist'}).click();
+  await scout.getByRole('button', {name: 'Save opportunity scout policy'}).click();
+  await expect(scout.getByRole('status')).toContainText('saved state could not be reloaded');
+  await expect(scout.getByRole('button', {name: 'Prepare active watchlist'})).toBeDisabled();
+  await expect(scout.getByRole('button', {name: 'Save opportunity scout policy'})).toBeDisabled();
+  await expect(scout.getByText('WATCHLIST', {exact: true})).toHaveCount(0);
+  await expect(scout.getByText(/Watchlist mode saved and reloaded/)).toHaveCount(0);
+  expect(fixture.actions.filter(a => a.action === 'SAVE_OPPORTUNITY_SCOUT_POLICY')).toHaveLength(1);
+});
+
+test('VIP editorial quota accepts six and eight while rejecting out-of-range VIP and Free drafts', async ({page}) => {
+  const fixture = await telegramGodModeFixture(page);
+  await page.goto('/admin/telegram?tab=content');
+  const program = page.getByRole('region', {name: 'Professional Signal Mode program'});
+  const vip = program.getByLabel('VIP daily editorial limit'), free = program.getByLabel('Free daily editorial limit');
+  const save = program.getByRole('button', {name: 'Approve program for 30 days'});
+  await expect(vip).toBeEnabled();
+  await expect(vip).toHaveAttribute('max', '8');
+  await expect(free).toHaveAttribute('max', '3');
+  await vip.fill('9');
+  await expect(save).toBeDisabled();
+  await expect(program.getByRole('alert')).toContainText('VIP 1–8 and Free 1–3');
+  await vip.fill('6'); await free.fill('4');
+  await expect(save).toBeDisabled();
+  expect(fixture.actions.some(a => 'p_vip_limit' in a)).toBe(false);
+  await free.fill('3'); await save.click();
+  await expect(program.getByText(/Program approved for 30 days and reloaded/)).toBeVisible();
+  await expect(vip).toHaveValue('6');
+  await expect(program.getByText('Unsaved editorial draft. The saved program stays in effect.')).toHaveCount(0);
+  await vip.fill('8'); await save.click();
+  await expect(vip).toBeEnabled();
+  await expect(vip).toHaveValue('8');
+  await expect(program.getByText('Unsaved editorial draft. The saved program stays in effect.')).toHaveCount(0);
+  expect(fixture.actions.filter(a => 'p_vip_limit' in a).map(a => [a.p_vip_limit, a.p_free_limit])).toEqual([[6, 3], [8, 3]]);
+  expect(fixture.actions.some(a => a.action === 'SAVE_AI_BUDGET')).toBe(false);
+});
+
 test('failed reviewer readback leaves comparison status unverified and controls disabled', async ({page}) => {
   const fixture = await telegramGodModeFixture(page); fixture.control.failScannerReadback = true;
   await page.goto('/admin/telegram?tab=content');

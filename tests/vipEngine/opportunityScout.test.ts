@@ -72,8 +72,12 @@ test('subscriber adapter labels watchlists, preserves measured facts and isolate
 });
 
 function fixture(mode:ScoutPolicy['mode']='SHADOW'){
- const state={policy:{...policy,mode},rows:new Map<string,any>(),generated:0,readTables:[] as string[],enqueued:[] as any[],mutated:false,sourceAllowed:true,policyChanged:false,persistFailed:false};
+ const state={policy:{...policy,mode},rows:new Map<string,any>(),generated:0,readTables:[] as string[],enqueued:[] as any[],mutated:false,sourceAllowed:true,policyChanged:false,persistFailed:false,windowCalls:[] as any[],windowBlocked:new Set<string>(),windowError:false,windowMalformed:false};
  const db={from(name:string){state.readTables.push(name);const q:any={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,order:()=>q,limit:async()=>({data:[],error:null}),maybeSingle:async()=>({data:state.policy,error:null})};return q;},async rpc(name:string,args:any){
+  if(name==='check_opportunity_scout_publication_window'){
+   state.windowCalls.push(args);if(state.windowError)return {data:null,error:{message:'unavailable'}};
+   return {data:{advisory:true,reserved:false,observed_at:new Date(now).toISOString(),expires_at:args.p_expires_at,channels:args.p_destinations.map((destination:string)=>({destination,allowed:!state.windowBlocked.has(destination),reason:state.windowBlocked.has(destination)?'EDITORIAL_EXPIRES_BEFORE_SLOT':null,available_at:new Date(now+68000).toISOString(),remaining:state.windowMalformed?0:6,program_version:3}))},error:null};
+  }
   if(name==='begin_opportunity_scout'){const old=state.rows.get(args.p_batch_key);if(old)return {data:{state:'CACHED',review:structuredClone(old)},error:null};const i=args.p_input,row={id:'review-fixture',claim_token:'claim',batch_key:args.p_batch_key,scope:i.scope,pipeline_mode:i.pipelineMode,policy_version:state.policy.version,mode:state.policy.mode,status:'PENDING',expires_at:i.expiresAt,input_snapshot:structuredClone(i),source_symbols:[...new Set(i.snapshots.map((s:any)=>s.symbol))],snapshot_count:i.snapshots.length,qualified_candidate_count:i.qualifiedCandidateCount,publications:[]};state.rows.set(args.p_batch_key,row);return {data:{state:'CLAIMED',review:structuredClone(row)},error:null};}
   if(name==='finish_opportunity_scout'){if(state.persistFailed)return {data:null,error:{message:'offline'}};const row=[...state.rows.values()].find(r=>r.id===args.p_review_id);if(row.status!=='PENDING')return {data:structuredClone(row),error:null};const reason=args.p_safe_reason??(state.policyChanged?'OPPORTUNITY_SCOUT_POLICY_CHANGED':null),status=reason?'HELD':args.p_output.classification==='NO_OPPORTUNITY'?'NO_OPPORTUNITY':state.policy.mode==='WATCHLIST'&&row.pipeline_mode==='PUBLISH'?'WATCHLIST':'SHADOW';Object.assign(row,{status,safe_reason:reason,output:args.p_output,publications:status==='WATCHLIST'?args.p_publications:[],generation_id:args.p_generation_id,provenance:args.p_provenance});const copy=JSON.parse(JSON.stringify(row));if(state.mutated&&copy.publications[0])copy.publications[0].title='Altered';return {data:copy,error:null};}
   if(name==='opportunity_scout_publication_allowed')return {data:{allowed:state.sourceAllowed},error:null};
@@ -129,4 +133,24 @@ test('admin CAS handler only saves bounded policy; real scan observations use fe
  const source=readFileSync('supabase/functions/_shared/opportunity-scout-runtime.ts','utf8');assert.doesNotMatch(source,/fetch\(|from\(['"]signals['"]\)|sendMessage|sendPhoto|web_search/);
  assert.match(readFileSync('supabase/functions/_shared/vip-engine/native-runtime.ts','utf8'),/for\(const s of series\)/);
  assert.match(readFileSync('supabase/functions/market-scanner/index.ts','utf8'),/scout:\(observations,candidates\)=>scoutScannerOpportunities/);
+});
+
+test('public Scout checks actual expiry before a claim; all blocked rooms and unavailable preflight spend nothing',async()=>{
+ for(const failure of ['blocked','rpc','malformed']){const {db,state,generate}=fixture('WATCHLIST');if(failure==='blocked')state.windowBlocked.add('vip_crypto');state.windowError=failure==='rpc';state.windowMalformed=failure==='malformed';
+  const r=await scoutScannerOpportunities(db,[observation()],[],{...options,generate,checkPolicy:allowed});assert.equal(r.status,'HELD');assert.equal(state.generated,0);assert.equal(state.rows.size,0);assert.equal(state.enqueued.length,0);
+  assert.equal(state.windowCalls[0].p_expires_at,makeInput().expiresAt);assert.equal(state.windowCalls[0].p_generation_timeout_ms,8000);
+ }
+});
+test('blocked public markets are excluded before generation and five-minute source expiry is never extended',async()=>{
+ const {db,state,generate}=fixture('WATCHLIST');state.windowBlocked.add('vip_crypto');const short=observation('XAUUSD','5m',true);
+ const r=await scoutScannerOpportunities(db,[observation(),short],[],{...options,generate,checkPolicy:allowed});assert.equal(r.status,'WATCHLIST');assert.equal(state.generated,1);
+ const row=[...state.rows.values()][0];assert.deepEqual(row.source_symbols,['XAUUSD']);assert.equal(Date.parse(row.expires_at),short.closedAt+7*60000);
+ assert.equal(row.input_snapshot.snapshots[0].frame,'5m');assert.deepEqual(state.enqueued[0].p_destinations,['vip_forex_gold']);
+ assert.equal(state.windowCalls.at(-1).p_expires_at,row.expires_at);
+});
+test('private SHADOW research ignores public slot availability even when WATCHLIST policy uses a shadow pipeline',async()=>{
+ for(const mode of ['SHADOW','WATCHLIST'] as const){const {db,state,generate}=fixture(mode);state.windowError=true;state.windowBlocked.add('vip_crypto');
+  const r=await scoutScannerOpportunities(db,[observation('BTCUSDT','5m')],[],{...options,pipelineMode:'SHADOW',generate,checkPolicy:allowed});
+  assert.equal(r.status,'SHADOW');assert.equal(state.generated,1);assert.equal(state.windowCalls.length,0);assert.equal(state.enqueued.length,0);
+ }
 });
