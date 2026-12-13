@@ -1,4 +1,6 @@
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
+import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
+import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import {collectCryptoProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
 import {syncHyroInstantEvidence} from '../_shared/hyro-instant-evidence.ts';
 import {synchronizeCanonicalMonitor} from '../_shared/canonical-monitor-observations.ts';
@@ -20,7 +22,7 @@ const corsHeaders = {
 
 type SupabaseClient = ReturnType<typeof createClient>;
 type Json = Record<string, unknown>;
-const ACTIVE_STATUSES = ["pending", "failed", "entry_submitted", "entry_filled", "protected", "protected_native", "partially_closed", "pending_protection", "protection_pending", "protection_failed", "protection_recovered", "protected_managed", "pending_managed_protection"];
+const ACTIVE_STATUSES = ["pending_submit", "pending", "failed", "entry_submitted", "entry_filled", "protected", "protected_native", "partially_closed", "pending_protection", "protection_pending", "protection_failed", "protection_recovered", "protected_managed", "pending_managed_protection"];
 
 const MONITOR_TIMEOUT_MS = 25000;
 const MONITOR_ROW_LIMIT = 25;
@@ -432,6 +434,10 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     for (const row of (rows ?? []) as Array<Json & { id: string; symbol: string; status: string }>) {
       assertMonitorBudget(startedMs, `row:${row.symbol}`);
       stats.rows_checked = Number(stats.rows_checked) + 1;
+      if ((row.raw_exchange_response as Json|undefined)?.certified_execution_plan_id || (row.raw_exchange_response as Json|undefined)?.ai_management) {
+        if(await monitorAiCryptoRow({store:supabase,row,ownership,provider:'BYBIT',now:new Date().toISOString(),forceCloseReason:access?.state==='EXPIRED'?'EXECUTION_ACCESS_EXPIRED':undefined,
+          venue:createAiCryptoNativeVenue('BYBIT',(method,path,params)=>method==='GET'?bybitRequest(credential,path,params):bybitPost(credential,path,params))})) {stats.rows_updated=Number(stats.rows_updated)+1;continue;}
+      }
       const position = activePositions.find((p) => String(p.symbol) === row.symbol) ?? null;
       const symbolOrders = orderList.filter((o) => String(o.symbol) === row.symbol && isActiveOrder(o) && (String(o.orderLinkId??"").startsWith(`hb:${compactId(row.id)}:`)||[row.sl_order_id,row.replacement_sl_order_id,row.tp1_order_id,row.tp2_order_id,row.entry_order_id].filter(Boolean).map(String).includes(orderId(o))));
       const reduceOrders = symbolOrders.filter((o) => String(o.reduceOnly) === "true" || o.reduceOnly === true);

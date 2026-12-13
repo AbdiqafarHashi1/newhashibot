@@ -1,0 +1,88 @@
+/** Shared market plan. No account balance, allocation, order permission or invented performance. */
+export const AI_OPPORTUNITY_CONTRACT = 'ai-opportunity-plan/v1' as const;
+export const AI_FRAME_MS = Object.freeze({'5m':300000,'15m':900000,'1h':3600000});
+export type AiOpportunityFrame = keyof typeof AI_FRAME_MS;
+export interface AiOpportunityManagement {kind:'FULL_TARGET'|'TP1_THEN_RUNNER';tp1Fraction:number;breakEvenAfterTp1:boolean}
+export interface AiOpportunityPlan {
+ schema:typeof AI_OPPORTUNITY_CONTRACT;origin:'AI_ORIGIN';id:string;policyVersion:number;
+ market:'crypto'|'forex';symbol:string;sourceSymbol:string;timeframe:AiOpportunityFrame;track:'SCALP'|'INTRADAY';side:'buy'|'sell';
+ source:{source:'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';provider:string;identity:string;priceBasis:string;instrumentType:'SPOT'|'USDT_PERPETUAL'|'FOREX_CFD';observationId:string;closedAt:string};
+ confirmation:{kind:'CLOSED_CANDLE';operator:'ABOVE'|'BELOW';price:number};
+ entry:{kind:'NEXT_OBSERVED_OPEN';maxChaseR:number};stop:number;tp1:number;tp2:number;
+ management:AiOpportunityManagement;expiresAt:string;maxHoldBars:number;setupFamily:string;thesis:string;invalidationReason:string;evidenceIds:string[];
+ provenance:{generationId:string;requestKey:string;responseId:string;provider:'openai';model:string;promptVersion:string;policyHash:string;sourceHash:string;inputHash:string;generatedAt:string;planHash:string};
+}
+export interface AiExecutionManagement extends AiOpportunityManagement {schema:'ai-execution-management/v1';opportunityId:string;planHash:string;maxHoldingSeconds:number}
+export interface AiPriceMapping {schema:'ai-price-mapping/v1';sourceCurrency:string;executionCurrency:string;rate:number;tickSize:number;evidenceId:string;observedAt:string}
+export const aiObject=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+export const aiTime=(v:unknown):number=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)?Date.parse(v):NaN;
+const exact=(v:unknown,keys:string[]):v is Record<string,any>=>aiObject(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const text=(v:unknown,max=240):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[<>\u0000-\u001f]/.test(v);
+const price=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<1e12;
+const hash=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(v);
+export function canonicalAiValue(value:unknown):string {
+ let count=0;
+ const visit=(v:unknown,depth:number):string=>{
+  if(++count>50000||depth>20)throw Error('AI_OPPORTUNITY_HASH_INPUT_INVALID');
+  if(v===null||typeof v==='boolean'||typeof v==='string')return JSON.stringify(v);
+  if(typeof v==='number'&&Number.isFinite(v))return JSON.stringify(v);
+  if(Array.isArray(v))return '['+v.map(x=>visit(x,depth+1)).join(',')+']';
+  if(aiObject(v))return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+visit(v[k],depth+1)).join(',')+'}';
+  throw Error('AI_OPPORTUNITY_HASH_INPUT_INVALID');
+ };return visit(value,0);
+}
+export async function aiOpportunityHash(value:unknown):Promise<string>{
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalAiValue(value)));
+ return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+export function validateAiOpportunityPlan(value:unknown):asserts value is AiOpportunityPlan {
+ if(!exact(value,['schema','origin','id','policyVersion','market','symbol','sourceSymbol','timeframe','track','side','source','confirmation','entry','stop','tp1','tp2','management','expiresAt','maxHoldBars','setupFamily','thesis','invalidationReason','evidenceIds','provenance']))throw Error('AI_OPPORTUNITY_PLAN_INVALID');
+ const p=value as AiOpportunityPlan,w=AI_FRAME_MS[p.timeframe],s=p.source,m=p.management,v=p.provenance;
+ if(p.schema!==AI_OPPORTUNITY_CONTRACT||p.origin!=='AI_ORIGIN'||!uuid(p.id)||!Number.isInteger(p.policyVersion)||p.policyVersion<1||!['crypto','forex'].includes(p.market)||!w||!['SCALP','INTRADAY'].includes(p.track)||!['buy','sell'].includes(p.side)||!/^[A-Z0-9]{3,24}$/.test(p.symbol)||!/^[A-Za-z0-9_.-]{3,40}$/.test(p.sourceSymbol))throw Error('AI_OPPORTUNITY_SCOPE_INVALID');
+ if(!exact(s,['source','provider','identity','priceBasis','instrumentType','observationId','closedAt'])||!text(s.provider,80)||!text(s.identity,500)||!text(s.priceBasis,160)||!text(s.observationId,240)||!Number.isFinite(aiTime(s.closedAt))||aiTime(s.closedAt)%w!==0)throw Error('AI_OPPORTUNITY_SOURCE_INVALID');
+ if((p.market==='crypto'&&!((s.source==='BINANCE_SPOT_KLINES'&&s.instrumentType==='SPOT')||(s.source==='BINANCE_USDM_KLINES'&&s.instrumentType==='USDT_PERPETUAL')))||(p.market==='forex'&&(s.source!=='SIGNAL_FOREX_READER'||s.instrumentType!=='FOREX_CFD')))throw Error('AI_OPPORTUNITY_INSTRUMENT_INVALID');
+ if(!exact(p.confirmation,['kind','operator','price'])||p.confirmation.kind!=='CLOSED_CANDLE'||p.confirmation.operator!==(p.side==='buy'?'ABOVE':'BELOW')||!price(p.confirmation.price)||!exact(p.entry,['kind','maxChaseR'])||p.entry.kind!=='NEXT_OBSERVED_OPEN'||!price(p.entry.maxChaseR)||p.entry.maxChaseR>1||![p.stop,p.tp1,p.tp2].every(price))throw Error('AI_OPPORTUNITY_GEOMETRY_INVALID');
+ const direction=p.side==='buy'?1:-1;
+ if(direction*(p.confirmation.price-p.stop)<=0||direction*(p.tp1-p.confirmation.price)<=0||direction*(p.tp2-p.tp1)<0)throw Error('AI_OPPORTUNITY_GEOMETRY_INVALID');
+ if(!exact(m,['kind','tp1Fraction','breakEvenAfterTp1'])||typeof m.breakEvenAfterTp1!=='boolean'||(m.kind==='FULL_TARGET'?(m.tp1Fraction!==1||m.breakEvenAfterTp1||p.tp1!==p.tp2):(m.kind!=='TP1_THEN_RUNNER'||!price(m.tp1Fraction)||m.tp1Fraction>=1||p.tp1===p.tp2)))throw Error('AI_OPPORTUNITY_MANAGEMENT_INVALID');
+ if(!Number.isInteger(p.maxHoldBars)||p.maxHoldBars<1||p.maxHoldBars*w>86400000||(p.track==='SCALP'&&(p.timeframe==='1h'||p.maxHoldBars*w>14400000)))throw Error('AI_OPPORTUNITY_HORIZON_INVALID');
+ if(!text(p.setupFamily,100)||!text(p.thesis,600)||!text(p.invalidationReason,400)||!Array.isArray(p.evidenceIds)||p.evidenceIds.length<1||p.evidenceIds.length>12||new Set(p.evidenceIds).size!==p.evidenceIds.length||p.evidenceIds.some(id=>!text(id,240))||!p.evidenceIds.includes(s.observationId))throw Error('AI_OPPORTUNITY_REASONING_INVALID');
+ if(!exact(v,['generationId','requestKey','responseId','provider','model','promptVersion','policyHash','sourceHash','inputHash','generatedAt','planHash'])||!uuid(v.generationId)||v.provider!=='openai'||!text(v.responseId,200)||!text(v.model,100)||!text(v.promptVersion,100)||![v.policyHash,v.sourceHash,v.inputHash,v.planHash].every(hash)||v.requestKey!=='ai-opportunity:'+v.inputHash)throw Error('AI_OPPORTUNITY_PROVENANCE_INVALID');
+ const generated=aiTime(v.generatedAt),expiry=aiTime(p.expiresAt),closed=aiTime(s.closedAt);
+ if(!Number.isFinite(generated)||generated<closed||generated-closed>w+120000||!Number.isFinite(expiry)||expiry<=generated||expiry>closed+Math.min(8*w,86400000))throw Error('AI_OPPORTUNITY_EXPIRY_INVALID');
+}
+export async function verifyAiOpportunityPlanHash(plan:AiOpportunityPlan):Promise<boolean>{
+ validateAiOpportunityPlan(plan);
+ const copy=structuredClone(plan);copy.provenance.planHash='';
+ return await aiOpportunityHash(copy)===plan.provenance.planHash;
+}
+export function validateAiExecutionManagement(value:unknown):asserts value is AiExecutionManagement {
+ if(!exact(value,['schema','opportunityId','planHash','kind','tp1Fraction','breakEvenAfterTp1','maxHoldingSeconds'])||value.schema!=='ai-execution-management/v1'||!uuid(value.opportunityId)||!hash(value.planHash)||!Number.isInteger(value.maxHoldingSeconds)||value.maxHoldingSeconds<300||value.maxHoldingSeconds>86400||typeof value.breakEvenAfterTp1!=='boolean'||(value.kind==='FULL_TARGET'?(value.tp1Fraction!==1||value.breakEvenAfterTp1):(value.kind!=='TP1_THEN_RUNNER'||!price(value.tp1Fraction)||value.tp1Fraction>=1)))throw Error('AI_IMMUTABLE_MANAGEMENT_REQUIRED');
+}
+export function aiManagementForOpportunity(plan:AiOpportunityPlan):AiExecutionManagement {
+ validateAiOpportunityPlan(plan);
+ return {schema:'ai-execution-management/v1',opportunityId:plan.id,planHash:plan.provenance.planHash,...plan.management,maxHoldingSeconds:plan.maxHoldBars*AI_FRAME_MS[plan.timeframe]/1000};
+}
+export function aiMappedPrice(plan:AiOpportunityPlan,value:number,role:'STOP'|'TP1'|'TP2',mapping:AiPriceMapping):number {
+ if(!exact(mapping,['schema','sourceCurrency','executionCurrency','rate','tickSize','evidenceId','observedAt'])||mapping.schema!=='ai-price-mapping/v1'||!/^[A-Z]{3,8}$/.test(mapping.sourceCurrency)||!/^[A-Z]{3,8}$/.test(mapping.executionCurrency)||mapping.sourceCurrency!==(plan.market==='crypto'?'USDT':plan.sourceSymbol.slice(-3))||mapping.sourceCurrency===mapping.executionCurrency&&mapping.rate!==1||typeof mapping.rate!=='number'||!Number.isFinite(mapping.rate)||mapping.rate<=0||mapping.rate>1000000||typeof mapping.tickSize!=='number'||!Number.isFinite(mapping.tickSize)||mapping.tickSize<=0||!text(mapping.evidenceId,240)||!Number.isFinite(aiTime(mapping.observedAt))||!price(value)||!['STOP','TP1','TP2'].includes(role))throw Error('AI_IMMUTABLE_MANAGEMENT_REQUIRED');
+ const units=value*mapping.rate/mapping.tickSize;if(!Number.isFinite(units)||units<=0||units>Number.MAX_SAFE_INTEGER)throw Error('AI_IMMUTABLE_MANAGEMENT_REQUIRED');
+ const up=role==='STOP'?plan.side==='buy':plan.side==='sell';
+ const near=Math.round(units),stable=Math.abs(units-near)<=Math.max(1,Math.abs(units))*Number.EPSILON*4?near:units;
+ const result=(up?Math.ceil(stable):Math.floor(stable))*mapping.tickSize;if(!Number.isFinite(result)||result<=0)throw Error('AI_IMMUTABLE_MANAGEMENT_REQUIRED');return result;
+}
+/** Shared provider/adoption validator. Source hash verification remains mandatory upstream. */
+export function immutableAiManagement(executionPlan:any):AiExecutionManagement|null {
+ const strategy=executionPlan?.strategy_plan,origin=strategy?.provenance?.ai_origin,m=executionPlan?.ai_management;
+ if(!origin&&!m)return null;
+ const e=strategy?.evidence?.strategy_specific?.ai_origin,p=e?.plan;
+ try{validateAiOpportunityPlan(p);}catch{throw Error('AI_IMMUTABLE_MANAGEMENT_REQUIRED');}
+ const expected=aiManagementForOpportunity(p);
+ const mapping=origin?.priceMapping;
+ const mapped=(value:number,role:'STOP'|'TP1'|'TP2')=>mapping===undefined?value:aiMappedPrice(p,value,role,mapping);
+ const stop=mapped(p.stop,'STOP'),tp1=mapped(p.tp1,'TP1'),tp2=mapped(p.tp2,'TP2'),confirmation=p.confirmation.price*(mapping?.rate??1),sign=p.side==='buy'?1:-1;
+ if(sign*(confirmation-stop)<=0||sign*(tp1-confirmation)<=0||sign*(tp2-tp1)<0||p.management.kind==='TP1_THEN_RUNNER'&&tp1===tp2)throw Error('AI_IMMUTABLE_MANAGEMENT_REQUIRED');
+ const equivalent=(value:unknown,expected:number)=>typeof value==='number'&&Number.isFinite(value)&&Math.abs(value-expected)<=Math.max(1,Math.abs(expected))*1e-12;
+ if(!aiObject(m)||!aiObject(e.management)||canonicalAiValue(m)!==canonicalAiValue(expected)||origin?.opportunityId!==p.id||origin?.planHash!==p.provenance.planHash||origin?.sourcePolicyVersion!==p.policyVersion||canonicalAiValue(e.management)!==canonicalAiValue(p.management)||!equivalent(strategy?.risk_proposal?.initial_stop,stop)||!equivalent(strategy?.risk_proposal?.tp1,tp1)||!equivalent(strategy?.risk_proposal?.tp2,tp2)||strategy?.risk_proposal?.maximum_holding?.bars!==p.maxHoldBars||strategy?.risk_proposal?.maximum_holding?.timeframe!==p.timeframe)throw Error('AI_IMMUTABLE_MANAGEMENT_REQUIRED');
+ return structuredClone(m) as AiExecutionManagement;
+}

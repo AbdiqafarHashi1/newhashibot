@@ -1,3 +1,5 @@
+import { validAccountHarvestObjective, type AccountHarvestObjective } from './account-harvest-objective.ts';
+
 /** Provider-specific Phase 3 rule evaluation. A review result never authorizes
  * an order, an account transition, or a payout; all input must be reconciled
  * with the actual signed program and provider history before runtime use.
@@ -33,11 +35,11 @@ export type Phase3Evidence={
   * instruction to stop before the configured internal growth objective. */
  harvestRequested?:boolean;
 };
-export function phase3PropReview(s:Phase3Evidence){
+export function phase3PropReview(s:Phase3Evidence, ownerObjective?:AccountHarvestObjective){
  const p=PHASE3_PROP_PROGRAMS[s.program],instant=s.stage==='INSTANT',evaluation=s.stage==='PHASE_1'||s.stage==='PHASE_2';
  const base={dispatchAllowed:false as const,provider:s.program};
  const unavailable=(reason:string)=>({...base,state:'EVIDENCE_REQUIRED',riskHeadroom:0,maximumFloor:null,dailyFloor:null,growth:null,quickStrikePct:null,consistencyPct:null,quickStrikeWarning:false,internalObjectivePct:null,objectiveReached:false,providerRewardConditionsMet:false,providerRewardConfirmed:false,harvestRequested:s.harvestRequested===true,reviewReasons:[reason],requiresProviderReview:true});
- if(!p||instant!==(p.targets.length===0)||!['PHASE_1','PHASE_2','FUNDED','INSTANT'].includes(s.stage)||
+ if((ownerObjective!==undefined&&!validAccountHarvestObjective(ownerObjective))||!p||instant!==(p.targets.length===0)||!['PHASE_1','PHASE_2','FUNDED','INSTANT'].includes(s.stage)||
  ![s.initial,s.balance,s.equity,s.dayOpenBalance,s.highestBookedBalance,s.cycleStartBalance,s.netCycleProfit,s.bestDayProfit,s.quickStrikeProfit,s.openRisk,s.now,s.observedAt,s.elapsedDays].every(Number.isFinite)||
  Math.min(s.initial,s.balance,s.equity,s.dayOpenBalance,s.cycleStartBalance)<=0||s.highestBookedBalance<Math.max(s.initial,s.balance)||
  s.bestDayProfit<0||s.quickStrikeProfit<0||s.openRisk<0||s.elapsedDays<0||!s.providerAccountId||s.providerAccountId!==s.accountId||
@@ -89,11 +91,14 @@ export function phase3PropReview(s:Phase3Evidence){
  else if(s.program==='FUNDEDNEXT_STELLAR_TWO_STEP'){
   eligible=flat&&growth>0&&(s.rewardOption==='TIMED'?s.elapsedDays>=(s.repeatCycle?14:21):s.rewardOption==='THREE_PROFIT_DAYS'?s.profitableDaysAtOnePct>=3&&s.eodConfirmed:s.rewardOption==='ON_DEMAND'&&growth>=2&&consistency<=40&&s.eodConfirmed);
  }else eligible=flat&&growth>0&&s.elapsedDays>=14&&(p.consistency===null||consistency<=p.consistency);
- const internalObjectivePct=evaluation?target:instant?3:5;
- const objectiveReached=!evaluation&&internalObjectivePct!==null&&growth>=internalObjectivePct;
+ // The immutable provider profile retains its historical defaults. A separately
+ // approved AI owner objective changes only the stop on NEW entries; provider
+ // reward conditions, source terms and existing position management stay intact.
+ const internalObjectivePct=evaluation?target:ownerObjective?.mode==='PROVIDER_MINIMUM'?null:ownerObjective?.targetPct??(instant?3:5);
  const harvestRequested=s.harvestRequested===true;
  const providerRewardConditionsMet=!evaluation&&eligible&&!compliance&&!s.providerBreach&&s.equity>floor;
  const providerRewardConfirmed=providerRewardConditionsMet&&s.providerRewardEligible;
+ const objectiveReached=!evaluation&&(ownerObjective?.mode==='PROVIDER_MINIMUM'?providerRewardConditionsMet:internalObjectivePct!==null&&growth>=internalObjectivePct);
  // Provider EA permission is account-specific, not implied by the MT5 protocol.
  // https://help.fundednext.com/en/articles/8020763-is-ea-allowed-in-fundednext
  const automationReasons:string[]=[];

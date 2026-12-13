@@ -2,6 +2,7 @@ from weekend_guard import weekend_management_allowed, weekend_entry_allowed
 from expiry_guard import expiry_management_allowed
 from prop_profit_guard import profit_cutoff_management_allowed
 from managed_positions import ManagedPositions
+from ai_managed_positions import ai_crypto_entry
 from cell47_runner import SYMBOLS as CELL47_SYMBOLS
 """
 HashiBot MT5 Agent - Command Processor
@@ -79,7 +80,13 @@ class CommandProcessor:
                              and isinstance(cell47_symbol, str) and cell47_symbol in CELL47_SYMBOLS
                              and str(payload.get('symbol','')).startswith(cell47_symbol[:-1])
                              and str(payload.get('execution_plan_id','')).startswith('cell47:'))
-            if operation in ('place_order','place_entry') and not cell47_crypto and not weekend_entry_allowed(payload.get('symbol',''), payload.get('certified') is True):
+            try:
+                ai_crypto = ai_crypto_entry(payload) if operation in ('place_order','place_entry') else False
+            except (RuntimeError, KeyError, TypeError, ValueError):
+                self.cloud_client.ack_command(cmd_id,False,'MT5_AI_MANAGEMENT_CONTRACT_MISMATCH','Source-bound AI management is invalid',{})
+                processed_count += 1
+                continue
+            if operation in ('place_order','place_entry') and not cell47_crypto and not ai_crypto and not weekend_entry_allowed(payload.get('symbol',''), payload.get('certified') is True and 'ai_management' not in payload):
                 self.cloud_client.ack_command(cmd_id,False,'WEEKEND_FX_METALS_ENTRY_BLOCKED','UTC rotation blocks new FX/Metals entries',{})
                 processed_count += 1
                 continue

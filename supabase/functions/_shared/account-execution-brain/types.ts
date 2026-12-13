@@ -104,7 +104,17 @@ export interface RuntimeHealthState {
  * Immutable Account Execution Context containing all information
  * an Account Execution Brain needs to evaluate a signal.
  */
+export interface AiCapitalConstraints {
+  readonly opportunityId:string;readonly planHash:string;
+  readonly maximumRiskAmount:number;readonly maximumMarginAmount:number;
+  readonly maximumNotionalAmount:number;readonly maximumPositions:number;
+  readonly costPerQuantity:number;readonly quantityStepMultiplier:number;
+  readonly maximumLeverage:number;readonly minimumLeverage:number;readonly leverageStep:number;
+  readonly providerMarginPerQuantity?:number;
+}
 export interface AccountExecutionContext {
+  /** Derived only from bound provider/owner receipts, never a replacement account balance. */
+  readonly ai_capital?: AiCapitalConstraints;
   /** Required by the production authorization loader; isolated historical fixtures may omit it. */
   readonly provider_contract?: import("../professional-capital-allocation.ts").ProviderContractSpecification;
   readonly account_id: string;
@@ -258,6 +268,7 @@ export interface PositionPlan {
   readonly leverage: number;
   readonly required_margin: number;
   readonly expected_risk_amount: number;
+  readonly cost_reserve_amount?: number;
   readonly expected_risk_pct: number;
   readonly expected_notional: number;
   readonly contract_size: number;
@@ -296,6 +307,7 @@ export interface TradeManagementPlan {
 }
 
 export interface SignalContract {
+  readonly ai_management?: import("../ai-opportunity-contract.ts").AiExecutionManagement;
   readonly signal_id: string;
   readonly symbol: string;
   readonly market_type: "crypto" | "forex" | "metal";

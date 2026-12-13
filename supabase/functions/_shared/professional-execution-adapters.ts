@@ -1,14 +1,17 @@
 import { deepFreeze, stableFingerprint, type DeepReadonly } from "./strategy-plan.ts";
 import type { ExecutionPlan, PlannedOrder, PlannedProviderConfiguration } from "./professional-execution-planning.ts";
 import type { CertifiedProviderPort, ProviderLookupResult, ProviderSubmissionResult } from "./professional-execution-adoption.ts";
+import {immutableAiManagement} from './ai-opportunity-contract.ts';
+import {aiCryptoOrderPlan} from './ai-crypto-position-manager.ts';
 
 export interface ExactProviderTransport { send(operation: string, payload: Readonly<Record<string, unknown>>, identity: string): Promise<ProviderSubmissionResult>; lookup(identity: string): Promise<ProviderLookupResult>; }
 
 abstract class ExactAdapter implements CertifiedProviderPort {
   constructor(protected readonly plan: DeepReadonly<ExecutionPlan>, protected readonly transport: ExactProviderTransport) {}
   protected abstract validateOrder(order: DeepReadonly<PlannedOrder>): void;
-  async configure(instruction: DeepReadonly<PlannedProviderConfiguration>): Promise<ProviderSubmissionResult> { if (!this.plan.provider_configuration.includes(instruction)) throw new Error("uncertified_configuration_instruction"); return this.transport.send(instruction.action, instruction.provider_payload, instruction.idempotency_key); }
-  async submit(order: DeepReadonly<PlannedOrder>): Promise<ProviderSubmissionResult> { if (!this.plan.orders.includes(order)) throw new Error("uncertified_order_instruction"); this.validateOrder(order); return this.transport.send(order.order_type, order.provider_payload, order.client_order_id); }
+  private validateManagement(): void {if(immutableAiManagement(this.plan)&&['BINANCE','BYBIT'].includes(this.plan.provider))aiCryptoOrderPlan(this.plan);}
+  async configure(instruction: DeepReadonly<PlannedProviderConfiguration>): Promise<ProviderSubmissionResult> { if (!this.plan.provider_configuration.includes(instruction)) throw new Error("uncertified_configuration_instruction"); this.validateManagement();return this.transport.send(instruction.action, instruction.provider_payload, instruction.idempotency_key); }
+  async submit(order: DeepReadonly<PlannedOrder>): Promise<ProviderSubmissionResult> { if (!this.plan.orders.includes(order)) throw new Error("uncertified_order_instruction"); this.validateManagement();this.validateOrder(order); return this.transport.send(order.order_type, order.provider_payload, order.client_order_id); }
   lookupByClientId(clientOrderId: string): Promise<ProviderLookupResult> { return this.transport.lookup(clientOrderId); }
 }
 

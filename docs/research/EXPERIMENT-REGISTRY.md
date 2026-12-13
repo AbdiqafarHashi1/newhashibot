@@ -417,3 +417,7 @@ Tested dated EURUSD option strikes, dealer-day narrow ranges, the CFE curve, EIA
 
 Owner-directed pause, December 10. All Forex and metals implementations, wins, controls, negative transfers and frozen holdouts are preserved on PR #289. Only venue-source metadata was inspected after `d9aab1d`. No additional strategy was scored. [Final comparisons and source checkpoint](commercial-C-standalone-20261210/PAUSED.md)
 
+
+## 2026-12-13 AI execution engineering recovery checkpoint
+
+Rebuilding and joining AI original opportunities, account objectives, capital envelopes and native management under the user's AI-only execution instruction. Engineering verification only; no historical study or measured performance artifact changed. Supabase and provider activation deferred. This checkpoint is not evidence of profitability or a completed release.

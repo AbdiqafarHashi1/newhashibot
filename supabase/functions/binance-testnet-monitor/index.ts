@@ -1,4 +1,6 @@
 import {admitCertifiedBinanceEntry, binanceLifecycleLabel, certifiedBinanceProtectionErrors} from "../_shared/binance-certified-entry-monitor.ts";
+import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
+import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
 function binanceEnvironment(): 'testnet'|'live' {try{return currentEdgeProviderCredential('binance').ownership.environment==='live'?'live':'testnet'}catch{return 'testnet'}}
 import {mergeMonitorStatistics} from '../_shared/monitor-statistics.ts';
@@ -1194,6 +1196,13 @@ async function protectOrSafetyClose(supabase: SupabaseClient, row: Row, quantity
 
 async function monitorRow(supabase: SupabaseClient, row: Row, stats: MonitorStats, settings: MonitorSettings, runId: string) {
   stats.checked += 1;
+  if ((row.raw_exchange_response as Record<string,unknown>|null)?.certified_execution_plan_id || (row.raw_exchange_response as Record<string,unknown>|null)?.ai_management) {
+    const ownership=currentEdgeProviderCredential('binance').ownership;
+    let expired=false;
+    try{expired=(await executionAccessBoundary(supabase,ownership,'BINANCE')).state==='EXPIRED';}catch{/* Existing native protection continues while access evidence is unavailable. */}
+    if(await monitorAiCryptoRow({store:supabase,row,ownership,provider:'BINANCE',now:new Date().toISOString(),forceCloseReason:expired?'EXECUTION_ACCESS_EXPIRED':undefined,
+      venue:createAiCryptoNativeVenue('BINANCE',(method,path,params)=>binanceRequest(path,params,method))})) {stats.updated++;return;}
+  }
   const [positionBody, openOrdersBody, openAlgoOrdersBody] = await Promise.all([
     binanceRequest("/fapi/v2/positionRisk", { symbol: row.symbol }),
     binanceRequest("/fapi/v1/openOrders", { symbol: row.symbol }),

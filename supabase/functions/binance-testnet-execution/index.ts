@@ -1,3 +1,5 @@
+import {prepareAiExecutionAdmission,assertAiExecutionLineage,validateAiPersonalPosition} from '../_shared/ai-execution-admission.ts';
+import {isAiExecutionSelected} from '../_shared/ai-execution-account-policy.ts';
 import {assertOwnerForexTrialLineage} from '../_shared/owner-forex-phase3-trial.ts';
 import {isSourceBoundPhase3PropRules} from '../_shared/prop-program.ts';
 import {cryptoAdoptionReceipt} from '../_shared/crypto-adoption-receipt.ts';
@@ -19,10 +21,13 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { persistTradeManagementTruthByIdentity, persistTradeManagementTruth as upsertTradeManagementTruth, persistTradeManagementTruthRow as upsertTradeManagementTruthRow } from "../_shared/trade-truth/index.ts";
-import { edgeScopeKey, currentEdgeOwnership, currentEdgeProviderCredential, enumerateExecutionAccounts, OperatorCredentialResolutionError, ownershipFields, resolveEdgeProviderCredential, resolveOperatorProviderCredential, runtimeOwnershipFields, withEdgeProviderCredential } from "../_shared/execution-ownership.ts";
+import { acquireExecutionLease, releaseExecutionLease, edgeScopeKey, currentEdgeOwnership, currentEdgeProviderCredential, enumerateExecutionAccounts, OperatorCredentialResolutionError, ownershipFields, resolveEdgeProviderCredential, resolveOperatorProviderCredential, runtimeOwnershipFields, withEdgeProviderCredential } from "../_shared/execution-ownership.ts";
 import { deepFreeze, stableFingerprint, type DeepReadonly } from "../_shared/strategy-plan.ts";
 import { assertCertifiedExecutionInput } from "../_shared/certified-runtime.ts";
 import type { ExecutionPlan } from "../_shared/professional-execution-planning.ts";
+import {immutableAiManagement} from '../_shared/ai-opportunity-contract.ts';
+import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
+import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import { adoptExecutionPlan, type AdoptionTruth, type AtomicExecutionClaimStore, type AppendOnlyExecutionEventStore, type ClaimRequest, type AtomicClaimResult, type ExecutionAdoptionPolicy, type ExecutionEvent } from "../_shared/professional-execution-adoption.ts";
 import { BinanceTestnetAdoptionAdapter, BybitDemoAdoptionAdapter, Mt5PersonalDemoAdoptionAdapter, Mt5PropDemoAdoptionAdapter, type ExactProviderTransport } from "../_shared/professional-execution-adapters.ts";
 import { decideAccountExecution, type AccountRuntimeControl } from "../_shared/account-execution-controller.ts";
@@ -3133,6 +3138,8 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
         const { data: bridge } = account?.bridge_id ? await db.from("mt5_bridge_registry").select("bridge_id,status,lease_expires_at,revoked_at").eq("bridge_id",account.bridge_id).is("revoked_at",null).maybeSingle() : { data:null };
         if (accountError || !account || (mappedRoute.bridgeId && mappedRoute.bridgeId !== account.bridge_id)) throw new Error("mt5_demo_account_unavailable");
         const command = createMt5EntryCommand({
+          aiManagement:immutableAiManagement(plan)??undefined,
+          aiMarket:immutableAiManagement(plan)?(plan.strategy_plan.evidence.strategy_specific.ai_origin as {plan:{market:'crypto'|'forex'}}).plan.market:undefined,
           maximumHoldingSeconds:mt5HoldingSeconds(plan.strategy_plan.risk_proposal.maximum_holding),
           trailingPolicy:plan.strategy_plan.management_intent.trailing_policy,
           lineage: { decisionId:String(decision.id), intentId:String(decision.intent_id ?? ""), signalId:String(decision.signal_id), customerId:String(decision.customer_id), executionAccountId:String(decision.execution_account_id), immutableAccountIdentity:String(connected.immutable_identity ?? ""), provider:plan.provider as "MT5_PERSONAL"|"MT5_PROP", decision:decision.decision, policyProfileId:String(decision.policy_profile_id), policyVersion:String(decision.policy_version), brainVersion:String(decision.brain_version), authorizedRiskPct:Number(decision.authorized_risk_pct), approvedQuantity:Number(decision.approved_quantity), evaluatedAt:String(decision.created_at) } satisfies PhaseDExecutionLineage,
@@ -3191,13 +3198,19 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   if(artifactError||stableFingerprint(stored?.execution_plan)!==stableFingerprint(raw))return {success:false,blocker:'persisted_execution_plan_required'};
   const {data:current,error:currentError}=await db.rpc('load_production_account_authorization_input',{p_customer_id:authorized.customer_id,p_account_id:authorized.execution_account_id,p_signal_id:authorized.signal_id});
   if(currentError||!current)return {success:false,blocker:'current_account_evidence_required'};
-  const ownerTrial=current.signal?.source==='owner_trial'?assertOwnerForexTrialLineage(current,Date.now()):null;
-  const ownerApproved=!ownerTrial&&current.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(current):null;
+  const aiSelected=isAiExecutionSelected(current.account);
+  const ai=aiSelected?await prepareAiExecutionAdmission(db,{...current,ai_reservations:(current.ai_reservations??[]).filter((r:any)=>r.decision_id!==authorized.id)}):null;
+  if(aiSelected){
+   if(!ai||ai.reasons.length||!ai.objective||!ai.capital||!['TAKE','REDUCE'].includes(ai.objective.decision))return {success:false,blocker:ai?.reasons[0]??'current_ai_authority_required'};
+   if(stableFingerprint(plan.strategy_plan)!==stableFingerprint(current.strategy_plan)||plan.capital_allocation_plan.authorized_risk!.amount>ai.objective.authorizedRiskAmount+1e-8)return {success:false,blocker:'ai_plan_reauthorization_required'};
+  }
+  const ownerTrial=!aiSelected&&current.signal?.source==='owner_trial'?assertOwnerForexTrialLineage(current,Date.now()):null;
+  const ownerApproved=!aiSelected&&!ownerTrial&&current.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(current):null;
   if(ownerApproved&&(!isSourceBoundOwnerExecutionRelease(ownerApproved.release)||stableFingerprint(plan.strategy_plan)!==stableFingerprint(current.strategy_plan)))return {success:false,blocker:'current_owner_approved_strategy_required'};
-  if(!ownerTrial)await loadConfirmedEntry(db,current.signal,Date.now());
+  if(!aiSelected&&!ownerTrial)await loadConfirmedEntry(db,current.signal,Date.now());
   const freshNow=new Date().toISOString(),rotation=rotationEntry(current.signal.symbol,freshNow,String(current.account.provider).startsWith('MT5')&&current.account.policy_overrides?.policy_configuration?.allowedSymbols?.includes(current.signal.symbol));
   if(!rotation.allowed)return {success:false,blocker:rotation.reason};
-  if(current.account.policy_overrides?.policy_configuration?.houseMoney==='house-money/v1'){
+  if(!aiSelected&&current.account.policy_overrides?.policy_configuration?.houseMoney==='house-money/v1'){
    const facts=await loadHouseMoneyFacts(db,current,freshNow),risk=houseMoneyRisk(equityMode(current.account.account_mode,current.product),facts,freshNow,topHourlyConfig(current.signal.strategy_id,current.signal.timeframe),rotation.riskMultiplier,'STANDARD',current.account.provider==='MT5_PROP'&&isSourceBoundPhase3PropRules(current.context?.prop_rules));
    if(risk.block_reason||Number(plan.risk_decision.authorized_envelope?.authorized_risk_percent)>risk.applied_risk_pct+1e-9)return {success:false,blocker:risk.block_reason??'HOUSE_MONEY_PLAN_REAUTHORIZATION_REQUIRED'};
   }
@@ -3207,13 +3220,13 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   let executionScope='';
   if(plan.provider==='BINANCE'||plan.provider==='BYBIT')executionScope=edgeScopeKey({customer_id:authorized.customer_id,provider:plan.provider.toLowerCase() as 'binance'|'bybit',account_id:credentialAccount.account_id,execution_instance_id:credentialAccount.execution_instance_id});
   const truth = currentAccountAdoptionTruth({...current,execution_scope_key:executionScope,execution_instance_id:credentialAccount.execution_instance_id,credential_ref:credentialAccount.credential_ref},plan) as AdoptionTruth;
-  eligibility=ownerTrial?.eligibility??ownerApproved?.eligibility??routeProductionEligibility({claim:pinnedClaimFromQualifiedSet({product:current.product,market:String(current.product).startsWith('FOREX')?'FOREX':'CRYPTO',set:current.qualified_set,strategyId:current.signal.strategy_id,strategyVersion:current.signal.strategy_version,symbol:current.signal.symbol,timeframe:current.signal.timeframe,requiredQualification:'FORWARD_VALIDATION_CANDIDATE',evaluatedParameters:current.strategy_plan?.provenance?.evaluated_parameters??{}}),qualifiedSet:current.qualified_set});
+  eligibility=ai?.eligibility??ownerTrial?.eligibility??ownerApproved?.eligibility??routeProductionEligibility({claim:pinnedClaimFromQualifiedSet({product:current.product,market:String(current.product).startsWith('FOREX')?'FOREX':'CRYPTO',set:current.qualified_set,strategyId:current.signal.strategy_id,strategyVersion:current.signal.strategy_version,symbol:current.signal.symbol,timeframe:current.signal.timeframe,requiredQualification:'FORWARD_VALIDATION_CANDIDATE',evaluatedParameters:current.strategy_plan?.provenance?.evaluated_parameters??{}}),qualifiedSet:current.qualified_set});
   if ((plan.provider === "BINANCE" || plan.provider === "BYBIT") && !String((truth as unknown as Json).execution_scope_key ?? "")) return { success:false, blocker:"monitor_execution_scope_missing" };
-  const product = plan.provider === "MT5_PROP" ? "FOREX_PROP" : plan.provider === "MT5_PERSONAL" ? "FOREX_PERSONAL" : String((truth as unknown as Json).execution_product ?? "CRYPTO_PERSONAL") as "CRYPTO_PERSONAL"|"CRYPTO_PROP";
+  const product = aiSelected?current.product:plan.provider === "MT5_PROP" ? "FOREX_PROP" : plan.provider === "MT5_PERSONAL" ? "FOREX_PERSONAL" : String((truth as unknown as Json).execution_product ?? "CRYPTO_PERSONAL") as "CRYPTO_PERSONAL"|"CRYPTO_PROP";
   const customerId = String((truth as unknown as Json).customer_id ?? plan.risk_decision.account.customer_id);
   let control=String(current.account.runtime_control) as AccountRuntimeControl;
   let propAccount:any=null;
-  if(!ownerTrial&&!ownerApproved){
+  if(!aiSelected&&!ownerTrial&&!ownerApproved){
    const {data:provisioning,error:provisioningError}=await db.from("customer_onboarding_provisioning").select("customer_id,product,qualified_set_id,qualified_set_version,runtime_control,state").eq("customer_id",customerId).eq("execution_account_id",plan.routing.account_id).eq("product",product).maybeSingle();
    if(provisioningError||!provisioning||provisioning.state!=="ACTIVE")return {success:false,blocker:"customer_provisioning_not_active"};
    if(!eligibility||eligibility.qualifiedSetId!==provisioning.qualified_set_id||eligibility.qualifiedSetVersion!==provisioning.qualified_set_version)return {success:false,blocker:"customer_qualified_set_binding_mismatch"};
@@ -3222,7 +3235,7 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   // Named Phase 3 accounts have already passed current provider floors and the
   // profit-cycle latch. Legacy prop accounts retain their existing state gate.
   const namedProp=plan.provider==='MT5_PROP'&&isSourceBoundPhase3PropRules(current.context?.prop_rules);
-  if(product.endsWith("PROP")&&!namedProp){
+  if(!aiSelected&&product.endsWith("PROP")&&!namedProp){
    const lookup=await db.from("prop_account_configs").select("current_state,manual_control,configuration").or(`mt5_account_id.eq.${plan.routing.account_id},configuration->>providerAccountId.eq.${plan.routing.account_id}`).maybeSingle();
    if(lookup.error||!lookup.data)return {success:false,blocker:"prop_account_gate_unavailable"};
    propAccount=lookup.data;control=String(propAccount.manual_control??control) as AccountRuntimeControl;
@@ -3232,7 +3245,7 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   const { count: duplicates } = await db.from("certified_runtime_events").select("event_id",{count:"exact",head:true}).eq("execution_plan_id",plan.execution_plan_id).eq("account_id",plan.routing.account_id).in("normalized_status",["acknowledged","filled","protected"]);
   const { count: activeSymbol, error: activeSymbolError } = await db.from("execution_orders").select("id",{count:"exact",head:true}).eq("customer_id",customerId).eq("account_id",credentialAccount.account_id).eq("symbol",plan.routing.provider_symbol).in("status",ACTIVE_STATUSES);
   if(activeSymbolError||activeSymbol===null)return {success:false,blocker:"current_local_execution_evidence_required"};
-  if(plan.provider==='BINANCE'||plan.provider==='BYBIT'){const active=await db.from("crypto_account_execution_truth").select("id",{count:"exact",head:true}).eq("customer_id",customerId).eq("execution_account_id",plan.routing.account_id).not("lifecycle_state","in","(CLOSED,REJECTED)");if(active.error||active.count===null||active.count>0)return {success:false,blocker:"crypto_account_reconciliation_required"};}
+  if(plan.provider==='BINANCE'||plan.provider==='BYBIT'){const active=await db.from("crypto_account_execution_truth").select("id",{count:"exact",head:true}).eq("customer_id",customerId).eq("execution_account_id",plan.routing.account_id).not("lifecycle_state","in","(CLOSED,REJECTED)");if(active.error||active.count===null||(!aiSelected&&active.count>0))return {success:false,blocker:"crypto_account_reconciliation_required"};}
   const propState = String(propAccount?.current_state ?? "NORMAL_TRADING"), propBlocked = new Set(["PAYOUT_READY","NO_NEW_ENTRIES","MANAGE_EXISTING_POSITIONS_ONLY","MANUAL_PAUSE","MANAGE_ONLY","STOP_AFTER_FLAT","ACCOUNT_BREACHED","FIRM_RULE_LOCK","DAILY_SAFETY_LOCK"]), softGuard = propState === "SOFT_PROFIT_GUARD";
   const softMultiplier = softGuard ? Number((propAccount?.configuration as Json|null)?.softGuardRiskMultiplier ?? .5) : 1;
   const plannedRisk = Number(plan.risk_decision.authorized_envelope?.maximum_authorized_risk_amount ?? Number.NaN), baselineRisk = Number((propAccount?.configuration as Json|null)?.baselineRiskAmount ?? plan.risk_decision.authorized_envelope?.requested_risk_amount ?? Number.NaN);
@@ -3251,13 +3264,44 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   const receipt = crypto ? cryptoAdoptionReceipt(adopted) : {
     success:adopted.submitted || adopted.shadow_only, uncertain:adopted.projection.state==='RECONCILING', canonical_state:adopted.projection.state
   };
+  let immediateManagement: Json | null = null;
   if ((crypto ? adopted.submitted && (receipt.success || receipt.uncertain) : adopted.submitted || receipt.uncertain) && plan.routing) {
     const entry = plan.orders.find((order) => order.role === "ENTRY" || order.role.startsWith("ENTRY_TP"));
     const events = adopted.events.filter((event) => event.provider_order_id);
-    const { error: monitorBindingError } = await db.from("execution_orders").insert({ exchange:plan.provider === "BINANCE" ? (plan.routing.environment==='LIVE'?'binance_usdm_live':'binance_usdm_testnet') : plan.provider === "BYBIT" ? (plan.routing.environment==='LIVE'?'bybit_usdt_live':'bybit_usdt_demo') : (plan.routing.environment==='LIVE'?'mt5_live':'mt5_demo'), symbol:plan.routing.provider_symbol, direction:plan.strategy_plan.decision.action.toLowerCase(), entry_price:entry?.price ?? plan.capital_allocation_plan.allocation?.entry_reference, stop_loss:plan.strategy_plan.risk_proposal.initial_stop, tp1:plan.strategy_plan.risk_proposal.tp1, tp2:plan.strategy_plan.risk_proposal.tp2, volume:plan.capital_allocation_plan.allocation?.quantity, execution_mode:plan.routing.execution_mode, status:crypto && receipt.uncertain ? "pending_submit" : "entry_submitted", execution_provider:plan.provider.toLowerCase().replace("_personal","").replace("_prop",""), environment:plan.routing.environment.toLowerCase(), customer_id:plan.risk_decision.account.customer_id, account_id:credentialAccount.account_id, execution_scope_key:String((truth as unknown as Json).execution_scope_key ?? ""), execution_instance_id:(truth as unknown as Json).execution_instance_id ?? null, credential_ref:(truth as unknown as Json).credential_ref ?? null, entry_order_id:events.find((event) => event.event_type === "ENTRY_ACKNOWLEDGED")?.provider_order_id ?? "", raw_exchange_response:{ certified_execution_plan_id:plan.execution_plan_id, certified_entry_client_id:entry?.client_order_id ?? null, certified_attempt_number:adopted.attempt?.attempt_number, canonical_side:plan.strategy_plan.decision.action } });
-    if (monitorBindingError) throw new Error(`certified_monitor_binding_failed:${monitorBindingError.message}`);
+    const { data: monitorRow, error: monitorBindingError } = await db.from("execution_orders").insert({ exchange:plan.provider === "BINANCE" ? (plan.routing.environment==='LIVE'?'binance_usdm_live':'binance_usdm_testnet') : plan.provider === "BYBIT" ? (plan.routing.environment==='LIVE'?'bybit_usdt_live':'bybit_usdt_demo') : (plan.routing.environment==='LIVE'?'mt5_live':'mt5_demo'), symbol:plan.routing.provider_symbol, direction:plan.strategy_plan.decision.action.toLowerCase(), entry_price:entry?.price ?? plan.capital_allocation_plan.allocation?.entry_reference, stop_loss:plan.strategy_plan.risk_proposal.initial_stop, tp1:plan.strategy_plan.risk_proposal.tp1, tp2:plan.strategy_plan.risk_proposal.tp2, volume:plan.capital_allocation_plan.allocation?.quantity, execution_mode:plan.routing.execution_mode, status:crypto && receipt.uncertain ? "pending_submit" : "entry_submitted", execution_provider:plan.provider.toLowerCase().replace("_personal","").replace("_prop",""), environment:plan.routing.environment.toLowerCase(), customer_id:plan.risk_decision.account.customer_id, account_id:credentialAccount.account_id, execution_scope_key:String((truth as unknown as Json).execution_scope_key ?? ""), execution_instance_id:(truth as unknown as Json).execution_instance_id ?? null, credential_ref:(truth as unknown as Json).credential_ref ?? null, entry_order_id:events.find((event) => event.event_type === "ENTRY_ACKNOWLEDGED")?.provider_order_id ?? "", raw_exchange_response:{ certified_execution_plan_id:plan.execution_plan_id, certified_execution_account_id:plan.routing.account_id, ai_management:immutableAiManagement(plan), certified_entry_client_id:entry?.client_order_id ?? null, certified_attempt_number:adopted.attempt?.attempt_number, canonical_side:plan.strategy_plan.decision.action } }).select('*').single();
+    if (monitorBindingError || !monitorRow) throw new Error(`certified_monitor_binding_failed:${monitorBindingError?.message ?? 'row_readback_missing'}`);
+    if (crypto && immutableAiManagement(plan)) {
+      // An accepted entry gets a native protection pass immediately. The same
+      // account lease serializes this pass with the scheduled monitor. A lost
+      // management response never changes an accepted entry into a retryable one.
+      const runId=globalThis.crypto.randomUUID();
+      try {
+        const resolved=await resolveOperatorProviderCredential(db,plan.provider.toLowerCase() as 'binance'|'bybit',plan.routing.environment.toLowerCase() as 'testnet'|'demo'|'live',{customerId,accountId:credentialAccount.account_id});
+        const credential={...resolved.credential,canonicalLiveAuthorized:truth.live_permission_verified===true};
+        const acquired=await acquireExecutionLease(db,credential.ownership,runId);
+        if (!acquired) immediateManagement={state:'LEASE_HELD',protection_verified:false};
+        else {
+          let completed=false;
+          try {
+            await withEdgeProviderCredential(credential,async()=>{
+              const venue=createAiCryptoNativeVenue(plan.provider as 'BINANCE'|'BYBIT',async(method,path,params)=>{
+                if(plan.provider==='BINANCE')return binanceRequest(method,path,params,true);
+                if(method==='DELETE')throw Error('BYBIT_DELETE_METHOD_UNSUPPORTED');
+                return bybitRequest(method,path,params);
+              });
+              const handled=await monitorAiCryptoRow({store:db,row:monitorRow,ownership:credential.ownership,provider:plan.provider as 'BINANCE'|'BYBIT',venue,now:new Date().toISOString()});
+              if(!handled)throw Error('AI_IMMEDIATE_MANAGEMENT_SOURCE_MISSING');
+              immediateManagement={state:monitorRow.raw_exchange_response?.ai_monitor?.state??'RECONCILING',protection_verified:monitorRow.native_protection_verified===true};
+            });
+            completed=true;
+          } finally {await releaseExecutionLease(db,credential.ownership,runId,completed?'completed':'failed');}
+        }
+      } catch(error) {
+        immediateManagement={state:'RECONCILING',protection_verified:false,error:error instanceof Error?error.message:String(error)};
+      }
+    }
   }
-  return { ...receipt, shadow_only:adopted.shadow_only, execution_plan_id:plan.execution_plan_id, errors:adopted.projection.errors };
+  return { ...receipt, shadow_only:adopted.shadow_only, execution_plan_id:plan.execution_plan_id, errors:adopted.projection.errors, ...(immediateManagement?{management:immediateManagement}:{}) };
 }
 
 Deno.serve(async (req: Request) => {

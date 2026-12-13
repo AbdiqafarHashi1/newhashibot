@@ -7,7 +7,7 @@ export type CandidateContext={strategyId:string;frame:Timeframe;source:'BINANCE_
 export type CandidateMetadata=Pick<CandidateContext,'strategyId'|'frame'|'source'|'regime'|'entryExpiresAt'|'management'>;
 export type VipCandidate={id:string;symbol:string;channel:Channel;direction:Direction;lane:'native'|'legacy';score:number;context?:CandidateContext};
 export type CandidateGate=(candidate:VipCandidate)=>boolean;
-export type BatchArbitration<T>={collect:CandidateGate;defer:(commit:(gate:CandidateGate)=>Promise<T>)=>void;observe?:(observation:ScannerObservation)=>void};
+export type BatchArbitration<T>={collect:CandidateGate;defer:(commit:(gate:CandidateGate)=>Promise<T>)=>void;observe?:(observation:ScannerObservation)=>void;reviewRequired?:boolean};
 export const canonicalVipSymbol=(symbol:string)=>symbol==='1000PEPEUSDT'?'PEPEUSDT':symbol;
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const mean=(v:readonly number[])=>v.reduce((a,b)=>a+b,0)/v.length;
@@ -72,7 +72,8 @@ export function selectVipCandidates(proposals:readonly VipCandidate[],order?:rea
 export async function coordinateVipBatches<N extends {occupied:readonly string[];errors:readonly string[]},L>(
  native:(arbitration:BatchArbitration<N>)=>Promise<N>,
  legacy:(occupied:readonly string[],arbitration:BatchArbitration<L>)=>Promise<L>,
- options:{review?:(proposals:readonly VipCandidate[])=>Promise<{order?:readonly string[];receipt:Record<string,unknown>}>;
+ options:{review?:(proposals:readonly VipCandidate[])=>Promise<{order?:readonly string[];approvedIds?:readonly string[];receipt:Record<string,unknown>}>;requireReview?:boolean;
+  discover?:()=>Promise<Record<string,unknown>>;occupied?:()=>Promise<ReadonlySet<string>>;
   scout?:(observations:readonly ScannerObservation[],qualifiedCandidates:readonly VipCandidate[])=>Promise<Record<string,unknown>>}={}
 ){
  const proposals:VipCandidate[]=[];
@@ -81,14 +82,22 @@ export async function coordinateVipBatches<N extends {occupied:readonly string[]
  const observe=options.scout?(o:ScannerObservation)=>{if(observations.size<256||observations.has(o.id))observations.set(o.id,structuredClone(o));}:undefined;
  let commitNative:((gate:CandidateGate)=>Promise<N>)|undefined;
  let commitLegacy:((gate:CandidateGate)=>Promise<L>)|undefined;
- const n=await native({collect,observe,defer:fn=>{commitNative=fn;}});
+ const n=await native({collect,observe,reviewRequired:options.requireReview,defer:fn=>{commitNative=fn;}});
  if(n.errors.includes('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE'))throw Error('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE');
- const l=await legacy(n.occupied,{collect,observe,defer:fn=>{commitLegacy=fn;}});
+ const l=await legacy(n.occupied,{collect,observe,reviewRequired:options.requireReview,defer:fn=>{commitLegacy=fn;}});
  const fingerprints=new Map(proposals.map(c=>[c.id,JSON.stringify(c)]));
- let review:{order?:readonly string[];receipt:Record<string,unknown>}|undefined;
- if(options.review)try{review=await options.review(structuredClone(proposals));}
- catch{review={receipt:{status:'FALLBACK',reason:'SCANNER_AI_REVIEW_UNAVAILABLE',applied:false}};}
- const winners=selectVipCandidates(proposals,review?.order);
+ let review:{order?:readonly string[];approvedIds?:readonly string[];receipt:Record<string,unknown>}|undefined,discovery:Record<string,unknown>|undefined;
+ await Promise.all([
+  (async()=>{if(options.review)try{review=await options.review(structuredClone(proposals));}catch{review={receipt:{status:options.requireReview?'HELD':'FALLBACK',reason:'SCANNER_AI_REVIEW_UNAVAILABLE',applied:false}};}})(),
+  (async()=>{if(options.discover)try{discovery=await options.discover();}catch{discovery={status:'HELD',reason:'AI_OPPORTUNITY_RUNTIME_UNAVAILABLE'};}})()
+ ]);
+ let occupied:ReadonlySet<string>=new Set();if(options.occupied)try{occupied=await options.occupied();}catch{occupied=new Set(proposals.map(c=>(c.channel==='vip_crypto'?'crypto':'forex')+':'+c.symbol));}
+ const baseline=rankVipCandidates(proposals).ranked;
+ const approved=review?.approvedIds;
+ const validApproval=approved!==undefined&&new Set(approved).size===approved.length&&approved.every(id=>baseline.some(c=>c.id===id));
+ const eligible=(options.requireReview&&!validApproval||approved!==undefined&&!validApproval)?[]:baseline.filter(c=>(!approved||approved.includes(c.id))&&!occupied.has((c.channel==='vip_crypto'?'crypto':'forex')+':'+c.symbol));
+ const allowedIds=new Set(eligible.map(c=>c.id)),order=review?.order?.filter(id=>allowedIds.has(id));
+ const winners=selectVipCandidates(eligible,order);
  // Even a returned ID cannot authorize changed terms or a new proposal at commit time.
  const gate:CandidateGate=c=>winners.has(c.id)&&fingerprints.get(c.id)===JSON.stringify(c);
  const nativeResult=commitNative?await commitNative(gate):n;
@@ -98,5 +107,5 @@ export async function coordinateVipBatches<N extends {occupied:readonly string[]
  let scout:Record<string,unknown>|undefined;
  if(options.scout)try{scout=await options.scout([...observations.values()],structuredClone(proposals));}
  catch{scout={status:'HELD',reason:'OPPORTUNITY_SCOUT_UNAVAILABLE',createsSignals:false};}
- return {native:nativeResult,legacy:legacyResult,proposed:proposals.length,selected:winners.size,review:review?.receipt,scout};
+ return {native:nativeResult,legacy:legacyResult,proposed:proposals.length,selected:winners.size,review:review?.receipt,scout,discovery};
 }

@@ -1,3 +1,11 @@
+## 2026-12-13 — AI execution integration checkpoint (implementation in progress)
+
+The workspace is available again. Work resumed from `eb58cc19c1ec1616ab3b35fa9700964b5e0afaee` on `codex/ai-origin-objective-execution-20261213`. The original uncommitted AI integration was absent, so the missing integration is being rebuilt from the saved contract checkpoint.
+
+User authority: all Personal/Prop new entries use original AI opportunities only; Signal Mode retains AI originals plus genuinely AI-reviewed existing strategies. Complete all four product paths, complete provider/bridge management, verify the actual migration and runtime joins, then merge to main. Supabase activation and connected credentials remain a separate setup step. Do not send paid model requests or provider orders while doing this engineering work.
+
+Current checkpoint includes original AI contract/lifecycle/discovery/publication work, account objective/evidence modules, provider management, capital/routing integration and the in-progress account authority migration. This is a recovery checkpoint, not a release-ready or production-tested claim. Focused existing asset/capital/routing checks passed 56/56; new provider and objective tests are being developed and checked separately. Continue through integration, SQL rehearsal, account/control UI, end-to-end fixture verification and merge; do not stop at these helpers.
+
 # HashiBot Mission 1 — persistent worker checkpoint
 
 ## December 13 — AI asset scope and capital policy continuation (integration pending)

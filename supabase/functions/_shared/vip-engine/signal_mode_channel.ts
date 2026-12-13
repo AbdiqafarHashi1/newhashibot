@@ -111,6 +111,9 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
     for (const p of watches) {
       if (policy.allows?.(p.family,p.symbol)===false) continue;
       const due = at + watchWidth(p);
+      const frame=flowPlan(p)?'1h':SIGNAL_FRAMES[p.family];
+      if(input.reviewConditionals&&input.candidateGate&&!input.candidateGate(vipCandidate(p.id,p.symbol,'vip_crypto',p.direction,'legacy',p.entry,p.stop,p.target,markets.find(m=>m.symbol===p.symbol)?.bars[frame]??[],
+        {strategyId:p.family,frame,source:'BINANCE_USDM_KLINES',regime:p.family,entryExpiresAt:due,management:'FULL_TARGET'})))continue;
       pending[p.id] = { plan: p, observedAt: at };
       events.push({ ...terms(p, due), signal_status: 'CONDITIONAL', conditional_id: p.id,
         projected_entry: p.entry, trigger_condition: instruction(p), expiry_candles: 1,

@@ -446,9 +446,9 @@ export class BinancePersonalBrain implements AccountExecutionBrain {
     // Safety buffer reduction: if daily drawdown is >= 75% of max daily drawdown cap
     const drawdownThreshold = policy.max_daily_drawdown_pct * 0.75;
     if (context.daily_drawdown.current_drawdown_pct >= drawdownThreshold) {
-      const safetyScaledRisk = Number((authorizedRiskPct * 0.5).toFixed(2));
+      const safetyScaledRisk = Number((authorizedRiskPct * 0.5).toFixed(6));
       if (safetyScaledRisk < authorizedRiskPct) {
-        authorizedRiskPct = Math.max(0.1, safetyScaledRisk);
+        authorizedRiskPct = Math.min(authorizedRiskPct, safetyScaledRisk);
         decisionKind = "REDUCE_RISK";
         decisionCode = "REDUCED_DRAWDOWN_SAFETY_BUFFER";
         decisionReason = `Authorized risk scaled down to ${authorizedRiskPct}% due to daily drawdown safety buffer (${context.daily_drawdown.current_drawdown_pct.toFixed(2)}% drawdown)`;

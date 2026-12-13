@@ -1,0 +1,94 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {manageAiCryptoPosition,aiCryptoOrderPlan,type AiCryptoVenue,type AiCryptoOrder,type AiCryptoPosition,type AiCryptoRequest} from '../../supabase/functions/_shared/ai-crypto-position-manager.ts';
+import {aiManagementForOpportunity,type AiOpportunityPlan} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
+import {createAiCryptoNativeVenue} from '../../supabase/functions/_shared/ai-crypto-native-venue.ts';
+
+const at='2026-12-13T12:00:00.000Z',later=(ms:number)=>new Date(Date.parse(at)+ms).toISOString();
+function fixture(full=false,be=true,provider='BINANCE'){
+  const source:AiOpportunityPlan={schema:'ai-opportunity-plan/v1',origin:'AI_ORIGIN',id:'11111111-1111-4111-8111-111111111111',policyVersion:1,market:'crypto',symbol:'BTCUSDT',sourceSymbol:'BTCUSDT',timeframe:'5m',track:'SCALP',side:'buy',
+    source:{source:'BINANCE_USDM_KLINES',provider:'BINANCE',identity:'fixture:usdm',priceBasis:'bid',instrumentType:'USDT_PERPETUAL',observationId:'fixture:bar',closedAt:at},
+    confirmation:{kind:'CLOSED_CANDLE',operator:'ABOVE',price:100},entry:{kind:'NEXT_OBSERVED_OPEN',maxChaseR:.25},stop:90,tp1:110,tp2:full?110:120,
+    management:full?{kind:'FULL_TARGET',tp1Fraction:1,breakEvenAfterTp1:false}:{kind:'TP1_THEN_RUNNER',tp1Fraction:.5,breakEvenAfterTp1:be},expiresAt:later(600000),maxHoldBars:1,setupFamily:'independent-fixture',thesis:'Observed fixture breakout.',invalidationReason:'Close below original invalidation.',evidenceIds:['fixture:bar'],
+    provenance:{generationId:'22222222-2222-4222-8222-222222222222',requestKey:'ai-opportunity:'+'a'.repeat(64),responseId:'fixture-response',provider:'openai',model:'fixture-model',promptVersion:'fixture/v1',policyHash:'b'.repeat(64),sourceHash:'c'.repeat(64),inputHash:'a'.repeat(64),generatedAt:at,planHash:'d'.repeat(64)}};
+  const management=aiManagementForOpportunity(source);
+  const order=(role:string,quantity:number,trigger:number|null,client:string)=>({role,quantity,trigger,provider,side:role==='ENTRY'?'BUY':'SELL',client_order_id:client,reduce_only:role!=='ENTRY',provider_payload:{symbol:'BTCUSDT',workingType:'MARK_PRICE'}});
+  const plan:any={execution_plan_id:'fixture-plan',provider,routing:{account_id:'account',provider_symbol:'BTCUSDT',environment:provider==='BINANCE'?'TESTNET':'DEMO'},ai_management:management,
+    strategy_plan:{decision:{action:'BUY'},provenance:{ai_origin:{opportunityId:source.id,planHash:source.provenance.planHash,sourcePolicyVersion:1}},evidence:{strategy_specific:{ai_origin:{plan:source,management:source.management}}},risk_proposal:{initial_stop:90,tp1:110,tp2:source.tp2,maximum_holding:{bars:1,timeframe:'5m'}}},
+    risk_decision:{account:{customer_id:'customer'}},capital_allocation_plan:{allocation:{quantity:1}},orders:[order('ENTRY',1,null,'entry'),order('STOP_LOSS',1,90,'sl'),...(!full?[order('TAKE_PROFIT_1',.5,110,'tp1')]:[]),order('TAKE_PROFIT_2',full?1:.5,source.tp2,'tp2')]};
+  const row:any={id:'row',customer_id:'customer',account_id:'native-account',execution_scope_key:'scope',execution_provider:provider.toLowerCase(),environment:plan.routing.environment.toLowerCase(),symbol:'BTCUSDT',direction:'buy',volume:1,entry_order_id:'1',raw_exchange_response:{certified_execution_plan_id:'fixture-plan',certified_execution_account_id:'account',ai_management:management}};
+  return {plan,row};
+}
+class Venue implements AiCryptoVenue{
+  orders=new Map<string,AiCryptoOrder>();pos:AiCryptoPosition|null={symbol:'BTCUSDT',side:'BUY',quantity:1,entryPrice:100,price:105};calls:string[]=[];uncertain=false;failBeReadback=false;
+  constructor(){this.orders.set('entry',{id:'1',clientId:'entry',symbol:'BTCUSDT',side:'BUY',kind:'ENTRY',status:'FILLED',quantity:1,filledQuantity:1,averagePrice:100,triggerPrice:null,triggerReference:null,reduceOnly:false,updatedAt:at,fillOrderId:'1'});}
+  async position(){return this.pos?structuredClone(this.pos):null;}
+  async priceTick(){return .1;}
+  async lookup(_symbol:string,clientId:string){if(this.failBeReadback&&clientId.startsWith('hbai_')&&this.orders.get(clientId)?.kind==='STOP')return null;return structuredClone(this.orders.get(clientId)??null);}
+  async place(r:AiCryptoRequest){this.calls.push(`place:${r.kind}:${r.clientId}`);const id=String(this.orders.size+1);this.orders.set(r.clientId,{...r,id,status:'OPEN',filledQuantity:0,averagePrice:null,triggerReference:r.triggerReference??null,reduceOnly:true,updatedAt:at,fillOrderId:null});if(this.uncertain)throw Error('network response lost');return {id};}
+  async cancel(o:AiCryptoOrder){this.calls.push(`cancel:${o.clientId}`);this.orders.get(o.clientId)!.status='CANCELED';}
+  fill(client:string){const o=this.orders.get(client)!;o.status='FILLED';o.filledQuantity=o.quantity;o.averagePrice=o.triggerPrice??this.pos!.price;o.fillOrderId=o.id;o.updatedAt=later(1000);if(this.pos){this.pos.quantity-=o.quantity;if(this.pos.quantity<1e-9)this.pos=null;}}
+}
+const run=async(f:ReturnType<typeof fixture>,v:Venue,time=later(2000),writes:any[]=[])=>manageAiCryptoPosition({...f,venue:v,now:time,persist:async patch=>{writes.push(structuredClone(patch));Object.assign(f.row,structuredClone(patch));}});
+
+test('native protection uses original source quantities and restart never repeats acknowledged orders',async()=>{
+  const f=fixture(),v=new Venue();const s=await run(f,v);assert.equal(s.state,'PROTECTED');assert.equal(v.orders.get('tp1')!.quantity,.5);assert.equal(v.orders.get('tp2')!.quantity,.5);assert.equal(v.orders.get('sl')!.triggerPrice,90);
+  await run(f,v);assert.equal(v.calls.filter(x=>x.startsWith('place:')).length,3);assert.equal(f.row.trailing_active,false);assert.equal(f.row.profit_lock_sl_active,false);
+});
+test('actual TP1 fill is required for break-even; verified replacement precedes old-stop cancellation',async()=>{
+  const f=fixture(),v=new Venue(),writes:any[]=[];await run(f,v);v.pos!.price=115;await run(f,v);assert.equal(v.calls.filter(x=>x.startsWith('cancel:')).length,0);
+  v.fill('tp1');await run(f,v,later(3000),writes);const be=[...v.orders.values()].find(o=>o.clientId.startsWith('hbai_'))!;
+  assert.equal(be.triggerPrice,100);assert.equal(be.quantity,.5);assert.equal(f.row.raw_exchange_response.ai_monitor.state,'BREAKEVEN');assert.ok(writes.some(w=>w.raw_exchange_response.ai_monitor.breakeven?.state==='VERIFIED'));
+  assert.ok(v.calls.indexOf(`place:STOP:${be.clientId}`)<v.calls.indexOf('cancel:sl'));
+});
+test('declared runner without break-even retains original stop and never introduces profit lock',async()=>{
+  const f=fixture(false,false),v=new Venue();await run(f,v);v.fill('tp1');v.pos!.price=115;await run(f,v);assert.equal(v.orders.get('sl')!.status,'OPEN');assert.equal(v.orders.size,4);assert.equal(f.row.sl_moved_to_be,undefined);
+});
+test('unknown replacement acknowledgement retains old protection; later native lookup reconciles once',async()=>{
+  const f=fixture(),v=new Venue();await run(f,v);v.fill('tp1');v.pos!.price=115;v.uncertain=true;v.failBeReadback=true;
+  await run(f,v);assert.equal(v.orders.get('sl')!.status,'OPEN');const count=v.calls.length;
+  await run(f,v);assert.equal(v.calls.length,count);v.failBeReadback=false;v.uncertain=false;await run(f,v);assert.equal(v.orders.get('sl')!.status,'CANCELED');assert.equal(v.calls.filter(c=>c.startsWith('place:STOP:hbai_')).length,1);
+});
+test('maximum holding closes exact remaining position and retains protection until native flat plus close fill',async()=>{
+  const f=fixture(),v=new Venue();await run(f,v);await run(f,v,later(300000));const close=[...v.orders.values()].find(o=>o.kind==='CLOSE')!;
+  assert.equal(close.quantity,1);assert.equal(v.orders.get('sl')!.status,'OPEN');assert.equal(f.row.raw_exchange_response.ai_monitor.state,'SAFETY_CLOSING');
+  await run(f,v,later(301000));assert.equal(v.calls.filter(c=>c.startsWith('place:CLOSE:')).length,1);
+  v.fill(close.clientId);await run(f,v,later(302000));assert.equal(f.row.status,'synced_closed');assert.equal(f.row.raw_exchange_response.ai_monitor.close_reason,'MAXIMUM_HOLD');assert.equal(f.row.raw_exchange_response.ai_monitor.close_receipt.fill_order_id,close.id);
+});
+test('FULL_TARGET uses one full target and reports full-target closure without invented TP1 partial or runner',async()=>{
+  const f=fixture(true),v=new Venue();await run(f,v);assert.equal(v.orders.has('tp1'),false);assert.equal(v.orders.get('tp2')!.quantity,1);assert.equal(f.row.tp1_status,'not_applicable');assert.equal(f.row.tp1_confirmed,false);
+  v.fill('tp2');await run(f,v);assert.equal(f.row.raw_exchange_response.ai_monitor.close_reason,'FULL_TARGET');assert.equal(f.row.raw_exchange_response.ai_monitor.tp1_fill,undefined);
+});
+test('partial entry cancels unfilled remainder, protects actual fill and closes only the owned quantity',async()=>{
+  const f=fixture(),v=new Venue();Object.assign(v.orders.get('entry')!,{filledQuantity:.6,status:'PARTIAL'});v.pos!.quantity=.6;
+  await run(f,v);assert.ok(v.calls.includes('cancel:entry'));assert.equal(v.orders.get('sl')!.quantity,.6);const close=[...v.orders.values()].find(o=>o.kind==='CLOSE')!;assert.equal(close.quantity,.6);
+  v.fill(close.clientId);await run(f,v);assert.equal(f.row.raw_exchange_response.ai_monitor.state,'CLOSED');assert.equal(f.row.raw_exchange_response.ai_monitor.close_reason,'PARTIAL_ENTRY');
+});
+test('failed durable command write prevents external send, and changed source/quantity cannot enter manager',async()=>{
+  const f=fixture(),v=new Venue();await assert.rejects(manageAiCryptoPosition({...f,venue:v,now:later(1000),persist:async patch=>{if(patch.raw_exchange_response.ai_monitor.commands.sl)throw Error('database failed');Object.assign(f.row,structuredClone(patch));}}),/database failed/);assert.equal(v.calls.length,0);
+  const bad=fixture();bad.plan.ai_management.maxHoldingSeconds=600;assert.throws(()=>aiCryptoOrderPlan(bad.plan),/IMMUTABLE/);
+  const fraction=fixture();fraction.plan.orders[2].quantity=.4;assert.throws(()=>aiCryptoOrderPlan(fraction.plan),/PARTIAL/);
+});
+test('Bybit native stop quantity reduction after TP1 is accepted only when it still covers the exact runner',async()=>{
+  const f=fixture(false,false,'BYBIT'),v=new Venue();await run(f,v);v.fill('tp1');v.orders.get('sl')!.quantity=.5;await run(f,v);assert.equal(f.row.raw_exchange_response.ai_monitor.state,'TP1_PROTECTED');
+  v.orders.get('sl')!.quantity=.4;await run(f,v,later(40000));assert.notEqual(f.row.raw_exchange_response.ai_monitor.state,'PROTECTED');
+});
+test('position shrink without native exits never fabricates TP1 or close receipts',async()=>{
+  const f=fixture(),v=new Venue();await run(f,v);v.pos!.quantity=.5;const calls=v.calls.length;await run(f,v);assert.equal(f.row.raw_exchange_response.ai_monitor.state,'RECONCILING');assert.equal(f.row.raw_exchange_response.ai_monitor.tp1_fill,undefined);assert.equal(v.calls.length,calls);
+});
+test('Binance conditional trigger is resolved to actual filled order, not inferred from algo status or price',async()=>{
+  const calls:string[]=[];const venue=createAiCryptoNativeVenue('BINANCE',async(_method,path)=>{calls.push(path);return path.endsWith('algoOrder')?{algoId:12,clientAlgoId:'target',symbol:'BTCUSDT',side:'SELL',positionSide:'BOTH',orderType:'TAKE_PROFIT_MARKET',quantity:'0.5',algoStatus:'FINISHED',actualOrderId:'55',triggerPrice:'110',reduceOnly:true,workingType:'MARK_PRICE',updateTime:Date.parse(at)}:{orderId:55,symbol:'BTCUSDT',side:'SELL',status:'FILLED',executedQty:'0.5',avgPrice:'110.2',updateTime:Date.parse(at)};});
+  const o=await venue.lookup('BTCUSDT','target','TARGET','12');assert.equal(o!.fillOrderId,'55');assert.equal(o!.filledQuantity,.5);assert.equal(o!.averagePrice,110.2);assert.equal(calls.length,2);
+});
+test('Bybit falls back to native order history and validates order/account mode identities',async()=>{
+  const venue=createAiCryptoNativeVenue('BYBIT',async(_method,path)=>path.endsWith('realtime')?{list:[]}:{list:[{orderId:'native-tp',orderLinkId:'target',symbol:'BTCUSDT',positionIdx:0,side:'Sell',orderType:'Market',orderStatus:'Filled',qty:'0.5',cumExecQty:'0.5',avgPrice:'110.1',triggerPrice:'110',triggerDirection:1,triggerBy:'MarkPrice',reduceOnly:true,updatedTime:String(Date.parse(at))}]});
+  const o=await venue.lookup('BTCUSDT','target','TARGET');assert.equal(o!.status,'FILLED');assert.equal(o!.fillOrderId,'native-tp');
+  await assert.rejects(venue.lookup('ETHUSDT','target','TARGET'),/SCOPE/);
+});
+test('unfilled entry expires by its original entry deadline and a dropped cancel retries only that observed order',async()=>{
+  const f=fixture(),v=new Venue();Object.assign(v.orders.get('entry')!,{filledQuantity:0,status:'OPEN',averagePrice:null,fillOrderId:null});v.pos=null;
+  let attempts=0;v.cancel=async(o)=>{v.calls.push(`cancel:${o.clientId}`);if(++attempts===1)throw Error('cancel response lost before native acceptance');v.orders.get(o.clientId)!.status='CANCELED';};
+  await run(f,v,later(600001));assert.equal(v.calls.length,1);assert.equal(f.row.raw_exchange_response.ai_monitor.close_reason,'ENTRY_EXPIRED');
+  await run(f,v,later(601000));assert.equal(v.calls.length,1);await run(f,v,later(606000));assert.equal(v.calls.length,2);
+  await run(f,v,later(607000));assert.equal(f.row.status,'failed');assert.equal(v.calls.some(c=>c.startsWith('place:')),false);
+});

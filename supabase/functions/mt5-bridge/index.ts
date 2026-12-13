@@ -2,6 +2,7 @@ import {refreshPhase3PropCycleReview} from '../_shared/phase3-prop-runtime.ts';
 import {loadGoldTurboLease} from '../_shared/gold-turbo-lease.ts';
 import {prepareMt5FeedBatch} from '../_shared/mt5-feed-candles.ts';
 import {collectMt5ProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
+import {boundMt5MarginEvidence} from '../_shared/mt5-native-margin-evidence.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {verifyBridgeAccountEvidence,validateMt5ProviderSnapshot,verifyMt5SnapshotEnvironment} from "../_shared/bridge-account-evidence.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -95,6 +96,7 @@ interface SyncSymbolsPayload {
     stops_level_points?: number;
     fill_policies?: string[];
     tick_size?:number;tick_value?:number;currency_profit?:string;account_currency?:string;quote_to_account_conversion?:number;tick_at?:string;trade_mode?:number;bid?:number;ask?:number;
+    margin_evidence?:Record<string,unknown>|null;
   }>;
 }
 
@@ -477,7 +479,7 @@ Deno.serve(async (req: Request) => {
             floating_pnl: snap.floating_pnl,
             commission: snap.commission ?? 0,
             swap: snap.swap ?? 0,
-            currency: snap.currency ?? "USD",
+            currency: snap.currency,
             positions,
             orders,
             history: payload.history ?? [],
@@ -491,7 +493,11 @@ Deno.serve(async (req: Request) => {
             trade_permission: (snap as Record<string, unknown>).trade_permission === true,
             terminal_autotrading: (snap as Record<string, unknown>).autotrading === true,
             terminal_authenticated: (snap as Record<string, unknown>).terminal_authenticated === true,
-            terminal_identity: { ...((snap as Record<string, unknown>).terminal as Record<string, unknown> ?? {}), account_login: payload.account_number, account_server: (snap as Record<string, unknown>).server, economic_calendar: (snap as Record<string, unknown>).economic_calendar ?? null, history_coverage: (snap as Record<string, unknown>).history_coverage ?? null, hedging: (snap as Record<string, unknown>).hedging === true, provider_environment: (snap as Record<string, unknown>).environment },
+            terminal_identity: { ...((snap as Record<string, unknown>).terminal as Record<string, unknown> ?? {}), account_login: payload.account_number, account_server: (snap as Record<string, unknown>).server, economic_calendar: (snap as Record<string, unknown>).economic_calendar ?? null, history_coverage: (snap as Record<string, unknown>).history_coverage ?? null, hedging: (snap as Record<string, unknown>).hedging === true, provider_environment: (snap as Record<string, unknown>).environment,
+              account_credit_amount:typeof (snap as Record<string,unknown>).account_credit_amount==='number'&&Number.isFinite((snap as Record<string,unknown>).account_credit_amount)?(snap as Record<string,unknown>).account_credit_amount:null,
+              credit_observed_at:(snap as Record<string,unknown>).financial_observed_at??null,
+              ai_management:(snap as Record<string,unknown>).ai_management??null,
+              margin_so_mode:(snap as Record<string,unknown>).margin_so_mode??null,margin_so_call:(snap as Record<string,unknown>).margin_so_call??null,margin_so_so:(snap as Record<string,unknown>).margin_so_so??null },
             open_positions_count: positions.length,
             pending_orders_count: orders.length,
             captured_at: nowIso,
@@ -695,7 +701,7 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ success: false, error: "Missing bridge_id, account_id, or specs array" }, 400);
       }
 
-      await scopedBridgeAccount("id,user_id,bridge_id");
+      const symbolAccount=await scopedBridgeAccount("id,user_id,bridge_id,server");
       const nowIso = new Date().toISOString();
       const rows = payload.specs.map(spec => ({
         account_id: payload.account_id,
@@ -710,6 +716,7 @@ Deno.serve(async (req: Request) => {
         stops_level_points: spec.stops_level_points ?? 0,
         fill_policies: spec.fill_policies ?? [],
         tick_size:spec.tick_size??null,tick_value:spec.tick_value??null,currency_profit:spec.currency_profit??null,account_currency:spec.account_currency??null,quote_to_account_conversion:spec.quote_to_account_conversion??null,tick_at:spec.tick_at??null,trade_mode:spec.trade_mode??null,bid:spec.bid??null,ask:spec.ask??null,
+        margin_evidence:boundMt5MarginEvidence(spec.margin_evidence,{accountId:payload.account_id,bridgeId:payload.bridge_id,server:String(symbolAccount.server??''),symbol:spec.broker_symbol},nowIso),
         synchronized_at: nowIso,
       }));
 

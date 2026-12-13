@@ -12,6 +12,7 @@ from pathlib import Path
 from config import Config
 from cell47_runner import closed_runner_bars, next_runner_stop, validate_runner
 from atr_trailing import validate_policy, closed_atr, next_stop
+from ai_managed_positions import validate_ai_management, monitor_ai_positions
 
 
 class ManagedPositions:
@@ -27,6 +28,9 @@ class ManagedPositions:
         return info
 
     def _save(self, path, value):
+        if value.get('payload', {}).get('ai_management') and isinstance(value.get('result'), dict):
+            value['result']['ai_management'] = value['payload']['ai_management']
+            value['result']['management_receipts'] = value.setdefault('ai_management_receipts', {})
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix('.pending')
         with open(temporary, 'w', encoding='utf8') as stream:
@@ -46,12 +50,13 @@ class ManagedPositions:
     def execute(self, command_id, payload):
         account = self._scope()
         runner = validate_runner(payload)
-        if not runner and account.get('hedging') is not True:
-            raise RuntimeError('MT5_TWO_TARGETS_REQUIRE_HEDGING')
+        ai = validate_ai_management(payload)
         children = payload.get('native_child_orders')
         single = isinstance(children, list) and len(children) == 1 and (runner or payload.get('take_profit_1') == payload.get('take_profit_2')) and children[0].get('role') == 'ENTRY_TP2'
         if not payload.get('certified') or not isinstance(children, list) or not (single or len(children) == 2):
             raise RuntimeError('CERTIFIED_PROTECTED_PLAN_REQUIRED')
+        if not runner and not single and account.get('hedging') is not True:
+            raise RuntimeError('MT5_TWO_TARGETS_REQUIRE_HEDGING')
         holding = payload.get('maximum_holding_seconds')
         if holding is not None and (isinstance(holding,bool) or not isinstance(holding,(int,float)) or not math.isfinite(holding) or holding != int(holding) or not 60 <= holding <= 30*86400):
             raise RuntimeError('CERTIFIED_HOLDING_LIMIT_INVALID')
@@ -85,6 +90,8 @@ class ManagedPositions:
             buy=child['side'].lower()=='buy'
             stop=(math.ceil(float(child['sl'])/tick-1e-9) if buy else math.floor(float(child['sl'])/tick+1e-9))*tick
             target=(math.floor(float(child['tp'])/tick+1e-9) if buy else math.ceil(float(child['tp'])/tick-1e-9))*tick
+            if ai and (abs(stop-float(child['sl']))>1e-8 or abs(target-float(child['tp']))>1e-8):
+                raise RuntimeError('MT5_AI_LEVELS_NOT_PROVIDER_EXACT')
             legs.append({**child, 'sl':round(stop,spec['digits']), 'tp':round(target,spec['digits']), 'symbol':spec['broker_symbol'], 'comment':comment, 'state':'NEW'})
         key = hashlib.sha256(str(payload['phase_d_intent_id']).encode()).hexdigest()
         path = self.directory / (key + '.json')
@@ -94,6 +101,8 @@ class ManagedPositions:
                 raise RuntimeError('MANAGED_PLAN_CONTENT_CHANGED')
             return record['result']  # No re-submission after restart or an uncertain request.
         current = self.client.get_positions()
+        if ai and any(p.get('symbol') in {leg['symbol'] for leg in legs} for p in current):
+            raise RuntimeError('MT5_AI_SYMBOL_ALREADY_EXPOSED')
         history = self.client.get_history()
         if not isinstance(history,list):
             raise RuntimeError('NATIVE_PLAN_HISTORY_UNAVAILABLE')
@@ -104,7 +113,7 @@ class ManagedPositions:
         for leg in legs:
             leg['state'] = 'SUBMITTING'
             self._save(path, record)
-            result = self.client.place_order({**leg,'volume':leg['quantity'],'authorized_risk_amount':(float(payload['authorized_risk_amount'])*float(leg['quantity'])/float(payload['quantity'])) if payload.get('authorized_risk_amount') is not None else None}, **({'managed_stop_only': True} if runner else {}))
+            result = self.client.place_order({**leg,'volume':leg['quantity'],**({'ai_managed':True} if ai else {}),'authorized_risk_amount':(float(payload['authorized_risk_amount'])*float(leg['quantity'])/float(payload['quantity'])) if payload.get('authorized_risk_amount') is not None else None}, **({'managed_stop_only': True} if runner else {}))
             leg['receipt'] = result
             if not result.get('success'):
                 leg['state'] = 'UNCERTAIN_OR_REJECTED'
@@ -123,10 +132,12 @@ class ManagedPositions:
                 record['result'] = {'success':True,'lifecycle_event':'PROTECTION_MISSING','children':legs}
                 self._save(path, record)
                 return record['result']
-            opened = float(position.get('time') or record['submitted_at'])
+            opened = float(position.get('time') or (0 if ai else record['submitted_at']))
             if not math.isfinite(opened) or opened <= 0 or opened > time.time()+5:
                 raise RuntimeError('MANAGED_POSITION_OPEN_TIME_INVALID')
             leg['opened_at'] = opened
+            if ai:
+                leg['position_identifier'] = str(position.get('identifier', position['ticket']))
             leg['state'] = 'PROTECTED'
             self._save(path, record)
             if abs(leg['filled_quantity']-float(leg['quantity'])) > 1e-9:
@@ -241,6 +252,25 @@ class ManagedPositions:
         market_cache = {}
         for path in self.directory.glob('*.json'):
             record = json.loads(path.read_text())
+            if 'ai_management' in record['payload']:
+                digest = hashlib.sha256(json.dumps(record['result'], sort_keys=True, allow_nan=False).encode()).hexdigest()
+                if record.get('completed') and record.get('reported_ai_receipt') == digest:
+                    continue
+                try:
+                    monitor_ai_positions(self, path, record)
+                except (RuntimeError, ValueError, KeyError, TypeError) as error:
+                    # An incomplete receipt for one plan must not disable the
+                    # native protection of other positions or fall into legacy
+                    # trailing. Preserve its journal and report reconciliation.
+                    record['ai_reconciliation_error']={'code':str(error)[:200],'observed_at':time.time()}
+                    record['result']={'success':True,'lifecycle_event':'RECONCILIATION_STARTED','children':record['legs'],
+                                      'error_code':str(error)[:200],'management':record.get('management')}
+                    self._save(path,record)
+                    digest=hashlib.sha256(json.dumps(record['result'],sort_keys=True,allow_nan=False).encode()).hexdigest()
+                    if record.get('reported_ai_receipt') != digest and self.cloud.ack_command(record['command_id'],True,result_data=record['result']):
+                        record['reported_ai_receipt']=digest
+                        self._save(path,record)
+                continue
             if record.get('completed') and record.get('reported_lifecycle') == record['result'].get('lifecycle_event'):
                 continue
             legs = record['legs']

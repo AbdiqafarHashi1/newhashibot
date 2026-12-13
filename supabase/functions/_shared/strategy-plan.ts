@@ -48,6 +48,7 @@ export interface StrategyPlan {
     evaluated_at: string;
     config_version: typeof STRATEGY_CONFIG_SCHEMA_VERSION;
     config_hash: string;
+    ai_origin?: Readonly<{opportunityId:string;planHash:string;sourcePolicyVersion:number;priceMapping?:import("./ai-opportunity-contract.ts").AiPriceMapping}>;
     measured_release_id?: string | null;
     owner_approved_release_id?: string | null;
     owner_approved_release_version?: string | null;

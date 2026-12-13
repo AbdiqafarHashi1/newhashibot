@@ -34,7 +34,8 @@ export async function synchronizeCanonicalMonitor(input:{store:MonitorObservatio
   const pending=input.orders.filter(x=>x.symbol===t.symbol).length;
   const rowTime=Date.parse(String(r.last_monitor_checked_at??r.latest_sync_at??r.updated_at));
   const fresh=Number.isFinite(rowTime)&&Math.abs(at-rowTime)<=120000;
-  const protectedPosition=Boolean(p&&fresh&&r.sl_confirmed===true&&(r.tp1_confirmed===true||r.tp1_status==='filled')&&r.tp2_confirmed===true);
+  const singleTarget=r.raw_exchange_response?.ai_management?.kind==='FULL_TARGET'&&r.raw_exchange_response?.ai_management?.tp1Fraction===1&&r.tp1_status==='not_applicable';
+  const protectedPosition=Boolean(p&&fresh&&r.sl_confirmed===true&&(singleTarget||r.tp1_confirmed===true||r.tp1_status==='filled')&&r.tp2_confirmed===true);
   const evidence={schema_version:'canonical-monitor-observation/v1',observed_at:input.observedAt,execution_scope_key:o.execution_scope_key,execution_order_id:r.id,entry_verified:entryVerified,entry_evidence:entryVerified?entry:null,position_quantity:quantity,position_side:side,open_order_count:pending,protection_verified:protectedPosition,safety_close_pending:r.lifecycle_state==='SAFETY_CLOSING',entry_provider_order_id:r.entry_order_id??null};
   const result=await store.rpc('record_canonical_monitor_observation',{p_customer_id:o.customer_id,p_account_id:canonicalAccountId,p_plan_id:t.execution_plan_id,p_observation:evidence});
   if(result.error)throw new Error(`CANONICAL_MONITOR_NOT_PERSISTED:${result.error.message}`);

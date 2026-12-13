@@ -1,3 +1,4 @@
+import { aiManagementForOpportunity, immutableAiManagement, type AiExecutionManagement, type AiOpportunityPlan } from "./ai-opportunity-contract.ts";
 import { deepFreeze, stableFingerprint, type DeepReadonly } from "./strategy-plan.ts";
 import { floorToIncrement, type CapitalAllocationPlan, type ProviderContractSpecification } from "./professional-capital-allocation.ts";
 import type { RiskDomain, TruthState } from "./professional-risk-engine.ts";
@@ -101,6 +102,7 @@ export interface ExecutionRoutingGate {
 export interface ExecutionPlan {
   schema_version: typeof EXECUTION_PLAN_VERSION;
   execution_plan_id: string;
+  ai_management?: AiExecutionManagement;
   status: ExecutionPlanStatus;
   evaluation_id: string;
   correlation_id: string;
@@ -169,7 +171,7 @@ function translateBinance(context: ExecutionPlanningContext, side: "BUY" | "SELL
   return [
     baseOrder(context, 1, "ENTRY", side, quantity, entryType === "LIMIT" ? entry : null, null, false, entryType, entryType === "LIMIT" ? context.routing_policy.post_only ? "POST_ONLY" : context.routing_policy.time_in_force : null, entryPayload),
     exit("STOP_LOSS", "STOP_MARKET", quantity, stop, 2),
-    exit("TAKE_PROFIT_1", "TAKE_PROFIT_MARKET", tp1Qty, tp1, 3),
+    ...(tp1Qty > 0 ? [exit("TAKE_PROFIT_1", "TAKE_PROFIT_MARKET", tp1Qty, tp1, 3)] : []),
     exit("TAKE_PROFIT_2", "TAKE_PROFIT_MARKET", tp2Qty, tp2, 4),
   ];
 }
@@ -182,7 +184,7 @@ function translateBybit(context: ExecutionPlanningContext, side: "BUY" | "SELL",
   return [
     baseOrder(context, 1, "ENTRY", side, quantity, entryType === "Limit" ? entry : null, null, false, entryType, entryType === "Limit" ? context.routing_policy.post_only ? "POST_ONLY" : context.routing_policy.time_in_force : null, entryPayload),
     exit("STOP_LOSS", quantity, stop, 2),
-    exit("TAKE_PROFIT_1", tp1Qty, tp1, 3),
+    ...(tp1Qty > 0 ? [exit("TAKE_PROFIT_1", tp1Qty, tp1, 3)] : []),
     exit("TAKE_PROFIT_2", tp2Qty, tp2, 4),
   ];
 }
@@ -219,6 +221,15 @@ export function planExecution(context: ExecutionPlanningContext): DeepReadonly<E
   const gates: ExecutionRoutingGate[] = [], rejected: string[] = [], warnings: string[] = [];
   const add = (id: string, order: number, status: ExecutionGateStatus, observed: unknown, required: unknown, reason: string, explanation: string) => { gates.push({ id, order, status, observed, required, reason_code: reason, explanation }); if (status === "REJECT") rejected.push(reason); };
   const allocation = context.capital_allocation_plan, sized = allocation.allocation, account = allocation.account, strategy = allocation.approved_strategy_plan.strategy_plan;
+
+  let aiManagement: AiExecutionManagement | undefined;
+  if(strategy.provenance.ai_origin){
+    try {
+      const source=(strategy.evidence.strategy_specific.ai_origin as {plan:AiOpportunityPlan}).plan;
+      aiManagement=aiManagementForOpportunity(source);
+      immutableAiManagement({strategy_plan:strategy,ai_management:aiManagement});
+    } catch { add('routing.ai_management',0,'REJECT',null,'exact immutable AI source plan','AI_IMMUTABLE_MANAGEMENT_REQUIRED','AI execution must preserve the original exit contract and maximum holding period.'); }
+  }
 
   // 1. Immutable allocation
   const immutable = Object.isFrozen(allocation) && Object.isFrozen(allocation.risk_decision) && Object.isFrozen(allocation.approved_strategy_plan) && Object.isFrozen(strategy);
@@ -264,13 +275,17 @@ export function planExecution(context: ExecutionPlanningContext): DeepReadonly<E
   if (!leverageValid) add("routing.leverage", 9, "REJECT", { leverage: sized?.leverage, mode: specMode }, { ceiling: allocation.authorized_risk?.leverage_ceiling, modes: capability.supported_leverage_modes }, "leverage_route_incompatible", "Execution routing cannot raise leverage or change to an unsupported mode."); else add("routing.leverage", 9, "PASS", { leverage: sized!.leverage, mode: specMode }, allocation.authorized_risk!.leverage_ceiling, "leverage_route_compatible", "Leverage and mode match certified allocation and provider capability.");
 
   // 10. Routing completeness and translation
-  const fractionsValid = policy.tp1_quantity_fraction > 0 && policy.tp2_quantity_fraction > 0 && Math.abs(policy.tp1_quantity_fraction + policy.tp2_quantity_fraction - 1) <= 1e-9;
+  const fullTarget=aiManagement?.kind==='FULL_TARGET';
+  const fractionsValid = fullTarget ? policy.tp1_quantity_fraction===0 && policy.tp2_quantity_fraction===1 : policy.tp1_quantity_fraction > 0 && policy.tp2_quantity_fraction > 0 && Math.abs(policy.tp1_quantity_fraction + policy.tp2_quantity_fraction - 1) <= 1e-9;
+  if(aiManagement && (fullTarget ? !fractionsValid : Math.abs(policy.tp1_quantity_fraction-aiManagement.tp1Fraction)>1e-12))add('routing.ai_exit_fraction',9,'REJECT',policy,aiManagement,'AI_EXIT_FRACTION_CHANGED','An account may not silently change the immutable market exit plan.');
   const singleTarget=positive(tp1)&&tp1===tp2;
   let tp1Qty = sized ? splitQuantity(sized.quantity, policy.tp1_quantity_fraction, context.contract_specification) : 0;
   let tp2Qty = sized ? floorToIncrement(sized.quantity - tp1Qty, context.contract_specification.kind === "CRYPTO" ? context.contract_specification.quantity_step : context.contract_specification.lot_step, context.contract_specification.kind === "CRYPTO" ? context.contract_specification.quantity_precision : undefined) : 0;
   const minimum = context.contract_specification.kind === "CRYPTO" ? context.contract_specification.minimum_quantity : context.contract_specification.minimum_lot;
-  if(singleTarget&&sized&&context.contract_specification.kind==='MT5'&&(tp1Qty<minimum||tp2Qty<minimum)){tp1Qty=0;tp2Qty=sized.quantity;}
-  const splitValid = singleTarget&&context.contract_specification.kind==='MT5'&&sized&&tp1Qty===0?tp2Qty>=minimum&&tp2Qty===sized.quantity:fractionsValid && positive(tp1Qty) && positive(tp2Qty) && tp1Qty >= minimum && tp2Qty >= minimum && sized !== null && Math.abs(tp1Qty + tp2Qty - sized.quantity) <= 1e-9;
+  if(fullTarget&&sized){tp1Qty=0;tp2Qty=sized.quantity;}
+  else if(!aiManagement&&singleTarget&&sized&&context.contract_specification.kind==='MT5'&&(tp1Qty<minimum||tp2Qty<minimum)){tp1Qty=0;tp2Qty=sized.quantity;}
+  if(aiManagement?.kind==='TP1_THEN_RUNNER'&&sized&&Math.abs(tp1Qty-sized.quantity*aiManagement.tp1Fraction)>1e-9)add('routing.ai_exit_quantum',9,'REJECT',tp1Qty,sized.quantity*aiManagement.tp1Fraction,'AI_EXIT_FRACTION_NOT_EXECUTABLE','The complete exit plan must fit the provider quantity grid without changing its fractions.');
+  const splitValid = (fullTarget||(singleTarget&&context.contract_specification.kind==='MT5'))&&sized&&tp1Qty===0?tp2Qty>=minimum&&tp2Qty===sized.quantity:fractionsValid && positive(tp1Qty) && positive(tp2Qty) && tp1Qty >= minimum && tp2Qty >= minimum && sized !== null && Math.abs(tp1Qty + tp2Qty - sized.quantity) <= 1e-9;
   if (!splitValid) add("routing.completeness", 10, "REJECT", { fractions: [policy.tp1_quantity_fraction, policy.tp2_quantity_fraction], total: sized?.quantity, tp1_quantity: tp1Qty, tp2_quantity: tp2Qty }, { fractions_sum: 1, minimum, quantity_conserved: true }, "routing_quantity_split_invalid", "Protection/child quantities must be positive, provider-valid and exactly conserve allocation."); else add("routing.completeness", 10, "PASS", { tp1_quantity: tp1Qty, tp2_quantity: tp2Qty }, sized!.quantity, "routing_complete", "Order quantities conserve the certified allocation.");
 
   let orders: PlannedOrder[] = [];
@@ -281,22 +296,23 @@ export function planExecution(context: ExecutionPlanningContext): DeepReadonly<E
     else if (context.provider === "BYBIT") orders = translateBybit(context, side, sized.quantity, tp1Qty, tp2Qty, entry, stop, tp1, tp2);
     else orders = translateMt5(context, side, tp1Qty, tp2Qty, entry, stop, tp1, tp2);
   }
-  const expectedOrders = context.provider.startsWith("MT5") ? (singleTarget&&tp1Qty===0?1:2) : 4;
+  const expectedOrders = context.provider.startsWith("MT5") ? (singleTarget&&tp1Qty===0?1:2) : (fullTarget?3:4);
   if (!rejected.length && orders.length !== expectedOrders) add("routing.translation", 10, "REJECT", orders.length, expectedOrders, "provider_translation_incomplete", "Provider translator did not produce the complete sequence."); else if (!rejected.length) add("routing.translation", 10, "PASS", orders.length, expectedOrders, "provider_translation_complete", "Provider-native order sequence is complete."); else add("routing.translation", 10, "NOT_APPLICABLE", 0, expectedOrders, "translation_skipped_after_rejection", "Translation was not attempted after routing rejection.");
 
   const status: ExecutionPlanStatus = rejected.length ? "REJECTED" : "PLANNED";
   const capabilityFingerprint = stableFingerprint(context.capabilities);
-  const routingFingerprint = stableFingerprint({ provider: context.provider, environment: context.environment, account_id: context.account_id, symbol: context.capabilities.provider_symbol, policy: context.routing_policy, capabilities: context.capabilities, contract: actualContractFingerprint });
+  const routingFingerprint = stableFingerprint({ provider: context.provider, environment: context.environment, account_id: context.account_id, symbol: context.capabilities.provider_symbol, policy: context.routing_policy, capabilities: context.capabilities, contract: actualContractFingerprint, ...(aiManagement?{ai_management:aiManagement}:{}) });
   const planIdempotency = `${EXECUTION_PLAN_VERSION}:${context.provider}:${shortHash({ allocation: allocation.allocation_id, routing: routingFingerprint }, 32)}`;
   const executionFingerprint = stableFingerprint({ allocation: allocation.allocation_id, routing: routingFingerprint, status, configuration, orders, gates: gates.map(({ id, status: gateStatus, reason_code }) => ({ id, status: gateStatus, reason_code })) });
   const result: ExecutionPlan = {
     schema_version: EXECUTION_PLAN_VERSION,
+    ...(aiManagement?{ai_management:aiManagement}:{}),
     execution_plan_id: stableFingerprint({ execution: executionFingerprint, idempotency: planIdempotency }),
     status, evaluation_id: context.evaluation_id, correlation_id: context.correlation_id, planned_at: context.routing_timestamp,
     strategy_plan: strategy, risk_decision: allocation.risk_decision, capital_allocation_plan: allocation, provider: context.provider,
-    routing: symbolValid && account ? { account_id: context.account_id, environment: context.environment, canonical_symbol: canonicalSymbol, provider_symbol: context.capabilities.provider_symbol, execution_mode: policy.execution_mode, routing_policy_id: policy.policy_id, routing_policy_version: policy.version, order_sequence: context.provider.startsWith("MT5") ? ["SUBMIT_ENTRY_TP1_WITH_ATTACHED_SL_TP", "SUBMIT_ENTRY_TP2_WITH_ATTACHED_SL_TP"] : ["CONFIGURE_LEVERAGE", "SUBMIT_ENTRY", "AFTER_ENTRY_FILL_SUBMIT_STOP", "AFTER_ENTRY_FILL_SUBMIT_TP1", "AFTER_ENTRY_FILL_SUBMIT_TP2"] } : null,
+    routing: symbolValid && account ? { account_id: context.account_id, environment: context.environment, canonical_symbol: canonicalSymbol, provider_symbol: context.capabilities.provider_symbol, execution_mode: policy.execution_mode, routing_policy_id: policy.policy_id, routing_policy_version: policy.version, order_sequence: context.provider.startsWith("MT5") ? (tp1Qty===0?["SUBMIT_FULL_ENTRY_WITH_ATTACHED_SL_TP"]:["SUBMIT_ENTRY_TP1_WITH_ATTACHED_SL_TP", "SUBMIT_ENTRY_TP2_WITH_ATTACHED_SL_TP"]) : ["CONFIGURE_LEVERAGE", "SUBMIT_ENTRY", "AFTER_ENTRY_FILL_SUBMIT_STOP", ...(tp1Qty>0?["AFTER_ENTRY_FILL_SUBMIT_TP1"]:[]), "AFTER_ENTRY_FILL_SUBMIT_TP2"] } : null,
     orders: status === "PLANNED" ? orders : [], provider_configuration: status === "PLANNED" ? configuration : [], gate_ledger: gates, idempotency_key: planIdempotency, execution_fingerprint: executionFingerprint, routing_fingerprint: routingFingerprint, capability_fingerprint: capabilityFingerprint,
-    diagnostics: { routing_explanation: status === "PLANNED" ? `Routed deterministically to the Phase 1D-authorized ${context.provider} account ${context.account_id}; translated with ${policy.policy_id}@${policy.version}.` : `Routing rejected: ${[...new Set(rejected)].join(", ")}.`, rejected_instructions: [...new Set(rejected)], provider_assumptions: ["Provider capabilities and contract specification are caller-supplied certified truth.", "No order submission occurs in Phase 1E.", context.provider.startsWith("MT5") ? "Two MT5 child entries preserve TP1/TP2 quantities with attached SL/TP." : "Conditional protection is sequenced after confirmed entry fill."], execution_warnings: warnings, active_execution_adoption: "PENDING_PHASE_1F", runtime: { canonical: false, duration_ms: null } },
+    diagnostics: { routing_explanation: status === "PLANNED" ? `Routed deterministically to the Phase 1D-authorized ${context.provider} account ${context.account_id}; translated with ${policy.policy_id}@${policy.version}.` : `Routing rejected: ${[...new Set(rejected)].join(", ")}.`, rejected_instructions: [...new Set(rejected)], provider_assumptions: ["Provider capabilities and contract specification are caller-supplied certified truth.", "No order submission occurs in Phase 1E.", context.provider.startsWith("MT5") ? "MT5 child entries preserve the selected target quantities with attached SL/TP." : "Conditional protection is sequenced after confirmed entry fill."], execution_warnings: warnings, active_execution_adoption: "PENDING_PHASE_1F", runtime: { canonical: false, duration_ms: null } },
   };
   return deepFreeze(result);
 }

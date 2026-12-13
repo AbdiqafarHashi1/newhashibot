@@ -5,6 +5,8 @@ Handles connection, account queries, order execution, position modifications, sy
 
 import sys
 import math
+import hashlib
+import json
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List, Optional
@@ -142,6 +144,11 @@ class MT5Client:
             "profit": float(acc.profit),
             "currency": acc.currency,
             "leverage": acc.leverage,
+            "credit": float(acc.credit) if hasattr(acc, "credit") else None,
+            "financial_observed_at": datetime.now(timezone.utc).isoformat(),
+            "margin_so_mode": int(acc.margin_so_mode) if hasattr(acc, "margin_so_mode") else None,
+            "margin_so_call": float(acc.margin_so_call) if hasattr(acc, "margin_so_call") else None,
+            "margin_so_so": float(acc.margin_so_so) if hasattr(acc, "margin_so_so") else None,
             "name": acc.name,
             "margin_level": float(acc.margin_level),
             "trade_allowed": bool(acc.trade_allowed),
@@ -380,6 +387,37 @@ class MT5Client:
         if Config.DATA_ONLY or account is None or account.login != Config.ACCOUNT_NUMBER or account.server != Config.SERVER or (account.trade_mode != mt5.ACCOUNT_TRADE_MODE_DEMO and not (getattr(Config, "ALLOW_LIVE_EXECUTION", False) and account.trade_mode == mt5.ACCOUNT_TRADE_MODE_REAL)):
             raise RuntimeError("MT5_MUTATION_TERMINAL_SCOPE_MISMATCH")
 
+    def get_symbol_margin_evidence(self, symbol: str) -> Optional[Dict[str, Any]]:
+        """Native read-only margin calculation; no synthetic tariff or leverage."""
+        if not HAS_MT5 or not self.check_connection() or not callable(getattr(mt5, "order_calc_margin", None)):
+            return None
+        from config import Config
+        account = mt5.account_info()
+        if account is None or account.login != Config.ACCOUNT_NUMBER or account.server != Config.SERVER:
+            return None
+        spec = self.get_symbol_info(symbol)
+        if not spec or not account.currency or not isinstance(account.leverage, (int, float)) or account.leverage <= 0:
+            return None
+        broker_symbol = spec["broker_symbol"]
+        tick = mt5.symbol_info_tick(broker_symbol)
+        observed = datetime.now(timezone.utc)
+        if tick is None or not all(math.isfinite(float(v)) and float(v) > 0 for v in (tick.bid, tick.ask, tick.time)) or tick.ask < tick.bid or not 0 <= observed.timestamp() - tick.time <= 60:
+            return None
+        volume = float(spec["volume_min"])
+        if not math.isfinite(volume) or volume <= 0:
+            return None
+        buy = mt5.order_calc_margin(mt5.ORDER_TYPE_BUY, broker_symbol, volume, float(tick.ask))
+        sell = mt5.order_calc_margin(mt5.ORDER_TYPE_SELL, broker_symbol, volume, float(tick.bid))
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 for v in (buy, sell)):
+            return None
+        evidence = {"schema": "mt5-native-margin/v1", "account_login": str(account.login), "account_server": account.server,
+                    "account_currency": account.currency, "leverage": float(account.leverage), "broker_symbol": broker_symbol,
+                    "reference_volume": volume, "bid": float(tick.bid), "ask": float(tick.ask),
+                    "buy_margin": float(buy), "sell_margin": float(sell),
+                    "observed_at": observed.isoformat(), "tick_at": datetime.fromtimestamp(tick.time, timezone.utc).isoformat()}
+        evidence["evidence_id"] = hashlib.sha256(json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        return evidence
+
     def place_order(self, payload: Dict[str, Any], *, managed_stop_only: bool = False) -> Dict[str, Any]:
         if not HAS_MT5 or not self.check_connection():
             return {"success": False, "error": "MT5 terminal not connected", "error_code": "TERMINAL_DISCONNECTED"}
@@ -445,9 +483,22 @@ class MT5Client:
 
         self.assert_demo_execution_identity()
         native_account = mt5.account_info() if callable(getattr(mt5, "account_info", None)) else None
+        if payload.get('ai_managed'):
+            # Leverage belongs to the authenticated broker account. No per-order
+            # value or AI preference may override native available margin.
+            if (native_account is None or not getattr(native_account, 'trade_allowed', False)
+                    or not getattr(native_account, 'trade_expert', False)
+                    or not math.isfinite(float(getattr(native_account, 'leverage', 0))) or float(native_account.leverage) <= 0
+                    or not callable(getattr(mt5, 'order_calc_margin', None)) or not callable(getattr(mt5, 'order_check', None))):
+                return {'success': False, 'error_code': 'AI_NATIVE_ACCOUNT_CONSTRAINTS_REQUIRED'}
+            margin = mt5.order_calc_margin(request['type'], symbol, volume, request['price'])
+            free = float(getattr(native_account, 'margin_free', float('nan')))
+            check = mt5.order_check(request)
+            if margin is None or not math.isfinite(float(margin)) or float(margin) < 0 or not math.isfinite(free) or float(margin) > free or check is None or check.retcode != 0:
+                return {'success': False, 'error_code': 'AI_NATIVE_MARGIN_PREFLIGHT_REJECTED'}
         live_account = native_account is not None and native_account.trade_mode == getattr(mt5, "ACCOUNT_TRADE_MODE_REAL", 2)
         risk_budget = payload.get("authorized_risk_amount")
-        if live_account or risk_budget is not None:
+        if live_account or risk_budget is not None or payload.get('ai_managed'):
             if risk_budget is None or not math.isfinite(float(risk_budget)) or float(risk_budget) <= 0:
                 return {"success": False, "error_code": "APPROVED_RISK_AMOUNT_REQUIRED", "error": "A canonical risk budget is required"}
             if not callable(getattr(mt5, "order_calc_profit", None)):
@@ -534,7 +585,7 @@ class MT5Client:
         logger.info(f"[MT5Client] Position #{ticket} modified successfully: SL={new_sl}, TP={new_tp}")
         return {"success": True, "ticket": ticket, "sl": new_sl, "tp": new_tp, "retcode": result.retcode}
 
-    def close_position(self, ticket: str, volume: Optional[float] = None) -> Dict[str, Any]:
+    def close_position(self, ticket: str, volume: Optional[float] = None, *, close_comment: str = "HashiBot Close") -> Dict[str, Any]:
         if not HAS_MT5 or not self.check_connection():
             return {"success": False, "error": "MT5 terminal not connected", "error_code": "TERMINAL_DISCONNECTED"}
 
@@ -552,7 +603,10 @@ class MT5Client:
 
         close_volume = float(volume) if volume and float(volume) > 0 else float(pos.volume)
         if s_info:
-            close_volume = self.normalize_volume(close_volume, s_info["volume_min"], s_info["volume_max"], s_info["volume_step"])
+            normalized = self.normalize_volume(close_volume, s_info["volume_min"], s_info["volume_max"], s_info["volume_step"])
+            if close_comment.startswith('hbai:') and (abs(normalized-close_volume) > 1e-9 or close_volume > float(pos.volume)+1e-9):
+                return {'success':False,'error_code':'AI_CLOSE_VOLUME_NOT_PROVIDER_EXACT'}
+            close_volume = normalized
 
         close_type = mt5.ORDER_TYPE_SELL if pos.type == mt5.ORDER_TYPE_BUY else mt5.ORDER_TYPE_BUY
 
@@ -571,7 +625,7 @@ class MT5Client:
             "type": close_type,
             "price": round(close_price, digits),
             "magic": pos.magic,
-            "comment": "HashiBot Close",
+            "comment": close_comment,
             "type_time": mt5.ORDER_TIME_GTC,
             "type_filling": mt5.ORDER_FILLING_IOC,
         }
@@ -591,6 +645,23 @@ class MT5Client:
 
         logger.info(f"[MT5Client] Position #{ticket} closed successfully: Volume={close_volume} at {close_price}")
         return {"success": True, "ticket": ticket, "closed_volume": close_volume, "price": close_price, "retcode": result.retcode, "provider_order_id": str(result.order) if getattr(result,"order",None) else None, "deal_ticket": str(result.deal) if getattr(result,"deal",None) else None}
+
+    def managed_order_status(self, order_id: str) -> Optional[Dict[str, Any]]:
+        """Native close reconciliation; an absent result never permits a replay."""
+        if not HAS_MT5 or not self.check_connection():
+            raise RuntimeError("MT5_ORDER_HISTORY_UNAVAILABLE")
+        current = mt5.orders_get(ticket=int(order_id))
+        history = mt5.history_orders_get(ticket=int(order_id))
+        if current is None or history is None:
+            raise RuntimeError("MT5_ORDER_HISTORY_UNAVAILABLE")
+        rows = list(current) or list(history)
+        if len(rows) != 1 or str(rows[0].ticket) != str(order_id):
+            return None
+        row = rows[0]
+        return {"order_id": str(row.ticket), "position_id": str(row.position_id), "symbol": row.symbol,
+                "comment": row.comment, "state": int(row.state),
+                "terminal": row.state in [mt5.ORDER_STATE_FILLED, mt5.ORDER_STATE_CANCELED, mt5.ORDER_STATE_REJECTED, mt5.ORDER_STATE_EXPIRED],
+                "quantity_initial": float(row.volume_initial), "quantity_remaining": float(row.volume_current)}
 
     def cancel_order(self, ticket: str) -> Dict[str, Any]:
         if not HAS_MT5 or not self.check_connection():
@@ -681,7 +752,7 @@ def _serialized_native(method):
     return call
 for _name in ('initialize','check_connection','get_account_info','get_terminal_info','get_market_data',
               'get_historical_bars','verify_connection','get_history','get_positions','get_orders',
-              'get_symbol_info','assert_demo_execution_identity','place_order','position_deals',
-              'modify_position','close_position','cancel_order','gold_turbo_ticks','gold_turbo_native_cost',
+              'get_symbol_info','get_symbol_margin_evidence','assert_demo_execution_identity','place_order','position_deals',
+              'modify_position','close_position','managed_order_status','cancel_order','gold_turbo_ticks','gold_turbo_native_cost',
               'gold_turbo_position_risk','gold_turbo_order_terminal','gold_turbo_history'):
     setattr(MT5Client,_name,_serialized_native(getattr(MT5Client,_name)))

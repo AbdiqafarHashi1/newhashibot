@@ -75,6 +75,7 @@ export interface AccountEvaluationInput {
 }
 
 export interface AccountDecisionRecord {
+  readonly aiAdmission?: ReturnType<typeof import("./ai-execution-admission.ts").aiAdmissionReceipt>;
   readonly authorityVersion: typeof ACCOUNT_POLICY_AUTHORITY_VERSION;
   readonly decisionId: string;
   readonly customerId: string;
