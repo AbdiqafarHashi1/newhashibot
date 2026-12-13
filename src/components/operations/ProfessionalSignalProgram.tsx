@@ -19,8 +19,8 @@ export function ProfessionalSignalProgram(){
  async function load(){
   setBusy(true);
   const results=await Promise.allSettled([
-   supabase.from('signal_editorial_program').select('*').eq('id',1).maybeSingle(),
-   phaseOAction('AI_USAGE'),supabase.from('subscriber_media_settings').select('enabled').eq('id',true).maybeSingle(),
+   supabase.from('signal_editorial_program').select('*').eq('id',1).retry(false).abortSignal(AbortSignal.timeout(8000)).maybeSingle(),
+   phaseOAction('AI_USAGE'),supabase.from('subscriber_media_settings').select('enabled').eq('id',true).retry(false).abortSignal(AbortSignal.timeout(8000)).maybeSingle(),
   ]);
   const p=results[0],b=results[1],m=results[2];
   const ok={program:p.status==='fulfilled'&&!p.value.error&&!!p.value.data,budget:b.status==='fulfilled'&&!!b.value.policy,media:m.status==='fulfilled'&&!m.value.error&&!!m.value.data};
