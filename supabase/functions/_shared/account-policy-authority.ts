@@ -159,7 +159,7 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
   const approvedPolicy = resolveVersionedAccountPolicy(input.account, input.basePolicy, input.configuration,input.historicalResearch===true);
   let policy=performance.riskMultiplier>0&&performance.riskMultiplier<1?composeAccountPolicy(approvedPolicy,{max_risk_per_trade_pct:approvedPolicy.max_risk_per_trade_pct*performance.riskMultiplier}):approvedPolicy;
   if(input.product.endsWith('PROP'))policy=composeAccountPolicy(policy,{max_daily_drawdown_pct:Math.min(policy.max_daily_drawdown_pct,4)});
-  const rotation=rotationEntry(input.signal.symbol,input.evaluatedAt,input.account.provider.startsWith('MT5')&&input.configuration.allowedSymbols?.includes(input.signal.symbol)===true,growth!=='STANDARD');
+  const rotation=rotationEntry(input.signal.symbol,input.evaluatedAt,input.account.provider.startsWith('MT5')&&input.configuration.allowedSymbols?.includes(input.signal.symbol)===true,growth!=='STANDARD',input.signal.ai_management?input.signal.ai_market:undefined);
   let house:ReturnType<typeof houseMoneyRisk>|undefined;
   if(dynamic){
    const facts=input.houseMoneyFacts;

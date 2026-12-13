@@ -25,7 +25,7 @@ export function AccountStrategySelection({ account, onSaved }: { account: Accoun
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
   const authorityKey = accountStrategyAuthorityKey(account, session?.user.id ?? null);
-  const enabled = Boolean(session && isAdmin && isSupabaseClientEnabled);
+  const enabled = Boolean(session && isAdmin && isSupabaseClientEnabled && !account.policy_overrides?.ai_execution);
   const generation = useRef(0);
   const mutationGeneration = useRef(0);
   const invalidate = useCallback(() => { generation.current++; mutationGeneration.current++; }, []);
@@ -125,6 +125,7 @@ export function AccountStrategySelection({ account, onSaved }: { account: Accoun
   };
   const toggle = (id: string, checked: boolean) => setSelected(previous => checked ? [...new Set([...previous, id])] : previous.filter(value => value !== id));
 
+  if(account.policy_overrides?.ai_execution)return <section aria-label="Account signal source" className="mt-5 rounded border border-cyan-900 p-4 text-sm"><b>Signal source: AI-generated only</b><p className="mt-1 text-zinc-400">The account brain selects from original AI opportunities. Use the AI account controls for watched assets, capital and objectives.</p></section>;
   return <section aria-label="Account strategy selection" className="mt-6 rounded-lg border border-zinc-700 p-4">
     <h3 className="font-semibold">{crypto ? mode === 'PERSONAL' ? 'Crypto Personal · configurations' : 'Crypto Prop · configurations' : 'Strategy deployment for this account'}</h3>
     <p className="mt-2 break-words text-xs text-zinc-400">Selection changes apply to account {account.id} only.</p>

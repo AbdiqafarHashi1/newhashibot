@@ -149,7 +149,9 @@
     "test:complementary": "node --import tsx --test tests/complementary/*.test.ts && node tests/complementary/database.mjs",
     "research:complementary": "node --import tsx scripts/research/complementary/study.ts",
     "research:part1": "node --import tsx scripts/part1/generate-activation.ts && python3 scripts/part1/extract-ledgers.py && node --import tsx scripts/part1/simulate.ts",
-    "test:part1": "node --import tsx --test tests/operations/part1Risk.test.ts && node --test tests/operations/houseMoneyState.database.test.mjs tests/operations/part1Activation.database.test.mjs tests/operations/weekendRotation.database.test.mjs tests/operations/legacyRiskAuthority.database.test.mjs"
+    "test:part1": "node --import tsx --test tests/operations/part1Risk.test.ts && node --test tests/operations/houseMoneyState.database.test.mjs tests/operations/part1Activation.database.test.mjs tests/operations/weekendRotation.database.test.mjs tests/operations/legacyRiskAuthority.database.test.mjs",
+    "test:ai-execution": "node --import tsx --test --test-concurrency=2 tests/aiPolicy/*.test.ts tests/aiProvider/*.test.ts",
+    "typecheck:ai-execution": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --lib ES2022,DOM --skipLibCheck --strict --types node tests/aiPolicy/edge-runtime.d.ts tests/aiPolicy/*.test.ts tests/aiProvider/*.test.ts supabase/functions/_shared/ai-execution-admin.ts"
   },
   "dependencies": {
     "@google/genai": "^2.19.0",

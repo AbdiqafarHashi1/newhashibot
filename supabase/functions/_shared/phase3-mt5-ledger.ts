@@ -116,7 +116,7 @@ export function derivePhase3Mt5Evidence(input:{account:any;profile:any;proof:any
  if(review.state==='EVIDENCE_REQUIRED')throw Error(`PHASE3_${review.reviewReasons[0]}`);
  return {evidence,review,firstTradeAt:first===null?null:new Date(first).toISOString(),historyFingerprint:`${h.snapshot_id}:${deals.length}:${lastDeal}:${balance}`,
   objectiveLedger:{from:new Date(cycleAt).toISOString(),through:s.captured_at,netRealizedTradingProfitAmount:netCycle,creditedTradingProfitAmount:netCycle,
-   depositsAmount:0,withdrawalsAmount:0,nonTradingAdjustmentsAmount:0,qualifyingDayIds:[...entryDays].sort(),
+   depositsAmount:0,withdrawalsAmount:0,nonTradingAdjustmentsAmount:0,positiveNonTradingAdjustmentsAmount:0,qualifyingDayIds:[...entryDays].sort(),entryDayIds:[...entryDays].sort(),
    providerDayAtStart:phase3ProviderDay(cycleAt,p,s),providerDayAtObservation:today,complete:true,cashflowsReconciled:true,feesIncluded:true,fundingAndSwapIncluded:true},
   sourceDealIds:[...seen]};
 }

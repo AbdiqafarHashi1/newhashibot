@@ -51,6 +51,7 @@ export interface AccountObjectiveLedger extends AccountObjectiveReceipt {
   withdrawalsAmount: number;
   nonTradingAdjustmentsAmount: number;
   qualifyingDayIds: readonly string[];
+  entryDayIds: readonly string[];
   tradingDayBasis: 'ENTRY_DAY' | 'PROFITABLE_DAY' | 'QUALIFYING_CLOSED_POSITION_DAY';
   providerDayAtStart: string;
   providerDayAtObservation: string;
@@ -145,6 +146,11 @@ export interface VerifiedAccountObjectiveEvidence {
   evaluationTargetAmount: number | null;
   minimumTradingDays: number;
   qualifyingTradingDays: number | null;
+  qualifyingDayIds: readonly string[] | null;
+  entryDayIds: readonly string[] | null;
+  currentProviderDay: string | null;
+  tradingDayBasis: AccountObjectiveLedger['tradingDayBasis'];
+  profitableDayMinimumPct: number | null;
   maximumFloorAmount: number;
   dailyFloorAmount: number | null;
   riskHeadroomAmount: number;
@@ -207,11 +213,12 @@ interface ResolvedTerms {
   programId: string; profileRevision: string; sourceReference: string | null;
   targetPct: number | null; days: number; dayBasis: AccountObjectiveLedger['tradingDayBasis'];
   dailyLossPct: number | null; totalLossPct: number | null;
+  profitableDayMinimumPct: number | null;
 }
 function terms(x: AccountObjectiveEvidenceInput, now: number): ResolvedTerms | null {
   const { scope: s, phase: phase, program: a } = x;
   if (s.accountMode === 'PERSONAL') return a === null && phase.programId === 'PERSONAL' ?
-    { programId: 'PERSONAL', profileRevision: phase.profileRevision, sourceReference: null, targetPct: null, days: 0, dayBasis: 'ENTRY_DAY', dailyLossPct: null, totalLossPct: null } : null;
+    { programId: 'PERSONAL', profileRevision: phase.profileRevision, sourceReference: null, targetPct: null, days: 0, dayBasis: 'ENTRY_DAY', dailyLossPct: null, totalLossPct: null, profitableDayMinimumPct: null } : null;
   if (!a || !text(a.approvalReceiptId) || !text(a.approvedBy) || !Number.isFinite(time(a.approvedAt)) || time(a.approvedAt) > now || !object(a.approvedRules)) return null;
   const r = a.approvedRules;
   // The approved rules must bind this exact tenant/account/policy. A familiar
@@ -220,25 +227,25 @@ function terms(x: AccountObjectiveEvidenceInput, now: number): ResolvedTerms | n
   if (isSourceBoundPhase3PropRules(r)) {
     const p = r.program_phase === 'CHALLENGE' ? 'PHASE_1' : r.program_phase === 'VERIFICATION' ? 'PHASE_2' : r.program_phase;
     if (s.provider !== 'MT5_PROP' || s.market !== 'forex' || phase.phase !== p || phase.programId !== r.program_id || phase.profileRevision !== r.profile_version || r.initial_balance !== phase.initialBalance) return null;
-    return { programId: r.program_id, profileRevision: r.profile_version, sourceReference: r.source_reference, targetPct: r.profit_target_pct, days: r.min_trading_days, dayBasis: 'ENTRY_DAY', dailyLossPct: r.daily_loss_cap_pct, totalLossPct: r.total_loss_cap_pct };
+    return { programId: r.program_id, profileRevision: r.profile_version, sourceReference: r.source_reference, targetPct: r.profit_target_pct, days: r.min_trading_days, dayBasis: 'ENTRY_DAY', dailyLossPct: r.daily_loss_cap_pct, totalLossPct: r.total_loss_cap_pct, profitableDayMinimumPct: null };
   }
   if (isHyroInstantRules(r)) {
     if (s.provider !== 'BYBIT' || s.market !== 'crypto' || s.accountMode !== 'PROP_INSTANT' || s.accountCurrency !== 'USDT' || phase.programId !== HYRO_INSTANT_PROGRAM || phase.profileRevision !== HYRO_INSTANT_VERSION || r.initial_balance !== phase.initialBalance) return null;
     return { programId: HYRO_INSTANT_PROGRAM, profileRevision: HYRO_INSTANT_VERSION, sourceReference: HYRO_INSTANT_TERMS.sources[0], targetPct: null,
-      days: phase.cycleNumber === 1 ? HYRO_INSTANT_TERMS.first_reward_qualifying_days : 0, dayBasis: 'QUALIFYING_CLOSED_POSITION_DAY', dailyLossPct: 100 * HYRO_INSTANT_TERMS.daily_loss_limit, totalLossPct: 100 * HYRO_INSTANT_TERMS.static_loss_limit };
+      days: phase.cycleNumber === 1 ? HYRO_INSTANT_TERMS.first_reward_qualifying_days : 0, dayBasis: 'QUALIFYING_CLOSED_POSITION_DAY', dailyLossPct: 100 * HYRO_INSTANT_TERMS.daily_loss_limit, totalLossPct: 100 * HYRO_INSTANT_TERMS.static_loss_limit, profitableDayMinimumPct: null };
   }
   const t = a.programTerms;
   if (r.bundle !== 'CELL47_CRYPTO_PROP' || !['CFT_2STEP', 'BRIGHT_2STEP', 'HYRO_BYBIT_2STEP'].includes(r.firm_profile) || s.market !== 'crypto' ||
     s.provider !== (r.firm_profile === 'HYRO_BYBIT_2STEP' ? 'BYBIT' : 'MT5_PROP') || !isAccountObjectiveProgramTerms(t) ||
     t.accountId !== s.accountId || t.customerId !== s.customerId || t.policyVersion !== s.accountPolicyVersion || t.accountCurrency !== s.accountCurrency ||
     !text(t.verifiedBy) || !Number.isFinite(time(t.verifiedAt)) || time(t.verifiedAt) > now || !text(t.sourceReference) || !/^https:\/\//.test(t.sourceReference) ||
-    !text(t.profileRevision) || t.profileRevision !== phase.profileRevision || phase.programId !== r.firm_profile || t.phase !== phase.phase || r.account_stage !== phase.phase ||
+    !text(t.profileRevision) || !text(r.profile_revision) || t.profileRevision !== r.profile_revision || t.profileRevision !== phase.profileRevision || phase.programId !== r.firm_profile || t.phase !== phase.phase || r.account_stage !== phase.phase ||
     !pct(t.dailyLossPct) || !pct(t.totalLossPct) || (phase.phase === 'FUNDED' ? t.targetPct !== null : !pct(t.targetPct)) ||
     !count(t.minimumTradingDays) || t.minimumTradingDays > 366 || !['ENTRY_DAY', 'PROFITABLE_DAY'].includes(t.tradingDayBasis) ||
     (t.tradingDayBasis === 'ENTRY_DAY' ? t.profitableDayMinimumPct !== null : !pct(t.profitableDayMinimumPct)) ||
     typeof t.newsTradingAllowed !== 'boolean' || typeof t.weekendHoldingAllowed !== 'boolean' || r.initial_balance !== phase.initialBalance) return null;
   return { programId: r.firm_profile, profileRevision: t.profileRevision, sourceReference: t.sourceReference, targetPct: t.targetPct,
-    days: t.minimumTradingDays, dayBasis: t.tradingDayBasis, dailyLossPct: t.dailyLossPct, totalLossPct: t.totalLossPct };
+    days: t.minimumTradingDays, dayBasis: t.tradingDayBasis, dailyLossPct: t.dailyLossPct, totalLossPct: t.totalLossPct, profitableDayMinimumPct: t.profitableDayMinimumPct };
 }
 
 /** Normalizes current authenticated evidence. It never manufactures missing profit, days, phases or risk. */
@@ -271,8 +278,7 @@ export function deriveAccountObjectiveEvidence(x: AccountObjectiveEvidenceInput,
       l.feesIncluded !== true || l.fundingAndSwapIncluded !== true || ![l.netRealizedTradingProfitAmount, l.creditedTradingProfitAmount, l.nonTradingAdjustmentsAmount].every(number) ||
       !nonnegative(l.depositsAmount) || !nonnegative(l.withdrawalsAmount) || l.creditedTradingProfitAmount > l.netRealizedTradingProfitAmount + 1e-8 ||
       l.tradingDayBasis !== t.dayBasis || !day(l.providerDayAtStart) || !day(l.providerDayAtObservation) || l.providerDayAtStart > l.providerDayAtObservation ||
-      !Array.isArray(l.qualifyingDayIds) || new Set(l.qualifyingDayIds).size !== l.qualifyingDayIds.length || l.qualifyingDayIds.length > 10000 ||
-      l.qualifyingDayIds.some(d => !day(d) || d < l.providerDayAtStart || d > l.providerDayAtObservation)) return wait('ACCOUNT_OBJECTIVE_COMPLETE_RECONCILED_LEDGER_REQUIRED');
+      ![l.qualifyingDayIds,l.entryDayIds].every(ids=>Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.length<=10000&&ids.every(d=>day(d)&&d>=l.providerDayAtStart&&d<=l.providerDayAtObservation))) return wait('ACCOUNT_OBJECTIVE_COMPLETE_RECONCILED_LEDGER_REQUIRED');
     const reconciled = p.cycleStartBalance + l.netRealizedTradingProfitAmount + l.depositsAmount - l.withdrawalsAmount + l.nonTradingAdjustmentsAmount;
     if (Math.abs(reconciled - c.balance) > Math.max(1e-6, p.initialBalance * 1e-10)) return wait('ACCOUNT_OBJECTIVE_BOOKED_BALANCE_MISMATCH');
     profit = l.creditedTradingProfitAmount; days = l.qualifyingDayIds.length; ledgerId = l.receiptId;
@@ -288,7 +294,8 @@ export function deriveAccountObjectiveEvidence(x: AccountObjectiveEvidenceInput,
     riskReceiptId: r.receiptId, rewardReceiptId: w?.receiptId ?? null, programId: t.programId, profileRevision: t.profileRevision, sourceReference: t.sourceReference,
     phase: p.phase, cycleId: p.cycleId, cycleNumber: p.cycleNumber, initialBalance: p.initialBalance, cycleStartBalance: p.cycleStartBalance, balance: c.balance, equity: c.equity,
     creditedTradingProfitAmount: profit, evaluationTargetPct: t.targetPct, evaluationTargetAmount: t.targetPct === null ? null : p.initialBalance * t.targetPct / 100,
-    minimumTradingDays: t.days, qualifyingTradingDays: days, maximumFloorAmount: r.maximumFloorAmount, dailyFloorAmount: r.dailyFloorAmount,
+    minimumTradingDays: t.days, qualifyingTradingDays: days, qualifyingDayIds:x.ledger?[...x.ledger.qualifyingDayIds]:null,entryDayIds:x.ledger?[...x.ledger.entryDayIds]:null,currentProviderDay:x.ledger?.providerDayAtObservation??null,tradingDayBasis:t.dayBasis,profitableDayMinimumPct:t.profitableDayMinimumPct,
+    maximumFloorAmount: r.maximumFloorAmount, dailyFloorAmount: r.dailyFloorAmount,
     riskHeadroomAmount: riskHeadroom, approvedRiskPerTradePct: r.approvedRiskPerTradePct, availablePositionSlots: r.availablePositionSlots,
     providerBreach: r.providerBreach || c.equity <= Math.max(r.maximumFloorAmount, r.dailyFloorAmount ?? -Infinity), providerEntryAllowed: r.providerEntryAllowed,
     providerReasonCodes: [...r.providerReasonCodes], providerRewardConditionsMet: w?.numericConditionsMet ?? null, providerRewardConfirmed: w?.providerConfirmed ?? null,

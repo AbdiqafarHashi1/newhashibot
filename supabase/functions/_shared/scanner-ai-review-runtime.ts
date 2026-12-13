@@ -1,5 +1,6 @@
 import { generateAi, type AiGenerationResult } from './ai-generation.ts';
 import { selectVipCandidates, type VipCandidate } from './vip-engine/unified-arbitration.ts';
+import {loadAiOpportunityContext} from './ai-opportunity-context.ts';
 import { SCANNER_AI_CONTRACT,SCANNER_AI_SCOPE,SCANNER_AI_INSTRUCTIONS,SCANNER_AI_SCHEMA,
   activeScannerAiPolicy,admittedScannerNews,scannerReviewInput,scannerReviewBatchKey,validateScannerAiOutput,SCANNER_AI_APPROVAL_SCHEMA,SCANNER_AI_APPROVAL_INSTRUCTIONS,
   type ScannerAiPolicy,type ScannerReviewInput } from './scanner-ai-review.ts';
@@ -61,6 +62,7 @@ export async function reviewScannerCandidates(db:any,candidates:readonly VipCand
         .gte('created_at',new Date(now()-1800000).toISOString()).order('created_at',{ascending:false}).limit(4);
       if(!r.error)news=admittedScannerNews(r.data,now());
     }catch{ /* A source outage does not masquerade as current news. */ }
+    news.push(...await loadAiOpportunityContext(db,markets,now()));
     input=scannerReviewInput(candidates,{pipelineMode:options.pipelineMode as 'SHADOW'|'PUBLISH',now:now(),policy:policy!,news,forexSource:options.forexSource});
     const batchKey=await scannerReviewBatchKey(input,policy!.version);
     const begin=await db.rpc('begin_scanner_ai_review',{p_batch_key:batchKey,p_scanner_run_id:options.scannerRunId,

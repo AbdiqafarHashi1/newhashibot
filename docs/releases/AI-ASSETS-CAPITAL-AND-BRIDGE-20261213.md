@@ -1,5 +1,7 @@
 # AI asset scope, Personal capital and bridge continuation — 13 December 2026
 
+**Superseded integration status:** the later [AI execution and Signal Mode implementation audit](AI-EXECUTION-AND-SIGNAL-MODE-20261213.md) records the rebuilt source, connected account/SQL/provider/bridge paths and final acceptance work. The inaccessible-worktree and integration-pending statements below describe the earlier recovery stage, not the current release. Retain this document for the original asset/capital design and its 55-test receipt.
+
 ## Current scope and status
 
 The owner explicitly instructed: finish implementation; leave Supabase restoration, billing, deployment and connected setup for Phase 5. No Supabase call or setting change belongs to this continuation.

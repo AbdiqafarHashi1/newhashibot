@@ -7,6 +7,7 @@ import hashlib
 import math
 import re
 import time
+from datetime import datetime, timezone
 
 
 def _positive(value):
@@ -55,6 +56,10 @@ def _result(record, event):
         'management_receipts': record.setdefault('ai_management_receipts', {}),
         'management': record.get('management'),
         'provider_position_ids': [leg['position_id'] for leg in record['legs'] if leg.get('position_id')],
+        'execution_plan_id': record['payload'].get('execution_plan_id'),
+        'native_observed_at': record.get('native_observed_at'),
+        'position_observations': record.get('position_observations', []),
+        'exit_observations': record.get('exit_observations', []),
     }
 
 
@@ -195,6 +200,12 @@ def monitor_ai_positions(manager, path, record):
             raise RuntimeError('MT5_AI_POSITION_VOLUME_UNRECONCILED')
         if abs(float(leg['filled_quantity']) - float(leg['quantity'])) > 1e-9:
             incomplete = True
+    record['native_observed_at'] = datetime.fromtimestamp(time.time(), timezone.utc).isoformat()
+    record['position_observations'] = [{'position_id':str(p['ticket']),'position_identifier':str(p.get('identifier',p['ticket'])),
+                                        'symbol':p['symbol'],'side':p['side'].upper(),'quantity':p['quantity'],
+                                        'entry_price':p['entry_price'],'opened_at':datetime.fromtimestamp(float(p['time']),timezone.utc).isoformat()}
+                                       for p in live.values()]
+    record['exit_observations'] = [deal for values in exits.values() for deal in values]
     manager._save(path, record)
     if incomplete and live:
         record['management'] = {'reason': 'PARTIAL_ENTRY', 'state': 'CLOSE_PENDING'}

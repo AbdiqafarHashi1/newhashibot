@@ -7,6 +7,8 @@ export interface AiExecutionAccountPolicy {
  schema:'ai-execution-account/v1';source:'AI_ONLY';version:number;enabled:boolean;
  market:'crypto'|'forex';objective:'PERSONAL_GROWTH'|'PROP_TWO_STEP'|'PROP_INSTANT';
  harvest_mode:'PERCENT_TARGET'|'PROVIDER_MINIMUM';harvest_target_pct:2|3|4|5;
+ /** Optional genuine-opportunity continuation for missing evaluation days; atomic one/day guard remains mandatory. */
+ day_completion_enabled?:boolean;
  asset_selection:AiAccountAssetSelection;
  source_mappings:readonly AiAssetSourceBridge[];
  personal_capital:PersonalCapitalApproval|null;
@@ -24,7 +26,8 @@ export function parseAiExecutionAccountPolicy(value:unknown):AiExecutionAccountP
  }
  if(value.personal_capital!==null&&!object(value.personal_capital))throw Error('AI_PERSONAL_CAPITAL_APPROVAL_INVALID');
  if(value.program_terms!==undefined&&value.program_terms!==null&&!isAccountObjectiveProgramTerms(value.program_terms))throw Error('AI_ACCOUNT_OFFICIAL_PROGRAM_TERMS_REQUIRED');
- return structuredClone(value) as AiExecutionAccountPolicy;
+ if(value.day_completion_enabled!==undefined&&typeof value.day_completion_enabled!=='boolean')throw Error('AI_ACCOUNT_DAY_COMPLETION_POLICY_INVALID');
+ return {...structuredClone(value),day_completion_enabled:value.day_completion_enabled===true} as AiExecutionAccountPolicy;
 }
 export function assertAiPolicyAccountScope(policy:AiExecutionAccountPolicy,account:any){
  const personal=account.account_mode==='PERSONAL';

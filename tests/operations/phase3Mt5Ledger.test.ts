@@ -108,7 +108,20 @@ test('named evaluation and Instant programs pass complete context and recheck th
   assert.equal(c.total_drawdown.current_drawdown_amount,0);assert.equal(c.prop_rules?.ledger_complete,true);assert.doesNotThrow(()=>revalidateCurrentPropDispatch(f.account,c,f.policy));assert.equal(new Mt5PropBrain().checkAccountLock(c,f.policy),null);
   const decision=new Mt5PropBrain().evaluateSignal({...signal,symbol:'EURUSD'},c,f.policy);assert.notEqual(decision.decision,'LOCK_ACCOUNT');
   assert.throws(()=>revalidateCurrentPropDispatch(f.account,{...c,equity:9000},f.policy),/LOSS_LOCK/);
-  assert.throws(()=>revalidateCurrentPropDispatch(f.account,{...c,prop_rules:{...c.prop_rules,provider_risk_headroom:undefined}},f.policy),/OBSERVED_FLOOR/);
+  assert.throws(()=>revalidateCurrentPropDispatch(f.account,{...c,prop_rules:{...c.prop_rules!,provider_risk_headroom:undefined}},f.policy),/OBSERVED_FLOOR/);
   assert.throws(()=>revalidateCurrentPropDispatch(f.account,{...c,daily_drawdown:{...c.daily_drawdown,starting_balance:NaN}},f.policy),/BOOKED_HIGH_RECONCILIATION/);
  }
+});
+test('target reached with days pending keeps normal Brain gates available; completed phase requires provider review',()=>{
+ const f=fixture('FTMO_TWO_STEP','CHALLENGE'),at=f.proof.captured_at;
+ f.tracking.inception_at=f.history.baseline_at;
+ f.account.policy_overrides.ai_execution={schema:'ai-execution-account/v1',source:'AI_ONLY',version:1,enabled:true,market:'forex',objective:'PROP_TWO_STEP',harvest_mode:'PERCENT_TARGET',harvest_target_pct:5,day_completion_enabled:true,asset_selection:{mode:'INHERIT_SHARED'},source_mappings:[],personal_capital:null};
+ trade(f,'day1','2026-12-08T10:00:00Z',60,1100);
+ const build=()=>assemblePropMt5Context({account:f.account,proof:f.proof,tracking:f.tracking,policy:f.policy,phase3History:f.history,recentCommandErrors:0,symbol:'EURUSD',specs:[{canonical_symbol:'EURUSD',broker_symbol:'EURUSD.r',synchronized_at:at,tick_at:at,account_currency:'USD',trade_mode:4,point:.00001,digits:5,contract_size:100000,tick_size:.00001,tick_value:1,volume_min:.01,volume_max:100,volume_step:.01,quote_to_account_conversion:1,fill_policies:['IOC'],stops_level_points:10,bid:1.1,ask:1.10002}]},f.now).account_context;
+ const pending=build();assert.equal(pending.prop_rules?.current_trading_days,1);assert.equal(pending.prop_rules?.provider_review_state,'RESEARCH_ENTRY_CANDIDATE');assert.doesNotThrow(()=>revalidateCurrentPropDispatch(f.account,pending,f.policy));
+ const decision=new Mt5PropBrain().evaluateSignal({...signal,symbol:'EURUSD',created_at:at},pending,f.policy);assert.ok(['EXECUTE','REDUCE_RISK'].includes(decision.decision),decision.reason);
+ for(const [id,day] of [['day2','2026-12-09'],['day3','2026-12-10'],['day4','2026-12-11']])trade(f,id,`${day}T10:00:00Z`,60,0);
+ const completed=build();assert.equal(completed.prop_rules?.provider_review_state,'PHASE_REVIEW');assert.equal(completed.prop_rules?.current_trading_days,4);
+ assert.throws(()=>revalidateCurrentPropDispatch(f.account,completed,f.policy),/CURRENT_PHASE3_PROVIDER_REVIEW_REQUIRED/);
+ assert.equal(new Mt5PropBrain().evaluateSignal({...signal,symbol:'EURUSD',created_at:at},completed,f.policy).decision_code,'SKIPPED_PROP_PROVIDER_REVIEW');
 });

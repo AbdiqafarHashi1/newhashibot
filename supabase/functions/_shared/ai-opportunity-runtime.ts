@@ -3,6 +3,7 @@ import {activeAiOpportunityPolicy,buildAiOpportunityInput,generateAiOpportunitie
 import {advanceAiOpportunity,validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
 import {createAiOpportunityFeed,type AiRosterRow} from './ai-opportunity-feed.ts';
 import type {SignalForexReader} from './signal-forex-feed.ts';
+import {loadAiOpportunityContext} from './ai-opportunity-context.ts';
 export {loadAiOpportunitySourceQuote} from './ai-opportunity-feed.ts';
 const code=(e:unknown)=>e instanceof Error&&/^[A-Z][A-Z0-9_:.-]{3,160}$/.test(e.message)?e.message:'AI_OPPORTUNITY_RUNTIME_UNAVAILABLE';
 const data=async(q:any,reason:string)=>{const r=await q;if(r.error)throw Error(reason);return r.data;};
@@ -17,7 +18,8 @@ export function aiOpportunityRotation(program:AiOpportunityPolicy,roster:readonl
  const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
  if(!rows.length)return [];
  const slot=Math.floor(now/(program.min_interval_seconds*1000)),count=Math.min(program.max_symbols_per_pass,rows.length),start=(slot*count)%rows.length;
- return Array.from({length:count},(_,i)=>({row:rows[(start+i)%rows.length],frame:program.frames[(slot+i)%program.frames.length]}));
+ const frames=program.frames.filter(f=>program.intraday_enabled||f!=='1h');if(!frames.length)return [];
+ return Array.from({length:count},(_,i)=>({row:rows[(start+i)%rows.length],frame:frames[(slot+i)%frames.length]}));
 }
 async function occupiedSymbols(db:any):Promise<Set<string>>{
  const rows=await data(db.from('ai_opportunity_plans').select('plan').eq('mode','PUBLISH').in('status',['WATCH','ARMED','ACTIVE']),'AI_OPPORTUNITY_OCCUPANCY_UNAVAILABLE');
@@ -41,12 +43,13 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   const occupied=program.mode==='PUBLISH'?await occupiedSymbols(db):new Set<string>();
   const selected=aiOpportunityRotation(program,roster,now).filter(x=>!occupied.has(x.row.market+':'+x.row.symbol));
   if(!selected.length)return {status:'HELD',reason:'AI_OPPORTUNITY_ROSTER_OCCUPIED',created:0};
-  const reader=createAiOpportunityFeed(db,{now,fetcher:options.fetcher,forexReader:options.forexReader});
+  const reader=createAiOpportunityFeed(db,{now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const loaded=await Promise.all(selected.map(async x=>({...x,result:await reader.load(x.row,x.frame)})));
   const news=await db.from('intelligence_events').select('metadata,created_at,event_type').gte('created_at',new Date(now-6*3600000).toISOString()).order('created_at',{ascending:false}).limit(12);
-  input=await buildAiOpportunityInput(loaded.flatMap(x=>x.result.observation?[x.result.observation]:[]),program,clock(),{requested:selected.length,failed:loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),newsRows:news.error?[]:news.data});
-  const inputHash=await aiOpportunityHash(input),sourceKey=await aiOpportunityHash({policyVersion:program.version,observations:input.observations.map((o:any)=>({id:o.id,identity:o.identity,bars:o.bars}))});
-  const claim=await data(db.rpc('begin_ai_opportunity_generation',{p_input_hash:inputHash,p_source_key:sourceKey,p_input:input,p_input_canonical:canonicalAiValue(input),p_policy_version:program.version}),'AI_OPPORTUNITY_CLAIM_UNAVAILABLE');
+  const context=await loadAiOpportunityContext(db,[...new Set(selected.map(x=>x.row.market))],clock());
+  input=await buildAiOpportunityInput(loaded.flatMap(x=>x.result.observation?[x.result.observation]:[]),program,clock(),{requested:selected.length,failed:loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),newsRows:news.error?[]:news.data,context});
+  const sourceScope={policyVersion:program.version,observations:input.observations.map((o:any)=>({id:o.id,identity:o.identity,bars:o.bars}))},inputHash=await aiOpportunityHash(input),sourceKey=await aiOpportunityHash(sourceScope);
+  const claim=await data(db.rpc('begin_ai_opportunity_generation',{p_input_hash:inputHash,p_source_key:sourceKey,p_input:input,p_input_canonical:canonicalAiValue(input),p_policy_version:program.version,p_source_canonical:canonicalAiValue(sourceScope)}),'AI_OPPORTUNITY_CLAIM_UNAVAILABLE');
   if(claim?.state!=='CLAIMED')return {status:claim?.state??'HELD',reason:claim?.reason??'AI_OPPORTUNITY_ALREADY_CLAIMED',created:0};run=claim.run;
   const result=await (options.generate??generateAiOpportunities)(db,input,program,undefined,clock);
   const plans=await Promise.all(result.plans.map(async plan=>{const unsigned=structuredClone(plan);unsigned.provenance.planHash='';return {plan,canonical:canonicalAiValue(unsigned),source_canonical:canonicalAiValue(input.observations.find((o:any)=>o.id===plan.source.observationId))};}));
@@ -59,7 +62,7 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
  const clock=options.now??Date.now,now=clock(),results:any[]=[];let projected=0;
  const {program}=await loadAiOpportunityProgram(db);
  const rows=await data(db.from('ai_opportunity_plans').select('*').in('status',['WATCH','ARMED','ACTIVE']).order('updated_at').limit(100),'AI_OPPORTUNITY_TRACKING_UNAVAILABLE');
- const reader=createAiOpportunityFeed(db,{now,fetcher:options.fetcher,forexReader:options.forexReader});
+ const reader=createAiOpportunityFeed(db,{now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
  for(const row of rows??[]){try{
   const plan=row.plan as AiOpportunityPlan,state=row.state as AiOpportunityState;validateAiOpportunityPlan(plan);validateAiOpportunityState(plan,state);
   if(row.plan_hash!==plan.provenance.planHash||row.version!==state.version||row.status!==state.status||!await verifyAiOpportunityPlanHash(plan))throw Error('AI_OPPORTUNITY_PERSISTED_HASH_INVALID');

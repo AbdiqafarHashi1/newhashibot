@@ -55,7 +55,7 @@ export interface StrategyPlan {
     owner_approved_configuration_hash?: string | null;
     owner_trial?: Readonly<{bundle:'OWNER_FOREX_PHASE3_TRIAL';customer_id:string;execution_account_id:string;profile_revision:string;provider_account_identity:string;environment:string;account_mode:string}>;
     evaluated_parameters?:Readonly<Record<string,number>>;
-    indicator_engine_version: typeof INDICATOR_ENGINE_VERSION;
+    indicator_engine_version: typeof INDICATOR_ENGINE_VERSION | "ai-source-observation/v1";
     market_data_source: string;
     candle_boundary: { first_open_time: string | null; last_open_time: string | null; candle_count: number; closed_only: boolean };
   };

@@ -23,16 +23,18 @@ export function parseUsdtUsdTrade(value: unknown, now = Date.now()): UsdtUsdConv
 /** Pass one instance through a drain; independent accounts share only the public quote. */
 export function createUsdtUsdConversionReader(request: typeof fetch = fetch) {
   let cached: UsdtUsdConversion | null = null, inFlight: Promise<UsdtUsdConversion> | null = null;
-  return async (now = Date.now()): Promise<UsdtUsdConversion> => {
+  return async (at?: number): Promise<UsdtUsdConversion> => {
+    const now=at??Date.now();
     if (cached && Date.parse(cached.observedAt) <= now && Date.parse(cached.expiresAt) > now) return structuredClone(cached);
     if (!inFlight) inFlight = (async () => {
       const response = await request(USDT_USD_TRADE_URL, { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(5000), headers: { accept: 'application/json' } });
       if (!response.ok) throw Error('USD_USDT_CONVERSION_READ_UNAVAILABLE');
-      const parsed = parseUsdtUsdTrade(await response.json(), now); cached = parsed; return parsed;
+      const body=await response.json(),parsed = parseUsdtUsdTrade(body, at??Date.now()); cached = parsed; return parsed;
     })();
     try {
       const value = await inFlight;
-      if (Date.parse(value.observedAt) > now || Date.parse(value.expiresAt) <= now) throw Error('USD_USDT_CONVERSION_STALE');
+      const readAt=at??Date.now();
+      if (Date.parse(value.observedAt) > readAt || Date.parse(value.expiresAt) <= readAt) throw Error('USD_USDT_CONVERSION_STALE');
       return structuredClone(value);
     } finally { inFlight = null; }
   };

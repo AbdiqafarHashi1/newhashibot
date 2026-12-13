@@ -27,14 +27,16 @@ import {evaluateAccountSignal,type AccountEvaluationInput,type AccountDecisionRe
 import {getExecutionBrain} from './runtime-orchestrator/registries.ts';
 import {loadAccountPerformanceHistory} from './provider-outcome-history.ts';
 import {assertCompleteProductionContext} from './observed-account-policy-evidence.ts';
+import {reconcileAiReservationObservation} from './ai-reservation-runtime.ts';
 /** IDs enter from the operator; every financial/policy fact is reloaded using service authority. */
-export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:string;accountId:string;signalId:string;idempotencyKey:string},now=new Date().toISOString(),options:{alternatives?:AccountObjectiveCandidate[]}={}){
+export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:string;accountId:string;signalId:string;idempotencyKey:string},now=new Date().toISOString(),options:{alternatives?:AccountObjectiveCandidate[];sourceQuote?:any;clock?:()=>number}={}){
  if(!input.customerId||!input.accountId||!input.signalId||!input.idempotencyKey||input.idempotencyKey.length>200)throw Error('AUTHORIZATION_IDENTIFIERS_REQUIRED');
  const loaded=await db.rpc('load_production_account_authorization_input',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId});if(loaded.error||!loaded.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
  const x=loaded.data,account=x.account,signal=x.signal,provider=String(account.provider).toUpperCase() as AccountEvaluationInput['account']['provider'];
- const at=Date.parse(now),observed=Date.parse(x.observed_at),context=x.context;
+ let at=Date.parse(now);const observed=Date.parse(x.observed_at),context=x.context;
  const aiSelected=isAiExecutionSelected(account);
  const ai=aiSelected?await prepareAiExecutionAdmission(db,x,now,options):null;
+ if(ai){now=ai.evaluatedAt;at=Date.parse(now);}
  const ownerTrial=!aiSelected&&signal.source==='owner_trial'?assertOwnerForexTrialLineage(x,at):null;
  const ownerApproved=!aiSelected&&!ownerTrial&&x.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(x):null;
  if(ownerApproved&&!isSourceBoundOwnerExecutionRelease(ownerApproved.release))throw Error('OWNER_APPROVED_SOURCE_CONFIGURATION_CHANGED');
@@ -62,7 +64,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  }
  if(!x.contract)reasons.push('OBSERVED_PROVIDER_CONTRACT_REQUIRED');
  if(context&&x.contract)context.provider_contract=x.contract;
- if(x.pending_orders===null||x.pending_orders===undefined||Number(x.pending_orders)>0)reasons.push('PENDING_ORDER_RECONCILIATION_REQUIRED');
+ if(aiSelected?(!Number.isInteger(x.ai_evidence?.pendingEntryOrders)||x.ai_evidence.pendingEntryOrders!==0||!Number.isInteger(x.ai_evidence?.unrecognizedOrders)||x.ai_evidence.unrecognizedOrders!==0):(x.pending_orders===null||x.pending_orders===undefined||Number(x.pending_orders)>0))reasons.push('PENDING_ORDER_RECONCILIATION_REQUIRED');
  if(!Number.isFinite(at)||!Number.isFinite(observed)||observed>at||at-observed>60000)reasons.push('ACCOUNT_EVIDENCE_STALE');
  try{assertCompleteProductionContext(context,{customerId:input.customerId,accountId:input.accountId,provider,observedAt:x.observed_at},at)}catch{reasons.push('COMPLETE_ACCOUNT_CONTEXT_REQUIRED')}
  if(context&&(context.environment!==String(account.environment).toUpperCase()||context.account_type!==account.account_mode))reasons.push('ACCOUNT_CONTEXT_MODE_MISMATCH');
@@ -79,7 +81,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  if(aiSelected){
   ownerTrialRiskCeiling=ai?.objective?.authorizedRiskPct;
   // The explicit capital approval owns profit reinvestment for AI accounts; do not stack a legacy multiplier.
-  delete config.houseMoney;config.personalRiskProfile='STANDARD';config.allowedStrategies=[signal.strategy_id];
+  delete config.houseMoney;config.personalRiskProfile='STANDARD';config.allowedStrategies=[signal.strategy_id];config.allowedSymbols=[signal.symbol];
   if(ai?.capital&&context){config.riskPerTradePct=Math.min(Number(config.riskPerTradePct??x.policy?.max_risk_per_trade_pct),ai.capital.maximumRiskAmount/context.balance*100);config.maxConcurrentPositions=Math.min(Number(config.maxConcurrentPositions??x.policy?.max_open_positions_total),ai.capital.maximumPositions);}
  }
  if(ownerTrial||ownerApproved){
@@ -95,7 +97,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  let forwardHistoryEvidence;if(personalRiskProfile(config.personalRiskProfile)==='SMART_GROWTH')forwardHistoryEvidence=await loadSmartGrowthHistory(db,input.customerId,input.accountId,provider,now);
  let houseMoneyFacts;if(config.houseMoney==='house-money/v1'){houseMoneyFacts=await loadHouseMoneyFacts(db,x,now);}
  let decision:AccountDecisionRecord;
- if(!reasons.length){decision=evaluateAccountSignal({admissionRiskCeilingPct:ownerTrialRiskCeiling,liveAuthorization:x.live_authorization,signal:{signal_id:signal.id,symbol:signal.symbol,market_type:signal.market_type,direction:String(signal.direction).toUpperCase() as 'BUY'|'SELL',entry_price:ai?.observedEntry||Number(signal.entry_low),...(ai?.plan?{ai_management:aiManagementForOpportunity(ai.plan)}:{}),stop_loss:Number(signal.stop_loss),tp1:Number(signal.tp1),tp2:signal.tp2===null?null:Number(signal.tp2),confidence_score:Number(signal.confidence_score),grade:signal.grade,strategy_id:signal.strategy_id,timeframe:signal.timeframe,created_at:signal.created_at},account:ownership,context,basePolicy:x.policy,configuration:config,entitlement:x.entitlement,product:x.product,eligibility:x.eligibility,evaluatedAt:now,houseMoneyFacts,forwardHistoryEvidence,performanceEvidence:performance,duplicateSignalForAccount:x.duplicate===true,activeSymbolConflict:x.active_symbol_conflict===true});}
+ if(!reasons.length){decision=evaluateAccountSignal({admissionRiskCeilingPct:ownerTrialRiskCeiling,liveAuthorization:x.live_authorization,signal:{signal_id:signal.id,symbol:signal.symbol,market_type:signal.market_type,direction:String(signal.direction).toUpperCase() as 'BUY'|'SELL',entry_price:ai?.observedEntry||Number(signal.entry_low),...(ai?.plan?{ai_management:aiManagementForOpportunity(ai.plan),ai_market:ai.plan.market}:{}),stop_loss:Number(signal.stop_loss),tp1:Number(signal.tp1),tp2:signal.tp2===null?null:Number(signal.tp2),confidence_score:Number(signal.confidence_score),grade:signal.grade,strategy_id:signal.strategy_id,timeframe:signal.timeframe,created_at:signal.created_at},account:ownership,context,basePolicy:x.policy,configuration:config,entitlement:x.entitlement,product:x.product,eligibility:x.eligibility,evaluatedAt:now,houseMoneyFacts,forwardHistoryEvidence,performanceEvidence:performance,duplicateSignalForAccount:x.duplicate===true,activeSymbolConflict:x.active_symbol_conflict===true});}
  else{decision={authorityVersion:'account-policy-authority/v1',decisionId:'pending',customerId:input.customerId,accountId:input.accountId,immutableAccountIdentity:ownership.immutableIdentity,signalId:signal.id,decision:'BLOCK',reasonCodes:reasons,authorizedRiskPct:0,brainFamily:account.account_mode==='PERSONAL'?'PERSONAL':'PROP',brainProvider:provider,brainVersion:getExecutionBrain(provider).brain_version,policyProfileId:account.policy_profile_id,policyVersion:account.policy_version,configuration:config,evaluatedAt:now,executionIntent:null};}
  if(ai){
   if(decision.executionIntent)try{validateAiPersonalPosition(ai,x,decision.executionIntent.positionPlan as any,at)}catch(e){decision={...decision,decision:'BLOCK',authorizedRiskPct:0,executionIntent:null,reasonCodes:[...decision.reasonCodes,e instanceof Error?e.message:'AI_PERSONAL_CAPITAL_REJECTED']};}
@@ -129,6 +131,7 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
   await prepareAutomaticMt5Evidence(db,source.data);await prepareAutomaticCryptoEvidence(db,source.data);await prepareAutomaticBybitEvidence(db,source.data);
   if(!isAiExecutionSelected(source.data.account)){await authorize(job);continue;}
   const reconcile=await db.rpc('reconcile_ai_execution_reservations',{p_customer:job.customer_id,p_account:job.execution_account_id});if(reconcile.error)throw Error('AI_RESERVATION_RECONCILIATION_REQUIRED');
+  await reconcileAiReservationObservation(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id});
   const fresh=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(fresh.error||!fresh.data)throw Error('CURRENT_AI_ACCOUNT_EVIDENCE_REQUIRED');
   const admission=await prepareAiExecutionAdmission(db,fresh.data);
   const group=groups.get(job.execution_account_id)??[];group.push({job,admission});groups.set(job.execution_account_id,group);

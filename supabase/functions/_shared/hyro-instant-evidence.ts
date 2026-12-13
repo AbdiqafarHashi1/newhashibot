@@ -1,5 +1,6 @@
 import {collectBybitPages} from './bybit-managed-protection.ts';
 import {HYRO_INSTANT_PRESET,isHyroInstantRules,reviewHyroInstant,type HyroInstantEvidence} from './hyro-instant-program.ts';
+import {isAiExecutionSelected,parseAiExecutionAccountPolicy} from './ai-execution-account-policy.ts';
 
 type ReadBybit=(path:string,params:Record<string,string|number|boolean>)=>Promise<any>;
 /** One bounded, complete signed-history window. Failure never advances coverage. */
@@ -16,7 +17,7 @@ export async function readHyroInstantHistory(read:ReadBybit,from:number,to:numbe
   // Bybit documents blank funding on TRADE rows. Keep the original receipt;
   // only its non-applicable funding field may be interpreted as zero.
   const numeric=(key:string)=>typeof r[key]==='string'&&r[key]!==''&&Number.isFinite(Number(r[key]));
-  const transfer=['TRANSFER_IN','TRANSFER_OUT'].includes(r.type);
+  const transfer=typeof r.type==='string'&&['TRANSFER_IN','TRANSFER_OUT'].includes(r.type);
   const funding=numeric('funding')||((r.type==='TRADE'||transfer)&&r.funding==='');
   const fee=numeric('fee')||(transfer&&r.fee==='');
   if(!r.id||typeof r.type!=='string'||!r.type||r.currency!=='USDT'||!Number.isSafeInteger(time)||time<from||time>to||!['change','cashBalance','cashFlow'].every(numeric)||!funding||!fee
@@ -62,7 +63,8 @@ export async function refreshHyroInstantReview(db:any,account:any,now=Date.now()
  const loaded=await db.rpc('load_hyro_instant_review_input',{p_account:account.id,p_revision:r.profile_revision});
  if(loaded.error||!loaded.data?.evidence)throw Error('HYRO_COMPLETE_ACCOUNT_EVIDENCE_REQUIRED');
  const evidence={...loaded.data.evidence,now:new Date(now).toISOString()} as HyroInstantEvidence;
- const review=reviewHyroInstant(evidence);
+ const owner=isAiExecutionSelected(account)?parseAiExecutionAccountPolicy(account.policy_overrides.ai_execution):null;
+ const review=reviewHyroInstant(evidence,owner?{mode:owner.harvest_mode,targetPct:owner.harvest_target_pct}:undefined);
  const saved=await db.rpc('record_hyro_instant_review',{p_account:account.id,p_revision:r.profile_revision,p_snapshot:evidence.snapshot_id,p_evidence_hash:loaded.data.evidence_hash,p_review:review});
  if(saved.error||!saved.data)throw Error('HYRO_REVIEW_EVIDENCE_CHANGED');
  return {...saved.data,review:saved.data.review??review,evidence,open_symbols:loaded.data.open_symbols??[],cycle_id:evidence.cycle_id,cycle_number:evidence.cycle_number,

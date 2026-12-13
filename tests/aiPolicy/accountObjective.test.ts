@@ -18,7 +18,7 @@ function facts(phase: 'PHASE_1' | 'PHASE_2' | 'FUNDED' | 'INSTANT' = 'PHASE_1'):
     context: { account_id: scope.accountId, user_id: scope.customerId, provider: 'MT5_PROP', account_type: mode, environment: 'DEMO', balance: 10100, equity: 10100, free_margin: 10000, used_margin: 100, leverage: 30, open_positions: [], exposure: { total_notional_usd: 0, total_open_risk_usd: 0, total_open_risk_pct: 0, active_position_count: 0, positions_by_symbol: {} }, daily_drawdown: { starting_balance: 10100, peak_equity: 10100, current_drawdown_amount: 0, current_drawdown_pct: 0, max_allowed_pct: 5, is_violated: false }, total_drawdown: { initial_balance: 10000, high_water_mark: 10100, current_drawdown_amount: 0, current_drawdown_pct: 0, max_allowed_pct: 10, is_violated: false }, risk_profile: { max_risk_per_trade_pct: 1, max_open_risk_pct: 2, max_leverage: 30, min_notional_usd: 1 }, prop_rules: null, session_state: { is_session_open: true, active_session_name: 'VERIFIED_SESSION', current_time_utc: OBSERVED }, news_state: { in_high_impact_news_window: false, news_event_title: null, minutes_after_news: null, minutes_to_news: null }, runtime_health: { is_healthy: true, last_heartbeat_at: OBSERVED, bridge_status: 'CONNECTED', error_count_last_hour: 0 }, updated_at: OBSERVED },
     phase: { scope: { ...scope }, receiptId: 'verified-phase-1', observedAt: OBSERVED, programId, profileRevision: rules.profile_version, phase, cycleId: 'verified-cycle-1', cycleNumber: 1, startedAt: '2026-12-01T00:00:00.000Z', initialBalance: 10000, cycleStartBalance: 10000, providerConfirmed: true },
     program: { approvedRules: rules, approvalReceiptId: 'official-contract-1', approvedBy: 'authenticated-owner', approvedAt: '2026-12-01T00:00:00.000Z' },
-    ledger: { scope: { ...scope }, receiptId: 'complete-ledger-42', observedAt: OBSERVED, snapshotId: 'snapshot-42', phaseReceiptId: 'verified-phase-1', from: '2026-12-01T00:00:00.000Z', through: OBSERVED, complete: true, cashflowsReconciled: true, feesIncluded: true, fundingAndSwapIncluded: true, netRealizedTradingProfitAmount: 100, creditedTradingProfitAmount: 100, depositsAmount: 0, withdrawalsAmount: 0, nonTradingAdjustmentsAmount: 0, qualifyingDayIds: ['2026-12-02', '2026-12-03'], tradingDayBasis: 'ENTRY_DAY', providerDayAtStart: '2026-12-01', providerDayAtObservation: '2026-12-14' },
+    ledger: { scope: { ...scope }, receiptId: 'complete-ledger-42', observedAt: OBSERVED, snapshotId: 'snapshot-42', phaseReceiptId: 'verified-phase-1', from: '2026-12-01T00:00:00.000Z', through: OBSERVED, complete: true, cashflowsReconciled: true, feesIncluded: true, fundingAndSwapIncluded: true, netRealizedTradingProfitAmount: 100, creditedTradingProfitAmount: 100, depositsAmount: 0, withdrawalsAmount: 0, nonTradingAdjustmentsAmount: 0, qualifyingDayIds: ['2026-12-02', '2026-12-03'], entryDayIds: ['2026-12-02', '2026-12-03'], tradingDayBasis: 'ENTRY_DAY', providerDayAtStart: '2026-12-01', providerDayAtObservation: '2026-12-14' },
     risk: { scope: { ...scope }, receiptId: 'native-protection-risk-42', observedAt: OBSERVED, snapshotId: 'snapshot-42', exposureComplete: true, maximumFloorAmount: 9100, dailyFloorAmount: 9800, dailyFloorNotApplicable: false, safetyReserveAmount: 50, openRiskAmount: 0, pendingRiskAmount: 0, uncertainRiskAmount: 0, maximumPortfolioRiskAmount: 200, providerRemainingRiskAmount: 200, approvedRiskPerTradePct: 1, availablePositionSlots: 3, providerBreach: false, providerEntryAllowed: true, providerReasonCodes: [] }, reward: null,
   };
 }
@@ -129,3 +129,39 @@ test('saved policy accepts harvest four percent and rejects an impossible source
   const mapping = { sourceProvider: 'BINANCE', sourceIdentity: 'source', sourcePriceBasis: 'CLOSE', sourceInstrumentType: 'SPOT', executionProvider: 'BYBIT', executionIdentity: 'target', executionPriceBasis: 'MARK', executionInstrumentType: 'USDT_PERPETUAL', sourceCurrency: 'USDT', executionCurrency: 'USDT', sourceSymbol: 'BTCUSDT', providerSymbol: 'BTCUSDT', maximumBasisBps: 51 };
   assert.throws(() => parseAiExecutionAccountPolicy({ ...x.policy, source_mappings: [mapping] }), /SOURCE_MAPPING_INVALID/);
 });
+
+test('day completion is off by default and needs positive booked cushion above the actual phase target', async () => {
+  const x = facts(); profit(x, 1000); assert.equal(parseAiExecutionAccountPolicy(x.policy).day_completion_enabled, false);
+  x.policy.day_completion_enabled = true;
+  const r = await planAccountObjective(await input(x)); assert.deepEqual(r.reasonCodes, ['TARGET_REACHED_NO_DAY_COMPLETION_CUSHION']); assert.equal(r.decisions[0].dayCompletion, undefined);
+});
+test('enabled day completion selects one genuine plan with at most half the verified profit cushion', async () => {
+  const x = facts(); profit(x, 1100); x.policy.day_completion_enabled = true;
+  const r = await planAccountObjective(await input(x)); assert.equal(r.accountDecision, 'REDUCE'); assert.equal(r.decisions[0].authorizedRiskAmount, 50);
+  assert.deepEqual(r.decisions[0].dayCompletion, { providerDay: '2026-12-14', phase: 'PHASE_1', maximumRiskAmount: 50 });
+  assert.equal(r.decisions[0].remainingTargetAmount, 0); assert.equal(r.decisions[0].management?.tp1Fraction, 0.5); assert.equal(r.decisions[0].existingManagementAffected, false);
+});
+test('current provider-day entry or existing qualifying day prevents another completion attempt', async () => {
+  for (const key of ['entryDayIds', 'qualifyingDayIds'] as const) {
+    const x = facts(); profit(x, 1100); x.policy.day_completion_enabled = true; x.ledger![key] = [...x.ledger![key], '2026-12-14'];
+    const r = await planAccountObjective(await input(x)); assert.deepEqual(r.reasonCodes, ['ACCOUNT_OBJECTIVE_DAY_COMPLETION_ALREADY_ATTEMPTED']); assert.equal(r.selectedOpportunityId, null);
+  }
+});
+test('day completion does not weaken missing asset eligibility or provider minimum size', async () => {
+  const x = facts(); profit(x, 1008); x.policy.day_completion_enabled = true;
+  const r = await planAccountObjective(await input(x)); assert.equal(r.decisions[0].decision, 'SKIP'); assert.equal(r.decisions[0].dayCompletion, undefined);
+  profit(x, 1100); const i = await input(x); i.candidates[0].assetEligible = false; assert.equal((await planAccountObjective(i)).selectedOpportunityId, null);
+});
+test('Cell47 targets and profitable-day requirements require separately verified current program terms', () => {
+  for (const [firm, provider] of [['CFT_2STEP', 'MT5_PROP'], ['BRIGHT_2STEP', 'MT5_PROP'], ['HYRO_BYBIT_2STEP', 'BYBIT']] as const) {
+    const x = facts(), currency = provider === 'BYBIT' ? 'USDT' : 'USD';
+    Object.assign(x.scope, { market: 'crypto', provider, accountCurrency: currency }); x.policy.market = 'crypto';
+    x.context = { ...x.context, provider }; x.phase.scope = { ...x.scope }; x.risk.scope = { ...x.scope }; x.ledger!.scope = { ...x.scope };
+    x.phase.programId = firm; x.phase.profileRevision = 'verified-source-r2'; x.ledger!.tradingDayBasis = 'PROFITABLE_DAY';
+    x.program!.approvedRules = { schema_version: 'crypto-prop-account-rules/v1', bundle: 'CELL47_CRYPTO_PROP', firm_profile: firm, account_stage: 'PHASE_1', profile_revision:'verified-source-r2', initial_balance: 10000, execution_account_id: x.scope.accountId, customer_id: x.scope.customerId, policy_version: x.scope.accountPolicyVersion };
+    x.program!.programTerms = { schema: 'ai-execution-program-terms/v1', sourceReference: 'https://provider.example/fixture-official-contract', profileRevision: 'verified-source-r2', phase: 'PHASE_1', dailyLossPct: 4, totalLossPct: 10, targetPct: 8, minimumTradingDays: 3, tradingDayBasis: 'PROFITABLE_DAY', profitableDayMinimumPct: 0.5, newsTradingAllowed: true, weekendHoldingAllowed: true, accountId: x.scope.accountId, customerId: x.scope.customerId, policyVersion: x.scope.accountPolicyVersion, accountCurrency: currency, verifiedBy: 'authenticated-admin', verifiedAt: BASE_FOR_TERMS };
+    const r = deriveAccountObjectiveEvidence(x, NOW); assert.equal(r.state, 'VERIFIED'); if (r.state === 'VERIFIED') { assert.equal(r.evidence.evaluationTargetAmount, 800); assert.equal(r.evidence.minimumTradingDays, 3); assert.equal(r.evidence.profitableDayMinimumPct, 0.5); }
+    x.program!.programTerms = null; assert.equal(deriveAccountObjectiveEvidence(x, NOW).state, 'WAIT');
+  }
+});
+const BASE_FOR_TERMS = '2026-12-01T00:00:00.000Z';

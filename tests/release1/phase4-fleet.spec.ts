@@ -1,5 +1,6 @@
 import {test, expect, type Page, type Route} from '@playwright/test';
 import {EXPECTED_SUPABASE_PROJECT_REF} from '../../src/lib/supabaseEnv';
+import type {AiExecutionAccountPolicy} from '../../supabase/functions/_shared/ai-execution-account-policy';
 
 const customerId = '22222222-2222-4222-8222-222222222222';
 const accountId = '33333333-3333-4333-8333-333333333333';
@@ -159,4 +160,143 @@ test('accepted limits with failed readback are not displayed as a successful sav
   expect(saved).toBe(true);
   await expect(page.getByText('Saved. New entries are paused until', {exact: false})).toHaveCount(0);
   await expect(page.getByRole('region', {name: 'Selected execution account'})).toHaveCount(0);
+});
+
+function initialAiPolicy(personal = false): AiExecutionAccountPolicy {
+  return {
+    schema: 'ai-execution-account/v1', source: 'AI_ONLY', version: 2, enabled: false,
+    market: personal ? 'crypto' : 'forex', objective: personal ? 'PERSONAL_GROWTH' : 'PROP_INSTANT',
+    harvest_mode: 'PERCENT_TARGET', harvest_target_pct: 3, day_completion_enabled: false,
+    asset_selection: {mode: 'INHERIT_SHARED'}, source_mappings: [], personal_capital: null,
+  };
+}
+
+function aiAccount(policy: AiExecutionAccountPolicy) {
+  const personal = policy.objective === 'PERSONAL_GROWTH';
+  return {
+    ...account(), provider: personal ? 'BYBIT' : 'MT5_PROP', account_mode: personal ? 'PERSONAL' : 'PROP_INSTANT',
+    policy_version: 'provider-policy-v2', phase_h_asset_class: personal ? 'CRYPTO' : 'FOREX',
+    policy_overrides: {
+      ai_execution: structuredClone(policy),
+      ...(personal ? {} : {approved_prop_rules: {
+        account_stage: 'INSTANT', firm_profile: 'CUSTOM',
+        provider_program_id: 'fixture-purchased-instant', provider_program_version: 'fixture-terms-v1',
+      }}),
+    },
+  };
+}
+
+function aiOverview(policy: AiExecutionAccountPolicy) {
+  return {
+    state: 'LOADED', account: aiAccount(policy), policy: structuredClone(policy),
+    roster: [{market: 'forex', symbol: 'XAUUSD', enabled: true}, {market: 'forex', symbol: 'EURUSD', enabled: true}],
+    reviews: [], mapping_proposals: [], cycle: null, evidence: null,
+  };
+}
+
+test('AI account drafts save with a scoped revision and baseline confirmation keeps Instant entries paused', async ({page}) => {
+  let policy = initialAiPolicy();
+  const actions: Record<string, unknown>[] = [], writes: Record<string, any>[] = [], runtimeWrites: unknown[] = [];
+  await adminFixture(page, async (route, url) => {
+    if (url.pathname.endsWith('/execution_accounts_safe')) return route.fulfill({json: [aiAccount(policy)]});
+    if (url.pathname.endsWith('/phase-h-authority')) {
+      const body = route.request().postDataJSON();
+      if (!['admin_strategy_choices', 'admin_account_detail'].includes(body.action)) runtimeWrites.push(body);
+    }
+    if (url.pathname.endsWith('/phase-o-agents')) {
+      const body = route.request().postDataJSON(); actions.push(body);
+      expect(body.customer_id).toBe(customerId);
+      expect(body.execution_account_id).toBe(accountId);
+      if (body.action === 'AI_EXECUTION_OVERVIEW') return route.fulfill({json: aiOverview(policy)});
+      if (body.action === 'SAVE_AI_EXECUTION_POLICY') {
+        writes.push(body);
+        expect(body.expected_version).toBe(2);
+        expect(body.policy).toMatchObject({source: 'AI_ONLY', version: 3, enabled: true, objective: 'PROP_INSTANT', harvest_mode: 'PERCENT_TARGET', harvest_target_pct: 4});
+        expect(body.policy.asset_selection).toEqual({mode: 'ALLOWLIST', symbols: [{market: 'forex', symbol: 'XAUUSD'}, {market: 'forex', symbol: 'EURUSD'}]});
+        policy = structuredClone(body.policy);
+        return route.fulfill({json: {state: 'SAVED', policy}});
+      }
+      if (body.action === 'AI_EXECUTION_BASELINE_PREVIEW') return route.fulfill({json: {state: 'LOADED', snapshot: {
+        balance: 10000, equity: 10000, credit: 0, currency: 'USD', observed_at: new Date().toISOString(),
+      }}});
+      if (body.action === 'CONFIRM_AI_EXECUTION_BASELINE') {
+        writes.push(body);
+        expect(body.expected_version).toBe(3);
+        expect(body.setup).toEqual({reviewed: true, reference: 'Owner-reviewed provider statement fixture', new_cycle: true, baseline_credit_amount: 0, phase: 'INSTANT', program_id: 'fixture-purchased-instant', program_version: 'fixture-terms-v1'});
+        policy = {...policy, version: 4, enabled: false};
+        return route.fulfill({json: {state: 'SAVED_PAUSED', policy}});
+      }
+      throw Error(`Unexpected AI account action: ${body.action}`);
+    }
+    return ordinaryReply(route, url);
+  });
+  await page.goto(`/admin/customer-fleet?customer=${customerId}&account=${accountId}`);
+  const controls = page.getByRole('region', {name: 'AI account execution controls'});
+  await expect(controls.getByText('Source: AI-generated only', {exact: true})).toBeVisible();
+  await expect(controls.getByText('Policy revision 2', {exact: true})).toBeVisible();
+  await controls.getByLabel('Watched assets', {exact: true}).selectOption('ALLOWLIST');
+  await controls.getByLabel('Account assets', {exact: true}).fill('xauusd, eurusd');
+  await controls.getByLabel('Funded / Instant stopping rule', {exact: true}).selectOption('PROVIDER_MINIMUM');
+  await expect(controls.getByLabel('Profit target for the account cycle', {exact: true})).toHaveCount(0);
+  await controls.getByLabel('Funded / Instant stopping rule', {exact: true}).selectOption('PERCENT_TARGET');
+  await controls.getByLabel('Profit target for the account cycle', {exact: true}).selectOption('4');
+  await controls.getByLabel('Allow this account to consider new AI opportunities', {exact: true}).check();
+  expect(writes).toHaveLength(0);
+  await controls.getByRole('button', {name: 'Save AI account policy', exact: true}).click();
+  await expect(controls.getByRole('status')).toHaveText('AI controls saved. Existing positions keep their recorded management.');
+  await expect(controls.getByText('Policy revision 3', {exact: true})).toBeVisible();
+  await expect(controls.getByLabel('Account assets', {exact: true})).toHaveValue('XAUUSD, EURUSD');
+
+  await controls.getByText('Confirm provider phase / begin a reviewed payout cycle', {exact: true}).click();
+  const confirm = controls.getByRole('button', {name: 'Confirm baseline and keep entries paused', exact: true});
+  await expect(confirm).toBeDisabled();
+  await controls.getByRole('button', {name: 'Read current provider baseline', exact: true}).click();
+  await expect(controls.getByText(/Observed balance 10000 USD/)).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await expect(confirm).toBeDisabled();
+  await controls.getByLabel('Provider statement or account-portal reference', {exact: true}).fill('Owner-reviewed provider statement fixture');
+  await controls.getByLabel('This begins a reviewed new phase or payout cycle after reconciliation.', {exact: true}).check();
+  await expect(confirm).toBeDisabled();
+  await controls.getByLabel('I checked the provider statement and these account-specific limits.', {exact: true}).check();
+  await confirm.click();
+  await expect(controls.getByRole('status')).toContainText('Native baseline and account limits recorded. The account remains paused');
+  await expect(controls.getByText('Policy revision 4', {exact: true})).toBeVisible();
+  await expect(controls.getByLabel('Allow this account to consider new AI opportunities', {exact: true})).not.toBeChecked();
+  expect(writes.map(x => x.action)).toEqual(['SAVE_AI_EXECUTION_POLICY', 'CONFIRM_AI_EXECUTION_BASELINE']);
+  expect(actions.filter(x => x.action === 'AI_EXECUTION_BASELINE_PREVIEW')).toHaveLength(1);
+  expect(runtimeWrites).toEqual([]);
+});
+
+test('accepted AI policy without a verified readback does not claim success or start an account', async ({page}) => {
+  const policy = initialAiPolicy(true);
+  let accepted = false, overviewReads = 0;
+  const writes: Record<string, unknown>[] = [];
+  await adminFixture(page, async (route, url) => {
+    if (url.pathname.endsWith('/execution_accounts_safe')) return route.fulfill({json: [aiAccount(policy)]});
+    if (url.pathname.endsWith('/phase-o-agents')) {
+      const body = route.request().postDataJSON();
+      if (body.action === 'AI_EXECUTION_OVERVIEW') {
+        overviewReads++;
+        return accepted
+          ? route.fulfill({json: {state: 'BLOCKED', reason: 'ACCOUNT_READBACK_UNAVAILABLE'}})
+          : route.fulfill({json: aiOverview(policy)});
+      }
+      writes.push(body);
+      expect(body).toMatchObject({action: 'SAVE_AI_EXECUTION_POLICY', customer_id: customerId, execution_account_id: accountId, expected_version: 2});
+      expect(body.policy).toMatchObject({source: 'AI_ONLY', version: 3, enabled: true, objective: 'PERSONAL_GROWTH'});
+      accepted = true;
+      return route.fulfill({json: {state: 'SAVED', policy: body.policy}});
+    }
+    return ordinaryReply(route, url);
+  });
+  await page.goto(`/admin/customer-fleet?customer=${customerId}&account=${accountId}`);
+  const controls = page.getByRole('region', {name: 'AI account execution controls'});
+  await controls.getByLabel('Allow this account to consider new AI opportunities', {exact: true}).check();
+  await controls.getByRole('button', {name: 'Save AI account policy', exact: true}).click();
+  await expect(controls.getByRole('status')).toContainText('saved-state verification failed');
+  await expect(controls.getByText('Policy revision 2', {exact: true})).toBeVisible();
+  await expect(controls.getByText('AI controls saved.', {exact: false})).toHaveCount(0);
+  await expect(controls.getByText('Native baseline and account limits recorded.', {exact: false})).toHaveCount(0);
+  expect(overviewReads).toBe(2);
+  expect(writes).toHaveLength(1);
 });

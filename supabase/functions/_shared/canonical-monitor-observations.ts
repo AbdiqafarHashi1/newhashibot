@@ -7,7 +7,9 @@ export async function synchronizeCanonicalMonitor(input:{store:MonitorObservatio
  const {ownership:o,store}=input;
  if(!o.customer_id||!o.account_id||!o.execution_scope_key)throw new Error('CANONICAL_MONITOR_SCOPE_REQUIRED');
  const at=Date.parse(input.observedAt);if(!Number.isFinite(at)||at>Date.now()+5000||Date.now()-at>120000)throw new Error('CANONICAL_MONITOR_STALE');
- const canonicalAccountId=await canonicalExecutionAccountId(store,o,input.provider);
+ // This path records native evidence for persisted positions. It creates no
+ // entry permission, including when the account is live or new entries paused.
+ const canonicalAccountId=await canonicalExecutionAccountId(store,o,input.provider,{allowPersistedLiveManagement:true});
  const truth=await store.from('crypto_account_execution_truth').select('id,symbol,execution_plan_id,decision_id,deterministic_client_order_id,lifecycle_state').eq('customer_id',o.customer_id).eq('execution_account_id',canonicalAccountId).eq('provider',input.provider).not('lifecycle_state','in','(CLOSED,REJECTED)').limit(101);
  if(truth.error)throw new Error('CANONICAL_MONITOR_READ_FAILED');if(!Array.isArray(truth.data)||truth.data.length>100)throw new Error('CANONICAL_MONITOR_BOUND_EXCEEDED');
  for(const t of truth.data as Row[]){

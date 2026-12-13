@@ -157,6 +157,7 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
     if (o) {validateOrder(o,command.request);if(o.filledQuantity>0)recordedCloses.push(o);command.order_id=o.id;command.receipt=receipt(o);command.state=terminal(o)?'TERMINAL':'VERIFIED';}
   }
   const exits = [sl,tp1,tp2,be,...recordedCloses].filter((o): o is AiCryptoOrder => !!o && o.filledQuantity>0);
+  state.exit_fills=exits.map(receipt);
   const exited = exits.reduce((sum,o)=>sum+o.filledQuantity,0);
   requireTruth(exited <= entry.filledQuantity+1e-8, 'AI_NATIVE_EXIT_OVERFILL');
   // A smaller venue position alone never becomes a claimed TP or a fabricated fill.
@@ -240,7 +241,7 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
 export async function monitorAiCryptoRow(input:{store:any;row:Row;ownership:Row;provider:'BINANCE'|'BYBIT';venue:AiCryptoVenue;now:string;forceCloseReason?:'EXECUTION_ACCESS_EXPIRED'}):Promise<boolean> {
   const {store,row,ownership:o}=input, raw=row.raw_exchange_response??{};
   if(!raw.certified_execution_plan_id) {if(raw.ai_management)throw Error('AI_MONITOR_ARTIFACT_MISSING');return false;}
-  const accountId=await canonicalExecutionAccountId(store,o,input.provider);
+  const accountId=await canonicalExecutionAccountId(store,o,input.provider,{allowPersistedLiveManagement:raw.ai_management!=null});
   const found=await store.from('certified_runtime_artifacts').select('execution_plan').eq('account_id',accountId).eq('execution_plan->>execution_plan_id',raw.certified_execution_plan_id).limit(2);
   requireTruth(!found.error&&Array.isArray(found.data)&&found.data.length===1,'AI_MONITOR_ARTIFACT_UNAVAILABLE');
   const plan=found.data[0].execution_plan, management=immutableAiManagement(plan);

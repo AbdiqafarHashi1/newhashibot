@@ -1,10 +1,10 @@
 /**
  * Pure PERSONAL capital proposal. No I/O, activation, order authorization or
  * account mutation. A trusted loader must supply approvals/provider evidence.
- * Future integration: pass budget.newEntryRiskAmount and candidate margin/size
- * limits into the existing capital calculator, then run all current source,
- * account, atomic reservation and provider preflight gates. Never replace the
- * real context.balance with eligibleCapitalAmount.
+ * The AI admission path passes budget.newEntryRiskAmount and candidate margin/
+ * size limits into the existing capital calculator, followed by source,
+ * account, atomic reservation and provider preflight gates. This pure module
+ * remains a proposal; it never replaces context.balance with eligible capital.
  */
 export const PERSONAL_CAPITAL_SCHEMA = "personal-capital-envelope/v1" as const;
 export type CapitalProvider = "BINANCE" | "BYBIT" | "MT5_PERSONAL";

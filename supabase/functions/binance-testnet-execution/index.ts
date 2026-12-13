@@ -1,4 +1,4 @@
-import {prepareAiExecutionAdmission,assertAiExecutionLineage,validateAiPersonalPosition} from '../_shared/ai-execution-admission.ts';
+import {prepareAiExecutionAdmission,aiAdmissionReceipt} from '../_shared/ai-execution-admission.ts';
 import {isAiExecutionSelected} from '../_shared/ai-execution-account-policy.ts';
 import {assertOwnerForexTrialLineage} from '../_shared/owner-forex-phase3-trial.ts';
 import {isSourceBoundPhase3PropRules} from '../_shared/prop-program.ts';
@@ -3208,7 +3208,7 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   const ownerApproved=!aiSelected&&!ownerTrial&&current.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(current):null;
   if(ownerApproved&&(!isSourceBoundOwnerExecutionRelease(ownerApproved.release)||stableFingerprint(plan.strategy_plan)!==stableFingerprint(current.strategy_plan)))return {success:false,blocker:'current_owner_approved_strategy_required'};
   if(!aiSelected&&!ownerTrial)await loadConfirmedEntry(db,current.signal,Date.now());
-  const freshNow=new Date().toISOString(),rotation=rotationEntry(current.signal.symbol,freshNow,String(current.account.provider).startsWith('MT5')&&current.account.policy_overrides?.policy_configuration?.allowedSymbols?.includes(current.signal.symbol));
+  const freshNow=new Date().toISOString(),rotation=rotationEntry(current.signal.symbol,freshNow,String(current.account.provider).startsWith('MT5')&&current.account.policy_overrides?.policy_configuration?.allowedSymbols?.includes(current.signal.symbol),false,ai?.plan?.market);
   if(!rotation.allowed)return {success:false,blocker:rotation.reason};
   if(!aiSelected&&current.account.policy_overrides?.policy_configuration?.houseMoney==='house-money/v1'){
    const facts=await loadHouseMoneyFacts(db,current,freshNow),risk=houseMoneyRisk(equityMode(current.account.account_mode,current.product),facts,freshNow,topHourlyConfig(current.signal.strategy_id,current.signal.timeframe),rotation.riskMultiplier,'STANDARD',current.account.provider==='MT5_PROP'&&isSourceBoundPhase3PropRules(current.context?.prop_rules));
@@ -3219,7 +3219,7 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   if(credentialScopeError||!credentialAccount)return {success:false,blocker:'current_credential_scope_required'};
   let executionScope='';
   if(plan.provider==='BINANCE'||plan.provider==='BYBIT')executionScope=edgeScopeKey({customer_id:authorized.customer_id,provider:plan.provider.toLowerCase() as 'binance'|'bybit',account_id:credentialAccount.account_id,execution_instance_id:credentialAccount.execution_instance_id});
-  const truth = currentAccountAdoptionTruth({...current,execution_scope_key:executionScope,execution_instance_id:credentialAccount.execution_instance_id,credential_ref:credentialAccount.credential_ref},plan) as AdoptionTruth;
+  const truth = currentAccountAdoptionTruth({...current,...(ai?{ai_admission:aiAdmissionReceipt(ai)}:{}),execution_scope_key:executionScope,execution_instance_id:credentialAccount.execution_instance_id,credential_ref:credentialAccount.credential_ref},plan) as AdoptionTruth;
   eligibility=ai?.eligibility??ownerTrial?.eligibility??ownerApproved?.eligibility??routeProductionEligibility({claim:pinnedClaimFromQualifiedSet({product:current.product,market:String(current.product).startsWith('FOREX')?'FOREX':'CRYPTO',set:current.qualified_set,strategyId:current.signal.strategy_id,strategyVersion:current.signal.strategy_version,symbol:current.signal.symbol,timeframe:current.signal.timeframe,requiredQualification:'FORWARD_VALIDATION_CANDIDATE',evaluatedParameters:current.strategy_plan?.provenance?.evaluated_parameters??{}}),qualifiedSet:current.qualified_set});
   if ((plan.provider === "BINANCE" || plan.provider === "BYBIT") && !String((truth as unknown as Json).execution_scope_key ?? "")) return { success:false, blocker:"monitor_execution_scope_missing" };
   const product = aiSelected?current.product:plan.provider === "MT5_PROP" ? "FOREX_PROP" : plan.provider === "MT5_PERSONAL" ? "FOREX_PERSONAL" : String((truth as unknown as Json).execution_product ?? "CRYPTO_PERSONAL") as "CRYPTO_PERSONAL"|"CRYPTO_PROP";

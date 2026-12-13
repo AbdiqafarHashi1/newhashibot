@@ -3,6 +3,8 @@ import {isSourceBoundFtmoStaticRules,isSourceBoundPhase3PropRules} from './prop-
 import {phase3ContextFloors} from './phase3-prop-context.ts';
 import {assertPropServiceCapital} from './prop-service-limits.ts';
 import {observedBybitQuoteConversion} from './bybit-wallet-valuation.ts';
+import {observedAiBybitWallet} from './crypto-ai-objective-evidence.ts';
+import {isAiExecutionSelected} from './ai-execution-account-policy.ts';
 import {validateAccountExecutionContext} from './account-execution-brain/contracts.ts';
 import type {AccountExecutionContext} from './account-execution-brain/types.ts';
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
@@ -30,13 +32,18 @@ export async function recordObservedAccountPolicyEvidence(db:any,input:any,now=D
  const mt5=scope.provider.startsWith('MT5');let q=db.from(mt5?'mt5_account_snapshots':'execution_account_runtime_proof').select('*').eq(mt5?'owner_id':'customer_id',scope.customerId).eq('account_id',mt5?a.data.provider_account_identity:a.data.account_id);if(!mt5)q=q.eq('execution_instance_id',a.data.execution_instance_id).eq('credential_ref',a.data.credential_ref);
  const proof=await q.order(mt5?'captured_at':'observed_at',{ascending:false}).limit(1).maybeSingle();if(proof.error||!proof.data)throw Error('CURRENT_PROVIDER_SNAPSHOT_REQUIRED');
  const raw=mt5?proof.data:proof.data.account_state,at=mt5?proof.data.captured_at:proof.data.observed_at;
- const numbers=mt5?[raw.balance,raw.equity,raw.free_margin]:scope.provider==='BINANCE'?[raw.account_total_wallet_balance,raw.account_total_margin_balance,raw.account_available_balance]:[raw.account_wallet_balance,raw.account_equity,raw.trading_available_balance];
+ const nativeBybit=scope.provider==='BYBIT'&&isAiExecutionSelected(a.data)&&input.ai_evidence?.schema==='ai-native-account-evidence/v1'&&input.contract_specification?.account_currency==='USDT'?observedAiBybitWallet(raw):null;
+ const numbers=mt5?[raw.balance,raw.equity,raw.free_margin]:scope.provider==='BINANCE'?[raw.account_total_wallet_balance,raw.account_total_margin_balance,raw.account_available_balance]:nativeBybit?[nativeBybit.balance,nativeBybit.equity,nativeBybit.freeMargin]:[raw.account_wallet_balance,raw.account_equity,raw.trading_available_balance];
  if(Date.parse(at)!==Date.parse(scope.observedAt)||numbers.some((v:any,i:number)=>v===null||v===undefined||!Number.isFinite(Number(v))||Math.abs(Number(v)-[c.balance,c.equity,c.free_margin][i])>1e-6))throw Error('PROVIDER_FINANCIAL_EVIDENCE_MISMATCH');
  const positions=mt5?raw.positions:scope.provider==='BINANCE'?raw.open_binance_positions:raw.positions;
  const orders=mt5?raw.orders:scope.provider==='BINANCE'?raw.open_binance_orders:raw.open_orders;
  if(!Array.isArray(orders)||orders.length!==input.pending_orders)throw Error('PROVIDER_ORDER_EVIDENCE_MISMATCH');
  if(!Array.isArray(positions)||positions.length!==c.open_positions.length||positions.some((p:any)=>!c.open_positions.some((x:any)=>x.symbol===p.symbol&&Math.abs(x.quantity-Math.abs(Number(p.quantity??p.volume??p.positionAmt??p.size)))<1e-8)))throw Error('PROVIDER_POSITION_EVIDENCE_MISMATCH');
  if(!input.contract_specification||input.contract_specification.provider!==scope.provider||input.contract_specification.symbol!==input.symbol||input.routing_policy?.provider!==scope.provider||input.capabilities?.provider!==scope.provider||!Number.isInteger(input.pending_orders)||input.pending_orders<0)throw Error('PROVIDER_ROUTING_EVIDENCE_REQUIRED');
+ if(input.ai_evidence){
+  const e=input.ai_evidence,o=e.objective;
+  if(e.schema!=='ai-native-account-evidence/v1'||o?.scope?.accountId!==a.data.id||o?.scope?.customerId!==a.data.customer_id||o?.scope?.accountPolicyVersion!==a.data.policy_version||o?.scope?.aiSourceVersion!==a.data.policy_overrides?.ai_execution?.version||o?.context?.updated_at!==c.updated_at||o.context.balance!==c.balance||o.context.equity!==c.equity||e.orderSummary?.total!==orders.length||!Number.isInteger(e.pendingEntryOrders)||!Number.isInteger(e.unrecognizedOrders)||e.pendingEntryOrders<0||e.unrecognizedOrders<0||e.pendingEntryOrders+e.unrecognizedOrders+e.orderSummary.protection!==orders.length)throw Error('AI_CURRENT_NATIVE_EVIDENCE_SCOPE_REQUIRED');
+ }
  if(scope.provider==='BYBIT'&&input.contract_specification.account_currency==='USD'){const rate=observedBybitQuoteConversion(raw);if(Math.abs(rate-Number(input.contract_specification.quote_to_account_conversion))>1e-10)throw Error('BYBIT_CURRENCY_VALUATION_MISMATCH');}
  if(scope.provider==='MT5_PROP')assertPropServiceCapital(c.total_drawdown.initial_balance,input.contract_specification.account_currency);
  const row={...input,execution_instance_id:a.data.execution_instance_id,credential_ref:a.data.credential_ref,source_reference:`${mt5?'mt5':'crypto'}:${proof.data.id??at}`};

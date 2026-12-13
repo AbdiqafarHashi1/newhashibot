@@ -20,7 +20,9 @@ export interface AiReconciledNativeLedger {
   receiptId: string; from: string; through: string; baselineBalance: number;
   netRealizedTradingProfitAmount: number; creditedTradingProfitAmount: number;
   depositsAmount: number; withdrawalsAmount: number; nonTradingAdjustmentsAmount: number;
-  qualifyingDayIds: readonly string[]; providerDayAtStart: string; providerDayAtObservation: string;
+  /** Sum of positive adjustments before netting; a debit cannot conceal a new bonus. */
+  positiveNonTradingAdjustmentsAmount: number;
+  qualifyingDayIds: readonly string[]; entryDayIds: readonly string[]; providerDayAtStart: string; providerDayAtObservation: string;
   tradingDayBasis: AccountObjectiveLedger['tradingDayBasis'];
   sourceIds: readonly string[];
 }
@@ -30,8 +32,11 @@ export interface AiNativeAccountEvidence {
   personalCapital: PersonalCapitalInput | null;
   cost: AiNativeCostEvidence | null;
   quote: AiNativeQuoteEvidence | null;
-  management: { schema: 'ai-execution-management/v1'; version: '1'; sourceReference: string } | null;
+  management: { schema: 'ai-execution-management/v1'; version: '1'; sourceReference: string; kinds: readonly ('FULL_TARGET' | 'TP1_THEN_RUNNER')[]; breakEven: boolean; maximumHoldingSeconds: number } | null;
   orderSummary: { total: number; pendingEntries: number; protection: number };
+  pendingEntryOrders: number;
+  unrecognizedOrders: number;
+  quoteConversion?: { verified: true; sourceReference: string; fromCurrency: string; toCurrency: string; rate: number; observedAt: string; expiresAt: string } | null;
   unavailableReasons: readonly string[];
 }
 export interface AssembleAiNativeEvidenceInput {
@@ -69,8 +74,8 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
   const programId = personal ? 'PERSONAL' : hyro ? HYRO_INSTANT_PROGRAM : phase3 ? rules.program_id : rules?.firm_profile;
   const revision = personal ? `capital/${owner.personal_capital?.scope.capitalPolicyVersion ?? 'UNCONFIGURED'}` : hyro ? HYRO_INSTANT_VERSION : phase3 ? rules.profile_version : official?.profileRevision;
   const cycle = x.profitCycle, evaluated = phase === 'PHASE_1' || phase === 'PHASE_2';
-  const baselineAt = personal ? owner.personal_capital?.baselineAt : evaluated ? x.tracking.initial_observed_at : cycle?.baseline_observed_at;
-  const baseline = personal ? owner.personal_capital?.baselineCashBalanceAmount : evaluated ? rules?.initial_balance : cycle?.baseline_balance;
+  const baselineAt = personal ? owner.personal_capital?.baselineAt : evaluated ? x.tracking.inception_at : cycle?.baseline_observed_at;
+  const baseline = personal ? x.ledger?.baselineBalance ?? owner.personal_capital?.baselineCashBalanceAmount : evaluated ? rules?.initial_balance : cycle?.baseline_balance;
   const phaseReceiptId = personal ? owner.personal_capital?.approvalId ?? 'PERSONAL_CAPITAL_SETUP_REQUIRED' : a.policy_overrides?.provider_phase_confirmation?.reference ?? 'PROVIDER_PHASE_CONFIRMATION_REQUIRED';
   const cycleId = personal ? owner.personal_capital?.baselineId : evaluated ? `${a.id}:${phase}:${baselineAt}` : cycle?.id;
   const phaseScope = { scope: { ...scope }, receiptId: phaseReceiptId, observedAt: c.updated_at };
@@ -80,7 +85,7 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
     from: nativeLedger.from, through: nativeLedger.through, complete: true, cashflowsReconciled: true, feesIncluded: true, fundingAndSwapIncluded: true,
     netRealizedTradingProfitAmount: nativeLedger.netRealizedTradingProfitAmount, creditedTradingProfitAmount: nativeLedger.creditedTradingProfitAmount,
     depositsAmount: nativeLedger.depositsAmount, withdrawalsAmount: nativeLedger.withdrawalsAmount, nonTradingAdjustmentsAmount: nativeLedger.nonTradingAdjustmentsAmount,
-    qualifyingDayIds: [...nativeLedger.qualifyingDayIds], providerDayAtStart: nativeLedger.providerDayAtStart, providerDayAtObservation: nativeLedger.providerDayAtObservation,
+    qualifyingDayIds: [...nativeLedger.qualifyingDayIds], entryDayIds:[...nativeLedger.entryDayIds],providerDayAtStart: nativeLedger.providerDayAtStart, providerDayAtObservation: nativeLedger.providerDayAtObservation,
     tradingDayBasis: nativeLedger.tradingDayBasis,
   } : null;
   const r = x.phase3?.review ?? x.hyroReview;
@@ -124,7 +129,8 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
         accountToUsdRate: x.accountToUsdRate, conversionEvidenceId: x.conversionEvidenceId },
         settledProfit: { scope: { ...cs }, receiptId: ledger.receiptId, baselineId: approval.baselineId, baselineAt: approval.baselineAt, through: ledger.through,
           complete: true, cashflowsReconciled: true, feesIncluded: true, fundingAndSwapIncluded: true, netTradingPnlAmount: ledger.netRealizedTradingProfitAmount,
-          depositsAmount: ledger.depositsAmount, withdrawalsAmount: ledger.withdrawalsAmount, nonTradingAdjustmentsAmount: ledger.nonTradingAdjustmentsAmount } };
+          depositsAmount: ledger.depositsAmount, withdrawalsAmount: ledger.withdrawalsAmount,
+          nonTradingAdjustmentsAmount: ledger.nonTradingAdjustmentsAmount - (x.balanceCreditAmount - (nativeLedger!.baselineBalance - approval.baselineCashBalanceAmount)) } };
     }
   }
   if (!x.cost) reasons.push('AI_NATIVE_COST_EVIDENCE_REQUIRED');
@@ -132,7 +138,9 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
   if (c.provider.startsWith('MT5') && !x.management) reasons.push('AI_NATIVE_MANAGEMENT_VERSION_REQUIRED');
   const checked = deriveAccountObjectiveEvidence(objective, c.updated_at);
   if (checked.state !== 'VERIFIED') reasons.push(...checked.reasonCodes);
-  return { schema: 'ai-native-account-evidence/v1', objective, personalCapital, cost: x.cost, quote: x.quote, management: x.management, orderSummary: x.orderSummary, unavailableReasons: [...new Set(reasons)] };
+  return { schema: 'ai-native-account-evidence/v1', objective, personalCapital, cost: x.cost, quote: x.quote, management: x.management, orderSummary: x.orderSummary,
+    pendingEntryOrders: (x.orderSummary as any).pendingEntryOrders ?? x.orderSummary.pendingEntries,
+    unrecognizedOrders: (x.orderSummary as any).unrecognizedOrders ?? 0, unavailableReasons: [...new Set(reasons)] };
 }
 
 export function deriveAiAccountObjectiveEvidence(input: AccountObjectiveEvidenceInput, now: string) {

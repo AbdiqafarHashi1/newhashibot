@@ -1,4 +1,14 @@
-## 2026-12-13 — AI execution integration checkpoint (implementation in progress)
+## 2026-12-13 — Complete AI execution integration and connected setup handoff
+
+Current release: `codex/ai-origin-objective-execution-20261213`; [implementation audit, provider/mode matrix and exact Phase 5 continuation](../releases/AI-EXECUTION-AND-SIGNAL-MODE-20261213.md). The missing original implementation has been rebuilt and integrated. The earlier unavailable-worktree/helper-only sections below are historical checkpoints.
+
+All Personal/Prop new entries are original AI-only. Crypto Personal, Forex/Gold Personal, Crypto Prop and Forex/Gold Prop now share the immutable conditional AI source and use account-specific objective planning, actual native evidence, capital sizing, atomic reservations, provider dispatch, protection/management and closed-trade reconciliation. Prop uses purchased P1/P2 terms; Funded/Instant use 5% default harvest, selectable 2/3/4/5% or verified provider requirements. Source/entry pause preserves existing position management. AI controls and reviewed baseline/cycle controls are exposed in God Mode. The bridge source is part of the release.
+
+Signal Mode remains hybrid: AI originals plus explicitly GPT-approved strategy setups. The connected watch becomes the same confirmed/invalidated/expired plan. Shared allowance pacing, source revision authority, Telegram-only AI content, Free sampling, education/news controls and up to three verified TP1 cards per physical room/day are integrated. Keep prior economic studies and draft research PR #298 unchanged; this is an engineering release, not a new performance result.
+
+The owner explicitly defers Supabase activation and all connected setup. Continue by applying the exact reviewed source after project restoration, reconciling old IDs/schedules, providing API/provider/bot secrets through secure configuration and collecting real buyer/provider receipts. Do not repeat unchanged research, reconstruct the old inaccessible worktree, or treat local fixtures as connected demo evidence. Final command/hosted receipts belong in the release audit.
+
+## Earlier 2026-12-13 — AI execution recovery checkpoint (historical)
 
 The workspace is available again. Work resumed from `eb58cc19c1ec1616ab3b35fa9700964b5e0afaee` on `codex/ai-origin-objective-execution-20261213`. The original uncommitted AI integration was absent, so the missing integration is being rebuilt from the saved contract checkpoint.
 

@@ -3,6 +3,8 @@ import { approvedPropAccountProfile } from './prop-account-profile.ts';
 import { isSourceBoundFtmoStaticRules, isSourceBoundPhase3PropRules } from './prop-program.ts';
 import { phase3ContextFloors } from './phase3-prop-context.ts';
 import type { AccountExecutionContext, AccountPolicy } from './account-execution-brain/types.ts';
+import {isAiExecutionSelected,parseAiExecutionAccountPolicy} from './ai-execution-account-policy.ts';
+import {approvedMt5AiCryptoPropProfile} from './mt5-ai-objective-evidence.ts';
 
 /** Bind every approved term and approval revision to the account being admitted.
  * The observed context may append ledger fields, but cannot retain an older EA,
@@ -12,7 +14,8 @@ export function assertCurrentPhase3PropTerms(account:any,context:AccountExecutio
   if(context.account_id!==account.id||context.user_id!==account.customer_id||context.provider!==account.provider||context.account_type!==account.account_mode||
     String(context.environment).toUpperCase()!==String(account.environment).toUpperCase()||
     !isSourceBoundPhase3PropRules(approved)||!isSourceBoundPhase3PropRules(context.prop_rules)||
-    Object.entries(approved).some(([key,value])=>JSON.stringify(context.prop_rules?.[key])!==JSON.stringify(value)))throw Error('CURRENT_PROP_LOSS_BASIS_REQUIRED');
+    Object.entries(approved).some(([key,value])=>key!=='current_trading_days'&&JSON.stringify(context.prop_rules?.[key])!==JSON.stringify(value)))throw Error('CURRENT_PROP_LOSS_BASIS_REQUIRED');
+  if(!Number.isInteger(context.prop_rules?.current_trading_days)||Number(context.prop_rules?.current_trading_days)<0)throw Error('CURRENT_PROP_OBSERVED_TRADING_DAYS_REQUIRED');
   if(approved.automation_permitted!==true||approved.program_id.startsWith('FUNDEDNEXT')&&
     (approved.ea_entitlement_verified!==true||!['MT4','MT5'].includes(approved.automation_platform)||approved.account_size_usd>=50000))throw Error('CURRENT_PHASE3_AUTOMATION_PERMISSION_REQUIRED');
   return approved;
@@ -26,7 +29,7 @@ export function revalidateCurrentPropDispatch(account: any, context: AccountExec
       policy.policy_version !== account.policy_version) {
     throw Error('CURRENT_PROP_STAGE_POLICY_REQUIRED');
   }
-  const approved = approvedPropAccountProfile(account);
+  const approved = isAiExecutionSelected(account)&&parseAiExecutionAccountPolicy(account.policy_overrides.ai_execution).market==='crypto' ? approvedMt5AiCryptoPropProfile(account) : approvedPropAccountProfile(account);
   if(isSourceBoundPhase3PropRules(approved)){
     assertCurrentPhase3PropTerms(account,context);
     const floors=phase3ContextFloors(context,policy);

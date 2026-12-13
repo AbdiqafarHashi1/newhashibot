@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {manageAiCryptoPosition,aiCryptoOrderPlan,type AiCryptoVenue,type AiCryptoOrder,type AiCryptoPosition,type AiCryptoRequest} from '../../supabase/functions/_shared/ai-crypto-position-manager.ts';
 import {aiManagementForOpportunity,type AiOpportunityPlan} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {createAiCryptoNativeVenue} from '../../supabase/functions/_shared/ai-crypto-native-venue.ts';
+import {canonicalExecutionAccountId} from '../../supabase/functions/_shared/canonical-account-identity.ts';
 
 const at='2026-12-13T12:00:00.000Z',later=(ms:number)=>new Date(Date.parse(at)+ms).toISOString();
 function fixture(full=false,be=true,provider='BINANCE'){
@@ -91,4 +92,12 @@ test('unfilled entry expires by its original entry deadline and a dropped cancel
   await run(f,v,later(600001));assert.equal(v.calls.length,1);assert.equal(f.row.raw_exchange_response.ai_monitor.close_reason,'ENTRY_EXPIRED');
   await run(f,v,later(601000));assert.equal(v.calls.length,1);await run(f,v,later(606000));assert.equal(v.calls.length,2);
   await run(f,v,later(607000));assert.equal(f.row.status,'failed');assert.equal(v.calls.some(c=>c.startsWith('place:')),false);
+});
+test('persisted live management resolves exact native scope without broadening default sandbox identity authority',async()=>{
+  const owner={customer_id:'customer',account_id:'native',execution_instance_id:'instance',credential_ref:'credential',execution_scope_key:'scope',environment:'live'};
+  const account={id:'11111111-1111-4111-8111-111111111111',environment:'live'},filters:any[]=[];
+  const query:any={select(){return this;},eq(k:string,v:string){filters.push([k,v]);return this;},limit(){return Promise.resolve({data:[account]});}},store={from:()=>query};
+  await assert.rejects(canonicalExecutionAccountId(store,owner,'BINANCE'),/SANDBOX/);
+  assert.equal(await canonicalExecutionAccountId(store,owner,'BINANCE',{allowPersistedLiveManagement:true}),account.id);assert.ok(filters.some(([k,v])=>k==='credential_ref'&&v==='credential'));
+  account.environment='testnet';await assert.rejects(canonicalExecutionAccountId(store,owner,'BINANCE',{allowPersistedLiveManagement:true}),/SANDBOX/);
 });

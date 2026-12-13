@@ -308,6 +308,7 @@ export interface TradeManagementPlan {
 
 export interface SignalContract {
   readonly ai_management?: import("../ai-opportunity-contract.ts").AiExecutionManagement;
+  readonly ai_market?: "crypto"|"forex";
   readonly signal_id: string;
   readonly symbol: string;
   readonly market_type: "crypto" | "forex" | "metal";

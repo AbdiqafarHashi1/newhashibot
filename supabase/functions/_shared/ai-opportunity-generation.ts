@@ -2,6 +2,7 @@ import {generateAi,type AiGenerationResult} from './ai-generation.ts';
 import {AI_OPPORTUNITY_CONTRACT,AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
 import {scannerObservation,type ScannerObservation} from './scanner-observation.ts';
 import {admittedScannerNews,type ReviewEvidence} from './scanner-ai-review.ts';
+import {consecutiveMarketBars} from './conditional-market.ts';
 export const AI_OPPORTUNITY_PROMPT='ai-opportunity-discovery/v1';
 export interface AiOpportunityPolicy {
  id:number;version:number;mode:'OFF'|'SHADOW'|'PUBLISH';enabled_markets:('crypto'|'forex')[];frames:AiOpportunityFrame[];scalp_enabled:boolean;intraday_enabled:boolean;
@@ -24,16 +25,17 @@ export function activeAiOpportunityPolicy(p:unknown,now:number):p is AiOpportuni
  const bounds={max_symbols_per_pass:[1,12],max_plans_per_run:[1,4],daily_generation_limit:[1,96],min_interval_seconds:[60,86400],timeout_ms:[1000,30000],max_output_tokens:[512,8192],free_sample_every:[1,20]};
  return Object.entries(bounds).every(([k,[lo,hi]])=>Number.isInteger(p[k])&&p[k]>=lo&&p[k]<=hi)&&Array.isArray(p.enabled_markets)&&p.enabled_markets.length>0&&p.enabled_markets.length<=2&&new Set(p.enabled_markets).size===p.enabled_markets.length&&p.enabled_markets.every((m:unknown)=>['crypto','forex'].includes(String(m)))&&Array.isArray(p.frames)&&p.frames.length>0&&p.frames.length<=3&&new Set(p.frames).size===p.frames.length&&p.frames.every((f:string)=>Object.hasOwn(AI_FRAME_MS,f));
 }
-export async function buildAiOpportunityInput(observations:readonly ScannerObservation[],policy:AiOpportunityPolicy,now:number,options:{requested:number;failed:string[];newsRows?:unknown}):Promise<AiOpportunityInput>{
+export async function buildAiOpportunityInput(observations:readonly ScannerObservation[],policy:AiOpportunityPolicy,now:number,options:{requested:number;failed:string[];newsRows?:unknown;context?:ReviewEvidence[]}):Promise<AiOpportunityInput>{
  if(!activeAiOpportunityPolicy(policy,now))throw Error('AI_OPPORTUNITY_POLICY_INACTIVE');
- const valid=observations.filter(o=>Object.hasOwn(AI_FRAME_MS,o.frame)&&policy.frames.includes(o.frame as AiOpportunityFrame)&&policy.enabled_markets.includes(o.channel==='vip_crypto'?'crypto':'forex')&&o.facts.gapCount===0&&scannerObservation(o.sourceSymbol,o.channel,o.frame,o.bars,o,[],now)!==null);
+ const valid=observations.filter(o=>Object.hasOwn(AI_FRAME_MS,o.frame)&&policy.frames.includes(o.frame as AiOpportunityFrame)&&(policy.intraday_enabled||o.frame!=='1h')&&policy.enabled_markets.includes(o.channel==='vip_crypto'?'crypto':'forex')
+  &&o.bars.every((b,i)=>!i||consecutiveMarketBars(o.symbol,o.bars[i-1].at-AI_FRAME_MS[o.frame as AiOpportunityFrame],b.at-AI_FRAME_MS[o.frame as AiOpportunityFrame],AI_FRAME_MS[o.frame as AiOpportunityFrame]))&&scannerObservation(o.sourceSymbol,o.channel,o.frame,o.bars,o,[],now)!==null);
  if(!valid.length||valid.length>policy.max_symbols_per_pass||new Set(valid.map(o=>o.id)).size!==valid.length)throw Error('AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE');
- const evidence=admittedScannerNews(options.newsRows,now).slice(0,12);
+ const evidence=[...admittedScannerNews(options.newsRows,now),...(options.context??[]).filter(e=>Number.isFinite(aiTime(e.observedAt))&&aiTime(e.observedAt)<=now&&aiTime(e.expiresAt)>now)].slice(0,20);
  const asOf=new Date(now).toISOString(),expiry=Math.min(now+120000,aiTime(policy.valid_until),...valid.map(o=>o.closedAt+AI_FRAME_MS[o.frame as AiOpportunityFrame]+120000));
  if(expiry<=now+policy.timeout_ms)throw Error('AI_OPPORTUNITY_EVIDENCE_EXPIRING');
  const input:AiOpportunityInput={schema:'ai-opportunity-input/v1',policyVersion:policy.version,policyHash:await aiOpportunityHash(policy),tracks:[...(policy.scalp_enabled?['SCALP' as const]:[]),...(policy.intraday_enabled?['INTRADAY' as const]:[])],observations:structuredClone(valid),evidence,
   asOf,expiresAt:new Date(expiry).toISOString(),maxPlans:policy.max_plans_per_run,
-  coverage:{requested:options.requested,available:valid.length,failed:options.failed.slice(0,40),news:evidence.some(e=>e.kind!=='CALENDAR')?'Only the supplied admitted sources':'Current news unavailable',calendar:evidence.some(e=>e.kind==='CALENDAR')?'Only supplied scheduled events':'Calendar unavailable'}};
+  coverage:{requested:options.requested,available:valid.length,failed:options.failed.slice(0,40),news:evidence.some(e=>e.kind==='WEB_RESEARCH')?'Cited search-assisted summaries plus any supplied source material; not independent article verification':evidence.some(e=>!e.kind.startsWith('CALENDAR'))?'Only the supplied admitted sources':'Current news unavailable',calendar:evidence.some(e=>e.kind.startsWith('CALENDAR'))?'Only supplied scheduled events; unscheduled events remain unknown':'Calendar unavailable'}};
  if(new TextEncoder().encode(canonicalAiValue(input)).length>70000)throw Error('AI_OPPORTUNITY_INPUT_TOO_LARGE');
  return input;
 }

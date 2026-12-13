@@ -12,7 +12,7 @@ export function OwnerForexTrialControls({account,onSaved}:{account:Account;onSav
  const [owner,setOwner]=useState<string|null>(null),[ids,setIds]=useState<string[]>(defaults),[risk,setRisk]=useState(Math.min(.25,maximum)),[days,setDays]=useState(7),[pending,setPending]=useState(false),[notice,setNotice]=useState(''),[status,setStatus]=useState<TrialStatus|null>(null);
  useEffect(()=>{let active=true;void supabase.auth.getUser().then(({data})=>{if(active)setOwner(data.user?.id??null)});return()=>{active=false}},[]);
  useEffect(()=>{const p=JSON.parse(key);setIds(Array.isArray(p?.strategies)?p.strategies.map((s:{id:string})=>s.id):defaults);setRisk(typeof p?.risk_pct==='number'?p.risk_pct:Math.min(.25,maximum));setDays(7);setStatus(null);setNotice('')},[account.id,key,defaults,maximum]);
- if(!ownerForexTrialAccountEligible(account)||owner!==account.customer_id)return null;
+ if(account.policy_overrides?.ai_execution||!ownerForexTrialAccountEligible(account)||owner!==account.customer_id)return null;
  const running=['START','RESUME'].includes(account.runtime_control);
  const expired=!!current&&Date.parse(current.expires_at??'')<=Date.now(),profileValid=!!ownerForexTrialProfile(account);
  const save=async()=>{setPending(true);setNotice('');try{

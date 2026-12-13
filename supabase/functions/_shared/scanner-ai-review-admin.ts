@@ -8,7 +8,7 @@ export async function handleScannerAiAdminAction(db:any,actorId:string,body:Reco
   }
   if(body.action!=='SAVE_SCANNER_AI_POLICY')throw Error('UNKNOWN_SCANNER_AI_ACTION');
   const ranges:Record<string,[number,number]>={expected_version:[1,2147483646],max_candidates:[1,20],max_rank_shift:[0,5],daily_review_limit:[1,96],min_interval_seconds:[300,86400],timeout_ms:[1000,15000],max_output_tokens:[512,4096]};
-  if(!['OFF','SHADOW','RERANK'].includes(body.mode)||Object.entries(ranges).some(([k,[min,max]])=>!Number.isSafeInteger(body[k])||body[k]<min||body[k]>max))throw Error('SCANNER_AI_POLICY_INVALID');
+  if(!['OFF','SHADOW','RERANK','REVIEW'].includes(body.mode)||Object.entries(ranges).some(([k,[min,max]])=>!Number.isSafeInteger(body[k])||body[k]<min||body[k]>max))throw Error('SCANNER_AI_POLICY_INVALID');
   if(body.mode!=='OFF'&&(!Number.isFinite(Date.parse(body.valid_until))||Date.parse(body.valid_until)<=Date.now()||Date.parse(body.valid_until)>Date.now()+30*86400000))throw Error('SCANNER_AI_POLICY_EXPIRY_REQUIRED');
   const r=await db.rpc('save_scanner_ai_review_policy',{p_actor:actorId,p_expected_version:body.expected_version,p_mode:body.mode,
     p_max_candidates:body.max_candidates,p_max_rank_shift:body.max_rank_shift,p_daily_review_limit:body.daily_review_limit,

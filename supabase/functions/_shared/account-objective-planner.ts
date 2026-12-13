@@ -4,6 +4,7 @@ import type { PersonalCapitalEnvelope } from './personal-capital-envelope.ts';
 import { sameAccountObjectiveScope, type AccountObjectiveEvidenceResult, type AccountObjectiveScope, type VerifiedAccountObjectiveEvidence } from './account-objective-evidence.ts';
 
 export type AccountObjectiveDecision = 'TAKE' | 'REDUCE' | 'WAIT' | 'SKIP' | 'PAUSE';
+export interface AccountDayCompletionIntent {providerDay:string;phase:'PHASE_1'|'PHASE_2';maximumRiskAmount:number}
 /** Numeric provider evidence, scoped by a trusted loader. No free-text field is an instruction. */
 export interface AccountObjectiveCandidate {
   signalId: string;
@@ -70,6 +71,8 @@ export interface AccountObjectivePlan {
   evidence: { snapshotId: string; ledgerReceiptId: string | null; riskReceiptId: string; providerEvidenceId: string; costEvidenceId: string } | null;
   observedAt: string;
   expiresAt: string;
+  /** Requires a separate atomic one-new-entry/provider-day reservation before dispatch. */
+  dayCompletion?: AccountDayCompletionIntent;
 }
 export interface AccountObjectivePlannerInput {
   scope: AccountObjectiveScope;
@@ -94,8 +97,8 @@ const nonnegative = (v: unknown): v is number => finite(v) && v >= 0;
 const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 500;
 const fresh = (v: unknown, now: number, limit = 30_000): boolean => Number.isFinite(aiTime(v)) && aiTime(v) <= now && now - aiTime(v) <= limit;
 
-function accountState(x: AccountObjectivePlannerInput, now: number): { decision: AccountObjectiveDecision | null; reasons: readonly string[]; remaining: number | null; evaluationProgress: number | null; harvestProgress: number | null } {
-  const state = (decision: AccountObjectiveDecision | null, reasons: readonly string[], remaining: number | null = null, evaluationProgress: number | null = null, harvestProgress: number | null = null) => ({ decision, reasons, remaining, evaluationProgress, harvestProgress });
+function accountState(x: AccountObjectivePlannerInput, now: number): { decision: AccountObjectiveDecision | null; reasons: readonly string[]; remaining: number | null; evaluationProgress: number | null; harvestProgress: number | null;dayCompletion:AccountDayCompletionIntent|null } {
+  const state = (decision: AccountObjectiveDecision | null, reasons: readonly string[], remaining: number | null = null, evaluationProgress: number | null = null, harvestProgress: number | null = null,dayCompletion:AccountDayCompletionIntent|null=null) => ({ decision, reasons, remaining, evaluationProgress, harvestProgress,dayCompletion });
   const p = x.policy;
   if (!p || p.schema !== 'ai-execution-account/v1' || p.source !== 'AI_ONLY' || p.version !== x.scope.aiSourceVersion || p.market !== x.scope.market ||
     p.objective !== (x.scope.accountMode === 'PERSONAL' ? 'PERSONAL_GROWTH' : x.scope.accountMode === 'PROP_INSTANT' ? 'PROP_INSTANT' : 'PROP_TWO_STEP') ||
@@ -106,12 +109,20 @@ function accountState(x: AccountObjectivePlannerInput, now: number): { decision:
   if (e.schema !== 'verified-account-objective/v1' || !sameAccountObjectiveScope(e.scope, x.scope) || !fresh(e.observedAt, now, 60_000) || aiTime(e.expiresAt) <= now ||
     !positive(e.equity) || !nonnegative(e.riskHeadroomAmount) || !positive(e.approvedRiskPerTradePct)) return state('WAIT', ['ACCOUNT_OBJECTIVE_CURRENT_EVIDENCE_REQUIRED']);
   if (e.providerBreach) return state('PAUSE', ['ACCOUNT_OBJECTIVE_PROVIDER_FLOOR_OR_BREACH']);
-  let remaining: number | null = null, evaluationProgress: number | null = null, harvestProgress: number | null = null;
+  let remaining: number | null = null, evaluationProgress: number | null = null, harvestProgress: number | null = null,dayCompletion:AccountDayCompletionIntent|null=null;
   if (e.phase === 'PHASE_1' || e.phase === 'PHASE_2') {
     if (!positive(e.evaluationTargetAmount) || !finite(e.creditedTradingProfitAmount) || e.qualifyingTradingDays === null) return state('WAIT', ['ACCOUNT_OBJECTIVE_EVALUATION_TARGET_REQUIRED']);
     remaining = Math.max(0, e.evaluationTargetAmount - e.creditedTradingProfitAmount);
     evaluationProgress = 100 * e.creditedTradingProfitAmount / e.evaluationTargetAmount;
-    if (remaining === 0) return state('WAIT', [e.qualifyingTradingDays < e.minimumTradingDays ? 'TARGET_REACHED_MINIMUM_DAYS_PENDING' : 'TARGET_REACHED_PROVIDER_PHASE_CONFIRMATION_REQUIRED'], remaining, evaluationProgress);
+    if (remaining === 0) {
+      if(e.qualifyingTradingDays>=e.minimumTradingDays)return state('WAIT',['TARGET_REACHED_PROVIDER_PHASE_CONFIRMATION_REQUIRED'],remaining,evaluationProgress);
+      if(p.day_completion_enabled!==true)return state('WAIT',['TARGET_REACHED_MINIMUM_DAYS_PENDING'],remaining,evaluationProgress);
+      if(!e.currentProviderDay||!Array.isArray(e.entryDayIds)||!Array.isArray(e.qualifyingDayIds))return state('WAIT',['ACCOUNT_OBJECTIVE_CURRENT_PROVIDER_DAY_REQUIRED'],remaining,evaluationProgress);
+      if(e.entryDayIds.includes(e.currentProviderDay)||e.qualifyingDayIds.includes(e.currentProviderDay))return state('WAIT',['ACCOUNT_OBJECTIVE_DAY_COMPLETION_ALREADY_ATTEMPTED'],remaining,evaluationProgress);
+      const cushion=e.creditedTradingProfitAmount-e.evaluationTargetAmount;
+      if(cushion<=0)return state('WAIT',['TARGET_REACHED_NO_DAY_COMPLETION_CUSHION'],remaining,evaluationProgress);
+      dayCompletion={providerDay:e.currentProviderDay,phase:e.phase,maximumRiskAmount:cushion/2};
+    }
   } else if (e.phase === 'FUNDED' || e.phase === 'INSTANT') {
     if (!finite(e.creditedTradingProfitAmount) || !positive(e.cycleStartBalance)) return state('WAIT', ['ACCOUNT_OBJECTIVE_CYCLE_LEDGER_REQUIRED']);
     if (p.harvest_mode === 'PROVIDER_MINIMUM') {
@@ -127,7 +138,7 @@ function accountState(x: AccountObjectivePlannerInput, now: number): { decision:
   if (!e.providerEntryAllowed) return state('WAIT', e.providerReasonCodes.length ? e.providerReasonCodes : ['ACCOUNT_OBJECTIVE_PROVIDER_REVIEW_HOLD'], remaining, evaluationProgress, harvestProgress);
   if (e.availablePositionSlots <= 0) return state('WAIT', ['ACCOUNT_OBJECTIVE_POSITION_CAPACITY_REACHED'], remaining, evaluationProgress, harvestProgress);
   if (e.riskHeadroomAmount <= 0) return state('PAUSE', ['ACCOUNT_OBJECTIVE_RISK_HEADROOM_EXHAUSTED'], remaining, evaluationProgress, harvestProgress);
-  return state(null, [], remaining, evaluationProgress, harvestProgress);
+  return state(null, dayCompletion?['ACCOUNT_OBJECTIVE_BOUNDED_DAY_COMPLETION']:[], remaining, evaluationProgress, harvestProgress,dayCompletion);
 }
 
 /** One admission proposal per observed account snapshot; reserve/reload before choosing another. */
@@ -173,18 +184,22 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
     if (!positive(netR)) { hold('SKIP', ['ACCOUNT_OBJECTIVE_COSTS_CONSUME_PLANNED_REWARD']); continue; }
     let available = Math.min(c.proposedRiskAmount, e!.equity * e!.approvedRiskPerTradePct / 100, e!.riskHeadroomAmount,
       Math.max(0, c.correlatedRiskLimitAmount - c.correlatedOpenRiskAmount));
-    if (state.remaining !== null) available = Math.min(available, state.remaining / netR);
+    if(state.dayCompletion)available=Math.min(available,state.dayCompletion.maximumRiskAmount);
+    else if (state.remaining !== null) available = Math.min(available, state.remaining / netR);
     if (x.scope.accountMode === 'PERSONAL') {
       const capital = c.personalCapital, cs = capital?.scope, b = capital?.budget, proposed = capital?.candidate;
-      if (!capital || capital.schema !== 'personal-capital-envelope/v1' || !cs || !b || !proposed || !fresh(capital.evaluatedAt, now, 60_000) ||
+      if (!capital || capital.schema !== 'personal-capital-envelope/v1' || capital.executionAuthority !== false || !cs || !b || !fresh(capital.evaluatedAt, now, 60_000) ||
         cs.accountId !== x.scope.accountId || cs.customerId !== x.scope.customerId || cs.provider !== x.scope.provider || cs.environment !== x.scope.environment ||
         cs.accountCurrency !== x.scope.accountCurrency || cs.accountPolicyVersion !== x.scope.accountPolicyVersion || b.snapshotId !== e!.snapshotId ||
-        proposed.opportunityId !== p.id || proposed.planHash !== p.provenance.planHash || Math.abs(proposed.proposedRiskAmountIncludingCosts - c.proposedRiskAmount) > 1e-8 ||
-        Math.abs(proposed.minimumAllInLossAmount - c.minimumRiskAmount) > 1e-8) { hold('WAIT', ['ACCOUNT_OBJECTIVE_PERSONAL_CAPITAL_ENVELOPE_REQUIRED']); continue; }
+        (proposed && (proposed.opportunityId !== p.id || proposed.planHash !== p.provenance.planHash || Math.abs(proposed.proposedRiskAmountIncludingCosts - c.proposedRiskAmount) > 1e-8 ||
+        Math.abs(proposed.minimumAllInLossAmount - c.minimumRiskAmount) > 1e-8))) { hold('WAIT', ['ACCOUNT_OBJECTIVE_PERSONAL_CAPITAL_ENVELOPE_REQUIRED']); continue; }
       if (!['PROPOSED', 'REDUCE_REQUIRED'].includes(capital.status)) { hold(capital.status === 'PAUSE' ? 'PAUSE' : capital.status === 'SKIP' ? 'SKIP' : 'WAIT', capital.reasonCodes); continue; }
       available = Math.min(available, b.newEntryRiskAmount);
     }
     if (!positive(available) || available + 1e-10 < c.minimumRiskAmount) { hold('SKIP', ['ACCOUNT_OBJECTIVE_PROVIDER_MINIMUM_EXCEEDS_AVAILABLE_RISK']); continue; }
+    if(state.dayCompletion&&e!.tradingDayBasis==='PROFITABLE_DAY'&&(!positive(e!.profitableDayMinimumPct)||available*netR<e!.initialBalance*e!.profitableDayMinimumPct/100)){
+      hold('SKIP',['ACCOUNT_OBJECTIVE_PLAN_CANNOT_REACH_REQUIRED_PROFITABLE_DAY']);continue;
+    }
     receipt.plannedNetRewardToRisk = netR;
     receipt.evidence = { snapshotId: e!.snapshotId, ledgerReceiptId: e!.ledgerReceiptId, riskReceiptId: e!.riskReceiptId, providerEvidenceId: c.providerEvidenceId, costEvidenceId: c.costEvidenceId };
     row.risk = available;
@@ -199,7 +214,7 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
   const rankedIds = ranked.map(r => r.receipt.opportunityId);
   ranked.forEach((r, index) => {
     r.receipt.rank = index + 1;
-    if (index === 0) { r.receipt.authorizedRiskAmount = r.risk; r.receipt.authorizedRiskPct = 100 * r.risk / e!.equity; }
+    if (index === 0) { r.receipt.authorizedRiskAmount = r.risk; r.receipt.authorizedRiskPct = 100 * r.risk / e!.equity;if(state.dayCompletion)r.receipt.dayCompletion={...state.dayCompletion,maximumRiskAmount:r.risk}; }
     else { r.receipt.decision = 'WAIT'; r.receipt.reasonCodes = ['ACCOUNT_OBJECTIVE_HIGHER_RANKED_OPPORTUNITY']; }
   });
   for (const r of rows) r.receipt.rankedOpportunityIds = [...rankedIds];

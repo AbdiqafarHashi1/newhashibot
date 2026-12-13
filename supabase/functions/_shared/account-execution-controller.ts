@@ -45,7 +45,12 @@ export function decideAccountExecution(input: AccountExecutionGateInput): Accoun
   if (input.product === "SIGNAL_ONLY") reasons.push("SIGNAL_ONLY_EXECUTION_FORBIDDEN");
   if (input.eligibility.decision !== "ELIGIBLE") reasons.push("QUALIFICATION_INELIGIBLE", ...input.eligibility.reasonCodes);
   if (input.eligibility.product !== input.product) reasons.push("ELIGIBILITY_PRODUCT_MISMATCH");
-  if (input.assignedProvider !== input.requestedProvider || (input.product !== "SIGNAL_ONLY" && !providerProduct[input.assignedProvider].includes(input.product))) reasons.push("ACCOUNT_PROVIDER_PRODUCT_MISMATCH");
+  // Crypto prop CFDs use the same terminal transport after the AI admission
+  // adapter has verified the actual broker symbol, quote basis and contract.
+  const aiCryptoMt5 = input.assignedProvider === "MT5_PROP" && input.product === "CRYPTO_PROP"
+    && input.eligibility.version === "ai-origin-admission/v1" && input.eligibility.market === "CRYPTO"
+    && input.eligibility.decision === "ELIGIBLE";
+  if (input.assignedProvider !== input.requestedProvider || (input.product !== "SIGNAL_ONLY" && !providerProduct[input.assignedProvider].includes(input.product) && !aiCryptoMt5)) reasons.push("ACCOUNT_PROVIDER_PRODUCT_MISMATCH");
   if (input.attempt === "NEW_ENTRY") {
     if (["PAUSE_NEW_ENTRIES", "MANAGE_ONLY"].includes(input.runtimeControl)) reasons.push("ACCOUNT_NEW_ENTRIES_PAUSED");
     if (input.runtimeControl === "STOP_AFTER_FLAT") { reasons.push("ACCOUNT_STOP_AFTER_FLAT"); if (input.openPositions === 0 && input.pendingOrders === 0) transition = "PAUSE_NEW_ENTRIES"; }
