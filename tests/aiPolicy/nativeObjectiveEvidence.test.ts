@@ -10,6 +10,7 @@ import { deriveMt5AiNativeLedger, observedMt5AiCosts, observedMt5AiManagement } 
 import { parseUsdtUsdTrade, createUsdtUsdConversionReader, observedUsdUsdtRate } from '../../supabase/functions/_shared/usdt-usd-conversion.ts';
 import {buildCell47AccountSelection} from '../../supabase/functions/_shared/prop-account-profile.ts';
 import {HYRO_INSTANT_PRESET,HYRO_INSTANT_PROGRAM,HYRO_INSTANT_VERSION,reviewHyroInstant} from '../../supabase/functions/_shared/hyro-instant-program.ts';
+import {CFT_BYBIT_PROGRAM,AI_EXCHANGE_PROP_BUNDLE} from '../../supabase/functions/_shared/crypto-prop-program-binding.ts';
 
 const AT = '2026-12-14T12:00:15.000Z', NOW = Date.parse('2026-12-14T12:00:20.000Z'), BASE = '2026-12-01T00:00:00.000Z';
 function fixture(provider: 'BYBIT' | 'BINANCE' = 'BYBIT'): any {
@@ -84,6 +85,50 @@ test('actual HYRO Instant producer uses the native Instant cycle and real provid
   const r=assembleFlatBybitEvidence(x,NOW);assert.ok('ai_evidence' in r);const result=deriveAccountObjectiveEvidence(r.ai_evidence!.objective,new Date(NOW).toISOString());assert.equal(result.state,'VERIFIED',JSON.stringify(result.reasonCodes));assert.equal(r.ai_evidence!.objective.risk.providerEntryAllowed,true);assert.equal(r.ai_evidence!.objective.phase.cycleId,'actual-hyro-cycle');assert.equal(r.ai_evidence!.objective.phase.profileRevision,HYRO_INSTANT_VERSION);assert.equal(r.ai_evidence!.personalCapital,null);
   assert.equal(reviewHyroInstant(structuredClone(evidence) as any,{mode:'PERCENT_TARGET',targetPct:5},{nativeOrderCount:1,pendingEntryOrders:1,verifiedProtectionOrders:0}).entryAllowed,false);
   assert.equal(reviewHyroInstant(structuredClone(evidence) as any,{mode:'PERCENT_TARGET',targetPct:5},{nativeOrderCount:1,pendingEntryOrders:0,verifiedProtectionOrders:0}).state,'EVIDENCE_REQUIRED');
+});
+
+function cftBybit(phase:'PHASE_1'|'PHASE_2'|'FUNDED'='PHASE_1'){
+ const x=fixture(),funded=phase==='FUNDED',revision='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ x.policy=funded?DEFAULT_BYBIT_PROP_FUNDED_POLICY:DEFAULT_BYBIT_PROP_EVALUATION_POLICY;
+ Object.assign(x.account,{account_mode:funded?'PROP_FUNDED':'PROP_EVALUATION',policy_profile_id:x.policy.policy_id,policy_version:x.policy.policy_version});
+ const a=x.account,owner=a.policy_overrides.ai_execution;Object.assign(owner,{objective:'PROP_TWO_STEP',personal_capital:null});
+ a.policy_overrides.approved_prop_rules={schema_version:'ai-crypto-prop-account-rules/v1',bundle:AI_EXCHANGE_PROP_BUNDLE,firm_profile:CFT_BYBIT_PROGRAM,adapter:'BYBIT_API',source_policy:'AI_ONLY',account_stage:phase,initial_balance:1000,execution_account_id:a.id,customer_id:a.customer_id,policy_version:a.policy_version,profile_revision:revision,approved_by:'authenticated-admin',approved_at:BASE};
+ owner.program_terms={schema:'ai-execution-program-terms/v1',sourceReference:'https://provider.example/fixture-cft-purchased-contract',profileRevision:revision,phase,dailyLossPct:5,totalLossPct:10,targetPct:funded?null:phase==='PHASE_1'?8:5,minimumTradingDays:3,tradingDayBasis:'ENTRY_DAY',profitableDayMinimumPct:null,newsTradingAllowed:true,weekendHoldingAllowed:true,accountId:a.id,customerId:a.customer_id,policyVersion:a.policy_version,accountCurrency:'USDT',verifiedBy:'authenticated-admin',verifiedAt:BASE,dailyResetUtcMinutes:5,tradingDayResetUtcMinutes:5,dailyLossBasis:'RESET_BALANCE'};
+ a.policy_overrides.provider_phase_confirmation={verified:true,execution_account_id:a.id,customer_id:a.customer_id,provider_account_identity:a.provider_account_identity,policy_version:a.policy_version,program_id:CFT_BYBIT_PROGRAM,program_version:revision,phase,reference:'actual-provider-phase',verified_by:'authenticated-admin',confirmed_at:BASE};
+ if(funded)x.profitCycle={id:'actual-cycle',execution_account_id:a.id,customer_id:a.customer_id,cycle_number:1,baseline_balance:1000,baseline_observed_at:BASE};
+ const scope={executionAccountId:a.id,customerId:a.customer_id,provider:'BYBIT',environment:'DEMO',providerAccountId:a.account_id,providerAccountIdentity:a.provider_account_identity,executionInstanceId:a.execution_instance_id,credentialRef:a.credential_ref,accountPolicyVersion:a.policy_version,baselineId:'original-phase-or-cycle',baselineAt:BASE,baselineBalance:1000,currency:'USDT'};
+ const archive={state:'READY',archiveId:'cft-native-archive',version:6,receiptId:'cft-native-interval',baselineAt:BASE,baselineBalance:1000,through:AT,reconciledThrough:AT,highWaterThrough:AT,eventCount:4,entryDayIds:['2026-12-14'],qualifyingDayIds:['2026-12-14'],tradingDayBasis:'ENTRY_DAY',totals:{netRealizedTradingProfitAmount:0,creditedTradingProfitAmount:0,depositsAmount:0,withdrawalsAmount:0,nonTradingAdjustmentsAmount:0,positiveNonTradingAdjustmentsAmount:0}};
+ x.nativeAi.archivedLedger={scope,projection:archive};
+ x.nativeAi.exchangePropDay={schema:'ai-exchange-prop-day-evidence/v1',programId:CFT_BYBIT_PROGRAM,scope,archiveId:archive.archiveId,archiveVersion:archive.version,receiptId:archive.receiptId,observedAt:AT,sourceReference:owner.program_terms.sourceReference,profileRevision:revision,programInitialBalance:1000,dailyResetUtcMinutes:5,tradingDayResetUtcMinutes:5,dailyLossBasis:'RESET_BALANCE',dailyLossPct:5,resetAt:'2026-12-14T00:05:00.000Z',resetBalance:1020,balance:1000,cashChangeSinceReset:-20,dailyFloorAmount:969,providerDayAtStart:'2026-11-30',providerDayAtObservation:'2026-12-14',entryDayIds:['2026-12-13'],qualifyingDayIds:['2026-12-13'],tradingDayBasis:'ENTRY_DAY'};
+ // The old UTC tracker can have another daily peak. It must not redefine
+ // CFT's fixed 00:05 reset or its independently verified day accounting.
+ Object.assign(x.tracking,{daily_starting_balance:2000,daily_peak_equity:2000,total_peak_equity:2000});
+ return x;
+}
+test('native CFT Bybit P1/P2/Funded uses exact reset balance and shifted trading days, preserving protected open positions',()=>{
+ for(const phase of ['PHASE_1','PHASE_2','FUNDED'] as const){
+  const x=cftBybit(phase),r=assembleFlatBybitEvidence(x,NOW);assert.ok('ai_evidence' in r);
+  const result=deriveAccountObjectiveEvidence(r.ai_evidence!.objective,new Date(NOW).toISOString());
+  assert.equal(result.state,'VERIFIED',JSON.stringify(result.reasonCodes));if(result.state!=='VERIFIED')throw Error('TEST_EXPECTED_VERIFIED');
+  assert.equal(result.evidence.programId,CFT_BYBIT_PROGRAM);assert.equal(result.evidence.phase,phase);assert.equal(result.evidence.providerBreach,false);
+  assert.equal(r.account_context.daily_drawdown.starting_balance,1020);assert.equal(r.account_context.daily_drawdown.peak_equity,1020);assert.equal(r.account_context.total_drawdown.high_water_mark,1000);
+  assert.equal(result.evidence.dailyFloorAmount,980);assert.deepEqual(result.evidence.qualifyingDayIds,['2026-12-13']);assert.equal(result.evidence.currentProviderDay,'2026-12-14');
+  assert.equal(r.ai_evidence!.pendingEntryOrders,0);assert.equal(r.account_context.open_positions.length,1);assert.equal(r.account_context.open_positions[0].stop_loss,90);
+ }
+});
+test('CFT daily evidence cannot be omitted, borrowed from a stale frontier or silently use a raw UTC ledger',()=>{
+ for(const mutate of [(x:any)=>delete x.nativeAi.exchangePropDay,(x:any)=>delete x.nativeAi.archivedLedger,(x:any)=>x.nativeAi.exchangePropDay.archiveVersion++,
+  (x:any)=>x.nativeAi.exchangePropDay.scope.customerId='foreign',(x:any)=>x.nativeAi.exchangePropDay.dailyLossBasis='INITIAL_BALANCE',
+  (x:any)=>x.nativeAi.exchangePropDay.dailyFloorAmount=900,(x:any)=>delete x.account.policy_overrides.ai_execution.program_terms.dailyResetUtcMinutes]){
+  const x=cftBybit();mutate(x);assert.throws(()=>assembleFlatBybitEvidence(x,NOW));
+ }
+ const x=cftBybit(),r=assembleFlatBybitEvidence(x,NOW);assert.ok('ai_evidence' in r);const objective=r.ai_evidence!.objective;
+ delete objective.risk.exchangePropDay;assert.deepEqual(deriveAccountObjectiveEvidence(objective,new Date(NOW).toISOString()).reasonCodes,['ACCOUNT_OBJECTIVE_EXCHANGE_RESET_EVIDENCE_REQUIRED']);
+});
+test('an actual provider reset floor remains a hard floor even if an internal policy is looser',()=>{
+ const x=cftBybit();x.policy={...x.policy,max_daily_drawdown_pct:10};const r=assembleFlatBybitEvidence(x,NOW);assert.ok('ai_evidence' in r);
+ assert.equal(r.ai_evidence!.objective.risk.dailyFloorAmount,969);
+ r.ai_evidence!.objective.risk.dailyFloorAmount=950;assert.deepEqual(deriveAccountObjectiveEvidence(r.ai_evidence!.objective,new Date(NOW).toISOString()).reasonCodes,['ACCOUNT_OBJECTIVE_EXCHANGE_RESET_EVIDENCE_REQUIRED']);
 });
 test('actual Binance producer supports protected positions and uses current public USD conversion', () => {
   const x = fixture('BINANCE'), r = assembleFlatBinanceEvidence(x, NOW); assert.ok('ai_evidence' in r); assert.equal(r.account_context.open_positions.length, 1); assert.equal(r.pending_orders, 1); assert.equal(r.ai_evidence?.pendingEntryOrders, 0); assert.equal(r.ai_evidence?.personalCapital?.snapshot.accountToUsdRate, 0.99);

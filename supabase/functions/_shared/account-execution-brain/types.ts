@@ -10,6 +10,8 @@ export type BrainEnvironment = "DEMO" | "TESTNET" | "LIVE";
 export interface OpenPositionSummary {
   readonly ticket_or_id: string;
   readonly symbol: string;
+  /** Exact canonical mapping from the owned observed provider contract; symbol remains native. */
+  readonly canonical_symbol?: string;
   readonly side: "BUY" | "SELL";
   readonly quantity: number;
   readonly entry_price: number;
@@ -111,6 +113,8 @@ export interface AiCapitalConstraints {
   readonly costPerQuantity:number;readonly quantityStepMultiplier:number;
   readonly maximumLeverage:number;readonly minimumLeverage:number;readonly leverageStep:number;
   readonly providerMarginPerQuantity?:number;
+  readonly reservedPositionSlots?:number;
+  readonly pendingExposure?:ReadonlyArray<{symbol:string;open_risk_pct:number}>;
 }
 export interface AccountExecutionContext {
   /** Derived only from bound provider/owner receipts, never a replacement account balance. */

@@ -1,6 +1,7 @@
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
 import {maintainAiNativeLedgerAfterProof} from '../_shared/ai-native-ledger-monitor.ts';
+import {compactSuccessfulMonitorMetadata} from '../_shared/execution-monitor-storage.ts';
 import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import {collectCryptoProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
 import {syncHyroInstantEvidence} from '../_shared/hyro-instant-evidence.ts';
@@ -699,7 +700,7 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     const archive=await maintainAiNativeLedgerAfterProof(supabase,ownership,proof);
     stats.ai_native_ledger_archive=archive;result.ai_native_ledger_archive=archive;
     if(['HELD','CATCH_UP_REQUIRED'].includes(archive.state))(stats.warnings as unknown[]).push({warning:archive.reason??'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED',action:'native_history_pending_new_entries_held'});
-    await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: true, monitor_status: "healthy", positions_seen: activePositions.length, orders_seen: orderList.length, executions_checked: Number(stats.rows_checked), protections_created: Number(stats.protections_created), protections_missing: Number(stats.protections_missing), stale_orders_cleaned: Number(stats.stale_orders_cleaned), positions_closed: Number(stats.positions_closed), latest_recovery_action: Number(stats.protections_created) > 0 ? "protection_created" : Number(stats.stale_orders_cleaned) > 0 ? "stale_orders_cleaned" : null, errors: [], metadata: result });
+    await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: true, monitor_status: "healthy", positions_seen: activePositions.length, orders_seen: orderList.length, executions_checked: Number(stats.rows_checked), protections_created: Number(stats.protections_created), protections_missing: Number(stats.protections_missing), stale_orders_cleaned: Number(stats.stale_orders_cleaned), positions_closed: Number(stats.positions_closed), latest_recovery_action: Number(stats.protections_created) > 0 ? "protection_created" : Number(stats.stale_orders_cleaned) > 0 ? "stale_orders_cleaned" : null, errors: [], metadata: compactSuccessfulMonitorMetadata(result,{executionScopeKey:ownership.execution_scope_key,observedAt:proof.observed_at}) });
     await updateProvider(supabase, { status: "connected", last_status_at: new Date().toISOString(), last_error: null, metadata: { bybit_monitor: { ...result, environment: bybitEnvironment(), base_url: bybitBaseUrl() } } });
     try{await syncHyroInstantEvidence(supabase,ownership,(path,params)=>bybitRequest(credential,path,params),snapshotObservedAt);}catch{(stats.warnings as unknown[]).push({warning:'HYRO_INSTANT_EVIDENCE_PENDING_NEW_ENTRIES_UNAVAILABLE'});}
     await collectCryptoProviderOutcomes(supabase,ownership,'BYBIT',(path,params)=>bybitRequest(credential,path,params));

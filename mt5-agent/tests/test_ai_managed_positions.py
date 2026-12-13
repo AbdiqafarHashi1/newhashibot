@@ -20,6 +20,7 @@ class NativeClient:
 
     def normalize_volume(self, volume, *args): return round(volume, 1)
     def get_positions(self): return copy.deepcopy(self.positions)
+    def get_orders(self): return []
     def get_history(self): return [copy.deepcopy(d) for rows in self.deals.values() for d in rows]
     def position_deals(self, ticket): return copy.deepcopy(self.deals.get(str(ticket), []))
     def managed_order_status(self, ticket): return copy.deepcopy(self.orders.get(ticket))
@@ -69,11 +70,16 @@ class AiManagementTests(unittest.TestCase):
                       'ai_management':{'schema':'ai-execution-management/v1','opportunityId':'11111111-1111-4111-8111-111111111111','planHash':'a'*64,'kind':'TP1_THEN_RUNNER','tp1Fraction':.5,'breakEvenAfterTp1':True,'maxHoldingSeconds':300},
                       'native_child_orders':[{'role':'ENTRY_TP1','symbol':'EURUSD','side':'buy','quantity':.5,'sl':90,'tp':110,'client_order_id':'leg1','fill_policy':'IOC'},
                                              {'role':'ENTRY_TP2','symbol':'EURUSD','side':'buy','quantity':.5,'sl':90,'tp':120,'client_order_id':'leg2','fill_policy':'IOC'}]}
+        self.payload.update(phase_d_decision_id='decision',execution_account_id='connected-account',ai_capacity={
+            'schema':'ai-native-entry-capacity/v1','accountId':'connected-account','customerId':'owner','nativeAccountId':'account','provider':'MT5_PERSONAL',
+            'executionPlanId':'ai-plan','decisionId':'decision','providerSymbol':'EURUSD','maximumPositions':2,'reservedPhysicalPositions':0,
+            'physicalPositionsRequired':2,'expectedPositions':[],'issuedAt':'1970-01-01T00:16:40Z','expiresAt':'1970-01-01T00:17:10Z'})
 
     def full(self):
         self.payload['take_profit_1']=120
         self.payload['ai_management'].update(kind='FULL_TARGET',tp1Fraction=1,breakEvenAfterTp1=False)
         self.payload['native_child_orders']=[{**self.payload['native_child_orders'][1],'quantity':1}]
+        self.payload['ai_capacity']['physicalPositionsRequired']=1
 
     def execute(self):
         with patch('managed_positions.time.time',return_value=1000): return self.manager.execute('command',self.payload)

@@ -13,6 +13,7 @@ from config import Config
 from cell47_runner import closed_runner_bars, next_runner_stop, validate_runner
 from atr_trailing import validate_policy, closed_atr, next_stop
 from ai_managed_positions import validate_ai_management, monitor_ai_positions
+from ai_entry_capacity import assert_ai_entry_capacity
 
 
 class ManagedPositions:
@@ -103,6 +104,8 @@ class ManagedPositions:
         current = self.client.get_positions()
         if ai and any(p.get('symbol') in {leg['symbol'] for leg in legs} for p in current):
             raise RuntimeError('MT5_AI_SYMBOL_ALREADY_EXPOSED')
+        if ai:
+            assert_ai_entry_capacity(payload, current, self.client.get_orders(), now=time.time())
         history = self.client.get_history()
         if not isinstance(history,list):
             raise RuntimeError('NATIVE_PLAN_HISTORY_UNAVAILABLE')

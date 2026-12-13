@@ -37,7 +37,7 @@ function assembleMt5Context(input:{account:any;proof:any;tracking:any;policy:Acc
   // Risk from the current liquidation point includes floating gains that can be surrendered before the stop.
   const distance=side==='BUY'?Math.max(0,current-stop):Math.max(0,stop-current),risk=distance/spec.tick_size*spec.tick_value_account_currency*quantity;
   const openedAt=new Date(money(raw.time,'POSITION_TIME')*1000).toISOString();if(Date.parse(openedAt)>Date.parse(p.captured_at))throw Error('POSITION_TIME_INVALID');
-  return {ticket_or_id:String(raw.ticket),symbol:raw.symbol,side:side as 'BUY'|'SELL',quantity,entry_price:entry,current_price:current,unrealized_pnl:money(raw.unrealized_pnl,'POSITION_PNL',-Number.MAX_VALUE),stop_loss:stop,take_profit:raw.tp==null?null:money(raw.tp,'TAKE_PROFIT',Number.MIN_VALUE),open_risk_amount:risk,open_risk_pct:risk/balance*100,notional_value:quantity*spec.contract_size*current*spec.quote_to_account_conversion,opened_at:openedAt};
+  return {ticket_or_id:String(raw.ticket),symbol:raw.symbol,canonical_symbol:spec.symbol,side:side as 'BUY'|'SELL',quantity,entry_price:entry,current_price:current,unrealized_pnl:money(raw.unrealized_pnl,'POSITION_PNL',-Number.MAX_VALUE),stop_loss:stop,take_profit:raw.tp==null?null:money(raw.tp,'TAKE_PROFIT',Number.MIN_VALUE),open_risk_amount:risk,open_risk_pct:risk/balance*100,notional_value:quantity*spec.contract_size*current*spec.quote_to_account_conversion,opened_at:openedAt};
  });
  const contract=specFor(input.symbol),row=input.specs.find(s=>s.canonical_symbol===input.symbol||s.broker_symbol===input.symbol);
  const news=observedMt5News(p,now),risk=positions.reduce((n,p)=>n+p.open_risk_amount,0);

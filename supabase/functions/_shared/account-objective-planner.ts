@@ -1,6 +1,7 @@
 import { aiManagementForOpportunity, aiTime, validateAiOpportunityPlan, verifyAiOpportunityPlanHash, type AiExecutionManagement, type AiOpportunityPlan } from './ai-opportunity-contract.ts';
 import type { AiExecutionAccountPolicy } from './ai-execution-account-policy.ts';
 import type { PersonalCapitalEnvelope } from './personal-capital-envelope.ts';
+import {aiRequiredPositionSlots} from './ai-execution-capacity.ts';
 import { sameAccountObjectiveScope, type AccountObjectiveEvidenceResult, type AccountObjectiveScope, type VerifiedAccountObjectiveEvidence } from './account-objective-evidence.ts';
 
 export type AccountObjectiveDecision = 'TAKE' | 'REDUCE' | 'WAIT' | 'SKIP' | 'PAUSE';
@@ -167,6 +168,8 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
     const hold = (decision: AccountObjectiveDecision, reasons: readonly string[]) => { receipt.decision = decision; receipt.reasonCodes = reasons; };
     if (state.decision) continue;
     if (!validPlan || !p || !management) { hold('WAIT', ['ACCOUNT_OBJECTIVE_IMMUTABLE_SOURCE_REQUIRED']); continue; }
+    const requiredPositions = aiRequiredPositionSlots(x.scope.provider, management);
+    if (e!.availablePositionSlots < requiredPositions) { hold('WAIT', ['ACCOUNT_OBJECTIVE_PHYSICAL_POSITION_CAPACITY_REACHED']); continue; }
     if (x.candidates.length > 64) { hold('WAIT', ['ACCOUNT_OBJECTIVE_CANDIDATE_BOUND_EXCEEDED']); continue; }
     if ((counts.get(p.id) ?? 0) !== 1) { hold('WAIT', ['ACCOUNT_OBJECTIVE_DUPLICATE_CANDIDATE']); continue; }
     if (c.lifecycleState !== 'ACTIVE') { hold(['INVALIDATED', 'EXPIRED', 'CLOSED'].includes(c.lifecycleState) ? 'SKIP' : 'WAIT', ['ACCOUNT_OBJECTIVE_ACTIVE_SOURCE_REQUIRED']); continue; }
@@ -194,6 +197,7 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
         (proposed && (proposed.opportunityId !== p.id || proposed.planHash !== p.provenance.planHash || Math.abs(proposed.proposedRiskAmountIncludingCosts - c.proposedRiskAmount) > 1e-8 ||
         Math.abs(proposed.minimumAllInLossAmount - c.minimumRiskAmount) > 1e-8))) { hold('WAIT', ['ACCOUNT_OBJECTIVE_PERSONAL_CAPITAL_ENVELOPE_REQUIRED']); continue; }
       if (!['PROPOSED', 'REDUCE_REQUIRED'].includes(capital.status)) { hold(capital.status === 'PAUSE' ? 'PAUSE' : capital.status === 'SKIP' ? 'SKIP' : 'WAIT', capital.reasonCodes); continue; }
+      if (b.availablePositionSlots < requiredPositions) { hold('WAIT', ['ACCOUNT_OBJECTIVE_PHYSICAL_POSITION_CAPACITY_REACHED']); continue; }
       available = Math.min(available, b.newEntryRiskAmount);
     }
     if (!positive(available) || available + 1e-10 < c.minimumRiskAmount) { hold('SKIP', ['ACCOUNT_OBJECTIVE_PROVIDER_MINIMUM_EXCEEDS_AVAILABLE_RISK']); continue; }

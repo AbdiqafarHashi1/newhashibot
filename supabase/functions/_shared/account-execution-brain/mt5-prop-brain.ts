@@ -366,7 +366,7 @@ export class Mt5PropBrain implements AccountExecutionBrain {
 
     // 8. Single Position Per Symbol Check (Duplicate Position Rule)
     const existingSymbolPositions = context.open_positions.filter(
-      (pos) => pos.symbol === signal.symbol
+      (pos) => (pos.canonical_symbol ?? pos.symbol) === signal.symbol
     ).length;
 
     if (existingSymbolPositions >= policy.max_open_positions_per_symbol) {

@@ -74,6 +74,15 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
    const loaded=await reader.load({market:plan.market,symbol:plan.symbol,source_symbol:plan.sourceSymbol,enabled:true,position:0},plan.timeframe,plan.source);
    advanced=advanceAiOpportunity(plan,state,loaded.feed,clock());
   }
+  // Keep evaluating the feed on every pass, but an unchanged conditional watch
+  // does not need another database version/WAL record just for its check time.
+  // ARMED/ACTIVE retain their existing freshness and entry/management behavior.
+  // Publication is still retried so a failed initial enqueue cannot lose a watch.
+  if(state.status==='WATCH'&&advanced.state.status==='WATCH'&&advanced.events.length===0&&
+   canonicalAiValue({...state,version:0,evaluatedAt:''})===canonicalAiValue({...advanced.state,version:0,evaluatedAt:''})){
+   await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+   results.push({id:row.id,status:'WATCH',events:[],hold:state.holdReason,persistence:'UNCHANGED'});continue;
+  }
   const saved=await data(db.rpc('advance_ai_opportunity',{p_opportunity_id:row.id,p_plan_hash:row.plan_hash,p_expected_version:row.version,p_state:advanced.state,p_events:advanced.events}),'AI_OPPORTUNITY_STATE_COMMIT_UNAVAILABLE');
   if(saved?.state!=='SAVED'){results.push({id:row.id,status:saved?.state??'HELD'});continue;}
   await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');

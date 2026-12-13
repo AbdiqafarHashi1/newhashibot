@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {maintainAiNativeLedgerAfterProof} from '../../supabase/functions/_shared/ai-native-ledger-monitor.ts';
+import {AI_NATIVE_LEDGER_MAINTENANCE_MS} from '../../supabase/functions/_shared/ai-native-ledger-archive.ts';
 
 function fixture(){
  const ownership={customer_id:'customer',provider:'bybit',account_id:'native-account',execution_instance_id:'instance',credential_ref:'credential-reference',environment:'demo',execution_scope_key:'customer:bybit:native-account:instance'};
@@ -27,6 +28,20 @@ test('foreign or unpersistable native proof never reaches account history reads'
   const x=fixture();let reads=0;
   const receipt=await maintainAiNativeLedgerAfterProof({from:()=>{reads++;throw Error('must not query');}},x.ownership,{...x.proof,...patch},async()=>{throw Error('must not sync');});
   assert.equal(receipt.state,'HELD');assert.equal(receipt.reason,'AI_NATIVE_LEDGER_EXACT_MONITOR_PROOF_REQUIRED');assert.equal(reads,0);
+ }
+});
+
+test('background deferral is explicit older coverage with no execution authority; invalid deferrals remain held',async()=>{
+ const x=fixture(),through=new Date(Date.parse(x.proof.observed_at)-60000).toISOString();
+ const deferred={...x.ready,state:'DEFERRED',reason:'AI_NATIVE_LEDGER_MAINTENANCE_NOT_DUE',targetThrough:x.proof.observed_at,
+  nextDueAt:new Date(Date.parse(through)+AI_NATIVE_LEDGER_MAINTENANCE_MS).toISOString(),
+  archive:{...x.ready.archive,through,reconciledThrough:through,highWaterThrough:through}};
+ const receipt=await maintainAiNativeLedgerAfterProof(x.db,x.ownership,x.proof,async()=>deferred);
+ assert.equal(receipt.state,'DEFERRED');assert.equal(receipt.through,through);assert.equal(receipt.nextDueAt,deferred.nextDueAt);
+ assert.equal(receipt.targetThrough,x.proof.observed_at);assert.equal(receipt.executionAuthority,false);
+ for(const changed of [{reason:'ready'},{targetThrough:through},{nextDueAt:'invalid'},{nextDueAt:x.proof.observed_at},
+  {archive:{...deferred.archive,state:'PENDING'}},{archive:{...deferred.archive,reconciledThrough:x.proof.observed_at}}]){
+  assert.equal((await maintainAiNativeLedgerAfterProof(x.db,x.ownership,x.proof,async()=>({...deferred,...changed}))).state,'HELD');
  }
 });
 

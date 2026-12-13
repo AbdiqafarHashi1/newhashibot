@@ -2,7 +2,9 @@
 
 Date: 13 December 2026, Africa/Nairobi. Owner: Hashi. Release branch: `codex/ai-origin-objective-execution-20261213`. [Release PR #305 and hosted checks](https://github.com/AbdiqafarHashi1/newhashibot/pull/305).
 
-This is the current integration record. It supersedes the earlier same-day recovery notes that described an inaccessible, uncommitted implementation and disconnected asset/capital helpers. Those notes remain historical records; the missing source was reconstructed and integrated into this repository. Code is released through PR #305, with connected services left for the owner's separate setup stage.
+This is the PR #305 integration record. It supersedes the earlier same-day recovery notes that described an inaccessible, uncommitted implementation and disconnected asset/capital helpers. Those notes remain historical records; the missing source was reconstructed and integrated into this repository. Code is released through PR #305, with connected services left for the owner's separate setup stage.
+
+**Follow-up:** [Execution capacity, exchange prop identity and storage](EXECUTION-CAPACITY-AND-STORAGE-20261213.md) corrects the remaining pending-entry/physical-ticket capacity gaps, adds the distinct CFT Bybit program and reduces duplicate/background writes. Its explicit preset/capital table and provider mapping supersede any broader interpretation of the original table below. Historical `CFT_2STEP` and `BRIGHT_2STEP` are MT5 crypto-CFD profiles; they are not interchangeable with a Bybit program.
 
 ## 1. Product decision implemented
 

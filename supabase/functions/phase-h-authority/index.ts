@@ -5,6 +5,7 @@ import {validateOwnerForexTrial} from '../_shared/owner-forex-phase3-trial.ts';
 import {refreshPhase3PropCycleReview} from '../_shared/phase3-prop-runtime.ts';
 import {previewCryptoDemo} from '../_shared/crypto-custom-demo-preview.ts';
 import {buildCell47AccountSelection} from '../_shared/prop-account-profile.ts';
+import {CFT_BYBIT_PROGRAM,buildCftBybitProgramSetup} from '../_shared/crypto-prop-program-binding.ts';
 import {validateDemoPropSelection} from '../_shared/cell47-demo-engine-selection.ts';
 import {HYRO_INSTANT_PRESET,isHyroInstantRules} from '../_shared/hyro-instant-program.ts';
 import {refreshHyroInstantReview} from '../_shared/hyro-instant-evidence.ts';
@@ -267,6 +268,13 @@ Deno.serve(async req=>{
     return reply({state:'SAVED',data});
    }
    if(action==='admin_account_controls'&&Object.hasOwn(body,'firm_profile')){
+    if(body.firm_profile===CFT_BYBIT_PROGRAM){
+     if(!Number.isSafeInteger(body.expected_ai_version)||body.expected_ai_version<1)return reply({state:'BLOCKED',reason:'AI_ACCOUNT_POLICY_VERSION_CONFLICT'},409);
+     const setup=buildCftBybitProgramSetup(a,body.account_stage,body.stage_starting_balance);
+     const {data,error}=await service.rpc('admin_set_ai_exchange_prop_program',{p_actor:user.id,p_customer:customer,p_account:account,p_expected_version:body.expected_ai_version,p_setup:setup});
+     if(error)return reply({state:'BLOCKED',reason:error.message},409);
+     return reply({state:'SAVED',data});
+    }
     const instant=body.demo_product==='INSTANT';
     const selectionAuthority={actorAuthorized:profile.role==='admin'};
     const base=buildCell47AccountSelection(a,body.firm_profile,body.account_stage,body.stage_starting_balance,instant?undefined:body.strategy_lineup,user.id,false,selectionAuthority);

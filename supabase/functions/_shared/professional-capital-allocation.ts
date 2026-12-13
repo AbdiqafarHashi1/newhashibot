@@ -1,4 +1,5 @@
 import { deepFreeze, stableFingerprint, type DeepReadonly } from "./strategy-plan.ts";
+import {aiRequiredPositionSlots} from './ai-execution-capacity.ts';
 import type { RiskDecision, RiskDomain, TruthState } from "./professional-risk-engine.ts";
 import type {
   BrainProvider,
@@ -343,7 +344,7 @@ export function calculateCapitalManagerPositionPlan(params: {
   const authorizedRiskPct = decision.authorized_risk_pct;
   const ai=context.ai_capital;
   if(signal.ai_management && (!ai||ai.opportunityId!==signal.ai_management.opportunityId||ai.planHash!==signal.ai_management.planHash))return null;
-  if(ai&&(!signal.ai_management||![ai.maximumRiskAmount,ai.maximumMarginAmount,ai.maximumNotionalAmount,ai.maximumPositions,ai.maximumLeverage,ai.minimumLeverage,ai.leverageStep,ai.quantityStepMultiplier].every(v=>Number.isFinite(v)&&v>0)||!Number.isSafeInteger(ai.quantityStepMultiplier)||!Number.isFinite(ai.costPerQuantity)||ai.costPerQuantity<0||context.exposure.active_position_count>=ai.maximumPositions))return null;
+  if(ai&&(!signal.ai_management||![ai.maximumRiskAmount,ai.maximumMarginAmount,ai.maximumNotionalAmount,ai.maximumPositions,ai.maximumLeverage,ai.minimumLeverage,ai.leverageStep,ai.quantityStepMultiplier].every(v=>Number.isFinite(v)&&v>0)||!Number.isSafeInteger(ai.quantityStepMultiplier)||!Number.isSafeInteger(ai.maximumPositions)||!Number.isSafeInteger(ai.reservedPositionSlots??0)||(ai.reservedPositionSlots??0)<0||!Number.isFinite(ai.costPerQuantity)||ai.costPerQuantity<0||context.exposure.active_position_count+(ai.reservedPositionSlots??0)+aiRequiredPositionSlots(provider,signal.ai_management)>Math.min(ai.maximumPositions,policy.max_open_positions_total)))return null;
   const targetRiskAmount = Math.min(context.balance * (authorizedRiskPct / 100),ai?.maximumRiskAmount??Infinity);
   // MT5 account leverage is observed/preconfigured; policy controls notional and risk instead.
   let effectiveLeverage = ai&&provider.startsWith('MT5')?context.leverage:Math.min(context.leverage, policy.max_leverage_allowed,ai?.maximumLeverage??Infinity);

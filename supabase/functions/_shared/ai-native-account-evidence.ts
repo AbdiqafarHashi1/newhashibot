@@ -4,6 +4,7 @@ import { deriveAccountObjectiveEvidence, type AccountObjectiveEvidenceInput, typ
 import type { PersonalCapitalInput } from './personal-capital-envelope.ts';
 import { isSourceBoundPhase3PropRules } from './prop-program.ts';
 import { isHyroInstantRules, HYRO_INSTANT_PROGRAM, HYRO_INSTANT_VERSION } from './hyro-instant-program.ts';
+import type { AiExchangePropDayEvidence } from './ai-exchange-prop-day-evidence.ts';
 
 export interface AiNativeCostEvidence {
   receiptId: string; observedAt: string; costPerQuantity: number;
@@ -42,6 +43,7 @@ export interface AiNativeAccountEvidence {
 export interface AssembleAiNativeEvidenceInput {
   account: any; proof: any; tracking: any; policy: AccountPolicy; context: AccountExecutionContext; snapshotId: string;
   ledger: AiReconciledNativeLedger | null; profitCycle?: any; phase3?: any; hyroReview?: any;
+  exchangePropDay?: AiExchangePropDayEvidence | null;
   cost: AiNativeCostEvidence | null; quote: AiNativeQuoteEvidence | null;
   management: AiNativeAccountEvidence['management'];
   orderSummary: AiNativeAccountEvidence['orderSummary'];
@@ -90,7 +92,7 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
   } : null;
   const r = x.phase3?.review ?? x.hyroReview;
   const maximumFloor = r?.maximumFloor ?? r?.internalStaticFloor ?? (personal ? Math.max(c.total_drawdown.initial_balance, c.total_drawdown.high_water_mark) - c.total_drawdown.initial_balance * c.total_drawdown.max_allowed_pct / 100 : number(rules?.initial_balance) * (1 - number(official?.totalLossPct) / 100));
-  const dailyFloor = r?.dailyFloor ?? r?.internalDailyFloor ?? (personal ? Math.max(c.daily_drawdown.starting_balance, c.daily_drawdown.peak_equity) - c.daily_drawdown.starting_balance * c.daily_drawdown.max_allowed_pct / 100 : c.daily_drawdown.starting_balance - number(rules?.initial_balance) * number(official?.dailyLossPct) / 100);
+  const dailyFloor = x.exchangePropDay?.dailyFloorAmount ?? r?.dailyFloor ?? r?.internalDailyFloor ?? (personal ? Math.max(c.daily_drawdown.starting_balance, c.daily_drawdown.peak_equity) - c.daily_drawdown.starting_balance * c.daily_drawdown.max_allowed_pct / 100 : c.daily_drawdown.starting_balance - number(rules?.initial_balance) * number(official?.dailyLossPct) / 100);
   const knownDailyAbsent = phase3 && rules.daily_loss_cap_pct === null;
   const policyDailyFloor = Math.max(c.daily_drawdown.starting_balance, personal ? c.daily_drawdown.peak_equity : c.daily_drawdown.starting_balance) - c.total_drawdown.initial_balance * x.policy.max_daily_drawdown_pct / 100;
   const effectiveDailyFloor = knownDailyAbsent ? policyDailyFloor : Math.max(number(dailyFloor), policyDailyFloor);
@@ -105,6 +107,7 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
     ledger,
     risk: { scope: { ...scope }, receiptId: `native-risk:${x.snapshotId}`, observedAt: c.updated_at, snapshotId: x.snapshotId, exposureComplete: x.orderSummary.pendingEntries === 0,
       maximumFloorAmount: effectiveMaximumFloor, dailyFloorAmount: effectiveDailyFloor, dailyFloorNotApplicable: false,
+      ...(x.exchangePropDay?{exchangePropDay:structuredClone(x.exchangePropDay)}:{}),
       safetyReserveAmount: r && phase3 ? c.total_drawdown.initial_balance * 0.005 : 0,
       openRiskAmount: risk, pendingRiskAmount: 0, uncertainRiskAmount: 0, maximumPortfolioRiskAmount: c.equity * x.policy.max_portfolio_risk_pct / 100,
       providerRemainingRiskAmount: r?.riskHeadroom ?? (r?.maximumRiskFraction !== undefined ? r.maximumRiskFraction * c.equity : available), approvedRiskPerTradePct: x.policy.max_risk_per_trade_pct,
