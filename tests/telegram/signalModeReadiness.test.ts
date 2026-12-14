@@ -9,6 +9,9 @@ import { processCanonicalPublicationBatch } from '../../supabase/functions/_shar
 import { selectVipCandidates } from '../../supabase/functions/_shared/vip-engine/unified-arbitration.ts';
 import { nativeSignalCatalog } from '../../supabase/functions/_shared/vip-engine/native-catalog.ts';
 import {standardProfileReadiness} from '../aiPolicy/standardProfileReadiness.fixtures.ts';
+import {AI_DEFAULT_CONSUMER_CATALOG} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import {applyAiConsumerProfileChanges} from '../../supabase/functions/_shared/ai-consumer-profile-editing.ts';
+import {parseSignalModeReadiness} from '../../src/hooks/useSignalModeReadiness.ts';
 
 const now=Date.now();
 const environment:Record<string,string>={VIP_ARBITRATION_MODE:'PUBLISH',CONDITIONAL_SIGNALS_ENABLED:'TRUE',VIP_MARKET_DATA:'TRUE',MT5_MARKET_DATA_FEED_ID:'owner-feed',VIP_FX_CALENDAR_URL:'https://example.test/calendar',TELEGRAM_BOT_TOKEN:'secret-token-do-not-expose',HASHIBOT_CRON_TOKEN:'cron-secret',PHASE_O_WORKER_SECRET:'agent-secret',TELEGRAM_WORKER_SECRET:'member-secret',TELEGRAM_WEBHOOK_SECRET:'webhook-secret',OPENAI_API_KEY:'api-fixture'};
@@ -169,4 +172,15 @@ test('all 109 approved strategy/instrument cells have an arbitration-to-canonica
   assert.equal(results[0].state,'SENT');
  }
  assert.equal(receipts,109);
+});
+
+test('readiness accepts the validated saved revision and exposes it without assuming default profile terms',()=>{
+ const snapshot=prepared(),catalog=applyAiConsumerProfileChanges(AI_DEFAULT_CONSUMER_CATALOG,'SIGNAL_CRYPTO',{maximumHoldingSeconds:{SCALP:null,INTRADAY:14400},preferredManagement:'FULL_TARGET'},4);
+ snapshot.aiCatalog=catalog.profiles;snapshot.aiDemand={...(snapshot.aiDemand as Record<string,unknown>),revision:4};
+ const readiness=assessSignalModeReadiness(snapshot,key=>environment[key],now);
+ assert.equal(readiness.ai.profileRevision,4);assert.equal(readiness.checks.find(c=>c.key==='ai.source.profiles')!.ready,true);
+ assert.equal(parseSignalModeReadiness({state:'OK',data:readiness}).ai.profileRevision,4);
+ assert.throws(()=>parseSignalModeReadiness({state:'OK',data:{...readiness,ai:{...readiness.ai,profileRevision:0}}}),/readiness response/);
+ snapshot.aiCatalog=undefined;
+ const missing=assessSignalModeReadiness(snapshot,key=>environment[key],now);assert.equal(missing.ai.profileRevision,null);assert.equal(missing.features.signals.configured,false);
 });

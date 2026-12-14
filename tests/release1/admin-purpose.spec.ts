@@ -1,6 +1,7 @@
 import {authenticateAdministrator,fulfillAdministratorIdentity} from './support/authFixture';
 import {test,expect} from '@playwright/test';
 import {EXPECTED_SUPABASE_PROJECT_REF} from '../../src/lib/supabaseEnv';
+import {AI_DEFAULT_CONSUMER_CATALOG} from '../../supabase/functions/_shared/ai-consumer-profiles';
 test('seven primary workspaces, diagnostics and canonical customer support',async({page})=>{
  await authenticateAdministrator(page);
  await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
@@ -169,6 +170,7 @@ test('Signal Mode admin controls separate reviewed symbols and private evidence'
       {...row,strategy_id:'CR-EMA-SCALP',reviewed_symbols:['SOLUSDT'],enabled_symbols:['SOLUSDT'],release_status:'ELIGIBLE',publication_symbols:['SOLUSDT'],publication_enabled:true},
       {...row,strategy_id:'CR-COMPRESSION',reviewed_symbols:['SOLUSDT'],enabled_symbols:['SOLUSDT'],release_status:'REJECTED',publication_symbols:[]}]});
     if(path.endsWith('/configure_vip_signal_strategy')){saved=route.request().postDataJSON();return route.fulfill({json:null});}
+    if(path.endsWith('/phase-o-agents')&&route.request().postDataJSON()?.action==='AI_CONSUMER_PROFILE_EDIT_STATE')return route.fulfill({json:{revision:AI_DEFAULT_CONSUMER_CATALOG.revision,catalog:AI_DEFAULT_CONSUMER_CATALOG.profiles,editable:true,blockers:[]}});
     return route.fulfill({json:[]});
 });
   await page.goto('/admin/strategies');

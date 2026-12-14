@@ -1,3 +1,4 @@
+import type {AiConsumerCatalog} from '../ai-consumer-profiles.ts';
 import type { SpotPositions, SpotWatch } from './spot-trend.ts';
 import { SIGNAL_VERSION } from './release-catalog.ts';
 import { consecutiveMarketBars, scheduledBarClosed } from '../conditional-market.ts';
@@ -68,7 +69,7 @@ export type EngineInput = {
   parameters?: (strategy: Strategy, symbol: string) => Params;
   signalMode?: SignalMode; clockWidth?: number; signalModeEntries?: boolean;
   strategyEligible?: (strategy:string,symbol:string)=>boolean;
-  candidateGate?:CandidateGate;reviewConditionals?:boolean;
+  candidateGate?:CandidateGate;reviewConditionals?:boolean;consumerCatalog?:AiConsumerCatalog|null;
   /** Older closed crypto bars recovered for active reference positions only. */
   positionHistory?: ReadonlyMap<string, readonly Bar[]>;
   /** Price-unit round trip cost for primary outcome measurement. */
@@ -374,7 +375,7 @@ export function advance(previous: EngineState, input: EngineInput) {
         const watchProfileFits=!input.candidateGate||signalProfileTermsFit(channel,{strategyId:strategy.id,frame:strategy.tf,
           management:scalp?'FULL_TARGET':'PRIMARY_AND_NATIVE_RUNNER',maximumHoldingSeconds:scalp?
             (Date.parse(scalp.exit_by)-at)/1000:strategy.signalMode?
-              (signalEntryWindow(setup.entry*sign(direction),projected.sl,at,strategy.signalMode).exit_ms-at)/1000:null});
+              (signalEntryWindow(setup.entry*sign(direction),projected.sl,at,strategy.signalMode).exit_ms-at)/1000:null},input.consumerCatalog);
         // Keep deterministic qualification for the later full-set conflict check,
         // while withholding an unsupported new conditional publication.
         if (p.public&&watchProfileFits) events.push({ ...names(p), ...projected, ...scalp, signal_status: 'CONDITIONAL', conditional_id: id,
@@ -419,7 +420,7 @@ export function advance(previous: EngineState, input: EngineInput) {
       (!input.candidateGate || input.candidateGate(vipCandidate(p.id,p.symbol,p.channel,p.direction,'legacy',reference,plan.sl,plan.tp1,marketBySymbol.get(p.symbol)?.bars[item.setup.tf]?.filter(b=>b.at<=at)??[],
         {strategyId:p.strategy,frame:item.setup.tf,source:p.channel==='vip_crypto'?'BINANCE_USDM_KLINES':'SIGNAL_FOREX_READER',
          regime:item.setup.regime,entryExpiresAt:at+(scalp||item.setup.signalMode?16:15)*60000,management:scalp?'FULL_TARGET':'PRIMARY_AND_NATIVE_RUNNER',
-         maximumHoldingSeconds:scalp?(Date.parse(scalp.exit_by)-at)/1000:entryWindow?(entryWindow.exit_ms-at)/1000:null})));
+         maximumHoldingSeconds:scalp?(Date.parse(scalp.exit_by)-at)/1000:entryWindow?(entryWindow.exit_ms-at)/1000:null},input.consumerCatalog)));
     if (input.onStage) {
       const stage = eligible ? 'SELECTED_SIGNAL' : !canPublish(p) ? 'CHANNEL_HELD' :
         state.governance[governanceKey(p, input)]?.shadow ? 'GOVERNANCE_HELD' : !p.public ? 'WATCH_NOT_PUBLIC' :

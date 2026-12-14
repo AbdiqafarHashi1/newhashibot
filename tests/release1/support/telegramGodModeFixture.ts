@@ -1,3 +1,5 @@
+import {AI_DEFAULT_CONSUMER_CATALOG} from '../../../supabase/functions/_shared/ai-consumer-profiles';
+import {applyAiConsumerProfileChanges} from '../../../supabase/functions/_shared/ai-consumer-profile-editing';
 import type {Page} from '@playwright/test';
 import {authenticateAdministrator, fulfillAdministratorIdentity} from './authFixture';
 import type {TelegramContentPolicy} from '../../../src/lib/telegramContentPolicy';
@@ -20,6 +22,7 @@ export async function telegramGodModeFixture(page: Page) {
   let budget = {enabled: false, daily_cost_cap_microusd: 5_000_000, period_cost_cap_microusd: 75_000_000, daily_token_cap: 800_000, period_token_cap: 10_000_000, credit_period_start: new Date(Date.now() - 86400_000).toISOString(), credit_period_end: future()};
   let program = {enabled: true, education_enabled: true, free_enabled: true, daily_vip_limit: 4, daily_free_limit: 3, valid_until: future(), version: 1};
   let reviewer = {id: 1, version: 1, mode: 'OFF', max_candidates: 12, max_rank_shift: 2, daily_review_limit: 24, min_interval_seconds: 300, timeout_ms: 8000, max_output_tokens: 2400, valid_until: null as string | null};
+  let profileCatalog=structuredClone(AI_DEFAULT_CONSUMER_CATALOG);
   let source = {id: 1, version: 1, mode: 'OFF', enabled_markets: ['crypto', 'forex'], frames: ['5m', '15m', '1h'], scalp_enabled: true, intraday_enabled: true,
     max_symbols_per_pass: 6, max_plans_per_run: 3, daily_generation_limit: 48, min_interval_seconds: 900, timeout_ms: 30000, max_output_tokens: 4000, free_sample_every: 5, valid_until: null as string | null};
   let roster = [{market: 'crypto', symbol: 'BTCUSDT', source_symbol: 'BTCUSDT', enabled: true, position: 1}, {market: 'crypto', symbol: 'ETHUSDT', source_symbol: 'ETHUSDT', enabled: true, position: 2}, {market: 'forex', symbol: 'XAUUSD', source_symbol: 'XAUUSD', enabled: true, position: 16}];
@@ -63,15 +66,18 @@ export async function telegramGodModeFixture(page: Page) {
       return route.fulfill({json: {state: 'OK', policy: reviewer, recent: [], day: {reviews: 0, generated: 0, fallback: 0, pending: 0, limit: 24}}});
     }
     if (body.action === 'SAVE_SCANNER_AI_POLICY') {reviewer = {...reviewer, ...body, version: reviewer.version + 1}; scannerSaved = true; return route.fulfill({json: {state: 'SAVED', policy: reviewer}});}
+    const editState=()=>({revision:profileCatalog.revision,catalog:profileCatalog.profiles,editable:source.mode==='OFF',blockers:source.mode==='OFF'?[]:[{code:'AI_PROFILE_SOURCE_MUST_BE_OFF',count:1}]});
+    if(body.action==='AI_CONSUMER_PROFILE_EDIT_STATE')return route.fulfill({json:editState()});
+    if(body.action==='SAVE_AI_CONSUMER_PROFILE'){if(!editState().editable)return route.fulfill({status:409,json:{error:'AI_PROFILE_EDIT_BLOCKED'}});if(body.expected_revision!==profileCatalog.revision)return route.fulfill({status:409,json:{error:'AI_CONSUMER_PROFILE_CHANGED_RELOAD_REQUIRED'}});profileCatalog=applyAiConsumerProfileChanges(profileCatalog,body.profile_id,body.changes,profileCatalog.revision+1);return route.fulfill({json:{...editState(),state:'SAVED'}});}
     if (body.action === 'AI_OPPORTUNITY_OVERVIEW') {
       if (sourceSaved && control.failSourceReadback) return route.fulfill({status: 503, json: {error: 'Fixture source readback unavailable'}});
-      return route.fulfill({json: {program: source, roster, recent_runs: [], plans: [], profile_ready:true,profile_revision:1,day: {requests: 0, complete: 0, no_opportunity: 0, held: 0, pending: 0}}});
+      return route.fulfill({json: {program: source, roster, recent_runs: [], plans: [], profile_ready:true,profile_revision:profileCatalog.revision,standard_profiles:profileCatalog.profiles,day: {requests: 0, complete: 0, no_opportunity: 0, held: 0, pending: 0}}});
     }
     if (body.action === 'SAVE_AI_OPPORTUNITY_PROGRAM') {
       if (body.expected_version !== source.version) return route.fulfill({status: 409, json: {error: 'AI_SOURCE_CHANGED_RELOAD_REQUIRED'}});
       source = {...source, ...body.program, version: source.version + 1};
       roster = roster.map(a => ({...a, ...body.roster.find((r: {market: string; symbol: string}) => r.market === a.market && r.symbol === a.symbol)}));
-      sourceSaved = true;return route.fulfill({json: {state: 'SAVED', program: source, roster,profile_ready:true,profile_revision:1}});
+      sourceSaved = true;return route.fulfill({json: {state: 'SAVED', program: source, roster,profile_ready:true,profile_revision:profileCatalog.revision,standard_profiles:profileCatalog.profiles}});
     }
     if (body.action === 'WEB_NEWS_OVERVIEW') return route.fulfill({json: {state: 'OK', policy: webSaved && control.mismatchedWebReadback ? {...web, daily_request_limit: 12} : web, day: control.malformedWebUsage ? {} : {requests: 1, cost_microusd: 20_000}, recent: []}});
     if (body.action === 'SAVE_WEB_NEWS_POLICY') {if (control.deniedWebSave) return route.fulfill({status: 403, json: {error: 'ADMIN_AUTHORIZATION_REQUIRED'}}); web = {...web, ...body, version: web.version + 1}; webSaved = true; return route.fulfill({json: {state: 'SAVED', policy: web}});}

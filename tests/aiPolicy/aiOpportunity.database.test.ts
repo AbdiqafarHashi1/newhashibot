@@ -10,6 +10,7 @@ import {owner,customer} from '../telegram/contentPolicy.database.fixtures.ts';
 import {projectSubscriberMediaCard} from '../../supabase/functions/_shared/subscriber-media-card.ts';
 import {scannerReviewInput,scannerReviewBatchKey,validateScannerAiOutput,type ScannerAiPolicy} from '../../supabase/functions/_shared/scanner-ai-review.ts';
 import {vipCandidate} from '../../supabase/functions/_shared/vip-engine/unified-arbitration.ts';
+import {AI_DEFAULT_CONSUMER_CATALOG} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
 const initialNow=SOURCE_AT+10000;
 async function row<T=any>(db:PGlite,sql:string,args:any[]=[]):Promise<T>{return (await db.query<T>(sql,args)).rows[0];}
 async function setup(db:PGlite){
@@ -117,8 +118,8 @@ test('actual REVIEW SQL cannot publish a held candidate, changed levels, expired
   const stored=await row<ScannerAiPolicy>(db,'select * from scanner_ai_review_policy'),policy={...stored,approved_at:new Date(stored.approved_at!).toISOString(),valid_until:new Date(stored.valid_until!).toISOString()};
   const bars=Array.from({length:55},(_,i)=>bar(SOURCE_AT-(54-i)*900000,100,102,99,101));
   const ids=['vip-v1:CR-COMPRESSION:BTCUSDT:LONG:1','vip-v1:CR-COMPRESSION:ETHUSDT:LONG:1'];
-  const cs=['BTCUSDT','ETHUSDT'].map((symbol,i)=>vipCandidate(ids[i],symbol,'vip_crypto','LONG','native',101,95,105,bars,{strategyId:'CR-COMPRESSION',frame:'15m',source:'BINANCE_SPOT_KLINES',regime:'Observed stable range',entryExpiresAt:initialNow+300000,management:'Original stop and named target',maximumHoldingSeconds:2700}));
-  const input=scannerReviewInput(cs,{pipelineMode:'PUBLISH',now:initialNow,policy}),key=await scannerReviewBatchKey(input,policy.version);
+  const cs=['BTCUSDT','ETHUSDT'].map((symbol,i)=>vipCandidate(ids[i],symbol,'vip_crypto','LONG','native',101,95,105,bars,{strategyId:'CR-COMPRESSION',frame:'15m',source:'BINANCE_SPOT_KLINES',regime:'Observed stable range',entryExpiresAt:initialNow+300000,management:'Original stop and named target',maximumHoldingSeconds:2700},AI_DEFAULT_CONSUMER_CATALOG));
+  const input=scannerReviewInput(cs,{pipelineMode:'PUBLISH',now:initialNow,policy,catalog:AI_DEFAULT_CONSUMER_CATALOG}),key=await scannerReviewBatchKey(input,policy.version);
   const scannerRun=crypto.randomUUID();await db.query('insert into scanner_runs(id)values($1)',[scannerRun]);
   const claimed=(await row(db,"select begin_scanner_ai_review($1,$2,'PUBLISH',$3,$4) result",[key,scannerRun,policy.version,JSON.stringify(input)])).result;
   assert.equal(claimed.state,'CLAIMED');

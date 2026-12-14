@@ -2,6 +2,7 @@ import {assertAiPolicyAccountScope,parseAiExecutionAccountPolicy} from './ai-exe
 import {AI_SPOT_IDENTITY,AI_SPOT_BASIS} from './ai-opportunity-feed.ts';
 import {createSignalForexReader} from './signal-forex-feed.ts';
 import type {PersonalCapitalApproval} from './personal-capital-envelope.ts';
+import {loadAiConsumerCatalog} from './ai-consumer-catalog.ts';
 const uuid=(x:unknown)=>typeof x==='string'&&/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(x);
 const num=(x:unknown,min:number,max:number)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
 /** Limits are operator choices. The baseline, scope, actor and timestamps are server-owned. */
@@ -21,11 +22,12 @@ export async function handleAiExecutionAdminAction(db:any,actor:string,body:Reco
  if(account.error||!account.data)throw Error('ACCOUNT_OWNERSHIP_REQUIRED');const a=account.data;
  const policy=parseAiExecutionAccountPolicy(a.policy_overrides?.ai_execution);
  if(body.action==='AI_EXECUTION_OVERVIEW'){
-  const [roster,reviews,proofs,cycles]=await Promise.all([
+  const [roster,reviews,proofs,cycles,catalog]=await Promise.all([
    db.from('ai_opportunity_roster').select('market,symbol,source_symbol,enabled,position').order('position'),
    db.from('ai_account_objective_reviews').select('id,signal_id,review,observed_at').eq('customer_id',a.customer_id).eq('execution_account_id',a.id).order('observed_at',{ascending:false}).limit(15),
    db.from('account_policy_evidence').select('id,symbol,observed_at,capabilities,ai_evidence').eq('customer_id',a.customer_id).eq('execution_account_id',a.id).order('observed_at',{ascending:false}).limit(200),
    db.from('prop_profit_cycles').select('id,cycle_number,state,baseline_balance,target_pct,program_id,program_version,baseline_observed_at,provider_review,provider_reward_confirmation').eq('customer_id',a.customer_id).eq('execution_account_id',a.id).order('cycle_number',{ascending:false}).limit(1),
+   loadAiConsumerCatalog(db).catch(()=>null),
   ]);
   if(roster.error||reviews.error||proofs.error||cycles.error)throw Error('AI_ACCOUNT_OVERVIEW_UNAVAILABLE');
   const forex=createSignalForexReader(db),seen=new Set<string>(),proposals:any[]=[];
@@ -34,7 +36,7 @@ export async function handleAiExecutionAdminAction(db:any,actor:string,body:Reco
    if(!r||!q||!providerSymbol||seen.has(r.symbol)||(r.market==='forex'&&forex.configurationError))continue;seen.add(r.symbol);
    proposals.push({sourceProvider:r.market==='crypto'?'BINANCE':forex.provider,sourceIdentity:r.market==='crypto'?AI_SPOT_IDENTITY:forex.identity,sourcePriceBasis:r.market==='crypto'?AI_SPOT_BASIS:forex.priceBasis,sourceInstrumentType:r.market==='crypto'?'SPOT':'FOREX_CFD',executionProvider:String(a.provider).toUpperCase(),executionIdentity:q.identity,executionPriceBasis:q.priceBasis,executionInstrumentType:q.instrumentType,sourceCurrency:r.market==='crypto'?'USDT':r.symbol.slice(-3),executionCurrency:q.quoteCurrency,sourceSymbol:r.source_symbol,providerSymbol,maximumBasisBps:20});
   }
-  return {state:'LOADED',account:a,policy,roster:roster.data,reviews:reviews.data,cycle:cycles.data?.[0]??null,mapping_proposals:proposals,evidence:proofs.data?.[0]?{observed_at:proofs.data[0].observed_at,unavailable_reasons:proofs.data[0].ai_evidence?.unavailableReasons??[]}:null};
+  return {state:'LOADED',account:a,policy,roster:roster.data,reviews:reviews.data,cycle:cycles.data?.[0]??null,mapping_proposals:proposals,consumer_profile_catalog:catalog,evidence:proofs.data?.[0]?{observed_at:proofs.data[0].observed_at,unavailable_reasons:proofs.data[0].ai_evidence?.unavailableReasons??[]}:null};
  }
  if(body.action==='AI_EXECUTION_BASELINE_PREVIEW'){
   const r=await db.rpc('ai_setup_current_snapshot',{p_customer:a.customer_id,p_account:a.id});if(r.error||!r.data)throw Error(safeError(r.error,'AI_BASELINE_PREVIEW_UNAVAILABLE'));return {state:'LOADED',snapshot:r.data};

@@ -94,7 +94,7 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
     const frozen=terms(c.plan,at),frame=frozen.setup_frame;
     return !occupied.has(c.symbol)&&input.candidateGate!(vipCandidate(c.id,c.symbol,'vip_crypto',c.direction,'legacy',c.close,c.plan.stop,c.plan.target,markets.find(m=>m.symbol===c.symbol)?.bars[frame]??[],
       {strategyId:c.plan.family,frame,source:'BINANCE_USDM_KLINES',regime:'Qualified '+c.plan.family+' family',
-       entryExpiresAt:at+16*60000,management:frozen.management,maximumHoldingSeconds:(Date.parse(frozen.exit_by)-at)/1000}));
+       entryExpiresAt:at+16*60000,management:frozen.management,maximumHoldingSeconds:(Date.parse(frozen.exit_by)-at)/1000},input.consumerCatalog));
   }):candidates, occupied);
   const selectedIds = new Set(selected.map(c => c.id));
   for (const c of candidates) if (!selectedIds.has(c.id) && !('holdMinutes' in c.plan)) cancel(c.plan, 'CORRELATION_BLOCK');
@@ -118,9 +118,9 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
       const due = at + watchWidth(p);
       const frame=flowPlan(p)?'1h':SIGNAL_FRAMES[p.family];
       const frozen=terms(p,due),maximumHoldingSeconds=(Date.parse(frozen.exit_by)-due)/1000;
-      const profileFits=signalProfileTermsFit('vip_crypto',{strategyId:p.family,frame,management:frozen.management,maximumHoldingSeconds});
+      const profileFits=signalProfileTermsFit('vip_crypto',{strategyId:p.family,frame,management:frozen.management,maximumHoldingSeconds},input.consumerCatalog);
       if(input.candidateGate&&(input.reviewConditionals||!profileFits)&&!input.candidateGate(vipCandidate(p.id,p.symbol,'vip_crypto',p.direction,'legacy',p.entry,p.stop,p.target,markets.find(m=>m.symbol===p.symbol)?.bars[frame]??[],
-        {strategyId:p.family,frame,source:'BINANCE_USDM_KLINES',regime:p.family,entryExpiresAt:due,management:frozen.management,maximumHoldingSeconds})))continue;
+        {strategyId:p.family,frame,source:'BINANCE_USDM_KLINES',regime:p.family,entryExpiresAt:due,management:frozen.management,maximumHoldingSeconds},input.consumerCatalog)))continue;
       if(input.candidateGate&&!profileFits)continue;
       pending[p.id] = { plan: p, observedAt: at };
       events.push({ ...terms(p, due), signal_status: 'CONDITIONAL', conditional_id: p.id,

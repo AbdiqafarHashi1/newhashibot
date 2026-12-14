@@ -312,7 +312,7 @@ export async function runVipBatch(db: any, options: {
   const finish=async(candidateGate?:CandidateGate,preview=false):Promise<VipBatchStats>=>{
   const measured = new Map<string,number>();
   const advanced = advance(previous, { at, markets: marketList, universe: eligible, calendar: calendarSnapshot, positionHistory, signalMode,
-    publication: true, clockWidth: stepWidth, publishChannels,candidateGate,reviewConditionals:options.arbitration?.reviewRequired,
+    publication: true, clockWidth: stepWidth, publishChannels,candidateGate,reviewConditionals:options.arbitration?.reviewRequired,consumerCatalog:options.arbitration?.consumerCatalog,
     strategyEligible: allows, signalModeEntries:true,
     onOutcome: o => measured.set([o.strategy,o.symbol,o.openedAt].join(':'),o.r),
     forexCostVersion: forexChartCostVersion,
@@ -338,7 +338,7 @@ export async function runVipBatch(db: any, options: {
     const priorWatch=spotWatches[symbol];
     const enabled=options.crypto && allows(DAILY_TREND_ID,symbol);
     const boundary=Math.floor(at/WIDTH['1d'])*WIDTH['1d'];
-    const watchProfileFits=!candidateGate||signalProfileTermsFit('vip_crypto',{strategyId:DAILY_TREND_ID,frame:'1d',management:'DAILY_SPOT_TRAIL',maximumHoldingSeconds:null});
+    const watchProfileFits=!candidateGate||signalProfileTermsFit('vip_crypto',{strategyId:DAILY_TREND_ID,frame:'1d',management:'DAILY_SPOT_TRAIL',maximumHoldingSeconds:null},options.arbitration?.consumerCatalog);
     if (enabled && watchProfileFits && at%WIDTH['1d']===WIDTH['1d']-WIDTH['15m'] && !spots[symbol] && !priorWatch) {
       try {
         const [history,last]=await Promise.all([historyFor(symbol),quarterFor(symbol)]);
@@ -369,7 +369,7 @@ export async function runVipBatch(db: any, options: {
       const update=advanceSpotTrend(spots,symbol,history,at,enabled&&!occupiedHere);
       const confirmed=update.events.find(e=>e.signal_status==='CONFIRMED');
       if(confirmed&&candidateGate&&!candidateGate(vipCandidate(confirmed.parent_conditional_id,symbol,'vip_crypto','LONG','legacy',confirmed.entry_price,confirmed.sl,null,history.candles.map(b=>({at:Date.parse(b.open_time)+WIDTH['1d'],open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume})),
-        {strategyId:DAILY_TREND_ID,frame:'1d',source:'BINANCE_SPOT_KLINES',regime:'Native daily trend rule',entryExpiresAt:Date.parse(confirmed.entry_expires_at),management:'DAILY_SPOT_TRAIL',maximumHoldingSeconds:null}))){
+        {strategyId:DAILY_TREND_ID,frame:'1d',source:'BINANCE_SPOT_KLINES',regime:'Native daily trend rule',entryExpiresAt:Date.parse(confirmed.entry_expires_at),management:'DAILY_SPOT_TRAIL',maximumHoldingSeconds:null},options.arbitration?.consumerCatalog))){
         delete spots[symbol];update.events.length=0;
       }
       if(spotWatches[symbol] && at===Date.parse(spotWatches[symbol].expires_at)){

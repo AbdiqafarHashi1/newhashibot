@@ -10,6 +10,7 @@ import type {AiCapitalConstraints,PositionPlan} from './account-execution-brain/
 import type {EligibilityDecision} from './trading-domain/production-eligibility-router.ts';
 import {assessAiExecutionCapacity,resolveAiCapacityPolicy,type AiCapacityReceipt} from './ai-execution-capacity.ts';
 import {aiConsumerProfileForAccount,aiConsumerProfilePlanReasons,type AiConsumerProfileId} from './ai-consumer-profiles.ts';
+import {parseAiConsumerCatalog} from './ai-consumer-catalog.ts';
 
 export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{policy:AiExecutionAccountPolicy;plan:AiOpportunityPlan}> {
  const policy=parseAiExecutionAccountPolicy(x?.account?.policy_overrides?.ai_execution);assertAiPolicyAccountScope(policy,x.account);
@@ -82,8 +83,9 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   // Every account in the current mode uses the same canonical trading brief.
   // This is a new-entry suitability check; existing source levels and position
   // management are never rewritten to fit another mode after generation.
-  const profile=aiConsumerProfileForAccount(scope.accountMode,scope.market);
-  const profileReasons=profile?aiConsumerProfilePlanReasons(plan,profile.id):['AI_ACCOUNT_STANDARD_PROFILE_REQUIRED'];
+  const catalog=parseAiConsumerCatalog(x.consumer_profile_catalog);
+  const profile=aiConsumerProfileForAccount(scope.accountMode,scope.market,catalog);
+  const profileReasons=profile?aiConsumerProfilePlanReasons(plan,profile.id,catalog):['AI_ACCOUNT_STANDARD_PROFILE_REQUIRED'];
   out.profileSuitability={profileId:profile?.id??null,revision:profile?.revision??null,eligible:profileReasons.length===0,reasonCodes:profileReasons};
   out.reasons.push(...profileReasons);
   const sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;

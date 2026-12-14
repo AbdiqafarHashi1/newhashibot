@@ -1,8 +1,8 @@
 import { customerSignalSymbols, signalCatalog, SIGNAL_VERSION } from './vip-engine/release-catalog.ts';
 import { nativeSignalCatalog } from './vip-engine/native-catalog.ts';
 import { signalForexConfiguration } from './signal-forex-feed.ts';
-import {AI_CONSUMER_PROFILE_REVISION,AI_CONSUMER_PROFILES} from './ai-consumer-profiles.ts';
-import {canonicalAiValue} from './ai-opportunity-contract.ts';
+import type {AiConsumerCatalog} from './ai-consumer-profiles.ts';
+import {parseAiConsumerCatalog} from './ai-consumer-catalog.ts';
 import {activeAiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import {activeScannerAiPolicy} from './scanner-ai-review.ts';
 import {parseAiConsumerDemand} from './ai-consumer-demand.ts';
@@ -79,8 +79,9 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
  check('phase_o.CONTENT_PROOF','intelligence',analyst?.enabled===true&&!analyst.paused_at&&analyst.permitted_tasks?.includes('MARKET_CONTEXT'),'Enable the bounded analysis role and its permitted market-context task.');
  const aiSource=snapshot.aiSource,sourceActive=activeAiOpportunityPolicy(aiSource,now);
  check('ai.source.program','signals',sourceActive&&aiSource.mode==='PUBLISH','Original AI discovery needs its own current PUBLISH approval. OFF or SHADOW cannot authorize subscriber entries.');
- let catalogReady=false;try{catalogReady=canonicalAiValue(snapshot.aiCatalog)===canonicalAiValue(AI_CONSUMER_PROFILES);}catch{}
- check('ai.source.profiles','signals',catalogReady,'The deployed standard profile catalog must exactly match this release.');
+ let catalog:AiConsumerCatalog|null=null;try{catalog=parseAiConsumerCatalog(Array.isArray(snapshot.aiCatalog)?{revision:snapshot.aiCatalog[0]?.revision,profiles:snapshot.aiCatalog}:snapshot.aiCatalog);}catch{}
+ const catalogReady=catalog!==null;
+ check('ai.source.profiles','signals',catalogReady,'The current saved profile catalog must be complete, valid and available to the source and account brains.');
  const roster=snapshot.aiRoster;
  check('ai.source.roster','signals',!!roster&&['crypto','forex'].every(m=>aiSource?.enabled_markets?.includes(m)&&roster.some(r=>r.market===m&&r.enabled===true)),'Configure an enabled source roster for both subscriber markets.');
  const reviewer=snapshot.aiReviewer;
@@ -88,7 +89,7 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
  const modelPrice=snapshot.aiModelPrices?.find(p=>p.provider==='openai'&&p.model===analyst?.analysis_model&&p.enabled===true&&Date.parse(p.valid_until)>now);
  check('ai.analysis.model','signals',analyst?.provider==='openai'&&typeof analyst.analysis_model==='string'&&!!modelPrice,'Configure the current OpenAI analysis model and its valid price record before paid discovery.');
  let demand:ReturnType<typeof parseAiConsumerDemand>|null=null;
- try{if(aiSource&&roster)demand=parseAiConsumerDemand(snapshot.aiDemand,{...aiSource,mode:'PUBLISH'} as any,roster as any);}catch{}
+ try{if(aiSource&&roster&&catalog)demand=parseAiConsumerDemand(snapshot.aiDemand,{...aiSource,mode:'PUBLISH'} as any,roster as any,catalog);}catch{}
  check('ai.source.consumers','signals',!!demand&&['SIGNAL_CRYPTO','SIGNAL_FOREX'].every(id=>demand!.scopes.some(s=>s.profileId===id&&s.audienceCount>0)),'Verify actual enabled subscriber demand for both standard Signal profiles. Account entry controls remain separate.');
  const budget=snapshot.aiBudget;
  check('ai.credit_period','intelligence',budget?.enabled===true&&Date.parse(budget.credit_period_start)<=now&&Date.parse(budget.credit_period_end)>now&&Number(budget.daily_cost_cap_microusd)>0&&Number(budget.period_cost_cap_microusd)>0&&Number(budget.daily_token_cap)>0&&Number(budget.period_token_cap)>0,'Confirm the API credit period and set positive daily/period cost and token limits.');
@@ -111,7 +112,7 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
   sourceApprovedStrategyIds:strategies.length,preparedStrategyIds:strategies.filter(s=>s.ready).length,
   signalForexFeed:{provider:feed.provider,environment:feed.provider==='oanda'?feed.environment:null,configurationError:feed.error,connectedProven:false},
   channels:channelRows,strategies,features,checks,
-  ai:{sourceMode:aiSource?.mode??'UNAVAILABLE',reviewMode:reviewer?.mode??'UNAVAILABLE',profileRevision:catalogReady?AI_CONSUMER_PROFILE_REVISION:null,
+  ai:{sourceMode:aiSource?.mode??'UNAVAILABLE',reviewMode:reviewer?.mode??'UNAVAILABLE',profileRevision:catalog?.revision??null,
    consumers:demand?.scopes.map(s=>({profileId:s.profileId,symbolCount:s.symbols.length,audienceCount:s.audienceCount,accountCount:s.accountCount}))??[],
    independentSourceControl:true,accountExecutionProven:false},
   connectedDeliveryProven:false,

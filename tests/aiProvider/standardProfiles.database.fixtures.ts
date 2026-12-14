@@ -5,19 +5,28 @@ import {SOURCE_AT,iso,observation,opportunityResponse,opportunityConsumerOptions
 import {preProfileAiOpportunityEvidenceScope} from '../aiPolicy/aiOpportunity.database.fixtures.ts';
 import {buildAiOpportunityInput,opportunityPlansFromResponse,aiOpportunityEvidenceScope,type AiOpportunityInput,type AiOpportunityPolicy} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
 import {aiOpportunityHash,canonicalAiValue,type AiOpportunityPlan} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
-import type {AiConsumerProfileId} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import type {AiConsumerProfileId,AiProfileFrame} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import {parseAiConsumerCatalog} from '../../supabase/functions/_shared/ai-consumer-catalog.ts';
 
 export const profileMigration='20261214052337_ai_standard_profiles.sql';
+export const profileEditingMigration='20261214064013_ai_coverage_paused_profile_editing.sql';
 export const initialProfileNow=SOURCE_AT+10000;
 export async function profileRow<T=any>(db:PGlite,sql:string,args:unknown[]=[]):Promise<T>{return(await db.query<T>(sql,args)).rows[0];}
-export async function installStandardProfiles(db:PGlite){
+export async function installPausedProfileEditing(db:PGlite){
+ await db.exec((await readFile('supabase/migrations/'+profileEditingMigration,'utf8')).replace(/\b(?:clock_timestamp|now)\(\)/g,'fixture_ai_now()'));
+}
+export async function installStandardProfiles(db:PGlite,includeEditing=true){
  await db.exec((await readFile('supabase/migrations/'+profileMigration,'utf8')).replace(/\b(?:clock_timestamp|now)\(\)/g,'fixture_ai_now()'));
+ if(includeEditing)await installPausedProfileEditing(db);
 }
 /** Actual current predecessor functions and actual new migration. Only the
  * provider/model transport and clock are fixtures; no hosted requests occur. */
 export async function createStandardProfileDatabase(install=true){
  const db=await createAiExecutionDatabase({now:iso(initialProfileNow)});
  try {
+  // The execution harness has no legacy scanner. These actual scanner columns
+  // provide its saved paused state; the profile editing SQL itself is unchanged.
+  await db.exec('create table scanner_config(id integer primary key,is_enabled boolean not null);insert into scanner_config values(1,false)');
   for(const file of ['20261213140000_ai_native_ledger_archive.sql','20261213150000_execution_capacity_guards.sql','20261213151000_execution_storage_savings.sql','20261213152000_cft_bybit_programme.sql','20261213152500_ai_exchange_prop_day_evidence.sql'])
    await db.exec((await readFile('supabase/migrations/'+file,'utf8')).replace(/\b(?:clock_timestamp|now)\(\)/g,'fixture_ai_now()'));
   if(install)await installStandardProfiles(db);
@@ -28,7 +37,7 @@ export async function setupProfileSource(db:PGlite,mode:'PUBLISH'|'SHADOW'='PUBL
  await db.exec("update phase_o_agent_configurations set enabled=true,monthly_budget_units=40000000;update ai_generation_model_prices set valid_until='2031-01-01';");
  await db.query("select save_ai_generation_budget($1,true,5000000,80000000,2000000,40000000,'2030-01-01T00:00:00Z','2030-01-31T00:00:00Z')",[owner]);
  const version=(await profileRow(db,'select version from ai_opportunity_program')).version;
- await db.query('select save_ai_opportunity_program($1,$2,$3)',[owner,version,JSON.stringify({mode,valid_until:iso(initialProfileNow+86400000),min_interval_seconds:60,timeout_ms:8000,max_output_tokens:512,free_sample_every:1})]);
+ await db.query('select save_ai_opportunity_program($1,$2,$3)',[owner,version,JSON.stringify({mode,frames:['5m','15m','1h'],valid_until:iso(initialProfileNow+86400000),min_interval_seconds:60,timeout_ms:8000,max_output_tokens:512,free_sample_every:1})]);
 }
 export async function configuredProfileAccount(db:PGlite,options:{mode?:string;market?:'crypto'|'forex';symbols?:string[];running?:boolean}={}){
  const id=crypto.randomUUID(),market=options.market??'crypto',mode=options.mode??'PERSONAL';
@@ -40,11 +49,13 @@ export async function configuredProfileAccount(db:PGlite,options:{mode?:string;m
   [id,owner,provider,JSON.stringify({ai_execution:policy}),mode,options.running!==false,options.running===false?'PAUSE_NEW_ENTRIES':'START']);
  return id;
 }
-export async function prepareProfileInput(db:PGlite,options:{symbols?:string[];profileIds?:AiConsumerProfileId[];now?:number;legacyScope?:boolean}={}){
+export async function prepareProfileInput(db:PGlite,options:{symbols?:string[];profileIds?:AiConsumerProfileId[];now?:number;legacyScope?:boolean;frame?:AiProfileFrame}={}){
  const symbols=options.symbols??['BTCUSDT'],profileIds=options.profileIds??['SIGNAL_CRYPTO'],now=options.now??initialProfileNow;
  const p=await profileRow<AiOpportunityPolicy>(db,'select * from ai_opportunity_program');
  const policy={...p,approved_at:new Date(p.approved_at!).toISOString(),valid_until:new Date(p.valid_until!).toISOString()};
- const input=await buildAiOpportunityInput(symbols.map(symbol=>observation(symbol,now)),policy,now,{requested:symbols.length,failed:[],...opportunityConsumerOptions(symbols,profileIds)});
+ const consumerOptions=opportunityConsumerOptions(symbols,profileIds);
+ if(!options.legacyScope){const profiles=(await profileRow(db,'select ai_consumer_profile_catalog() value')).value;consumerOptions.consumerCatalog=parseAiConsumerCatalog({revision:profiles[0]?.revision,profiles});}
+ const input=await buildAiOpportunityInput(symbols.map(symbol=>observation(symbol,now,options.frame)),policy,now,{requested:symbols.length,failed:[],...consumerOptions});
  const source=options.legacyScope?preProfileAiOpportunityEvidenceScope(input):aiOpportunityEvidenceScope(input);
  const args=[await aiOpportunityHash(input),await aiOpportunityHash(source),JSON.stringify(input),canonicalAiValue(input),policy.version,canonicalAiValue(source)];
  return {input,source,args,begin:()=>profileRow(db,'select begin_ai_opportunity_generation($1,$2,$3,$4,$5,$6) result',args).then(x=>x.result)};

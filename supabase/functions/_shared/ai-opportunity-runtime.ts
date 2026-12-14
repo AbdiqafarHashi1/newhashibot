@@ -1,7 +1,9 @@
 import {AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,buildAiOpportunityInput,generateAiOpportunities,aiOpportunityEvidenceScope,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import {loadAiConsumerDemand,aiDemandAllowsFrame} from './ai-consumer-demand.ts';
-import type {AiConsumerScope} from './ai-consumer-profiles.ts';
+import type {AiConsumerScope,AiConsumerCatalog} from './ai-consumer-profiles.ts';
+import {loadAiConsumerCatalog} from './ai-consumer-catalog.ts';
+import {AI_FOCUSED_FOREX_SYMBOLS,focusedAiUniverse} from './ai-opportunity-universe.ts';
 import {advanceAiOpportunity,validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
 import {createAiOpportunityFeed,type AiRosterRow} from './ai-opportunity-feed.ts';
 import type {SignalForexReader} from './signal-forex-feed.ts';
@@ -14,15 +16,14 @@ export async function loadAiOpportunityProgram(db:any):Promise<{program:AiOpport
  if(!aiObject(program)||program.id!==1||!Number.isInteger(program.version)||!['OFF','SHADOW','PUBLISH'].includes(program.mode)||!Array.isArray(program.frames)||!program.frames.every((f:string)=>Object.hasOwn(AI_FRAME_MS,f))||typeof program.scalp_enabled!=='boolean'||typeof program.intraday_enabled!=='boolean'||!Array.isArray(roster)||roster.length>40||roster.some((r:any)=>!['crypto','forex'].includes(r.market)||!/^[A-Z0-9]{3,24}$/.test(r.symbol)||!/^[A-Za-z0-9_.-]{3,40}$/.test(r.source_symbol)||typeof r.enabled!=='boolean'||!Number.isInteger(r.position))||new Set(roster.map((r:any)=>r.market+':'+r.symbol)).size!==roster.length)throw Error('AI_OPPORTUNITY_CONFIGURATION_INVALID');
  return {program:program as AiOpportunityPolicy,roster};
 }
-/** Balanced rotation is independent of whether an older strategy found a setup. */
-export function aiOpportunityRotation(program:AiOpportunityPolicy,roster:readonly AiRosterRow[],now:number,scopes?:readonly AiConsumerScope[]):{row:AiRosterRow;frame:AiOpportunityFrame}[]{
+/** Cheap market-data acquisition covers the eligible pool before trend ranking.
+ * Prefer one fresh 15m observation; shorter profile caps may select 5m instead. */
+export function aiOpportunityCandidates(program:AiOpportunityPolicy,roster:readonly AiRosterRow[],now:number,scopes:readonly AiConsumerScope[],catalog:AiConsumerCatalog):{row:AiRosterRow;frame:AiOpportunityFrame}[]{
  if(!activeAiOpportunityPolicy(program,now))return [];
- const frames=program.frames.filter(f=>program.intraday_enabled||f!=='1h');if(!frames.length)return [];
- const permittedFrames=(row:AiRosterRow)=>frames.filter(f=>scopes===undefined||aiDemandAllowsFrame(scopes,row.market,row.symbol,f,program));
- const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
- if(!rows.length)return [];
- const slot=Math.floor(now/(program.min_interval_seconds*1000)),count=Math.min(program.max_symbols_per_pass,rows.length),start=(slot*count)%rows.length;
- return Array.from({length:count},(_,i)=>{const row=rows[(start+i)%rows.length],allowed=permittedFrames(row);return {row,frame:allowed[(slot+i)%allowed.length]};});
+ const frames=(['15m','5m','1h'] as const).filter(f=>program.frames.includes(f)&&(program.intraday_enabled||f!=='1h'));
+ const permittedFrames=(row:AiRosterRow)=>frames.filter(f=>aiDemandAllowsFrame(scopes,row.market,row.symbol,f,program,catalog));
+ const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&(r.market==='crypto'||AI_FOCUSED_FOREX_SYMBOLS.includes(r.symbol))&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
+ return rows.map(row=>({row,frame:permittedFrames(row)[0]}));
 }
 async function occupiedSymbols(db:any):Promise<Set<string>>{
  const rows=await data(db.from('ai_opportunity_plans').select('plan').eq('mode','PUBLISH').in('status',['WATCH','ARMED','ACTIVE']),'AI_OPPORTUNITY_OCCUPANCY_UNAVAILABLE');
@@ -41,25 +42,28 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
  try{
   const {program,roster}=await loadAiOpportunityProgram(db);
   if(!activeAiOpportunityPolicy(program,now))return {status:'OFF',reason:'AI_OPPORTUNITY_PROGRAM_INACTIVE',created:0};
-  const demand=await loadAiConsumerDemand(db,program,roster);
+  const catalog=await loadAiConsumerCatalog(db);
+  const demand=await loadAiConsumerDemand(db,program,roster,catalog);
   if(!demand.scopes.length)return {status:'HELD',reason:'AI_OPPORTUNITY_NO_ELIGIBLE_CONSUMERS',created:0};
   const prior=await data(db.from('ai_opportunity_runs').select('created_at').gt('created_at',new Date(now-program.min_interval_seconds*1000).toISOString()).limit(1),'AI_OPPORTUNITY_RECENT_RUN_UNAVAILABLE');
   if(prior?.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MIN_INTERVAL',created:0};
   const occupied=program.mode==='PUBLISH'?await occupiedSymbols(db):new Set<string>();
-  const rotated=aiOpportunityRotation(program,roster,now,demand.scopes);
-  const selected=rotated.filter(x=>!occupied.has(x.row.market+':'+x.row.symbol));
-  if(!selected.length)return {status:'HELD',reason:rotated.length?'AI_OPPORTUNITY_ROSTER_OCCUPIED':'AI_OPPORTUNITY_NO_PROFILE_COMPATIBLE_SYMBOLS',created:0};
+  const candidates=aiOpportunityCandidates(program,roster,now,demand.scopes,catalog);
+  const available=candidates.filter(x=>!occupied.has(x.row.market+':'+x.row.symbol));
+  if(!available.length)return {status:'HELD',reason:candidates.length?'AI_OPPORTUNITY_ROSTER_OCCUPIED':'AI_OPPORTUNITY_NO_PROFILE_COMPATIBLE_SYMBOLS',created:0};
   const reader=createAiOpportunityFeed(db,{now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
-  const loaded=await Promise.all(selected.map(async x=>({...x,result:await reader.load(x.row,x.frame)})));
-  const observations=loaded.flatMap(x=>x.result.observation?[x.result.observation]:[]);
-  if(!observations.length)throw Error('AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE');
+  const loaded=await Promise.all(available.map(async x=>({...x,result:await reader.load(x.row,x.frame)})));
+  const focused=focusedAiUniverse(loaded,program,clock()),selected=focused.selected;
+  const observations=selected.flatMap(x=>x.result.observation?[x.result.observation]:[]);
+  if(!observations.length)return {status:'HELD',reason:loaded.some(x=>x.result.observation)?'AI_OPPORTUNITY_NO_ELIGIBLE_FOCUS':'AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE',created:0};
   const unreviewed=await data(db.rpc('ai_unreviewed_opportunity_observations',{p_observations:observations.map(({id,identity,bars})=>({id,identity,bars}))}),'AI_OPPORTUNITY_EVIDENCE_HISTORY_UNAVAILABLE');
   if(!Array.isArray(unreviewed)||new Set(unreviewed).size!==unreviewed.length||unreviewed.some(id=>typeof id!=='string'||!observations.some(o=>o.id===id)))throw Error('AI_OPPORTUNITY_EVIDENCE_HISTORY_INVALID');
   const freshObservations=observations.filter(o=>unreviewed.includes(o.id));
   if(!freshObservations.length)return {status:'CACHED',reason:'AI_MARKET_EVIDENCE_ALREADY_REVIEWED',created:0};
   const news=await db.from('intelligence_events').select('metadata,created_at,event_type').gte('created_at',new Date(now-6*3600000).toISOString()).order('created_at',{ascending:false}).limit(12);
   const context=await loadAiOpportunityContext(db,[...new Set(selected.map(x=>x.row.market))],clock());
-  input=await buildAiOpportunityInput(freshObservations,program,clock(),{requested:selected.length,failed:[...loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),...observations.filter(o=>!unreviewed.includes(o.id)).map(o=>o.symbol+':ALREADY_REVIEWED_EVIDENCE')],newsRows:news.error?[]:news.data,context,
+  const trendContext=focused.evidence.filter(e=>freshObservations.some(o=>o.id===e.facts.observationId));
+  input=await buildAiOpportunityInput(freshObservations,program,clock(),{requested:selected.length,failed:[...loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),...observations.filter(o=>!unreviewed.includes(o.id)).map(o=>o.symbol+':ALREADY_REVIEWED_EVIDENCE')],newsRows:news.error?[]:news.data,context:[...trendContext,...context],consumerCatalog:catalog,
    consumerProfileIds:demand.scopes.map(scope=>scope.profileId),consumerScopes:demand.scopes.map(({profileId,symbols})=>({profileId,symbols}))});
   const sourceScope=aiOpportunityEvidenceScope(input),inputHash=await aiOpportunityHash(input),sourceKey=await aiOpportunityHash(sourceScope);
   const claim=await data(db.rpc('begin_ai_opportunity_generation',{p_input_hash:inputHash,p_source_key:sourceKey,p_input:input,p_input_canonical:canonicalAiValue(input),p_policy_version:program.version,p_source_canonical:canonicalAiValue(sourceScope)}),'AI_OPPORTUNITY_CLAIM_UNAVAILABLE');
