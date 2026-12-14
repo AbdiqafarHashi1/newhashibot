@@ -2,7 +2,7 @@
 
 ## December 14, 2026 · Hourly analysis and owner review (engineering only)
 
-The owner approved the [hourly analysis and weekly evidence implementation](../releases/HOURLY-AI-AND-OWNER-REVIEW-20261214.md) on `codex/hourly-ai-owner-reviews-20261214`, following merged PR #308. It implements genuine5m/15m/1h/4h context, hourly original discovery, shared $100 allocations and pacing, complete immutable paginated weekly admin exports, and separately drafted/activated human-reviewed guidance for future original and hybrid GPT requests. Existing open-trade management remains independent of the hourly cadence and guidance changes.
+The owner approved the [hourly analysis and weekly evidence implementation](../releases/HOURLY-AI-AND-OWNER-REVIEW-20261214.md) on `codex/hourly-ai-owner-reviews-20261214`, [PR #309](https://github.com/AbdiqafarHashi1/newhashibot/pull/309), following merged PR #308. It implements genuine 5m/15m/1h/4h context, hourly original discovery, shared $100 allocations and pacing, complete immutable paginated weekly admin exports, and separately drafted/activated human-reviewed guidance for future original and hybrid GPT requests. Existing open-trade management remains independent of the hourly cadence and guidance changes.
 
 Verification uses controlled transports and actual additive database functions, including exports above1,000rows, missing-history labels, financial-source separation, byte-exact packet reconstruction, current guidance authority and spending reservations. It does not establish profitable timing, a signal frequency, learned model performance or a real API bill. No Gold Personal experiments or saved trading ledgers were regenerated. The connected project remains inactive; source merge and Phase5activation are separate.
 

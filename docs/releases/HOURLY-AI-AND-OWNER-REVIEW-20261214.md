@@ -4,7 +4,7 @@
 
 The owner approved hourly multi-timeframe GPT analysis, a shared maximum $100 API credit-period allowance, and a downloadable admin review of Signal Mode and every registered execution account. Weekly interpretation is a human review: the owner downloads the evidence, discusses it with ChatGPT, prepares a guidance file, and explicitly activates that guidance for future analysis while new-entry systems are stopped.
 
-Branch: `codex/hourly-ai-owner-reviews-20261214`, based on merged main `f647e765ecccf84513d90877d46dd30f5c681c18` / PR #308. This is an engineering release. It does not establish a trading edge, a win rate, a fixed number of signals or actual monthly provider consumption. Gold Personal research remains stopped and private.
+Branch: `codex/hourly-ai-owner-reviews-20261214`, [PR #309](https://github.com/AbdiqafarHashi1/newhashibot/pull/309), based on merged main `f647e765ecccf84513d90877d46dd30f5c681c18` / PR #308. The PR records the current merge status and hosted final-head receipts. This is an engineering release. It does not establish a trading edge, a win rate, a fixed number of signals or actual monthly provider consumption. Gold Personal research remains stopped and private.
 
 The existing Supabase project was read during this implementation and still returned `INACTIVE`. No production migrations, service restoration, paid GPT requests, Telegram deliveries, provider orders or billing changes were made. Source integration and hosted verification are separate from the owner-deferred Phase 5 connected setup.
 
