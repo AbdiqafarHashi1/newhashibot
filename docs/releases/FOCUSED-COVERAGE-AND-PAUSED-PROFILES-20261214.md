@@ -2,6 +2,8 @@
 
 Date: 14 December 2026, Africa/Nairobi. Branch: `codex/coverage-paused-profile-editing-20261214`. Base: merged main `b23bb4fafaf4b919a246565cee2901c935a644a5` from [PR #307](https://github.com/AbdiqafarHashi1/newhashibot/pull/307).
 
+Source release and authoritative hosted receipts: [PR #308](https://github.com/AbdiqafarHashi1/newhashibot/pull/308).
+
 ## Outcome and scope
 
 The owner requested a smaller focused universe, broad shared GPT analysis at a sensible cadence, neutral opportunity selection and a simple profile editor available while the brains are off. This release implements those operating rules. The initial defaults are engineering choices; no paid model experiment, market-performance study, winning-signal frequency or empirically optimal cadence is claimed.
@@ -99,7 +101,7 @@ The previous release [PR #307](https://github.com/AbdiqafarHashi1/newhashibot/pu
 
 ## Exact continuation
 
-1. Finish and pass this release's exact-source checks, publish its source PR and merge only after the hosted gates succeed.
+1. Read PR #308's merged status and exact-head hosted receipts. If it is not yet merged, complete those gates before deployment; otherwise continue from its merged source without repeating the completed implementation or economic research.
 2. Preserve this additive migration after `20261214052337_ai_standard_profiles.sql`. Deploy matching functions/frontend during the owner-directed Phase 5 setup; do not apply only the UI or only the catalog migration.
 3. Restore and inspect the connected project through the existing setup sequence. Read back the actual saved catalog and source defaults, configure verified market feeds, model access/prices and the real shared paid allowance, and confirm scanner scheduling.
 4. Run scoped private discovery to record actual input/output usage, latency, symbol coverage, skip reasons, profile binding and empty-result behavior. Then verify the intended channel and demo account lifecycle with actual authorized delivery/provider receipts.
