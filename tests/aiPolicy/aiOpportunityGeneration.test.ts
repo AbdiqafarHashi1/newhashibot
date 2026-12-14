@@ -76,12 +76,12 @@ test('new plans cannot claim an incompatible profile, horizon, management or uns
 });
 test('demand scopes constrain each symbol and stable evidence identity excludes the request clock',async()=>{
  const policy=opportunityPolicy(),options={requested:2,failed:[],consumerCatalog:AI_DEFAULT_CONSUMER_CATALOG,consumerProfileIds:['SIGNAL_CRYPTO','PERSONAL_CRYPTO'] as const,
-  consumerScopes:[{profileId:'SIGNAL_CRYPTO' as const,symbols:['BTCUSDT']},{profileId:'PERSONAL_CRYPTO' as const,symbols:['ETHUSDT']}]};
+  consumerScopes:[{profileId:'SIGNAL_CRYPTO' as const,symbols:['BTCUSDT']},{profileId:'PERSONAL_CRYPTO' as const,symbols:['ETHUSDT']}],ownerGuidance:{revision:1,active:null}};
  const observations=[observation(),observation('ETHUSDT')],input=await buildAiOpportunityInput(observations,policy,now,options),later=await buildAiOpportunityInput(observations,policy,now+1000,options);
  assert.notEqual(await aiOpportunityHash(input),await aiOpportunityHash(later));assert.deepEqual(aiOpportunityEvidenceScope(input),aiOpportunityEvidenceScope(later));
  const response=await opportunityResponse(input);assert.deepEqual((response.structured as any).plans[0].profileIds,['SIGNAL_CRYPTO']);
  (response.structured as any).plans[0].profileIds=['PERSONAL_CRYPTO'];await assert.rejects(opportunityPlansFromResponse(input,response,now),/OUTPUT_CONSUMER_SCOPE/);
- await assert.rejects(buildAiOpportunityInput(observations,policy,now,{requested:2,failed:[],consumerCatalog:AI_DEFAULT_CONSUMER_CATALOG,consumerProfileIds:[],consumerScopes:[]}),/CONSUMER_SCOPE_REQUIRED/);
+ await assert.rejects(buildAiOpportunityInput(observations,policy,now,{requested:2,failed:[],consumerCatalog:AI_DEFAULT_CONSUMER_CATALOG,consumerProfileIds:[],consumerScopes:[],ownerGuidance:{revision:1,active:null}}),/CONSUMER_SCOPE_REQUIRED/);
  await assert.rejects(buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[],...opportunityConsumerOptions(['ETHUSDT'])}),/NO_ELIGIBLE_CONSUMERS/);
  const tampered=structuredClone(input);(tampered.consumerProfiles[0] as any).maximumHoldingSeconds.SCALP=86400;
  await assert.rejects(opportunityPlansFromResponse(tampered,await opportunityResponse(tampered),now),/CONSUMER_INPUT_INVALID/);

@@ -27,8 +27,12 @@ export type TelegramPolicyOverview = {
 
 /** This is an authenticated admin request. Errors and incomplete responses never become default policies. */
 export async function telegramAdminAction(action: string, payload: Record<string, unknown> = {}) {
+  // Building a complete immutable report can outlast an ordinary settings read.
+  // Its SQL operation is bounded to120seconds; subsequent small pages keep the
+  // normal transport deadline and never turn a timeout into a partial download.
+  const timeout = action === 'OWNER_REVIEW_EXPORT_START' ? 125_000 : 12_000;
   const {data, error} = await supabase.functions.invoke('phase-o-agents', {
-    body: {action, ...payload}, signal: AbortSignal.timeout(12_000),
+    body: {action, ...payload}, signal: AbortSignal.timeout(timeout),
   });
   if (error) {
     let message = error.message;

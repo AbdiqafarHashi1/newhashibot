@@ -3,6 +3,7 @@ import {handleAiOpportunityAdminAction} from '../_shared/ai-opportunity-admin.ts
 import {handleScannerAiAdminAction} from '../_shared/scanner-ai-review-admin.ts';
 import {handleOpportunityScoutAdminAction} from '../_shared/opportunity-scout-admin.ts';
 import {handleWebNewsAdminAction} from '../_shared/web-news-research.ts';
+import {handleOwnerWeeklyReviewAction,OWNER_WEEKLY_REVIEW_ACTIONS} from '../_shared/owner-weekly-review.ts';
 import {readTelegramContentPolicy,saveTelegramContentPolicy} from '../_shared/telegram-content-policy.ts';
 import {customerTelegramLink} from '../_shared/customer-telegram-link.ts';
 import {freeGuideMessages} from '../_shared/free-guide.ts';
@@ -22,6 +23,7 @@ if(action==='SCANNER_AI_OVERVIEW'||action==='SAVE_SCANNER_AI_POLICY')return repl
 if(['AI_OPPORTUNITY_OVERVIEW','SAVE_AI_OPPORTUNITY_PROGRAM','AI_CONSUMER_PROFILE_EDIT_STATE','SAVE_AI_CONSUMER_PROFILE'].includes(action))return reply(await handleAiOpportunityAdminAction(db,user.id,body));
 if(action==='OPPORTUNITY_SCOUT_OVERVIEW'||action==='SAVE_OPPORTUNITY_SCOUT_POLICY')return reply(await handleOpportunityScoutAdminAction(db,user.id,body));
 if(action==='WEB_NEWS_OVERVIEW'||action==='SAVE_WEB_NEWS_POLICY')return reply(await handleWebNewsAdminAction(db,user.id,body));
+if(OWNER_WEEKLY_REVIEW_ACTIONS.some(value=>value===action))return reply(await handleOwnerWeeklyReviewAction(db,user.id,body));
 if(action==='TELEGRAM_CONTENT_POLICY')return reply(await readTelegramContentPolicy(db,user.id));
 if(action==='SAVE_TELEGRAM_CONTENT_POLICY')return reply(await saveTelegramContentPolicy(db,user.id,body));
 if(action==='LIST'){const names=['phase_o_agent_configurations','phase_o_campaigns','phase_o_destinations','phase_o_agent_jobs','phase_o_drafts','phase_o_approvals','phase_o_artifacts','phase_o_delivery_parts','phase_o_usage','phase_o_funnel_safe','ai_generation_budget_policy','ai_generation_model_prices'],data:Record<string,unknown>={},unavailable:string[]=[];await Promise.all(names.map(async name=>{let q=db.from(name).select('*');if(['phase_o_agent_jobs','phase_o_drafts','phase_o_delivery_parts'].includes(name))q=q.order('created_at',{ascending:false});const r=await q.limit(100);data[name]=r.data??[];if(r.error)unavailable.push(name)}));return reply({state:unavailable.length?'PARTIAL':'OK',data,unavailable})}
@@ -29,6 +31,7 @@ if(action==='AI_USAGE'){const r=await db.rpc('ai_generation_usage_overview');if(
 if(action==='SAVE_AI_BUDGET'){
  const fields=['daily_cost_cap_microusd','period_cost_cap_microusd','daily_token_cap','period_token_cap'];
  if(fields.some(k=>!Number.isSafeInteger(body[k])||body[k]<0)||typeof body.enabled!=='boolean')throw Error('INVALID_AI_BUDGET');
+ if(body.period_cost_cap_microusd>100_000_000)throw Error('AI_PERIOD_LIMIT_EXCEEDS_100_USD');
  const r=await db.rpc('save_ai_generation_budget',{p_actor:user.id,p_enabled:body.enabled,p_daily_cost_cap_microusd:body.daily_cost_cap_microusd,p_period_cost_cap_microusd:body.period_cost_cap_microusd,p_daily_token_cap:body.daily_token_cap,p_period_token_cap:body.period_token_cap,p_credit_period_start:body.credit_period_start||null,p_credit_period_end:body.credit_period_end||null});if(r.error)throw Error(r.error.message);const policy=Array.isArray(r.data)?r.data.length===1?r.data[0]:null:r.data;if(!policy||policy.id!==1)throw Error('AI_BUDGET_SAVE_UNCONFIRMED');return reply({state:'SAVED',policy});
 }
 if(action==='SAVE_AI_MODEL_PRICE'){

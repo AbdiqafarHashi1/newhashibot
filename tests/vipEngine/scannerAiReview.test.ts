@@ -9,6 +9,7 @@ import {reviewScannerCandidates} from '../../supabase/functions/_shared/scanner-
 import type {AiGenerationResult} from '../../supabase/functions/_shared/ai-generation.ts';
 import {handleScannerAiAdminAction} from '../../supabase/functions/_shared/scanner-ai-review-admin.ts';
 import {signalProfileReceipt,signalProfileReasons} from '../../supabase/functions/_shared/signal-consumer-profile.ts';
+import type {OwnerGuidanceSnapshot} from '../../supabase/functions/_shared/owner-weekly-review.ts';
 
 const now=Date.parse('2026-12-13T03:00:00Z');
 const policy:ScannerAiPolicy={id:1,version:2,mode:'SHADOW',max_candidates:12,max_rank_shift:2,daily_review_limit:24,min_interval_seconds:300,timeout_ms:8000,max_output_tokens:2400,approved_by:'owner',approved_at:new Date(now-60000).toISOString(),valid_until:new Date(now+7*86400000).toISOString()};
@@ -112,10 +113,11 @@ test('claims must cite actual candidate/source facts and cannot invent levels, p
 });
 
 function mockDb(mode:ScannerAiPolicy['mode']='SHADOW'){
-  const state={catalog:structuredClone(catalog),policy:{...policy,mode},reviews:new Map<string,any>(),claims:0,finishes:0,reads:0,finishFailure:false,policyChanged:false};
+  const state={catalog:structuredClone(catalog),guidance:{revision:1,active:null} as OwnerGuidanceSnapshot,guidanceUnavailable:false,policy:{...policy,mode},reviews:new Map<string,any>(),claims:0,finishes:0,reads:0,finishFailure:false,policyChanged:false};
   const db={from(name:string){state.reads++;const q:any={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,order:()=>q,limit:async()=>({data:[],error:null}),maybeSingle:async()=>({data:state.policy,error:null})};if(name!=='scanner_ai_review_policy'&&name!=='intelligence_events')throw Error('unexpected source');return q;},
     async rpc(name:string,args:any){
       if(name==='ai_consumer_profile_catalog')return {data:state.catalog.profiles,error:null};
+      if(name==='load_ai_owner_guidance')return state.guidanceUnavailable?{data:null,error:{message:'OWNER_GUIDANCE_SNAPSHOT_UNAVAILABLE'}}:{data:structuredClone(state.guidance),error:null};
       if(name==='begin_scanner_ai_review'){
         state.claims++;const old=state.reviews.get(args.p_batch_key);if(old)return {data:{state:'CACHED',review:old},error:null};
         const i=args.p_input,row={id:'review-fixture',claim_token:'claim-fixture',batch_key:args.p_batch_key,scope:i.scope,pipeline_mode:i.pipelineMode,policy_version:state.policy.version,mode:state.policy.mode,status:'PENDING',expires_at:i.expiresAt,baseline_order:i.baselineOrder,baseline_winners:i.baselineWinners,selected_order:i.baselineOrder,selected_winners:i.baselineWinners};
@@ -323,4 +325,32 @@ test('missing catalog and a revision change before commit fail closed without ch
  let calls=0;
  const noCatalog=await reviewScannerCandidates({rpc:async()=>({data:null,error:{message:'missing'}})},[fit],{...options,generate:async()=>{calls++;throw Error('must not run');}});
  assert.deepEqual(noCatalog.approvedIds,[]);assert.equal(noCatalog.receipt.reason,'AI_CONSUMER_PROFILE_CATALOG_UNAVAILABLE');assert.equal(calls,0);
+});
+
+test('reviewed guidance reaches hybrid Signal Mode with a versioned receipt while frozen candidate terms stay unchanged',async()=>{
+ const {db,state}=mockDb('REVIEW');
+ state.guidance={revision:2,active:{id:'10000000-0000-4000-8000-000000000001',version:1,title:'Weekly owner review',
+  content:'Examine breakout follow-through carefully where recent liquidity is thin. Hold when current evidence is inconclusive.',profileIds:['SIGNAL_CRYPTO'],
+  periodStart:'2026-12-01T00:00:00.000Z',periodEnd:'2026-12-08T00:00:00.000Z',sourceFilename:'review.md',sha256:'a'.repeat(64),createdAt:'2026-12-09T00:00:00.000Z'}};
+ const source=candidates(),before=structuredClone(source);let paidInput:ScannerReviewInput|undefined;
+ const result=await reviewScannerCandidates(db,source,{...options,requireReview:true,generate:async(_db,r)=>{
+  paidInput=r.input as ScannerReviewInput;assert.deepEqual(paidInput.ownerGuidance,state.guidance);
+  assert.match(r.instructions,/not current market evidence/);
+  return aiResult(r.requestKey,approvalOutput(paidInput));
+ }});
+ assert.equal(result.receipt.status,'REVIEW_SELECTED');assert.deepEqual(source,before);
+ const receipt=[...state.reviews.values()][0];assert.equal(receipt.provenance.ownerGuidanceRevision,2);assert.equal(receipt.provenance.ownerGuidanceHash,'a'.repeat(64));
+ assert.notEqual(await scannerReviewBatchKey(paidInput!,policy.version),await scannerReviewBatchKey({...paidInput!,ownerGuidance:{revision:3,active:null}},policy.version));
+});
+
+test('missing or changed active guidance cannot silently authorize hybrid candidates',async()=>{
+ const missing=mockDb('REVIEW');missing.state.guidanceUnavailable=true;let calls=0;
+ const held=await reviewScannerCandidates(missing.db,candidates(),{...options,requireReview:true,generate:async()=>{calls++;throw Error('unexpected');}});
+ assert.deepEqual(held.approvedIds,[]);assert.equal(held.receipt.reason,'OWNER_GUIDANCE_SNAPSHOT_UNAVAILABLE');assert.equal(calls,0);assert.equal(missing.state.claims,0);
+ const changed=mockDb('REVIEW');
+ const stale=await reviewScannerCandidates(changed.db,candidates(),{...options,requireReview:true,generate:async(_db,r)=>{
+  calls++;changed.state.guidance={revision:2,active:null};return aiResult(r.requestKey,approvalOutput(r.input as ScannerReviewInput));
+ }});
+ assert.equal(calls,1);assert.deepEqual(stale.approvedIds,[]);assert.equal(stale.receipt.reason,'SCANNER_AI_GUIDANCE_CHANGED');
+ assert.equal([...changed.state.reviews.values()][0].safe_reason,'SCANNER_AI_GUIDANCE_CHANGED');
 });

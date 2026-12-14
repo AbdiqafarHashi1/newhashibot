@@ -58,7 +58,7 @@ export async function telegramGodModeFixture(page: Page) {
     }
     if (body.action === 'AI_USAGE') {
       if (budgetSaved && control.failBudgetReadback) return route.fulfill({status: 503, json: {error: 'Fixture allowance readback unavailable'}});
-      return route.fulfill({json: {policy: budget, requests: [], usage: {day_cost_microusd: 1_000_000, period_cost_microusd: 5_000_000, day_tokens: 100, period_tokens: 500}}});
+      return route.fulfill({json: {policy: budget, requests: [], usage: {day_cost_microusd: 1_000_000, period_cost_microusd: 5_000_000, day_tokens: 100, period_tokens: 500}, allocation: {version: 1, maximum_period_microusd: 100_000_000, ...Object.fromEntries(['discovery','news','channels','reserve'].map(key => [key, {allocated_microusd: Math.floor(budget.period_cost_cap_microusd * (key === 'discovery' ? .7 : .1)), charged_microusd: key === 'discovery' ? 5_000_000 : 0}]))}}});
     }
     if (body.action === 'SAVE_AI_BUDGET') {budget = {...budget, ...body}; budgetSaved = true; return route.fulfill({json: {state: 'SAVED', policy: budget}});}
     if (body.action === 'SCANNER_AI_OVERVIEW') {

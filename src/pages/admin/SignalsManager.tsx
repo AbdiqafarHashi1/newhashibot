@@ -1,6 +1,7 @@
 import {callEdgeFunction} from '../../lib/edgeFunctionStatus';
 import {isOwnerPreview} from '../../lib/ownerPreview/state';
 import {ConditionalSignalsPanel} from '../../components/operations/ConditionalSignalsPanel';
+import {OwnerWeeklyReview} from '../../components/operations/OwnerWeeklyReview';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../../components/layout/AdminLayout';
@@ -90,7 +91,7 @@ export default function SignalsManager() {
   const [params, setParams] = useSearchParams();
   const market = signalMarketScope(params.get('market') ?? params.get('mode'));
   const requestedTab = params.get('tab');
-  const tab = requestedTab && ['readiness', 'strategies', 'activity', 'archive'].includes(requestedTab) ? requestedTab : 'activity';
+  const tab = requestedTab && ['readiness', 'strategies', 'activity', 'archive', 'review'].includes(requestedTab) ? requestedTab : 'activity';
   const changeView = (key: 'market' | 'tab', value: string) => setParams(previous => { const next = new URLSearchParams(previous); next.set(key, value); if (key === 'market') next.delete('mode'); return next; });
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const loadGeneration = useRef(0);
@@ -238,10 +239,11 @@ export default function SignalsManager() {
     <AdminLayout><main className="mx-auto max-w-7xl space-y-5 pb-8">
       <header><p className="text-xs font-semibold uppercase tracking-widest text-blue-300">Trading modes</p><h1 className="mt-2 text-3xl font-bold">Signals &amp; Scanner</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400">Manage Crypto VIP and Forex &amp; Gold VIP strategies, scanner preparation, publication and reference outcomes.</p></header>
       <nav aria-label="Signal markets" className="flex flex-wrap gap-2">{([['all', 'Both VIP channels', 'ALL'], ['crypto', 'Crypto VIP', 'VIP_CRYPTO'], ['forex', 'Forex & Gold VIP', 'VIP_FOREX_GOLD']] as const).map(([value, label, scope]) => <button type="button" key={value} aria-pressed={market === scope} onClick={() => changeView('market', value)} className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-medium ${market === scope ? 'border-blue-500 bg-blue-600 text-white' : 'border-zinc-700 text-zinc-300'}`}>{label}</button>)}</nav>
-      <nav aria-label="Signal workspace sections" className="flex flex-wrap gap-2">{([['activity', 'Publication & outcomes'], ['strategies', 'Strategies & watchlists'], ['readiness', 'Activation readiness'], ['archive', 'Legacy signal records']] as const).map(([value, label]) => <button type="button" key={value} aria-current={tab === value ? 'page' : undefined} onClick={() => changeView('tab', value)} className={`min-h-10 rounded-lg border px-3 py-2 text-sm ${tab === value ? 'border-cyan-600 bg-cyan-950 text-cyan-200' : 'border-zinc-800 text-zinc-400'}`}>{label}</button>)}</nav>
+      <nav aria-label="Signal workspace sections" className="flex flex-wrap gap-2">{([['activity', 'Publication & outcomes'], ['strategies', 'Strategies & watchlists'], ['review', 'Weekly evidence & guidance'], ['readiness', 'Activation readiness'], ['archive', 'Legacy signal records']] as const).map(([value, label]) => <button type="button" key={value} aria-current={tab === value ? 'page' : undefined} onClick={() => changeView('tab', value)} className={`min-h-10 rounded-lg border px-3 py-2 text-sm ${tab === value ? 'border-cyan-600 bg-cyan-950 text-cyan-200' : 'border-zinc-800 text-zinc-400'}`}>{label}</button>)}</nav>
       <SignalModeReadinessPanel compact={tab !== 'readiness'} market={market}/>
       {tab === 'activity' && <PublicationJournal key={market} market={market}/>}
       {tab === 'strategies' && <SignalModeStrategies market={market}/>}
+      {tab === 'review' && <OwnerWeeklyReview/>}
       {tab === 'archive' && <section className="space-y-4 rounded-2xl border border-zinc-800 p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
         <div>

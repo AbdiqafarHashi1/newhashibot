@@ -7,6 +7,7 @@ import {generateAiOpportunities} from '../../supabase/functions/_shared/ai-oppor
 import {AI_DEFAULT_CONSUMER_CATALOG as catalog,AI_CONSUMER_PROFILES} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
 import {createAiOpportunityFeed} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
 import {AI_CORE_CRYPTO_SYMBOLS,AI_FOCUSED_FOREX_SYMBOLS} from '../../supabase/functions/_shared/ai-opportunity-universe.ts';
+import {AI_CONTEXT_FRAME_MS,type AiContextFrame} from '../../supabase/functions/_shared/ai-opportunity-multiframe.ts';
 
 const policy=opportunityPolicy(),now=SOURCE_AT+10000;
 const roster=[{market:'crypto' as const,symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true,position:0},{market:'crypto' as const,symbol:'ETHUSDT',source_symbol:'ETHUSDT',enabled:true,position:1}];
@@ -51,6 +52,7 @@ test('a completed empty result is not re-requested and a mixed batch analyzes on
   from(table:string){const q:any={};for(const method of ['select','eq','in','gt','gte','order','limit','single','maybeSingle'])q[method]=()=>q;
    q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?program:table==='ai_opportunity_roster'?roster:['vip_engine_state','vip_native_signal_state'].includes(table)?null:[],error:null}).then(resolve);return q;},
   async rpc(name:string,args:any){
+   if(name==='load_ai_owner_guidance')return {data:{revision:1,active:null},error:null};
    if(name==='ai_consumer_profile_catalog')return {data:AI_CONSUMER_PROFILES,error:null};
    if(name==='ai_consumer_profile_demand')return {data:{revision:1,shadow:false,scopes:[{profileId:'SIGNAL_CRYPTO',symbols:['BTCUSDT','ETHUSDT'],consumerCount:1,audienceCount:1,accountCount:0}]},error:null};
    if(name==='ai_unreviewed_opportunity_observations')return {data:args.p_observations.filter((o:any)=>!reviewed.has(fingerprint(o))).map((o:any)=>o.id),error:null};
@@ -63,14 +65,14 @@ test('a completed empty result is not re-requested and a mixed batch analyzes on
   },
  };
  const fetcher:typeof fetch=async url=>{
-  const frame=new URL(String(url)).searchParams.get('interval'),width=frame==='15m'?900000:3600000,closedAt=Math.floor(clock/width)*width;
+  const frame=new URL(String(url)).searchParams.get('interval') as AiContextFrame,width=AI_CONTEXT_FRAME_MS[frame],closedAt=Math.floor(clock/width)*width;
   const values=Array.from({length:61},(_,i)=>{const opened=closedAt-(60-i)*width,close=100+i*.01;return [opened,close-.01,close+.5,close-.5,close,100,opened+width-1,10000,20,50,5000,'0'];});
   return new Response(JSON.stringify(values),{status:200});
  };
  const run=()=>discoverAiOpportunities(db,{now:()=>clock,fetcher,generate:async(d,input,p)=>generateAiOpportunities(d,input,p,async()=>{
   modelCalls++;const response=await opportunityResponse(input);response.structured={classification:'NO_OPPORTUNITY',assessment:'The current supplied evidence does not establish a suitable setup.',uncertainty:'Changing market conditions remain uncertain.',plans:[]};response.text=JSON.stringify(response.structured);return response;
  },()=>clock)});
- const first=await run();assert.equal(first.status,'NO_OPPORTUNITY');assert.equal(modelCalls,1);assert.equal(inputs[0].observations.length,2);
+ const first=await run();assert.equal(first.status,'NO_OPPORTUNITY',JSON.stringify(first));assert.equal(modelCalls,1);assert.equal(inputs[0].observations.length,4);
  clock+=20000;const repeated=await run();assert.equal(repeated.reason,'AI_MARKET_EVIDENCE_ALREADY_REVIEWED');assert.equal(modelCalls,1);
  clock=now+1800000;
  // Simulate ETH's new candle already being reviewed in another bounded batch.
@@ -87,6 +89,7 @@ test('one request covers five core coins, five observed trend candidates and six
  const inputs:any[]=[],queried:string[]=[];let modelCalls=0;
  const db={from(table:string){const q:any={};for(const name of ['select','eq','in','gt','gte','order','limit','single','maybeSingle'])q[name]=()=>q;q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?program:table==='ai_opportunity_roster'?fullRoster:['vip_engine_state','vip_native_signal_state'].includes(table)?null:[],error:null}).then(resolve);return q;},
   async rpc(name:string,args:any){
+   if(name==='load_ai_owner_guidance')return {data:{revision:1,active:null},error:null};
    if(name==='ai_consumer_profile_catalog')return {data:profiles,error:null};
    if(name==='ai_consumer_profile_demand')return {data:{revision:2,shadow:false,scopes},error:null};
    if(name==='ai_unreviewed_opportunity_observations')return {data:args.p_observations.map((o:any)=>o.id),error:null};
@@ -94,11 +97,11 @@ test('one request covers five core coins, five observed trend candidates and six
    if(name==='finish_ai_opportunity_generation'){assert.equal(args.p_reason,null);assert.deepEqual(args.p_plans,[]);return {data:{state:'NO_OPPORTUNITY',opportunity_ids:[]},error:null};}
    throw Error('UNEXPECTED_RPC:'+name);
   }};
- const candles=(symbol:string)=>Array.from({length:100},(_,i)=>{const at=SOURCE_AT-(99-i)*900000,close=symbol==='PEPEUSDT'?100:100+i;return {at,open:close-.1,high:close+1,low:close-1,close,volume:10000};});
- const result=await discoverAiOpportunities(db,{now:()=>now,fetcher:async url=>{const symbol=new URL(String(url)).searchParams.get('symbol')!;queried.push(symbol);return new Response(JSON.stringify(candles(symbol).map(b=>[b.at-900000,b.open,b.high,b.low,b.close,b.volume,b.at-1,1000000,100,5000,500000,'0'])),{status:200});},
-  forexReader:{provider:'mt5',identity:'mt5:fixture',configurationError:null,priceBasis:'MT5 owner feed bid · reference price',async load(symbol){queried.push(symbol);return {source:'fixture',error:null,candles:candles(symbol).map(b=>({...b,symbol,timeframe:'15m',market_type:'forex' as const,source:'fixture',open_time:new Date(b.at-900000).toISOString()}))};}},
+ const candles=(symbol:string,frame:AiContextFrame)=>Array.from({length:100},(_,i)=>{const width=AI_CONTEXT_FRAME_MS[frame],at=Math.floor(now/width)*width-(99-i)*width,close=symbol==='PEPEUSDT'?100:100+i;return {at,open:close-.1,high:close+1,low:close-1,close,volume:10000};});
+ const result=await discoverAiOpportunities(db,{now:()=>now,fetcher:async url=>{const params=new URL(String(url)).searchParams,symbol=params.get('symbol')!,frame=params.get('interval') as AiContextFrame;queried.push(symbol+':'+frame);return new Response(JSON.stringify(candles(symbol,frame).map(b=>[b.at-AI_CONTEXT_FRAME_MS[frame],b.open,b.high,b.low,b.close,b.volume,b.at-1,1000000,100,5000,500000,'0'])),{status:200});},
+  forexReader:{provider:'mt5',identity:'mt5:fixture',configurationError:null,priceBasis:'MT5 owner feed bid · reference price',async load(symbol,frame){queried.push(symbol+':'+frame);return {source:'fixture',error:null,candles:candles(symbol,frame as AiContextFrame).map(b=>({...b,symbol,timeframe:frame,market_type:'forex' as const,source:'fixture',open_time:new Date(b.at-AI_CONTEXT_FRAME_MS[frame as AiContextFrame]).toISOString()}))};}},
   generate:async(d,input,p)=>generateAiOpportunities(d,input,p,async()=>{modelCalls++;const response=await opportunityResponse(input);response.structured={classification:'NO_OPPORTUNITY',assessment:'The supplied market evidence does not yet establish a qualifying conditional setup.',uncertainty:'The next completed candles may change the available evidence.',plans:[]};response.text=JSON.stringify(response.structured);return response;},()=>now)});
- assert.equal(result.status,'NO_OPPORTUNITY',JSON.stringify(result));assert.equal(modelCalls,1);assert.equal(queried.length,21);assert.equal(inputs.length,1);
+ assert.equal(result.status,'NO_OPPORTUNITY',JSON.stringify(result));assert.equal(modelCalls,1);assert.equal(queried.length,69);assert.equal(new Set(queried).size,queried.length);assert.equal(inputs.length,1);
  const input=inputs[0];assert.equal(input.consumerProfileRevision,2);assert(input.consumerProfiles.every((p:any)=>p.revision===2));assert.equal(input.observations.length,16);
  const symbols=input.observations.map((o:any)=>o.symbol);for(const s of [...AI_CORE_CRYPTO_SYMBOLS,...AI_FOCUSED_FOREX_SYMBOLS])assert(symbols.includes(s));
  const trend=input.evidence.filter((e:any)=>e.kind==='AI_TREND_CANDIDATE');assert.equal(trend.length,5);assert(trend.every((e:any)=>e.facts.quoteVolume24h===96000000));assert(!symbols.includes('PEPEUSDT'));

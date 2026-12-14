@@ -1,4 +1,12 @@
-## 2026-12-14 — Focused coverage and paused shared-profile editing
+## 2026-12-14 — Hourly market analysis and owner weekly evidence
+
+Current continuation: `codex/hourly-ai-owner-reviews-20261214`, based on merged main `f647e765ecccf84513d90877d46dd30f5c681c18` / PR #308. The owner approved implementation end to end, with weekly analysis performed by the owner and ChatGPT using downloadable evidence. The [release report](../releases/HOURLY-AI-AND-OWNER-REVIEW-20261214.md) records hourly genuine multi-timeframe discovery, lossless compact input/cache handling, shared $100 task allocations, immutable admin exports and versioned reviewed guidance for original and hybrid GPT requests.
+
+Complete the source PR's required gates and merge, then follow the updated Phase 5 runbook for connected setup. Supabase was read during this turn and remains `INACTIVE`. No deployment, paid API request, message, order, billing mutation or economic-performance rerun is part of this implementation. Gold Personal remains stopped/private. Keep the existing signal/trade/provider/billing evidence; only temporary export copies expire. Local fixture and hosted SQL/browser results are engineering evidence, not live results.
+
+Local release checks passed: 356 combined AI/SQL/provider tests, 126 Signal Mode tests, 28 readiness/workspace/export tests, 15 shared-generation/web tests, strict types, edited frontend lint, production build and 40 Edge bundles. The source PR's final-head hosted results govern merge; read its current status before connected activation.
+
+## Earlier 2026-12-14 — Focused coverage and paused shared-profile editing
 
 Current continuation: `codex/coverage-paused-profile-editing-20261214`, [PR #308](https://github.com/AbdiqafarHashi1/newhashibot/pull/308), based on merged main `b23bb4fafaf4b919a246565cee2901c935a644a5` from [PR #307](https://github.com/AbdiqafarHashi1/newhashibot/pull/307). The [current release](../releases/FOCUSED-COVERAGE-AND-PAUSED-PROFILES-20261214.md) records the owner's requested five core crypto plus five rotating trends, Gold plus five Forex pairs, one broad fifteen-minute default GPT review, neutral opportunity decisions and simple paused-only profile editing. Read the linked PR's current merge/hosted status before continuing Phase 5. The prior standard-profile source is merged with all hosted gates green; the historical pending wording below is superseded.
 
