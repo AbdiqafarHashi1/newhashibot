@@ -1,5 +1,15 @@
 # Mission 1 experiment registry
 
+## December 14, 2026 · Standard profiles and abstention (engineering only)
+
+The owner approved shared profiles per mode and selective GPT discovery. The [implementation release](../releases/STANDARD-PROFILES-AND-ABSTENTION-20261214.md) records initial holding limits, immutable profile targeting, explicit successful abstention, per-observation paid-request deduplication, account-ranking repair and hybrid publication protection. The canonical TypeScript catalog is checked against an actual additive PostgreSQL migration with its real predecessors. Customer capital/provider permissions and existing position management remain authoritative.
+
+This is functional verification using model/provider/delivery fixtures, not a new strategy experiment, measured AI win rate, empirically optimal profile or performance promotion. Gold Personal research stays stopped and private; no historical grids or saved ledgers were regenerated. The backend remains `INACTIVE`; the next continuation is reviewed source integration and connected setup, not a repeat of completed economic research.
+
+## Earlier December 14, 2026 · Research paused; AI destination audit
+
+The owner's current direction stops Gold Personal research and prioritizes Signal Mode and AI execution. The [personalization audit](../releases/SIGNAL-EXECUTION-PERSONALIZATION-AUDIT-20261214.md) contains current code findings and a focused pure-function contract reproduction only. It is not a new market experiment, performance qualification or deployed activation. Preserve all private EA studies and ledgers. Current hosted project status is `INACTIVE`; consumer style preferences and identified repairs remain pending.
+
 ## December 13, 2026 · Capacity and storage follow-up (engineering only)
 
 [Execution capacity, exchange prop identity and storage](../releases/EXECUTION-CAPACITY-AND-STORAGE-20261213.md) records the owner's requested follow-up to merged PR #305. Native positions and outstanding entry reservations now share explicit physical capacity, symbol and correlated-risk limits, including the MT5 two-child management plan. A distinct CFT Bybit program uses purchased reset/day terms and existing reconciled cash/execution history. Repeated background writes and duplicate market input are reduced without deleting financial records.

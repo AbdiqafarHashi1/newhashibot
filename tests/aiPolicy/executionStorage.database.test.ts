@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import type {PGlite} from '@electric-sql/pglite';
-import {createAiOpportunityDatabase} from './aiOpportunity.database.fixtures.ts';
-import {SOURCE_AT,iso,observation,opportunityResponse} from './aiOpportunity.fixtures.ts';
+import {createAiOpportunityDatabase,preProfileAiOpportunityEvidenceScope} from './aiOpportunity.database.fixtures.ts';
+import {SOURCE_AT,iso,observation,opportunityResponse,opportunityConsumerOptions} from './aiOpportunity.fixtures.ts';
 import {buildAiOpportunityInput,opportunityPlansFromResponse,type AiOpportunityPolicy} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
 import {aiOpportunityHash,canonicalAiValue} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {owner} from '../telegram/contentPolicy.database.fixtures.ts';
@@ -18,8 +18,8 @@ test('actual storage migration removes only future duplicate text while preservi
   const policyRow=await row<AiOpportunityPolicy>(db,'select * from ai_opportunity_program');
   const policy={...policyRow,approved_at:new Date(policyRow.approved_at!).toISOString(),valid_until:new Date(policyRow.valid_until!).toISOString()};
   async function prepare(symbol:string,time:number){
-   const input=await buildAiOpportunityInput([observation(symbol,time)],policy,time,{requested:1,failed:[]});
-   const source={policyVersion:policy.version,observations:input.observations.map(o=>({id:o.id,identity:o.identity,bars:o.bars}))};
+   const input=await buildAiOpportunityInput([observation(symbol,time)],policy,time,{requested:1,failed:[],...opportunityConsumerOptions([symbol])});
+   const source=preProfileAiOpportunityEvidenceScope(input);
    const hash=await aiOpportunityHash(input),sourceKey=await aiOpportunityHash(source),canonical=canonicalAiValue(input);
    const args=[hash,sourceKey,JSON.stringify(input),canonical,policy.version,canonicalAiValue(source)];
    return {input,hash,canonical,args,begin:()=>row(db,'select begin_ai_opportunity_generation($1,$2,$3,$4,$5,$6) result',args).then(x=>x.result)};

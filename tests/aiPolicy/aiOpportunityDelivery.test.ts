@@ -8,6 +8,7 @@ import {admitAiCachedWebContext} from '../../supabase/functions/_shared/ai-oppor
 import {aiOpportunityRotation} from '../../supabase/functions/_shared/ai-opportunity-runtime.ts';
 import {handleAiOpportunityAdminAction} from '../../supabase/functions/_shared/ai-opportunity-admin.ts';
 import {aiManagementForOpportunity,immutableAiManagement,aiMappedPrice,type AiPriceMapping} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
+import {AI_CONSUMER_PROFILES} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
 
 async function media(full=false){
  const p=await opportunity(full?{tp2:105,management:{kind:'FULL_TARGET',tp1Fraction:1,breakEvenAfterTp1:false}}:{}),t1=SOURCE_AT+310000,t2=SOURCE_AT+610000;
@@ -30,6 +31,7 @@ test('AI Free image and text retain the linked milestone while dropping private 
  const serialized=JSON.stringify(card);for(const key of ['levels','priceBasis','stop','entryPrice','thesis','setupFamily'])assert(!serialized.includes(key));assert(!serialized.includes(p.thesis));
  const text=renderAiOpportunity({allowed:true,opportunity_id:p.id,plan_hash:p.provenance.planHash,event_id:tp1.id,plan:p,state,event:tp1,free_sampled:true,current_status:'ACTIVE'},'free',now);
  assert.match(text,/TP1 reached/);assert(!text.includes(p.thesis));assert.doesNotMatch(text,/Stop:|TP2:|Source entry reference:/);
+ assert.match(text,/Maximum hold from entry: 30 minutes/);
 });
 test('cached web context needs the successful matching paid receipt and remains labelled as a cited summary',()=>{
  const row={generation_id:'g',market:'crypto',request_key:'web-news:crypto:slot',report:'A sourced research summary. It is not a candle or independently verified article.',sources:[{url:'https://www.federalreserve.gov/newsevents/pressreleases/test.htm'}],as_of:iso(SOURCE_AT),expires_at:iso(SOURCE_AT+1800000)},receipt={id:'g',operation:'web_news_research',status:'SUCCEEDED',provider:'openai',request_key:row.request_key,response_id:'resp'};
@@ -45,10 +47,19 @@ test('shared discovery rotates the owner roster and excludes disabled markets an
 test('owner source save remains scoped, bounded and versioned without any paid model invocation',async()=>{
  const calls:any[]=[],policy=opportunityPolicy(),{id,version,approved_at,approved_by,...editable}=policy;void id;void version;void approved_at;void approved_by;
  const program={...editable,mode:'PUBLISH',valid_until:new Date(Date.now()+86400000).toISOString()},roster=[{market:'crypto',symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true}];
- const db={rpc:async(name:string,args:any)=>{calls.push({name,args});return {data:{program:{...policy,...program,version:3},roster},error:null};}};
- await handleAiOpportunityAdminAction(db,'owner',{action:'SAVE_AI_OPPORTUNITY_PROGRAM',expected_version:2,program,roster});assert.equal(calls[0].name,'save_ai_opportunity_program');assert.equal(calls[0].args.p_actor,'owner');assert.equal(calls[0].args.p_expected_version,2);
+ const db={rpc:async(name:string,args:any)=>{calls.push({name,args});return {data:name==='ai_consumer_profile_catalog'?AI_CONSUMER_PROFILES:name==='ai_consumer_profile_demand'?{revision:1,shadow:false,scopes:[]}:{program:{...policy,...program,version:3},roster},error:null};}};
+ const saved:any=await handleAiOpportunityAdminAction(db,'owner',{action:'SAVE_AI_OPPORTUNITY_PROGRAM',expected_version:2,program,roster});assert.equal(saved.profile_ready,true);const save=calls.find(c=>c.name==='save_ai_opportunity_program');assert.equal(save.args.p_actor,'owner');assert.equal(save.args.p_expected_version,2);
  for(const p of [{...program,account_order_authority:true},{...program,max_symbols_per_pass:13},{...program,valid_until:'2030-01-01T12:00:00'}])await assert.rejects(handleAiOpportunityAdminAction(db,'owner',{action:'SAVE_AI_OPPORTUNITY_PROGRAM',expected_version:2,program:p,roster}),/PROGRAM_INVALID|EXPIRY_REQUIRED/);
- assert.equal(calls.length,1);
+ assert.equal(calls.filter(c=>c.name==='save_ai_opportunity_program').length,1);
+});
+test('missing profile migration blocks enablement but preserves the existing emergency pause',async()=>{
+ const policy=opportunityPolicy(),{id,version,approved_at,approved_by,...editable}=policy;void id;void version;void approved_at;void approved_by;
+ const program={...editable,mode:'PUBLISH',valid_until:new Date(Date.now()+86400000).toISOString()},calls:string[]=[];
+ const db={async rpc(name:string,args:any){calls.push(name);return name==='ai_consumer_profile_catalog'?{data:null,error:{message:'function missing'}}:{data:{program:{...policy,...args.p_program,version:3},roster:[]},error:null};}};
+ await assert.rejects(handleAiOpportunityAdminAction(db,'owner',{action:'SAVE_AI_OPPORTUNITY_PROGRAM',expected_version:2,program}),/DEPLOYMENT_REQUIRED/);
+ assert(!calls.includes('save_ai_opportunity_program'));
+ const paused:any=await handleAiOpportunityAdminAction(db,'owner',{action:'SAVE_AI_OPPORTUNITY_PROGRAM',expected_version:2,program:{...program,mode:'OFF'}});
+ assert.equal(paused.state,'SAVED');assert.equal(paused.program.mode,'OFF');assert.equal(paused.profile_ready,false);
 });
 test('private account price mapping preserves the source hash and rounds only toward a tighter declared plan',async()=>{
  const p=await opportunity(),mapping:AiPriceMapping={schema:'ai-price-mapping/v1',sourceCurrency:'USDT',executionCurrency:'USD',rate:.997,tickSize:.05,evidenceId:'verified-fx-conversion',observedAt:iso(SOURCE_AT+10000)};

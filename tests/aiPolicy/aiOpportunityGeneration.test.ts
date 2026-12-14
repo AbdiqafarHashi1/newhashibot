@@ -1,29 +1,86 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {activeAiOpportunityPolicy,buildAiOpportunityInput,opportunityPlansFromResponse,generateAiOpportunities} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
+import {activeAiOpportunityPolicy,buildAiOpportunityInput,opportunityPlansFromResponse,generateAiOpportunities,aiOpportunityEvidenceScope,AI_OPPORTUNITY_DECISION_POLICY} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
 import {aiOpportunityHash,verifyAiOpportunityPlanHash} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {createAiOpportunityFeed,loadAiOpportunitySourceQuote,AI_SPOT_BASIS,AI_SPOT_IDENTITY} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
-import {opportunity,opportunityPolicy,opportunityResponse,observation,SOURCE_AT,iso} from './aiOpportunity.fixtures.ts';
+import {opportunity,opportunityPolicy,opportunityResponse,observation,opportunityConsumerOptions,SOURCE_AT,iso} from './aiOpportunity.fixtures.ts';
 const now=SOURCE_AT+10000;
 test('one independent market batch uses real candles, admitted evidence and one bounded shared generation call',async()=>{
- const policy=opportunityPolicy(),input=await buildAiOpportunityInput([observation()],policy,now,{requested:2,failed:['EURUSD:FEED_UNAVAILABLE']});
+ const policy=opportunityPolicy(),input=await buildAiOpportunityInput([observation()],policy,now,{requested:2,failed:['EURUSD:FEED_UNAVAILABLE'],...opportunityConsumerOptions()});
  assert.equal(input.observations[0].strategyIds.length,0);assert.equal(input.coverage.available,1);assert.match(input.coverage.news,/unavailable/i);
+ assert.deepEqual(input.consumerProfiles.map(p=>p.id),['PERSONAL_CRYPTO','SIGNAL_CRYPTO']);assert.deepEqual(input.decisionPolicy,AI_OPPORTUNITY_DECISION_POLICY);
+ assert.equal(input.entryQuality.maximumChaseR,0.25);assert.equal(input.entryQuality.minimumWeightedRewardR,1.5);
  let calls=0;const response=await opportunityResponse(input);const r=await generateAiOpportunities({},input,policy,async(_db,request)=>{calls++;assert.equal(request.operation,'ai_opportunity_generation');assert.equal(request.requestKey,response.requestKey);assert.equal(request.modelTier,'deep');assert.equal(request.timeoutMs,8000);return response;},()=>now);
  assert.equal(calls,1);assert.equal(r.plans.length,1);assert(await verifyAiOpportunityPlanHash(r.plans[0]));assert.equal(r.plans[0].provenance.sourceHash,await aiOpportunityHash(observation()));assert.equal(r.plans[0].expiresAt,iso(SOURCE_AT+6*300000));
+ assert.deepEqual(r.plans[0].consumerProfile,{schema:'ai-consumer-profile-binding/v1',revision:1,profileIds:['PERSONAL_CRYPTO','SIGNAL_CRYPTO']});
 });
 test('OFF, missing approvals, disabled tracks, future/stale evidence and forged responses never become plans',async()=>{
  const policy=opportunityPolicy();for(const altered of [{...policy,mode:'OFF'}, {...policy,valid_until:'garbage'}, {...policy,scalp_enabled:false,intraday_enabled:false}])assert.equal(activeAiOpportunityPolicy(altered,now),false);
- const stale=observation();stale.bars=stale.bars.slice(0,-1);await assert.rejects(buildAiOpportunityInput([stale],policy,now,{requested:1,failed:[]}),/EVIDENCE_UNAVAILABLE/);
- const input=await buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[]});const response=await opportunityResponse(input);
+ const stale=observation();stale.bars=stale.bars.slice(0,-1);await assert.rejects(buildAiOpportunityInput([stale],policy,now,{requested:1,failed:[],...opportunityConsumerOptions()}),/EVIDENCE_UNAVAILABLE/);
+ const input=await buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[],...opportunityConsumerOptions()});const response=await opportunityResponse(input);
  await assert.rejects(opportunityPlansFromResponse(input,{...response,provider:'gemini'},now),/RECEIPT_OR_EXPIRY/);
  await assert.rejects(opportunityPlansFromResponse(input,{...response,requestKey:'another-request'},now),/RECEIPT_OR_EXPIRY/);
  const raw=structuredClone(response.structured) as any;raw.plans[0].evidenceIds.push('invented-headline');await assert.rejects(opportunityPlansFromResponse(input,{...response,structured:raw},now),/EVIDENCE_REFERENCE_INVALID/);
  raw.plans[0].evidenceIds.pop();raw.plans[0].stop=0;await assert.rejects(opportunityPlansFromResponse(input,{...response,structured:raw},now),/GEOMETRY/);
- const intradayInput=await buildAiOpportunityInput([observation()],{...policy,scalp_enabled:false},now,{requested:1,failed:[]});await assert.rejects(opportunityPlansFromResponse(intradayInput,await opportunityResponse(intradayInput),now),/OUTPUT_SCOPE/);
+ await assert.rejects(buildAiOpportunityInput([observation()],{...policy,scalp_enabled:false},now,{requested:1,failed:[],...opportunityConsumerOptions()}),/NO_ELIGIBLE_CONSUMERS/);
 });
 test('a genuine no-opportunity result stays empty rather than using a fake template or trade quota',async()=>{
- const input=await buildAiOpportunityInput([observation()],opportunityPolicy(),now,{requested:1,failed:[]}),response=await opportunityResponse(input);
- response.structured={classification:'NO_OPPORTUNITY',assessment:'Current structure does not justify a new conditional plan.',uncertainty:'The supplied context remains mixed and incomplete.',plans:[]};assert.deepEqual(await opportunityPlansFromResponse(input,response,now),[]);
+ const policy=opportunityPolicy(),input=await buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[],...opportunityConsumerOptions()}),response=await opportunityResponse(input);
+ const empty={classification:'NO_OPPORTUNITY',assessment:'Current structure does not justify a new conditional plan.',uncertainty:'The supplied context remains mixed and incomplete.',plans:[]};response.structured=empty;
+ let calls=0;const result=await generateAiOpportunities({},input,policy,async()=>{calls++;return response;},()=>now);
+ assert.equal(calls,1);assert.deepEqual(result.plans,[]);assert.equal(input.decisionPolicy.minimumPlans,0);assert.equal(input.decisionPolicy.retryForTrade,false);
+ const withPlans=(await opportunityResponse(input)).structured as {plans:unknown[]};
+ for(const structured of [{...empty,classification:'OPPORTUNITIES'}, {...empty,plans:withPlans.plans}])await assert.rejects(opportunityPlansFromResponse(input,{...response,structured},now),/OUTPUT_INVALID/);
+});
+test('invalid proposals fail once without a replacement call or a template signal',async()=>{
+ const policy=opportunityPolicy(),input=await buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[],...opportunityConsumerOptions()}),response=await opportunityResponse(input);
+ (response.structured as any).plans[0].maxChaseR=0.5;let calls=0;
+ await assert.rejects(generateAiOpportunities({},input,policy,async()=>{calls++;return response;},()=>now),/PROFILE_CHASE_LIMIT/);assert.equal(calls,1);
+});
+test('plan text cannot invent certainty or a win rate while technical numbers and empty-result explanations remain valid',async()=>{
+ const input=await buildAiOpportunityInput([observation()],opportunityPolicy(),now,{requested:1,failed:[],...opportunityConsumerOptions()}),response=await opportunityResponse(input);
+ for(const [field,text] of [
+  ['thesis','Guaranteed profit with a 99% win rate from this confirmed market structure.'],
+  ['setupFamily','Risk-free continuation with certain profit'],
+  ['invalidationReason','This setup cannot lose because the price will rise.'],
+  ['thesis','The model gives this setup a confidence score of 98%.'],
+ ]){const structured=structuredClone(response.structured) as any;structured.plans[0][field]=text;await assert.rejects(opportunityPlansFromResponse(input,{...response,structured},now),/UNSUPPORTED_PERFORMANCE_CLAIM/);}
+ const technical=structuredClone(response.structured) as any;
+ technical.plans[0].thesis='Price closed at 100 within the observed 98–102 range; a future close above 100 is required. The declared exit takes 50% at the first target.';
+ assert.equal((await opportunityPlansFromResponse(input,{...response,structured:technical},now)).length,1);
+ const empty={classification:'NO_OPPORTUNITY',assessment:'No win rate or probability of profit can be inferred from this mixed evidence.',uncertainty:'Returns are not guaranteed; current structure does not justify a conditional plan.',plans:[]};
+ assert.deepEqual(await opportunityPlansFromResponse(input,{...response,structured:empty},now),[]);
+});
+test('new plans cannot claim an incompatible profile, horizon, management or unsupported price geometry',async()=>{
+ const input=await buildAiOpportunityInput([observation()],opportunityPolicy(),now,{requested:1,failed:[],...opportunityConsumerOptions()}),response=await opportunityResponse(input);
+ const cases:[string,(row:any)=>void,RegExp][]=[
+  ['missing consumer',(r)=>delete r.profileIds,/OUTPUT_SCOPE/],
+  ['undemanded consumer',(r)=>r.profileIds=['FUNDED_CRYPTO'],/OUTPUT_CONSUMER_SCOPE/],
+  ['duplicate consumer',(r)=>r.profileIds=['SIGNAL_CRYPTO','SIGNAL_CRYPTO'],/OUTPUT_CONSUMER_SCOPE/],
+  ['intraday on five minutes',(r)=>r.track='INTRADAY',/OUTPUT_SCOPE/],
+  ['longer than subscriber hold',(r)=>r.maxHoldBars=13,/PROFILE_HOLDING_LIMIT/],
+  ['fraction changed',(r)=>r.management.tp1Fraction=0.25,/PROFILE_MANAGEMENT_UNSUPPORTED/],
+  ['unprotected runner',(r)=>r.management.breakEvenAfterTp1=false,/PROFILE_MANAGEMENT_UNSUPPORTED/],
+  ['first target less than one R',(r)=>r.tp1=104,/PROFILE_REWARD_INSUFFICIENT/],
+  ['runner less than two R',(r)=>r.tp2=109.9,/PROFILE_REWARD_INSUFFICIENT/],
+  ['tiny structural stop',(r)=>r.stop=99,/OBSERVED_GEOMETRY/],
+  ['wide structural stop',(r)=>r.stop=80,/OBSERVED_GEOMETRY/],
+  ['distant target',(r)=>r.tp2=149,/OBSERVED_GEOMETRY/],
+  ['invented confidence',(r)=>r.winProbability=0.99,/OUTPUT_SCOPE/],
+ ];
+ for(const [name,change,error] of cases){const structured=structuredClone(response.structured) as any;change(structured.plans[0]);await assert.rejects(opportunityPlansFromResponse(input,{...response,structured},now),error,name);}
+});
+test('demand scopes constrain each symbol and stable evidence identity excludes the request clock',async()=>{
+ const policy=opportunityPolicy(),options={requested:2,failed:[],consumerProfileIds:['SIGNAL_CRYPTO','PERSONAL_CRYPTO'] as const,
+  consumerScopes:[{profileId:'SIGNAL_CRYPTO' as const,symbols:['BTCUSDT']},{profileId:'PERSONAL_CRYPTO' as const,symbols:['ETHUSDT']}]};
+ const observations=[observation(),observation('ETHUSDT')],input=await buildAiOpportunityInput(observations,policy,now,options),later=await buildAiOpportunityInput(observations,policy,now+1000,options);
+ assert.notEqual(await aiOpportunityHash(input),await aiOpportunityHash(later));assert.deepEqual(aiOpportunityEvidenceScope(input),aiOpportunityEvidenceScope(later));
+ const response=await opportunityResponse(input);assert.deepEqual((response.structured as any).plans[0].profileIds,['SIGNAL_CRYPTO']);
+ (response.structured as any).plans[0].profileIds=['PERSONAL_CRYPTO'];await assert.rejects(opportunityPlansFromResponse(input,response,now),/OUTPUT_CONSUMER_SCOPE/);
+ await assert.rejects(buildAiOpportunityInput(observations,policy,now,{requested:2,failed:[],consumerProfileIds:[],consumerScopes:[]}),/CONSUMER_SCOPE_REQUIRED/);
+ await assert.rejects(buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[],...opportunityConsumerOptions(['ETHUSDT'])}),/NO_ELIGIBLE_CONSUMERS/);
+ const tampered=structuredClone(input);(tampered.consumerProfiles[0] as any).maximumHoldingSeconds.SCALP=86400;
+ await assert.rejects(opportunityPlansFromResponse(tampered,await opportunityResponse(tampered),now),/CONSUMER_INPUT_INVALID/);
 });
 test('account basis quote is an actual fresh last trade, never a re-timestamped candle open',async()=>{
  const base=await opportunity(),p=await opportunity({source:{...base.source,identity:AI_SPOT_IDENTITY,priceBasis:AI_SPOT_BASIS}});

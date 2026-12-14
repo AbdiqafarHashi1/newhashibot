@@ -1,6 +1,12 @@
 import {PGlite} from '@electric-sql/pglite';
 import {readFile} from 'node:fs/promises';
 import {createDb as createContentPolicyDatabase} from '../telegram/contentPolicy.database.fixtures.ts';
+import type {AiOpportunityInput} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
+/** The predecessor-only SQL tests intentionally retain that migration's source
+ * scope. New-profile tests use aiOpportunityEvidenceScope and the actual new SQL. */
+export function preProfileAiOpportunityEvidenceScope(input:AiOpportunityInput){
+ return {policyVersion:input.policyVersion,observations:input.observations.map(o=>({id:o.id,identity:o.identity,bars:o.bars}))};
+}
 const table=async(db:PGlite,name:string)=>!!(await db.query<{present:string|null}>('select to_regclass($1)::text present',[name])).rows[0].present;
 const migration=(name:string)=>readFile('supabase/migrations/'+name,'utf8');
 /** Applies the actual new SQL plus its actual paid-ledger and channel-control predecessors.

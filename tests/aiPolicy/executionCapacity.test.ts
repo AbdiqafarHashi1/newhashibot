@@ -4,6 +4,7 @@ import {authorizationFixture, NOW, OBSERVED} from './authorization.fixtures.ts';
 import {aiRequiredPositionSlots, assessAiExecutionCapacity, resolveAiCapacityPolicy} from '../../supabase/functions/_shared/ai-execution-capacity.ts';
 import {prepareAiExecutionAdmission} from '../../supabase/functions/_shared/ai-execution-admission.ts';
 import {authorizeCanonicalAccountSignal} from '../../supabase/functions/_shared/production-account-authorization.ts';
+import {planAccountObjective} from '../../supabase/functions/_shared/account-objective-planner.ts';
 import {portfolioRiskGate} from '../../supabase/functions/_shared/portfolio-exposure.ts';
 import {DEFAULT_BINANCE_PERSONAL_POLICY, DEFAULT_MT5_PERSONAL_POLICY, DEFAULT_BYBIT_PROP_EVALUATION_POLICY, DEFAULT_BYBIT_PROP_FUNDED_POLICY, DEFAULT_BYBIT_PROP_INSTANT_POLICY} from '../../supabase/functions/_shared/account-execution-brain/contracts.ts';
 import type {BrainProvider} from '../../supabase/functions/_shared/account-execution-brain/types.ts';
@@ -113,6 +114,26 @@ test('real authorization holds a duplicate pending symbol even when total slots 
   const f=await authorizationFixture('BYBIT','crypto','PHASE_2');f.evidence.ai_reservations=[reservation(f.evidence,{canonical_symbol:'BTCUSDT',provider_symbol:'BTCUSDT'})];
   const result=await authorization(f);assert.equal(result.p_decision.decision,'BLOCK');assert.equal(result.p_execution_plan,null);
   assert.ok(result.p_decision.aiAdmission.capacity.reasonCodes.includes('AI_SYMBOL_POSITION_CAPACITY_REACHED'));
+});
+
+test('an occupied higher-ranked symbol cannot starve an eligible alternative',async()=>{
+  const blocked=await authorizationFixture('BYBIT','crypto','PHASE_2');
+  const eligible=await authorizationFixture('BYBIT','crypto','PHASE_2',{symbol:'ETHUSDT',planId:'55555555-5555-4555-8555-555555555555'});
+  for(const f of [blocked,eligible])f.evidence.ai_reservations=[reservation(f.evidence,{canonical_symbol:'BTCUSDT',provider_symbol:'BTCUSDT'})];
+  eligible.evidence.ai_evidence.cost.costPerQuantity=.2;
+  const a=await prepareAiExecutionAdmission({},blocked.evidence,NOW,{sourceQuote:blocked.sourceQuote,clock:()=>Date.parse(NOW)});
+  const b=await prepareAiExecutionAdmission({},eligible.evidence,NOW,{sourceQuote:eligible.sourceQuote,clock:()=>Date.parse(NOW)});
+  assert.ok(a.reasons.includes('AI_SYMBOL_POSITION_CAPACITY_REACHED'),a.reasons.join(','));
+  assert.equal(a.capacity?.availablePhysicalPositions,1);
+  assert.deepEqual(b.reasons,[]);
+  assert.ok(a.objectiveCandidate&&b.objectiveCandidate&&a.scope&&a.policy&&a.objectiveEvidence);
+  const batch=await planAccountObjective({scope:a.scope,policy:a.policy,evidence:a.objectiveEvidence,candidates:[a.objectiveCandidate,b.objectiveCandidate],now:NOW});
+  assert.equal(batch.selectedOpportunityId,eligible.plan.id);
+  const held=batch.decisions.find(d=>d.opportunityId===blocked.plan.id)!;
+  assert.ok(held.reasonCodes.includes('AI_SYMBOL_POSITION_CAPACITY_REACHED'));
+  assert.equal(held.rank,null);
+  assert.equal(held.authorizedRiskAmount,0);
+  assert.equal(held.existingManagementAffected,false);
 });
 
 test('a reserved MT5 split consumes two slots while protective orders are not new-entry slots',async()=>{

@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 import {EXPECTED_SUPABASE_PROJECT_REF} from '../../src/lib/supabaseEnv';
 import {assessSignalModeReadiness} from '../../supabase/functions/_shared/signal-mode-readiness';
 
-async function fixture(page:Page,unavailable=false){
+async function fixture(page:Page,unavailable=false,profilesReady=true){
  const actions:Record<string,unknown>[]=[];
  const user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',email:'owner@example.test',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
  await page.addInitScript(({ref,user})=>{const expires_at=Math.floor(Date.now()/1000)+3600;localStorage.setItem(`sb-${ref}-auth-token`,JSON.stringify({access_token:`e30.${btoa(JSON.stringify({sub:user.id,role:'authenticated',exp:expires_at}))}.fixture`,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at,user}));},{ref:EXPECTED_SUPABASE_PROJECT_REF,user});
@@ -23,8 +23,8 @@ async function fixture(page:Page,unavailable=false){
   if(path.endsWith('/phase-o-agents')){
    const body=route.request().postDataJSON();
    if(body.action==='SCANNER_AI_OVERVIEW')return route.fulfill({json:{state:'OK',policy:scannerPolicy,recent:[],day:{}}});
-   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:aiSource,roster:aiRoster,recent_runs:[],plans:[],day:{requests:0,complete:0,no_opportunity:0,held:0,pending:0}}});
-   if(body.action==='SAVE_AI_OPPORTUNITY_PROGRAM'){actions.push(body);aiSource={...aiSource,...body.program,version:aiSource.version+1};aiRoster=aiRoster.map(a=>({...a,...body.roster.find((r:{market:string;symbol:string})=>r.market===a.market&&r.symbol===a.symbol)}));return route.fulfill({json:{state:'SAVED',program:aiSource,roster:aiRoster}});}
+   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:aiSource,roster:aiRoster,recent_runs:[],plans:[],profile_ready:profilesReady,profile_revision:profilesReady?1:null,day:{requests:0,complete:0,no_opportunity:0,held:0,pending:0}}});
+   if(body.action==='SAVE_AI_OPPORTUNITY_PROGRAM'){actions.push(body);aiSource={...aiSource,...body.program,version:aiSource.version+1};aiRoster=aiRoster.map(a=>({...a,...body.roster.find((r:{market:string;symbol:string})=>r.market===a.market&&r.symbol===a.symbol)}));return route.fulfill({json:{state:'SAVED',program:aiSource,roster:aiRoster,profile_ready:profilesReady,profile_revision:profilesReady?1:null}});}
    if(body.action==='SAVE_SCANNER_AI_POLICY'){actions.push(body);scannerPolicy={...scannerPolicy,...body,version:scannerPolicy.version+1};return route.fulfill({json:{state:'SAVED',policy:scannerPolicy}});}
    if(body.action==='AI_USAGE')return route.fulfill({json:{policy,requests:[],usage:{day_cost_microusd:0,period_cost_microusd:0,day_tokens:0,period_tokens:0}}});
    if(body.action==='SAVE_AI_BUDGET'){actions.push(body);policy={...policy,...body};return route.fulfill({json:{state:'SAVED',policy}});}
@@ -91,6 +91,35 @@ test('shared AI source keeps drafts local and pauses the saved roster without ap
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_OPPORTUNITY_PROGRAM'&&x.expected_version===2&&(x.program as {mode:string}).mode==='OFF'&&(x.roster as {symbol:string;enabled:boolean}[]).some(a=>a.symbol==='ETHUSDT'&&a.enabled))).toBe(true);
  await expect(source.getByText('OFF',{exact:true})).toBeVisible();await expect(source.getByLabel('Watch ETHUSDT')).toBeChecked();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+test('standard profiles are visible and missing deployment blocks enablement without disabling pause',async({page})=>{
+ const actions=await fixture(page,false,false);await page.goto('/admin/telegram?tab=content');
+ const source=page.getByRole('region',{name:'AI opportunity source program'});
+ await expect(source.getByRole('heading',{name:'Standard maximum holding times'})).toBeVisible();
+ await expect(source.getByRole('table').getByRole('row')).toHaveCount(6);
+ await expect(source.getByText(/Standard profiles need matching backend deployment/)).toBeVisible();
+ await source.getByRole('radio',{name:/Publish qualified AI plans/}).check();
+ await expect(source.getByRole('button',{name:'Save AI source program'})).toBeDisabled();
+ await expect(source.getByRole('button',{name:'Pause new AI discovery'})).toBeEnabled();
+ await source.getByRole('button',{name:'Pause new AI discovery'}).click();
+ await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_OPPORTUNITY_PROGRAM'&&(x.program as {mode:string}).mode==='OFF')).toBe(true);
+ await expect(source.getByText(/No opportunity is a completed analysis result/)).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('readiness exposes separate AI source and hybrid review controls without implying candidate eligibility',async({page})=>{
+ await fixture(page);await page.goto('/admin/telegram?tab=readiness');
+ const readiness=page.getByRole('region',{name:'Signal Mode readiness',exact:true});
+ await expect(readiness.getByText('Original AI source',{exact:true})).toBeVisible();
+ await expect(readiness.getByText('Hybrid strategy review',{exact:true})).toBeVisible();
+ await expect(readiness.getByText('Deployment not verified',{exact:true})).toBeVisible();
+ await expect(readiness).toContainText('Legacy scanner SHADOW does not pause an AI source already in PUBLISH');
+ await expect(readiness).toContainText('Source reapproval cannot override these checks');
+ const source=readiness.getByRole('link',{name:'Review original AI source →'}).first();
+ await expect(source).toHaveAttribute('href','/admin/telegram?tab=content#ai-opportunity-program');
+ await expect(readiness.getByRole('link',{name:'Review hybrid GPT approval →'}).first()).toHaveAttribute('href','/admin/telegram?tab=content#scanner-review');
+ await source.click();await expect(page.getByRole('region',{name:'AI opportunity source program'})).toBeVisible();
+});
+
 test('required strategy approval is an explicit choice and cannot be enabled through missing source settings',async({page})=>{
  const actions=await fixture(page);await page.goto('/admin/telegram?tab=content');const review=page.getByRole('region',{name:'Scanner AI candidate review'});
  await review.getByRole('radio',{name:/Required approval/}).check();expect(actions.some(x=>x.mode==='REVIEW')).toBe(false);await review.getByRole('button',{name:'Save scanner review policy'}).click();

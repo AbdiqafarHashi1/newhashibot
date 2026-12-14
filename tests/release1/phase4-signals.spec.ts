@@ -71,13 +71,13 @@ for (const failure of ['unsupported', 'unavailable'] as const) {
     await page.goto('/admin/operator/signals?tab=readiness');
     const panel = page.getByRole('region', { name: 'Signal Mode readiness', exact: true });
     await expect(panel).toContainText('Configuration unavailable');
-    await expect(panel).not.toContainText('strategies prepared');
+    await expect(panel).not.toContainText('strategy controls prepared');
     await page.clock.fastForward(65_000);
     expect(inspections).toBe(1);
     recovered = true;
     await panel.getByRole('button', { name: 'Refresh readiness', exact: true }).click();
     await expect(panel).toContainText('Preparation required');
-    await expect(panel).toContainText('0 / 21 source-approved strategies prepared');
+    await expect(panel).toContainText('0 / 21 source-approved strategy controls prepared');
     expect(inspections).toBe(2);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });
@@ -102,7 +102,7 @@ test('old readiness and failed refresh retain previous evidence with a stale lab
   await panel.getByRole('button', { name: 'Refresh readiness', exact: true }).click();
   await expect(panel).toContainText('Last observation · refresh required');
   await expect(panel.getByRole('alert')).toContainText('Previous evidence is retained below');
-  await expect(panel).toContainText('0 / 21 source-approved strategies prepared');
+  await expect(panel).toContainText('0 / 21 source-approved strategy controls prepared');
   await page.screenshot({ path: `test-results/phase4-readiness-${test.info().project.name}.png`, fullPage: true });
 });
 

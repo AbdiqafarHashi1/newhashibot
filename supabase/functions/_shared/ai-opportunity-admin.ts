@@ -1,8 +1,24 @@
-import {aiObject,aiTime} from './ai-opportunity-contract.ts';
+import {aiObject,aiTime,canonicalAiValue} from './ai-opportunity-contract.ts';
+import {AI_CONSUMER_PROFILES,AI_CONSUMER_PROFILE_REVISION} from './ai-consumer-profiles.ts';
+import {loadAiConsumerDemand} from './ai-consumer-demand.ts';
+async function withProfiles(db:any,value:any){
+ try{
+  await assertProfileCatalog(db);
+  const demand=await loadAiConsumerDemand(db,value.program,value.roster);
+  return {...value,profile_ready:true,profile_reason:null,profile_revision:AI_CONSUMER_PROFILE_REVISION,standard_profiles:AI_CONSUMER_PROFILES,consumer_demand:demand};
+ }catch(error){
+  // Keep the existing emergency pause usable during a partial deployment.
+  return {...value,profile_ready:false,profile_reason:error instanceof Error?error.message:'AI_CONSUMER_PROFILE_DEPLOYMENT_REQUIRED',profile_revision:null,standard_profiles:[],consumer_demand:null};
+ }
+}
+async function assertProfileCatalog(db:any){
+ const catalog=await db.rpc('ai_consumer_profile_catalog');
+ if(catalog.error||canonicalAiValue(catalog.data)!==canonicalAiValue(AI_CONSUMER_PROFILES))throw Error('AI_CONSUMER_PROFILE_DEPLOYMENT_REQUIRED');
+}
 /** The Edge caller authenticates admin first; the save RPC repeats database role and version checks. */
 export async function handleAiOpportunityAdminAction(db:any,actorId:string,body:Record<string,unknown>):Promise<unknown>{
  if(body.action==='AI_OPPORTUNITY_OVERVIEW'){
-  const r=await db.rpc('ai_opportunity_overview');if(r.error||!r.data)throw Error('AI_OPPORTUNITY_OVERVIEW_UNAVAILABLE');return r.data;
+  const r=await db.rpc('ai_opportunity_overview');if(r.error||!r.data)throw Error('AI_OPPORTUNITY_OVERVIEW_UNAVAILABLE');return withProfiles(db,r.data);
  }
  if(body.action!=='SAVE_AI_OPPORTUNITY_PROGRAM')throw Error('UNKNOWN_AI_OPPORTUNITY_ACTION');
  const p=body.program,now=Date.now();
@@ -16,7 +32,8 @@ export async function handleAiOpportunityAdminAction(db:any,actorId:string,body:
  if(p.mode!=='OFF'&&(!Number.isFinite(aiTime(p.valid_until))||aiTime(p.valid_until)<=now||aiTime(p.valid_until)>now+30*86400000))throw Error('AI_OPPORTUNITY_APPROVAL_EXPIRY_REQUIRED');
  const roster=body.roster??null;
  if(roster!==null&&(!Array.isArray(roster)||!roster.length||roster.length>40||roster.some(r=>!aiObject(r)||Object.keys(r).sort().join(',')!=='enabled,market,source_symbol,symbol'||!['crypto','forex'].includes(r.market)||!/^[A-Z0-9]{3,24}$/.test(r.symbol)||!/^[A-Za-z0-9_.-]{3,40}$/.test(r.source_symbol)||typeof r.enabled!=='boolean')||new Set(roster.map(r=>r.market+':'+r.symbol)).size!==roster.length))throw Error('AI_OPPORTUNITY_ROSTER_INVALID');
+ if(p.mode!=='OFF')await assertProfileCatalog(db);
  const r=await db.rpc('save_ai_opportunity_program',{p_actor:actorId,p_expected_version:body.expected_version,p_program:{...p,valid_until:p.mode==='OFF'?null:p.valid_until},p_roster:roster});
  if(r.error){const code=String(r.error.message??'');throw Error(/^(?:AI_OPPORTUNITY_[A-Z_]+|ADMIN_AUTHORIZATION_REQUIRED)$/.test(code)?code:'AI_OPPORTUNITY_SAVE_UNAVAILABLE');}
- if(!r.data?.program||!Array.isArray(r.data.roster))throw Error('AI_OPPORTUNITY_SAVE_UNCONFIRMED');return {state:'SAVED',...r.data};
+ if(!r.data?.program||!Array.isArray(r.data.roster))throw Error('AI_OPPORTUNITY_SAVE_UNCONFIRMED');return {state:'SAVED',...await withProfiles(db,r.data)};
 }

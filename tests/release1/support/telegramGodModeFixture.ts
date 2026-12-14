@@ -65,13 +65,13 @@ export async function telegramGodModeFixture(page: Page) {
     if (body.action === 'SAVE_SCANNER_AI_POLICY') {reviewer = {...reviewer, ...body, version: reviewer.version + 1}; scannerSaved = true; return route.fulfill({json: {state: 'SAVED', policy: reviewer}});}
     if (body.action === 'AI_OPPORTUNITY_OVERVIEW') {
       if (sourceSaved && control.failSourceReadback) return route.fulfill({status: 503, json: {error: 'Fixture source readback unavailable'}});
-      return route.fulfill({json: {program: source, roster, recent_runs: [], plans: [], day: {requests: 0, complete: 0, no_opportunity: 0, held: 0, pending: 0}}});
+      return route.fulfill({json: {program: source, roster, recent_runs: [], plans: [], profile_ready:true,profile_revision:1,day: {requests: 0, complete: 0, no_opportunity: 0, held: 0, pending: 0}}});
     }
     if (body.action === 'SAVE_AI_OPPORTUNITY_PROGRAM') {
       if (body.expected_version !== source.version) return route.fulfill({status: 409, json: {error: 'AI_SOURCE_CHANGED_RELOAD_REQUIRED'}});
       source = {...source, ...body.program, version: source.version + 1};
       roster = roster.map(a => ({...a, ...body.roster.find((r: {market: string; symbol: string}) => r.market === a.market && r.symbol === a.symbol)}));
-      sourceSaved = true;return route.fulfill({json: {state: 'SAVED', program: source, roster}});
+      sourceSaved = true;return route.fulfill({json: {state: 'SAVED', program: source, roster,profile_ready:true,profile_revision:1}});
     }
     if (body.action === 'WEB_NEWS_OVERVIEW') return route.fulfill({json: {state: 'OK', policy: webSaved && control.mismatchedWebReadback ? {...web, daily_request_limit: 12} : web, day: control.malformedWebUsage ? {} : {requests: 1, cost_microusd: 20_000}, recent: []}});
     if (body.action === 'SAVE_WEB_NEWS_POLICY') {if (control.deniedWebSave) return route.fulfill({status: 403, json: {error: 'ADMIN_AUTHORIZATION_REQUIRED'}}); web = {...web, ...body, version: web.version + 1}; webSaved = true; return route.fulfill({json: {state: 'SAVED', policy: web}});}

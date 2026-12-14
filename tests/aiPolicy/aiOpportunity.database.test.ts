@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import type {PGlite} from '@electric-sql/pglite';
-import {createAiOpportunityDatabase} from './aiOpportunity.database.fixtures.ts';
-import {SOURCE_AT,iso,observation,opportunityResponse,bar,feed} from './aiOpportunity.fixtures.ts';
+import {createAiOpportunityDatabase,preProfileAiOpportunityEvidenceScope} from './aiOpportunity.database.fixtures.ts';
+import {SOURCE_AT,iso,observation,opportunityResponse,opportunityConsumerOptions,bar,feed} from './aiOpportunity.fixtures.ts';
 import {buildAiOpportunityInput,opportunityPlansFromResponse,type AiOpportunityPolicy} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
 import {aiOpportunityHash,canonicalAiValue} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {initialAiOpportunityState,advanceAiOpportunity} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
@@ -20,8 +20,8 @@ async function setup(db:PGlite){
 async function prepared(db:PGlite){
  const p=await row<AiOpportunityPolicy>(db,'select * from ai_opportunity_program');
  const policy={...p,approved_at:new Date(p.approved_at!).toISOString(),valid_until:new Date(p.valid_until!).toISOString()};
- const input=await buildAiOpportunityInput([observation()],policy,initialNow,{requested:1,failed:[]});
- const source={policyVersion:policy.version,observations:input.observations.map(o=>({id:o.id,identity:o.identity,bars:o.bars}))};
+ const input=await buildAiOpportunityInput([observation()],policy,initialNow,{requested:1,failed:[],...opportunityConsumerOptions()});
+ const source=preProfileAiOpportunityEvidenceScope(input);
  const inputHash=await aiOpportunityHash(input),sourceKey=await aiOpportunityHash(source);
  const begin=()=>row(db,'select begin_ai_opportunity_generation($1,$2,$3,$4,$5,$6) result',[inputHash,sourceKey,JSON.stringify(input),canonicalAiValue(input),policy.version,canonicalAiValue(source)]).then(x=>x.result);
  return {input,source,inputHash,sourceKey,begin};
@@ -115,9 +115,9 @@ test('actual REVIEW SQL cannot publish a held candidate, changed levels, expired
  const db=await createAiOpportunityDatabase({now:iso(initialNow)});try{
   await setup(db);await db.query("select save_scanner_ai_review_policy($1,1,'REVIEW',12,2,24,300,8000,512,$2)",[owner,iso(initialNow+86400000)]);
   const stored=await row<ScannerAiPolicy>(db,'select * from scanner_ai_review_policy'),policy={...stored,approved_at:new Date(stored.approved_at!).toISOString(),valid_until:new Date(stored.valid_until!).toISOString()};
-  const bars=Array.from({length:55},(_,i)=>bar(SOURCE_AT-(54-i)*300000,100,102,99,101));
-  const ids=['vip-v1:review-fixture:BTCUSDT:LONG:1','vip-v1:review-fixture:ETHUSDT:LONG:1'];
-  const cs=['BTCUSDT','ETHUSDT'].map((symbol,i)=>vipCandidate(ids[i],symbol,'vip_crypto','LONG','native',101,95,105,bars,{strategyId:'review-fixture',frame:'5m',source:'BINANCE_SPOT_KLINES',regime:'Observed stable range',entryExpiresAt:initialNow+300000,management:'Original stop and named target'}));
+  const bars=Array.from({length:55},(_,i)=>bar(SOURCE_AT-(54-i)*900000,100,102,99,101));
+  const ids=['vip-v1:CR-COMPRESSION:BTCUSDT:LONG:1','vip-v1:CR-COMPRESSION:ETHUSDT:LONG:1'];
+  const cs=['BTCUSDT','ETHUSDT'].map((symbol,i)=>vipCandidate(ids[i],symbol,'vip_crypto','LONG','native',101,95,105,bars,{strategyId:'CR-COMPRESSION',frame:'15m',source:'BINANCE_SPOT_KLINES',regime:'Observed stable range',entryExpiresAt:initialNow+300000,management:'Original stop and named target',maximumHoldingSeconds:2700}));
   const input=scannerReviewInput(cs,{pipelineMode:'PUBLISH',now:initialNow,policy}),key=await scannerReviewBatchKey(input,policy.version);
   const scannerRun=crypto.randomUUID();await db.query('insert into scanner_runs(id)values($1)',[scannerRun]);
   const claimed=(await row(db,"select begin_scanner_ai_review($1,$2,'PUBLISH',$3,$4) result",[key,scannerRun,policy.version,JSON.stringify(input)])).result;
@@ -130,7 +130,7 @@ test('actual REVIEW SQL cannot publish a held candidate, changed levels, expired
   const finish=(out:unknown,winners:string[])=>row(db,'select finish_scanner_ai_review($1,$2,$3,$4,$5,$6,$7,null) result',[claimed.review.id,claimed.review.claim_token,g.generation_id,JSON.stringify(out),input.baselineOrder,winners,JSON.stringify({validation:'PASSED'})]);
   await assert.rejects(finish({...output,approvals:[]},[ids[0]]),/APPROVALS_REQUIRED/);await assert.rejects(finish(output,ids),/SELECTION_RECEIPT_INVALID/);
   const completed=(await finish(output,[ids[0]])).result;assert.equal(completed.status,'REVIEW_SELECTED');assert.deepEqual(completed.selected_order,[ids[0]]);assert.deepEqual(completed.selected_winners,[ids[0]]);
-  const payload=(i:number)=>({setup_id:ids[i],channel:'vip_crypto',lifecycle:{signal_status:'CONFIRMED',parent_conditional_id:ids[i],symbol:cs[i].symbol,direction:'LONG',strategy_id:'review-fixture',entry_price:101,sl:95,tp1:105}});
+  const payload=(i:number)=>({setup_id:ids[i],channel:'vip_crypto',lifecycle:{signal_status:'CONFIRMED',parent_conditional_id:ids[i],symbol:cs[i].symbol,direction:'LONG',strategy_id:'CR-COMPRESSION',entry_price:101,sl:95,tp1:105}});
   const allowed=(p:unknown)=>row(db,"select ai_hybrid_strategy_publication_allowed('VIP_CONDITIONAL',$1,'vip_crypto') result",[JSON.stringify(p)]).then(r=>r.result);
   assert.equal((await allowed(payload(0))).allowed,true);assert.equal((await allowed(payload(1))).reason,'AI_HYBRID_CURRENT_APPROVAL_REQUIRED');
   const changed=payload(0);changed.lifecycle.sl=94;assert.equal((await allowed(changed)).allowed,false);

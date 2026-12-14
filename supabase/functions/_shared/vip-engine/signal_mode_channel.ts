@@ -1,11 +1,12 @@
 import { SIGNAL_VERSION } from './release-catalog.ts';
 import { vipCandidate } from './unified-arbitration.ts';
+import { signalProfileTermsFit } from '../signal-consumer-profile.ts';
 import { cryptoFixedOffers, type FixedOffer } from './practical-strategies.ts';
 import type { EngineInput, EngineState } from './state_manager.ts';
 import { confirmSignalWatch, RELEASED_SIGNAL_FAMILIES, selectSignalEntries, SIGNAL_FAMILIES, SIGNAL_FRAMES,
   signalWatches, type SignalFamily, type SignalWatch } from './signal_mode.ts';
 import { confirmFlow, flowFeatures, flowWatches, FLOW_FAMILIES, type FlowFamily, type FlowWatch } from './signal_mode_flow.ts';
-import { WIDTH, type LifecycleEvent } from './types.ts';
+import { WIDTH, type LifecycleEvent, type Timeframe } from './types.ts';
 
 type Family = FlowFamily | SignalFamily;
 type Plan = FlowWatch | SignalWatch;
@@ -25,9 +26,10 @@ export function scanFamilies(policy: SignalMode): readonly Family[] {
 }
 
 function terms(p: ConfirmedPlan, confirmedAt: number) {
+  const frame:Timeframe='frame' in p ? p.frame : flowPlan(p) ? '1h' : SIGNAL_FRAMES[p.family];
   return { channel: 'vip_crypto' as const, symbol: p.symbol, direction: p.direction, strategy_id: p.family,
     entry_low: p.low, entry_high: p.high, sl: p.stop, tp1: p.target, tp2: p.target, management: 'FULL_TARGET' as const,
-    setup_frame: 'frame' in p ? p.frame : flowPlan(p) ? '1h' : SIGNAL_FRAMES[p.family],
+    setup_frame: frame,
     exit_by: new Date(confirmedAt + ('holdMinutes' in p ? p.holdMinutes*60000 : WIDTH['1d'])).toISOString() };
 }
 
@@ -88,9 +90,12 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
     }
   }
   const occupied = new Set(Object.values(state.active).filter(p => p.published && !p.primaryDone).map(p => p.symbol));
-  const selected = selectSignalEntries(input.candidateGate?candidates.filter(c=>!occupied.has(c.symbol)&&input.candidateGate!(vipCandidate(c.id,c.symbol,'vip_crypto',c.direction,'legacy',c.close,c.plan.stop,c.plan.target,markets.find(m=>m.symbol===c.symbol)?.bars['15m']??[],
-    {strategyId:c.plan.family,frame:'15m',source:'BINANCE_USDM_KLINES',regime:'Qualified '+c.plan.family+' family',
-     entryExpiresAt:at+16*60000,management:'FULL_TARGET'}))):candidates, occupied);
+  const selected = selectSignalEntries(input.candidateGate?candidates.filter(c=>{
+    const frozen=terms(c.plan,at),frame=frozen.setup_frame;
+    return !occupied.has(c.symbol)&&input.candidateGate!(vipCandidate(c.id,c.symbol,'vip_crypto',c.direction,'legacy',c.close,c.plan.stop,c.plan.target,markets.find(m=>m.symbol===c.symbol)?.bars[frame]??[],
+      {strategyId:c.plan.family,frame,source:'BINANCE_USDM_KLINES',regime:'Qualified '+c.plan.family+' family',
+       entryExpiresAt:at+16*60000,management:frozen.management,maximumHoldingSeconds:(Date.parse(frozen.exit_by)-at)/1000}));
+  }):candidates, occupied);
   const selectedIds = new Set(selected.map(c => c.id));
   for (const c of candidates) if (!selectedIds.has(c.id) && !('holdMinutes' in c.plan)) cancel(c.plan, 'CORRELATION_BLOCK');
   for (const { plan: p, close } of selected) {
@@ -112,8 +117,11 @@ export function advanceSignalChannel(state: EngineState, input: EngineInput, pol
       if (policy.allows?.(p.family,p.symbol)===false) continue;
       const due = at + watchWidth(p);
       const frame=flowPlan(p)?'1h':SIGNAL_FRAMES[p.family];
-      if(input.reviewConditionals&&input.candidateGate&&!input.candidateGate(vipCandidate(p.id,p.symbol,'vip_crypto',p.direction,'legacy',p.entry,p.stop,p.target,markets.find(m=>m.symbol===p.symbol)?.bars[frame]??[],
-        {strategyId:p.family,frame,source:'BINANCE_USDM_KLINES',regime:p.family,entryExpiresAt:due,management:'FULL_TARGET'})))continue;
+      const frozen=terms(p,due),maximumHoldingSeconds=(Date.parse(frozen.exit_by)-due)/1000;
+      const profileFits=signalProfileTermsFit('vip_crypto',{strategyId:p.family,frame,management:frozen.management,maximumHoldingSeconds});
+      if(input.candidateGate&&(input.reviewConditionals||!profileFits)&&!input.candidateGate(vipCandidate(p.id,p.symbol,'vip_crypto',p.direction,'legacy',p.entry,p.stop,p.target,markets.find(m=>m.symbol===p.symbol)?.bars[frame]??[],
+        {strategyId:p.family,frame,source:'BINANCE_USDM_KLINES',regime:p.family,entryExpiresAt:due,management:frozen.management,maximumHoldingSeconds})))continue;
+      if(input.candidateGate&&!profileFits)continue;
       pending[p.id] = { plan: p, observedAt: at };
       events.push({ ...terms(p, due), signal_status: 'CONDITIONAL', conditional_id: p.id,
         projected_entry: p.entry, trigger_condition: instruction(p), expiry_candles: 1,

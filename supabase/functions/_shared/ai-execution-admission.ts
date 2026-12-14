@@ -9,6 +9,7 @@ import {evaluatePersonalCapitalEnvelope,assessPersonalCapitalCandidate,type Pers
 import type {AiCapitalConstraints,PositionPlan} from './account-execution-brain/types.ts';
 import type {EligibilityDecision} from './trading-domain/production-eligibility-router.ts';
 import {assessAiExecutionCapacity,resolveAiCapacityPolicy,type AiCapacityReceipt} from './ai-execution-capacity.ts';
+import {aiConsumerProfileForAccount,aiConsumerProfilePlanReasons,type AiConsumerProfileId} from './ai-consumer-profiles.ts';
 
 export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{policy:AiExecutionAccountPolicy;plan:AiOpportunityPlan}> {
  const policy=parseAiExecutionAccountPolicy(x?.account?.policy_overrides?.ai_execution);assertAiPolicyAccountScope(policy,x.account);
@@ -43,6 +44,7 @@ export interface AiExecutionAdmission {
  assetEligibility:ReturnType<typeof resolveAiAccountAssetEligibility>|null;
  capital:AiCapitalConstraints|null;personalCapital:PersonalCapitalEnvelope|null;
  capacity:AiCapacityReceipt|null;
+ profileSuitability:{profileId:AiConsumerProfileId|null;revision:number|null;eligible:boolean;reasonCodes:string[]}|null;
  personalInput:PersonalCapitalInput|null;candidate:PersonalCapitalCandidate|null;
  cost:any;minimumQuantity:number;observedEntry:number;
  evaluatedAt:string;
@@ -50,7 +52,7 @@ export interface AiExecutionAdmission {
 }
 /** Bound server evidence -> account objective -> sole Capital Manager constraints. No order is sent here. */
 export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date().toISOString(),options:{sourceQuote?:any;alternatives?:AccountObjectiveCandidate[];clock?:()=>number}={}):Promise<AiExecutionAdmission>{
- const out:AiExecutionAdmission={policy:null,plan:null,scope:null,reasons:[],eligibility:null,objective:null,assetEligibility:null,capital:null,personalCapital:null,capacity:null,personalInput:null,candidate:null,cost:null,minimumQuantity:0,observedEntry:0,evaluatedAt:nowIso},clock=options.clock??Date.now;
+ const out:AiExecutionAdmission={policy:null,plan:null,scope:null,reasons:[],eligibility:null,objective:null,assetEligibility:null,capital:null,personalCapital:null,capacity:null,profileSuitability:null,personalInput:null,candidate:null,cost:null,minimumQuantity:0,observedEntry:0,evaluatedAt:nowIso},clock=options.clock??Date.now;
  let now=aiTime(nowIso);
  try{
   // The database load can also outlive the caller's initial timestamp.
@@ -77,6 +79,13 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   await assertAiExecutionLineage(x,now);
   if(!fresh(x.observed_at,now,60000)||!fresh(quote.observedAt,now)||!fresh(cost.observedAt,now))throw Error('AI_CURRENT_QUOTES_AND_COSTS_REQUIRED');
   let evidence=deriveAccountObjectiveEvidence(objectiveInput,nowIso);
+  // Every account in the current mode uses the same canonical trading brief.
+  // This is a new-entry suitability check; existing source levels and position
+  // management are never rewritten to fit another mode after generation.
+  const profile=aiConsumerProfileForAccount(scope.accountMode,scope.market);
+  const profileReasons=profile?aiConsumerProfilePlanReasons(plan,profile.id):['AI_ACCOUNT_STANDARD_PROFILE_REQUIRED'];
+  out.profileSuitability={profileId:profile?.id??null,revision:profile?.revision??null,eligible:profileReasons.length===0,reasonCodes:profileReasons};
+  out.reasons.push(...profileReasons);
   const sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
   const g=x.ai_program,roster=x.ai_roster;
   if(!g||!Array.isArray(roster))throw Error('AI_PROGRAM_ROSTER_REQUIRED');
@@ -115,7 +124,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
    objectiveInput.risk.availablePositionSlots=Math.min(objectiveInput.risk.availablePositionSlots,capacity.availablePhysicalPositions);evidence=deriveAccountObjectiveEvidence(objectiveInput,nowIso);
   }
   out.reasons.push(...capacity.reasonCodes);
-  const candidate:AccountObjectiveCandidate={signalId:x.signal.id,plan,lifecycleState:x.ai_opportunity.status,scope,accountSnapshotId:raw.objective.snapshotId,providerEvidenceId:x.provider_evidence_id,costEvidenceId:cost.receiptId,observedAt:cost.observedAt,assetEligible:out.assetEligibility.eligible,assetReasonCodes:out.assetEligibility.reasons,entryPrice:price/rate,proposedRiskAmount:riskAmount,minimumRiskAmount:minimum*perQuantity,costRiskFraction:cost.costPerQuantity/perQuantity,correlatedOpenRiskAmount:capacity.correlatedOpenRiskAmount,correlatedRiskLimitAmount:c.balance*capacity.correlatedRiskPct/100,personalCapital:out.personalCapital};
+  const candidate:AccountObjectiveCandidate={signalId:x.signal.id,plan,lifecycleState:x.ai_opportunity.status,scope,accountSnapshotId:raw.objective.snapshotId,providerEvidenceId:x.provider_evidence_id,costEvidenceId:cost.receiptId,observedAt:cost.observedAt,assetEligible:out.assetEligibility.eligible,assetReasonCodes:out.assetEligibility.reasons,preflight:{eligible:out.reasons.length===0,reasonCodes:[...new Set(out.reasons)]},entryPrice:price/rate,proposedRiskAmount:riskAmount,minimumRiskAmount:minimum*perQuantity,costRiskFraction:cost.costPerQuantity/perQuantity,correlatedOpenRiskAmount:capacity.correlatedOpenRiskAmount,correlatedRiskLimitAmount:c.balance*capacity.correlatedRiskPct/100,personalCapital:out.personalCapital};
   out.objectiveCandidate=candidate;out.objectiveEvidence=evidence;
   const batch=await planAccountObjective({scope,policy,evidence,candidates:[candidate,...(options.alternatives??[])],now:nowIso});out.objective=batch.decisions.find(d=>d.opportunityId===plan.id)??null;
   if(!out.objective||!['TAKE','REDUCE'].includes(out.objective.decision))out.reasons.push(...(out.objective?.reasonCodes??['AI_ACCOUNT_OBJECTIVE_WAIT']));
@@ -125,7 +134,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
  return out;
 }
 
-export function aiAdmissionReceipt(a:AiExecutionAdmission){return {schema:'ai-execution-admission/v1',opportunityId:a.plan?.id,planHash:a.plan?.provenance.planHash,sourceVersion:a.policy?.version,assetEligibility:a.assetEligibility,objective:a.objective,capital:a.capital,capacity:a.capacity,personalCapital:a.personalCapital};}
+export function aiAdmissionReceipt(a:AiExecutionAdmission){return {schema:'ai-execution-admission/v1',opportunityId:a.plan?.id,planHash:a.plan?.provenance.planHash,sourceVersion:a.policy?.version,assetEligibility:a.assetEligibility,profileSuitability:a.profileSuitability,objective:a.objective,capital:a.capital,capacity:a.capacity,personalCapital:a.personalCapital};}
 
 /** Independently checks the sized whole-plan proposal against the Personal capital envelope. */
 export function validateAiPersonalPosition(a:AiExecutionAdmission,x:any,p:PositionPlan,now=Date.now()){

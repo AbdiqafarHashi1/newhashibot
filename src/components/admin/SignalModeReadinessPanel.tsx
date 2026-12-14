@@ -8,6 +8,8 @@ const featureLabels = { signals: 'Signals & lifecycle', intelligence: 'Market br
 const audienceLabels = { VIP_CRYPTO: 'Crypto VIP', VIP_FOREX_GOLD: 'Forex & Gold VIP', FREE: 'Free', ADMIN: 'Admin' };
 
 function readinessNextStep(key: string): { label: string; to: string } {
+  if (key === 'ai.source.program' || key === 'ai.source.roster' || key === 'ai.source.consumers') return { label: 'Review original AI source', to: '/admin/telegram?tab=content#ai-opportunity-program' };
+  if (key === 'ai.strategy.review') return { label: 'Review hybrid GPT approval', to: '/admin/telegram?tab=content#scanner-review' };
   if (key.startsWith('channel.') || key === 'TELEGRAM_BOT_TOKEN') return { label: 'Review channel setup', to: '/admin/telegram?tab=channels' };
   if (key.startsWith('schedule.') || key === 'scanner_config.schedule_enabled') return { label: 'Review worker schedules', to: '/admin/telegram?tab=schedules' };
   if (key.startsWith('phase_o.')) return { label: 'Prepare approved content', to: '/admin/telegram?tab=content' };
@@ -43,7 +45,17 @@ export function SignalModeReadinessPanel({ compact = false, market = 'ALL' }: { 
         const feature = data.features[key];
         return <article key={key} className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-3"><h3 className="text-sm font-medium">{label}</h3><p className="mt-2 text-sm text-zinc-400">{!current ? 'Previous observation: ' : ''}{feature.configured ? 'Configuration prepared' : `${feature.blockers.length} preparation item${feature.blockers.length === 1 ? '' : 's'}`}</p></article>;
       })}</div>
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-300"><span>{strategies.filter(strategy => strategy.ready).length} / {strategies.length} {market === 'ALL' ? 'source-approved' : audienceLabels[market]} strategies prepared</span><span>Scanner switch {data.finalSwitch.enabled ? 'on' : 'off'}{!current && ' at last observation'}</span></div>
+      <div aria-label="Independent AI controls" className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-3">
+        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <div><dt className="text-xs text-zinc-400">Original AI source{!current && ' · previous observation'}</dt><dd className="mt-1 font-medium">{data.ai.sourceMode}</dd></div>
+          <div><dt className="text-xs text-zinc-400">Hybrid strategy review{!current && ' · previous observation'}</dt><dd className="mt-1 font-medium">{data.ai.reviewMode}</dd></div>
+          <div><dt className="text-xs text-zinc-400">Standard profile catalog</dt><dd className="mt-1 font-medium">{data.ai.profileRevision === null ? 'Deployment not verified' : `Revision ${data.ai.profileRevision} verified${!current ? ' at last observation' : ''}`}</dd></div>
+        </dl>
+        <p className="mt-3 text-xs leading-5 text-zinc-400">Original AI discovery has its own source switch. Legacy scanner SHADOW does not pause an AI source already in PUBLISH. Use the source program to pause new original AI discovery; existing trade follow-ups continue.</p>
+        <div className="mt-2 flex flex-wrap gap-4 text-sm text-blue-300"><Link to="/admin/telegram?tab=content#ai-opportunity-program">Review original AI source →</Link><Link to="/admin/telegram?tab=content#scanner-review">Review hybrid GPT approval →</Link></div>
+      </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-300"><span>{strategies.filter(strategy => strategy.ready).length} / {strategies.length} {market === 'ALL' ? 'source-approved' : audienceLabels[market]} strategy controls prepared</span><span>Scanner switch {data.finalSwitch.enabled ? 'on' : 'off'}{!current && ' at last observation'}</span></div>
+      <p className="text-xs leading-5 text-zinc-400">Prepared strategy controls describe the saved source scope. Every new candidate still needs a compatible track, an actual bounded holding contract and current GPT approval. Source reapproval cannot override these checks.</p>
       <p className="text-xs leading-5 text-zinc-400">Configuration does not prove delivery. Verify current feeds, worker receipts, Telegram messages and membership fulfillment. {market !== 'ALL' && 'The market selection narrows details; preparation still checks the shared service and both paid channels.'}</p>
       <details open={!compact && blockers.length > 0} className="rounded-xl border border-zinc-800 p-3">
         <summary className="cursor-pointer text-sm font-medium">{blockers.length ? `${blockers.length} preparation items` : 'Configuration checks prepared'}{!current && ' · previous observation'}</summary>

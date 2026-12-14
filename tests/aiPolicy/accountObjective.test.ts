@@ -30,7 +30,7 @@ async function candidate(x: AccountObjectiveEvidenceInput, tail = '1'): Promise<
   const h = 'a'.repeat(64);
   const plan: AiOpportunityPlan = { schema: 'ai-opportunity-plan/v1', origin: 'AI_ORIGIN', id: `00000000-0000-4000-8000-${tail.padStart(12, '0')}`, policyVersion: 3, market: 'forex', symbol: 'EURUSD', sourceSymbol: 'EURUSD', timeframe: '15m', track: 'INTRADAY', side: 'buy', source: { source: 'SIGNAL_FOREX_READER', provider: 'EXACT_READER', identity: 'reader-eurusd-bid', priceBasis: 'BID_CLOSE', instrumentType: 'FOREX_CFD', observationId: 'closed-candle-1', closedAt: '2026-12-14T12:00:00.000Z' }, confirmation: { kind: 'CLOSED_CANDLE', operator: 'ABOVE', price: 1.1 }, entry: { kind: 'NEXT_OBSERVED_OPEN', maxChaseR: 0.25 }, stop: 1.09, tp1: 1.12, tp2: 1.13, management: { kind: 'TP1_THEN_RUNNER', tp1Fraction: 0.5, breakEvenAfterTp1: true }, expiresAt: '2026-12-14T13:00:00.000Z', maxHoldBars: 12, setupFamily: 'FIXTURE_ONLY', thesis: 'Fixture observation with no execution instructions.', invalidationReason: 'The original immutable stop.', evidenceIds: ['closed-candle-1'], provenance: { generationId: '00000000-0000-4000-8000-000000000099', requestKey: 'ai-opportunity:' + h, responseId: 'fixture-response', provider: 'openai', model: 'fixture-model', promptVersion: 'fixture/v1', policyHash: h, sourceHash: h, inputHash: h, generatedAt: '2026-12-14T12:00:05.000Z', planHash: '' } };
   plan.provenance.planHash = await aiOpportunityHash(plan);
-  return { signalId: 'signal-' + tail, plan, lifecycleState: 'ACTIVE', scope: { ...x.scope }, accountSnapshotId: x.snapshotId, providerEvidenceId: 'actual-provider-quote-42', costEvidenceId: 'actual-fee-spread-42', observedAt: OBSERVED, assetEligible: true, assetReasonCodes: [], entryPrice: 1.1, proposedRiskAmount: 100, minimumRiskAmount: 5, costRiskFraction: 0.02, correlatedOpenRiskAmount: 0, correlatedRiskLimitAmount: 300 };
+  return { signalId: 'signal-' + tail, plan, lifecycleState: 'ACTIVE', scope: { ...x.scope }, accountSnapshotId: x.snapshotId, providerEvidenceId: 'actual-provider-quote-42', costEvidenceId: 'actual-fee-spread-42', observedAt: OBSERVED, assetEligible: true, assetReasonCodes: [], preflight:{eligible:true,reasonCodes:[]}, entryPrice: 1.1, proposedRiskAmount: 100, minimumRiskAmount: 5, costRiskFraction: 0.02, correlatedOpenRiskAmount: 0, correlatedRiskLimitAmount: 300 };
 }
 async function input(x = facts()): Promise<AccountObjectivePlannerInput> { return { scope: x.scope, policy: x.policy, evidence: deriveAccountObjectiveEvidence(x, NOW), candidates: [await candidate(x)], now: NOW }; }
 
@@ -104,6 +104,36 @@ test('ranking uses immutable geometry, real costs and current correlation, then 
   const x = facts(), a = await candidate(x, '1'), b = await candidate(x, '2'); a.costRiskFraction = 0.2; b.costRiskFraction = 0.01;
   const r = await planAccountObjective({ ...await input(x), candidates: [a, b] }); assert.equal(r.selectedOpportunityId, b.plan.id); assert.equal(r.decisions[0].decision, 'WAIT'); assert.equal(r.decisions[0].authorizedRiskAmount, 0); assert.equal(r.decisions[1].rank, 1);
   b.correlatedOpenRiskAmount = 280; const concentrated = await planAccountObjective({ ...await input(x), candidates: [a, b] }); assert.equal(concentrated.selectedOpportunityId, a.plan.id);
+});
+test('missing or contradictory admission preflight cannot enter objective ranking', async () => {
+  for(const preflight of [undefined,{eligible:true,reasonCodes:['AI_SYMBOL_POSITION_CAPACITY_REACHED']},{eligible:false,reasonCodes:[]},{eligible:false,reasonCodes:['']}]){
+    const x=await input();(x.candidates[0] as any).preflight=preflight;
+    const r=await planAccountObjective(x);
+    assert.equal(r.selectedOpportunityId,null);
+    assert.deepEqual(r.decisions[0].reasonCodes,['ACCOUNT_OBJECTIVE_PREFLIGHT_REQUIRED']);
+    assert.equal(r.decisions[0].authorizedRiskAmount,0);
+  }
+});
+test('positive planned reward below the shared net reward floor is held without stretching targets',async()=>{
+  const x=await input(),original=structuredClone(x.candidates[0].plan);
+  x.candidates[0].costRiskFraction=.6;
+  const r=await planAccountObjective(x);
+  assert.equal(r.selectedOpportunityId,null);
+  assert.equal(r.decisions[0].decision,'SKIP');
+  assert.deepEqual(r.decisions[0].reasonCodes,['AI_STANDARD_PROFILE_NET_REWARD_TOO_SMALL']);
+  assert.equal(r.decisions[0].authorizedRiskAmount,0);
+  assert.deepEqual(x.candidates[0].plan,original);
+});
+test('blocked candidates retain account pause and harvest-stop reviews before ranking exclusions',async()=>{
+  const funded=facts('FUNDED');profit(funded,500);
+  const reached=await input(funded);reached.candidates[0].preflight={eligible:false,reasonCodes:['AI_SYMBOL_POSITION_CAPACITY_REACHED']};
+  const stopped=await planAccountObjective(reached);
+  assert.equal(stopped.accountDecision,'PAUSE');assert.equal(stopped.selectedOpportunityId,null);
+  assert.deepEqual(stopped.decisions[0].reasonCodes,['HARVEST_TARGET_REACHED_STOP_NEW_ENTRIES']);
+  assert.equal(stopped.decisions[0].authorizedRiskAmount,0);assert.equal(stopped.decisions[0].existingManagementAffected,false);
+  const paused=await input();paused.policy.enabled=false;paused.candidates[0].preflight={eligible:false,reasonCodes:['AI_SYMBOL_POSITION_CAPACITY_REACHED']};
+  const held=await planAccountObjective(paused);
+  assert.equal(held.accountDecision,'PAUSE');assert.deepEqual(held.decisions[0].reasonCodes,['AI_ACCOUNT_NEW_ENTRIES_DISABLED']);
 });
 test('arbitrary prose does not alter a numeric decision or source invalidation', async () => {
   const x = await input(), c = x.candidates[0]; const baseline = await planAccountObjective(x);

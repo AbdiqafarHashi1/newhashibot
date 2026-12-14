@@ -6,14 +6,18 @@ import {SCANNER_AI_SCOPE,activeScannerAiPolicy,admittedScannerNews,scannerReview
 import {reviewScannerCandidates} from '../../supabase/functions/_shared/scanner-ai-review-runtime.ts';
 import type {AiGenerationResult} from '../../supabase/functions/_shared/ai-generation.ts';
 import {handleScannerAiAdminAction} from '../../supabase/functions/_shared/scanner-ai-review-admin.ts';
+import {signalProfileReceipt,signalProfileReasons} from '../../supabase/functions/_shared/signal-consumer-profile.ts';
 
 const now=Date.parse('2026-12-13T03:00:00Z');
 const policy:ScannerAiPolicy={id:1,version:2,mode:'SHADOW',max_candidates:12,max_rank_shift:2,daily_review_limit:24,min_interval_seconds:300,timeout_ms:8000,max_output_tokens:2400,approved_by:'owner',approved_at:new Date(now-60000).toISOString(),valid_until:new Date(now+7*86400000).toISOString()};
 function candidate(id:string,score=80,symbol='BTCUSDT',lane:VipCandidate['lane']='native'):VipCandidate{
-  const rows=Array.from({length:55},(_,i)=>({at:now-60000-(54-i)*300000,open:100+i/10,high:101+i/10,low:99+i/10,close:100.8+i/10,volume:100}));
+  const rows=Array.from({length:55},(_,i)=>({at:now-60000-(54-i)*900000,open:100+i/10,high:101+i/10,low:99+i/10,close:100.8+i/10,volume:100}));
   return {...vipCandidate(id,symbol,'vip_crypto','LONG',lane,106.2,103,112,rows,
-    {strategyId:'NATIVE-TREND',frame:'5m',source:lane==='native'?'BINANCE_SPOT_KLINES':'BINANCE_USDM_KLINES',regime:'Qualified native trend',entryExpiresAt:now+300000,management:'Native target and stop'}),score};
+    {strategyId:'CR-COMPRESSION',frame:'15m',source:lane==='native'?'BINANCE_SPOT_KLINES':'BINANCE_USDM_KLINES',regime:'Qualified native trend',entryExpiresAt:now+300000,management:'Native target and stop',maximumHoldingSeconds:2700}),score};
 }
+const bindProfile=(c:VipCandidate,maximumHoldingSeconds:number|null)=>{
+ c.context!.consumerProfile=signalProfileReceipt(c.channel,{...c.context!,maximumHoldingSeconds});return c;
+};
 const candidates=()=>[candidate('first',90),candidate('alternative',89,'BTCUSDT','legacy'),candidate('other',80,'ETHUSDT')];
 const input=(cs=candidates(),p=policy)=>scannerReviewInput(cs,{pipelineMode:'PUBLISH',now,policy:p});
 function claim(sourceId:string,text='The supplied close placement supports this comparison while the stop geometry remains a limitation.'){
@@ -29,6 +33,7 @@ const aiResult=(requestKey:string,structured:unknown):AiGenerationResult=>({text
 
 test('review context keeps native terms, source symbol, completed candles and missing news honest',()=>{
   const c=candidate('trail',80,'1000PEPEUSDT','legacy');c.context!.target=null;c.context!.management='Native ROI / indicator exit';
+  bindProfile(c,2700);
   const i=input([c]);const e=i.evidence[0];
   assert.equal(e.symbol,'PEPEUSDT');assert.match(e.url!,/fapi\.binance.*symbol=1000PEPEUSDT/);
   assert.equal(e.facts.target,null);assert.equal(e.facts.entry,c.context!.entry);assert.equal(e.facts.stop,c.context!.stop);
@@ -37,6 +42,7 @@ test('review context keeps native terms, source symbol, completed candles and mi
 });
 test('forex requires the exact selected feed identity and price basis; it never labels a spot series as futures',()=>{
   const c=candidate('fx',80,'EURUSD');c.channel='vip_forex_gold';c.context!.source='SIGNAL_FOREX_READER';
+  c.context!.strategyId='FX-COMPRESSION';bindProfile(c,2700);
   assert.throws(()=>input([c]),/SOURCE_BINDING_REQUIRED/);
   const i=scannerReviewInput([c],{pipelineMode:'PUBLISH',now,policy,forexSource:{identity:'oanda:practice:feed',provider:'OANDA',priceBasis:'OANDA practice bid · reference price'}});
   assert.equal(i.evidence[0].source,'oanda:practice:feed');assert.equal(i.evidence[0].url,null);assert.match(String(i.evidence[0].facts.priceBasis),/practice bid/);
@@ -49,10 +55,13 @@ test('missing, malformed, future, expiring or oversized candidate evidence never
   assert.throws(()=>input([candidate('same'),candidate('same')]),/CANDIDATE_BOUNDS/);
   assert.throws(()=>input(candidates(),{...policy,max_candidates:2}),/CANDIDATE_BOUNDS/);
 });
-test('long-frame observations retain their real source close instead of pretending to be a current tick',()=>{
-  const c=candidate('daily');c.context!.frame='1d';c.context!.bars=c.context!.bars.map((b,i)=>({...b,at:now-23*3600000-(5-i)*86400000}));
-  const i=input([c]);assert.equal(i.evidence[0].observedAt,new Date(now-23*3600000).toISOString());assert.equal(i.evidence[0].facts.frame,'1d');
-  c.context!.bars=c.context!.bars.map(b=>({...b,at:b.at-2*3600000}));assert.throws(()=>input([c]),/CANDIDATE_EVIDENCE_INVALID/);
+test('bounded native frames retain their real source close instead of pretending to be a current tick',()=>{
+  const c=candidate('m30');c.channel='vip_forex_gold';c.context!.source='SIGNAL_FOREX_READER';c.context!.strategyId='FX-BALANCE';c.context!.frame='30m';
+  c.context!.bars=c.context!.bars.map((b,i)=>({...b,at:now-25*60000-(5-i)*1800000}));bindProfile(c,4*3600);
+  const source={identity:'oanda:practice:feed',provider:'OANDA',priceBasis:'OANDA practice bid'};
+  const read=()=>scannerReviewInput([c],{pipelineMode:'PUBLISH',now,policy,forexSource:source});
+  const i=read();assert.equal(i.evidence[0].observedAt,new Date(now-25*60000).toISOString());assert.equal(i.evidence[0].facts.frame,'30m');
+  c.context!.bars=c.context!.bars.map(b=>({...b,at:b.at-10*60000}));assert.throws(read,/CANDIDATE_EVIDENCE_INVALID/);
 });
 test('only fresh source news is admitted; GPT summaries and stale or secret-bearing URLs are not news',()=>{
   const e={id:'news',kind:'ARTICLE_EXCERPT',source:'Federal Reserve',url:'https://www.federalreserve.gov/newsevents/pressreleases/test.htm',symbol:null,observedAt:new Date(now-60000).toISOString(),retrievedAt:new Date(now-30000).toISOString(),expiresAt:new Date(now+600000).toISOString(),facts:{headline:'Policy statement',excerpt:'The official statement describes current policy conditions and material uncertainty. '.repeat(3),contentHash:'a'.repeat(64)}};
@@ -200,4 +209,66 @@ test('coordinator requires approved immutable candidates and respects newly disc
  await coordinateVipBatches(lane,async()=>({}),{requireReview:true,review:async()=>({order:['first','other'],approvedIds:['first','other'],receipt:{status:'REVIEW_SELECTED'}}),discover:async()=>{discoveryCompleted=true;return {status:'COMPLETE'};},occupied:async()=>{assert.equal(discoveryCompleted,true);return new Set(['crypto:BTCUSDT']);}});
  assert.deepEqual(committed,['other']);
  committed.length=0;await coordinateVipBatches(lane,async()=>({}),{requireReview:true,review:async()=>{throw Error('offline');}});assert.deepEqual(committed,[]);
+});
+
+test('review receives the canonical audience brief and immutable actual holding and management',()=>{
+ const c=candidate('fit'),i=input([c]);
+ assert.deepEqual(i.consumerProfiles.map(p=>p.id),['SIGNAL_CRYPTO']);
+ assert.equal(i.consumerProfiles[0].maximumHoldingSeconds.SCALP,3600);
+ assert.equal(i.evidence[0].facts.maximumHoldingSeconds,2700);
+ assert.equal(i.candidates[0].context!.consumerProfile.management,c.context!.management);
+ const changed=structuredClone(c);changed.context!.management='A different native exit';
+ assert.throws(()=>input([changed]),/PROFILE_UNSUITABLE/);
+ changed.context!.management=c.context!.management;changed.context!.consumerProfile.revision=2 as 1;
+ assert.throws(()=>input([changed]),/PROFILE_UNSUITABLE/);
+});
+
+test('unsupported swing, unbounded and excessive holds stop before a model request or durable claim',async()=>{
+ const unbounded=bindProfile(candidate('unbounded'),null),tooLong=bindProfile(candidate('too-long'),3601),swing=candidate('swing');
+ swing.context!.strategyId='crypto.daily-ema-trend';swing.context!.frame='1d';bindProfile(swing,null);
+ for(const c of [unbounded,tooLong,swing]){
+  const {db,state}=mockDb('REVIEW');let calls=0;
+  const r=await reviewScannerCandidates(db,[c],{...options,requireReview:true,generate:async()=>{calls++;throw Error('must not run');}});
+  assert.deepEqual(r.approvedIds,[]);assert.equal(r.receipt.status,'NO_SUITABLE_CANDIDATES');
+  assert.equal(state.reads,0);assert.equal(state.claims,0);assert.equal(calls,0);
+  assert.ok(signalProfileReasons(c).length);
+ }
+});
+
+test('a mixed batch sends only suitable setups and does not turn an unfit opponent into a permission',async()=>{
+ const {db}=mockDb('REVIEW');let calls=0;
+ const long=candidate('long'),short=bindProfile(candidate('short'),null),other=candidate('other',75,'ETHUSDT');
+ short.direction='SHORT';short.context!.stop=110;short.context!.target=100;
+ const r=await reviewScannerCandidates(db,[long,short,other],{...options,requireReview:true,generate:async(_db,request)=>{
+  calls++;const i=request.input as ScannerReviewInput;assert.deepEqual(i.candidates.map(c=>c.id),['other']);
+  return aiResult(request.requestKey,approvalOutput(i,['other']));
+ }});
+ assert.equal(calls,1);assert.deepEqual(r.approvedIds,['other']);
+ const empty=mockDb('REVIEW');
+ const held=await reviewScannerCandidates(empty.db,[long,short],{...options,requireReview:true,generate:async()=>{throw Error('must not run');}});
+ assert.deepEqual(held.approvedIds,[]);assert.deepEqual(held.receipt.conflictIds,['long','short']);assert.equal(empty.state.reads,0);
+});
+
+test('optional review fallback and even returned approvals cannot bypass standard compatibility or an opposing hold',async()=>{
+ const fit=candidate('fit',85,'ETHUSDT'),unfit=bindProfile(candidate('unfit'),null),opponent=candidate('opponent',70);
+ opponent.direction='SHORT';opponent.context!.stop=110;opponent.context!.target=100;
+ const cs=[fit,unfit,opponent];
+ for(const review of [async()=>{throw Error('offline');},async()=>({approvedIds:cs.map(c=>c.id),receipt:{status:'REVIEW_SELECTED'}})]){
+  const committed:string[]=[];
+  const result=await coordinateVipBatches(async a=>{
+   cs.forEach(c=>a.collect(c));a.defer(async gate=>{cs.filter(gate).forEach(c=>committed.push(c.id));return {occupied:[],errors:[]};});return {occupied:[],errors:[]};
+  },async()=>({}),{review});
+  // A forged approval containing conflict IDs invalidates the entire selection;
+  // a failed optional review still admits only the unrelated compatible setup.
+  assert.ok(committed.every(id=>id==='fit'));assert.ok(result.selected<=1);
+ }
+});
+
+test('required review can hold every compatible setup without a replacement request',async()=>{
+ const {db,state}=mockDb('REVIEW');let calls=0;
+ const r=await reviewScannerCandidates(db,candidates(),{...options,requireReview:true,generate:async(_db,request)=>{
+  calls++;return aiResult(request.requestKey,approvalOutput(request.input as ScannerReviewInput,[]));
+ }});
+ assert.deepEqual(r.approvedIds,[]);assert.equal(r.receipt.status,'REVIEW_SELECTED');assert.equal(calls,1);assert.equal(state.claims,1);
+ assert.deepEqual([...state.reviews.values()][0].selected_winners,[]);
 });

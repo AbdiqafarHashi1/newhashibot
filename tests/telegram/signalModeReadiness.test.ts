@@ -8,15 +8,17 @@ import { renderCanonicalTruth, SupabasePublicationStore } from '../../supabase/f
 import { processCanonicalPublicationBatch } from '../../supabase/functions/_shared/canonical-publication-worker.ts';
 import { selectVipCandidates } from '../../supabase/functions/_shared/vip-engine/unified-arbitration.ts';
 import { nativeSignalCatalog } from '../../supabase/functions/_shared/vip-engine/native-catalog.ts';
+import {standardProfileReadiness} from '../aiPolicy/standardProfileReadiness.fixtures.ts';
 
 const now=Date.now();
 const environment:Record<string,string>={VIP_ARBITRATION_MODE:'PUBLISH',CONDITIONAL_SIGNALS_ENABLED:'TRUE',VIP_MARKET_DATA:'TRUE',MT5_MARKET_DATA_FEED_ID:'owner-feed',VIP_FX_CALENDAR_URL:'https://example.test/calendar',TELEGRAM_BOT_TOKEN:'secret-token-do-not-expose',HASHIBOT_CRON_TOKEN:'cron-secret',PHASE_O_WORKER_SECRET:'agent-secret',TELEGRAM_WORKER_SECRET:'member-secret',TELEGRAM_WEBHOOK_SECRET:'webhook-secret',OPENAI_API_KEY:'api-fixture'};
 function prepared():SignalReadinessSnapshot{return {
+ ...standardProfileReadiness(now),
  scanner:{is_enabled:false,schedule_enabled:true,scan_crypto_enabled:true,scan_forex_enabled:true},
  controls:SIGNAL_MODE_RELEASE_SCOPE.map(s=>({strategy_id:s.id,version:s.version,enabled_symbols:s.symbols,publication_symbols:s.symbols,publication_enabled:true,shadow_enabled:false,release_status:'ELIGIBLE'})),
  channels:['VIP_CRYPTO','VIP_FOREX_GOLD','FREE','ADMIN'].map((audience,i)=>({audience,chat_id:'-100'+i,enabled:true,bot_permission_verified_at:new Date(now).toISOString()})),
  schedules:Object.entries(SIGNAL_MODE_SCHEDULES).map(([key,name])=>({name,active:true,actual_schedule:key==='scanner'?'*/5 * * * *':key==='outcomes'?'1-59/5 * * * *':key==='intelligence'?'4-59/5 * * * *':key==='incentives'?'3-59/5 * * * *':'* * * * *'})),
- roles:[{role:'CONTENT_PROOF',enabled:true,paused_at:null,permitted_tasks:['MARKET_CONTEXT']}],
+ roles:[{role:'CONTENT_PROOF',provider:'openai',analysis_model:'fixture-model',enabled:true,paused_at:null,permitted_tasks:['MARKET_CONTEXT']}],
  destinations:[{id:'free-destination',platform:'TELEGRAM',audience:'FREE',enabled:true,configuration_state:'READY',permission_verified_at:new Date(now).toISOString(),external_identity_ref:'-1002'}],
  guides:[{destination_id:'free-destination',campaign_id:'approved-campaign',enabled:false,prepared_templates:6,valid_until:new Date(now+86400000).toISOString()}],campaigns:[{id:'approved-campaign',status:'ACTIVE'}],
  program:{enabled:true,education_enabled:true,free_enabled:true,approved_at:new Date(now-1000).toISOString(),valid_until:new Date(now+86400000).toISOString()},
@@ -45,6 +47,11 @@ test('an admin pause, wrong channel, missing schedule or disabled incentive cann
   [s=>s.guides![0].enabled=true,'professional.legacy_guide_paused'],
   [s=>s.program!.education_enabled=false,'professional.education'],
   [s=>s.aiBudget!.enabled=false,'ai.credit_period'],
+  [s=>s.aiSource!.mode='SHADOW','ai.source.program'],
+  [s=>s.aiReviewer!.mode='RERANK','ai.strategy.review'],
+  [s=>s.aiCatalog=[],'ai.source.profiles'],
+  [s=>s.aiDemand={revision:1,shadow:false,scopes:[]},'ai.source.consumers'],
+  [s=>s.aiModelPrices=[],'ai.analysis.model'],
  ];
  for(const [mutate,key] of mutations){const snapshot=prepared();mutate(snapshot);const report=assessSignalModeReadiness(snapshot,k=>environment[k],now);assert.equal(report.scannerOnlyConfigurationReady,false,key);assert.equal(report.checks.find(c=>c.key===key)?.ready,false,key);}
  const shadow=assessSignalModeReadiness(prepared(),k=>k==='VIP_ARBITRATION_MODE'?'SHADOW':environment[k],now);
@@ -70,7 +77,25 @@ test('the Admin readiness loader only reads and reports a failed source instead 
  const report=await loadSignalModeReadiness(db,k=>environment[k],now);
  assert.equal(report.scannerOnlyConfigurationReady,false);assert.equal(report.connectedDeliveryProven,false);
  assert.equal(report.checks.find(c=>c.key==='unavailable.controls')?.ready,false);
- assert.deepEqual(calls.filter(c=>!c.startsWith('read:')),['signal_mode_schedule_state','signal_mode_free_guide_state']);
+ assert.deepEqual(calls.filter(c=>!c.startsWith('read:')),['signal_mode_schedule_state','ai_consumer_profile_catalog','ai_consumer_profile_demand','signal_mode_free_guide_state']);
+});
+
+test('legacy preparation alone cannot claim AI readiness and source pause is separate from scanner pause',()=>{
+ const snapshot=prepared();delete snapshot.aiSource;delete snapshot.aiCatalog;delete snapshot.aiReviewer;
+ const missing=assessSignalModeReadiness(snapshot,k=>environment[k],now);
+ assert.equal(missing.scannerOnlyConfigurationReady,false);assert.equal(missing.ai.sourceMode,'UNAVAILABLE');
+ assert.equal(missing.ai.accountExecutionProven,false);
+ const sourceOn=assessSignalModeReadiness(prepared(),k=>k==='VIP_ARBITRATION_MODE'?'SHADOW':environment[k],now);
+ assert.equal(sourceOn.ai.sourceMode,'PUBLISH');assert.equal(sourceOn.ai.independentSourceControl,true);
+ assert.match(sourceOn.checks.find(c=>c.key==='VIP_ARBITRATION_MODE')!.reason,/does not pause/);
+});
+
+test('the Signals feature includes shared model-role, key and allowance dependencies',()=>{
+ for(const kind of ['role','key','budget']){
+  const snapshot=prepared();if(kind==='role')snapshot.roles![0].paused_at=new Date(now).toISOString();if(kind==='budget')snapshot.aiBudget!.enabled=false;
+  const report=assessSignalModeReadiness(snapshot,key=>kind==='key'&&key==='OPENAI_API_KEY'?undefined:environment[key],now);
+  assert.equal(report.features.signals.configured,false,kind);assert(report.features.signals.blockers.includes('ai.signal.dependencies'));
+ }
 });
 
 function queueDb(chat='-1002'){

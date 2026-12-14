@@ -1,5 +1,6 @@
 import { generateAi, type AiGenerationResult } from './ai-generation.ts';
-import { selectVipCandidates, type VipCandidate } from './vip-engine/unified-arbitration.ts';
+import { rankVipCandidates,selectVipCandidates, type VipCandidate } from './vip-engine/unified-arbitration.ts';
+import {signalProfileReasons} from './signal-consumer-profile.ts';
 import {loadAiOpportunityContext} from './ai-opportunity-context.ts';
 import { SCANNER_AI_CONTRACT,SCANNER_AI_SCOPE,SCANNER_AI_INSTRUCTIONS,SCANNER_AI_SCHEMA,
   activeScannerAiPolicy,admittedScannerNews,scannerReviewInput,scannerReviewBatchKey,validateScannerAiOutput,SCANNER_AI_APPROVAL_SCHEMA,SCANNER_AI_APPROVAL_INSTRUCTIONS,
@@ -43,6 +44,12 @@ function completed(row:any,input:ScannerReviewInput,policy:ScannerAiPolicy,now:n
 export async function reviewScannerCandidates(db:any,candidates:readonly VipCandidate[],options:ScannerAiReviewOptions):Promise<{order?:readonly string[];approvedIds?:readonly string[];receipt:Record<string,unknown>}>{
   if(options.scope!==SCANNER_AI_SCOPE||!['PUBLISH','SHADOW'].includes(options.pipelineMode))return fallback('SCANNER_AI_SCOPE_DENIED');
   if(!candidates.length)return {receipt:{status:'NO_CANDIDATES',applied:false,scope:SCANNER_AI_SCOPE}};
+  // Resolve opposing directions on the complete deterministic proposal set first.
+  // Filtering an unfit opponent must never turn its counterpart into an approval.
+  const conflicts=rankVipCandidates(candidates),profileHolds=candidates.map(c=>({candidateId:c.id,reasonCodes:signalProfileReasons(c)})).filter(h=>h.reasonCodes.length);
+  const suitable=conflicts.ranked.filter(c=>signalProfileReasons(c).length===0);
+  if(!suitable.length)return {approvedIds:[],receipt:{status:'NO_SUITABLE_CANDIDATES',reason:'SCANNER_AI_NO_PROFILE_COMPATIBLE_OPPORTUNITY',
+    applied:false,scope:SCANNER_AI_SCOPE,profileHolds,conflictIds:[...conflicts.conflictIds].sort()}};
   const now=options.now??Date.now;
   let claim:any,input:ScannerReviewInput|undefined,policy:ScannerAiPolicy|undefined,response:AiGenerationResult|undefined;
   const held=(reason:string,extra:Record<string,unknown>={})=>({...fallback(reason,extra),...(options.requireReview||policy?.mode==='REVIEW'?{approvedIds:[],receipt:{status:'HELD',reason,applied:false,required:true,...extra}}:{})});
@@ -53,8 +60,8 @@ export async function reviewScannerCandidates(db:any,candidates:readonly VipCand
     if(policy!.mode==='OFF')return held('SCANNER_AI_OFF');
     if(options.requireReview&&policy!.mode!=='REVIEW')return held('SCANNER_AI_REQUIRED_REVIEW_NOT_CONFIGURED');
     if(!activeScannerAiPolicy(policy,now()))return held('SCANNER_AI_POLICY_INACTIVE');
-    if(candidates.length>policy!.max_candidates)return held('SCANNER_AI_BATCH_TOO_LARGE');
-    const markets=[...new Set(candidates.map(c=>c.channel==='vip_crypto'?'crypto':'forex'))];
+    if(suitable.length>policy!.max_candidates)return held('SCANNER_AI_BATCH_TOO_LARGE');
+    const markets=[...new Set(suitable.map(c=>c.channel==='vip_crypto'?'crypto':'forex'))];
     // This query reads admitted source records only, not model summaries. Missing news is explicit.
     let news:any[]=[];
     try{
@@ -63,7 +70,7 @@ export async function reviewScannerCandidates(db:any,candidates:readonly VipCand
       if(!r.error)news=admittedScannerNews(r.data,now());
     }catch{ /* A source outage does not masquerade as current news. */ }
     news.push(...await loadAiOpportunityContext(db,markets,now()));
-    input=scannerReviewInput(candidates,{pipelineMode:options.pipelineMode as 'SHADOW'|'PUBLISH',now:now(),policy:policy!,news,forexSource:options.forexSource});
+    input=scannerReviewInput(suitable,{pipelineMode:options.pipelineMode as 'SHADOW'|'PUBLISH',now:now(),policy:policy!,news,forexSource:options.forexSource});
     const batchKey=await scannerReviewBatchKey(input,policy!.version);
     const begin=await db.rpc('begin_scanner_ai_review',{p_batch_key:batchKey,p_scanner_run_id:options.scannerRunId,
       p_pipeline_mode:options.pipelineMode,p_policy_version:policy!.version,p_input:input});
@@ -80,7 +87,7 @@ export async function reviewScannerCandidates(db:any,candidates:readonly VipCand
     if(response.provider!=='openai'||response.requestKey!=='scanner-review:'+batchKey||!response.generationId||!response.responseId)throw Error('SCANNER_AI_RECEIPT_MISMATCH');
     const output=validateScannerAiOutput(response.structured??JSON.parse(response.text),input,policy!.max_rank_shift,policy!.mode);
     if(Date.parse(input.expiresAt)<=now())throw Error('SCANNER_AI_EVIDENCE_EXPIRED');
-    const proposedOrder=output.ranking.map(r=>r.candidateId),approvedIds=output.approvals?.filter(a=>a.decision==='APPROVE').map(a=>a.candidateId),eligible=approvedIds?candidates.filter(c=>approvedIds.includes(c.id)):candidates,proposedWinners=[...selectVipCandidates(eligible,approvedIds?proposedOrder.filter(id=>approvedIds.includes(id)):proposedOrder)];
+    const proposedOrder=output.ranking.map(r=>r.candidateId),approvedIds=output.approvals?.filter(a=>a.decision==='APPROVE').map(a=>a.candidateId),eligible=approvedIds?input.candidates.filter(c=>approvedIds.includes(c.id)):input.candidates,proposedWinners=[...selectVipCandidates(eligible,approvedIds?proposedOrder.filter(id=>approvedIds.includes(id)):proposedOrder)];
     const done=await db.rpc('finish_scanner_ai_review',{p_review_id:claim.id,p_claim_token:claim.claim_token,p_generation_id:response.generationId,
       p_output:output,p_proposed_order:proposedOrder,p_proposed_winners:proposedWinners,
       p_provenance:{contract:SCANNER_AI_CONTRACT,sourceIds:input.evidence.map(e=>e.id),sourceEvidence:input.evidence,

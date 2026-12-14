@@ -4,6 +4,7 @@ import { goldStochasticSource, yenLondonSource, archivedGoldSource, type Archive
 import { nativeSignalCatalog,nativeSpec,nativeKey,NATIVE_VERSION } from './native-catalog.ts';
 import { WIDTH,type Bar,type Direction,type Channel } from './types.ts';
 import { vipCandidate,type CandidateGate } from './unified-arbitration.ts';
+import { signalProfileTermsFit } from '../signal-consumer-profile.ts';
 
 import { PRICE_OBSERVATION, SUBSCRIBER_RISK, subscriberPriceBasis, subscriberTime } from '../subscriber-delivery.ts';
 
@@ -175,7 +176,8 @@ export function advanceNative(previous:NativeState,input:NativeInput){
     const setupId=watch?.id??['vip-v1',id,symbol,direction,at].join(':');
     if(input.candidateGate&&!input.candidateGate(vipCandidate(setupId,symbol,channel(id),direction,'native',entry,stop,target,get(spec.venue,symbol,spec.frame)?.bars??[],
       {strategyId:id,frame:spec.frame,source:spec.venue==='SPOT'?'BINANCE_SPOT_KLINES':'SIGNAL_FOREX_READER',
-       regime:'Native rule; no separate regime classification',entryExpiresAt:at+FIVE,management:spec.hold})))return false;
+       regime:'Native rule; no separate regime classification',entryExpiresAt:at+FIVE,management:spec.hold,
+       maximumHoldingSeconds:deadline===null?null:(deadline-at)/1000})))return false;
     const p:NativePosition={id:setupId,strategy:id,symbol,channel:channel(id),direction,entry,initialStop:stop,stop,target,deadline,
       openedAt:at,lastAt:at,peak:entry,version:NATIVE_VERSION};
     const t=terms(id,symbol,direction,at,entry,stop,target,deadline);
@@ -213,8 +215,10 @@ export function advanceNative(previous:NativeState,input:NativeInput){
       }else if(id==='FX-EXT-SR-RETEST'){
         const w=srRetestWatch(rows,symbol);if(!w)continue;
         const watch={...w,id:['vip-v1',id,symbol,w.direction,at].join(':'),strategy:id};
-        if(input.reviewConditionals&&input.candidateGate&&!input.candidateGate(vipCandidate(watch.id,symbol,channel(id),w.direction,'native',w.entry,w.stop,w.target,rows,
-          {strategyId:id,frame:spec.frame,source:'SIGNAL_FOREX_READER',regime:'Native conditional breakout retest',entryExpiresAt:w.expires,management:spec.hold})))continue;
+        const profileFits=signalProfileTermsFit(channel(id),{strategyId:id,frame:spec.frame,management:spec.hold,maximumHoldingSeconds:null});
+        if(input.candidateGate&&(input.reviewConditionals||!profileFits)&&!input.candidateGate(vipCandidate(watch.id,symbol,channel(id),w.direction,'native',w.entry,w.stop,w.target,rows,
+          {strategyId:id,frame:spec.frame,source:'SIGNAL_FOREX_READER',regime:'Native conditional breakout retest',entryExpiresAt:w.expires,management:spec.hold,maximumHoldingSeconds:null})))continue;
+        if(input.candidateGate&&!profileFits)continue;
         state.watches[nativeKey(id,symbol)]=watch;
         events.push({...terms(id,symbol,w.direction,at,w.entry,w.stop,w.target,null),signal_status:'CONDITIONAL',
           conditional_id:watch.id,projected_entry:w.entry,expires_at:time(w.expires),trigger_condition:'Wait for price to reclaim the breakout level inside the entry zone.'});

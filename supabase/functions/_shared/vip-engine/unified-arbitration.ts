@@ -1,10 +1,11 @@
 import type { Bar, Channel, Direction, Timeframe } from './types.ts';
 import type { ScannerObservation } from '../scanner-observation.ts';
+import {signalProfileReceipt,signalProfileReasons,type SignalConsumerProfileReceipt} from '../signal-consumer-profile.ts';
 export type CandidateContext={strategyId:string;frame:Timeframe;source:'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';
  regime:string;entryExpiresAt:number;management:string;sourceSymbol:string;entry:number;stop:number;target:number|null;
  atr:number|null;fastMean:number|null;slowMean:number|null;trendAgreement:number;closePlacement:number;entryFit:number;stopFit:number;
- bars:Bar[]};
-export type CandidateMetadata=Pick<CandidateContext,'strategyId'|'frame'|'source'|'regime'|'entryExpiresAt'|'management'>;
+ bars:Bar[];consumerProfile:SignalConsumerProfileReceipt};
+export type CandidateMetadata=Pick<CandidateContext,'strategyId'|'frame'|'source'|'regime'|'entryExpiresAt'|'management'>&{maximumHoldingSeconds:number|null};
 export type VipCandidate={id:string;symbol:string;channel:Channel;direction:Direction;lane:'native'|'legacy';score:number;context?:CandidateContext};
 export type CandidateGate=(candidate:VipCandidate)=>boolean;
 export type BatchArbitration<T>={collect:CandidateGate;defer:(commit:(gate:CandidateGate)=>Promise<T>)=>void;observe?:(observation:ScannerObservation)=>void;reviewRequired?:boolean};
@@ -31,7 +32,9 @@ export function vipCandidate(id:string,symbol:string,channel:Channel,direction:D
  const rr=target!=null&&risk>0?clamp(s*(target-entry)/risk/3):.5;
  const score=20*trend+20*close+20*entryFit+20*stopFit+20*rr;
  return {id,symbol:canonicalVipSymbol(symbol),channel,direction,lane,score:Number.isFinite(score)?score:0,
-  ...(metadata?{context:{...metadata,sourceSymbol:symbol,entry,stop,target:target??null,atr:Number.isFinite(atr)?atr:null,
+  ...(metadata?{context:{strategyId:metadata.strategyId,frame:metadata.frame,source:metadata.source,regime:metadata.regime,
+   entryExpiresAt:metadata.entryExpiresAt,management:metadata.management,consumerProfile:signalProfileReceipt(channel,metadata),
+   sourceSymbol:symbol,entry,stop,target:target??null,atr:Number.isFinite(atr)?atr:null,
    fastMean:Number.isFinite(fast)?fast:null,slowMean:Number.isFinite(slow)?slow:null,
    trendAgreement:trend,closePlacement:close,entryFit,stopFit,
    // These are the actual frozen, completed strategy bars; no additional quote or synthetic candle.
@@ -92,10 +95,12 @@ export async function coordinateVipBatches<N extends {occupied:readonly string[]
   (async()=>{if(options.discover)try{discovery=await options.discover();}catch{discovery={status:'HELD',reason:'AI_OPPORTUNITY_RUNTIME_UNAVAILABLE'};}})()
  ]);
  let occupied:ReadonlySet<string>=new Set();if(options.occupied)try{occupied=await options.occupied();}catch{occupied=new Set(proposals.map(c=>(c.channel==='vip_crypto'?'crypto':'forex')+':'+c.symbol));}
+ // Preserve conflicts over the complete proposal set before removing an unfit
+ // profile. An unsuitable opposing setup must not authorize its counterpart.
  const baseline=rankVipCandidates(proposals).ranked;
  const approved=review?.approvedIds;
  const validApproval=approved!==undefined&&new Set(approved).size===approved.length&&approved.every(id=>baseline.some(c=>c.id===id));
- const eligible=(options.requireReview&&!validApproval||approved!==undefined&&!validApproval)?[]:baseline.filter(c=>(!approved||approved.includes(c.id))&&!occupied.has((c.channel==='vip_crypto'?'crypto':'forex')+':'+c.symbol));
+ const eligible=(options.requireReview&&!validApproval||approved!==undefined&&!validApproval)?[]:baseline.filter(c=>signalProfileReasons(c).length===0&&(!approved||approved.includes(c.id))&&!occupied.has((c.channel==='vip_crypto'?'crypto':'forex')+':'+c.symbol));
  const allowedIds=new Set(eligible.map(c=>c.id)),order=review?.order?.filter(id=>allowedIds.has(id));
  const winners=selectVipCandidates(eligible,order);
  // Even a returned ID cannot authorize changed terms or a new proposal at commit time.

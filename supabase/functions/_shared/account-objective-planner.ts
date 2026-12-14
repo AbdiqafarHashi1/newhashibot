@@ -3,6 +3,7 @@ import type { AiExecutionAccountPolicy } from './ai-execution-account-policy.ts'
 import type { PersonalCapitalEnvelope } from './personal-capital-envelope.ts';
 import {aiRequiredPositionSlots} from './ai-execution-capacity.ts';
 import { sameAccountObjectiveScope, type AccountObjectiveEvidenceResult, type AccountObjectiveScope, type VerifiedAccountObjectiveEvidence } from './account-objective-evidence.ts';
+import {AI_PROFILE_ENTRY_QUALITY} from './ai-consumer-profiles.ts';
 
 export type AccountObjectiveDecision = 'TAKE' | 'REDUCE' | 'WAIT' | 'SKIP' | 'PAUSE';
 export interface AccountDayCompletionIntent {providerDay:string;phase:'PHASE_1'|'PHASE_2';maximumRiskAmount:number}
@@ -19,6 +20,8 @@ export interface AccountObjectiveCandidate {
   /** Exact asset/source/provider intersection already checked by the asset adapter. */
   assetEligible: boolean;
   assetReasonCodes: readonly string[];
+  /** Fresh admission checks before objective ranking, including capacity and consumer suitability. */
+  preflight: {eligible: boolean; reasonCodes: readonly string[]};
   /** Latest admissible source-domain entry; provider-domain mapping remains a separate gate. */
   entryPrice: number;
   /** Includes all evidenced entry/exit fees, spread and slippage reserve. */
@@ -177,6 +180,14 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
     if (p.market !== x.scope.market || !sameAccountObjectiveScope(c.scope, x.scope) || c.accountSnapshotId !== e!.snapshotId ||
       !text(c.signalId) || !text(c.providerEvidenceId) || !text(c.costEvidenceId) || !fresh(c.observedAt, now)) { hold('WAIT', ['ACCOUNT_OBJECTIVE_SCOPED_PROVIDER_COST_EVIDENCE_REQUIRED']); continue; }
     if (c.assetEligible !== true) { hold('SKIP', c.assetReasonCodes?.length ? c.assetReasonCodes : ['ACCOUNT_OBJECTIVE_ASSET_NOT_ELIGIBLE']); continue; }
+    // Keep every candidate review, including account-wide PAUSE/target latches above.
+    // A candidate blocked by capacity or consumer policy must not occupy rank one
+    // and prevent an admissible alternative from reaching final authorization.
+    if (!c.preflight || typeof c.preflight.eligible !== 'boolean' || !Array.isArray(c.preflight.reasonCodes) ||
+      c.preflight.reasonCodes.some((reason:unknown) => !text(reason)) || c.preflight.eligible !== (c.preflight.reasonCodes.length === 0)) {
+      hold('WAIT', ['ACCOUNT_OBJECTIVE_PREFLIGHT_REQUIRED']); continue;
+    }
+    if (!c.preflight.eligible) { hold('WAIT', [...c.preflight.reasonCodes]); continue; }
     if (![c.entryPrice, c.proposedRiskAmount, c.minimumRiskAmount, c.correlatedRiskLimitAmount].every(positive) || !nonnegative(c.correlatedOpenRiskAmount) ||
       !nonnegative(c.costRiskFraction) || c.costRiskFraction >= 1 || c.minimumRiskAmount > c.proposedRiskAmount) { hold('WAIT', ['ACCOUNT_OBJECTIVE_COST_AND_EXPOSURE_EVIDENCE_REQUIRED']); continue; }
     const direction = p.side === 'buy' ? 1 : -1, initialRisk = Math.abs(p.confirmation.price - p.stop), entryRisk = direction * (c.entryPrice - p.stop);
@@ -185,6 +196,7 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
     const fraction = management.tp1Fraction, grossR = (fraction * tp1Gain + (1 - fraction) * tp2Gain) / entryRisk;
     const netR = grossR * (1 - c.costRiskFraction) - c.costRiskFraction;
     if (!positive(netR)) { hold('SKIP', ['ACCOUNT_OBJECTIVE_COSTS_CONSUME_PLANNED_REWARD']); continue; }
+    if (netR < AI_PROFILE_ENTRY_QUALITY.minimumNetRewardR) { hold('SKIP', ['AI_STANDARD_PROFILE_NET_REWARD_TOO_SMALL']); continue; }
     let available = Math.min(c.proposedRiskAmount, e!.equity * e!.approvedRiskPerTradePct / 100, e!.riskHeadroomAmount,
       Math.max(0, c.correlatedRiskLimitAmount - c.correlatedOpenRiskAmount));
     if(state.dayCompletion)available=Math.min(available,state.dayCompletion.maximumRiskAmount);
