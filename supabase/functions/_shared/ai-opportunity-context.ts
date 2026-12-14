@@ -10,7 +10,7 @@ export function admitAiCachedWebContext(rows:unknown,receipts:unknown,now:number
   const g=receipts.find(g=>g?.id===row?.generation_id),asOf=aiTime(row?.as_of),expiry=aiTime(row?.expires_at);
   if(!aiObject(row)||!markets.includes(row.market)||!g||g.operation!=='web_news_research'||g.status!=='SUCCEEDED'||g.provider!=='openai'||g.request_key!==row.request_key||!g.response_id||typeof row.report!=='string'||row.report.length<20||row.report.length>16000||!Number.isFinite(asOf)||asOf>now||now-asOf>1800000||!Number.isFinite(expiry)||expiry<=now||expiry>asOf+1800000||!Array.isArray(row.sources)||row.sources.length<1||row.sources.length>8||row.sources.some((s:any)=>webNewsSourceUrl(s?.url)!==s?.url))continue;
   result.push({id:'web-research:'+g.id,kind:'WEB_RESEARCH',source:'Previously paid OpenAI search-assisted research with primary-source citations',url:null,symbol:null,observedAt:row.as_of,expiresAt:row.expires_at,
-   facts:{researchMemo:row.report.slice(0,2400),sourceUrls:row.sources.slice(0,4).map((s:any)=>s.url).join('\n').slice(0,2400),contentScope:'SEARCH_ASSISTED_SUMMARY',retrievalNote:'Retrieval time is not publisher time. A cited model summary is not a retrieved full article, verified causation, social sentiment, or live price evidence.'}});
+   facts:{market:row.market,researchMemo:row.report.slice(0,2400),sourceUrls:row.sources.slice(0,4).map((s:any)=>s.url).join('\n').slice(0,2400),contentScope:'SEARCH_ASSISTED_SUMMARY',retrievalNote:'Retrieval time is not publisher time. A cited model summary is not a retrieved full article, verified causation, social sentiment, or live price evidence.'}});
  }return result;
 }
 export async function loadAiOpportunityContext(db:any,markets:readonly string[],now:number):Promise<ReviewEvidence[]>{

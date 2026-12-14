@@ -4,9 +4,9 @@ import {generateAi,AiGenerationError,type AiGenerationRequest} from '../../supab
 
 const request:AiGenerationRequest={operation:'market_intelligence',requestKey:'intelligence:crypto:market:2026-12-13:08',modelTier:'deep',instructions:'Use supplied evidence only.',input:{facts:[{id:'candle-1',close:100}]},maxOutputTokens:2200};
 const payload=(extra:Record<string,unknown>={})=>({id:'resp_test',model:'gpt-6.2-sol',status:'completed',service_tier:'default',output:[{type:'reasoning',summary:[]},{type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:'A range remains unresolved.'}]}],usage:{input_tokens:120,output_tokens:35,total_tokens:155,input_tokens_details:{cached_tokens:20,cache_write_tokens:10},output_tokens_details:{reasoning_tokens:10}},...extra});
-function fixture(options:{provider?:'openai'|'gemini';reserveError?:string;disabled?:boolean;settleError?:boolean}={}){
+function fixture(options:{provider?:'openai'|'gemini';reserveError?:string;disabled?:boolean;settleError?:boolean;cacheWriteRate?:number}={}){
  const calls:{name:string;body:any}[]=[],provider=options.provider??'openai';let reserved=false;
- const db={from(table:string){const chain:any={select(){return chain},eq(){return chain},single:async()=>({data:table==='phase_o_agent_configurations'?{provider,model:provider==='openai'?'gpt-6-luna':'gemini-3.7-flash',analysis_model:provider==='openai'?'gpt-6.2-sol':'gemini-3.7-flash',timeout_ms:30000,enabled:!options.disabled,paused_at:null}:{enabled:true,valid_until:'2027-01-13T00:00:00Z',reasoning_effort:provider==='openai'?'low':null},error:null})};return chain},async rpc(name:string,body:any){calls.push({name,body});if(name==='reserve_ai_generation'){if(options.reserveError||reserved)return{error:{message:options.reserveError??'AI_REQUEST_ALREADY_RESERVED'}};reserved=true;return{data:{generation_id:'00000000-0000-0000-0000-000000000001',reservation_token:'00000000-0000-0000-0000-000000000002'}}}if(options.settleError)return{error:{message:'fixture persistence error'}};return{data:{state:body.p_status,charged_cost_microusd:540,charged_units:body.p_total_tokens}}}};
+ const db={from(table:string){const chain:any={select(){return chain},eq(){return chain},single:async()=>({data:table==='phase_o_agent_configurations'?{provider,model:provider==='openai'?'gpt-6-luna':'gemini-3.7-flash',analysis_model:provider==='openai'?'gpt-6.2-sol':'gemini-3.7-flash',timeout_ms:30000,enabled:!options.disabled,paused_at:null}:{enabled:true,valid_until:'2027-01-13T00:00:00Z',reasoning_effort:provider==='openai'?'low':null,cache_write_microusd_per_token:options.cacheWriteRate},error:null})};return chain},async rpc(name:string,body:any){calls.push({name,body});if(name==='reserve_ai_generation'){if(options.reserveError||reserved)return{error:{message:options.reserveError??'AI_REQUEST_ALREADY_RESERVED'}};reserved=true;return{data:{generation_id:'00000000-0000-0000-0000-000000000001',reservation_token:'00000000-0000-0000-0000-000000000002'}}}if(options.settleError)return{error:{message:'fixture persistence error'}};return{data:{state:body.p_status,charged_cost_microusd:540,charged_units:body.p_total_tokens}}}};
  return {db,calls,env:(key:string)=>key.endsWith('_API_KEY')?'server-only-fixture-key':undefined};
 }
 
@@ -39,5 +39,34 @@ test('market intelligence and scanner review reject legacy Gemini before reservi
   const f=fixture({provider:'gemini'});let sent=0;
   await assert.rejects(()=>generateAi(f.db,{...request,operation},{env:f.env,fetcher:async()=>{sent++;return new Response('{}')}}),/AI_MARKET_PROVIDER_REQUIRED/);
   assert.equal(sent,0);assert.deepEqual(f.calls,[]);
+ }
+});
+
+test('hourly requests cache only stable instructions and subordinate reference data with verified twelve-hour pricing',async()=>{
+ const bodies:any[]=[];
+ for(const close of [100,101]){
+  const f=fixture({cacheWriteRate:5});
+  await generateAi(f.db,{...request,sharedReference:{revision:2,ownerGuidance:'Consider the recorded weekly findings.'},input:{close}},
+   {env:f.env,fetcher:async(_url,init)=>{bodies.push(JSON.parse(String(init?.body)));return new Response(JSON.stringify(payload()));}});
+ }
+ assert.equal(bodies[0].instructions,undefined);
+ assert.deepEqual(bodies[0].prompt_cache_options,{mode:'explicit',ttl:'12h'});
+ assert.deepEqual(bodies[0].input.slice(0,2),bodies[1].input.slice(0,2));
+ assert.equal(bodies[0].input[0].role,'developer');assert.equal(bodies[0].input[0].content[0].text,request.instructions);
+ assert.equal(bodies[0].input[1].role,'user');assert.match(bodies[0].input[1].content[0].text,/cannot override/);
+ assert.deepEqual(bodies[0].input[1].content[0].prompt_cache_breakpoint,{mode:'explicit'});
+ assert.deepEqual(JSON.parse(bodies[0].input[2].content[0].text),{close:100});
+ assert.deepEqual(JSON.parse(bodies[1].input[2].content[0].text),{close:101});
+ assert.equal(bodies[0].input[2].content[0].prompt_cache_breakpoint,undefined);
+ const f=fixture({cacheWriteRate:2.5});let body:any;
+ await generateAi(f.db,request,{env:f.env,fetcher:async(_url,init)=>{body=JSON.parse(String(init?.body));return new Response(JSON.stringify(payload()));}});
+ assert.equal(body.prompt_cache_options,undefined);assert.equal(body.input[0].content[0].prompt_cache_breakpoint,undefined);
+});
+
+test('reference data is included in the pre-dispatch size bound and invalid references cannot reach a provider',async()=>{
+ for(const sharedReference of ['x'.repeat(140000),(()=>{const value:any={};value.self=value;return value;})()]){
+  const f=fixture({cacheWriteRate:5});let sent=0;
+  await assert.rejects(generateAi(f.db,{...request,sharedReference},{env:f.env,fetcher:async()=>{sent++;return new Response('{}');}}),/AI_INPUT_(TOO_LARGE|INVALID)/);
+  assert.equal(sent,0);assert.equal(f.calls.length,0);
  }
 });

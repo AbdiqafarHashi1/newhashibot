@@ -5,6 +5,7 @@ import {loadAiConsumerCatalog,parseAiConsumerCatalog} from './ai-consumer-catalo
 import {canonicalAiValue} from './ai-opportunity-contract.ts';
 import type {AiConsumerCatalog} from './ai-consumer-profiles.ts';
 import {loadAiOpportunityContext} from './ai-opportunity-context.ts';
+import {loadActiveOwnerGuidance} from './owner-weekly-review.ts';
 import { SCANNER_AI_CONTRACT,SCANNER_AI_SCOPE,SCANNER_AI_INSTRUCTIONS,SCANNER_AI_SCHEMA,
   activeScannerAiPolicy,admittedScannerNews,scannerReviewInput,scannerReviewBatchKey,validateScannerAiOutput,SCANNER_AI_APPROVAL_SCHEMA,SCANNER_AI_APPROVAL_INSTRUCTIONS,
   type ScannerAiPolicy,type ScannerReviewInput } from './scanner-ai-review.ts';
@@ -18,7 +19,7 @@ export interface ScannerAiReviewOptions {
 }
 const safeCode=(error:unknown)=>{
   const code=error&&typeof error==='object'&&'code'in error?String(error.code):error instanceof Error?error.message:'';
-  return /^(?:SCANNER_AI|AI)_[A-Z0-9_]+$/.test(code)?code:'SCANNER_AI_REVIEW_UNAVAILABLE';
+  return /^(?:SCANNER_AI|AI|OWNER_GUIDANCE)_[A-Z0-9_]+$/.test(code)?code:'SCANNER_AI_REVIEW_UNAVAILABLE';
 };
 const fallback=(reason:string,extra:Record<string,unknown>={})=>({receipt:{status:reason==='SCANNER_AI_OFF'?'OFF':'FALLBACK',reason,applied:false,...extra}});
 function receipt(row:any,cacheHit:boolean){
@@ -62,6 +63,7 @@ export async function reviewScannerCandidates(db:any,candidates:readonly VipCand
   const held=(reason:string,extra:Record<string,unknown>={})=>({...fallback(reason,extra),...(options.requireReview||policy?.mode==='REVIEW'?{approvedIds:[],receipt:{status:'HELD',reason,applied:false,required:true,...extra}}:{})});
   const assertCurrentCatalog=async()=>{
     if(canonicalAiValue(await loadAiConsumerCatalog(db))!==canonicalAiValue(catalog))throw Error('SCANNER_AI_PROFILE_CHANGED');
+    if(input?.ownerGuidance&&canonicalAiValue(await loadActiveOwnerGuidance(db))!==canonicalAiValue(input.ownerGuidance))throw Error('SCANNER_AI_GUIDANCE_CHANGED');
   };
   try{
     const p=await db.from('scanner_ai_review_policy').select('*').eq('id',1).maybeSingle();
@@ -80,7 +82,7 @@ export async function reviewScannerCandidates(db:any,candidates:readonly VipCand
       if(!r.error)news=admittedScannerNews(r.data,now());
     }catch{ /* A source outage does not masquerade as current news. */ }
     news.push(...await loadAiOpportunityContext(db,markets,now()));
-    input=scannerReviewInput(suitable,{pipelineMode:options.pipelineMode as 'SHADOW'|'PUBLISH',now:now(),policy:policy!,catalog,news,forexSource:options.forexSource});
+    input={...scannerReviewInput(suitable,{pipelineMode:options.pipelineMode as 'SHADOW'|'PUBLISH',now:now(),policy:policy!,catalog,news,forexSource:options.forexSource}),ownerGuidance:await loadActiveOwnerGuidance(db)};
     const batchKey=await scannerReviewBatchKey(input,policy!.version);
     await assertCurrentCatalog();
     const begin=await db.rpc('begin_scanner_ai_review',{p_batch_key:batchKey,p_scanner_run_id:options.scannerRunId,
@@ -104,6 +106,7 @@ export async function reviewScannerCandidates(db:any,candidates:readonly VipCand
     const done=await db.rpc('finish_scanner_ai_review',{p_review_id:claim.id,p_claim_token:claim.claim_token,p_generation_id:response.generationId,
       p_output:output,p_proposed_order:proposedOrder,p_proposed_winners:proposedWinners,
       p_provenance:{contract:SCANNER_AI_CONTRACT,sourceIds:input.evidence.map(e=>e.id),sourceEvidence:input.evidence,
+        ownerGuidanceRevision:input.ownerGuidance?.revision??null,ownerGuidanceId:input.ownerGuidance?.active?.id??null,ownerGuidanceHash:input.ownerGuidance?.active?.sha256??null,
         provider:response.provider,model:response.model,responseId:response.responseId,requestId:response.requestId,
         requestKey:response.requestKey,generationId:response.generationId,inputTokens:response.inputTokens,outputTokens:response.outputTokens,
         totalTokens:response.totalTokens,reasoningTokens:response.reasoningTokens,cachedInputTokens:response.cachedInputTokens,

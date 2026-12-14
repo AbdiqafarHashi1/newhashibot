@@ -30,7 +30,7 @@ export default function TelegramHub() {
       <p className="text-xs font-semibold uppercase tracking-widest text-blue-300">Channels, content, delivery &amp; membership</p>
       <h1 className="mt-2 text-3xl font-bold">Telegram Hub</h1>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400">Manage Free, Crypto VIP, Forex &amp; Gold VIP and private operations. Confirmations and management updates follow each strategy's rules and stay linked to their original message receipts.</p>
-      <div className="mt-3 flex flex-wrap gap-4 text-sm text-blue-300"><Link to="/admin/telegram?tab=content">Telegram God Mode &amp; AI controls →</Link><Link to="/admin/growth-goal">Growth funnel &amp; campaigns →</Link><Link to="/admin/operator/signals">Signal strategies &amp; publication →</Link></div>
+      <div className="mt-3 flex flex-wrap gap-4 text-sm text-blue-300"><Link to="/admin/telegram?tab=content">Telegram God Mode &amp; AI controls →</Link><Link to="/admin/growth-goal">Growth funnel &amp; campaigns →</Link><Link to="/admin/operator/signals">Signal strategies &amp; publication →</Link><Link to="/admin/operator/signals?tab=review">Weekly exports &amp; reviewed guidance →</Link></div>
     </header>
     <nav aria-label="Telegram sections" className="flex flex-wrap gap-2">{tabs.map(([key, label]) => <button type="button" aria-current={tab === key ? 'page' : undefined} key={key} onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', key); return next; })} className={`min-h-11 rounded-xl border px-3 py-2 text-sm ${tab === key ? 'border-blue-500 bg-blue-600 text-white' : 'border-zinc-700 text-zinc-300'}`}>{label}</button>)}</nav>
     <SignalModeReadinessPanel compact={tab !== 'readiness'}/>
