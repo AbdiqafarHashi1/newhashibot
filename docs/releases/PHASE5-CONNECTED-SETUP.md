@@ -2,7 +2,13 @@
 
 Owner direction: 12 December 2026, Africa/Nairobi. This follows Phase 4 God Mode and the market-readiness frontend release. It supersedes older checkpoints that called Supabase activation Phase 4.
 
-## Current 14 December continuation — standard profiles and abstention
+## Current 14 December continuation — focused coverage and paused profile edits
+
+Deploy the [focused coverage and paused editor follow-up](FOCUSED-COVERAGE-AND-PAUSED-PROFILES-20261214.md) after the standard-profile migration below. It adds `20261214064013_ai_coverage_paused_profile_editing.sql` with matching functions and frontend. Read back the saved catalog rather than assuming revision one or built-in holding limits. The default focus is five core crypto plus up to five observed trend candidates, Gold plus five Forex pairs, in one fifteen-minute original discovery request; shared paid allowance and actual eligible demand remain binding.
+
+Before editing a shared mode profile, pause original discovery, disable legacy scanning and pause all AI entry brains. Let pending or uncertain entry work settle; keep existing position protection running. Save and verify the returned revision, then deliberately restart the desired systems. Customers cannot edit these shared settings. God Mode uses its existing administrator permission boundary, not a newly invented owner role. Current defaults, neutral prompt, exact checks and source integration receipts are in the linked follow-up.
+
+## Earlier 14 December continuation — standard profiles and abstention
 
 Deploy the [standard-profile implementation](STANDARD-PROFILES-AND-ABSTENTION-20261214.md) after the Dec13 chain below. It adds `20261214052337_ai_standard_profiles.sql` with matching discovery, review, admission, delivery and readiness functions plus frontend. Every customer uses the shared profile for its actual mode and market; existing account financial limits remain separate. Do not invent per-customer holding settings or rewrite an old position to fit a new profile.
 

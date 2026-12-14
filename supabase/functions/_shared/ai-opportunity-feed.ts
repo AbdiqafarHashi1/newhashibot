@@ -8,7 +8,7 @@ export const AI_PERP_IDENTITY='https://fapi.binance.com/fapi/v1/klines';
 export const AI_SPOT_BASIS='Binance Spot trade price · reference';
 export const AI_PERP_BASIS='Binance USDT perpetual trade price · reference';
 export interface AiRosterRow {market:'crypto'|'forex';symbol:string;source_symbol:string;enabled:boolean;position:number}
-export interface AiFeedResult {observation:ScannerObservation|null;feed:AiOpportunityFeed;error:string|null}
+export interface AiFeedResult {observation:ScannerObservation|null;feed:AiOpportunityFeed;error:string|null;screening?:{quoteVolume24h:number}}
 export interface AiOpportunitySourceQuote {provider:string;identity:string;symbol:string;instrumentType:AiOpportunityPlan['source']['instrumentType'];priceBasis:string;quoteCurrency:string;price:number;observedAt:string;expiresAt:string}
 const safeError=(error:unknown)=>error instanceof Error&&/^[A-Z][A-Z0-9_]{3,160}$/.test(error.message)?error.message:'AI_OPPORTUNITY_FEED_UNAVAILABLE';
 /** Fixed read-only feed endpoints; a configured source never silently switches during tracking. */
@@ -21,6 +21,7 @@ export function createAiOpportunityFeed(db:any,options:{now?:number;clock?:()=>n
   pending=(async()=>{
    const feed:AiOpportunityFeed={provider,identity,priceBasis,sourceSymbol:row.source_symbol,observedAt:new Date(now).toISOString(),bars:[]};
    try{
+    let screening:AiFeedResult['screening'];
     if(!Object.hasOwn(AI_FRAME_MS,frame)||!['crypto','forex'].includes(row.market)||!/^[A-Za-z0-9_.-]{3,40}$/.test(row.source_symbol))throw Error('AI_OPPORTUNITY_FEED_REQUEST_INVALID');
     if(source&&(identity!==source.identity||provider!==source.provider||priceBasis!==source.priceBasis))throw Error('AI_OPPORTUNITY_SOURCE_CHANGED');
     const w=AI_FRAME_MS[frame];
@@ -32,7 +33,10 @@ export function createAiOpportunityFeed(db:any,options:{now?:number;clock?:()=>n
      const response=await fetcher(identity+'?'+new URLSearchParams({symbol:row.source_symbol,interval:frame,limit:'500'}),{method:'GET',signal:AbortSignal.timeout(8000),redirect:'error'});
      if(!response.ok)throw Error('AI_OPPORTUNITY_CRYPTO_HTTP_'+response.status);const raw=await response.json();if(!Array.isArray(raw)||raw.length>500)throw Error('AI_OPPORTUNITY_CRYPTO_RESPONSE_INVALID');
      const rows=raw.map(r=>{if(!Array.isArray(r))throw Error('AI_OPPORTUNITY_CRYPTO_RESPONSE_INVALID');return decodeNativeKline(row.source_symbol,frame,r,perp?'USDT_PERPETUAL':'SPOT');});
-     feed.bars=rows.filter(b=>Date.parse(b.open_time)+w<=now).map(b=>({at:Date.parse(b.open_time)+w,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume}));
+     const closed=rows.filter(b=>Date.parse(b.open_time)+w<=now);
+     feed.bars=closed.map(b=>({at:Date.parse(b.open_time)+w,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume}));
+     const day=closed.slice(-86400000/w);
+     if(day.length===86400000/w&&day.every((b,i)=>Number.isFinite(b.quote_volume)&&b.quote_volume!>=0&&(!i||Date.parse(b.open_time)-Date.parse(day[i-1].open_time)===w)))screening={quoteVolume24h:day.reduce((sum,b)=>sum+b.quote_volume!,0)};
      const forming=rows.find(b=>Date.parse(b.open_time)<=now&&Date.parse(b.open_time)+w>now);if(forming)feed.currentOpen={openedAt:forming.open_time,price:forming.open};
     }
     // Acquisition time may advance during a multi-symbol pass. This is the receipt
@@ -40,7 +44,7 @@ export function createAiOpportunityFeed(db:any,options:{now?:number;clock?:()=>n
     feed.observedAt=new Date(options.clock?.()??now).toISOString();
     const observation=scannerObservation(row.source_symbol,row.market==='crypto'?'vip_crypto':'vip_forex_gold',frame,feed.bars,{source:row.market==='forex'?'SIGNAL_FOREX_READER':perp?'BINANCE_USDM_KLINES':'BINANCE_SPOT_KLINES',provider,identity,url:row.market==='crypto'?identity:null,priceBasis},[],now);
     if(!observation)throw Error('AI_OPPORTUNITY_FRESH_CLOSED_EVIDENCE_REQUIRED');
-    return {observation,feed,error:null};
+    return {observation,feed,error:null,...(screening?{screening}:{})};
    }catch(error){const reason=safeError(error);return {observation:null,feed:{...feed,error:reason},error:reason};}
   })();cache.set(key,pending);return pending;
  }

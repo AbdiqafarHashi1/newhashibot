@@ -1,3 +1,4 @@
+import {AI_DEFAULT_CONSUMER_CATALOG as catalog} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { selectVipCandidates,coordinateVipBatches,vipCandidate,type VipCandidate } from '../../supabase/functions/_shared/vip-engine/unified-arbitration.ts';
@@ -7,7 +8,7 @@ import {signalProfileReasons} from '../../supabase/functions/_shared/signal-cons
 
 const c=(id:string,score:number,lane:VipCandidate['lane']='native',symbol='SOLUSDT',direction:VipCandidate['direction']='LONG',channel:VipCandidate['channel']='vip_crypto'):VipCandidate=>({id,score,lane,symbol,direction,channel});
 const bounded=(id:string,score:number,lane:VipCandidate['lane']='native'):VipCandidate=>({...vipCandidate(id,'SOLUSDT','vip_crypto','LONG',lane,100,95,110,[],{
- strategyId:'CR-COMPRESSION',frame:'15m',source:'BINANCE_USDM_KLINES',regime:'Fixture observed range',entryExpiresAt:Date.UTC(2026,11,15),management:'Original fixed target',maximumHoldingSeconds:2700}),score});
+ strategyId:'CR-COMPRESSION',frame:'15m',source:'BINANCE_USDM_KLINES',regime:'Fixture observed range',entryExpiresAt:Date.UTC(2026,11,15),management:'Original fixed target',maximumHoldingSeconds:2700},catalog),score});
 test('best setup wins across lanes regardless of discovery order',()=>{
  const proposals=[c('native-first',55),c('legacy-better',88,'legacy'),c('native-better',90,'native','ETHUSDT'),c('legacy-other',70,'legacy','ETHUSDT')];
  assert.deepEqual([...selectVipCandidates(proposals)],['native-better','legacy-better']);
@@ -39,7 +40,7 @@ test('native and legacy candidates are collected before either commits',async()=
    trace.push('legacy-discover');assert.deepEqual(occupied,['BTCUSDT']);assert.equal(a.collect(l),false);
    a.defer(async gate=>{trace.push('legacy-commit');assert.equal(gate(l),true);return {confirmed:1};});
    return {confirmed:0};
- });
+ },{catalog});
  assert.deepEqual(trace,['native-discover','legacy-discover','native-commit','legacy-commit']);
  assert.equal(r.legacy.confirmed,1);assert.equal(r.selected,1);
 });
@@ -54,12 +55,12 @@ test('native proposal does not create reference until selected',()=>{
  const five=300000,at=Date.UTC(2026,1,3,12),symbol='DOGEUSDT';
  const rows:Bar[]=Array.from({length:40},(_,i)=>({at:at-(39-i)*five,open:.1,close:.1,low:.099,high:.101,volume:10}));
  const series:NativeSeries[]=[{symbol,venue:'SPOT',frame:'5m',bars:rows,nextOpen:.1}];
- const input={at,series,allows:(id:string,s:string)=>id==='EXT-SPOT-PowerTower'&&s===symbol};
+ const input={at,series,consumerCatalog:catalog,allows:(id:string,s:string)=>id==='EXT-SPOT-PowerTower'&&s===symbol};
  const candidates:VipCandidate[]=[];
  const p=advanceNative(emptyNativeState(),{...input,candidateGate:x=>{candidates.push(x);return false;}});
  assert.equal(candidates.length,1);assert.equal(p.events.length,0);assert.equal(Object.keys(p.state.positions).length,0);
- assert.equal(candidates[0].context!.consumerProfile.maximumHoldingSeconds,null);
- assert.ok(signalProfileReasons(candidates[0]).includes('SIGNAL_STANDARD_PROFILE_HOLD_UNBOUNDED'));
+ assert.equal(candidates[0].context!.consumerProfile!.maximumHoldingSeconds,null);
+ assert.ok(signalProfileReasons(candidates[0],catalog).includes('SIGNAL_STANDARD_PROFILE_HOLD_UNBOUNDED'));
  const r=advanceNative(emptyNativeState(),{...input,candidateGate:x=>x.id===candidates[0].id});
  assert.equal(r.events.filter(x=>x.signal_status==='CONFIRMED').length,1);
 });
@@ -76,12 +77,12 @@ test('real native M5 intraday deadline supplies the profile bound while old unbo
  const rows=Array.from({length:(at-start)/five},(_,i)=>bar(start+(i+1)*five,150,.1));rows[rows.length-1]=bar(at,150.3,.05);
  const selected:VipCandidate[]=[];
  const fx=advanceNative(emptyNativeState(),{at,series:[{symbol:'USDJPY',venue:'FX_BID',frame:'5m',bars:rows}],
-  allows:(id,symbol)=>id==='FX-EXT-LONDON-M5'&&symbol==='USDJPY',fxCalendarClear:()=>true,
-  candidateGate:c=>{selected.push(c);return signalProfileReasons(c).length===0;}});
+  allows:(id,symbol)=>id==='FX-EXT-LONDON-M5'&&symbol==='USDJPY',fxCalendarClear:()=>true,consumerCatalog:catalog,
+  candidateGate:c=>{selected.push(c);return signalProfileReasons(c,catalog).length===0;}});
  assert.equal(selected.length,1);const proposal=selected[0],position=Object.values(fx.state.positions)[0];
- assert.equal(proposal.context!.consumerProfile.track,'INTRADAY');assert.equal(proposal.context!.frame,'5m');
- assert.equal(proposal.context!.consumerProfile.maximumHoldingSeconds,(position.deadline!-position.openedAt)/1000);
- assert.equal(proposal.context!.consumerProfile.maximumHoldingSeconds,21600);assert.equal(proposal.context!.target,null);
+ assert.equal(proposal.context!.consumerProfile!.track,'INTRADAY');assert.equal(proposal.context!.frame,'5m');
+ assert.equal(proposal.context!.consumerProfile!.maximumHoldingSeconds,(position.deadline!-position.openedAt)/1000);
+ assert.equal(proposal.context!.consumerProfile!.maximumHoldingSeconds,21600);assert.equal(proposal.context!.target,null);
  const old=emptyNativeState();old.at=at;
  old.positions['EXT-SPOT-PowerTower:DOGEUSDT']={id:'old-native',strategy:'EXT-SPOT-PowerTower',symbol:'DOGEUSDT',channel:'vip_crypto',direction:'LONG',
   entry:.1,initialStop:.0712,stop:.0712,target:null,deadline:null,openedAt:at,lastAt:at,peak:.1,version:'1.0.0'};

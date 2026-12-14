@@ -1,14 +1,16 @@
 import type { Bar, Channel, Direction, Timeframe } from './types.ts';
 import type { ScannerObservation } from '../scanner-observation.ts';
 import {signalProfileReceipt,signalProfileReasons,type SignalConsumerProfileReceipt} from '../signal-consumer-profile.ts';
+import type {AiConsumerCatalog} from '../ai-consumer-profiles.ts';
+import {canonicalAiValue} from '../ai-opportunity-contract.ts';
 export type CandidateContext={strategyId:string;frame:Timeframe;source:'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';
  regime:string;entryExpiresAt:number;management:string;sourceSymbol:string;entry:number;stop:number;target:number|null;
  atr:number|null;fastMean:number|null;slowMean:number|null;trendAgreement:number;closePlacement:number;entryFit:number;stopFit:number;
- bars:Bar[];consumerProfile:SignalConsumerProfileReceipt};
+ bars:Bar[];consumerProfile:SignalConsumerProfileReceipt|null};
 export type CandidateMetadata=Pick<CandidateContext,'strategyId'|'frame'|'source'|'regime'|'entryExpiresAt'|'management'>&{maximumHoldingSeconds:number|null};
 export type VipCandidate={id:string;symbol:string;channel:Channel;direction:Direction;lane:'native'|'legacy';score:number;context?:CandidateContext};
 export type CandidateGate=(candidate:VipCandidate)=>boolean;
-export type BatchArbitration<T>={collect:CandidateGate;defer:(commit:(gate:CandidateGate)=>Promise<T>)=>void;observe?:(observation:ScannerObservation)=>void;reviewRequired?:boolean};
+export type BatchArbitration<T>={collect:CandidateGate;defer:(commit:(gate:CandidateGate)=>Promise<T>)=>void;observe?:(observation:ScannerObservation)=>void;reviewRequired?:boolean;consumerCatalog:AiConsumerCatalog|null};
 export const canonicalVipSymbol=(symbol:string)=>symbol==='1000PEPEUSDT'?'PEPEUSDT':symbol;
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const mean=(v:readonly number[])=>v.reduce((a,b)=>a+b,0)/v.length;
@@ -18,7 +20,7 @@ const mean=(v:readonly number[])=>v.reduce((a,b)=>a+b,0)/v.length;
  * contract is not assigned an invented reward; unknown RR is neutral.
  */
 export function vipCandidate(id:string,symbol:string,channel:Channel,direction:Direction,lane:VipCandidate['lane'],
- entry:number,stop:number,target:number|undefined|null,rows:readonly Bar[],metadata?:CandidateMetadata):VipCandidate{
+ entry:number,stop:number,target:number|undefined|null,rows:readonly Bar[],metadata?:CandidateMetadata,catalog?:AiConsumerCatalog|null):VipCandidate{
  const s=direction==='LONG'?1:-1,b=rows.at(-1),risk=s*(entry-stop);
  const recent=rows.slice(-21);
  const tr=recent.slice(1).map((x,i)=>Math.max(x.high-x.low,Math.abs(x.high-recent[i].close),Math.abs(x.low-recent[i].close)));
@@ -33,7 +35,7 @@ export function vipCandidate(id:string,symbol:string,channel:Channel,direction:D
  const score=20*trend+20*close+20*entryFit+20*stopFit+20*rr;
  return {id,symbol:canonicalVipSymbol(symbol),channel,direction,lane,score:Number.isFinite(score)?score:0,
   ...(metadata?{context:{strategyId:metadata.strategyId,frame:metadata.frame,source:metadata.source,regime:metadata.regime,
-   entryExpiresAt:metadata.entryExpiresAt,management:metadata.management,consumerProfile:signalProfileReceipt(channel,metadata),
+   entryExpiresAt:metadata.entryExpiresAt,management:metadata.management,consumerProfile:signalProfileReceipt(channel,metadata,catalog),
    sourceSymbol:symbol,entry,stop,target:target??null,atr:Number.isFinite(atr)?atr:null,
    fastMean:Number.isFinite(fast)?fast:null,slowMean:Number.isFinite(slow)?slow:null,
    trendAgreement:trend,closePlacement:close,entryFit,stopFit,
@@ -76,7 +78,7 @@ export async function coordinateVipBatches<N extends {occupied:readonly string[]
  native:(arbitration:BatchArbitration<N>)=>Promise<N>,
  legacy:(occupied:readonly string[],arbitration:BatchArbitration<L>)=>Promise<L>,
  options:{review?:(proposals:readonly VipCandidate[])=>Promise<{order?:readonly string[];approvedIds?:readonly string[];receipt:Record<string,unknown>}>;requireReview?:boolean;
-  discover?:()=>Promise<Record<string,unknown>>;occupied?:()=>Promise<ReadonlySet<string>>;
+  discover?:()=>Promise<Record<string,unknown>>;occupied?:()=>Promise<ReadonlySet<string>>;catalog?:AiConsumerCatalog|null;loadCurrentCatalog?:()=>Promise<AiConsumerCatalog>;
   scout?:(observations:readonly ScannerObservation[],qualifiedCandidates:readonly VipCandidate[])=>Promise<Record<string,unknown>>}={}
 ){
  const proposals:VipCandidate[]=[];
@@ -85,9 +87,10 @@ export async function coordinateVipBatches<N extends {occupied:readonly string[]
  const observe=options.scout?(o:ScannerObservation)=>{if(observations.size<256||observations.has(o.id))observations.set(o.id,structuredClone(o));}:undefined;
  let commitNative:((gate:CandidateGate)=>Promise<N>)|undefined;
  let commitLegacy:((gate:CandidateGate)=>Promise<L>)|undefined;
- const n=await native({collect,observe,reviewRequired:options.requireReview,defer:fn=>{commitNative=fn;}});
+ const consumerCatalog=options.catalog??null;
+ const n=await native({collect,observe,consumerCatalog,reviewRequired:options.requireReview,defer:fn=>{commitNative=fn;}});
  if(n.errors.includes('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE'))throw Error('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE');
- const l=await legacy(n.occupied,{collect,observe,reviewRequired:options.requireReview,defer:fn=>{commitLegacy=fn;}});
+ const l=await legacy(n.occupied,{collect,observe,consumerCatalog,reviewRequired:options.requireReview,defer:fn=>{commitLegacy=fn;}});
  const fingerprints=new Map(proposals.map(c=>[c.id,JSON.stringify(c)]));
  let review:{order?:readonly string[];approvedIds?:readonly string[];receipt:Record<string,unknown>}|undefined,discovery:Record<string,unknown>|undefined;
  await Promise.all([
@@ -98,9 +101,12 @@ export async function coordinateVipBatches<N extends {occupied:readonly string[]
  // Preserve conflicts over the complete proposal set before removing an unfit
  // profile. An unsuitable opposing setup must not authorize its counterpart.
  const baseline=rankVipCandidates(proposals).ranked;
+ let currentCatalog=consumerCatalog;
+ if(options.loadCurrentCatalog)try{currentCatalog=await options.loadCurrentCatalog();}catch{currentCatalog=null;}
+ const catalogCurrent=!!consumerCatalog&&!!currentCatalog&&canonicalAiValue(consumerCatalog)===canonicalAiValue(currentCatalog);
  const approved=review?.approvedIds;
  const validApproval=approved!==undefined&&new Set(approved).size===approved.length&&approved.every(id=>baseline.some(c=>c.id===id));
- const eligible=(options.requireReview&&!validApproval||approved!==undefined&&!validApproval)?[]:baseline.filter(c=>signalProfileReasons(c).length===0&&(!approved||approved.includes(c.id))&&!occupied.has((c.channel==='vip_crypto'?'crypto':'forex')+':'+c.symbol));
+ const eligible=(!catalogCurrent||options.requireReview&&!validApproval||approved!==undefined&&!validApproval)?[]:baseline.filter(c=>signalProfileReasons(c,currentCatalog).length===0&&(!approved||approved.includes(c.id))&&!occupied.has((c.channel==='vip_crypto'?'crypto':'forex')+':'+c.symbol));
  const allowedIds=new Set(eligible.map(c=>c.id)),order=review?.order?.filter(id=>allowedIds.has(id));
  const winners=selectVipCandidates(eligible,order);
  // Even a returned ID cannot authorize changed terms or a new proposal at commit time.

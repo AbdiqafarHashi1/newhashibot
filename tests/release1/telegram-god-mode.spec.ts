@@ -144,8 +144,8 @@ test('shared AI publication remains an unsaved bounded draft without changing AP
   await source.getByRole('radio', {name: /^Publish qualified AI plans/}).check();
   await source.getByText('Discovery cadence, limits and Free sampling', {exact: true}).click();
   await source.getByLabel('Discovery requests / Nairobi day', {exact: true}).fill('48');
-  await source.getByLabel('Minimum seconds between discovery passes', {exact: true}).fill('1800');
-  await source.getByLabel('Symbols per discovery pass', {exact: true}).fill('8');
+  await source.getByLabel('Minimum seconds between GPT reviews', {exact: true}).fill('1800');
+  await source.getByLabel('Symbols per GPT review', {exact: true}).fill('8');
   await source.getByLabel('Model timeout (milliseconds)', {exact: true}).fill('8000');
   await source.getByLabel('Response tokens, including reasoning', {exact: true}).fill('2400');
   await source.getByLabel('Watch BTCUSDT').uncheck();

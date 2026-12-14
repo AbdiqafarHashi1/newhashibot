@@ -1,3 +1,4 @@
+import type {AiConsumerCatalog} from '../ai-consumer-profiles.ts';
 /** Shared reference signal lifecycle, never an exchange order or subscriber account. */
 import { externalSpotRules, originalSpotROI, publishedSpotDecisions } from './published-spot-rules.ts';
 import { goldStochasticSource, yenLondonSource, archivedGoldSource, type ArchivedGoldRule, type FxSourceSetup } from './published-fx-rules.ts';
@@ -80,7 +81,7 @@ export function srRetestWatch(rows:readonly Bar[],symbol:string):Omit<NativeWatc
 }
 export type NativeInput={at:number;series:readonly NativeSeries[];allows:(id:string,symbol:string)=>boolean;
   occupied?:ReadonlySet<string>;fxCalendarClear?:(symbol:string)=>boolean;fxAdjacent?:(symbol:string,prev:number,next:number)=>boolean;
-  fxCost?:(symbol:string,entry:number,exit:number,openedAt:number,closedAt:number)=>number|undefined;maxNew?:number;candidateGate?:CandidateGate;reviewConditionals?:boolean};
+  fxCost?:(symbol:string,entry:number,exit:number,openedAt:number,closedAt:number)=>number|undefined;maxNew?:number;candidateGate?:CandidateGate;reviewConditionals?:boolean;consumerCatalog?:AiConsumerCatalog|null};
 export function advanceNative(previous:NativeState,input:NativeInput){
   const {at}=input;
   if(!Number.isSafeInteger(at)||at<=0||at%FIVE)throw Error('NATIVE_CLOCK');
@@ -177,7 +178,7 @@ export function advanceNative(previous:NativeState,input:NativeInput){
     if(input.candidateGate&&!input.candidateGate(vipCandidate(setupId,symbol,channel(id),direction,'native',entry,stop,target,get(spec.venue,symbol,spec.frame)?.bars??[],
       {strategyId:id,frame:spec.frame,source:spec.venue==='SPOT'?'BINANCE_SPOT_KLINES':'SIGNAL_FOREX_READER',
        regime:'Native rule; no separate regime classification',entryExpiresAt:at+FIVE,management:spec.hold,
-       maximumHoldingSeconds:deadline===null?null:(deadline-at)/1000})))return false;
+       maximumHoldingSeconds:deadline===null?null:(deadline-at)/1000},input.consumerCatalog)))return false;
     const p:NativePosition={id:setupId,strategy:id,symbol,channel:channel(id),direction,entry,initialStop:stop,stop,target,deadline,
       openedAt:at,lastAt:at,peak:entry,version:NATIVE_VERSION};
     const t=terms(id,symbol,direction,at,entry,stop,target,deadline);
@@ -215,9 +216,9 @@ export function advanceNative(previous:NativeState,input:NativeInput){
       }else if(id==='FX-EXT-SR-RETEST'){
         const w=srRetestWatch(rows,symbol);if(!w)continue;
         const watch={...w,id:['vip-v1',id,symbol,w.direction,at].join(':'),strategy:id};
-        const profileFits=signalProfileTermsFit(channel(id),{strategyId:id,frame:spec.frame,management:spec.hold,maximumHoldingSeconds:null});
+        const profileFits=signalProfileTermsFit(channel(id),{strategyId:id,frame:spec.frame,management:spec.hold,maximumHoldingSeconds:null},input.consumerCatalog);
         if(input.candidateGate&&(input.reviewConditionals||!profileFits)&&!input.candidateGate(vipCandidate(watch.id,symbol,channel(id),w.direction,'native',w.entry,w.stop,w.target,rows,
-          {strategyId:id,frame:spec.frame,source:'SIGNAL_FOREX_READER',regime:'Native conditional breakout retest',entryExpiresAt:w.expires,management:spec.hold,maximumHoldingSeconds:null})))continue;
+          {strategyId:id,frame:spec.frame,source:'SIGNAL_FOREX_READER',regime:'Native conditional breakout retest',entryExpiresAt:w.expires,management:spec.hold,maximumHoldingSeconds:null},input.consumerCatalog)))continue;
         if(input.candidateGate&&!profileFits)continue;
         state.watches[nativeKey(id,symbol)]=watch;
         events.push({...terms(id,symbol,w.direction,at,w.entry,w.stop,w.target,null),signal_status:'CONDITIONAL',

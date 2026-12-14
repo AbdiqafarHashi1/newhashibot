@@ -2,6 +2,8 @@
 
 Date: 14 December 2026, Africa/Nairobi. Branch: `codex/signal-execution-personalization-20261214`. Base: confirmed main `6188ce67c6ffc015eabe8748f9e80bb89bb9b27a`.
 
+**Merged receipt:** [PR #307](https://github.com/AbdiqafarHashi1/newhashibot/pull/307) merged as `b23bb4fafaf4b919a246565cee2901c935a644a5`. Hosted AI `49223754897`, PostgreSQL migration `49223754895` and SaaS/browser `49223755010` succeeded, including 184 browser tests. The [focused coverage and paused profile editor follow-up](FOCUSED-COVERAGE-AND-PAUSED-PROFILES-20261214.md) supersedes this release's fixed-catalog, six-symbol rotation and default-abstention details. The initial holding limits and original verification below remain historical receipts.
+
 ## Decision and implementation status
 
 The owner approved one standard trading profile per mode, shared by every customer using that mode, with discovery and execution management working from the same contract. This release implements that decision. It supersedes the unimplemented findings in the [earlier personalization audit](SIGNAL-EXECUTION-PERSONALIZATION-AUDIT-20261214.md).

@@ -3,6 +3,7 @@
  * These are engineering compatibility limits, not measured return forecasts.
  * Account money, sizing, permissions and provider rules remain account-owned.
  */
+/** Initial catalog seed only. Production consumers must load the saved catalog. */
 export const AI_CONSUMER_PROFILE_REVISION = 1 as const;
 export const AI_CONSUMER_PROFILE_BINDING_SCHEMA = 'ai-consumer-profile-binding/v1' as const;
 export const AI_CONSUMER_PROFILE_IDS = [
@@ -14,20 +15,32 @@ export type AiConsumerProfileId = typeof AI_CONSUMER_PROFILE_IDS[number];
 export type AiConsumerProfileMode = 'SIGNAL' | 'PERSONAL' | 'EVALUATION' | 'FUNDED' | 'INSTANT';
 export type AiConsumerProfileMarket = 'crypto' | 'forex';
 export type AiConsumerProfileTrack = 'SCALP' | 'INTRADAY';
+export type AiConsumerManagement = 'FULL_TARGET' | 'TP1_THEN_RUNNER';
 export const AI_PROFILE_FRAME_MS = Object.freeze({'5m': 300_000, '15m': 900_000, '1h': 3_600_000});
 export type AiProfileFrame = keyof typeof AI_PROFILE_FRAME_MS;
 
 export interface AiConsumerProfile {
   readonly id: AiConsumerProfileId;
-  readonly revision: typeof AI_CONSUMER_PROFILE_REVISION;
+  readonly revision: number;
   readonly market: AiConsumerProfileMarket;
   readonly mode: AiConsumerProfileMode;
   readonly label: string;
   readonly purpose: string;
   readonly allowedTracks: readonly AiConsumerProfileTrack[];
-  readonly maximumHoldingSeconds: Readonly<{SCALP: number | null; INTRADAY: number}>;
-  readonly preferredManagement: 'TP1_THEN_RUNNER';
+  readonly maximumHoldingSeconds: Readonly<{SCALP: number | null; INTRADAY: number | null}>;
+  readonly preferredManagement: AiConsumerManagement;
 }
+
+/** The single saved revision applies to every mode and market together. */
+export interface AiConsumerCatalog {
+  readonly revision: number;
+  readonly profiles: readonly AiConsumerProfile[];
+}
+
+export const AI_CONSUMER_HOLDING_BOUNDS = Object.freeze({
+  SCALP: Object.freeze({minimum: 300, maximum: 14_400, step: 300}),
+  INTRADAY: Object.freeze({minimum: 900, maximum: 86_400, step: 300}),
+});
 
 /** Shared, explicit quality policy. Ratios describe geometry, never win probability. */
 export const AI_PROFILE_ENTRY_QUALITY = Object.freeze({
@@ -54,26 +67,31 @@ function profile(
 /** Sorted by id so TypeScript, persisted JSON and SQL have one stable representation. */
 export const AI_CONSUMER_PROFILES: readonly AiConsumerProfile[] = Object.freeze([
   profile('EVALUATION_CRYPTO', 'crypto', 'EVALUATION', 'Crypto evaluation standard',
-    'Bounded intraday opportunities compatible with evaluation execution. The account brain independently controls official phase terms, remaining target, trading days and loss limits.', null, 43_200),
+    'Conditional opportunities compatible with evaluation execution. The account brain independently controls official phase terms, remaining target, trading days and loss limits.', null, 43_200),
   profile('EVALUATION_FOREX', 'forex', 'EVALUATION', 'Forex and Gold evaluation standard',
-    'Bounded intraday opportunities compatible with evaluation execution. Respect observed market conditions; the account brain independently enforces purchased rules, phase progress and loss limits.', null, 21_600),
+    'Conditional opportunities compatible with evaluation execution. Respect observed market conditions; the account brain independently enforces purchased rules, phase progress and loss limits.', null, 21_600),
   profile('FUNDED_CRYPTO', 'crypto', 'FUNDED', 'Crypto funded standard',
-    'Bounded intraday opportunities with explicit profit-taking and protection. The account brain owns cycle preservation, available risk and its harvest stop; no trade is required to complete a cycle.', null, 28_800),
+    'Conditional opportunities with explicit profit-taking and protection. The account brain owns cycle preservation, available risk and its harvest stop; no trade is required to complete a cycle.', null, 28_800),
   profile('FUNDED_FOREX', 'forex', 'FUNDED', 'Forex and Gold funded standard',
-    'Shorter bounded intraday opportunities with explicit profit-taking and protection. The account brain owns purchased restrictions, cycle preservation and its harvest stop.', null, 14_400),
+    'Conditional opportunities with explicit profit-taking and protection. The account brain owns purchased restrictions, cycle preservation and its harvest stop.', null, 14_400),
   profile('INSTANT_CRYPTO', 'crypto', 'INSTANT', 'Crypto instant standard',
-    'Short bounded intraday opportunities compatible with the actual instant account. Preserve optionality when evidence is weak; the account brain independently enforces the current loss cushion and harvest objective.', null, 14_400),
+    'Conditional opportunities compatible with the actual instant account. Preserve optionality when evidence is weak; the account brain independently enforces the current loss cushion and harvest objective.', null, 14_400),
   profile('INSTANT_FOREX', 'forex', 'INSTANT', 'Forex and Gold instant standard',
-    'Short bounded intraday opportunities compatible with the actual instant account. The account brain enforces purchased restrictions, the current loss cushion and harvest objective.', null, 14_400),
+    'Conditional opportunities compatible with the actual instant account. The account brain enforces purchased restrictions, the current loss cushion and harvest objective.', null, 14_400),
   profile('PERSONAL_CRYPTO', 'crypto', 'PERSONAL', 'Crypto personal standard',
-    'Scalp or intraday opportunities with explicit invalidation and a bounded holding period. Preserve useful continuation when structure supports it; the account brain determines affordable size and total exposure.', 7_200, 43_200),
+    'Conditional opportunities with explicit invalidation and a bounded holding period. Preserve useful continuation when structure supports it; the account brain determines affordable size and total exposure.', 7_200, 43_200),
   profile('PERSONAL_FOREX', 'forex', 'PERSONAL', 'Forex and Gold personal standard',
-    'Scalp or intraday opportunities with explicit invalidation and a bounded holding period. Use observed market structure; the account brain independently enforces account capital, provider support and exposure.', 3_600, 21_600),
+    'Conditional opportunities with explicit invalidation and a bounded holding period. Use observed market structure; the account brain independently enforces account capital, provider support and exposure.', 3_600, 21_600),
   profile('SIGNAL_CRYPTO', 'crypto', 'SIGNAL', 'Crypto VIP standard',
-    'Subscriber-ready conditional scalp or intraday opportunities with clear confirmation, invalidation, holding limit and original lifecycle updates. An empty result is preferable to a marginal or unsupported setup.', 3_600, 28_800),
+    'Subscriber-ready conditional opportunities with clear confirmation, invalidation, holding limit and original lifecycle updates. Eligible evidence-grounded plans and empty results are both valid.', 3_600, 28_800),
   profile('SIGNAL_FOREX', 'forex', 'SIGNAL', 'Forex and Gold VIP standard',
-    'Subscriber-ready conditional scalp or intraday opportunities with clear confirmation, invalidation, holding limit and relevant observed session/news context. Never fill a posting quota with a marginal setup.', 3_600, 21_600),
+    'Subscriber-ready conditional opportunities with clear confirmation, invalidation, holding limit and relevant observed session/news context. Posting schedules never require a setup.', 3_600, 21_600),
 ]);
+
+/** Fixtures and initial display only; unavailable production catalogs never use this as fallback. */
+export const AI_DEFAULT_CONSUMER_CATALOG: AiConsumerCatalog = Object.freeze({
+  revision: AI_CONSUMER_PROFILE_REVISION, profiles: AI_CONSUMER_PROFILES,
+});
 
 export interface AiConsumerProfileBinding {
   schema: typeof AI_CONSUMER_PROFILE_BINDING_SCHEMA;
@@ -89,18 +107,18 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const positive = (v: unknown): v is number => finite(v) && v > 0;
 const sameKeys = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).sort().join(',') === [...keys].sort().join(',');
 
-export function getAiConsumerProfile(id: unknown): AiConsumerProfile | null {
-  return typeof id === 'string' ? AI_CONSUMER_PROFILES.find(p => p.id === id) ?? null : null;
+export function getAiConsumerProfile(id: unknown, catalog: AiConsumerCatalog): AiConsumerProfile | null {
+  return typeof id === 'string' ? catalog.profiles.find(p => p.id === id) ?? null : null;
 }
 
-export function aiConsumerProfileForAccount(accountMode: string, market: AiConsumerProfileMarket): AiConsumerProfile | null {
+export function aiConsumerProfileForAccount(accountMode: string, market: AiConsumerProfileMarket, catalog: AiConsumerCatalog): AiConsumerProfile | null {
   const modes: Readonly<Record<string, AiConsumerProfileMode>> = {PERSONAL: 'PERSONAL', PROP_EVALUATION: 'EVALUATION', PROP_FUNDED: 'FUNDED', PROP_INSTANT: 'INSTANT'};
   const mode = Object.hasOwn(modes, accountMode) ? modes[accountMode] : null;
-  return mode && (market === 'crypto' || market === 'forex') ? getAiConsumerProfile(`${mode}_${market.toUpperCase()}`) : null;
+  return mode && (market === 'crypto' || market === 'forex') ? getAiConsumerProfile(`${mode}_${market.toUpperCase()}`, catalog) : null;
 }
 
-export function aiConsumerProfileForAudience(audience: unknown): AiConsumerProfile | null {
-  return audience === 'vip_crypto' ? getAiConsumerProfile('SIGNAL_CRYPTO') : audience === 'vip_forex_gold' ? getAiConsumerProfile('SIGNAL_FOREX') : null;
+export function aiConsumerProfileForAudience(audience: unknown, catalog: AiConsumerCatalog): AiConsumerProfile | null {
+  return audience === 'vip_crypto' ? getAiConsumerProfile('SIGNAL_CRYPTO', catalog) : audience === 'vip_forex_gold' ? getAiConsumerProfile('SIGNAL_FOREX', catalog) : null;
 }
 
 /** Structural only: old catalog revisions must not break an already-open position. */
@@ -128,17 +146,17 @@ export function aiNewOpportunityHorizonAllowed(track: unknown, timeframe: unknow
  * Returns suitability reasons only. This never authorizes an order, allocates money,
  * claims an expected return or changes the source plan to fit a consumer.
  */
-export function aiConsumerProfilePlanReasons(plan: unknown, profileId: AiConsumerProfileId, options: {requireBinding?: boolean} = {}): string[] {
-  const reasons: string[] = [], p = getAiConsumerProfile(profileId);
+export function aiConsumerProfilePlanReasons(plan: unknown, profileId: AiConsumerProfileId, catalog: AiConsumerCatalog, options: {requireBinding?: boolean} = {}): string[] {
+  const reasons: string[] = [], p = getAiConsumerProfile(profileId, catalog);
   const deny = (reason: string) => {if (!reasons.includes(reason)) reasons.push(reason);};
   if (!p) return ['AI_CONSUMER_PROFILE_UNSUPPORTED'];
   if (!object(plan)) return ['AI_CONSUMER_PROFILE_PLAN_INVALID'];
   if (options.requireBinding !== false) {
     if (!isAiConsumerProfileBinding(plan.consumerProfile)) deny('AI_CONSUMER_PROFILE_REQUIRED');
     else {
-      if (plan.consumerProfile.revision !== AI_CONSUMER_PROFILE_REVISION) deny('AI_CONSUMER_PROFILE_REVISION_MISMATCH');
+      if (plan.consumerProfile.revision !== catalog.revision) deny('AI_CONSUMER_PROFILE_REVISION_MISMATCH');
       if (!plan.consumerProfile.profileIds.includes(profileId)) deny('AI_CONSUMER_PROFILE_NOT_TARGETED');
-      if (plan.consumerProfile.profileIds.some(id => !getAiConsumerProfile(id))) deny('AI_CONSUMER_PROFILE_UNSUPPORTED');
+      if (plan.consumerProfile.profileIds.some(id => !getAiConsumerProfile(id, catalog))) deny('AI_CONSUMER_PROFILE_UNSUPPORTED');
     }
   }
   if (plan.market !== p.market) deny('AI_CONSUMER_PROFILE_MARKET_MISMATCH');

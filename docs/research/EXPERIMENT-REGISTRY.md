@@ -1,6 +1,12 @@
 # Mission 1 experiment registry
 
-## December 14, 2026 · Standard profiles and abstention (engineering only)
+## December 14, 2026 · Focused coverage and paused profile edits (engineering only)
+
+The [current implementation release](../releases/FOCUSED-COVERAGE-AND-PAUSED-PROFILES-20261214.md), [PR #308](https://github.com/AbdiqafarHashi1/newhashibot/pull/308), follows merged PR #307. It changes original AI discovery to five core crypto plus up to five observed trend candidates, Gold plus five Forex pairs, a full sixteen-symbol default review every fifteen minutes, a neutral opportunity/no-opportunity prompt, and editable saved mode profiles while new-entry systems are stopped. The dynamic catalog is checked by the source, hybrid reviewer, account evidence and SQL authority. Actual open-position contracts stay immutable.
+
+Evidence consists of controlled market/model/provider fixtures, current migration functions, code/build checks and hosted release gates. It is not a new economic experiment, tested optimal scan cadence, AI win-rate measurement, return promotion or proof of daily signal supply. The approved rotating pool is bounded; it is not an all-exchange search. Gold Personal studies and all earlier ledgers remain untouched. Supabase was last verified `INACTIVE`; connected setup follows Phase 5.
+
+## Earlier December 14, 2026 · Standard profiles and abstention (engineering only)
 
 The owner approved shared profiles per mode and selective GPT discovery. The [implementation release](../releases/STANDARD-PROFILES-AND-ABSTENTION-20261214.md) records initial holding limits, immutable profile targeting, explicit successful abstention, per-observation paid-request deduplication, account-ranking repair and hybrid publication protection. The canonical TypeScript catalog is checked against an actual additive PostgreSQL migration with its real predecessors. Customer capital/provider permissions and existing position management remain authoritative.
 

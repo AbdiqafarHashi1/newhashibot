@@ -6,6 +6,7 @@ import {prepareAiExecutionAdmission,assertAiExecutionLineage} from '../../supaba
 import type {BrainProvider} from '../../supabase/functions/_shared/account-execution-brain/types.ts';
 import {aiManagementForOpportunity,aiOpportunityHash,validateAiOpportunityPlan,type AiOpportunityPlan} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {aiConsumerProfileForAccount} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import {applyAiConsumerProfileChanges} from '../../supabase/functions/_shared/ai-consumer-profile-editing.ts';
 async function replaceFixturePlan(f:Awaited<ReturnType<typeof authorizationFixture>>,change:(p:AiOpportunityPlan)=>void){
  change(f.plan);f.plan.provenance.planHash='';f.plan.provenance.planHash=await aiOpportunityHash(f.plan);
  const x=f.evidence;x.ai_opportunity.plan_hash=f.plan.provenance.planHash;x.ai_opportunity.state.planHash=f.plan.provenance.planHash;
@@ -37,7 +38,7 @@ for(const [provider,market,phase] of [
   assert.ok(d.executionIntent.positionPlan.expected_risk_amount<=d.aiAdmission.objective.authorizedRiskAmount+1e-8);
   assert.ok(p.orders.some((o:any)=>o.role==='ENTRY'||o.role.startsWith('ENTRY_TP')));
   assert.deepEqual(d.configuration.allowedSymbols,[f.plan.symbol]);assert.deepEqual(d.configuration.allowedStrategies,['ai.origin.'+market]);
-  const expected=aiConsumerProfileForAccount(f.evidence.account.account_mode,market)!;
+  const expected=aiConsumerProfileForAccount(f.evidence.account.account_mode,market,f.evidence.consumer_profile_catalog)!;
   assert.deepEqual(d.aiAdmission.profileSuitability,{profileId:expected.id,revision:expected.revision,eligible:true,reasonCodes:[]});
  });
 }
@@ -100,6 +101,31 @@ test('a canonical mode profile does not enable a paused account',async()=>{
  const before=structuredClone(f.evidence.account),r=await authorize(f);
  assert.equal(r.p_decision.decision,'BLOCK');assert.equal(r.p_execution_plan,null);
  assert.deepEqual(f.evidence.account,before);
+});
+test('admission reads saved catalog revision and caps while historical management stays immutable',async()=>{
+ const f=await authorizationFixture('BINANCE','crypto'),original=aiManagementForOpportunity(f.plan);
+ f.evidence.consumer_profile_catalog=applyAiConsumerProfileChanges(f.evidence.consumer_profile_catalog,'PERSONAL_CRYPTO',{preferredManagement:'FULL_TARGET'},2);
+ const stale=await authorize(f);assert.equal(stale.p_decision.decision,'BLOCK');
+ assert.equal(stale.p_decision.aiAdmission.profileSuitability.revision,2);
+ assert.equal(aiManagementForOpportunity(f.plan).planHash,original.planHash);
+ await replaceFixturePlan(f,p=>{p.consumerProfile!.revision=2;});
+ const current=await authorize(f);assert.ok(['ALLOW','REDUCE'].includes(current.p_decision.decision));
+ assert.equal(current.p_execution_plan.ai_management.kind,'TP1_THEN_RUNNER');
+ assert.equal(current.p_execution_plan.ai_management.maxHoldingSeconds,original.maxHoldingSeconds);
+ f.evidence.consumer_profile_catalog=applyAiConsumerProfileChanges(f.evidence.consumer_profile_catalog,'PERSONAL_CRYPTO',{maximumHoldingSeconds:{SCALP:300,INTRADAY:43200}},3);
+ await replaceFixturePlan(f,p=>{p.consumerProfile!.revision=3;});
+ const tooLong=await authorize(f);assert.equal(tooLong.p_decision.decision,'BLOCK');
+ assert.ok(tooLong.p_decision.aiAdmission.profileSuitability.reasonCodes.includes('AI_CONSUMER_PROFILE_HOLDING_LIMIT'));
+});
+test('missing or disabled current mode profiles cannot silently use built-in defaults',async()=>{
+ const missing=await authorizationFixture('BINANCE','crypto');delete missing.evidence.consumer_profile_catalog;
+ const held=await authorize(missing);assert.equal(held.p_decision.decision,'BLOCK');assert.equal(held.p_execution_plan,null);
+ assert.ok(held.p_decision.reasonCodes.some((reason:string)=>reason.includes('CATALOG_INVALID')));
+ const disabled=await authorizationFixture('BINANCE','crypto');
+ disabled.evidence.consumer_profile_catalog=applyAiConsumerProfileChanges(disabled.evidence.consumer_profile_catalog,'PERSONAL_CRYPTO',{maximumHoldingSeconds:{SCALP:null,INTRADAY:43200}},2);
+ await replaceFixturePlan(disabled,p=>{p.consumerProfile!.revision=2;});
+ const result=await authorize(disabled);assert.equal(result.p_decision.decision,'BLOCK');
+ assert.ok(result.p_decision.aiAdmission.profileSuitability.reasonCodes.includes('AI_CONSUMER_PROFILE_HORIZON_UNSUPPORTED'));
 });
 test('authorization rejects changed AI stop, disabled source, stale quote and unsettled submission without emitting an execution plan',async()=>{
  for(const mutate of [(f:any)=>f.evidence.strategy_plan.risk_proposal.initial_stop-=1,(f:any)=>f.evidence.ai_entry_current=false,(f:any)=>f.sourceQuote.observedAt='2026-12-14T11:00:00.000Z',(f:any)=>f.evidence.ai_reservations=[{execution_account_id:f.evidence.account.id,customer_id:f.evidence.account.customer_id,state:'UNCERTAIN',risk_amount:1,margin_amount:1,notional_amount:10}]]){

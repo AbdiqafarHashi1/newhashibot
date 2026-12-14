@@ -20,7 +20,7 @@ export function parseSignalModeReadiness(response: unknown): SignalModeReadiness
     !['PREPARATION_REQUIRED', 'PREPARED_SCANNER_PAUSED', 'CONFIGURED_SCANNER_ON'].includes(String(data.state)) ||
     typeof data.scannerOnlyConfigurationReady !== 'boolean' || !record(data.ai) || data.ai.independentSourceControl!==true || data.ai.accountExecutionProven!==false ||
     !['OFF','SHADOW','PUBLISH','UNAVAILABLE'].includes(String(data.ai.sourceMode)) || !['OFF','SHADOW','RERANK','REVIEW','UNAVAILABLE'].includes(String(data.ai.reviewMode)) ||
-    !(data.ai.profileRevision===null||data.ai.profileRevision===1) || !Array.isArray(data.ai.consumers) || !record(data.finalSwitch) ||
+    !(data.ai.profileRevision===null||typeof data.ai.profileRevision==='number'&&Number.isSafeInteger(data.ai.profileRevision)&&data.ai.profileRevision>0&&data.ai.profileRevision<=2_147_483_647) || !Array.isArray(data.ai.consumers) || !record(data.finalSwitch) ||
     data.finalSwitch.key !== 'scanner_config.is_enabled' || typeof data.finalSwitch.enabled !== 'boolean' ||
     !Number.isInteger(data.sourceApprovedStrategyIds) || Number(data.sourceApprovedStrategyIds) <= 0 ||
     !Number.isInteger(data.preparedStrategyIds) || Number(data.preparedStrategyIds) < 0 ||

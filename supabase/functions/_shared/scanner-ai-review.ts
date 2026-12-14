@@ -2,7 +2,7 @@ import { admittedSourceUrl, type GroundedEvidence } from './grounded-intelligenc
 import { WIDTH } from './vip-engine/types.ts';
 import { rankVipCandidates, selectVipCandidates, type VipCandidate } from './vip-engine/unified-arbitration.ts';
 import { signalConsumerProfile,signalProfileReasons } from './signal-consumer-profile.ts';
-import type { AiConsumerProfile } from './ai-consumer-profiles.ts';
+import type { AiConsumerProfile, AiConsumerCatalog } from './ai-consumer-profiles.ts';
 
 export const SCANNER_AI_CONTRACT = 'qualified-scanner-review/v1';
 export const SCANNER_AI_SCOPE = 'VIP_SIGNAL_SELECTION';
@@ -102,7 +102,7 @@ export function admittedScannerNews(rows: unknown, now: number): ReviewEvidence[
 }
 
 export function scannerReviewInput(candidates: readonly VipCandidate[], options: {
-  pipelineMode:'SHADOW'|'PUBLISH'; now:number; policy:ScannerAiPolicy; news?:ReviewEvidence[];
+  pipelineMode:'SHADOW'|'PUBLISH'; now:number; policy:ScannerAiPolicy; news?:ReviewEvidence[];catalog:AiConsumerCatalog;
   forexSource?:{identity:string;provider:string;priceBasis:string};
 }): ScannerReviewInput {
   const {now,policy}=options;
@@ -124,15 +124,16 @@ export function scannerReviewInput(candidates: readonly VipCandidate[], options:
     const forex=x.source==='SIGNAL_FOREX_READER';
     if (forex ? c.channel!=='vip_forex_gold'||!options.forexSource?.identity||!options.forexSource?.provider||!options.forexSource?.priceBasis
       : c.channel!=='vip_crypto'||!['BINANCE_SPOT_KLINES','BINANCE_USDM_KLINES'].includes(x.source)) throw Error('SCANNER_AI_SOURCE_BINDING_REQUIRED');
-    if(signalProfileReasons(c).length)throw Error('SCANNER_AI_PROFILE_UNSUITABLE');
+    if(signalProfileReasons(c,options.catalog).length)throw Error('SCANNER_AI_PROFILE_UNSUITABLE');
+    const profile=x.consumerProfile!;
     expiry=Math.min(expiry,x.entryExpiresAt);
     evidence.push({id:'candidate:'+c.id,kind:'QUALIFIED_STRATEGY_CANDIDATE',symbol:c.symbol,
       source:forex?options.forexSource!.identity:x.source,
       url:forex?null:`${x.source==='BINANCE_SPOT_KLINES'?'https://api.binance.com/api/v3/klines':'https://fapi.binance.com/fapi/v1/klines'}?symbol=${encodeURIComponent(x.sourceSymbol)}&interval=${x.frame}`,
       observedAt:new Date(x.bars.at(-1)!.at).toISOString(),expiresAt:new Date(x.entryExpiresAt).toISOString(),
       facts:{strategyId:x.strategyId,frame:x.frame,regime:x.regime,management:x.management,direction:c.direction,
-        consumerProfileId:x.consumerProfile.profileId,consumerProfileRevision:x.consumerProfile.revision,
-        track:x.consumerProfile.track,maximumHoldingSeconds:x.consumerProfile.maximumHoldingSeconds,
+        consumerProfileId:profile.profileId,consumerProfileRevision:profile.revision,
+        track:profile.track,maximumHoldingSeconds:profile.maximumHoldingSeconds,
         entry:x.entry,stop:x.stop,target:x.target,entryExpiresAt:new Date(x.entryExpiresAt).toISOString(),lastClose:x.bars.at(-1)!.close,
         atr:x.atr,fastMean:x.fastMean,slowMean:x.slowMean,baselineScore:c.score,trendAgreement:x.trendAgreement,
         closePlacement:x.closePlacement,entryFit:x.entryFit,stopFit:x.stopFit,
@@ -148,7 +149,7 @@ export function scannerReviewInput(candidates: readonly VipCandidate[], options:
       authority:'Qualified signal selection only; no execution authority, strategy changes or proven performance improvement'}});
   const {ranked,conflictIds,conflictGroups}=rankVipCandidates(candidates);
   return {contract:SCANNER_AI_CONTRACT,scope:SCANNER_AI_SCOPE,pipelineMode:options.pipelineMode,candidates:structuredClone(candidates),
-    consumerProfiles:[...new Set(candidates.map(c=>c.channel))].sort().map(signalConsumerProfile),
+    consumerProfiles:[...new Set(candidates.map(c=>c.channel))].sort().map(channel=>signalConsumerProfile(channel,options.catalog)),
     baselineOrder:ranked.map(c=>c.id),baselineWinners:[...selectVipCandidates(candidates)],
     conflictIds:[...conflictIds].sort(),conflictGroups:conflictGroups.map(g=>g.map(c=>c.id).sort()),evidence,expiresAt:new Date(expiry).toISOString()};
 }

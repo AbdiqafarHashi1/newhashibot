@@ -1,3 +1,4 @@
+import {loadAiConsumerCatalog} from '../_shared/ai-consumer-catalog.ts';
 import {STRATEGY_DEPLOYMENT_VERSION,SCANNER_PRODUCT_STRATEGIES} from '../_shared/strategy-deployment-policy.ts';
 import {watchedHistoryBars,watchedCryptoInstrument} from '../_shared/strategy-runtime-parameters.ts';
 import {complementaryDefinitions} from '../_shared/complementary-strategies.ts';
@@ -3017,6 +3018,7 @@ Deno.serve(async (req: Request) => {
           const passNow = Date.now();
           const signalForexReader = createSignalForexReader(supabase, { now: passNow });
           const aiConfiguration=await loadAiOpportunityProgram(supabase).catch(()=>null);
+          const consumerCatalog=await loadAiConsumerCatalog(supabase).catch(()=>null);
           const aiReviewConfiguration=await supabase.from('scanner_ai_review_policy').select('mode').eq('id',1).maybeSingle();
           const aiReviewRequired=!aiConfiguration||aiConfiguration.program.mode!=='OFF'||aiReviewConfiguration.error!==null||aiReviewConfiguration.data?.mode==='REVIEW';
           const settings = {
@@ -3032,13 +3034,13 @@ Deno.serve(async (req: Request) => {
               (nativeOccupied,arbitration)=>runVipBatch(supabase,{...settings,mode,now:passNow,nativeOccupied,arbitration}),
               // Review only the primary VIP signal pass. The isolated forward pass and every
               // execution-account pipeline retain their existing deterministic selection.
-              mode===vipMode?{requireReview:aiReviewRequired,review:candidates=>reviewScannerCandidates(supabase,candidates,{
-                requireReview:aiReviewRequired,
+              mode===vipMode?{catalog:consumerCatalog,loadCurrentCatalog:()=>loadAiConsumerCatalog(supabase),requireReview:aiReviewRequired,review:candidates=>reviewScannerCandidates(supabase,candidates,{
+                requireReview:aiReviewRequired,catalog:consumerCatalog,
                 scope:'VIP_SIGNAL_SELECTION',pipelineMode:mode,scannerRunId:run.id,
                 forexSource:{identity:signalForexReader.identity,provider:signalForexReader.provider,priceBasis:signalForexReader.priceBasis??''}}),
                 discover:()=>discoverAiOpportunities(supabase,{forexReader:signalForexReader}),
                 occupied:mode==='PUBLISH'?()=>aiOpportunityOccupiedSymbols(supabase):undefined,
-                scout:aiConfiguration?.program.mode==='OFF'?(observations,candidates)=>scoutScannerOpportunities(supabase,observations,candidates,{scope:'VIP_OPPORTUNITY_DISCOVERY',pipelineMode:mode,scannerRunId:run.id}):undefined}:{});
+                scout:aiConfiguration?.program.mode==='OFF'?(observations,candidates)=>scoutScannerOpportunities(supabase,observations,candidates,{scope:'VIP_OPPORTUNITY_DISCOVERY',pipelineMode:mode,scannerRunId:run.id}):undefined}:{catalog:consumerCatalog,loadCurrentCatalog:()=>loadAiConsumerCatalog(supabase)});
             return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
               events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native,arbitration:{proposed,selected,review,scout,discovery}};
           };

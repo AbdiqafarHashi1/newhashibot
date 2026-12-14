@@ -1,7 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {activeAiOpportunityPolicy,buildAiOpportunityInput,opportunityPlansFromResponse,generateAiOpportunities,aiOpportunityEvidenceScope,AI_OPPORTUNITY_DECISION_POLICY} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
-import {aiOpportunityHash,verifyAiOpportunityPlanHash} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
+import {activeAiOpportunityPolicy,buildAiOpportunityInput,opportunityPlansFromResponse,generateAiOpportunities,aiOpportunityEvidenceScope,AI_OPPORTUNITY_DECISION_POLICY,AI_OPPORTUNITY_MAX_INPUT_BYTES} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
+import {aiOpportunityHash,canonicalAiValue,verifyAiOpportunityPlanHash} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
+import {AI_DEFAULT_CONSUMER_CATALOG} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import {parseAiConsumerCatalog} from '../../supabase/functions/_shared/ai-consumer-catalog.ts';
+import {scannerObservation} from '../../supabase/functions/_shared/scanner-observation.ts';
+import type {ReviewEvidence} from '../../supabase/functions/_shared/scanner-ai-review.ts';
 import {createAiOpportunityFeed,loadAiOpportunitySourceQuote,AI_SPOT_BASIS,AI_SPOT_IDENTITY} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
 import {opportunity,opportunityPolicy,opportunityResponse,observation,opportunityConsumerOptions,SOURCE_AT,iso} from './aiOpportunity.fixtures.ts';
 const now=SOURCE_AT+10000;
@@ -28,7 +32,7 @@ test('a genuine no-opportunity result stays empty rather than using a fake templ
  const policy=opportunityPolicy(),input=await buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[],...opportunityConsumerOptions()}),response=await opportunityResponse(input);
  const empty={classification:'NO_OPPORTUNITY',assessment:'Current structure does not justify a new conditional plan.',uncertainty:'The supplied context remains mixed and incomplete.',plans:[]};response.structured=empty;
  let calls=0;const result=await generateAiOpportunities({},input,policy,async()=>{calls++;return response;},()=>now);
- assert.equal(calls,1);assert.deepEqual(result.plans,[]);assert.equal(input.decisionPolicy.minimumPlans,0);assert.equal(input.decisionPolicy.retryForTrade,false);
+ assert.equal(calls,1);assert.deepEqual(result.plans,[]);assert.equal(input.decisionPolicy.defaultDecision,null);assert.equal(input.decisionPolicy.minimumPlans,0);assert.equal(input.decisionPolicy.retryForTrade,false);
  const withPlans=(await opportunityResponse(input)).structured as {plans:unknown[]};
  for(const structured of [{...empty,classification:'OPPORTUNITIES'}, {...empty,plans:withPlans.plans}])await assert.rejects(opportunityPlansFromResponse(input,{...response,structured},now),/OUTPUT_INVALID/);
 });
@@ -71,16 +75,64 @@ test('new plans cannot claim an incompatible profile, horizon, management or uns
  for(const [name,change,error] of cases){const structured=structuredClone(response.structured) as any;change(structured.plans[0]);await assert.rejects(opportunityPlansFromResponse(input,{...response,structured},now),error,name);}
 });
 test('demand scopes constrain each symbol and stable evidence identity excludes the request clock',async()=>{
- const policy=opportunityPolicy(),options={requested:2,failed:[],consumerProfileIds:['SIGNAL_CRYPTO','PERSONAL_CRYPTO'] as const,
+ const policy=opportunityPolicy(),options={requested:2,failed:[],consumerCatalog:AI_DEFAULT_CONSUMER_CATALOG,consumerProfileIds:['SIGNAL_CRYPTO','PERSONAL_CRYPTO'] as const,
   consumerScopes:[{profileId:'SIGNAL_CRYPTO' as const,symbols:['BTCUSDT']},{profileId:'PERSONAL_CRYPTO' as const,symbols:['ETHUSDT']}]};
  const observations=[observation(),observation('ETHUSDT')],input=await buildAiOpportunityInput(observations,policy,now,options),later=await buildAiOpportunityInput(observations,policy,now+1000,options);
  assert.notEqual(await aiOpportunityHash(input),await aiOpportunityHash(later));assert.deepEqual(aiOpportunityEvidenceScope(input),aiOpportunityEvidenceScope(later));
  const response=await opportunityResponse(input);assert.deepEqual((response.structured as any).plans[0].profileIds,['SIGNAL_CRYPTO']);
  (response.structured as any).plans[0].profileIds=['PERSONAL_CRYPTO'];await assert.rejects(opportunityPlansFromResponse(input,response,now),/OUTPUT_CONSUMER_SCOPE/);
- await assert.rejects(buildAiOpportunityInput(observations,policy,now,{requested:2,failed:[],consumerProfileIds:[],consumerScopes:[]}),/CONSUMER_SCOPE_REQUIRED/);
+ await assert.rejects(buildAiOpportunityInput(observations,policy,now,{requested:2,failed:[],consumerCatalog:AI_DEFAULT_CONSUMER_CATALOG,consumerProfileIds:[],consumerScopes:[]}),/CONSUMER_SCOPE_REQUIRED/);
  await assert.rejects(buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[],...opportunityConsumerOptions(['ETHUSDT'])}),/NO_ELIGIBLE_CONSUMERS/);
  const tampered=structuredClone(input);(tampered.consumerProfiles[0] as any).maximumHoldingSeconds.SCALP=86400;
  await assert.rejects(opportunityPlansFromResponse(tampered,await opportunityResponse(tampered),now),/CONSUMER_INPUT_INVALID/);
+});
+test('generation uses the saved catalog revision and excludes a frame longer than the edited holding ceiling',async()=>{
+ const changed:any={revision:2,profiles:AI_DEFAULT_CONSUMER_CATALOG.profiles.map(p=>({...structuredClone(p),revision:2}))};
+ const personal=changed.profiles.find((p:any)=>p.id==='PERSONAL_CRYPTO');personal.allowedTracks=['SCALP'];personal.maximumHoldingSeconds={SCALP:300,INTRADAY:null};personal.preferredManagement='FULL_TARGET';
+ const catalog=parseAiConsumerCatalog(changed),options={requested:1,failed:[],...opportunityConsumerOptions(['BTCUSDT'],['PERSONAL_CRYPTO'],catalog)};
+ const input=await buildAiOpportunityInput([observation()],opportunityPolicy(),now,options);
+ assert.equal(input.consumerProfileRevision,2);assert.equal(input.consumerProfiles[0].maximumHoldingSeconds.SCALP,300);assert.equal(input.consumerProfiles[0].preferredManagement,'FULL_TARGET');
+ const response=await opportunityResponse(input),plans=await opportunityPlansFromResponse(input,response,now);
+ assert.equal(plans[0].maxHoldBars,1);assert.equal(plans[0].consumerProfile!.revision,2);assert(await verifyAiOpportunityPlanHash(plans[0]));
+ await assert.rejects(buildAiOpportunityInput([observation('BTCUSDT',now,'15m')],opportunityPolicy(),now,options),/NO_ELIGIBLE_CONSUMERS/);
+ await assert.rejects(buildAiOpportunityInput([observation()],opportunityPolicy(),now,{...options,consumerCatalog:undefined} as any),/CATALOG_INVALID/);
+ const invalid=structuredClone(response.structured) as any;invalid.plans[0].maxHoldBars=2;
+ await assert.rejects(opportunityPlansFromResponse(input,{...response,structured:invalid},now),/PROFILE_HOLDING_LIMIT/);
+});
+
+test('a full sixteen-symbol observation batch remains bounded and accepts at most the configured six eligible plans',async()=>{
+ const symbols=Array.from({length:16},(_,i)=>`ASSET${i}USDT`),policy={...opportunityPolicy(),frames:['15m'] as ['15m'],max_symbols_per_pass:16,max_plans_per_run:6};
+ const observations=symbols.map(symbol=>{const source=observation(symbol,now,'15m');return scannerObservation(symbol,'vip_crypto','15m',source.bars.map(b=>({...b,open:100.12345678912345,high:102.98765432101234,low:98.12345678901234,close:100.87654321098765,volume:123456.78901234567})),source,[],now)!;});
+ const input=await buildAiOpportunityInput(observations,policy,now,{requested:16,failed:[],...opportunityConsumerOptions(symbols)});
+ assert.equal(input.observations.length,16);assert.equal(input.maxPlans,6);
+ const bytes=new TextEncoder().encode(canonicalAiValue(input)).length;assert(bytes>70000);assert(bytes<AI_OPPORTUNITY_MAX_INPUT_BYTES);
+ const response=await opportunityResponse(input),structured=structuredClone(response.structured) as any,template=structured.plans[0];
+ structured.plans=observations.slice(0,6).map(o=>({...structuredClone(template),observationId:o.id,evidenceIds:[o.id]}));
+ const plans=await opportunityPlansFromResponse(input,{...response,structured},now);assert.equal(plans.length,6);assert.equal(new Set(plans.map(p=>p.symbol)).size,6);
+ structured.plans.push({...structuredClone(template),observationId:observations[6].id,evidenceIds:[observations[6].id]});
+ await assert.rejects(opportunityPlansFromResponse(input,{...response,structured},now),/OUTPUT_INVALID/);
+ assert.equal(activeAiOpportunityPolicy({...policy,max_symbols_per_pass:17},now),false);assert.equal(activeAiOpportunityPolicy({...policy,max_plans_per_run:7},now),false);
+ assert.equal(activeAiOpportunityPolicy({...policy,daily_generation_limit:192},now),true);assert.equal(activeAiOpportunityPolicy({...policy,daily_generation_limit:193},now),false);
+});
+
+test('rotating leader context stays attached and cannot authorize an opposing or unobserved trend',async()=>{
+ const source=observation('SOLUSDT',now,'15m'),rows=Array.from({length:60},(_,i)=>{const close=94.1+i/10;return {at:SOURCE_AT-(59-i)*900000,open:close-.1,high:close+2,low:close-2,close,volume:100};});
+ const observed=scannerObservation('SOLUSDT','vip_crypto','15m',rows,source,[],now)!;
+ const marker:ReviewEvidence={id:'trend-candidate:'+observed.id,kind:'AI_TREND_CANDIDATE',source:'HASHIBOT_OBSERVED_TREND_SCREEN',symbol:observed.symbol,url:null,observedAt:iso(now),expiresAt:iso(now+120000),facts:{role:'ROTATING_TREND',direction:'buy',observationId:observed.id,quoteVolume24h:123456,efficiency:.8,screeningRank:1}};
+ const optional=Array.from({length:20},(_,i):ReviewEvidence=>({id:'context:'+i,kind:'CONTEXT',source:'Fixture context',url:null,symbol:null,observedAt:iso(now),expiresAt:iso(now+120000),facts:{}}));
+ const options={requested:1,failed:[],context:[...optional,marker],...opportunityConsumerOptions(['SOLUSDT'])};
+ const onlyTrend=await buildAiOpportunityInput([observed],opportunityPolicy(),now,{...options,context:[marker]});assert.equal(onlyTrend.coverage.news,'Current news unavailable');
+ const input=await buildAiOpportunityInput([observed],opportunityPolicy(),now,options);assert.equal(input.evidence.length,20);assert.equal(input.evidence[0].id,marker.id);
+ const response=await opportunityResponse(input);assert.equal((await opportunityPlansFromResponse(input,response,now)).length,1);
+ const opposite=structuredClone(response.structured) as any;Object.assign(opposite.plans[0],{side:'sell',stop:105,tp1:95,tp2:90});
+ await assert.rejects(opportunityPlansFromResponse(input,{...response,structured:opposite},now),/ROTATING_TREND_REQUIRED/);
+ const mixed=structuredClone(input);mixed.observations[0].facts.meanAlignment='MIXED_ALIGNMENT';
+ await assert.rejects(opportunityPlansFromResponse(mixed,await opportunityResponse(mixed),now),/ROTATING_TREND_REQUIRED/);
+ const inconsistent=structuredClone(input);inconsistent.observations[0].facts.mean20=101;
+ await assert.rejects(opportunityPlansFromResponse(inconsistent,await opportunityResponse(inconsistent),now),/ROTATING_TREND_REQUIRED/);
+ const empty={classification:'NO_OPPORTUNITY',assessment:'No qualifying conditional setup appears in this rotating candidate.',uncertainty:'A directional screen alone does not establish a suitable entry.',plans:[]};
+ assert.deepEqual(await opportunityPlansFromResponse(input,{...response,structured:empty},now),[]);
+ await assert.rejects(buildAiOpportunityInput([observed],opportunityPolicy(),now,{...options,context:[{...marker,expiresAt:iso(now)}]}),/TREND_CONTEXT_INVALID/);
 });
 test('account basis quote is an actual fresh last trade, never a re-timestamped candle open',async()=>{
  const base=await opportunity(),p=await opportunity({source:{...base.source,identity:AI_SPOT_IDENTITY,priceBasis:AI_SPOT_BASIS}});

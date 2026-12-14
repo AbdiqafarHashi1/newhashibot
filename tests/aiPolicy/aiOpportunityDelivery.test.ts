@@ -5,10 +5,10 @@ import {advanceAiOpportunity,initialAiOpportunityState} from '../../supabase/fun
 import {projectSubscriberMediaCard,subscriberPhotoCaption,type MediaSnapshot} from '../../supabase/functions/_shared/subscriber-media-card.ts';
 import {renderAiOpportunity} from '../../supabase/functions/_shared/ai-opportunity-publication.ts';
 import {admitAiCachedWebContext} from '../../supabase/functions/_shared/ai-opportunity-context.ts';
-import {aiOpportunityRotation} from '../../supabase/functions/_shared/ai-opportunity-runtime.ts';
+import {aiOpportunityCandidates} from '../../supabase/functions/_shared/ai-opportunity-runtime.ts';
 import {handleAiOpportunityAdminAction} from '../../supabase/functions/_shared/ai-opportunity-admin.ts';
 import {aiManagementForOpportunity,immutableAiManagement,aiMappedPrice,type AiPriceMapping} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
-import {AI_CONSUMER_PROFILES} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import {AI_CONSUMER_PROFILES,AI_DEFAULT_CONSUMER_CATALOG} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
 
 async function media(full=false){
  const p=await opportunity(full?{tp2:105,management:{kind:'FULL_TARGET',tp1Fraction:1,breakEvenAfterTp1:false}}:{}),t1=SOURCE_AT+310000,t2=SOURCE_AT+610000;
@@ -40,16 +40,17 @@ test('cached web context needs the successful matching paid receipt and remains 
  assert.deepEqual(admitAiCachedWebContext([{...row,sources:[{url:row.sources[0].url+'?token=secret'}]}],[receipt],SOURCE_AT+10000,['crypto']),[]);
  assert.deepEqual(admitAiCachedWebContext([row],[receipt],SOURCE_AT+1800001,['crypto']),[]);
 });
-test('shared discovery rotates the owner roster and excludes disabled markets and scalp-only hourly frames',()=>{
+test('shared acquisition excludes disabled markets and scalp-only hourly frames before focus ranking',()=>{
  const policy={...opportunityPolicy(),max_symbols_per_pass:2,frames:['5m','1h'] as ('5m'|'1h')[],intraday_enabled:false,enabled_markets:['crypto'] as 'crypto'[]},roster=[{market:'crypto' as const,symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true,position:1},{market:'crypto' as const,symbol:'ETHUSDT',source_symbol:'ETHUSDT',enabled:false,position:2},{market:'crypto' as const,symbol:'SOLUSDT',source_symbol:'SOLUSDT',enabled:true,position:3},{market:'forex' as const,symbol:'XAUUSD',source_symbol:'XAUUSD',enabled:true,position:4}];
- const selected=aiOpportunityRotation(policy,roster,SOURCE_AT+10000);assert.deepEqual(new Set(selected.map(x=>x.row.symbol)),new Set(['BTCUSDT','SOLUSDT']));assert(selected.every(x=>x.frame==='5m'));assert.deepEqual(aiOpportunityRotation({...policy,mode:'OFF'},roster,SOURCE_AT+10000),[]);
+ const scopes=[{profileId:'SIGNAL_CRYPTO' as const,symbols:['BTCUSDT','SOLUSDT']}];
+ const selected=aiOpportunityCandidates(policy,roster,SOURCE_AT+10000,scopes,AI_DEFAULT_CONSUMER_CATALOG);assert.deepEqual(new Set(selected.map(x=>x.row.symbol)),new Set(['BTCUSDT','SOLUSDT']));assert(selected.every(x=>x.frame==='5m'));assert.deepEqual(aiOpportunityCandidates({...policy,mode:'OFF'},roster,SOURCE_AT+10000,scopes,AI_DEFAULT_CONSUMER_CATALOG),[]);
 });
 test('owner source save remains scoped, bounded and versioned without any paid model invocation',async()=>{
  const calls:any[]=[],policy=opportunityPolicy(),{id,version,approved_at,approved_by,...editable}=policy;void id;void version;void approved_at;void approved_by;
  const program={...editable,mode:'PUBLISH',valid_until:new Date(Date.now()+86400000).toISOString()},roster=[{market:'crypto',symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true}];
  const db={rpc:async(name:string,args:any)=>{calls.push({name,args});return {data:name==='ai_consumer_profile_catalog'?AI_CONSUMER_PROFILES:name==='ai_consumer_profile_demand'?{revision:1,shadow:false,scopes:[]}:{program:{...policy,...program,version:3},roster},error:null};}};
  const saved:any=await handleAiOpportunityAdminAction(db,'owner',{action:'SAVE_AI_OPPORTUNITY_PROGRAM',expected_version:2,program,roster});assert.equal(saved.profile_ready,true);const save=calls.find(c=>c.name==='save_ai_opportunity_program');assert.equal(save.args.p_actor,'owner');assert.equal(save.args.p_expected_version,2);
- for(const p of [{...program,account_order_authority:true},{...program,max_symbols_per_pass:13},{...program,valid_until:'2030-01-01T12:00:00'}])await assert.rejects(handleAiOpportunityAdminAction(db,'owner',{action:'SAVE_AI_OPPORTUNITY_PROGRAM',expected_version:2,program:p,roster}),/PROGRAM_INVALID|EXPIRY_REQUIRED/);
+ for(const p of [{...program,account_order_authority:true},{...program,max_symbols_per_pass:17},{...program,valid_until:'2030-01-01T12:00:00'}])await assert.rejects(handleAiOpportunityAdminAction(db,'owner',{action:'SAVE_AI_OPPORTUNITY_PROGRAM',expected_version:2,program:p,roster}),/PROGRAM_INVALID|EXPIRY_REQUIRED/);
  assert.equal(calls.filter(c=>c.name==='save_ai_opportunity_program').length,1);
 });
 test('missing profile migration blocks enablement but preserves the existing emergency pause',async()=>{

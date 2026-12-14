@@ -1,9 +1,11 @@
+import {AI_DEFAULT_CONSUMER_CATALOG} from '../../supabase/functions/_shared/ai-consumer-profiles';
+import {applyAiConsumerProfileChanges} from '../../supabase/functions/_shared/ai-consumer-profile-editing';
 import {test,expect,type Page} from '@playwright/test';
 import {EXPECTED_SUPABASE_PROJECT_REF} from '../../src/lib/supabaseEnv';
 import {assessSignalModeReadiness} from '../../supabase/functions/_shared/signal-mode-readiness';
 
-async function fixture(page:Page,unavailable=false,profilesReady=true){
- const actions:Record<string,unknown>[]=[];
+async function fixture(page:Page,unavailable=false,profilesReady=true,profileBlockers:{code:string;count:number}[]=[]){
+ const actions:Record<string,unknown>[]=[];let profileCatalog=structuredClone(AI_DEFAULT_CONSUMER_CATALOG);
  const user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',email:'owner@example.test',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
  await page.addInitScript(({ref,user})=>{const expires_at=Math.floor(Date.now()/1000)+3600;localStorage.setItem(`sb-${ref}-auth-token`,JSON.stringify({access_token:`e30.${btoa(JSON.stringify({sub:user.id,role:'authenticated',exp:expires_at}))}.fixture`,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at,user}));},{ref:EXPECTED_SUPABASE_PROJECT_REF,user});
  let program={enabled:false,education_enabled:true,free_enabled:true,daily_vip_limit:4,daily_free_limit:3,valid_until:null as string|null,version:1};
@@ -22,9 +24,12 @@ async function fixture(page:Page,unavailable=false,profilesReady=true){
   if(path.endsWith('/set_subscriber_media_enabled')){const body=route.request().postDataJSON();actions.push(body);media=body.p_enabled;return route.fulfill({json:[{enabled:media}]});}
   if(path.endsWith('/phase-o-agents')){
    const body=route.request().postDataJSON();
+   const editState=()=>{const blockers=[...profileBlockers,...(aiSource.mode!=='OFF'?[{code:'AI_PROFILE_SOURCE_MUST_BE_OFF',count:1}]:[])];return {revision:profileCatalog.revision,catalog:profileCatalog.profiles,editable:blockers.length===0,blockers};};
+   if(body.action==='AI_CONSUMER_PROFILE_EDIT_STATE')return profilesReady?route.fulfill({json:editState()}):route.fulfill({status:503,json:{error:'AI_CONSUMER_PROFILE_EDIT_STATE_UNAVAILABLE'}});
+   if(body.action==='SAVE_AI_CONSUMER_PROFILE'){actions.push(body);if(!editState().editable)return route.fulfill({status:409,json:{error:'AI_PROFILE_EDIT_BLOCKED'}});if(body.expected_revision!==profileCatalog.revision)return route.fulfill({status:409,json:{error:'AI_CONSUMER_PROFILE_CHANGED_RELOAD_REQUIRED'}});profileCatalog=applyAiConsumerProfileChanges(profileCatalog,body.profile_id,body.changes,profileCatalog.revision+1);return route.fulfill({json:{...editState(),state:'SAVED'}});}
    if(body.action==='SCANNER_AI_OVERVIEW')return route.fulfill({json:{state:'OK',policy:scannerPolicy,recent:[],day:{}}});
-   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:aiSource,roster:aiRoster,recent_runs:[],plans:[],profile_ready:profilesReady,profile_revision:profilesReady?1:null,day:{requests:0,complete:0,no_opportunity:0,held:0,pending:0}}});
-   if(body.action==='SAVE_AI_OPPORTUNITY_PROGRAM'){actions.push(body);aiSource={...aiSource,...body.program,version:aiSource.version+1};aiRoster=aiRoster.map(a=>({...a,...body.roster.find((r:{market:string;symbol:string})=>r.market===a.market&&r.symbol===a.symbol)}));return route.fulfill({json:{state:'SAVED',program:aiSource,roster:aiRoster,profile_ready:profilesReady,profile_revision:profilesReady?1:null}});}
+   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:aiSource,roster:aiRoster,recent_runs:[],plans:[],profile_ready:profilesReady,profile_revision:profilesReady?profileCatalog.revision:null,standard_profiles:profilesReady?profileCatalog.profiles:[],day:{requests:0,complete:0,no_opportunity:0,held:0,pending:0}}});
+   if(body.action==='SAVE_AI_OPPORTUNITY_PROGRAM'){actions.push(body);aiSource={...aiSource,...body.program,version:aiSource.version+1};aiRoster=aiRoster.map(a=>({...a,...body.roster.find((r:{market:string;symbol:string})=>r.market===a.market&&r.symbol===a.symbol)}));return route.fulfill({json:{state:'SAVED',program:aiSource,roster:aiRoster,profile_ready:profilesReady,profile_revision:profilesReady?profileCatalog.revision:null,standard_profiles:profilesReady?profileCatalog.profiles:[]}});}
    if(body.action==='SAVE_SCANNER_AI_POLICY'){actions.push(body);scannerPolicy={...scannerPolicy,...body,version:scannerPolicy.version+1};return route.fulfill({json:{state:'SAVED',policy:scannerPolicy}});}
    if(body.action==='AI_USAGE')return route.fulfill({json:{policy,requests:[],usage:{day_cost_microusd:0,period_cost_microusd:0,day_tokens:0,period_tokens:0}}});
    if(body.action==='SAVE_AI_BUDGET'){actions.push(body);policy={...policy,...body};return route.fulfill({json:{state:'SAVED',policy}});}
@@ -94,8 +99,9 @@ test('shared AI source keeps drafts local and pauses the saved roster without ap
 test('standard profiles are visible and missing deployment blocks enablement without disabling pause',async({page})=>{
  const actions=await fixture(page,false,false);await page.goto('/admin/telegram?tab=content');
  const source=page.getByRole('region',{name:'AI opportunity source program'});
- await expect(source.getByRole('heading',{name:'Standard maximum holding times'})).toBeVisible();
- await expect(source.getByRole('table').getByRole('row')).toHaveCount(6);
+ await expect(source.getByRole('heading',{name:'Shared trading profiles'})).toBeVisible();
+ await expect(source.getByRole('region',{name:'Shared trading profiles'}).getByRole('table')).toHaveCount(0);
+ await expect(source.getByRole('region',{name:'Shared trading profiles'}).getByRole('status')).toContainText('AI_CONSUMER_PROFILE_EDIT_STATE_UNAVAILABLE');
  await expect(source.getByText(/Standard profiles need matching backend deployment/)).toBeVisible();
  await source.getByRole('radio',{name:/Publish qualified AI plans/}).check();
  await expect(source.getByRole('button',{name:'Save AI source program'})).toBeDisabled();
@@ -118,6 +124,37 @@ test('readiness exposes separate AI source and hybrid review controls without im
  await expect(source).toHaveAttribute('href','/admin/telegram?tab=content#ai-opportunity-program');
  await expect(readiness.getByRole('link',{name:'Review hybrid GPT approval →'}).first()).toHaveAttribute('href','/admin/telegram?tab=content#scanner-review');
  await source.click();await expect(page.getByRole('region',{name:'AI opportunity source program'})).toBeVisible();
+});
+
+test('paused owner profile edits save a shared revision, read it back and keep source entries off',async({page})=>{
+ const actions=await fixture(page);await page.goto('/admin/telegram?tab=content');
+ const editor=page.getByRole('region',{name:'Shared trading profiles',exact:true});
+ await expect(editor.getByRole('table').getByRole('row')).toHaveCount(11);
+ await editor.getByLabel('Shared mode profile').selectOption('PERSONAL_CRYPTO');
+ await expect(editor.getByLabel('Scalp maximum hold minutes')).toHaveValue('120');
+ await editor.getByLabel('Scalp maximum hold minutes').fill('30');
+ await editor.getByLabel('Enable intraday opportunities').uncheck();
+ await editor.getByLabel('Preferred trade management').selectOption('FULL_TARGET');
+ expect(actions.some(a=>a.action==='SAVE_AI_CONSUMER_PROFILE')).toBe(false);
+ await editor.getByRole('button',{name:'Save shared profile'}).click();
+ await expect(editor.getByRole('status')).toContainText('Shared profile saved at revision 2');
+ const writes=actions.filter(a=>a.action==='SAVE_AI_CONSUMER_PROFILE');expect(writes).toHaveLength(1);
+ expect(writes[0]).toMatchObject({expected_revision:1,profile_id:'PERSONAL_CRYPTO',changes:{maximumHoldingSeconds:{SCALP:1800,INTRADAY:null},preferredManagement:'FULL_TARGET'}});
+ await expect(editor.getByRole('row').filter({hasText:'Crypto personal standard'})).toContainText('30 min');
+ await expect(editor.getByRole('row').filter({hasText:'Crypto personal standard'})).toContainText('Off');
+ await expect(page.getByRole('region',{name:'AI opportunity source program'}).getByText('OFF',{exact:true})).toBeVisible();
+ expect(actions.some(a=>a.action==='SAVE_AI_OPPORTUNITY_PROGRAM')).toBe(false);
+ await editor.getByRole('button',{name:'Refresh profiles'}).click();await expect(editor.getByLabel('Scalp maximum hold minutes')).toHaveValue('30');
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('active account entry brains explain the edit blocker and keep the saved catalog visible',async({page})=>{
+ const actions=await fixture(page,false,true,[{code:'AI_PROFILE_ACTIVE_EXECUTION_ACCOUNTS',count:2}]);
+ await page.goto('/admin/telegram?tab=content');const editor=page.getByRole('region',{name:'Shared trading profiles',exact:true});
+ await expect(editor.getByLabel('Profile edit blockers')).toContainText('Pause AI account entry brains (2)');
+ await expect(editor.getByRole('table').getByRole('row')).toHaveCount(11);
+ await expect(editor.getByLabel('Shared mode profile')).toBeDisabled();await expect(editor.getByRole('button',{name:'Save shared profile'})).toBeDisabled();
+ expect(actions.some(a=>a.action==='SAVE_AI_CONSUMER_PROFILE')).toBe(false);
 });
 
 test('required strategy approval is an explicit choice and cannot be enabled through missing source settings',async({page})=>{

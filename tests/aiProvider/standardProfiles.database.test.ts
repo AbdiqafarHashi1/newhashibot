@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {AI_CONSUMER_PROFILES,AI_CONSUMER_PROFILE_REVISION,AI_PROFILE_ENTRY_QUALITY,aiConsumerProfilePlanReasons,aiConsumerProfileForAccount} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import {AI_CONSUMER_PROFILES,AI_CONSUMER_PROFILE_REVISION,AI_DEFAULT_CONSUMER_CATALOG,AI_PROFILE_ENTRY_QUALITY,aiConsumerProfilePlanReasons,aiConsumerProfileForAccount} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
 import {AI_OPPORTUNITY_DECISION_POLICY,aiOpportunityEvidenceScope} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
 import {aiOpportunityHash,canonicalAiValue} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {initialAiOpportunityState,advanceAiOpportunity} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
@@ -16,12 +16,12 @@ test('SQL profile catalog, new-entry suitability and mode mapping agree with can
   const saved=await row(db,'select revision,entry_quality,decision_policy from ai_standard_consumer_catalog');
   assert.equal(saved.revision,AI_CONSUMER_PROFILE_REVISION);assert.deepEqual(saved.entry_quality,AI_PROFILE_ENTRY_QUALITY);assert.deepEqual(saved.decision_policy,AI_OPPORTUNITY_DECISION_POLICY);
   for(const market of ['crypto','forex'] as const)for(const mode of ['PERSONAL','PROP_EVALUATION','PROP_FUNDED','PROP_INSTANT','UNKNOWN']){
-   assert.equal((await row(db,'select hashibot_private.ai_account_standard_profile_id($1,$2) id',[mode,market])).id,aiConsumerProfileForAccount(mode,market)?.id??null);
+   assert.equal((await row(db,'select hashibot_private.ai_account_standard_profile_id($1,$2) id',[mode,market])).id,aiConsumerProfileForAccount(mode,market,AI_DEFAULT_CONSUMER_CATALOG)?.id??null);
   }
   for(const profile of AI_CONSUMER_PROFILES){
-   const plan=await opportunity({market:profile.market,track:'INTRADAY',timeframe:'15m',maxHoldBars:profile.maximumHoldingSeconds.INTRADAY/900,entry:{kind:'NEXT_OBSERVED_OPEN',maxChaseR:.25},consumerProfile:{schema:'ai-consumer-profile-binding/v1',revision:1,profileIds:[profile.id]}});
+   const plan=await opportunity({market:profile.market,track:'INTRADAY',timeframe:'15m',maxHoldBars:profile.maximumHoldingSeconds.INTRADAY!/900,entry:{kind:'NEXT_OBSERVED_OPEN',maxChaseR:.25},consumerProfile:{schema:'ai-consumer-profile-binding/v1',revision:1,profileIds:[profile.id]}});
    for(const patch of [{},{maxHoldBars:plan.maxHoldBars+1},{track:'SCALP',timeframe:'5m',maxHoldBars:6},{timeframe:'5m'},{entry:{kind:'NEXT_OBSERVED_OPEN',maxChaseR:.5}},{management:{kind:'TP1_THEN_RUNNER',tp1Fraction:.25,breakEvenAfterTp1:true}},{tp2:108},{consumerProfile:{...plan.consumerProfile,revision:2}}]){
-    const changed={...plan,...patch};const expected=aiConsumerProfilePlanReasons(changed,profile.id).length===0;
+    const changed={...plan,...patch};const expected=aiConsumerProfilePlanReasons(changed,profile.id,AI_DEFAULT_CONSUMER_CATALOG).length===0;
     assert.equal((await row(db,'select hashibot_private.ai_standard_profile_plan_matches($1,$2) allowed',[JSON.stringify(changed),profile.id])).allowed,expected,profile.id+JSON.stringify(patch));
    }
   }
@@ -197,15 +197,20 @@ test('actual approved hybrid REVIEW receipts reach VIP and Free only with the cu
   await setupProfileSource(db);await db.query("select save_scanner_ai_review_policy($1,1,'REVIEW',12,2,24,300,8000,512,$2)",[owner,iso(initialProfileNow+86400000)]);
   const stored=await row<ScannerAiPolicy>(db,'select * from scanner_ai_review_policy'),policy={...stored,approved_at:new Date(stored.approved_at!).toISOString(),valid_until:new Date(stored.valid_until!).toISOString()};
   const bars=Array.from({length:55},(_,i)=>bar(SOURCE_AT-(54-i)*900000,100,102,99,101));
-  const candidates=['BTCUSDT','ETHUSDT','SOLUSDT'].map(symbol=>vipCandidate('vip-v1:CR-COMPRESSION:'+symbol+':LONG:1',symbol,'vip_crypto','LONG','native',101,95,105,bars,{strategyId:'CR-COMPRESSION',frame:'15m',source:'BINANCE_SPOT_KLINES',regime:'Observed stable range',entryExpiresAt:initialProfileNow+300000,management:'Original stop and named target',maximumHoldingSeconds:2700}));
-  const input=scannerReviewInput(candidates,{pipelineMode:'PUBLISH',now:initialProfileNow,policy});
+  const candidates=['BTCUSDT','ETHUSDT','SOLUSDT'].map(symbol=>vipCandidate('vip-v1:CR-COMPRESSION:'+symbol+':LONG:1',symbol,'vip_crypto','LONG','native',101,95,105,bars,{strategyId:'CR-COMPRESSION',frame:'15m',source:'BINANCE_SPOT_KLINES',regime:'Observed stable range',entryExpiresAt:initialProfileNow+300000,management:'Original stop and named target',maximumHoldingSeconds:2700},AI_DEFAULT_CONSUMER_CATALOG));
+  const input=scannerReviewInput(candidates,{pipelineMode:'PUBLISH',now:initialProfileNow,policy,catalog:AI_DEFAULT_CONSUMER_CATALOG});
   // Model the older raw REVIEW contract: an approved receipt alone must not
   // turn an unprofiled or unbounded candidate into current delivery authority.
   delete (input.candidates[1].context as any).consumerProfile;
   (input.candidates[2].context as any).consumerProfile.maximumHoldingSeconds=null;
   const key=await scannerReviewBatchKey(input,policy.version),scannerRun=crypto.randomUUID();
   await db.query('insert into scanner_runs(id)values($1)',[scannerRun]);
-  const claimed=(await row(db,"select begin_scanner_ai_review($1,$2,'PUBLISH',$3,$4) result",[key,scannerRun,policy.version,JSON.stringify(input)])).result;
+  const reviewArgs=[key,scannerRun,policy.version,JSON.stringify(input)];
+  await assert.rejects(db.query("select begin_scanner_ai_review($1,$2,'PUBLISH',$3,$4)",reviewArgs),/SCANNER_AI_CONSUMER_PROFILE_CHANGED/);
+  assert.equal((await row(db,"select has_function_privilege('service_role','public.begin_scanner_ai_review_before_profile_editing(text,uuid,text,integer,jsonb)','EXECUTE') allowed")).allowed,false);
+  // The fixture owner alone can build a historical approval through the revoked
+  // predecessor, proving old stored receipts cannot bypass the new final gate.
+  const claimed=(await row(db,"select begin_scanner_ai_review_before_profile_editing($1,$2,'PUBLISH',$3,$4) result",reviewArgs)).result;
   assert.equal(claimed.state,'CLAIMED');
   const g=(await row(db,"select reserve_ai_generation($1,'scanner_candidate_review','CONTENT_PROOF','MARKET_CONTEXT','openai','gpt-6.2-sol','deep',10000,512) result",['scanner-review:'+key])).result;
   await db.query("select settle_ai_generation($1,$2,'SUCCEEDED','gpt-6.2-sol','resp-review','req-review',100,250,350,0,0,0,500,null)",[g.generation_id,g.reservation_token]);
