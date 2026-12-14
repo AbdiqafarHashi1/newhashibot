@@ -4,6 +4,15 @@ import {authorizationFixture,NOW} from './authorization.fixtures.ts';
 import {authorizeCanonicalAccountSignal} from '../../supabase/functions/_shared/production-account-authorization.ts';
 import {prepareAiExecutionAdmission,assertAiExecutionLineage} from '../../supabase/functions/_shared/ai-execution-admission.ts';
 import type {BrainProvider} from '../../supabase/functions/_shared/account-execution-brain/types.ts';
+import {aiManagementForOpportunity,aiOpportunityHash,validateAiOpportunityPlan,type AiOpportunityPlan} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
+import {aiConsumerProfileForAccount} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+async function replaceFixturePlan(f:Awaited<ReturnType<typeof authorizationFixture>>,change:(p:AiOpportunityPlan)=>void){
+ change(f.plan);f.plan.provenance.planHash='';f.plan.provenance.planHash=await aiOpportunityHash(f.plan);
+ const x=f.evidence;x.ai_opportunity.plan_hash=f.plan.provenance.planHash;x.ai_opportunity.state.planHash=f.plan.provenance.planHash;
+ x.strategy_plan.provenance.ai_origin.planHash=f.plan.provenance.planHash;
+ x.strategy_plan.risk_proposal.maximum_holding={bars:f.plan.maxHoldBars,timeframe:f.plan.timeframe};
+ validateAiOpportunityPlan(f.plan);
+}
 async function authorize(f:Awaited<ReturnType<typeof authorizationFixture>>,clock=()=>Date.parse(NOW)){
  let commit:any=null;const x=f.evidence;
  const db={rpc:async(name:string,args:any)=>{
@@ -28,8 +37,70 @@ for(const [provider,market,phase] of [
   assert.ok(d.executionIntent.positionPlan.expected_risk_amount<=d.aiAdmission.objective.authorizedRiskAmount+1e-8);
   assert.ok(p.orders.some((o:any)=>o.role==='ENTRY'||o.role.startsWith('ENTRY_TP')));
   assert.deepEqual(d.configuration.allowedSymbols,[f.plan.symbol]);assert.deepEqual(d.configuration.allowedStrategies,['ai.origin.'+market]);
+  const expected=aiConsumerProfileForAccount(f.evidence.account.account_mode,market)!;
+  assert.deepEqual(d.aiAdmission.profileSuitability,{profileId:expected.id,revision:expected.revision,eligible:true,reasonCodes:[]});
  });
 }
+test('new admission requires the current mode binding while historical source management remains readable',async()=>{
+ const cases:[(p:AiOpportunityPlan)=>void,string][]=[
+  [p=>{delete p.consumerProfile},'AI_CONSUMER_PROFILE_REQUIRED'],
+  [p=>{p.consumerProfile!.revision=2},'AI_CONSUMER_PROFILE_REVISION_MISMATCH'],
+  [p=>{p.consumerProfile!.profileIds=['SIGNAL_CRYPTO']},'AI_CONSUMER_PROFILE_NOT_TARGETED'],
+ ];
+ for(const [change,reason]of cases){
+  const f=await authorizationFixture('BINANCE','crypto');await replaceFixturePlan(f,change);
+  const unchanged=structuredClone(f.plan),management=aiManagementForOpportunity(f.plan);
+  const r=await authorize(f);
+  assert.equal(r.p_decision.decision,'BLOCK');assert.equal(r.p_execution_plan,null);
+  assert.ok(r.p_decision.aiAdmission.profileSuitability.reasonCodes.includes(reason));
+  assert.equal(r.p_decision.aiAdmission.profileSuitability.profileId,'PERSONAL_CRYPTO');
+  assert.deepEqual(f.plan,unchanged);assert.deepEqual(aiManagementForOpportunity(f.plan),management);
+ }
+});
+test('prop standard rejects a targeted scalp and Personal holding limits reject overlong plans',async()=>{
+ const prop=await authorizationFixture('BYBIT','crypto','PHASE_1');
+ await replaceFixturePlan(prop,p=>{p.track='SCALP'});
+ const rejected=await authorize(prop);assert.equal(rejected.p_decision.decision,'BLOCK');
+ assert.ok(rejected.p_decision.aiAdmission.profileSuitability.reasonCodes.includes('AI_CONSUMER_PROFILE_HORIZON_UNSUPPORTED'));
+ const personal=await authorizationFixture('MT5_PERSONAL','forex');
+ await replaceFixturePlan(personal,p=>{p.maxHoldBars=13});
+ const held=await authorize(personal);assert.equal(held.p_decision.decision,'BLOCK');
+ assert.ok(held.p_decision.aiAdmission.profileSuitability.reasonCodes.includes('AI_CONSUMER_PROFILE_HOLDING_LIMIT'));
+ assert.equal(personal.plan.maxHoldBars,13);assert.equal(held.p_execution_plan,null);
+});
+test('profile compatibility never substitutes for actual native holding support',async()=>{
+ const f=await authorizationFixture('MT5_PROP','forex','FUNDED');
+ f.evidence.ai_evidence.management.maximumHoldingSeconds=300;
+ const r=await authorize(f);
+ assert.equal(r.p_decision.aiAdmission.profileSuitability.eligible,true);
+ assert.equal(r.p_decision.decision,'BLOCK');assert.equal(r.p_execution_plan,null);
+ assert.ok(r.p_decision.aiAdmission.assetEligibility.reasons.includes('PROVIDER_HOLDING_HORIZON_UNSUPPORTED'));
+});
+test('verified provider phase and current account mode must agree before the standard profile can admit a trade',async()=>{
+ const f=await authorizationFixture('BYBIT','crypto','PHASE_2');
+ f.evidence.ai_evidence.objective.phase.phase='FUNDED';
+ const a=await prepareAiExecutionAdmission({},f.evidence,NOW,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
+ assert.equal(a.eligibility?.decision,'INELIGIBLE');
+ assert.equal(a.objective?.decision,'WAIT');
+ assert.ok(a.objective?.reasonCodes.includes('ACCOUNT_OBJECTIVE_PROVIDER_PHASE_REQUIRED'));
+ assert.equal(a.objective?.authorizedRiskAmount,0);
+});
+test('source reward quality cannot bypass the net reward floor after actual provider costs',async()=>{
+ const f=await authorizationFixture('BINANCE','crypto');
+ f.evidence.ai_evidence.cost.costPerQuantity=2;
+ const original=structuredClone(f.plan),r=await authorize(f);
+ assert.equal(r.p_decision.aiAdmission.profileSuitability.eligible,true);
+ assert.equal(r.p_decision.decision,'BLOCK');assert.equal(r.p_execution_plan,null);
+ assert.ok(r.p_decision.aiAdmission.objective.reasonCodes.includes('AI_STANDARD_PROFILE_NET_REWARD_TOO_SMALL'));
+ assert.deepEqual(f.plan,original);
+});
+test('a canonical mode profile does not enable a paused account',async()=>{
+ const f=await authorizationFixture('BYBIT','crypto','FUNDED');
+ f.evidence.account.execution_enabled=false;f.evidence.account.runtime_control='PAUSE_NEW_ENTRIES';
+ const before=structuredClone(f.evidence.account),r=await authorize(f);
+ assert.equal(r.p_decision.decision,'BLOCK');assert.equal(r.p_execution_plan,null);
+ assert.deepEqual(f.evidence.account,before);
+});
 test('authorization rejects changed AI stop, disabled source, stale quote and unsettled submission without emitting an execution plan',async()=>{
  for(const mutate of [(f:any)=>f.evidence.strategy_plan.risk_proposal.initial_stop-=1,(f:any)=>f.evidence.ai_entry_current=false,(f:any)=>f.sourceQuote.observedAt='2026-12-14T11:00:00.000Z',(f:any)=>f.evidence.ai_reservations=[{execution_account_id:f.evidence.account.id,customer_id:f.evidence.account.customer_id,state:'UNCERTAIN',risk_amount:1,margin_amount:1,notional_amount:10}]]){
   const f=await authorizationFixture('BINANCE','crypto');mutate(f);const r=await authorize(f);assert.equal(r.p_decision.decision,'BLOCK');assert.equal(r.p_execution_plan,null);

@@ -4,6 +4,7 @@ import type {Bar} from '../../supabase/functions/_shared/vip-engine/types.ts';
 import {scannerObservation} from '../../supabase/functions/_shared/scanner-observation.ts';
 import type {AiGenerationResult} from '../../supabase/functions/_shared/ai-generation.ts';
 import type {AiOpportunityInput,AiOpportunityPolicy} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
+import {AI_PROFILE_FRAME_MS,aiTrackAllowsFrame,type AiConsumerProfileId} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
 import {AI_SPOT_IDENTITY,AI_SPOT_BASIS} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
 export const SOURCE_AT=Date.parse('2030-01-01T09:00:00Z');
 export const iso=(n:number)=>new Date(n).toISOString();
@@ -21,7 +22,14 @@ export const bar=(at:number,open=100,high=102,low=98,close=101):Bar=>({at,open,h
 export function feed(p:AiOpportunityPlan,now:number,bars:Bar[],entry?:number):AiOpportunityFeed{return {identity:p.source.identity,provider:p.source.provider,priceBasis:p.source.priceBasis,sourceSymbol:p.sourceSymbol,bars,observedAt:iso(now),...(entry==null?{}:{currentOpen:{openedAt:iso(Math.floor(now/300000)*300000),price:entry}})};}
 export function opportunityPolicy(now=SOURCE_AT+10000):AiOpportunityPolicy{return {id:1,version:2,mode:'PUBLISH',enabled_markets:['crypto','forex'],frames:['5m','15m','1h'],scalp_enabled:true,intraday_enabled:true,max_symbols_per_pass:6,max_plans_per_run:3,daily_generation_limit:48,min_interval_seconds:60,timeout_ms:8000,max_output_tokens:512,free_sample_every:1,approved_by:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',approved_at:iso(now-1000),valid_until:iso(now+86400000)};}
 export function observation(symbol='BTCUSDT',now=SOURCE_AT+10000){return scannerObservation(symbol,'vip_crypto','5m',Array.from({length:60},(_,i)=>bar(SOURCE_AT-(59-i)*300000,99,102,98,100)),{source:'BINANCE_SPOT_KLINES',provider:'BINANCE',identity:AI_SPOT_IDENTITY,url:AI_SPOT_IDENTITY,priceBasis:AI_SPOT_BASIS},[],now)!;}
+export function opportunityConsumerOptions(symbols=['BTCUSDT'],profileIds:readonly AiConsumerProfileId[]=['PERSONAL_CRYPTO','SIGNAL_CRYPTO']){
+ return {consumerProfileIds:[...profileIds],consumerScopes:profileIds.map(profileId=>({profileId,symbols:[...symbols]}))};
+}
 export async function opportunityResponse(input:AiOpportunityInput,overrides:Partial<AiGenerationResult>={}):Promise<AiGenerationResult>{
- const output={classification:'OPPORTUNITIES',assessment:'Price structure has a conditional continuation setup.',uncertainty:'Execution costs and changing market conditions remain uncertain.',plans:[{observationId:input.observations[0].id,track:'SCALP',side:'buy',setupFamily:'Range continuation',confirmationPrice:100,stop:95,tp1:105,tp2:110,maxChaseR:0.5,watchBars:6,maxHoldBars:6,management:{kind:'TP1_THEN_RUNNER',tp1Fraction:0.5,breakEvenAfterTp1:true},thesis:'Completed price structure supports conditional continuation.',invalidationReason:'A return below the structural invalidation cancels the setup.',evidenceIds:[input.observations[0].id]}]};
+ const o=input.observations[0],scalp=input.tracks.includes('SCALP')&&aiTrackAllowsFrame('SCALP',o.frame)&&input.consumerProfiles.some(p=>p.allowedTracks.includes('SCALP'));
+ const track=scalp?'SCALP':'INTRADAY';
+ const profiles=input.consumerProfiles.filter(p=>p.allowedTracks.includes(track)&&p.market===(o.channel==='vip_crypto'?'crypto':'forex')&&input.consumerScopes.some(s=>s.profileId===p.id&&s.symbols.includes(o.symbol)));
+ const maxHoldBars=Math.min(6,...profiles.map(p=>Math.floor(p.maximumHoldingSeconds[track]!*1000/AI_PROFILE_FRAME_MS[o.frame as keyof typeof AI_PROFILE_FRAME_MS])));
+ const output={classification:'OPPORTUNITIES',assessment:'Price structure has a conditional continuation setup.',uncertainty:'Execution costs and changing market conditions remain uncertain.',plans:[{observationId:o.id,profileIds:profiles.map(p=>p.id),track,side:'buy',setupFamily:'Range continuation',confirmationPrice:100,stop:95,tp1:105,tp2:110,maxChaseR:0.25,watchBars:6,maxHoldBars,management:{kind:'TP1_THEN_RUNNER',tp1Fraction:0.5,breakEvenAfterTp1:true},thesis:'Completed price structure supports conditional continuation.',invalidationReason:'A return below the structural invalidation cancels the setup.',evidenceIds:[o.id]}]};
  return {text:JSON.stringify(output),structured:output,provider:'openai',model:'gpt-6.2-sol',responseId:'resp-fixture',requestId:'req-fixture',requestKey:'ai-opportunity:'+await aiOpportunityHash(input),generationId:'22222222-2222-4222-8222-222222222222',inputTokens:100,outputTokens:250,totalTokens:350,reasoningTokens:0,cachedInputTokens:0,cacheWriteTokens:0,latencyMs:500,estimatedCostUsd:0.001,generatedAt:input.asOf,...overrides};
 }

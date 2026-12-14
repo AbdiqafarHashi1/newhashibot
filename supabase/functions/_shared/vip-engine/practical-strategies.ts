@@ -2,10 +2,10 @@ import { calculateActiveIndicators } from '../active-validation-runtime.ts';
 import { evaluateMissionCrypto } from '../mission1-crypto-candidates.ts';
 import { evaluateAltRelativeStrength, ALT_CANDIDATE_ID } from '../crypto-relative-strength.ts';
 import { atr, high, low, mean, sign } from './indicators.ts';
-import { WIDTH, type Bar, type Direction, type Market, type Strategy } from './types.ts';
+import { WIDTH, type Bar, type Direction, type Market, type Strategy, type Timeframe } from './types.ts';
 
 export type FixedOffer = { family: string; symbol: string; direction: Direction; at: number; entry: number;
-  stop: number; target: number; frame: string; holdMinutes: number; reason: string };
+  stop: number; target: number; frame: Timeframe; holdMinutes: number; reason: string };
 const minute = 60_000;
 
 export function compression(rows: readonly Bar[], at: number, side: number) {
@@ -20,7 +20,7 @@ export function compression(rows: readonly Bar[], at: number, side: number) {
 
 export function cryptoFixedOffers(m: Market, at: number, enabled: (strategy: string, symbol: string) => boolean): FixedOffer[] {
   const offers: FixedOffer[] = [];
-  const add = (family: string, direction: Direction, entry: number, stop: number, target: number, frame: string, holdMinutes: number, reason: string) => {
+  const add = (family: string, direction: Direction, entry: number, stop: number, target: number, frame: Timeframe, holdMinutes: number, reason: string) => {
     if (Math.min(entry,stop,target)>0 && sign(direction)*(entry-stop)>0 && sign(direction)*(target-entry)>0)
       offers.push({ family, direction, symbol:m.symbol, at, entry, stop, target, frame, holdMinutes, reason });
   };

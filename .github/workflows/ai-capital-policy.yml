@@ -4,7 +4,7 @@ on:
     branches: [codex/ai-origin-objective-execution-20261213]
     paths:
       - 'supabase/functions/_shared/**'
-      - 'supabase/migrations/20261213*'
+      - 'supabase/migrations/**'
       - 'tests/aiPolicy/**'
       - 'tests/aiProvider/**'
       - 'mt5-agent/**'
@@ -12,7 +12,7 @@ on:
   pull_request:
     paths:
       - 'supabase/functions/_shared/**'
-      - 'supabase/migrations/20261213*'
+      - 'supabase/migrations/**'
       - 'tests/aiPolicy/**'
       - 'tests/aiProvider/**'
       - 'mt5-agent/**'

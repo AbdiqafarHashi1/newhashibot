@@ -2,7 +2,15 @@
 
 Owner direction: 12 December 2026, Africa/Nairobi. This follows Phase 4 God Mode and the market-readiness frontend release. It supersedes older checkpoints that called Supabase activation Phase 4.
 
-## Current 13 December continuation — AI execution release
+## Current 14 December continuation — standard profiles and abstention
+
+Deploy the [standard-profile implementation](STANDARD-PROFILES-AND-ABSTENTION-20261214.md) after the Dec13 chain below. It adds `20261214052337_ai_standard_profiles.sql` with matching discovery, review, admission, delivery and readiness functions plus frontend. Every customer uses the shared profile for its actual mode and market; existing account financial limits remain separate. Do not invent per-customer holding settings or rewrite an old position to fit a new profile.
+
+Verify the service-only catalog matches revision 1, the current consumer scopes reflect intended rooms and running account modes/assets, and old observations cannot trigger another paid request by changing the batch or source policy. `NO_OPPORTUNITY` is a successful result. Confirm that a missing catalog blocks enabling discovery while OFF/pause remains available. New unbounded, Swing or overlong legacy candidates are held; existing delivered-plan outcomes remain managed.
+
+The original source and the legacy scanner have independent controls. Readiness now reports both plus the required REVIEW role/model/allowance dependencies. Restore and verify the actual backend before claiming activation; the project still returned `INACTIVE` on 14 December. This implementation made no paid model, delivery, provider, billing or deployment calls.
+
+## Prior 13 December continuation — AI execution release
 
 Include the [capacity, exchange prop identity and storage follow-up](EXECUTION-CAPACITY-AND-STORAGE-20261213.md) after PR #305: migrations `20261213150000_execution_capacity_guards.sql`, `20261213151000_execution_storage_savings.sql`, `20261213152000_cft_bybit_programme.sql` and `20261213152500_ai_exchange_prop_day_evidence.sql`, with matching functions and bridge. Inspect each restored account's actual preset, saved position ceiling, approved capital tier, outstanding reservations and native positions. The source defaults are not evidence of an old account's current settings. MT5 TP1-and-runner plans reserve two physical positions; exchange one-way plans reserve one.
 

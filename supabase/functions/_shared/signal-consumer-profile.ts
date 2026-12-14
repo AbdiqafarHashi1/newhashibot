@@ -1,0 +1,68 @@
+import { AI_CONSUMER_PROFILE_REVISION, getAiConsumerProfile, type AiConsumerProfile } from './ai-consumer-profiles.ts';
+import { signalCatalog, type SignalTrack } from './vip-engine/release-catalog.ts';
+import { WIDTH, type Channel, type Timeframe } from './vip-engine/types.ts';
+
+export const SIGNAL_CONSUMER_PROFILE_SCHEMA = 'signal-consumer-profile/v1' as const;
+export interface SignalConsumerProfileReceipt {
+  schema: typeof SIGNAL_CONSUMER_PROFILE_SCHEMA;
+  revision: typeof AI_CONSUMER_PROFILE_REVISION;
+  profileId: 'SIGNAL_CRYPTO' | 'SIGNAL_FOREX';
+  track: SignalTrack | null;
+  timeframe: Timeframe;
+  maximumHoldingSeconds: number | null;
+  management: string;
+}
+export interface SignalProfileTerms {
+  strategyId: string;
+  frame: Timeframe;
+  management: string;
+  maximumHoldingSeconds: number | null;
+}
+const profileId = (channel: Channel) => channel === 'vip_crypto' ? 'SIGNAL_CRYPTO' : 'SIGNAL_FOREX';
+export function signalConsumerProfile(channel: Channel): AiConsumerProfile {
+  return getAiConsumerProfile(profileId(channel))!;
+}
+
+/** Only the strategy's frozen numeric deadline supplies the holding bound. A
+ * display label, candle interval or probable early exit never creates a bound. */
+export function signalProfileReceipt(channel: Channel, terms: SignalProfileTerms): SignalConsumerProfileReceipt {
+  return {schema: SIGNAL_CONSUMER_PROFILE_SCHEMA, revision: AI_CONSUMER_PROFILE_REVISION,
+    profileId: profileId(channel), track: signalCatalog[terms.strategyId]?.track ?? null,
+    timeframe: terms.frame, maximumHoldingSeconds: terms.maximumHoldingSeconds, management: terms.management};
+}
+
+export function signalProfileReasons(candidate: {
+  channel: Channel;
+  context?: {strategyId: string; frame: Timeframe; management: string; consumerProfile?: SignalConsumerProfileReceipt};
+}): string[] {
+  const context = candidate.context, receipt = context?.consumerProfile;
+  if (!context || !receipt) return ['SIGNAL_STANDARD_PROFILE_REQUIRED'];
+  const keys = ['schema','revision','profileId','track','timeframe','maximumHoldingSeconds','management'];
+  if (Object.keys(receipt).length !== keys.length || keys.some(key => !Object.hasOwn(receipt,key)) ||
+      receipt.schema !== SIGNAL_CONSUMER_PROFILE_SCHEMA || receipt.revision !== AI_CONSUMER_PROFILE_REVISION ||
+      !['vip_crypto','vip_forex_gold'].includes(candidate.channel) || receipt.profileId !== profileId(candidate.channel)) {
+    return ['SIGNAL_STANDARD_PROFILE_BINDING_INVALID'];
+  }
+  const profile = signalConsumerProfile(candidate.channel), spec = signalCatalog[context.strategyId], reasons: string[] = [];
+  if (!spec || receipt.track !== spec.track || !profile.allowedTracks.includes(receipt.track as 'SCALP'|'INTRADAY'))
+    reasons.push('SIGNAL_STANDARD_PROFILE_TRACK_UNSUPPORTED');
+  // Legacy/native frame and management contracts are retained, including bounded
+  // M30 setups and native M5 intraday. Original-AI frames use their own validator.
+  if (!Object.hasOwn(WIDTH,context.frame) || receipt.timeframe !== context.frame || spec?.frame !== context.frame)
+    reasons.push('SIGNAL_STANDARD_PROFILE_FRAME_MISMATCH');
+  if (!context.management || receipt.management !== context.management)
+    reasons.push('SIGNAL_STANDARD_PROFILE_MANAGEMENT_MISMATCH');
+  const hold = receipt.maximumHoldingSeconds;
+  if (typeof hold !== 'number' || !Number.isSafeInteger(hold) || hold <= 0)
+    reasons.push('SIGNAL_STANDARD_PROFILE_HOLD_UNBOUNDED');
+  else if ((receipt.track === 'SCALP' || receipt.track === 'INTRADAY') &&
+      (profile.maximumHoldingSeconds[receipt.track] === null || hold > profile.maximumHoldingSeconds[receipt.track]!))
+    reasons.push('SIGNAL_STANDARD_PROFILE_HOLD_TOO_LONG');
+  return reasons;
+}
+
+/** Used only for new conditional publications; existing lifecycle management
+ * continues under the original stored contract. */
+export function signalProfileTermsFit(channel: Channel, terms: SignalProfileTerms): boolean {
+  return signalProfileReasons({channel,context:{...terms,consumerProfile:signalProfileReceipt(channel,terms)}}).length === 0;
+}

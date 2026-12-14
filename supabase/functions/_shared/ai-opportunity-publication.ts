@@ -1,4 +1,4 @@
-import {aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
+import {AI_FRAME_MS,aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
 const esc=(s:unknown)=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const price=(n:number)=>Number(n.toPrecision(9)).toString();
@@ -9,7 +9,9 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
  validateAiOpportunityPlan(p);validateAiOpportunityState(p,s);
  if(payload.allowed!==true||payload.opportunity_id!==p.id||payload.plan_hash!==p.provenance.planHash||payload.event_id!==e?.id||e.opportunityId!==p.id||e.planHash!==p.provenance.planHash||e.stateVersion!==s.version||!Object.hasOwn(names,e.type)||!Number.isFinite(aiTime(e.at))||aiTime(e.at)>now||!['free',p.market==='crypto'?'vip_crypto':'vip_forex_gold'].includes(audience)||audience==='free'&&payload.free_sampled!==true)throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  if(['WATCH','ACTIVE'].includes(e.type)&&(now>=aiTime(p.expiresAt)||payload.current_status!==e.type||e.type==='ACTIVE'&&now>=aiTime(s.confirmedAt)+90000))throw Error('AI_OPPORTUNITY_ENTRY_SUPERSEDED_OR_EXPIRED');
- const heading=`<b>HASHIBOT · ${esc(p.symbol)} · ${p.side==='buy'?'BUY':'SELL'}</b>\n${p.track} · ${p.timeframe} · AI-origin analysis\n<b>${names[e.type]}</b>`;
+ const holdMinutes=p.maxHoldBars*AI_FRAME_MS[p.timeframe]/60000;
+ const holding=holdMinutes%60===0?`${holdMinutes/60} hours`:`${holdMinutes} minutes`;
+ const heading=`<b>HASHIBOT · ${esc(p.symbol)} · ${p.side==='buy'?'BUY':'SELL'}</b>\n${p.track} · ${p.timeframe} · AI-origin analysis\nMaximum hold from entry: ${holding}\n<b>${names[e.type]}</b>`;
  const reference=`\nSource: ${esc(p.source.priceBasis)}\nRef ${p.id}\nPrice observations only. Your fills, spread and fees can differ.`;
  if(audience==='free'){
   const body=e.type==='WATCH'?'A conditional market setup is being tracked. Confirmation is still required; this is not an entry.':e.type==='ACTIVE'?'The published condition and timely source entry reference were observed. This free sample is part of the same tracked lifecycle.':`The tracked sample has a new price milestone: ${names[e.type].toLowerCase()}.`;

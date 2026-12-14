@@ -40,7 +40,7 @@ test('Command Center connects business overview to all six trading workspaces an
   await expect(modes).toContainText('1 of the latest 2 returned accounts · 1 with entries requested');
   const panel=page.getByRole('region',{name:'Signal Mode readiness',exact:true});
   await expect(panel).toContainText('Preparation required');
-  await expect(panel).toContainText('0 / 21 source-approved strategies prepared');
+  await expect(panel).toContainText('0 / 21 source-approved strategy controls prepared');
   await expect(panel).toContainText('Configuration does not prove delivery');
   await expect(page.getByRole('region',{name:'Business overview',exact:true})).toContainText('Subscription records could not be loaded');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);

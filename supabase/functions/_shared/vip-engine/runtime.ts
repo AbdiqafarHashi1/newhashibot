@@ -17,6 +17,7 @@ import { FLOW_FAMILIES } from './signal_mode_flow.ts';
 import { advance, initialState, observePending, type EngineState, type PriceObservation } from './state_manager.ts';
 import { WIDTH, type Bar, type Market, type Timeframe } from './types.ts';
 import { vipCandidate,type CandidateGate,type BatchArbitration } from './unified-arbitration.ts';
+import { signalProfileTermsFit } from '../signal-consumer-profile.ts';
 import { scannerObservation } from '../scanner-observation.ts';
 
 const BINANCE = 'https://fapi.binance.com/fapi/v1';
@@ -337,7 +338,8 @@ export async function runVipBatch(db: any, options: {
     const priorWatch=spotWatches[symbol];
     const enabled=options.crypto && allows(DAILY_TREND_ID,symbol);
     const boundary=Math.floor(at/WIDTH['1d'])*WIDTH['1d'];
-    if (enabled && at%WIDTH['1d']===WIDTH['1d']-WIDTH['15m'] && !spots[symbol] && !priorWatch) {
+    const watchProfileFits=!candidateGate||signalProfileTermsFit('vip_crypto',{strategyId:DAILY_TREND_ID,frame:'1d',management:'DAILY_SPOT_TRAIL',maximumHoldingSeconds:null});
+    if (enabled && watchProfileFits && at%WIDTH['1d']===WIDTH['1d']-WIDTH['15m'] && !spots[symbol] && !priorWatch) {
       try {
         const [history,last]=await Promise.all([historyFor(symbol),quarterFor(symbol)]);
         spotRows+=history.candles.length+1;spotSymbols++;
@@ -367,7 +369,7 @@ export async function runVipBatch(db: any, options: {
       const update=advanceSpotTrend(spots,symbol,history,at,enabled&&!occupiedHere);
       const confirmed=update.events.find(e=>e.signal_status==='CONFIRMED');
       if(confirmed&&candidateGate&&!candidateGate(vipCandidate(confirmed.parent_conditional_id,symbol,'vip_crypto','LONG','legacy',confirmed.entry_price,confirmed.sl,null,history.candles.map(b=>({at:Date.parse(b.open_time)+WIDTH['1d'],open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume})),
-        {strategyId:DAILY_TREND_ID,frame:'1d',source:'BINANCE_SPOT_KLINES',regime:'Native daily trend rule',entryExpiresAt:Date.parse(confirmed.entry_expires_at),management:'DAILY_SPOT_TRAIL'}))){
+        {strategyId:DAILY_TREND_ID,frame:'1d',source:'BINANCE_SPOT_KLINES',regime:'Native daily trend rule',entryExpiresAt:Date.parse(confirmed.entry_expires_at),management:'DAILY_SPOT_TRAIL',maximumHoldingSeconds:null}))){
         delete spots[symbol];update.events.length=0;
       }
       if(spotWatches[symbol] && at===Date.parse(spotWatches[symbol].expires_at)){

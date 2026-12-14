@@ -4,8 +4,9 @@
  * Inputs must come from current server-owned policy and verified provider loaders.
  * This function does not authenticate receipts, fetch quotes, authorize risk or
  * dispatch orders. Do not use it to cancel a watch or stop existing management.
- * It deliberately has no dependency on the unfinished AI-origin runtime.
+ * It shares the source's pure new-entry horizon contract.
  */
+import {aiNewOpportunityHorizonAllowed} from './ai-consumer-profiles.ts';
 export type AiAssetMarket = 'crypto' | 'forex';
 export type AiAssetTrack = 'SCALP' | 'INTRADAY';
 export type AiAssetTimeframe = '5m' | '15m' | '1h';
@@ -150,8 +151,7 @@ export function resolveAiAccountAssetEligibility(input: AiAccountAssetEligibilit
   const {candidate: c, program: p, account: a, providerReceipt: r, now, freshness} = input;
   if (!asset(c) || c.origin !== 'AI_ORIGIN' || !text(c.sourceSymbol, 100) || !source(c.source)
     || !['SCALP', 'INTRADAY'].includes(c.track) || !Object.hasOwn(frames, c.timeframe)
-    || (c.track === 'SCALP' ? !['5m', '15m'].includes(c.timeframe) : !['15m', '1h'].includes(c.timeframe))
-    || !Number.isSafeInteger(c.maxHoldBars) || c.maxHoldBars < 1 || c.maxHoldBars > 576
+    || !aiNewOpportunityHorizonAllowed(c.track,c.timeframe,c.maxHoldBars)
     || !object(c.management) || !['FULL_TARGET', 'TP1_THEN_RUNNER'].includes(c.management.kind)
     || typeof c.management.breakEvenAfterTp1 !== 'boolean' || !positive(c.management.tp1Fraction)
     || (c.management.kind === 'FULL_TARGET' ? c.management.tp1Fraction !== 1 || c.management.breakEvenAfterTp1 : c.management.tp1Fraction >= 1)

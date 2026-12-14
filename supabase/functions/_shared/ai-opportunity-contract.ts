@@ -1,6 +1,7 @@
+import {AI_PROFILE_FRAME_MS,aiNewOpportunityHorizonAllowed,isAiConsumerProfileBinding,type AiConsumerProfileBinding} from './ai-consumer-profiles.ts';
 /** Shared market plan. No account balance, allocation, order permission or invented performance. */
 export const AI_OPPORTUNITY_CONTRACT = 'ai-opportunity-plan/v1' as const;
-export const AI_FRAME_MS = Object.freeze({'5m':300000,'15m':900000,'1h':3600000});
+export const AI_FRAME_MS = AI_PROFILE_FRAME_MS;
 export type AiOpportunityFrame = keyof typeof AI_FRAME_MS;
 export interface AiOpportunityManagement {kind:'FULL_TARGET'|'TP1_THEN_RUNNER';tp1Fraction:number;breakEvenAfterTp1:boolean}
 export interface AiOpportunityPlan {
@@ -10,6 +11,8 @@ export interface AiOpportunityPlan {
  confirmation:{kind:'CLOSED_CANDLE';operator:'ABOVE'|'BELOW';price:number};
  entry:{kind:'NEXT_OBSERVED_OPEN';maxChaseR:number};stop:number;tp1:number;tp2:number;
  management:AiOpportunityManagement;expiresAt:string;maxHoldBars:number;setupFamily:string;thesis:string;invalidationReason:string;evidenceIds:string[];
+ /** New plans bind their standard consumer briefs. Old plans remain valid for existing lifecycle management. */
+ consumerProfile?:AiConsumerProfileBinding;
  provenance:{generationId:string;requestKey:string;responseId:string;provider:'openai';model:string;promptVersion:string;policyHash:string;sourceHash:string;inputHash:string;generatedAt:string;planHash:string};
 }
 export interface AiExecutionManagement extends AiOpportunityManagement {schema:'ai-execution-management/v1';opportunityId:string;planHash:string;maxHoldingSeconds:number}
@@ -37,8 +40,10 @@ export async function aiOpportunityHash(value:unknown):Promise<string>{
  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
 export function validateAiOpportunityPlan(value:unknown):asserts value is AiOpportunityPlan {
- if(!exact(value,['schema','origin','id','policyVersion','market','symbol','sourceSymbol','timeframe','track','side','source','confirmation','entry','stop','tp1','tp2','management','expiresAt','maxHoldBars','setupFamily','thesis','invalidationReason','evidenceIds','provenance']))throw Error('AI_OPPORTUNITY_PLAN_INVALID');
+ const profiled=aiObject(value)&&Object.hasOwn(value,'consumerProfile');
+ if(!exact(value,['schema','origin','id','policyVersion','market','symbol','sourceSymbol','timeframe','track','side','source','confirmation','entry','stop','tp1','tp2','management','expiresAt','maxHoldBars','setupFamily','thesis','invalidationReason','evidenceIds','provenance',...(profiled?['consumerProfile']:[])]))throw Error('AI_OPPORTUNITY_PLAN_INVALID');
  const p=value as AiOpportunityPlan,w=AI_FRAME_MS[p.timeframe],s=p.source,m=p.management,v=p.provenance;
+ if(profiled&&!isAiConsumerProfileBinding(p.consumerProfile))throw Error('AI_OPPORTUNITY_CONSUMER_PROFILE_INVALID');
  if(p.schema!==AI_OPPORTUNITY_CONTRACT||p.origin!=='AI_ORIGIN'||!uuid(p.id)||!Number.isInteger(p.policyVersion)||p.policyVersion<1||!['crypto','forex'].includes(p.market)||!w||!['SCALP','INTRADAY'].includes(p.track)||!['buy','sell'].includes(p.side)||!/^[A-Z0-9]{3,24}$/.test(p.symbol)||!/^[A-Za-z0-9_.-]{3,40}$/.test(p.sourceSymbol))throw Error('AI_OPPORTUNITY_SCOPE_INVALID');
  if(!exact(s,['source','provider','identity','priceBasis','instrumentType','observationId','closedAt'])||!text(s.provider,80)||!text(s.identity,500)||!text(s.priceBasis,160)||!text(s.observationId,240)||!Number.isFinite(aiTime(s.closedAt))||aiTime(s.closedAt)%w!==0)throw Error('AI_OPPORTUNITY_SOURCE_INVALID');
  if((p.market==='crypto'&&!((s.source==='BINANCE_SPOT_KLINES'&&s.instrumentType==='SPOT')||(s.source==='BINANCE_USDM_KLINES'&&s.instrumentType==='USDT_PERPETUAL')))||(p.market==='forex'&&(s.source!=='SIGNAL_FOREX_READER'||s.instrumentType!=='FOREX_CFD')))throw Error('AI_OPPORTUNITY_INSTRUMENT_INVALID');
@@ -47,6 +52,9 @@ export function validateAiOpportunityPlan(value:unknown):asserts value is AiOppo
  if(direction*(p.confirmation.price-p.stop)<=0||direction*(p.tp1-p.confirmation.price)<=0||direction*(p.tp2-p.tp1)<0)throw Error('AI_OPPORTUNITY_GEOMETRY_INVALID');
  if(!exact(m,['kind','tp1Fraction','breakEvenAfterTp1'])||typeof m.breakEvenAfterTp1!=='boolean'||(m.kind==='FULL_TARGET'?(m.tp1Fraction!==1||m.breakEvenAfterTp1||p.tp1!==p.tp2):(m.kind!=='TP1_THEN_RUNNER'||!price(m.tp1Fraction)||m.tp1Fraction>=1||p.tp1===p.tp2)))throw Error('AI_OPPORTUNITY_MANAGEMENT_INVALID');
  if(!Number.isInteger(p.maxHoldBars)||p.maxHoldBars<1||p.maxHoldBars*w>86400000||(p.track==='SCALP'&&(p.timeframe==='1h'||p.maxHoldBars*w>14400000)))throw Error('AI_OPPORTUNITY_HORIZON_INVALID');
+ // Historical unprofiled INTRADAY/5m plans keep their immutable management.
+ // Every newly generated/profiled plan uses the same horizon rule as admission.
+ if(profiled&&!aiNewOpportunityHorizonAllowed(p.track,p.timeframe,p.maxHoldBars))throw Error('AI_OPPORTUNITY_HORIZON_INVALID');
  if(!text(p.setupFamily,100)||!text(p.thesis,600)||!text(p.invalidationReason,400)||!Array.isArray(p.evidenceIds)||p.evidenceIds.length<1||p.evidenceIds.length>12||new Set(p.evidenceIds).size!==p.evidenceIds.length||p.evidenceIds.some(id=>!text(id,240))||!p.evidenceIds.includes(s.observationId))throw Error('AI_OPPORTUNITY_REASONING_INVALID');
  if(!exact(v,['generationId','requestKey','responseId','provider','model','promptVersion','policyHash','sourceHash','inputHash','generatedAt','planHash'])||!uuid(v.generationId)||v.provider!=='openai'||!text(v.responseId,200)||!text(v.model,100)||!text(v.promptVersion,100)||![v.policyHash,v.sourceHash,v.inputHash,v.planHash].every(hash)||v.requestKey!=='ai-opportunity:'+v.inputHash)throw Error('AI_OPPORTUNITY_PROVENANCE_INVALID');
  const generated=aiTime(v.generatedAt),expiry=aiTime(p.expiresAt),closed=aiTime(s.closedAt);

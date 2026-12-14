@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {standardProfileReadiness} from '../aiPolicy/standardProfileReadiness.fixtures.ts';
 import {
   assessSignalModeReadiness, SIGNAL_MODE_RELEASE_SCOPE, SIGNAL_MODE_SCHEDULES, type SignalReadinessSnapshot,
 } from '../../supabase/functions/_shared/signal-mode-readiness.ts';
@@ -18,11 +19,12 @@ const environment: Record<string, string> = {
 };
 function snapshot(): SignalReadinessSnapshot {
   return {
+    ...standardProfileReadiness(now),
     scanner: { is_enabled: false, schedule_enabled: true, scan_crypto_enabled: true, scan_forex_enabled: true },
     controls: SIGNAL_MODE_RELEASE_SCOPE.map(spec => ({ strategy_id: spec.id, version: spec.version, enabled_symbols: spec.symbols, publication_symbols: spec.symbols, publication_enabled: true, shadow_enabled: false, release_status: 'ELIGIBLE' })),
     channels: ['VIP_CRYPTO', 'VIP_FOREX_GOLD', 'FREE', 'ADMIN'].map((audience, i) => ({ audience, chat_id: `-100${i}`, enabled: true, bot_permission_verified_at: new Date(now).toISOString() })),
     schedules: Object.entries(SIGNAL_MODE_SCHEDULES).map(([key, name]) => ({ name, active: true, actual_schedule: key === 'scanner' ? '*/5 * * * *' : key === 'outcomes' ? '1-59/5 * * * *' : key === 'intelligence' ? '4-59/5 * * * *' : key === 'incentives' ? '3-59/5 * * * *' : '* * * * *' })),
-    roles: [{ role: 'CONTENT_PROOF', enabled: true, paused_at: null, permitted_tasks: ['MARKET_CONTEXT'] }],
+    roles: [{ role: 'CONTENT_PROOF', provider:'openai',analysis_model:'fixture-model',enabled: true, paused_at: null, permitted_tasks: ['MARKET_CONTEXT'] }],
     destinations: [{ id: 'free-destination', platform: 'TELEGRAM', audience: 'FREE', enabled: true, configuration_state: 'READY', permission_verified_at: new Date(now).toISOString(), external_identity_ref: '-1002' }],
     guides: [{ destination_id: 'free-destination', campaign_id: 'campaign', enabled: false, prepared_templates: 6, valid_until: new Date(now + 86_400_000).toISOString() }],
     campaigns: [{ id: 'campaign', status: 'ACTIVE' }],

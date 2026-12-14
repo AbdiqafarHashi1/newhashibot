@@ -1,6 +1,11 @@
 import { customerSignalSymbols, signalCatalog, SIGNAL_VERSION } from './vip-engine/release-catalog.ts';
 import { nativeSignalCatalog } from './vip-engine/native-catalog.ts';
 import { signalForexConfiguration } from './signal-forex-feed.ts';
+import {AI_CONSUMER_PROFILE_REVISION,AI_CONSUMER_PROFILES} from './ai-consumer-profiles.ts';
+import {canonicalAiValue} from './ai-opportunity-contract.ts';
+import {activeAiOpportunityPolicy} from './ai-opportunity-generation.ts';
+import {activeScannerAiPolicy} from './scanner-ai-review.ts';
+import {parseAiConsumerDemand} from './ai-consumer-demand.ts';
 
 /** Source release scope, not an assertion about a connected database or returns. */
 export const SIGNAL_MODE_RELEASE_SCOPE = Object.entries({
@@ -18,7 +23,8 @@ const schedules:Record<string,string>={scanner:'*/5 * * * *',outcomes:'1-59/5 * 
 const audiences=['VIP_CRYPTO','VIP_FOREX_GOLD','FREE','ADMIN'] as const;
 type Row=Record<string,any>;
 export type SignalReadinessSnapshot={scanner:Row|null;controls:Row[]|null;channels:Row[]|null;schedules:Row[]|null;
- roles:Row[]|null;destinations:Row[]|null;guides:Row[]|null;campaigns:Row[]|null;feeds:Row[]|null;program?:Row|null;aiBudget?:Row|null;unavailable?:string[]};
+ roles:Row[]|null;destinations:Row[]|null;guides:Row[]|null;campaigns:Row[]|null;feeds:Row[]|null;program?:Row|null;aiBudget?:Row|null;
+ aiSource?:Row|null;aiRoster?:Row[]|null;aiReviewer?:Row|null;aiCatalog?:unknown;aiDemand?:unknown;aiModelPrices?:Row[]|null;unavailable?:string[]};
 type Feature='signals'|'intelligence'|'incentives'|'membership';
 type Check={key:string;feature:Feature;ready:boolean;reason:string};
 const enabled=(value:string|undefined)=>value===undefined||!['false','0','off','no'].includes(value.toLowerCase());
@@ -33,7 +39,7 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
   const row=snapshot.schedules?.find(x=>x.name===SIGNAL_MODE_SCHEDULES[key]);
   check(`schedule.${key}`,feature,!!row?.active&&row.actual_schedule===schedules[key],`Requires active ${SIGNAL_MODE_SCHEDULES[key]} at ${schedules[key]}.`);
  };
- check('VIP_ARBITRATION_MODE','signals',env('VIP_ARBITRATION_MODE')==='PUBLISH','PUBLISH selects the shared native/legacy arbitration and canonical publication path. SHADOW remains private.');
+ check('VIP_ARBITRATION_MODE','signals',env('VIP_ARBITRATION_MODE')==='PUBLISH','PUBLISH selects native/legacy publication. Its SHADOW setting does not pause the separate original AI source.');
  check('CONDITIONAL_SIGNALS_ENABLED','signals',env('CONDITIONAL_SIGNALS_ENABLED')!=='FALSE','The explicit FALSE pause must be cleared for Signal Mode.');
  check('scanner_config.schedule_enabled','signals',snapshot.scanner?.schedule_enabled===true,'Prepare scheduled scanning before using is_enabled as the final scanner switch.');
  check('scanner_config.markets','signals',!!snapshot.scanner&&snapshot.scanner.scan_crypto_enabled!==false&&snapshot.scanner.scan_forex_enabled!==false&&enabled(env('SIGNAL_ENABLE_CRYPTO'))&&enabled(env('SIGNAL_ENABLE_FOREX')),'Both Crypto and Forex/Gold market switches must be prepared.');
@@ -53,7 +59,7 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
   const ready=scopeReady&&row.release_status==='ELIGIBLE'&&row.publication_enabled===true;
   return {...spec,ready,state:!row?'MISSING':!scopeReady?'SCOPE_INCOMPLETE':row.release_status!=='ELIGIBLE'?'RELEASE_HELD':!row.publication_enabled?'PAUSED_BY_ADMIN':'PREPARED',shadowEnabled:row?.shadow_enabled===true};
  });
- check('approved_strategy_scope','signals',strategies.every(s=>s.ready),'All 21 source-approved IDs and their exact instrument scopes must be prepared; pauses remain explicit and are not overridden.');
+ check('approved_strategy_scope','signals',strategies.every(s=>s.ready),'Source-approved strategy controls must be prepared; every actual candidate still needs standard-profile suitability and current GPT approval.');
  const feed=signalForexConfiguration(env),feedId=env('MT5_MARKET_DATA_FEED_ID');
  check('SIGNAL_FOREX_PROVIDER','signals',!feed.error,'Choose an explicit signal-analysis provider and configure its owner feed. MT5 execution remains independent.');
  if(feed.provider==='mt5'){
@@ -71,8 +77,22 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
  check('OPENAI_API_KEY','intelligence',!!env('OPENAI_API_KEY'),'Configure the server-side OpenAI key; a successful connected response and API credits still require verification.');
  const analyst=snapshot.roles?.find(r=>r.role==='CONTENT_PROOF');
  check('phase_o.CONTENT_PROOF','intelligence',analyst?.enabled===true&&!analyst.paused_at&&analyst.permitted_tasks?.includes('MARKET_CONTEXT'),'Enable the bounded analysis role and its permitted market-context task.');
+ const aiSource=snapshot.aiSource,sourceActive=activeAiOpportunityPolicy(aiSource,now);
+ check('ai.source.program','signals',sourceActive&&aiSource.mode==='PUBLISH','Original AI discovery needs its own current PUBLISH approval. OFF or SHADOW cannot authorize subscriber entries.');
+ let catalogReady=false;try{catalogReady=canonicalAiValue(snapshot.aiCatalog)===canonicalAiValue(AI_CONSUMER_PROFILES);}catch{}
+ check('ai.source.profiles','signals',catalogReady,'The deployed standard profile catalog must exactly match this release.');
+ const roster=snapshot.aiRoster;
+ check('ai.source.roster','signals',!!roster&&['crypto','forex'].every(m=>aiSource?.enabled_markets?.includes(m)&&roster.some(r=>r.market===m&&r.enabled===true)),'Configure an enabled source roster for both subscriber markets.');
+ const reviewer=snapshot.aiReviewer;
+ check('ai.strategy.review','signals',reviewer?.mode==='REVIEW'&&activeScannerAiPolicy(reviewer as any,now),'The hybrid strategy lane requires current REVIEW approval. OFF, SHADOW and RERANK do not authorize an AI-reviewed signal.');
+ const modelPrice=snapshot.aiModelPrices?.find(p=>p.provider==='openai'&&p.model===analyst?.analysis_model&&p.enabled===true&&Date.parse(p.valid_until)>now);
+ check('ai.analysis.model','signals',analyst?.provider==='openai'&&typeof analyst.analysis_model==='string'&&!!modelPrice,'Configure the current OpenAI analysis model and its valid price record before paid discovery.');
+ let demand:ReturnType<typeof parseAiConsumerDemand>|null=null;
+ try{if(aiSource&&roster)demand=parseAiConsumerDemand(snapshot.aiDemand,{...aiSource,mode:'PUBLISH'} as any,roster as any);}catch{}
+ check('ai.source.consumers','signals',!!demand&&['SIGNAL_CRYPTO','SIGNAL_FOREX'].every(id=>demand!.scopes.some(s=>s.profileId===id&&s.audienceCount>0)),'Verify actual enabled subscriber demand for both standard Signal profiles. Account entry controls remain separate.');
  const budget=snapshot.aiBudget;
  check('ai.credit_period','intelligence',budget?.enabled===true&&Date.parse(budget.credit_period_start)<=now&&Date.parse(budget.credit_period_end)>now&&Number(budget.daily_cost_cap_microusd)>0&&Number(budget.period_cost_cap_microusd)>0&&Number(budget.daily_token_cap)>0&&Number(budget.period_token_cap)>0,'Confirm the API credit period and set positive daily/period cost and token limits.');
+ check('ai.signal.dependencies','signals',['OPENAI_API_KEY','phase_o.CONTENT_PROOF','ai.credit_period'].every(key=>checks.some(c=>c.key===key&&c.ready)),'Signal discovery also requires the active analysis role, secure API key and current shared allowance.');
  const program=snapshot.program;
  check('professional.program','intelligence',program?.enabled===true&&!!program.approved_at&&Date.parse(program.valid_until)>now,'Approve the bounded professional content program after reviewing its content and connected channels.');
  check('professional.education','incentives',program?.enabled===true&&program.education_enabled===true&&program.free_enabled===true&&Date.parse(program.valid_until)>now,'Enable the reviewed daily education and Free selection within the same content program.');
@@ -85,14 +105,17 @@ export function assessSignalModeReadiness(snapshot:SignalReadinessSnapshot,env:(
   const own=checks.filter(c=>c.feature===feature);return [feature,{configured:own.every(c=>c.ready),blockers:own.filter(c=>!c.ready).map(c=>c.key)}];
  }));
  const prepared=checks.every(c=>c.ready);
- return {schema:'signal-mode-readiness/v1',observedAt:new Date(now).toISOString(),readOnly:true,
+ return {schema:'signal-mode-readiness/v2',observedAt:new Date(now).toISOString(),readOnly:true,
   scannerOnlyConfigurationReady:prepared,state:!prepared?'PREPARATION_REQUIRED':snapshot.scanner?.is_enabled?'CONFIGURED_SCANNER_ON':'PREPARED_SCANNER_PAUSED',
   finalSwitch:{key:'scanner_config.is_enabled',enabled:snapshot.scanner?.is_enabled===true},
   sourceApprovedStrategyIds:strategies.length,preparedStrategyIds:strategies.filter(s=>s.ready).length,
   signalForexFeed:{provider:feed.provider,environment:feed.provider==='oanda'?feed.environment:null,configurationError:feed.error,connectedProven:false},
   channels:channelRows,strategies,features,checks,
+  ai:{sourceMode:aiSource?.mode??'UNAVAILABLE',reviewMode:reviewer?.mode??'UNAVAILABLE',profileRevision:catalogReady?AI_CONSUMER_PROFILE_REVISION:null,
+   consumers:demand?.scopes.map(s=>({profileId:s.profileId,symbolCount:s.symbols.length,audienceCount:s.audienceCount,accountCount:s.accountCount}))??[],
+   independentSourceControl:true,accountExecutionProven:false},
   connectedDeliveryProven:false,
-  remainingLiveEvidence:['Current Spot and perpetual source continuity','Owner Forex/Gold feed, mappings, closed candles and calendar freshness','Authenticated schedule execution receipts','Bot permissions, webhook registration and membership fulfillment','Canonical Telegram receipt and duplicate/retry rehearsal'],
+  remainingLiveEvidence:['Current Spot and perpetual source continuity','Owner Forex/Gold feed, mappings, closed candles and calendar freshness','Authenticated schedule execution receipts','Bot permissions, webhook registration and membership fulfillment','Canonical Telegram receipt and duplicate/retry rehearsal','Genuine empty and qualified AI responses with profile-bound admission','Separate current account/provider authorization and actual demo lifecycle receipts'],
   phaseOrder:['Performance and strategy selection','Phase 4 Admin UI and market-ready customer journeys','Phase 5 Supabase restoration, reconciliation and connected setup','Connected rehearsal and explicit scanner activation'],
  };
 }
@@ -105,9 +128,15 @@ export async function loadSignalModeReadiness(db:any,env:(key:string)=>string|un
   ['controls',()=>db.from('vip_signal_strategy_controls').select('strategy_id,version,enabled_symbols,publication_symbols,publication_enabled,shadow_enabled,release_status').limit(100)],
   ['channels',()=>db.from('telegram_audience_configuration').select('audience,chat_id,enabled,bot_permission_verified_at').limit(20)],
   ['schedules',()=>db.rpc('signal_mode_schedule_state')],
-  ['roles',()=>db.from('phase_o_agent_configurations').select('role,enabled,paused_at,permitted_tasks').limit(10)],
+  ['roles',()=>db.from('phase_o_agent_configurations').select('role,provider,analysis_model,enabled,paused_at,permitted_tasks').limit(10)],
   ['program',()=>db.from('signal_editorial_program').select('*').eq('id',1).maybeSingle()],
   ['aiBudget',()=>db.from('ai_generation_budget_policy').select('enabled,credit_period_start,credit_period_end,daily_cost_cap_microusd,period_cost_cap_microusd,daily_token_cap,period_token_cap').eq('id',1).maybeSingle()],
+  ['aiSource',()=>db.from('ai_opportunity_program').select('*').eq('id',1).maybeSingle()],
+  ['aiRoster',()=>db.from('ai_opportunity_roster').select('market,symbol,source_symbol,enabled,position').limit(40)],
+  ['aiReviewer',()=>db.from('scanner_ai_review_policy').select('*').eq('id',1).maybeSingle()],
+  ['aiCatalog',()=>db.rpc('ai_consumer_profile_catalog')],
+  ['aiDemand',()=>db.rpc('ai_consumer_profile_demand',{p_shadow:false})],
+  ['aiModelPrices',()=>db.from('ai_generation_model_prices').select('provider,model,enabled,valid_until').eq('provider','openai').limit(100)],
   ['destinations',()=>db.from('phase_o_destinations').select('id,platform,audience,enabled,configuration_state,permission_verified_at,external_identity_ref').limit(100)],
   ['guides',()=>db.rpc('signal_mode_free_guide_state')],
   ['campaigns',()=>db.from('phase_o_campaigns').select('id,status').limit(100)],

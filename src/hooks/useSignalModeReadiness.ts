@@ -15,10 +15,12 @@ const listOfStrings = (value: unknown): value is string[] =>
 export function parseSignalModeReadiness(response: unknown): SignalModeReadiness {
   const data = record(response) && response.state === 'OK' ? response.data : undefined;
   const invalid = () => new Error('The readiness response is unavailable or does not match this release. Check backend deployment and administrator access.');
-  if (!record(data) || data.schema !== 'signal-mode-readiness/v1' || data.readOnly !== true ||
+  if (!record(data) || data.schema !== 'signal-mode-readiness/v2' || data.readOnly !== true ||
     data.connectedDeliveryProven !== false || typeof data.observedAt !== 'string' || !Number.isFinite(Date.parse(data.observedAt)) ||
     !['PREPARATION_REQUIRED', 'PREPARED_SCANNER_PAUSED', 'CONFIGURED_SCANNER_ON'].includes(String(data.state)) ||
-    typeof data.scannerOnlyConfigurationReady !== 'boolean' || !record(data.finalSwitch) ||
+    typeof data.scannerOnlyConfigurationReady !== 'boolean' || !record(data.ai) || data.ai.independentSourceControl!==true || data.ai.accountExecutionProven!==false ||
+    !['OFF','SHADOW','PUBLISH','UNAVAILABLE'].includes(String(data.ai.sourceMode)) || !['OFF','SHADOW','RERANK','REVIEW','UNAVAILABLE'].includes(String(data.ai.reviewMode)) ||
+    !(data.ai.profileRevision===null||data.ai.profileRevision===1) || !Array.isArray(data.ai.consumers) || !record(data.finalSwitch) ||
     data.finalSwitch.key !== 'scanner_config.is_enabled' || typeof data.finalSwitch.enabled !== 'boolean' ||
     !Number.isInteger(data.sourceApprovedStrategyIds) || Number(data.sourceApprovedStrategyIds) <= 0 ||
     !Number.isInteger(data.preparedStrategyIds) || Number(data.preparedStrategyIds) < 0 ||

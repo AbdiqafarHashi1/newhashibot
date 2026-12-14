@@ -10,6 +10,7 @@ import { advanceSignalChannel, type SignalMode, type TrackedSignalWatch } from '
 import { signalReferenceExit } from './signal_mode.ts';
 import { signalEntryWindow } from './forex-signal-mode.ts';
 import { vipCandidate,type CandidateGate } from './unified-arbitration.ts';
+import { signalProfileTermsFit } from '../signal-consumer-profile.ts';
 import { WIDTH, type Bar, type Calendar, type CancelReason, type Context, type Direction, type EntryWindow, type LifecycleEvent,
   type Market, type Params, type Setup, type Strategy, type Targets, type Timeframe } from './types.ts';
 
@@ -370,7 +371,13 @@ export function advance(previous: EngineState, input: EngineInput) {
         input.onStage?.('CONDITIONAL_WATCH', m.symbol, strategy.id, id);
         const scalp=cryptoScalpTerms(strategy,direction,setup.entry*sign(direction),projected,at);
         if(input.signalMode?.mode==='PUBLISH'&&strategy.id==='CR-EMA-SCALP'&&!scalp)p.public=false;
-        if (p.public) events.push({ ...names(p), ...projected, ...scalp, signal_status: 'CONDITIONAL', conditional_id: id,
+        const watchProfileFits=!input.candidateGate||signalProfileTermsFit(channel,{strategyId:strategy.id,frame:strategy.tf,
+          management:scalp?'FULL_TARGET':'PRIMARY_AND_NATIVE_RUNNER',maximumHoldingSeconds:scalp?
+            (Date.parse(scalp.exit_by)-at)/1000:strategy.signalMode?
+              (signalEntryWindow(setup.entry*sign(direction),projected.sl,at,strategy.signalMode).exit_ms-at)/1000:null});
+        // Keep deterministic qualification for the later full-set conflict check,
+        // while withholding an unsupported new conditional publication.
+        if (p.public&&watchProfileFits) events.push({ ...names(p), ...projected, ...scalp, signal_status: 'CONDITIONAL', conditional_id: id,
           trigger_condition: setup.rule, projected_entry: setup.entry * sign(direction), quality_score: score,
           expiry_candles: expiryCandles,
           ...(channel === 'vip_crypto' ? { expires_at: timestamp(at + expiryCandles * WIDTH[strategy.tf]) } : {}),
@@ -404,13 +411,15 @@ export function advance(previous: EngineState, input: EngineInput) {
     const k = key(p.symbol, p.strategy);
     const reference = c.b.close * sign(p.direction);
     const scalp=cryptoScalpTerms(item.setup,p.direction,reference,plan,at);
+    const entryWindow = !scalp && item.setup.signalMode && signalEntryWindow(reference, plan.sl, at, item.setup.signalMode);
     const requiredScalp=input.signalMode?.mode==='PUBLISH'&&item.setup.id==='CR-EMA-SCALP';
     const qualified = p.public && canPublish(p) && (!requiredScalp||Boolean(scalp)) && (input.signalModeEntries && item.setup.signalMode || score >= MIN_QUALITY &&
       !state.governance[governanceKey(p, input)]?.shadow);
     const eligible = qualified && !completed.has(k) && selected[p.channel] < 2 && (!input.signalModeEntries || !live.some(x=>x.symbol===p.symbol)) && exposureAllowed(p, live, btc) &&
       (!input.candidateGate || input.candidateGate(vipCandidate(p.id,p.symbol,p.channel,p.direction,'legacy',reference,plan.sl,plan.tp1,marketBySymbol.get(p.symbol)?.bars[item.setup.tf]?.filter(b=>b.at<=at)??[],
         {strategyId:p.strategy,frame:item.setup.tf,source:p.channel==='vip_crypto'?'BINANCE_USDM_KLINES':'SIGNAL_FOREX_READER',
-         regime:item.setup.regime,entryExpiresAt:at+(scalp||item.setup.signalMode?16:15)*60000,management:scalp?'FULL_TARGET':'PRIMARY_AND_NATIVE_RUNNER'})));
+         regime:item.setup.regime,entryExpiresAt:at+(scalp||item.setup.signalMode?16:15)*60000,management:scalp?'FULL_TARGET':'PRIMARY_AND_NATIVE_RUNNER',
+         maximumHoldingSeconds:scalp?(Date.parse(scalp.exit_by)-at)/1000:entryWindow?(entryWindow.exit_ms-at)/1000:null})));
     if (input.onStage) {
       const stage = eligible ? 'SELECTED_SIGNAL' : !canPublish(p) ? 'CHANNEL_HELD' :
         state.governance[governanceKey(p, input)]?.shadow ? 'GOVERNANCE_HELD' : !p.public ? 'WATCH_NOT_PUBLIC' :
@@ -418,7 +427,6 @@ export function advance(previous: EngineState, input: EngineInput) {
         selected[p.channel] >= 2 ? 'BATCH_LIMIT' : 'EXPOSURE_HELD';
       input.onStage(stage, p.symbol, p.strategy, p.id);
     }
-    const entryWindow = !scalp && item.setup.signalMode && signalEntryWindow(reference, plan.sl, at, item.setup.signalMode);
     input.onDecision?.({ stage: 'trigger', id: p.id, strategy: p.strategy, score, decision: eligible ? 'admitted' :
       !p.public ? 'watch_private' : !canPublish(p) ? 'channel' : score < MIN_QUALITY ? 'quality' :
       state.governance[governanceKey(p, input)]?.shadow ? 'governance' : 'exposure_or_rank' });
