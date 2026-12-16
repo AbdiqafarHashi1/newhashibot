@@ -3,6 +3,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { OperatorCredentialResolutionError, resolveOperatorProviderCredential, withEdgeProviderCredential } from "../_shared/execution-ownership.ts";
 import { classifyBybitFailure, clockDeltaMs, normalizedQuery, resolveBybitBaseUrl, resolveBybitEnvironment, safeFingerprint, signBybitV5Get } from "../_shared/bybit-v5-auth.ts";
+import {collectBybitPages} from '../_shared/bybit-managed-protection.ts';
+import {admitProviderPositions} from '../_shared/provider-snapshot-admission.ts';
+import {bybitNativeProtectionProof} from '../_shared/bybit-native-protection-proof.ts';
+import {providerReadFinancials} from '../_shared/provider-read-financials.ts';
 
 type Json = Record<string, unknown>;
 const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, x-hashibot-internal-secret, x-hashibot-action-id, x-hashibot-correlation-id", "Content-Type": "application/json" };
@@ -105,11 +109,14 @@ Deno.serve(async (req) => {
       const request = <T>(path: string, params: Record<string, string | number | boolean>) => signedGet<T>({ ...resolved.credential, baseUrl, environment, credential, clock, path, params });
       // Authenticate with the smallest account read first, then continue the proof.
       const wallet = await request<Json>("/v5/account/wallet-balance", { accountType: "UNIFIED" });
-      const positionsResult = await request<Json>("/v5/position/list", { category: "linear", settleCoin: "USDT" });
-      const ordersResult = await request<Json>("/v5/order/realtime", { category: "linear", settleCoin: "USDT", openOnly: 0 });
-      const positions = ((positionsResult.list ?? []) as Json[]).filter((row) => Number(row.size ?? 0) > 0); const orders = (ordersResult.list ?? []) as Json[];
-      const protection = positions.map((position) => { const symbol = String(position.symbol ?? ""); const protective = orders.filter((order) => order.symbol === symbol && (order.reduceOnly === true || String(order.reduceOnly) === "true")); const sl = Boolean(position.stopLoss) || protective.some((order) => /stop|sl/i.test(String(order.orderType ?? order.stopOrderType ?? order.orderLinkId ?? ""))); const tp = Boolean(position.takeProfit) || protective.some((order) => /take|tp/i.test(String(order.orderType ?? order.stopOrderType ?? order.orderLinkId ?? ""))); return { symbol, state: sl && tp ? "protected" : sl || tp ? "partially_protected" : "unsafe", sl_present: sl, tp_present: tp }; });
-      return { success: true, target: "bybit-demo-execution", provider: "bybit", environment, hostname: new URL(baseUrl).hostname, credential, clock_delta_ms: clock.delta, read_only: true, mutations_attempted: 0, wallet_reachable: Boolean(wallet), positions_found: positions.length, open_orders_found: orders.length, protection, credential_resolution: { source: resolved.source, attempted: resolved.attempts }, account: { account_id: resolved.credential.ownership.account_id, execution_scope_key: resolved.credential.ownership.execution_scope_key } };
+      const walletObservedAt=new Date().toISOString();
+      if(!wallet||!Array.isArray(wallet.list)||wallet.list.length!==1||!wallet.list[0]||!Array.isArray(wallet.list[0].coin))throw Error('BYBIT_WALLET_SNAPSHOT_MALFORMED');
+      const positionsResult=await collectBybitPages(cursor=>request<Json>('/v5/position/list',{category:'linear',settleCoin:'USDT',limit:200,...(cursor?{cursor}:{})}));
+      const orders=await collectBybitPages(cursor=>request<Json>('/v5/order/realtime',{category:'linear',settleCoin:'USDT',openOnly:0,limit:50,...(cursor?{cursor}:{})}));
+      const positions=admitProviderPositions(positionsResult,'bybit').filter(row=>Number(row.size)>0);
+      const protection=positions.map(position=>bybitNativeProtectionProof(position,orders));
+      const ownership=resolved.credential.ownership;
+      return { success: true, target: "bybit-demo-execution", provider: "bybit", environment, hostname: new URL(baseUrl).hostname, credential, clock_delta_ms: clock.delta, read_only: true, mutations_attempted: 0, wallet_reachable: Boolean(wallet), financials:providerReadFinancials('bybit',wallet,walletObservedAt), observed_at:new Date().toISOString(), positions_found: positions.length, open_orders_found: orders.length, protection, credential_resolution: { source: resolved.source, attempted: resolved.attempts }, account: {customer_id:ownership.customer_id,account_id:ownership.account_id,execution_instance_id:ownership.execution_instance_id,credential_ref:ownership.credential_ref,environment:ownership.environment,execution_scope_key:ownership.execution_scope_key} };
     });
     return new Response(JSON.stringify(result), { status: 200, headers });
   } catch (error) {

@@ -6,6 +6,7 @@ import {assertOwnerForexTrialLineage} from '../_shared/owner-forex-phase3-trial.
 import {isSourceBoundPhase3PropRules} from '../_shared/prop-program.ts';
 import {cryptoAdoptionReceipt} from '../_shared/crypto-adoption-receipt.ts';
 import {cryptoSandboxOrigin} from '../_shared/crypto-sandbox-origin.ts';
+import {providerReadFinancials} from '../_shared/provider-read-financials.ts';
 import {loadHouseMoneyFacts} from '../_shared/house-money-authority.ts';
 import {houseMoneyRisk,equityMode,topHourlyConfig} from '../_shared/house-money-risk.ts';
 import {rotationEntry} from '../_shared/conditional-market.ts';
@@ -2547,9 +2548,10 @@ async function proveProviderReadOnly(supabase: SupabaseClient, providerName: "bi
     return await withEdgeProviderCredential(credential, async () => {
       const [exposure, balance] = await Promise.all([
         fetchProviderExposure(providerName),
-        providerName === "binance"
+        (providerName === "binance"
           ? binanceRequest<Json>("GET", "/fapi/v2/account", {}, true)
-          : bybitRequest<Json>("GET", "/v5/account/wallet-balance", { accountType: "UNIFIED" }),
+          : bybitRequest<Json>("GET", "/v5/account/wallet-balance", { accountType: "UNIFIED" }))
+            .then(value=>({value,observedAt:new Date().toISOString()})),
       ]);
       const classifications = activeExposurePositions(providerName, exposure.positions).map((position) => {
         const row = tradeTruthRowFromRaw(providerName, position, exposure.open_orders, new Date().toISOString());
@@ -2559,11 +2561,11 @@ async function proveProviderReadOnly(supabase: SupabaseClient, providerName: "bi
       return {
         success: !exposure.error, provider: providerName, environment, target: providerName === "binance" ? "binance-testnet-execution" : "bybit-demo-execution",
         read_only: true, mutations_attempted: 0, wallet_reachable: exposure.wallet_reachable,
-        balances_fetch_success: Boolean(balance), positions_fetch_success: !exposure.error, orders_fetch_success: !exposure.error,
+        balances_fetch_success: Boolean(balance.value), financials:providerReadFinancials(providerName,balance.value,balance.observedAt), observed_at:new Date().toISOString(), positions_fetch_success: !exposure.error, orders_fetch_success: !exposure.error,
         positions_found: exposure.positions.length, open_orders_found: exposure.open_orders.length,
-        protection: classifications, blocker: exposure.error,
+        protection: classifications, protection_evidence_scope:'LEGACY_ORDER_PRESENCE_ONLY', owned_lifecycle_verified:false, blocker: exposure.error,
         credential_resolution: { source: resolved.source, attempted: resolved.attempts },
-        account: { account_id: ownership.account_id, execution_scope_key: ownership.execution_scope_key },
+        account: {customer_id:ownership.customer_id,account_id:ownership.account_id,execution_instance_id:ownership.execution_instance_id,credential_ref:ownership.credential_ref,environment:ownership.environment,execution_scope_key:ownership.execution_scope_key},
       };
     });
   } catch (error) {

@@ -50,3 +50,18 @@ test('MT5 history coverage must include the whole execution before an outcome ca
  const truth={...scope,id:'truth',lifecycle_state:'TP2_CLOSED',created_at:new Date(start).toISOString(),updated_at:closedAt,provider_position_id:'position',approved_quantity:1};
  await assert.rejects(collectMt5ProviderOutcomes(store({mt5_account_execution_truth:[truth]}),{customer_id:'owner',account_id:'account'},'MT5_PERSONAL',{from:closedAt,to:closedAt,currency:'USD',deals:[]}),/HISTORY_PARTIAL/);
 });
+test('live closed-outcome collection remains read-only and bound to the exact native account credentials and environment',async()=>{
+ const canonical='11111111-1111-4111-8111-111111111111';
+ const truth={...scope,execution_account_id:canonical,id:'truth',execution_plan_id:'plan',symbol:'BTCUSDT',submitted_quantity:1,lifecycle_state:'CLOSED',created_at:new Date(start).toISOString(),updated_at:closedAt};
+ const order={customer_id:'owner',account_id:'account',execution_scope_key:'scope',id:'row',entry_order_id:'entry',tp1_order_id:'tp1',sl_order_id:'stop',raw_exchange_response:{certified_execution_plan_id:'plan'}};
+ const account={id:canonical,customer_id:'owner',account_id:'account',provider:'binance',execution_instance_id:'instance',credential_ref:'vault-ref',environment:'live'};
+ const data={connected_execution_accounts:[account],crypto_account_execution_truth:[truth],execution_orders:[order]};
+ const owner={customer_id:'owner',account_id:'account',execution_scope_key:'scope',execution_instance_id:'instance',credential_ref:'vault-ref',environment:'live'};
+ const paths:string[]=[];let writes=0;
+ const read=async(path:string)=>{paths.push(path);if(path.endsWith('userTrades'))return binance().fills;if(path.endsWith('income'))return binance().income;throw Error('-2013 Order does not exist');};
+ await collectCryptoProviderOutcomes(store(data,async(name:string,args:any)=>{assert.equal(name,'record_account_closed_provider_outcome');assert.equal(args.p_account_id,canonical);assert.equal(args.p_net_pnl,-2);writes++;return {data:'saved'};}),owner,'BINANCE',read);
+ assert.equal(writes,1);assert.ok(paths.length>0);assert.ok(paths.every(path=>['/fapi/v1/userTrades','/fapi/v1/income','/fapi/v1/algoOrder','/fapi/v1/order'].includes(path)));
+ for(const mismatch of [{...owner,environment:'testnet'},{...owner,credential_ref:'different'},{...owner,account_id:'different'},{...owner,execution_instance_id:'different'}]){
+  const before=paths.length;await assert.rejects(collectCryptoProviderOutcomes(store(data),mismatch,'BINANCE',read),/CANONICAL_ACCOUNT_/);assert.equal(paths.length,before);
+ }
+});

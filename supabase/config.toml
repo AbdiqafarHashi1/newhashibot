@@ -40,6 +40,11 @@ verify_jwt = false
 [functions.mt5-accounts]
 verify_jwt = true
 
+# Restricted bridge-token authentication is enforced before every worker action.
+# Token-only workers do not carry a Supabase user JWT or the project service key.
+[functions.mt5-bridge]
+verify_jwt = false
+
 # Provider-authenticated endpoint. Function code must verify the raw Whop signature.
 [functions.whop-webhook]
 verify_jwt = false
