@@ -55,7 +55,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               {to:'/app/execution-onboarding',label:'Connect a bot',icon:Cpu},
               {to:'/app/readiness',label:'Trading accounts',icon:Sliders},
             ]}] : []),
-            ...(isAdmin ? [{title:'Admin tools', links:[{to:'/app/bridge',label:'Visual Bridge',icon:Server}]}] : []),
+            ...(isAdmin ? [{title:'Admin tools', links:[{to:'/admin/providers/mt5',label:'MT5 operations',icon:Server}]}] : []),
             ...(!access.signals&&!access.execution&&!access.loading ? [{title:'Get started', links:[
               {to:'/app/onboarding',label:'My onboarding',icon:ShieldCheck},
               {to:'/vip',label:'Explore VIP',icon:Award},

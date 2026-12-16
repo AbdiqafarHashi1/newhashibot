@@ -26,6 +26,117 @@ export const connectorHistorySnapshotSql = `select count(*)::integer as count,
  ${historyAggregate} as fingerprint
  from supabase_migrations.schema_migrations;`;
 
+// Operational switches only. Roster selections, risk settings, prices,
+// entitlements, credentials, health observations and completed work are not
+// pause switches. Keep their values intact. Missing tables/columns are expected
+// while the chronological chain is being installed; an unexpected type is not.
+const runtimePauseControls = {
+  scanner_config: {
+    is_enabled: false, schedule_enabled: false, auto_send_telegram: false,
+    scan_crypto_enabled: false, scan_forex_enabled: false, signal_enable_forex: false,
+    allow_demo_telegram_sending: false, cron_job_active: false,
+    binance_monitor_cron_active: false, bybit_monitor_cron_active: false,
+    trade_supervisor_cron_active: false, binance_supervisor_enabled: false,
+    bybit_supervisor_enabled: false, supervisor_enabled: false,
+    operator_telegram_enabled: false, operator_news_brain_enabled: false,
+    operator_auto_repair_enabled: false, execution_paused: true,
+    supervisor_paused: true, auto_repair_paused: true, telegram_operational_paused: true,
+  },
+  hashibot_scheduler_jobs: { installed_disabled: true, enabled_after_certification: false },
+  execution_monitor_schedules: { enabled: false, scheduled: false },
+  execution_settings: {
+    testnet_enabled: false, live_trading_enabled: false, auto_execute_testnet: false,
+    auto_execute_enabled: false, bot_paused: true,
+    enable_profit_lock_engine: false, enable_testnet_profit_lock_engine: false,
+  },
+  execution_provider_global_controls: { parallel_mode_enabled: false, live_trading_enabled: false },
+  execution_provider_controls: {
+    enabled: false, parallel_enabled: false, entry_enabled: false, monitor_enabled: false,
+    recovery_enabled: false, protection_recovery_enabled: false, profit_lock_enabled: false, paused: true,
+  },
+  connected_execution_accounts: { enabled: false, is_operational: false, execution_enabled: false, monitor_enabled: false },
+  mt5_accounts: { execution_enabled: false, operational: false, monitor_enabled: false },
+  hashibridge_instances: { execution_enabled: false },
+  certified_execution_account_policies: { enabled: false, adoption_enabled: false },
+  certified_execution_adoption_policies: { enabled: false },
+  telegram_audience_configuration: { enabled: false },
+  phase_o_agent_configurations: { enabled: false },
+  phase_o_destinations: { enabled: false },
+  release1_free_guide_programs: { enabled: false },
+  vip_signal_strategy_controls: { publication_enabled: false, shadow_enabled: false },
+  signal_editorial_program: { enabled: false },
+  subscriber_media_settings: { enabled: false },
+  telegram_channel_content_policy: { enabled: false },
+  ai_generation_budget_policy: { enabled: false },
+  scanner_ai_review_policy: { mode: 'OFF' },
+  opportunity_scout_policy: { mode: 'OFF' },
+  web_news_research_policy: { enabled: false },
+  ai_opportunity_program: { mode: 'OFF' },
+  commerce_provider_configuration: { enabled: false },
+  commerce_manual_payment_settings: { enabled: false },
+};
+
+// An active entry control is paused without clearing a stronger existing stop.
+// This does not request a close, set an emergency flag, or call an execution RPC.
+const entryPauseControls = [
+  { table: 'connected_execution_accounts', column: 'runtime_control', pause: 'PAUSE_NEW_ENTRIES' },
+  { table: 'customer_onboarding_provisioning', column: 'runtime_control', pause: 'PAUSE_NEW_ENTRIES' },
+  { table: 'prop_account_configs', column: 'manual_control', pause: 'STOP_NEW_ENTRIES' },
+];
+
+/**
+ * End-of-transaction pause and verification. The caller must also stop external
+ * workers and keep Edge Function environment activation switches disabled.
+ * Database switches cannot recall an already dispatched HTTP/provider request.
+ * Existing application pause triggers remain enabled; for example, disabling
+ * subscriber media may mark its unsent queue SUPPRESSED, without deleting it.
+ */
+export const connectorRuntimePauseSql = `do $reconcile_runtime_pause$
+declare target record; field record; relation_id oid; relation_kind "char";
+ column_type oid; assignments text; conditions text; expected_sql text; has_active boolean; guard_pass integer;
+begin
+ -- Recheck every switch after all updates so cross-table triggers cannot
+ -- silently re-enable a control verified earlier in the first pass.
+ for guard_pass in 1..2 loop
+ for target in select key as table_name,value as controls from jsonb_each(${literal(JSON.stringify(runtimePauseControls))}::jsonb) order by key loop
+  relation_id:=to_regclass(format('public.%I',target.table_name));
+  if relation_id is null then continue;end if;
+  select relkind into relation_kind from pg_class where oid=relation_id;
+  if relation_kind not in('r','p') then raise exception 'HASHIBOT_RUNTIME_CONTROL_NOT_A_TABLE: %',target.table_name;end if;
+  assignments:='';conditions:='';
+  for field in select key as column_name,value as expected from jsonb_each(target.controls) order by key loop
+   select atttypid into column_type from pg_attribute where attrelid=relation_id and attname=field.column_name and attnum>0 and not attisdropped;
+   if not found then continue;end if;
+   if (jsonb_typeof(field.expected)='boolean' and column_type<>'boolean'::regtype)
+    or (jsonb_typeof(field.expected)='string' and column_type not in('text'::regtype,'varchar'::regtype))
+   then raise exception 'HASHIBOT_RUNTIME_CONTROL_TYPE_CHANGED: %.%',target.table_name,field.column_name;end if;
+   expected_sql:=format('%L%s',field.expected#>>'{}',case when jsonb_typeof(field.expected)='boolean' then '::boolean' else '' end);
+   assignments:=assignments||case when assignments='' then '' else ',' end||format('%I=%s',field.column_name,expected_sql);
+   conditions:=conditions||case when conditions='' then '' else ' or ' end||format('%I is distinct from %s',field.column_name,expected_sql);
+  end loop;
+  if assignments='' then continue;end if;
+  -- One update per table keeps related flags consistent for constraints and
+  -- ownership triggers. Already-paused rows are not repeatedly rewritten.
+  if guard_pass=1 then execute format('update public.%I set %s where %s',target.table_name,assignments,conditions);end if;
+  execute format('select exists(select 1 from public.%I where %s)',target.table_name,conditions) into has_active;
+  if has_active then raise exception 'HASHIBOT_RUNTIME_PAUSE_NOT_CONFIRMED: %',target.table_name;end if;
+ end loop;
+ for target in select * from jsonb_to_recordset(${literal(JSON.stringify(entryPauseControls))}::jsonb) as controls("table" text,"column" text,pause text) loop
+  relation_id:=to_regclass(format('public.%I',target."table"));
+  if relation_id is null then continue;end if;
+  select relkind into relation_kind from pg_class where oid=relation_id;
+  if relation_kind not in('r','p') then raise exception 'HASHIBOT_RUNTIME_CONTROL_NOT_A_TABLE: %',target."table";end if;
+  select atttypid into column_type from pg_attribute where attrelid=relation_id and attname=target."column" and attnum>0 and not attisdropped;
+  if not found then continue;end if;
+  if column_type not in('text'::regtype,'varchar'::regtype) then raise exception 'HASHIBOT_RUNTIME_CONTROL_TYPE_CHANGED: %.%',target."table",target."column";end if;
+  conditions:=format('%I is null or %I in(''START'',''RESUME'')',target."column",target."column");
+  if guard_pass=1 then execute format('update public.%I set %I=%L where %s',target."table",target."column",target.pause,conditions);end if;
+  execute format('select exists(select 1 from public.%I where %s)',target."table",conditions) into has_active;
+  if has_active then raise exception 'HASHIBOT_RUNTIME_PAUSE_NOT_CONFIRMED: %.%',target."table",target."column";end if;
+ end loop;
+ end loop;
+end $reconcile_runtime_pause$;`;
+
 function validateHistory(history) {
   if (!Number.isSafeInteger(history?.count) || history.count < 0 || !digest(history.fingerprint)) {
     throw Error('EXACT_HISTORY_SNAPSHOT_REQUIRED');
@@ -76,6 +187,8 @@ export function prepareContainedConnectorMigration({ path, sql, expectedSourceSh
   const operationName = `reconcile_${sourceVersion}_${expectedSourceSha256.slice(0,16)}`;
   const body = transactionBody(sql);
   const query = `begin;
+set local lock_timeout='3s';
+set local statement_timeout='60s';
 lock table supabase_migrations.schema_migrations in share row exclusive mode;
 do $reconcile_preflight$
 declare ledger_count integer;ledger_fingerprint text;begin
@@ -87,6 +200,8 @@ declare ledger_count integer;ledger_fingerprint text;begin
 end $reconcile_preflight$;
 
 ${body.sql}
+
+${connectorRuntimePauseSql}
 
 do $reconcile_pause$
 declare owned_job bigint;begin

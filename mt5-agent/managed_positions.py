@@ -28,6 +28,25 @@ class ManagedPositions:
             raise RuntimeError('MANAGED_POSITION_TERMINAL_SCOPE_REQUIRED')
         return info
 
+    def has_pending_management(self):
+        """Idle backoff needs completed, acknowledged journals, not just flat positions."""
+        if not self.directory.exists():
+            return False
+        if next(self.directory.glob('*.pending'), None) is not None:
+            return True
+        for path in self.directory.glob('*.json'):
+            record = json.loads(path.read_text())
+            result = record.get('result')
+            if record.get('completed') is not True or not isinstance(result, dict):
+                return True
+            if 'ai_management' in record.get('payload', {}):
+                digest = hashlib.sha256(json.dumps(result, sort_keys=True, allow_nan=False).encode()).hexdigest()
+                if record.get('reported_ai_receipt') != digest:
+                    return True
+            elif not result.get('lifecycle_event') or record.get('reported_lifecycle') != result['lifecycle_event']:
+                return True
+        return False
+
     def _save(self, path, value):
         if value.get('payload', {}).get('ai_management') and isinstance(value.get('result'), dict):
             value['result']['ai_management'] = value['payload']['ai_management']

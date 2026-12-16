@@ -19,6 +19,7 @@ from command_processor import CommandProcessor
 from state_sync import StateSyncManager
 from symbol_sync import SymbolSyncManager
 from market_data import MarketDataPublisher
+from runtime_cadence import CommandPollCadence
 
 LOCK_FILE_PATH = os.path.join(
     Config.RUNTIME_DIR,
@@ -34,7 +35,9 @@ class MT5AgentDaemon:
         logger.info("==================================================")
         logger.info(f"Bridge ID: {Config.BRIDGE_ID}")
         logger.info(f"Supabase Endpoint: {Config.SUPABASE_URL}")
-        logger.info(f"Poll Interval: {Config.POLL_INTERVAL_SECONDS}s | Heartbeat Interval: {Config.HEARTBEAT_INTERVAL_SECONDS}s")
+        logger.info("Command Poll: %ss active / %ss maximum idle | Local Protection: %ss | Heartbeat: %ss",
+                    Config.POLL_INTERVAL_SECONDS, Config.IDLE_POLL_MAX_INTERVAL_SECONDS,
+                    Config.PROTECTION_INTERVAL_SECONDS, Config.HEARTBEAT_INTERVAL_SECONDS)
 
         self._acquire_single_instance_lock()
         atexit.register(self._release_single_instance_lock)
@@ -81,11 +84,13 @@ class MT5AgentDaemon:
 
         self.gold_turbo = None
         self.gold_turbo_stop = threading.Event()
-        self.last_heartbeat = 0.0
-        self.last_poll = 0.0
-        self.last_state_sync = 0.0
-        self.last_symbol_sync = 0.0
-        self.last_market_data = 0.0
+        self.command_cadence = CommandPollCadence(Config.POLL_INTERVAL_SECONDS, Config.IDLE_POLL_MAX_INTERVAL_SECONDS)
+        self.last_protection = float('-inf')
+        self.verified_idle = False
+        self.last_heartbeat = float('-inf')
+        self.last_state_sync = float('-inf')
+        self.last_symbol_sync = float('-inf')
+        self.last_market_data = float('-inf')
 
         self.reconnect_backoff = 2.0
         self.max_reconnect_backoff = 60.0
@@ -151,6 +156,11 @@ class MT5AgentDaemon:
                 logger.info("operation=terminal_verify error_code=INVESTOR_AUTHENTICATED")
             logger.info("[Daemon] MetaTrader 5 connection established.")
             self.reconnect_backoff = 2.0
+            if hasattr(self, 'command_cadence'):
+                self.command_cadence.reset()
+                self.verified_idle = False
+                self.last_protection = self.last_state_sync = float('-inf')
+                self.state_sync_mgr.invalidate()
             environment = proof['account'].get('environment')
             if Config.GOLD_TURBO_ENABLED and not Config.DATA_ONLY and self.credential_capability == 'master' and (environment == 'demo' or environment == 'live' and Config.ALLOW_LIVE_EXECUTION):
                 self._start_gold_turbo(environment)
@@ -184,8 +194,6 @@ class MT5AgentDaemon:
         logger.info("[Daemon] Event loop active. Press Ctrl+C to stop.")
         
         while self.running:
-            now = time.time()
-
             if not self._run_stage("connection_health", self.mt5_client.check_connection):
                 if Config.ALLOW_OFFLINE_TEST_MODE:
                     # In offline test mode, process commands without looping indefinitely on reconnect
@@ -197,40 +205,77 @@ class MT5AgentDaemon:
                     self.reconnect_backoff = min(self.reconnect_backoff * 1.5, self.max_reconnect_backoff)
                     continue
 
-            # 2. Heartbeat Tick
-            if now - self.last_heartbeat >= Config.HEARTBEAT_INTERVAL_SECONDS:
-                self._run_stage("heartbeat", self.heartbeat_mgr.send_heartbeat)
-                self.last_heartbeat = now
-
-            # 3. State Synchronization Tick
-            if not Config.DATA_ONLY and now - self.last_state_sync >= Config.STATE_SYNC_INTERVAL_SECONDS:
-                self._run_stage("account_snapshot", self.state_sync_mgr.sync_account_state)
-                self.last_state_sync = now
-
-            # 4. Symbol Specification Synchronization Tick
-            if now - self.last_symbol_sync >= Config.SYMBOL_SYNC_INTERVAL_SECONDS:
-                acc_info = self._run_stage("symbol_account", self.mt5_client.get_account_info) or {}
-                acc_num = str(acc_info.get("login", ""))
-                if acc_num and acc_num != "0":
-                    self._run_stage("symbol_specs", lambda: self.symbol_sync_mgr.sync_symbol_specifications(account_id=Config.ACCOUNT_ID))
-                self.last_symbol_sync = now
-
-            # Missing broker candles fail closed; no synthetic/provider fallback.
-            if now - self.last_market_data >= Config.MARKET_DATA_INTERVAL_SECONDS:
-                self._run_stage("market_data", lambda: self.market_data_publisher.publish(Config.ACCOUNT_ID))
-                self.last_market_data = now
-
-            # 5. Command Polling & Execution Tick
-            if now - self.last_poll >= Config.POLL_INTERVAL_SECONDS:
-                self._run_stage("commands", self.command_processor.process_pending_commands)
-                if not Config.DATA_ONLY:
-                    if Config.ALLOW_LIVE_EXECUTION or self.mt5_client.get_account_info().get("environment") == "demo":
-                        self._run_stage("position_protection", self.command_processor.managed_positions.monitor)
-                self.last_poll = now
-
+            self._run_connected_tick()
             time.sleep(0.2)
 
         self._shutdown()
+
+    def _verified_idle(self):
+        # A flat cached cloud snapshot cannot authorize slower polling. Inspect
+        # the native terminal each protection tick, including pending orders.
+        positions = self.mt5_client.get_positions()
+        orders = self.mt5_client.get_orders()
+        return (isinstance(positions, list) and not positions
+                and isinstance(orders, list) and not orders
+                and self.gold_turbo is None
+                and self.command_processor.managed_positions.has_pending_management() is False)
+
+    def _run_local_protection_tick(self):
+        now = time.monotonic()
+        if now - self.last_protection < Config.PROTECTION_INTERVAL_SECONDS:
+            return
+        self.last_protection = now
+        protected = True
+        if not Config.DATA_ONLY:
+            account = self._run_stage("protection_account", self.mt5_client.get_account_info)
+            if not isinstance(account, dict):
+                protected = False
+            elif Config.ALLOW_LIVE_EXECUTION or account.get("environment") == "demo":
+                protected = self._run_stage("position_protection", self.command_processor.managed_positions.monitor) is not False
+        self.verified_idle = protected and self._run_stage("idle_evidence", self._verified_idle) is True
+
+    def _run_connected_tick(self):
+        # Separate clocks: idle cloud polling never changes local protection.
+        # Run protection before commands and again between synchronous cloud
+        # stages. Native/journal mutation stays serialized on this worker.
+        self._run_local_protection_tick()
+        now = time.monotonic()
+        if self.command_cadence.due(now, self.verified_idle):
+            processed = self._run_stage("commands", self.command_processor.process_pending_commands)
+            self.command_cadence.completed(now, processed, self.verified_idle)
+            if type(processed) is int and processed > 0:
+                self.verified_idle = False
+                self.state_sync_mgr.invalidate()
+                self.last_state_sync = float('-inf')
+            self._run_local_protection_tick()
+
+        now = time.monotonic()
+        if now - self.last_heartbeat >= Config.HEARTBEAT_INTERVAL_SECONDS:
+            self._run_stage("heartbeat", self.heartbeat_mgr.send_heartbeat)
+            self.last_heartbeat = now
+            self._run_local_protection_tick()
+
+        now = time.monotonic()
+        if not Config.DATA_ONLY and now - self.last_state_sync >= Config.STATE_SYNC_INTERVAL_SECONDS:
+            self._run_stage("account_snapshot", self.state_sync_mgr.sync_account_state)
+            self.last_state_sync = now
+            self._run_local_protection_tick()
+
+        now = time.monotonic()
+        if now - self.last_symbol_sync >= Config.SYMBOL_SYNC_INTERVAL_SECONDS:
+            acc_info = self._run_stage("symbol_account", self.mt5_client.get_account_info) or {}
+            acc_num = str(acc_info.get("login", ""))
+            if acc_num and acc_num != "0":
+                self._run_stage("symbol_specs", lambda: self.symbol_sync_mgr.sync_symbol_specifications(account_id=Config.ACCOUNT_ID))
+            self.last_symbol_sync = now
+            self._run_local_protection_tick()
+
+        # Missing broker candles still fail closed; no provider fallback.
+        now = time.monotonic()
+        if now - self.last_market_data >= Config.MARKET_DATA_INTERVAL_SECONDS:
+            self._run_stage("market_data", lambda: self.market_data_publisher.publish(Config.ACCOUNT_ID))
+            self.last_market_data = now
+            self._run_local_protection_tick()
 
     @staticmethod
     def _run_stage(name, action):

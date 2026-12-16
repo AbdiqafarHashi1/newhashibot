@@ -91,8 +91,12 @@ class ManagedTests(unittest.TestCase):
         self.client.deals['1'][0]['is_tp_exit']=True;self.manager.monitor();self.assertEqual(self.client.modified,[('2',100,120)]);self.assertEqual(self.cloud.events[-1],'BREAKEVEN_CONFIRMED');self.client.positions[0]['sl']=105;self.manager.monitor();self.assertEqual(len(self.client.modified),1)
     def test_sl_close_is_not_tp2_and_failed_publication_retries(self):
         self.manager.execute('cmd',self.payload);self.client.positions=[]
+        self.assertTrue(self.manager.has_pending_management())
         for i in ['1','2']:self.client.deals[i]=[{'position_id':i,'volume':.5,'is_exit':True,'is_tp_exit':False}]
-        self.cloud.accept=False;self.manager.monitor();self.assertEqual(self.cloud.events[-1],'POSITION_CLOSED');self.cloud.accept=True;self.manager.monitor();self.assertEqual(self.cloud.events.count('POSITION_CLOSED'),2)
+        self.cloud.accept=False;self.manager.monitor();self.assertEqual(self.cloud.events[-1],'POSITION_CLOSED')
+        self.assertTrue(self.manager.has_pending_management())
+        self.cloud.accept=True;self.manager.monitor();self.assertEqual(self.cloud.events.count('POSITION_CLOSED'),2)
+        self.assertFalse(self.manager.has_pending_management())
     def test_scope_netting_and_quantity_inflation_reject_before_sending(self):
         self.client.hedging=False
         with self.assertRaises(RuntimeError):self.manager.execute('cmd',self.payload)

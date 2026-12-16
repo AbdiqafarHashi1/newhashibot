@@ -16,8 +16,6 @@ import { ScrollToAnchor } from './components/common/ScrollToAnchor';
 // Lazy: all pages — each becomes its own chunk loaded on demand
 const InvestorWalkthrough=lazy(()=>import('./pages/admin/InvestorWalkthrough'));
 const Demo=lazy(()=>import('./pages/public/Demo'));
-const CustomerVisualBridge = lazy(() => import('./pages/app/CustomerVisualBridge').then(m => ({ default: m.CustomerVisualBridge })));
-const AdminVisualBridgeManagement = lazy(() => import('./pages/admin/AdminVisualBridgeManagement').then(m => ({ default: m.AdminVisualBridgeManagement })));
 
 // Public pages
 const Home = lazy(() => import('./pages/public/Home'));
@@ -180,8 +178,8 @@ function App() {
             <Route path="/app/crypto-execution" element={<RequireAuth><CryptoExecutionPortal /></RequireAuth>} />
             <Route path="/app/mt5-personal"    element={<RequireAuth><MT5PersonalPortal /></RequireAuth>} />
             <Route path="/app/mt5-prop"         element={<RequireAuth><MT5PropPortal /></RequireAuth>} />
-            <Route path="/app/bridge"           element={<RequireAdmin><CustomerVisualBridge /></RequireAdmin>} />
-            <Route path="/app/visual-bridge"    element={<RequireAdmin><CustomerVisualBridge /></RequireAdmin>} />
+            <Route path="/app/bridge"           element={<RequireAdmin><Navigate to="/admin/providers/mt5" replace /></RequireAdmin>} />
+            <Route path="/app/visual-bridge"    element={<RequireAdmin><Navigate to="/admin/providers/mt5" replace /></RequireAdmin>} />
             <Route path="/app/bot-setup"        element={<RequireAuth><CustomerBotSetup /></RequireAuth>} />
             <Route path="/app/telegram"    element={<RequireAuth><TelegramSetup /></RequireAuth>} />
             <Route path="/app/package-request" element={<RequireAuth><Navigate to="/vip" replace /></RequireAuth>} />
@@ -236,8 +234,8 @@ function App() {
             <Route path="/admin/providers/binance" element={<RequireAdmin><BinanceOperations /></RequireAdmin>} />
             <Route path="/admin/providers/bybit" element={<RequireAdmin><BybitOperations /></RequireAdmin>} />
             <Route path="/admin/providers/mt5" element={<RequireAdmin><MT5OperationsCenter /></RequireAdmin>} />
-            <Route path="/admin/bridge" element={<RequireAdmin><Navigate to="/admin/visual-bridge" replace /></RequireAdmin>} />
-            <Route path="/admin/visual-bridge" element={<RequireAdmin><AdminVisualBridgeManagement /></RequireAdmin>} />
+            <Route path="/admin/bridge" element={<RequireAdmin><Navigate to="/admin/providers/mt5" replace /></RequireAdmin>} />
+            <Route path="/admin/visual-bridge" element={<RequireAdmin><Navigate to="/admin/providers/mt5" replace /></RequireAdmin>} />
             <Route path="/admin/providers/mt5-personal" element={<RequireAdmin><MT5PersonalOperations /></RequireAdmin>} />
             <Route path="/admin/providers/mt5-prop" element={<RequireAdmin><MT5PropOperations /></RequireAdmin>} />
             <Route path="/admin/providers/comparison" element={<RequireAdmin><Navigate to="/admin/provider-comparison" replace /></RequireAdmin>} />

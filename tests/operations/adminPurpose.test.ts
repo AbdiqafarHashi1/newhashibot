@@ -11,11 +11,12 @@ test('Command Center has seven distinct admin workspaces and separate diagnostic
  const all=[...adminPrimaryPages,...adminAdvancedPages];assert.equal(new Set(all.map(p=>p.to)).size,all.length);
  const routeLine=(path:string)=>app.split(`path="${path}"`)[1]?.split('\n')[0]??'';
  for(const p of all){assert.match(routeLine(p.to),/<RequireAdmin>/,p.to);assert(p.purpose.length>20);}
- for(const bridge of ['/app/bridge','/admin/bridge','/admin/visual-bridge'])
+ for(const bridge of ['/app/bridge','/app/visual-bridge','/admin/bridge','/admin/visual-bridge']){
   assert.match(routeLine(bridge),/<RequireAdmin>/,bridge);
+  assert.match(routeLine(bridge),/Navigate to="\/admin\/providers\/mt5"/,bridge);
+ }
  for(const old of ['/admin/onboarding','/admin/users','/admin/access-requests'])assert.match(routeLine(old),/Navigate to="\/admin\/customers"/);
  assert.match(routeLine('/admin/fleet'),/Navigate to="\/admin\/customer-fleet"/);
- assert.match(routeLine('/admin/bridge'),/Navigate to="\/admin\/visual-bridge"/);
  for(const route of [...app.matchAll(/<Route path="([^"]+)"/g)].map(m=>m[1]))assert.equal((app.match(new RegExp(`path="${route.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}"`,'g'))??[]).length,1,route);
 });
 test('customer bot link uses configured server identity and the user-scoped canonical token RPC',async()=>{

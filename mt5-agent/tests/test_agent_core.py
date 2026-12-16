@@ -185,5 +185,102 @@ class TestCommandProcessor(unittest.TestCase):
         )
 
 
+class TestStateSyncCadence(unittest.TestCase):
+    def setUp(self):
+        self.now = 0
+        self.cloud, self.terminal = MagicMock(), MagicMock()
+        self.cloud.sync_state.return_value = True
+        self.terminal.check_connection.return_value = True
+        self.account = {'login':123, 'broker':'Broker', 'server':'Demo', 'environment':'demo',
+                        'balance':500, 'equity':500, 'margin':0, 'free_margin':500, 'profit':0,
+                        'currency':'USD', 'credit':0, 'connected':True}
+        self.positions, self.orders, self.history = [], [], []
+        self.calendar = None
+        self.terminal.get_account_info.side_effect = lambda: {**self.account, 'financial_observed_at':self.stamp()}
+        self.terminal.get_positions.side_effect = lambda: list(self.positions)
+        self.terminal.get_orders.side_effect = lambda: list(self.orders)
+        self.terminal.get_history.side_effect = self.read_history
+        self.terminal.get_terminal_info.return_value = {'connected':True, 'autotrading':True}
+        self.manager = StateSyncManager(self.cloud, self.terminal, clock=lambda: self.now)
+        calendar = patch('state_sync.read_economic_calendar', lambda *args: None if self.calendar is None else {**self.calendar,'observed_at':self.stamp()})
+        calendar.start(); self.addCleanup(calendar.stop)
+        intervals = patch.object(Config, 'STATE_SYNC_MAX_INTERVAL_SECONDS', 20)
+        intervals.start(); self.addCleanup(intervals.stop)
+
+    def stamp(self, offset=0):
+        return (datetime(2026,12,1,tzinfo=timezone.utc)+timedelta(seconds=self.now+offset)).isoformat()
+
+    def read_history(self):
+        self.terminal.last_history_range = {'from':self.stamp(-30*86400), 'to':self.stamp()}
+        return list(self.history)
+
+    def sync(self, now):
+        self.now = now
+        return self.manager.sync_account_state()
+
+    def test_flat_unchanged_account_uploads_new_native_evidence_every_twenty_seconds(self):
+        self.calendar = {'complete':True, 'high_impact_in_window':False}
+        self.assertTrue(self.sync(0))
+        for at in (5,10,15):
+            self.assertTrue(self.sync(at))
+            self.assertEqual(self.manager.last_uploaded_at, 0)
+        self.assertEqual(self.cloud.sync_state.call_count, 1)
+        self.assertTrue(self.sync(20))
+        self.assertEqual(self.cloud.sync_state.call_count, 2)
+        payload = self.cloud.sync_state.call_args.kwargs
+        self.assertEqual(payload['snapshot_extra']['financial_observed_at'], self.stamp())
+        self.assertEqual(payload['snapshot_extra']['economic_calendar']['observed_at'], self.stamp())
+        self.assertEqual(payload['snapshot_extra']['history_coverage']['to'], self.stamp())
+        self.assertEqual(self.manager.last_uploaded_at, 20)
+        self.assertEqual(self.terminal.get_account_info.call_count, 5)
+
+    def test_financial_history_and_news_changes_upload_at_the_next_observation(self):
+        self.sync(0)
+        self.account['balance'] = 501; self.sync(5)
+        self.account['credit'] = 10; self.sync(10)
+        self.history.append({'ticket':'deposit', 'profit':1}); self.sync(15)
+        self.calendar = {'complete':True, 'high_impact_in_window':True}; self.sync(20)
+        self.calendar = None; self.sync(25)
+        self.assertEqual(self.cloud.sync_state.call_count, 6)
+
+    def test_nondividing_observation_interval_refreshes_before_exceeding_the_ceiling(self):
+        with patch.object(Config, 'STATE_SYNC_INTERVAL_SECONDS', 3):
+            for at in range(0, 22, 3): self.sync(at)
+        self.assertEqual(self.cloud.sync_state.call_count, 2)
+        self.assertEqual(self.manager.last_uploaded_at, 18)
+
+    def test_active_positions_and_pending_orders_keep_every_observation_uploaded(self):
+        self.positions = [{'ticket':'p1', 'symbol':'EURUSD', 'side':'buy', 'quantity':0.1,
+                           'entry_price':1.1, 'current_price':1.1, 'sl':1.09, 'tp':1.12, 'unrealized_pnl':0}]
+        self.sync(0); self.sync(5)
+        self.positions = []; self.orders = [{'ticket':'o1', 'symbol':'EURUSD', 'quantity':0.1}]
+        self.sync(10); self.sync(15)
+        self.assertEqual(self.cloud.sync_state.call_count, 4)
+
+    def test_failed_upload_does_not_advance_freshness_and_retries_unchanged_evidence(self):
+        self.sync(0)
+        self.account['balance'] = 501
+        self.cloud.sync_state.return_value = False
+        self.assertFalse(self.sync(5)); self.assertEqual(self.manager.last_uploaded_at, 0)
+        self.cloud.sync_state.return_value = True
+        self.assertTrue(self.sync(10))
+        self.assertEqual(self.cloud.sync_state.call_count, 3)
+        self.assertEqual(self.manager.last_uploaded_at, 10)
+
+    def test_reconnect_command_and_failed_native_read_invalidate_only_the_upload_cache(self):
+        self.sync(0)
+        self.terminal.check_connection.return_value = False
+        self.assertFalse(self.sync(5)); self.assertEqual(self.manager.last_uploaded_at, 0)
+        self.terminal.check_connection.return_value = True
+        self.sync(10)
+        self.manager.invalidate(); self.sync(11)
+        self.terminal.get_positions.side_effect = RuntimeError('native read unavailable')
+        with self.assertRaises(RuntimeError): self.sync(12)
+        self.assertEqual(self.manager.last_uploaded_at, 11)
+        self.terminal.get_positions.side_effect = lambda: []
+        self.sync(13)
+        self.assertEqual(self.cloud.sync_state.call_count, 4)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -161,13 +161,17 @@ class CloudClient:
 
         code, data = self._post(url, payload)
         if code == 200 and data.get("success"):
-            cmds = data.get("commands", [])
+            cmds = data.get("commands")
+            if not isinstance(cmds, list):
+                raise RuntimeError("MT5_COMMAND_POLL_INVALID: expected a command list")
             if cmds:
                 logger.info(f"[CloudClient] Claimed {len(cmds)} command(s) for bridge {self.bridge_id}")
             return cmds
         else:
-            logger.warning(f"[CloudClient] Command poll failed ({code}): {data}")
-            return []
+            # A failed read is not evidence that the queue is empty. The daemon
+            # retains the active retry cadence and leaves commands unmodified.
+            logger.warning("operation=command_poll error_code=MT5_COMMAND_POLL_FAILED status=%s", code)
+            raise self._error(data, "MT5_COMMAND_POLL_FAILED")
 
     def ack_command(self, command_id: Any, success: bool, error_code: Optional[str] = None, error_message: Optional[str] = None, result_data: Optional[Dict[str, Any]] = None) -> bool:
         url = self._bridge_url("ack_command")
