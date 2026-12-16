@@ -267,6 +267,7 @@ test('unexpected view types abort the whole migration; absent restored-only help
     assert.equal((await db.query("select relrowsecurity from pg_class where oid='phase_h_products'::regclass")).rows[0].relrowsecurity,false,'no partial catalog change');
     assert.equal((await asRole(db,'anon',null,()=>db.query('select * from mt5_accounts_safe'))).rows.length,2,'no partially altered view');
     await db.exec('drop table intelligence_feed_quality;create view intelligence_feed_quality as select * from private_execution_evidence');
+    await db.exec('drop view signal_performance_summary_by_market_view, strategy_performance_by_market_view');
     await db.exec(migration);
     for(const name of restored)assert.equal((await db.query('select to_regprocedure($1) routine',[name])).rows[0].routine,null);
   }finally{await db.close();}

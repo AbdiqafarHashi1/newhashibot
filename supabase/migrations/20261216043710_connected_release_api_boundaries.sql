@@ -84,6 +84,15 @@ begin
     'timeframe_performance_view'
   ] loop
     view_oid := to_regclass(format('public.%I',view_name));
+    -- Migration 033 drops these two legacy rollups with signal_analytics_view.
+    -- Restored projects can retain them. Harden any surviving view, while
+    -- allowing the canonical chain to run where the rollups were dropped.
+    if view_oid is null and view_name in (
+      'signal_performance_summary_by_market_view',
+      'strategy_performance_by_market_view'
+    ) then
+      continue;
+    end if;
     if view_oid is null or not exists(select 1 from pg_class where oid=view_oid and relkind='v') then
       raise exception 'CONNECTED_OPERATOR_VIEW_REQUIRED: %',view_name;
     end if;
