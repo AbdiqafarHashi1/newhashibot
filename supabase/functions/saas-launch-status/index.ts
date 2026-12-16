@@ -10,7 +10,7 @@ Deno.serve(async req=>{
  const db=createClient(Deno.env.get('SUPABASE_URL')??'',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'',{auth:{persistSession:false}}),token=(req.headers.get('Authorization')??'').replace(/^Bearer\s+/i,'');
  const authorization=await authorizeLaunchInspection(token,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'',{
   async userForToken(value){const {data,error}=await db.auth.getUser(value);return error?null:data.user;},
-  async roleForUser(id){const {data,error}=await db.from('profiles').select('role').eq('id',id).maybeSingle();return error?null:data?.role??null;},
+  async roleForUser(id){const {data,error}=await db.from('hashibot_profiles').select('role').eq('id',id).maybeSingle();return error?null:data?.role??null;},
  });
  if(!authorization.ok)return reply({error:authorization.error},authorization.status);
  const requests=[

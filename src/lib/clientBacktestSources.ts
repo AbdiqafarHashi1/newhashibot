@@ -11,7 +11,7 @@ export async function loadOnlineLedger(db: Pick<SupabaseClient, 'from'>, userId:
         throw Error('ADMIN_REQUIRED');
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 6000);
     try {
-        const profile = await db.from('profiles').select('id,role').eq('id', userId).abortSignal(controller.signal).maybeSingle();
+        const profile = await db.from('hashibot_profiles').select('id,role').eq('id', userId).abortSignal(controller.signal).maybeSingle();
         if (profile.error)
             throw Error('Online profile unavailable');
         if (profile.data?.id !== userId || profile.data?.role !== 'admin')

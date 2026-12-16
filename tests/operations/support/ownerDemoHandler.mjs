@@ -5,7 +5,7 @@ export async function ownerDemoHandler(db){
  const service={
   auth:{getUser:async token=>({data:{user:token?{id:token}:null}})},
   from(table){
-   if(!['profiles','connected_execution_accounts'].includes(table)) throw Error('unexpected table');
+   if(!['hashibot_profiles','connected_execution_accounts'].includes(table)) throw Error('unexpected table');
    const query={select:()=>query,eq(key,id){
     if(key!=='id') throw Error('unexpected field');
     return {maybeSingle:async()=>({data:(await db.query('select * from '+table+' where id=$1',[id])).rows[0]})};

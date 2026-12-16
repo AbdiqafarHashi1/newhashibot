@@ -18,7 +18,7 @@ const [cryptoRoot,forexRoot,output]=process.argv.slice(2);if(!cryptoRoot||!forex
 const sha=(v:string)=>createHash('sha256').update(v).digest('hex'),actor='11111111-1111-4111-8111-111111111111',{pg,db}=await openLabDatabase();
 const samples=[],blocked:Record<string,string>={},results=[],frozenModelAcceptance=[],cryptoIds=['crypto.micro-scalper','crypto.quick-scalp','crypto.compression-breakout','crypto.swing-continuation'];
 try{
- await pg.query('insert into profiles values($1,\'admin\')',[actor]);
+ await pg.query('insert into hashibot_profiles values($1,\'admin\')',[actor]);
  for(const symbol of ['BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT','XRPUSDT']){
   const name=`${symbol}-15m-2025-01.json`,raw=await readFile(`${cryptoRoot}/${name}`,'utf8'),manifest=JSON.parse(await readFile(`${cryptoRoot}/${name.replace('.json','.manifest.json')}`,'utf8'));assert.equal(sha(raw),manifest.datasetSha256);
   samples.push({symbol,market:'crypto' as const,timeframe:'15m',raw,sourceFile:name,sourceHash:sha(raw),sourceManifest:manifest});

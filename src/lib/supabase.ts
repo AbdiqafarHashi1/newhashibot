@@ -36,7 +36,7 @@ class MockSupabaseClient {
 
   // High-fidelity Mock Tables
   public tables: Record<string, any[]> = {
-    profiles: [
+    hashibot_profiles: [
       { id: 'mock-admin-id', email: 'admin@hashibot.io', full_name: 'System Admin', role: 'admin', created_at: new Date().toISOString() },
       { id: 'mock-user-id', email: 'user@hashibot.io', full_name: 'Demo User', role: 'user', created_at: new Date().toISOString() }
     ],
@@ -207,7 +207,7 @@ class MockSupabaseClient {
 
   public rpc = async (name: string, _args: any) => {
     if (name === 'no_admin_exists') {
-      const hasAdmin = this.tables.profiles.some(p => p.role === 'admin');
+      const hasAdmin = this.tables.hashibot_profiles.some(p => p.role === 'admin');
       return { data: !hasAdmin, error: null };
     }
     return { data: null, error: null };

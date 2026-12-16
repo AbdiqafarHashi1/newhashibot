@@ -12,7 +12,7 @@ import {WorkerFault} from '../../supabase/functions/_shared/phase-p-contract.ts'
 const ids=['00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000004'];
 const input={datasetIds:ids,start:new Date(start).toISOString(),end:new Date(start+100*900000).toISOString(),maxCycles:100};
 async function setup(symbols:string[],allowed:string[]=[]){
- const db=new Db();db.tables.profiles=[{id:'owner',role:'admin'}];
+ const db=new Db();db.tables.hashibot_profiles=[{id:'owner',role:'admin'}];
  db.tables.scanner_config=[{id:1,min_signal_grade:'B'}];
  db.tables.strategy_configs=['SwingContinuation','ForexTrendPullback'].map(strategy_name=>({strategy_name,enabled:true,min_score:0,min_rr:0,max_bars_in_trade:40,allowed_symbols:allowed,allowed_timeframes:['15m'],params:{}}));
  db.tables.validation_datasets=[];db.tables.validation_dataset_candles=[];

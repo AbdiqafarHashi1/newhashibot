@@ -29,15 +29,16 @@ test('only a verified current administrator can invoke the invitation provider',
   for(const options of [{authorized:false},{role:'user'}]){const f=fixture(options);const result=await f.invoke();assert.equal(result.status,options.authorized===false?401:403);assert.equal(f.invitations.length,0);assert.equal(f.calls.length,0);}
   const f=fixture();const result=await handleAdminCustomerInvite(new Request('https://edge.example',{method:'POST',body:'{}'}),f.db,'https://hashibot.example');assert.equal(result.status,401);assert.equal(f.invitations.length,0);
 });
-test('invitation sends only email/name and configured callback, with no password, role or auto-confirm authority',async()=>{
+test('invitation sends the explicit app opt-in and configured callback, with no password, role or auto-confirm authority',async()=>{
   const f=fixture();const result=await f.invoke();assert.equal(result.status,200);assert.deepEqual(await result.json(),{state:'INVITED'});
-  assert.deepEqual(f.invitations,[{email:'payer@example.test',options:{data:{full_name:'New Customer'},redirectTo:'https://hashibot.example/accept-invitation'}}]);
+  assert.deepEqual(f.invitations,[{email:'payer@example.test',options:{data:{full_name:'New Customer',hashibot_application:'fresh-launch-v1'},redirectTo:'https://hashibot.example/accept-invitation'}}]);
   assert.deepEqual(f.calls,[{name:'reserve_assisted_customer_invite',args:{p_actor:'verified-admin',p_email:'payer@example.test',p_name:'New Customer'}},{name:'complete_assisted_customer_invite',args:{p_id:'invitation-id',p_customer_id:'new-customer',p_success:true}}]);
   for(const extra of [{role:'admin'},{password:'chosen-by-owner'},{email_confirm:true},{redirectTo:'https://attacker.example'},{app_metadata:{role:'admin'}}]){const rejected=fixture();assert.equal((await rejected.invoke({email:'payer@example.test',full_name:'Customer',...extra})).status,422);assert.equal(rejected.invitations.length,0);}
   const invalid=fixture();assert.equal((await invalid.invoke(undefined,'https://attacker.example/path')).status,503);assert.equal(invalid.invitations.length,0);
 });
 test('existing accounts and reserved sends do not dispatch another invitation',async()=>{
   for(const state of ['ALREADY_REGISTERED','AWAITING_CONFIRMATION','INVITATION_PENDING']){const f=fixture({reserve:state});assert.deepEqual(await(await f.invoke()).json(),{state});assert.equal(f.invitations.length,0);assert.equal(f.calls.length,1);}
+  const old=fixture({reserve:'LEGACY_IDENTITY_NOT_ENROLLED'});const blocked=await old.invoke();assert.equal(blocked.status,409);assert.deepEqual(await blocked.json(),{state:'LEGACY_IDENTITY_NOT_ENROLLED'});assert.equal(old.invitations.length,0);
 });
 test('provider errors and ambiguous sends never claim onboarding completion or retry automatically',async()=>{
   const failed=fixture({sendError:true});assert.equal((await failed.invoke()).status,503);assert.equal(failed.invitations.length,1);assert.equal(failed.calls[1].args.p_success,false);

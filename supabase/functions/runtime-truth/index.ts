@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
           return error ? null : user;
         },
         async roleForUser(id) {
-          const { data, error } = await db.from("profiles").select("role").eq("id", id).maybeSingle();
+          const { data, error } = await db.from("hashibot_profiles").select("role").eq("id", id).maybeSingle();
           return error ? null : data?.role ?? null;
         },
       });

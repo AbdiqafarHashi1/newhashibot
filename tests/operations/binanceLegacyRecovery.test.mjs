@@ -51,14 +51,14 @@ function fixtureStore() {
     auth: {async getUser(token) { return {data: {user: ['admin.jwt', 'customer.jwt'].includes(token) ? {id: token, user_metadata: {role: 'admin'}} : null}, error: null}; }},
     async rpc() { throw Error('UNEXPECTED_RPC'); },
     from(table) {
-      assert.ok(['profiles', 'execution_orders', 'trade_management_truth'].includes(table), `Unexpected table ${table}`);
+      assert.ok(['hashibot_profiles', 'execution_orders', 'trade_management_truth'].includes(table), `Unexpected table ${table}`);
       let kind = 'select', patch, options;
       const filters = [];
       const matches = row => filters.every(([op, key, value]) => op === 'eq' ? row[key] === value : op === 'neq' ? row[key] !== value : value.includes(row[key]));
       const perform = () => {
         state.operations.push({table, kind, patch, filters: structuredClone(filters)});
         if (state.tableErrors[table]) return {data: null, error: {message: 'fixture database unavailable'}};
-        const rows = table === 'profiles' ? [{id: 'admin.jwt', role: state.admin ? 'admin' : 'user'}, {id: 'customer.jwt', role: 'user'}]
+        const rows = table === 'hashibot_profiles' ? [{id: 'admin.jwt', role: state.admin ? 'admin' : 'user'}, {id: 'customer.jwt', role: 'user'}]
           : table === 'execution_orders' ? state.executions : state.truths;
         if (kind === 'upsert') {
           const conflict = options.onConflict.split(',');
@@ -154,7 +154,7 @@ test('retired action boundary still requires server-verified operator authority'
   assert.equal(customer.body.success, false);
   assert.notEqual(customer.status, 409);
   assert.match(customer.body.error, /ADMIN_REQUIRED/);
-  assert.ok(f.state.operations.every(op => op.table === 'profiles' && op.kind === 'select'));
+  assert.ok(f.state.operations.every(op => op.table === 'hashibot_profiles' && op.kind === 'select'));
   assert.equal(f.requests.length, 0);
 });
 

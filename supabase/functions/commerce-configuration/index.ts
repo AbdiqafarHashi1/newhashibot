@@ -8,10 +8,19 @@ const reply=(value:unknown,status=200)=>new Response(JSON.stringify(value),{stat
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});if(req.method!=='POST')return reply({error:'METHOD_NOT_ALLOWED'},405);
  const db=createClient(Deno.env.get('SUPABASE_URL')??'',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'',{auth:{persistSession:false}}),{data:{user}}=await db.auth.getUser((req.headers.get('Authorization')??'').replace(/^Bearer\s+/i,''));if(!user)return reply({error:'AUTHENTICATION_REQUIRED'},401);
- const {data:profile,error:roleError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();if(roleError||profile?.role!=='admin')return reply({error:'ADMIN_REQUIRED'},403);
+ const {data:profile,error:roleError}=await db.from('hashibot_profiles').select('role').eq('id',user.id).maybeSingle();if(roleError||profile?.role!=='admin'||!user.email_confirmed_at)return reply({error:'CONFIRMED_HASHIBOT_ADMIN_REQUIRED'},403);
  try{
   const raw=await req.text();if(raw.length>22000)return reply({error:'REQUEST_TOO_LARGE'},413);const body=JSON.parse(raw),provider=String(body.provider??'') as CommerceProvider;
   if(!Object.hasOwn(COMMERCE_FIELDS,provider))return reply({error:'PROVIDER_REQUIRED'},422);
+  if(body.action==='authorize_verification'){
+   const {data,error}=await db.rpc('create_commerce_verification_authorization',{p_actor:user.id,p_customer_email:body.customer_email,p_provider:provider,p_price:body.price_id,p_revision:body.revision,p_amount_minor:body.amount_minor,p_currency:body.currency,p_term_days:body.term_days,p_account:body.execution_account_id||null});
+   if(error)return reply({error:'CONTROLLED_CHECKOUT_NOT_AUTHORIZED',reason:'Use a confirmed HashiBot account, a verified current provider and an exact active price while public checkout is disabled.'},409);
+   return reply(data);
+  }
+  if(body.action==='revoke_verification'){
+   const {data,error}=await db.rpc('revoke_commerce_verification_authorization',{p_actor:user.id,p_id:body.authorization_id});
+   if(error)return reply({error:'CONTROLLED_CHECKOUT_NOT_REVOKED'},409);return reply(data);
+  }
   if(body.action==='set_paypal_price'){if(provider!=='PAYPAL')return reply({error:'PAYPAL_PROVIDER_REQUIRED'},422);const{data,error}=await db.rpc('configure_paypal_price',{p_actor:user.id,p_product:body.product_code,p_days:body.term_days,p_amount_minor:body.amount_minor});if(error)return reply({error:'PAYPAL_PRICE_NOT_SAVED'},409);return reply(data);}
   if(body.action==='set_execution_kes_price'){if(provider!=='MPESA')return reply({error:'MPESA_PROVIDER_REQUIRED'},422);const{data,error}=await db.rpc('configure_execution_kes_price',{p_actor:user.id,p_amount_kes:body.amount_kes});if(error)return reply({error:'EXECUTION_PRICE_NOT_SAVED'},409);return reply(data);}
   if(body.action==='recovery_status'){

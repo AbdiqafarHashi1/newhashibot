@@ -1,12 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
-import { OperatorCredentialResolutionError, resolveOperatorProviderCredential, withEdgeProviderCredential } from "../_shared/execution-ownership.ts";
+import { withEdgeProviderCredential } from "../_shared/execution-ownership.ts";
 import { classifyBybitFailure, clockDeltaMs, normalizedQuery, resolveBybitBaseUrl, resolveBybitEnvironment, safeFingerprint, signBybitV5Get } from "../_shared/bybit-v5-auth.ts";
 import {collectBybitPages} from '../_shared/bybit-managed-protection.ts';
 import {admitProviderPositions} from '../_shared/provider-snapshot-admission.ts';
 import {bybitNativeProtectionProof} from '../_shared/bybit-native-protection-proof.ts';
 import {providerReadFinancials} from '../_shared/provider-read-financials.ts';
+import {resolveReadOnlyProviderCredential} from '../_shared/provider-read-only-credentials.ts';
 
 type Json = Record<string, unknown>;
 const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization, x-hashibot-internal-secret, x-hashibot-action-id, x-hashibot-correlation-id", "Content-Type": "application/json" };
@@ -101,9 +102,14 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({})) as Json;
   if (body.action === PAIR_B_DIAGNOSTIC_ACTION) return new Response(JSON.stringify(await diagnoseBybitDemoPairB()), { status: 200, headers });
   if (body.action !== "prove_bybit_trade_management") return new Response(JSON.stringify({ success: false, blocker: "read_only_action_required" }), { status: 400, headers });
-  const environment = resolveBybitEnvironment(readEnv); const baseUrl = resolveBybitBaseUrl(environment, readEnv); const clock = await serverClock(baseUrl);
+  const environment = resolveBybitEnvironment(readEnv); const baseUrl = resolveBybitBaseUrl(environment, readEnv);
   try {
-    const resolved = await resolveOperatorProviderCredential(supabase, "bybit", environment, { customerId: body.customer_id ? String(body.customer_id) : undefined, accountId: body.account_id ? String(body.account_id) : undefined });
+    const resolved = await resolveReadOnlyProviderCredential(supabase,"bybit",environment,{
+      customerId:typeof body.customer_id==='string'?body.customer_id:undefined,accountId:typeof body.account_id==='string'?body.account_id:undefined,
+      environment:typeof body.environment==='string'?body.environment:undefined,executionInstanceId:typeof body.execution_instance_id==='string'?body.execution_instance_id:undefined,
+      credentialRef:typeof body.credential_ref==='string'?body.credential_ref:undefined,executionScopeKey:typeof body.execution_scope_key==='string'?body.execution_scope_key:undefined,
+    });
+    const clock=await serverClock(baseUrl);
     const credential = await credentialMetadata(resolved.credential.apiKey, resolved.credential.apiSecret, resolved.source, resolved.secretNames);
     const result = await withEdgeProviderCredential(resolved.credential, async () => {
       const request = <T>(path: string, params: Record<string, string | number | boolean>) => signedGet<T>({ ...resolved.credential, baseUrl, environment, credential, clock, path, params });
@@ -121,6 +127,6 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify(result), { status: 200, headers });
   } catch (error) {
     const receipt = error instanceof BybitReadError ? error.receipt : { blocker: error instanceof Error ? error.message : String(error) };
-    return new Response(JSON.stringify({ success: false, target: "bybit-demo-execution", provider: "bybit", environment, hostname: new URL(baseUrl).hostname, ...receipt, read_only: true, mutations_attempted: 0, credential_resolution: { attempted: error instanceof OperatorCredentialResolutionError ? error.attempts : { explicit_account: Boolean(body.account_id), operational_account: !body.account_id, system_secret: !body.account_id } } }), { status: 200, headers });
+    return new Response(JSON.stringify({ success: false, target: "bybit-demo-execution", provider: "bybit", environment, hostname: new URL(baseUrl).hostname, ...receipt, read_only: true, mutations_attempted: 0, credential_resolution: { attempted: { explicit_account: Boolean(body.account_id), operational_account: false, system_secret: false } } }), { status: 200, headers });
   }
 });

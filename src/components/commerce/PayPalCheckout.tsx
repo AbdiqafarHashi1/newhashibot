@@ -7,7 +7,7 @@ import {readAttribution} from '../../lib/commerce';
 import {businessMoney} from '../../lib/phase4Business';
 import {authResumePath,canStartNewPurchase,getOrCreatePurchaseAttemptKey,purchaseAttemptScope,readPurchaseAttempt,savePurchaseIntent,startNewPurchase,updatePurchaseAttempt} from '../../lib/purchaseIntent';
 
-export function PayPalCheckout({productCode='VIP_SIGNALS',termDays,amountMinor,executionAccountId}:{productCode?:'VIP_SIGNALS'|'FOUNDING_AUTO_EXECUTION';termDays:7|30;amountMinor:number;executionAccountId?:string}){
+export function PayPalCheckout({productCode='VIP_SIGNALS',termDays,amountMinor,executionAccountId,verification}:{productCode?:'VIP_SIGNALS'|'FOUNDING_AUTO_EXECUTION';termDays:7|30;amountMinor:number;executionAccountId?:string;verification?:{authorizationId:string;idempotencyKey:string}}){
  const {session}=useAuth(),navigate=useNavigate(),[params]=useSearchParams(),lock=useRef(false);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const begin=async()=>{
@@ -16,11 +16,11 @@ export function PayPalCheckout({productCode='VIP_SIGNALS',termDays,amountMinor,e
   if(!session){navigate(authResumePath());return}
   if(productCode==='FOUNDING_AUTO_EXECUTION'&&!executionAccountId){setMessage('Connect and select your execution account first.');return}
   lock.current=true;setBusy(true);setMessage('Preparing your PayPal checkout…');
-  const scope=purchaseAttemptScope(session.user.id,`paypal.${productCode}.${executionAccountId??'signals'}.${termDays}`);
+  const scope=purchaseAttemptScope(session.user.id,`paypal.${productCode}.${executionAccountId??'signals'}.${termDays}${verification?`.verify.${verification.authorizationId}`:''}`);
   try{
    // A deliberate new purchase may replace only a canonically terminal attempt.
-   if(readPurchaseAttempt(scope)&&canStartNewPurchase(scope))startNewPurchase(scope);
-   const {data,error}=await supabase.functions.invoke('commerce-checkout',{body:{product_code:productCode,provider:'PAYPAL',currency:'USD',term_days:termDays,amount_minor:amountMinor,execution_account_id:executionAccountId,return_url:`${location.origin}/payment/result`,...attribution},headers:{'x-idempotency-key':getOrCreatePurchaseAttemptKey(scope)}});
+   if(!verification&&readPurchaseAttempt(scope)&&canStartNewPurchase(scope))startNewPurchase(scope);
+   const {data,error}=await supabase.functions.invoke('commerce-checkout',{body:{product_code:productCode,provider:'PAYPAL',currency:'USD',term_days:termDays,amount_minor:amountMinor,execution_account_id:executionAccountId,...(verification?{verification_authorization_id:verification.authorizationId}:{}),return_url:`${location.origin}/payment/result`,...attribution},headers:{'x-idempotency-key':verification?.idempotencyKey??getOrCreatePurchaseAttemptKey(scope)}});
    updatePurchaseAttempt(scope,error?'UNCERTAIN':data?.state==='COMPLETED'?'COMPLETED':data?.state==='PROVIDER_PENDING'?'PENDING':'READY',data?.checkout_id);
    if(error){setMessage('Checkout confirmation is pending. Check Billing before starting another payment.');return}
    if(data?.action_url&&data.state==='PROVIDER_PENDING'){

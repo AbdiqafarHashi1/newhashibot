@@ -15,6 +15,6 @@ export async function fulfillAdministratorIdentity(route:Route){
  let actor='';try{actor=JSON.parse(Buffer.from((route.request().headers().authorization??'').split('.')[1]??'','base64url').toString()).sub;}catch{/* Anonymous or a different fixture. */}
  if(actor!==administratorFixture.id)return false;
  if(url.pathname.endsWith('/auth/v1/user')){await route.fulfill({json:administratorFixture});return true;}
- if(url.pathname.endsWith('/profiles')&&url.searchParams.get('id')===`eq.${administratorFixture.id}`){await route.fulfill({json:{...administratorFixture,role:'admin',full_name:'Owner fixture'}});return true;}
+ if(url.pathname.endsWith('/hashibot_profiles')&&url.searchParams.get('id')===`eq.${administratorFixture.id}`){await route.fulfill({json:{...administratorFixture,role:'admin',full_name:'Owner fixture'}});return true;}
  return false;
 }

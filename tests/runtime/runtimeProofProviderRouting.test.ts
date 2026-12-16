@@ -4,6 +4,7 @@ import {
   runtimeProofProviders,
   selectRuntimeProofAccount,
   validateRuntimeProofAccount,
+  runtimeProofPayload,
   type RuntimeProofAccount,
 } from "../../supabase/functions/_shared/runtime-proof-routing.ts";
 
@@ -15,6 +16,7 @@ const account = (provider: "binance" | "bybit", overrides: Partial<RuntimeProofA
   enabled: true,
   is_operational: true,
   execution_enabled: false,
+  execution_instance_id:'instance',credential_ref:'vault-ref',
   ...overrides,
 });
 
@@ -29,7 +31,10 @@ assert.throws(() => validateRuntimeProofAccount(account("bybit"), "binance"), /R
 assert.throws(() => validateRuntimeProofAccount(account("binance", { environment: "demo" }), "binance"), /RUNTIME_PROOF_ACCOUNT_ENVIRONMENT_MISMATCH/);
 assert.throws(() => validateRuntimeProofAccount(undefined, "binance"), /RUNTIME_PROOF_ACCOUNT_NOT_FOUND/);
 assert.throws(() => validateRuntimeProofAccount(account("binance", { execution_enabled: true }), "binance"), /RUNTIME_PROOF_EXECUTION_ENABLED/);
-assert.throws(() => validateRuntimeProofAccount(account("binance", { enabled: false, is_operational: false }), "binance"), /RUNTIME_PROOF_ACCOUNT_NOT_SELECTABLE/);
+assert.equal(validateRuntimeProofAccount(account("binance", { enabled: false, is_operational: false }), "binance").enabled,false,'a selected paused account permits read-only inspection');
+assert.throws(()=>validateRuntimeProofAccount(account('binance',{credential_ref:''}),'binance'),/RUNTIME_PROOF_ACCOUNT_PINS_REQUIRED/);
+const payload=runtimeProofPayload(account('bybit',{enabled:false,is_operational:false}),'bybit');
+assert.equal(payload.execution_scope_key,'customer-a:bybit:native-bybit-demo-system:instance');assert.equal(payload.credential_ref,'vault-ref');assert.equal(payload.environment,'demo');
 
 const selectedBybit = selectRuntimeProofAccount([
   account("bybit", { account_id: "selectable", is_operational: false }),
@@ -39,6 +44,7 @@ assert.equal(selectedBybit.account_id, "operational", "operational account wins 
 
 const coordinator = readFileSync("supabase/functions/admin-operator-action/index.ts", "utf8");
 assert.match(coordinator, /providers\.length === 1/, "explicit account is used only for a single-provider proof");
+assert.match(coordinator,/!useExplicit\|\|!selection.customerId\|\|!selection.accountId/,'proof selection cannot fall back to a global or arbitrary account');
 assert.match(coordinator, /\.eq\("provider", provider\)\.eq\("environment", expected\.environment\)/, "fallback lookup is provider/environment scoped");
 assert.doesNotMatch(coordinator, /const selection = \{ customer_id:[\s\S]*\.\.\.selection[\s\S]*bybit-demo-execution/, "one explicit selection is never spread into both targets");
 assert.match(coordinator, /mutations_attempted: 0/, "proof declares zero mutations");

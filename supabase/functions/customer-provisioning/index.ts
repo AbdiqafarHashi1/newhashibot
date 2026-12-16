@@ -5,7 +5,8 @@ const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"PO
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 Deno.serve(async req=>{if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});if(req.method!=="POST")return reply({error:"method_not_allowed"},405);
  const service=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}}),token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");const {data:{user}}=await service.auth.getUser(token);if(!user)return reply({error:"unauthorized"},401);
- const {data:profile}=await service.from("profiles").select("role,email,full_name").eq("id",user.id).maybeSingle(),admin=profile?.role==="admin";const body=await req.json() as Record<string,unknown>,action=String(body.action??"");
+ const {data:profile}=await service.from("hashibot_profiles").select("role,email,full_name").eq("id",user.id).maybeSingle(),admin=profile?.role==="admin";const body=await req.json() as Record<string,unknown>,action=String(body.action??"");
+ if(!profile)return reply({error:"HASHIBOT_ACCOUNT_REQUIRED"},403);
  if(action==="submit"){
   const product=deriveCustomerProduct({intent:String(body.intent??"") as "SIGNALS"|"FOREX"|"CRYPTO",accountType:body.account_type?String(body.account_type) as "PERSONAL"|"PROP":undefined}),paymentReference=String(body.payment_reference??"").trim().toUpperCase();
   if(!paymentReference)return reply({error:"payment_reference_required"},422);const provider=product.startsWith("FOREX")?"MT5":product.startsWith("CRYPTO")?String(body.provider??"").toUpperCase():null;

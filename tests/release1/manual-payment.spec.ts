@@ -25,7 +25,7 @@ function paymentFixture({allowGlobalReview=false}:{allowGlobalReview?:boolean}={
   if(await fulfillAdministratorIdentity(route))return;
   const request=route.request(),url=new URL(request.url()),table=url.pathname.split('/').at(-1);
   if(table==='user')return route.fulfill({json:customer});
-  if(table==='profiles')return route.fulfill({json:{id:customerId,email:customer.email,full_name:'Manual Payer',role:'user'}});
+  if(table==='hashibot_profiles')return route.fulfill({json:{id:customerId,email:customer.email,full_name:'Manual Payer',role:'user'}});
   if(table==='manual_mpesa_options')return state.optionsFail?route.fulfill({status:503,headers:retryHeaders,json:{message:'Backend unavailable'}}):route.fulfill({json:{enabled:true,recipient_phone:'0748895235',prices:[{id:priceId,product_code:'VIP_SIGNALS',amount_minor:350000,currency:'KES',fixed_period_days:30,version:1}]}});
   if(table==='submit_manual_mpesa_payment'){
    const body=request.postDataJSON();state.submissions.push(body);

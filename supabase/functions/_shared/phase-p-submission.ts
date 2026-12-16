@@ -24,7 +24,7 @@ import {MAX_STORED_CANDLES} from './native-candle-evidence.ts';
 import {researchModelSnapshot} from './research-model-snapshots.ts';
 export async function fingerprint(value:unknown){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 export async function preparePortableSubmission(db:any,actor:string,body:Record<string,any>){
-  const {data:profile,error}=await db.from('profiles').select('role').eq('id',actor).maybeSingle();
+  const {data:profile,error}=await db.from('hashibot_profiles').select('role').eq('id',actor).maybeSingle();
   if(error||profile?.role!=='admin')throw new WorkerFault('ADMIN_REQUIRED',true);
   const request=parsePortableRequest(body),payload={...request.input},kind=request.kind;
   const {data:existing,error:lookupError}=await db.from('portable_jobs').select('*').eq('idempotency_key',`phase-p:${actor}:${request.idempotencyKey}`).maybeSingle();

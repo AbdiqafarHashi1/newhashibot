@@ -17,7 +17,7 @@ export async function handlePortableRequest(req:Request,db:any){
   const token=(req.headers.get('Authorization')??'').replace(/^Bearer\s+/i,'');
   const {data:{user}}=await db.auth.getUser(token);
   if(!user)return reply({error:'AUTHENTICATION_REQUIRED'},401);
-  const {data:profile}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
+  const {data:profile}=await db.from('hashibot_profiles').select('role').eq('id',user.id).maybeSingle();
   if(profile?.role!=='admin')return reply({error:'ADMIN_REQUIRED'},403);
   try{
     const text=await req.text();if(text.length>8192)return reply({error:'REQUEST_TOO_LARGE'},413);

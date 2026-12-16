@@ -40,7 +40,7 @@ async function verifyAdmin(req: Request, supabase: ReturnType<typeof createClien
   const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
   if (authErr || !user) return { ok: false, status: 401, error: "Unauthorized" };
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("hashibot_profiles").select("role").eq("id", user.id).maybeSingle();
   if (!profile || profile.role !== "admin") return { ok: false, status: 403, error: "Forbidden" };
 
   return { ok: true, status: 200, userId: user.id };

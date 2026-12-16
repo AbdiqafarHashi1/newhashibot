@@ -7,6 +7,7 @@ import {providerReadFinancials} from '../../supabase/functions/_shared/provider-
 import {bybitNativeProtectionProof} from '../../supabase/functions/_shared/bybit-native-protection-proof.ts';
 import {collectBybitPages} from '../../supabase/functions/_shared/bybit-managed-protection.ts';
 import {admitProviderPositions} from '../../supabase/functions/_shared/provider-snapshot-admission.ts';
+import {resolveReadOnlyProviderCredential} from '../../supabase/functions/_shared/provider-read-only-credentials.ts';
 
 const observedAt='2026-12-16T04:00:00.000Z';
 const binanceWallet={multiAssetsMargin:false,totalWalletBalance:'1000',totalMarginBalance:'997.5',totalUnrealizedProfit:'-2.5',totalInitialMargin:'25',totalMaintMargin:'2',availableBalance:'972.5',updateTime:Date.parse(observedAt)};
@@ -43,17 +44,17 @@ test('actual Binance proof binds the requested account and exposes direct GET to
  const begin=source.indexOf('async function proveProviderReadOnly('),end=source.indexOf('\nfunction truthSideFromRow',begin);
  assert.ok(begin>=0&&end>begin);
  const compiled=await transform(source.slice(begin,end),{loader:'ts',target:'es2022'});
- const calls:any[]=[],selection={customerId:'customer',accountId:'native-account'},ownership={customer_id:'customer',account_id:'native-account',execution_instance_id:'instance',credential_ref:'vault-ref',environment:'testnet',execution_scope_key:'customer:binance:native-account:instance'};
+ const calls:any[]=[],selection={customerId:'customer',accountId:'native-account',environment:'testnet',executionInstanceId:'instance',credentialRef:'vault-ref',executionScopeKey:'customer:binance:native-account:instance'},ownership={customer_id:'customer',account_id:'native-account',execution_instance_id:'instance',credential_ref:'vault-ref',environment:'testnet',execution_scope_key:'customer:binance:native-account:instance'};
  const prove=runInNewContext(compiled.code+'\nproveProviderReadOnly',{
   bybitExecutionEnvironment:()=> 'demo',providerReadFinancials,OperatorCredentialResolutionError:class extends Error{},
-  resolveOperatorProviderCredential:async(_db:any,provider:any,environment:any,chosen:any)=>{calls.push({provider,environment,selection:chosen});return {source:'explicit_account',credential:{ownership},attempts:{explicit_account:true}};},
+  resolveReadOnlyProviderCredential,
   withEdgeProviderCredential:async(_credential:any,fn:any)=>fn(),fetchProviderExposure:async()=>({wallet_reachable:true,positions:[],open_orders:[],error:null}),
   activeExposurePositions:(_provider:any,positions:any)=>positions,
   binanceRequest:async(method:string,path:string,_params:any,signed:boolean)=>{assert.equal(method,'GET');assert.equal(path,'/fapi/v2/account');assert.equal(signed,true);return binanceWallet;},
  });
- const db={from(){throw Error('READ_ONLY_PROOF_ATTEMPTED_DATABASE_MUTATION')}};
+ const db={from(){throw Error('READ_ONLY_PROOF_ATTEMPTED_DATABASE_MUTATION')},rpc:async(name:string,args:any)=>{calls.push({name,args});return {data:[{api_key:'fixture',api_secret:'fixture'}],error:null};}};
  const result=await prove(db,'binance',selection);
- assert.deepEqual(calls,[{provider:'binance',environment:'testnet',selection}]);
+ assert.equal(calls.length,1);assert.equal(calls[0].name,'inspect_execution_account_credentials');assert.equal(calls[0].args.p_execution_scope_key,selection.executionScopeKey);assert.equal(calls[0].args.p_credential_ref,'vault-ref');
  assert.equal(result.success,true);assert.equal(result.read_only,true);assert.equal(result.mutations_attempted,0);
  assert.equal(result.financials.balance,1000);assert.equal(result.financials.floating_pnl,-2.5);assert.equal(result.financials.currency,'USDT');
  assert.equal(result.account.execution_scope_key,ownership.execution_scope_key);assert.equal(result.owned_lifecycle_verified,false);
@@ -69,10 +70,10 @@ test('actual dedicated Bybit proof returns scoped wallet totals and exhausts nat
  let handler:any;
  runInNewContext(compiled.code,{
   Deno:{serve:(fn:any)=>{handler=fn}},Response,Request,URL,headers:{'Content-Type':'application/json'},PAIR_B_DIAGNOSTIC_ACTION:'diagnose_bybit_demo_pair_b',
-  createClient:()=>({from(){throw Error('READ_ONLY_PROOF_ATTEMPTED_DATABASE_MUTATION')}}),readEnv:()=> undefined,
+  createClient:()=>({from(){throw Error('READ_ONLY_PROOF_ATTEMPTED_DATABASE_MUTATION')},rpc:async(name:string,args:any)=>{selections.push({name,args});return {data:[{api_key:'fixture',api_secret:'fixture'}],error:null};}}),readEnv:()=> undefined,
   BybitReadError:class extends Error{},OperatorCredentialResolutionError:class extends Error{},
   authorizeInternalOrAdmin:async()=>({ok:true}),resolveBybitEnvironment:()=> 'demo',resolveBybitBaseUrl:()=> 'https://api-demo.bybit.com',serverClock:async()=>({delta:0}),
-  resolveOperatorProviderCredential:async(_db:any,provider:any,environment:any,selection:any)=>{selections.push({provider,environment,selection});return {source:'explicit_account',credential:{apiKey:'fixture',apiSecret:'fixture',ownership:owner},secretNames:{},attempts:{explicit_account:true}};},
+  resolveReadOnlyProviderCredential,
   credentialMetadata:async()=>({source:'explicit_account'}),withEdgeProviderCredential:async(_credential:any,fn:any)=>fn(),
   signedGet:async(input:any)=>{
    reads.push({path:input.path,cursor:input.params.cursor});
@@ -82,10 +83,10 @@ test('actual dedicated Bybit proof returns scoped wallet totals and exhausts nat
    throw Error('UNEXPECTED_PROVIDER_READ');
   },collectBybitPages,admitProviderPositions,bybitNativeProtectionProof,providerReadFinancials,
  });
- const response=await handler(new Request('https://project.supabase.co/functions/v1/bybit-demo-execution',{method:'POST',body:JSON.stringify({action:'prove_bybit_trade_management',customer_id:'customer',account_id:'native-account'})}));
+ const response=await handler(new Request('https://project.supabase.co/functions/v1/bybit-demo-execution',{method:'POST',body:JSON.stringify({action:'prove_bybit_trade_management',customer_id:'customer',account_id:'native-account',environment:'demo',execution_instance_id:'instance',credential_ref:'vault-ref',execution_scope_key:owner.execution_scope_key})}));
  const result=await response.json();
  assert.equal(result.success,true,JSON.stringify(result));
- assert.deepEqual(JSON.parse(JSON.stringify(selections)),[{provider:'bybit',environment:'demo',selection:{customerId:'customer',accountId:'native-account'}}]);
+ assert.equal(selections.length,1);assert.equal(selections[0].name,'inspect_execution_account_credentials');assert.equal(selections[0].args.p_environment,'demo');assert.equal(selections[0].args.p_execution_scope_key,owner.execution_scope_key);
  assert.equal(reads.length,5);assert.equal(result.financials.balance,1000);assert.equal(result.financials.equity,997.5);assert.equal(result.financials.currency,'USD');
  assert.equal(result.positions_found,1);assert.equal(result.protection[0].state,'protected');assert.equal(result.protection[0].owned_lifecycle_verified,false);
  assert.equal(result.mutations_attempted,0);assert.equal(result.read_only,true);assert.equal(result.account.execution_scope_key,owner.execution_scope_key);

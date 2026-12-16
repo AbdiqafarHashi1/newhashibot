@@ -6,7 +6,7 @@ import { readAttribution } from '../../lib/commerce';
 import { authResumePath, getOrCreatePurchaseAttemptKey, purchaseAttemptScope, savePurchaseIntent, updatePurchaseAttempt } from '../../lib/purchaseIntent';
 import { supabase } from '../../lib/supabase';
 
-export function MpesaCheckout({termDays,productCode='VIP_SIGNALS',executionAccountId,amountMinor}:{termDays:7|30;productCode?:'VIP_SIGNALS'|'FOUNDING_AUTO_EXECUTION';executionAccountId?:string;amountMinor?:number}) {
+export function MpesaCheckout({termDays,productCode='VIP_SIGNALS',executionAccountId,amountMinor,verification}:{termDays:7|30;productCode?:'VIP_SIGNALS'|'FOUNDING_AUTO_EXECUTION';executionAccountId?:string;amountMinor?:number;verification?:{authorizationId:string;idempotencyKey:string}}) {
   const { session } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -24,12 +24,12 @@ export function MpesaCheckout({termDays,productCode='VIP_SIGNALS',executionAccou
     if (!session) { navigate(authResumePath()); return; }
     if(productCode==='FOUNDING_AUTO_EXECUTION'&&!executionAccountId){setMessage('Select your trading account first.');return;}
     submitting.current = true; setBusy(true); setMessage('Starting a secure M-Pesa request…');
-    const attemptScope = purchaseAttemptScope(session.user.id, `mpesa.${productCode}.${executionAccountId??'signals'}.${termDays}.${phone.replace(/\D/g, '')}`);
+    const attemptScope = purchaseAttemptScope(session.user.id, `mpesa.${productCode}.${executionAccountId??'signals'}.${termDays}.${phone.replace(/\D/g, '')}${verification?`.verify.${verification.authorizationId}`:''}`);
     let data: {state?:string;checkout_id?:string;masked_phone?:string;action_url?:string}|null=null, error: unknown;
     try {
       ({ data, error } = await supabase.functions.invoke('commerce-checkout', {
-        body: { product_code:productCode,execution_account_id:executionAccountId,...(amountMinor===undefined?{}:{amount_minor:amountMinor}),provider:'MPESA', currency: 'KES', term_days: termDays, phone, return_url: `${location.origin}/payment/result`, ...attribution },
-        headers: { 'x-idempotency-key': getOrCreatePurchaseAttemptKey(attemptScope) },
+        body: { product_code:productCode,execution_account_id:executionAccountId,...(amountMinor===undefined?{}:{amount_minor:amountMinor}),...(verification?{verification_authorization_id:verification.authorizationId}:{}),provider:'MPESA', currency: 'KES', term_days: termDays, phone, return_url: `${location.origin}/payment/result`, ...attribution },
+        headers: { 'x-idempotency-key': verification?.idempotencyKey??getOrCreatePurchaseAttemptKey(attemptScope) },
       }));
       updatePurchaseAttempt(attemptScope, error ? 'UNCERTAIN' : data?.state === 'ACTION_REQUIRED' || data?.state === 'PROVIDER_PENDING' ? 'PENDING' : data?.state === 'FAILED' ? 'FAILED' : 'READY', data?.checkout_id);
     } catch { updatePurchaseAttempt(attemptScope,'UNCERTAIN'); setMessage('Confirmation was interrupted. Check Billing before trying another payment.'); return; } finally { submitting.current = false; setBusy(false); }

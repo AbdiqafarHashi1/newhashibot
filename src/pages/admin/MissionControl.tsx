@@ -955,9 +955,7 @@ export default function MissionControl() {
                 {[
                   ['run_monitor_now', 'Refresh Provider Health'],
                   ['run_supervisor_now', 'Refresh Runtime Truth'],
-                  ['run_runtime_proof', 'Run Provider Proof'],
                   ['sync_providers', 'Refresh Execution Fleet'],
-                  ['verify_protection', 'Verify Protection'],
                   ['pause_entries', 'Pause Runtime Entries'],
                   ['resume_bot', 'Resume Runtime'],
                 ].map(([action, label]) => (
@@ -970,6 +968,7 @@ export default function MissionControl() {
                     {runningAction === action ? 'Running…' : label}
                   </button>
                 ))}
+                <Link to="/admin/providers" className="rounded bg-zinc-800 px-2.5 py-2 text-center text-[10px] font-bold font-mono text-zinc-200 hover:bg-zinc-700">Choose account for provider proof</Link>
               </div>
             </div>
 

@@ -1,3 +1,5 @@
+import {ownershipFromRow} from './execution-ownership.ts';
+
 export type RuntimeProofProvider = "binance" | "bybit";
 
 export interface RuntimeProofAccount {
@@ -9,8 +11,9 @@ export interface RuntimeProofAccount {
   enabled: boolean;
   is_operational: boolean;
   execution_enabled: boolean;
+  execution_instance_id:string;
+  credential_ref:string;
 }
-
 export const RUNTIME_PROOF_TARGETS = {
   binance: { environment: "testnet", target: "binance-testnet-execution", action: "prove_binance_trade_management" },
   bybit: { environment: "demo", target: "bybit-demo-execution", action: "prove_bybit_trade_management" },
@@ -29,9 +32,18 @@ export function validateRuntimeProofAccount(account: RuntimeProofAccount | undef
   const expected = RUNTIME_PROOF_TARGETS[provider];
   if (account.provider.toLowerCase() !== provider) throw new Error("RUNTIME_PROOF_ACCOUNT_PROVIDER_MISMATCH");
   if (account.environment.toLowerCase() !== expected.environment) throw new Error("RUNTIME_PROOF_ACCOUNT_ENVIRONMENT_MISMATCH");
-  if (!account.enabled && !account.is_operational) throw new Error("RUNTIME_PROOF_ACCOUNT_NOT_SELECTABLE");
   if (account.execution_enabled) throw new Error("RUNTIME_PROOF_EXECUTION_ENABLED");
+  if(!account.execution_instance_id||!account.credential_ref)throw Error('RUNTIME_PROOF_ACCOUNT_PINS_REQUIRED');
   return account;
+}
+
+/** Pin the selected stored identity. Inspection does not enable that account. */
+export function runtimeProofPayload(account:RuntimeProofAccount,provider:RuntimeProofProvider){
+ validateRuntimeProofAccount(account,provider);
+ const ownership=ownershipFromRow({...account},provider);
+ return {action:RUNTIME_PROOF_TARGETS[provider].action,customer_id:ownership.customer_id,account_id:ownership.account_id,
+  environment:ownership.environment,execution_instance_id:ownership.execution_instance_id,
+  credential_ref:ownership.credential_ref,execution_scope_key:ownership.execution_scope_key};
 }
 
 export function selectRuntimeProofAccount(accounts: RuntimeProofAccount[], provider: RuntimeProofProvider): RuntimeProofAccount {

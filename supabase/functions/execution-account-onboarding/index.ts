@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: { user } } = await service.auth.getUser(token);
   if (!user) return reply({ error: "unauthorized" }, 401);
-  const { data: admin } = await service.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const { data: admin } = await service.from("hashibot_profiles").select("role").eq("id", user.id).maybeSingle();
   try { requireTradingAdmin(admin?.role); } catch { return reply({ error: "forbidden" }, 403); }
 
   let credential: RawCredential | null = null;
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     const body = await req.json() as Record<string, unknown>;
     const action = String(body.action ?? "");
     if (action === "list_customers") {
-      const { data, error } = await service.from("profiles").select("id,email,full_name,role").neq("role", "admin").order("full_name").limit(250);
+      const { data, error } = await service.from("hashibot_profiles").select("id,email,full_name,role").neq("role", "admin").order("full_name").limit(250);
       if (error) throw error;
       return reply({ customers: data ?? [] });
     }

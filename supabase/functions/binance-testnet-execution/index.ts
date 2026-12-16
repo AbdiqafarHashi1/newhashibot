@@ -7,6 +7,7 @@ import {isSourceBoundPhase3PropRules} from '../_shared/prop-program.ts';
 import {cryptoAdoptionReceipt} from '../_shared/crypto-adoption-receipt.ts';
 import {cryptoSandboxOrigin} from '../_shared/crypto-sandbox-origin.ts';
 import {providerReadFinancials} from '../_shared/provider-read-financials.ts';
+import {resolveReadOnlyProviderCredential,type ReadOnlyAccountPins} from '../_shared/provider-read-only-credentials.ts';
 import {loadHouseMoneyFacts} from '../_shared/house-money-authority.ts';
 import {houseMoneyRisk,equityMode,topHourlyConfig} from '../_shared/house-money-risk.ts';
 import {rotationEntry} from '../_shared/conditional-market.ts';
@@ -2539,10 +2540,12 @@ async function syncTradeManagementTruth(supabase: SupabaseClient, providerName: 
   }
 }
 
-async function proveProviderReadOnly(supabase: SupabaseClient, providerName: "binance" | "bybit", selection?: { customerId?: string; accountId?: string }): Promise<Json> {
+async function proveProviderReadOnly(supabase: SupabaseClient, providerName: "binance" | "bybit", selection?: ReadOnlyAccountPins): Promise<Json> {
   const environment = providerName === "binance" ? "testnet" : bybitExecutionEnvironment();
   try {
-    const resolved = await resolveOperatorProviderCredential(supabase, providerName, environment, selection);
+    const resolved = providerName==='binance'
+      ? await resolveReadOnlyProviderCredential(supabase,providerName,environment,selection)
+      : await resolveOperatorProviderCredential(supabase,providerName,environment,selection);
     const { credential } = resolved;
     const ownership = credential.ownership;
     return await withEdgeProviderCredential(credential, async () => {
@@ -2570,7 +2573,7 @@ async function proveProviderReadOnly(supabase: SupabaseClient, providerName: "bi
     });
   } catch (error) {
     const blocker = error instanceof Error ? error.message : String(error);
-    return { success: false, provider: providerName, environment, target: providerName === "binance" ? "binance-testnet-execution" : "bybit-demo-execution", read_only: true, mutations_attempted: 0, blocker, credential_resolution: { attempted: error instanceof OperatorCredentialResolutionError ? error.attempts : { explicit_account: Boolean(selection?.accountId), operational_account: !selection?.accountId, system_secret: !selection?.accountId } } };
+    return { success: false, provider: providerName, environment, target: providerName === "binance" ? "binance-testnet-execution" : "bybit-demo-execution", read_only: true, mutations_attempted: 0, blocker, credential_resolution: { attempted: providerName==='binance'?{explicit_account:Boolean(selection?.accountId),operational_account:false,system_secret:false}:error instanceof OperatorCredentialResolutionError ? error.attempts : { explicit_account: Boolean(selection?.accountId), operational_account: !selection?.accountId, system_secret: !selection?.accountId } } };
   }
 }
 
@@ -2880,7 +2883,7 @@ async function runTradeSupervisorCycle(supabase: SupabaseClient, provider?: stri
   return { success: providers.every((p) => (results[p] as Json).latest_success === true), action: "run_trade_supervisor_cycle", latest_run: new Date().toISOString(), providers: results, Binance: results.binance ?? null, Bybit: results.bybit ?? null };
 }
 
-async function tradeManagementAction(supabase: SupabaseClient, action: string, provider?: string, symbol?: string, triggerSource = "manual_admin", selection?: { customerId?: string; accountId?: string }): Promise<Json> {
+async function tradeManagementAction(supabase: SupabaseClient, action: string, provider?: string, symbol?: string, triggerSource = "manual_admin", selection?: ReadOnlyAccountPins): Promise<Json> {
   const isReadOnlyProof = action === "prove_binance_trade_management" || action === "prove_bybit_trade_management" || action === "sync_all_positions_now";
   if (!isReadOnlyProof) assertLiveTradingImpossible();
   if (action === "run_trade_supervisor_cycle") return runTradeSupervisorCycle(supabase, provider, triggerSource, selection);
@@ -3244,7 +3247,7 @@ Deno.serve(async (req: Request) => {
   try {
     const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
     await requireAdminOrInternal(req, supabase);
-    const body = await req.json().catch(() => ({})) as { action?: Action; signal_id?: string; symbol?: string; execution_id?: string; manual?: boolean; settings?: Json; provider?: string; customer_id?: string; account_id?: string; source?: string; execution_plan?: unknown; expected_policy_version?: string; eligibility_decision?: EligibilityDecision };
+    const body = await req.json().catch(() => ({})) as { action?: Action; signal_id?: string; symbol?: string; execution_id?: string; manual?: boolean; settings?: Json; provider?: string; customer_id?: string; account_id?: string; environment?:string;execution_instance_id?:string;credential_ref?:string;execution_scope_key?:string;source?: string; execution_plan?: unknown; expected_policy_version?: string; eligibility_decision?: EligibilityDecision };
     const action = body.action ?? "status";
     const retired = retiredLegacyExecutionAction(action);
     if (retired) return new Response(JSON.stringify(retired), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -3262,7 +3265,7 @@ Deno.serve(async (req: Request) => {
     else if (action === "execute_latest_binance_supported_signal") { const sig = await latestSupportedSignal(supabase, "binance"); payload = sig ? await routeSignalToEnabledProviders(supabase, sig.id, true) : { success:false, reason:"no_binance_supported_signal" }; }
     else if (action === "execute_latest_bybit_supported_signal") { const sig = await latestSupportedSignal(supabase, "bybit"); payload = sig ? await routeSignalToEnabledProviders(supabase, sig.id, true) : { success:false, reason:"no_bybit_supported_signal" }; }
     else if (action === "execute_latest_mirror_supported_signal") { const sig = await latestSupportedSignal(supabase, "mirror"); payload = sig ? await routeSignalToEnabledProviders(supabase, sig.id, true) : { success:false, reason:"no_mirror_supported_signal" }; }
-    else if (["run_trade_supervisor_cycle", "sync_all_positions_now", "repair_all_protection_now", "run_profit_lock_now", "close_unprotected_position", "prove_binance_trade_management", "prove_bybit_trade_management", "run_full_trade_management_proof"].includes(action)) payload = await tradeManagementAction(supabase, action, body.provider, body.symbol, String(body.source ?? "manual_admin"), { customerId: body.customer_id ? String(body.customer_id) : undefined, accountId: body.account_id ? String(body.account_id) : undefined });
+    else if (["run_trade_supervisor_cycle", "sync_all_positions_now", "repair_all_protection_now", "run_profit_lock_now", "close_unprotected_position", "prove_binance_trade_management", "prove_bybit_trade_management", "run_full_trade_management_proof"].includes(action)) payload = await tradeManagementAction(supabase, action, body.provider, body.symbol, String(body.source ?? "manual_admin"), { customerId: body.customer_id ? String(body.customer_id) : undefined, accountId: body.account_id ? String(body.account_id) : undefined,environment:body.environment,executionInstanceId:body.execution_instance_id,credentialRef:body.credential_ref,executionScopeKey:body.execution_scope_key });
     else if (action === "execution_readiness") payload = await executionReadiness(supabase, (body.provider === "bybit" ? "bybit" : "binance") as "binance" | "bybit");
     else if (action === "parallel_dry_run") payload = await parallelDryRun(supabase, cleanSignalId(body.signal_id));
     else if (action === "diagnose_bybit_testnet_connection") payload = await diagnoseBybitTestnetConnection(supabase);

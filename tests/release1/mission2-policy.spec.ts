@@ -14,7 +14,7 @@ async function authenticatedLab(page: Page, role = 'admin') {
  await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
   const path = new URL(route.request().url()).pathname;
   if (path.endsWith('/auth/v1/user')) return route.fulfill({json:user});
-  if (path.endsWith('/profiles')) return route.fulfill({json:{...user,full_name:'Lab Admin',role}});
+  if (path.endsWith('/hashibot_profiles')) return route.fulfill({json:{...user,full_name:'Lab Admin',role}});
   return route.fulfill({json:[]});
 });
 }

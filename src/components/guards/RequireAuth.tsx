@@ -4,10 +4,11 @@ import { useAuth } from '../../contexts/AuthContext';
 const Spinner = () => <div className="min-h-screen bg-zinc-950 flex items-center justify-center"><div aria-label="Checking your account" className="h-6 w-6 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" /></div>;
 
 export function RequireAuth({children}:{children:JSX.Element}) {
-  const {user,loading}=useAuth();
+  const {user,profile,profileError,loading,refreshProfile,signOut}=useAuth();
   const location=useLocation();
   if(loading)return <Spinner/>;
   if(!user)return <Navigate to="/login" state={{from:location}} replace/>;
+  if(profileError||!profile||profile.id!==user.id)return <main className="min-h-screen bg-zinc-950 flex items-center justify-center p-6"><section role="alert" className="max-w-md space-y-4 text-center"><h1 className="text-xl font-semibold">HashiBot account required</h1><p className="text-sm text-zinc-400">{profileError||'We could not verify your HashiBot account.'}</p><button onClick={()=>void refreshProfile()} className="rounded-lg bg-blue-600 px-4 py-2">Check account again</button><button onClick={()=>void signOut()} className="block w-full text-sm text-blue-300">Use another account</button><a className="block text-sm text-blue-300" href="/">Back to HashiBot</a></section></main>;
   return children;
 }
 

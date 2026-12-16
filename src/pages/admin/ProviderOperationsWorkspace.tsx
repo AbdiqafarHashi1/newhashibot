@@ -314,7 +314,7 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
   const requestedAccountId = searchParams.get('account_id');
   const [canonicalAccount, setCanonicalAccount] = useState<ExecutionAccount | null>(null);
   const [accountConfigurationError, setAccountConfigurationError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'positions_orders' | 'protection_risk' | 'diagnostics_debug' | 'events_receipts'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'positions_orders' | 'protection_risk' | 'diagnostics_debug' | 'events_receipts'>(() => searchParams.get('tab') === 'diagnostics_debug' ? 'diagnostics_debug' : 'overview');
   const [orderTab, setOrderTab] = useState<'open' | 'conditional' | 'recent' | 'attempts' | 'failed'>('open');
 
   const selectedEnv = provider === 'bybit' ? 'demo' : 'testnet';
@@ -2107,11 +2107,11 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
 
               <button
                 type="button"
-                disabled={acting}
+                disabled={acting || !canonicalAccount}
                 onClick={() => callOperatorAction('run_runtime_proof')}
                 className="rounded border border-zinc-800 bg-zinc-950 p-3 text-left hover:border-zinc-700 transition-all">
-                <div className="font-semibold text-xs text-zinc-200">Run Runtime Proof Check</div>
-                <div className="text-[11px] text-zinc-400 mt-1">Validates system proof across signal, order, monitor, and DB state.</div>
+                <div className="font-semibold text-xs text-zinc-200">Read-only provider check</div>
+                <div className="text-[11px] text-zinc-400 mt-1">Reads this account's balances, positions and orders. Protection evidence and its limits appear in the receipt.</div>
               </button>
             </div>
           </div>
