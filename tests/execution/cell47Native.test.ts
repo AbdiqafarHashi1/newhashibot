@@ -58,7 +58,8 @@ test('Bybit Demo uses the demo host and signs the exact POST body',async()=>{
 });
 test('Telegram callbacks can only confirm on the linked private chat',async()=>{
  let calls=0;
- const db={rpc:async(_name:string,args:Record<string,string>)=>{calls++;assert.equal(args.p_user,'44');return {data:true};}};
+ const qConfig:any={select:()=>qConfig,eq:()=>qConfig,maybeSingle:async()=>({data:{operator_telegram_enabled:true}})};
+ const db={from:()=>qConfig,rpc:async(_name:string,args:Record<string,string>)=>{calls++;assert.equal(args.p_user,'44');return {data:true};}};
  const id='674ea64c-8477-42a5-9f5a-12d78b9cbc90';
  const q={data:'c47:p:'+id,from:{id:44},id:'delivery',message:{chat:{id:44,type:'private'}}};
  assert.equal(await cell47TelegramCallback(db,'',{callback_query:{...q,message:{chat:{id:22,type:'private'}}}}),true);

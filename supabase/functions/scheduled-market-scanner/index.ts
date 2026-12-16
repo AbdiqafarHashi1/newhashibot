@@ -98,31 +98,32 @@ Deno.serve(async (req: Request) => {
       errors.push(auth.error);
       return jsonResponse({ success: false, wrapper: "scheduled-market-scanner", run_type: "scheduled", market_scanner_called: false, outcome_called: false, warnings, errors }, auth.status);
     }
+    supabaseForCatch = supabase;
+
+    const { data: cfg, error: cfgError } = await supabase.from("scanner_config").select("*").eq("id", 1).maybeSingle();
+    appendWarning(warnings, cfgError?.message ? `scanner_config read warning: ${cfgError.message}` : undefined);
+
+    if (cfgError || cfg?.is_enabled !== true) {
+      const reason = "scanner_disabled";
+      warnings.push(reason);
+      await finishScheduledRun(supabase, runId, { status: "failed", error_message: reason }, warnings);
+      return jsonResponse({ success: false, wrapper: "scheduled-market-scanner", run_type: "scheduled", run_id: runId, skipped: true, reason, market_scanner_called: false, outcome_called: false, warnings, errors });
+    }
+    if (cfg?.schedule_enabled !== true) {
+      const reason = "schedule_disabled";
+      await supabase.from("scanner_config").update({ heartbeat_status: "inactive", heartbeat_updated_at: new Date().toISOString() }).eq("id", 1);
+      warnings.push(reason);
+      await finishScheduledRun(supabase, runId, { status: "failed", error_message: reason }, warnings);
+      return jsonResponse({ success: false, wrapper: "scheduled-market-scanner", run_type: "scheduled", run_id: runId, skipped: true, reason, heartbeat_status: "inactive", market_scanner_called: false, outcome_called: false, warnings, errors });
+    }
+
+    runId = await createScheduledRun(supabase, source);
     const isCronWake = ["scanner_cron_secret", "hashibot_cron_token_env", "cron_pg_token_header", "service_role"].includes(auth.method);
     const propWake = isCronWake ? wakePropScheduler(Deno.env.get("BYBIT_PROP_WAKE_URL"), Deno.env.get("BYBIT_PROP_WAKE_SECRET")) : undefined;
     if (propWake) {
       const isolatedTask = propWake.catch(() => console.warn("Isolated Bybit Prop wake-up unavailable"));
       const runtime = (globalThis as typeof globalThis & { EdgeRuntime?: {waitUntil(task:Promise<unknown>):void} }).EdgeRuntime;
       runtime?.waitUntil(isolatedTask);
-    }
-    supabaseForCatch = supabase;
-    runId = await createScheduledRun(supabase, source);
-
-    const { data: cfg, error: cfgError } = await supabase.from("scanner_config").select("*").eq("id", 1).maybeSingle();
-    appendWarning(warnings, cfgError?.message ? `scanner_config read warning: ${cfgError.message}` : undefined);
-
-    if (!cfg?.is_enabled) {
-      const reason = "scanner_disabled";
-      warnings.push(reason);
-      await finishScheduledRun(supabase, runId, { status: "failed", error_message: reason }, warnings);
-      return jsonResponse({ success: false, wrapper: "scheduled-market-scanner", run_type: "scheduled", run_id: runId, skipped: true, reason, market_scanner_called: false, outcome_called: false, warnings, errors });
-    }
-    if (!cfg?.schedule_enabled) {
-      const reason = "schedule_disabled";
-      await supabase.from("scanner_config").update({ heartbeat_status: "inactive", heartbeat_updated_at: new Date().toISOString() }).eq("id", 1);
-      warnings.push(reason);
-      await finishScheduledRun(supabase, runId, { status: "failed", error_message: reason }, warnings);
-      return jsonResponse({ success: false, wrapper: "scheduled-market-scanner", run_type: "scheduled", run_id: runId, skipped: true, reason, heartbeat_status: "inactive", market_scanner_called: false, outcome_called: false, warnings, errors });
     }
 
     const scannerUrl = `${supabaseUrl}/functions/v1/market-scanner`;

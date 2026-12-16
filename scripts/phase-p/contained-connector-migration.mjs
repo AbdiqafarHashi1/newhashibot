@@ -33,7 +33,7 @@ export const connectorHistorySnapshotSql = `select count(*)::integer as count,
 const runtimePauseControls = {
   scanner_config: {
     is_enabled: false, schedule_enabled: false, auto_send_telegram: false,
-    scan_crypto_enabled: false, scan_forex_enabled: false, signal_enable_forex: false,
+    scan_crypto_enabled: false, scan_forex_enabled: false, signal_enable_crypto: false, signal_enable_forex: false,
     allow_demo_telegram_sending: false, cron_job_active: false,
     binance_monitor_cron_active: false, bybit_monitor_cron_active: false,
     trade_supervisor_cron_active: false, binance_supervisor_enabled: false,

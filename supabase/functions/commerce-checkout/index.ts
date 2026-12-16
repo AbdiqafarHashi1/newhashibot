@@ -14,11 +14,15 @@ Deno.serve(async req=>{
  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!url||!anon||!serviceKey)return reply(503,{state:"READY_FOR_CONFIGURATION"});
  const auth=req.headers.get("Authorization")??""; const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}}}); const {data:{user}}=await userClient.auth.getUser(); if(!user)return reply(401,{state:"BLOCKED",reason:"AUTHENTICATION_REQUIRED"});
- const service=createClient(url,serviceKey),get=await commerceEnvironment(service,key=>Deno.env.get(key)); const body=await req.json().catch(()=>({})); const product=String(body.product_code??""); const provider=String(body.provider??""); const currency=String(body.currency??"");
+ const service=createClient(url,serviceKey); const body=await req.json().catch(()=>({})); const product=String(body.product_code??""); const provider=String(body.provider??""); const currency=String(body.currency??"");
 
  if(!["VIP_SIGNALS","FOUNDING_AUTO_EXECUTION"].includes(product)||!["WHOP","MPESA","PAYPAL"].includes(provider))return reply(422,{state:"BLOCKED",reason:"UNSUPPORTED_PRODUCT_OR_PROVIDER"});
  const providerSettings=await service.from('commerce_provider_configuration').select('enabled,revision,verified_revision,verified_products').eq('provider',provider).maybeSingle();if(providerSettings.error)return reply(503,{state:'BLOCKED',reason:'PAYMENT_CONFIGURATION_UNAVAILABLE'});
- const productEnabled=providerSettings.data?providerSettings.data.enabled===true&&providerSettings.data.revision===providerSettings.data.verified_revision&&Array.isArray(providerSettings.data.verified_products)&&providerSettings.data.verified_products.includes(product):provider!=='PAYPAL'&&get(product==='FOUNDING_AUTO_EXECUTION'?'RELEASE2_COMMERCE_ENABLED':'RELEASE1_SALES_ENABLED')==='true';
+ // Credentials may be restored from the legacy environment; activation may not.
+ // Every new collection needs the current, explicitly verified provider switch.
+ const productEnabled=providerSettings.data?.enabled===true&&providerSettings.data.revision===providerSettings.data.verified_revision&&Array.isArray(providerSettings.data.verified_products)&&providerSettings.data.verified_products.includes(product);
+ if(!productEnabled)return reply(409,{state:'BLOCKED',reason:product==='FOUNDING_AUTO_EXECUTION'?'RELEASE2_NOT_AVAILABLE':'RELEASE1_SALES_PAUSED'});
+ const get=await commerceEnvironment(service,key=>Deno.env.get(key));
  const readiness=await service.rpc('market_sales_readiness');if(readiness.error)return reply(503,{state:'BLOCKED',reason:'SERVICE_READINESS_UNAVAILABLE'});
  if(product==='FOUNDING_AUTO_EXECUTION'){
   const id=String(body.execution_account_id??''),owned=await service.from('connected_execution_accounts').select('provider').eq('id',id).eq('customer_id',user.id).maybeSingle();

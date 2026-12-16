@@ -145,6 +145,7 @@ test('the actual combined-scanner migration commits with scanning, entry and mon
         supervisor_paused boolean,auto_repair_paused boolean,telegram_operational_paused boolean,
         prevent_duplicate_symbol_signals boolean,min_score integer);
       insert into scanner_config values(1,false,false,false,false,false,false,false,true,true,true,true,true,85);
+      alter table scanner_config add column signal_enable_crypto boolean default true;
       create table hashibot_scheduler_jobs(job_name text primary key,payload_template jsonb,updated_at timestamptz,
         installed_disabled boolean,enabled_after_certification boolean);
       insert into hashibot_scheduler_jobs values('hashibot_prod_scanner_5m','{}',now(),true,false);
@@ -169,7 +170,7 @@ test('the actual combined-scanner migration commits with scanning, entry and mon
       id:1,is_enabled:false,schedule_enabled:false,scan_forex_enabled:false,scan_crypto_enabled:false,
       auto_send_telegram:false,supervisor_enabled:false,operator_news_brain_enabled:false,
       execution_paused:true,supervisor_paused:true,auto_repair_paused:true,telegram_operational_paused:true,
-      prevent_duplicate_symbol_signals:true,min_score:85,signal_enable_forex:false,
+      prevent_duplicate_symbol_signals:true,min_score:85,signal_enable_crypto:false,signal_enable_forex:false,
     });
     assert.deepEqual((await db.query('select enabled,is_operational,execution_enabled,monitor_enabled,runtime_control,credential_ref,provider_health from connected_execution_accounts order by id')).rows,[
       {enabled:false,is_operational:false,execution_enabled:false,monitor_enabled:false,runtime_control:'PAUSE_NEW_ENTRIES',credential_ref:'unchanged-reference',provider_health:'healthy'},
