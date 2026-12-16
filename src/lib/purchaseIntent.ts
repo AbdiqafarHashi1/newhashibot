@@ -3,7 +3,7 @@ const ATTEMPT_PREFIX = 'hashibot.purchase-attempt.v2.';
 
 export type PurchaseIntent = {
   product: 'FREE_SIGNALS' | 'VIP_SIGNALS' | 'FOUNDING_AUTO_EXECUTION';
-  provider?: 'MPESA' | 'WHOP'; termDays?: 7 | 30; executionAccountId?: string;
+  provider?: 'MPESA' | 'WHOP' | 'PAYPAL'; termDays?: 7 | 30; executionAccountId?: string;
   attribution?: Record<string, string | undefined>;
 };
 export type PurchaseAttemptState = 'READY'|'PENDING'|'UNCERTAIN'|'COMPLETED'|'CANCELLED'|'EXPIRED'|'FAILED';

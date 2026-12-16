@@ -22,7 +22,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
-import { persistTradeManagementTruthByIdentity, persistTradeManagementTruth as upsertTradeManagementTruth, persistTradeManagementTruthRow as upsertTradeManagementTruthRow } from "../_shared/trade-truth/index.ts";
+import { persistTradeManagementTruth as upsertTradeManagementTruth, persistTradeManagementTruthRow as upsertTradeManagementTruthRow } from "../_shared/trade-truth/index.ts";
 import { acquireExecutionLease, releaseExecutionLease, edgeScopeKey, currentEdgeOwnership, currentEdgeProviderCredential, enumerateExecutionAccounts, OperatorCredentialResolutionError, ownershipFields, resolveEdgeProviderCredential, resolveOperatorProviderCredential, runtimeOwnershipFields, withEdgeProviderCredential } from "../_shared/execution-ownership.ts";
 import { deepFreeze, stableFingerprint, type DeepReadonly } from "../_shared/strategy-plan.ts";
 import { assertCertifiedExecutionInput } from "../_shared/certified-runtime.ts";
@@ -516,39 +516,27 @@ async function fetchBinanceSymbolTruth(symbol: string): Promise<BinanceSymbolTru
   return truth;
 }
 
+function retiredLegacyExecutionAction(action: string): Json | null {
+  if (action !== "clean_stale_execution_rows" && action !== "manual_test_flow") return null;
+  return {
+    success: false, blocked: true, action, mutations_attempted: 0,
+    error: action === "clean_stale_execution_rows" ? "LEGACY_UNSCOPED_CLEANUP_DISABLED" : "CERTIFIED_EXECUTION_PLAN_REQUIRED",
+    message: action === "clean_stale_execution_rows"
+      ? "Bulk symbol cleanup is retired. Account monitoring must confirm native order and close evidence for each owned execution."
+      : "This legacy test flow is retired. Use the selected demo account's certified execution and verification flow.",
+  };
+}
+
 async function markSymbolRowsStale(supabase: SupabaseClient, symbol: string, reason: string, signalId?: string): Promise<number> {
-  const { data, error } = await supabase.rpc("mark_stale_testnet_execution_orders", {
-    p_symbol: symbol,
-    p_active_statuses: ACTIVE_STATUSES,
-    p_stale_status: "stale_closed",
-    p_reason: signalId ? `${reason}:${signalId}` : reason,
-  });
-  if (error) throw error;
-  return Number(data ?? 0);
+  // Kept only for the unreachable compatibility body in executeSignal. Never
+  // replace account/instance evidence with one symbol's global credentials.
+  void supabase; void symbol; void reason; void signalId;
+  throw new Error("LEGACY_UNSCOPED_CLEANUP_DISABLED");
 }
 
 async function cleanStaleRowsForSymbols(supabase: SupabaseClient, symbols?: string[]): Promise<Json> {
-  assertLiveTradingImpossible();
-  const query = supabase.from("execution_orders").select("id,symbol,status").eq("exchange", "binance_usdm_testnet").eq("environment", "testnet").in("status", ACTIVE_STATUSES);
-  const { data, error } = symbols && symbols.length > 0 ? await query.in("symbol", symbols) : await query;
-  if (error) throw error;
-  const activeRows = (data ?? []) as Array<{ id: string; symbol: string; status: string }>;
-  const uniqueSymbols = Array.from(new Set(activeRows.map((row) => row.symbol).filter(Boolean)));
-  const cleaned_symbols: string[] = [];
-  const details: Json[] = [];
-  let cleaned_count = 0;
-  for (const symbol of uniqueSymbols) {
-    const truth = await fetchBinanceSymbolTruth(symbol);
-    if (truth.hasExposure) {
-      details.push({ symbol, cleaned: 0, blocked_by_binance_truth: true, positionAmt: truth.positionAmt, openOrders: truth.openOrders.length });
-      continue;
-    }
-    const cleaned = await markSymbolRowsStale(supabase, symbol, "manual_clean_stale_execution_rows_binance_empty");
-    cleaned_count += cleaned;
-    if (cleaned > 0) cleaned_symbols.push(symbol);
-    details.push({ symbol, cleaned, blocked_by_binance_truth: false, positionAmt: truth.positionAmt, openOrders: truth.openOrders.length });
-  }
-  return { success: true, symbols_checked: uniqueSymbols.length, cleaned_count, cleaned_symbols, details };
+  void supabase; void symbols;
+  return retiredLegacyExecutionAction("clean_stale_execution_rows")!;
 }
 
 
@@ -1433,10 +1421,11 @@ async function fetchNativeOpenProtection(symbol?: string): Promise<Json[]> {
   const params = symbol ? { symbol } : {};
   const algoParams = symbol ? { symbol, algoType: "CONDITIONAL" } : { algoType: "CONDITIONAL" };
   const [regular, algo] = await Promise.all([
-    binanceRequest<Array<Json>>("GET", "/fapi/v1/openOrders", params, true).catch(() => []),
-    binanceRequest<Json>("GET", "/fapi/v1/openAlgoOrders", algoParams, true).catch(() => ({ orders: [] })),
+    binanceRequest<Array<Json>>("GET", "/fapi/v1/openOrders", params, true),
+    binanceRequest<Json>("GET", "/fapi/v1/openAlgoOrders", algoParams, true),
   ]);
-  const algoOrders = Array.isArray(algo) ? algo : Array.isArray((algo as Json).orders) ? (algo as { orders: Json[] }).orders : [];
+  const algoOrders = Array.isArray(algo) ? algo : Array.isArray((algo as Json)?.orders) ? (algo as { orders: Json[] }).orders : null;
+  if (!Array.isArray(regular) || !algoOrders) throw new Error("BINANCE_OPEN_ORDER_SOURCE_INCOMPLETE");
   return [...regular, ...algoOrders];
 }
 
@@ -2255,75 +2244,8 @@ function isSignalRow(value: SignalRow | Json): value is SignalRow {
 }
 
 async function manualTestFlow(supabase: SupabaseClient, signalId: string): Promise<Json> {
-  assertLiveTradingImpossible();
-  const validated = await validateSelectedSignal(supabase, signalId);
-  if (!isSignalRow(validated)) return validated;
-  const symbol = validated.symbol;
-  const settings = await getSettings(supabase);
-  const governor = await evaluateGovernor(supabase, settings);
-  if (governor.blocks_execution) return governorPausedPayload(governor, settings);
-  const clean = await cleanStaleRowsForSymbols(supabase, [symbol]);
-  let plan: OrderPlan;
-  try {
-    plan = buildPlan(validated, await getRules(symbol), await capitalSnapshot(settings), settings, governor);
-  } catch (e) {
-    return { success: false, error: "stale_signal_not_executable", reason: e instanceof Error ? e.message : "invalid_selected_signal", signal_id: signalId, symbol };
-  }
-  const execution = await executeSignal(supabase, signalId, true);
-  const truth = await fetchBinanceSymbolTruth(symbol);
-  const openOrders = await binanceRequest<Json[]>("GET", "/fapi/v1/openOrders", { symbol }, true).catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
-  let sync: Json | null = null;
-  if (execution.execution_id) sync = await syncExecution(supabase, String(execution.execution_id));
-  const monitor = await invokeMonitorCron().catch((e) => ({ success: false, error: e instanceof Error ? e.message : String(e) }));
-  const { data: row } = execution.execution_id
-    ? await supabase.from("execution_orders").select("status,quantity,volume,entry_order_id,binance_entry_order_id,sl_order_id,tp1_order_id,tp2_order_id,binance_sl_order_id,binance_tp1_order_id,binance_tp2_order_id,sl_algo_id,tp1_algo_id,tp2_algo_id,sl_client_algo_id,tp1_client_algo_id,tp2_client_algo_id,native_protection_verified,managed_fallback_active,bracket_mode,protection_status,latest_protection_error,tp1_quantity,tp2_quantity,remaining_quantity,raw_exchange_response").eq("id", String(execution.execution_id)).maybeSingle()
-    : { data: null };
-  const { data: monitorSettings } = await supabase
-    .from("execution_settings")
-    .select("latest_monitor_run_at,latest_monitor_status,latest_monitor_result,last_managed_exit_action,open_binance_positions,open_binance_orders")
-    .eq("id", 1)
-    .maybeSingle();
-  const resultRow = (row as Json | null) ?? null;
-  const totalQuantity = resultRow?.quantity ?? resultRow?.volume ?? plan.quantity;
-  const managedFallbackActive = Boolean(resultRow?.managed_fallback_active) || (String(resultRow?.bracket_mode ?? "") === "managed_exit_fallback" && String(resultRow?.protection_status ?? "") === "protected_managed");
-  const protectedState = ["protected", "protected_native", "protected_managed"].includes(String(resultRow?.protection_status ?? ""));
-  const bracketState = ["exchange_native", "managed_exit_fallback"].includes(String(resultRow?.bracket_mode ?? ""));
-  const monitorStateConfirmed = Boolean((monitor as Json).success && protectedState && bracketState);
-  return {
-    success: true,
-    signal_id: signalId,
-    symbol,
-    steps: { clean, dry_run: { success: true, plan }, execute: execution, fetch_binance_truth: { position: truth.positionRisk, open_orders: truth.openOrders }, fetch_binance_open_orders: openOrders, sync, monitor_cron_confirmation: monitor },
-    result: {
-      entry_submitted: Boolean(resultRow?.entry_order_id ?? resultRow?.binance_entry_order_id),
-      entry_order_status: (resultRow as Json | null)?.status ?? execution.status ?? execution.reason ?? "unknown",
-      binance_truth_fetched: true,
-      position_detected: Math.abs(truth.positionAmt) > 0,
-      position_status: truth.hasExposure ? "open_on_binance" : "no_open_binance_position",
-      native_sl_order_detected: nativeOrderCreated(resultRow, "sl_algo_id") || nativeOrderCreated(resultRow, "binance_sl_order_id") || nativeOrderCreated(resultRow, "sl_order_id"),
-      native_tp1_order_detected: nativeOrderCreated(resultRow, "tp1_algo_id") || nativeOrderCreated(resultRow, "binance_tp1_order_id") || nativeOrderCreated(resultRow, "tp1_order_id"),
-      native_tp2_order_detected: nativeOrderCreated(resultRow, "tp2_algo_id") || nativeOrderCreated(resultRow, "binance_tp2_order_id") || nativeOrderCreated(resultRow, "tp2_order_id"),
-      managed_fallback_active: managedFallbackActive,
-      tp1_quantity: resultRow?.tp1_quantity ?? plan.tp1Quantity,
-      tp2_quantity: resultRow?.tp2_quantity ?? plan.tp2Quantity,
-      total_quantity: totalQuantity,
-      tp1_quantity_pct: quantityPct(resultRow?.tp1_quantity ?? plan.tp1Quantity, totalQuantity),
-      tp2_quantity_pct: quantityPct(resultRow?.tp2_quantity ?? plan.tp2Quantity, totalQuantity),
-      protection_status: resultRow?.protection_status ?? null,
-      bracket_mode: resultRow?.bracket_mode ?? null,
-      protected_or_managed: protectedState,
-      monitor_cron_confirmed_protection_state: monitorStateConfirmed,
-      monitor_ready: monitorStateConfirmed || managedFallbackActive || protectedState,
-      native_verified: Boolean(resultRow?.native_protection_verified),
-      sl_algo_id: resultRow?.sl_algo_id ?? null,
-      tp1_algo_id: resultRow?.tp1_algo_id ?? null,
-      tp2_algo_id: resultRow?.tp2_algo_id ?? null,
-      monitor_status: (monitorSettings as Json | null)?.latest_monitor_status ?? null,
-      monitor_run_at: (monitorSettings as Json | null)?.latest_monitor_run_at ?? null,
-      monitor_result: (monitorSettings as Json | null)?.latest_monitor_result ?? null,
-      latest_protection_error: resultRow?.latest_protection_error ?? null,
-    },
-  };
+  void supabase; void signalId;
+  return retiredLegacyExecutionAction("manual_test_flow")!;
 }
 
 
@@ -2466,6 +2388,12 @@ type ProviderExposure = {
 };
 
 function activeExposurePositions(providerName: "binance" | "bybit", raw: Json[]): Json[] {
+  if (!Array.isArray(raw) || raw.some(row => {
+    const quantity = providerName === "binance" ? row?.positionAmt : row?.size ?? row?.positionAmt;
+    return !row || typeof row.symbol !== "string" || !row.symbol.trim()
+      || quantity === null || quantity === undefined || String(quantity).trim() === ""
+      || !Number.isFinite(Number(quantity));
+  })) throw new Error("NATIVE_POSITION_SOURCE_INCOMPLETE");
   return raw.filter((row) => Math.abs(Number(providerName === "binance" ? row.positionAmt : row.size ?? row.positionAmt ?? 0)) > 0);
 }
 
@@ -2483,8 +2411,9 @@ async function fetchProviderExposure(providerName: "binance" | "bybit"): Promise
       bybitRequest<Json>("GET", "/v5/position/list", { category: "linear", settleCoin: "USDT" }),
       bybitRequest<Json>("GET", "/v5/order/realtime", { category: "linear", settleCoin: "USDT", openOnly: 0 }),
     ]);
-    const positions = activeExposurePositions(providerName, (((positionsResult as Json).list ?? []) as Json[]));
-    const openOrders = (((ordersResult as Json).list ?? []) as Json[]);
+    if (!Array.isArray(positionsResult?.list) || !Array.isArray(ordersResult?.list) || positionsResult.nextPageCursor || ordersResult.nextPageCursor) throw new Error("BYBIT_ACCOUNT_SOURCE_INCOMPLETE");
+    const positions = activeExposurePositions(providerName, positionsResult.list as Json[]);
+    const openOrders = ordersResult.list as Json[];
     return { wallet_reachable: true, positions, open_orders: openOrders, fetch_duration_ms: Date.now() - started, error: null, exchange_call_count: 2 };
   } catch (e) {
     return { wallet_reachable: false, positions: [], open_orders: [], fetch_duration_ms: Date.now() - started, error: e instanceof Error ? e.message : String(e), exchange_call_count: providerName === "binance" ? 3 : 2 };
@@ -2537,23 +2466,21 @@ async function syncTradeManagementTruthFromExposure(supabase: SupabaseClient, pr
     if (row.protection_status === "protected") protectedCount += 1; else unsafeCount += 1;
     await upsertTradeManagementTruthRow(supabase, { ...row, ...runtimeOwnershipFields(ownership) }, { onConflict: "execution_scope_key,provider,environment,symbol,side" });
   }
-  const { data: existing } = await supabase.from("trade_management_truth").select("provider,environment,symbol,side").eq("execution_scope_key", ownership.execution_scope_key).eq("provider", providerName).eq("environment", environment).neq("protection_status", "closed");
-  let closedMarked = 0;
-  for (const row of ((existing ?? []) as Json[])) {
-    if (!openSymbols.has(String(row.symbol))) {
-      await persistTradeManagementTruthByIdentity(supabase, {execution_scope_key:ownership.execution_scope_key,provider:providerName,environment,symbol:String(row.symbol),side:row.side}, { protection_status: "closed", monitor_status: "closed", latest_sync_at: now, last_action_taken: "mark_closed_exchange_truth", updated_at: now });
-      closedMarked += 1;
-    }
-  }
+  const { data: existing, error: truthReadError } = await supabase.from("trade_management_truth").select("provider,environment,symbol,side").eq("execution_scope_key", ownership.execution_scope_key).eq("provider", providerName).eq("environment", environment).neq("protection_status", "closed");
+  if (truthReadError) throw new Error("ACCOUNT_TRADE_TRUTH_UNAVAILABLE");
+  // This overview has current positions/orders, not terminal entry/exit fills.
+  // Absence cannot close pending submissions or replace account monitor evidence.
+  const pendingTruth = ((existing ?? []) as Json[]).filter(row => !openSymbols.has(String(row.symbol)));
+  const pendingExecutionIds: string[] = [];
 
-  // Strict reconciliation trigger for execution_orders
-  const activeStatuses = ["pending", "entry_submitted", "entry_filled", "protected", "protected_native", "pending_protection", "protection_pending", "protection_failed", "protection_recovered", "protected_managed", "pending_managed_protection", "partially_closed"];
-  const { data: activeExecutions } = await supabase.from("execution_orders")
+  // Update current native position observations within this exact account only.
+  const { data: activeExecutions, error: executionReadError } = await supabase.from("execution_orders")
     .select("*")
     .eq("execution_provider", providerName)
     .eq("execution_scope_key", ownership.execution_scope_key)
     .eq("environment", environment)
-    .in("status", activeStatuses);
+    .in("status", ACTIVE_STATUSES);
+  if (executionReadError) throw new Error("ACCOUNT_EXECUTIONS_UNAVAILABLE");
 
   if (activeExecutions && activeExecutions.length > 0) {
     for (const exec of activeExecutions) {
@@ -2563,16 +2490,7 @@ async function syncTradeManagementTruthFromExposure(supabase: SupabaseClient, pr
       const hasPos = posAmt > 0;
 
       if (!hasPos) {
-        // If there is no position on the exchange, this execution order is closed!
-        await supabase.from("execution_orders").update({
-          status: "closed_synced",
-          protection_status: "unprotected",
-          native_protection_verified: false,
-          remaining_quantity: 0,
-          current_position_size: 0,
-          last_monitor_action: "sync_all_positions_now_reconciliation",
-          updated_at: now
-        }).eq("id", exec.id);
+        pendingExecutionIds.push(String(exec.id));
       } else {
         // If there is a position, let's sync the SL/TP status from the exchange's open orders!
         const symbolOrders = exposure.open_orders.filter(o => String(o.symbol).toUpperCase() === execSymbol);
@@ -2580,7 +2498,7 @@ async function syncTradeManagementTruthFromExposure(supabase: SupabaseClient, pr
         const confirmed = classifyRawProtection(providerName, rowLike, symbolOrders);
         const ok = confirmed.status === "protected";
         
-        await supabase.from("execution_orders").update({
+        const updated = await supabase.from("execution_orders").update({
           status: ok ? "protected_native" : "entry_filled",
           protection_status: confirmed.status === "protected" ? "protected_native" : confirmed.status,
           native_protection_verified: ok,
@@ -2591,12 +2509,14 @@ async function syncTradeManagementTruthFromExposure(supabase: SupabaseClient, pr
           tp2_order_id: String(confirmed.tp2?.orderId ?? confirmed.tp2?.algoId ?? "") || null,
           last_monitor_checked_at: now,
           updated_at: now
-        }).eq("id", exec.id);
+        }).eq("id", exec.id).eq("execution_scope_key", ownership.execution_scope_key).eq("execution_provider", providerName).eq("environment", environment);
+        if (updated.error) throw new Error("ACCOUNT_POSITION_OBSERVATION_NOT_SAVED");
       }
     }
   }
 
-  return { success: true, provider: providerName, wallet_reachable: true, positions_fetch_success: true, orders_fetch_success: true, open_positions_found: rows.length, open_orders_found: exposure.open_orders.length, protected_count: protectedCount, unsafe_count: unsafeCount, closed_marked: closedMarked, latest_sync_at: now, rows };
+  const pendingReconciliation = pendingExecutionIds.length + pendingTruth.length;
+  return { success: pendingReconciliation === 0, provider: providerName, wallet_reachable: true, positions_fetch_success: true, orders_fetch_success: true, open_positions_found: rows.length, open_orders_found: exposure.open_orders.length, protected_count: protectedCount, unsafe_count: unsafeCount, closed_marked: 0, pending_reconciliation_count: pendingReconciliation, execution_rows_awaiting_terminal_evidence: pendingExecutionIds, blocker: pendingReconciliation ? "NATIVE_TERMINAL_EVIDENCE_REQUIRED" : null, latest_sync_at: now, rows };
 }
 
 async function syncTradeManagementTruth(supabase: SupabaseClient, providerName: "binance" | "bybit", selection?: { customerId?: string; accountId?: string }): Promise<Json> {
@@ -2914,8 +2834,9 @@ async function runTradeSupervisorForProviderWithContext(supabase: SupabaseClient
     duplicate_orders_found: duplicateFound,
     duplicate_orders_cancelled: 0,
     latest_run: latestRun,
-    latest_success: exposure.wallet_reachable === true && unsafeRows.length === 0,
-    latest_error: exposure.error ?? unsafeRows[0]?.latest_error ?? repairs.find((r) => r.successful === false)?.blocker ?? null,
+    latest_success: exposure.wallet_reachable === true && afterSync.success === true && unsafeRows.length === 0,
+    latest_error: exposure.error ?? afterSync.blocker ?? unsafeRows[0]?.latest_error ?? repairs.find((r) => r.successful === false)?.blocker ?? null,
+    pending_reconciliation_count: Number(afterSync.pending_reconciliation_count ?? 0),
     telegram_admin_sent: false,
     duration_ms: Date.now() - cycleStarted,
     fetch_duration_ms: exposure.fetch_duration_ms,
@@ -3321,8 +3242,10 @@ Deno.serve(async (req: Request) => {
   try {
     const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
     await requireAdminOrInternal(req, supabase);
-    const body = await req.json().catch(() => ({})) as { action?: Action; signal_id?: string; symbol?: string; execution_id?: string; manual?: boolean; settings?: Json; provider?: string; source?: string; execution_plan?: unknown; expected_policy_version?: string; eligibility_decision?: EligibilityDecision };
+    const body = await req.json().catch(() => ({})) as { action?: Action; signal_id?: string; symbol?: string; execution_id?: string; manual?: boolean; settings?: Json; provider?: string; customer_id?: string; account_id?: string; source?: string; execution_plan?: unknown; expected_policy_version?: string; eligibility_decision?: EligibilityDecision };
     const action = body.action ?? "status";
+    const retired = retiredLegacyExecutionAction(action);
+    if (retired) return new Response(JSON.stringify(retired), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
     let payload: Json;
     if (action === "adopt_execution_plan") payload = await adoptCertifiedExecutionPlan(supabase, body.execution_plan, String(body.expected_policy_version ?? ""), body.eligibility_decision ?? null);
     else if (action === "status") payload = await statusPayload(supabase);

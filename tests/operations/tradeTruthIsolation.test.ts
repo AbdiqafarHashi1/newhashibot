@@ -14,3 +14,22 @@ test('same provider and symbol updates are constrained by the exact customer/acc
  calls.length=0;assert.equal((await updateTradeManagementTruthByIdentity(db,{...identity,execution_scope_key:''},{protection_status:'protected'})).ok,false);assert.equal(calls.length,0);
  assert.equal((await updateTradeManagementTruthByIdentity(db,identity,{account_id:'other'})).ok,false);assert.equal(calls.length,0);
 });
+test('orphan-position row persists its validated fallback status into the required database field',async()=>{
+ const stored:Record<string,unknown>[]=[];
+ const db={
+  rpc:async()=>({error:null}),
+  from:()=>({
+   upsert(row:Record<string,unknown>){
+    stored.push(row);
+    return {select:()=>({single:async()=>row.status==null
+     ? {data:null,error:{message:'null value in column status violates not-null constraint'}}
+     : {data:{id:'truth-a'},error:null}})};
+   },
+  }),
+ };
+ const row={customer_id:'customer-a',account_id:'account-a',execution_instance_id:'instance-a',execution_scope_key:'customer-a:bybit:account-a:instance-a',provider:'bybit',environment:'demo',symbol:'BTCUSDT',side:'buy',protection_status:'unprotected_failed'};
+ assert.equal((await upsertTradeManagementTruthRow(db,row)).ok,true);
+ assert.equal(stored[0].status,'unprotected_failed');assert.equal(stored[0].side,'long');
+ assert.equal((await upsertTradeManagementTruthRow(db,{...row,status:'manual_review'})).ok,true);
+ assert.equal(stored[1].status,'manual_review');
+});

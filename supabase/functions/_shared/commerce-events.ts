@@ -1,4 +1,4 @@
-export type Provider = "WHOP" | "MPESA";
+export type Provider = "WHOP" | "MPESA" | "PAYPAL";
 export type NormalizedPaymentStatus = "PENDING"|"SUCCEEDED"|"FAILED"|"CANCEL_AT_PERIOD_END"|"CANCELLED"|"EXPIRED"|"REFUNDED"|"PARTIALLY_REFUNDED"|"DISPUTED"|"CHARGEBACK"|"REVERSED";
 export interface NormalizedCommerceEvent {
   schemaVersion:"phase-i/1"; provider:Provider; providerEventId:string; providerEventType:string;

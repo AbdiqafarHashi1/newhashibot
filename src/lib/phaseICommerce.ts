@@ -1,5 +1,5 @@
 /** Phase I's provider-neutral commerce contracts. Database RPCs remain the production authority. */
-export type CommerceProvider = 'WHOP' | 'MPESA';
+export type CommerceProvider = 'WHOP' | 'MPESA' | 'PAYPAL';
 export type ProductCode = 'FREE_SIGNALS' | 'VIP_SIGNALS' | 'FOUNDING_AUTO_EXECUTION';
 export type CheckoutState = 'CREATED'|'SLOT_RESERVED'|'PROVIDER_PENDING'|'ACTION_REQUIRED'|'COMPLETED'|'EXPIRED'|'CANCELLED'|'FAILED'|'REVIEW_REQUIRED';
 export type PaymentState = 'CREATED'|'PENDING'|'AUTHORIZED'|'SUCCEEDED'|'FAILED'|'CANCELLED'|'EXPIRED'|'REFUNDED'|'PARTIALLY_REFUNDED'|'DISPUTED'|'CHARGEBACK'|'REVERSED'|'REVIEW_REQUIRED';
