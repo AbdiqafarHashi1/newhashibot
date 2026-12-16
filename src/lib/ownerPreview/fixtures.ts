@@ -30,7 +30,7 @@ export const previewAccounts = [
 export function createPreviewTables(): Record<string, PreviewRow[]> {
   const tables: Record<string, PreviewRow[]> = {};
   const put = (names: string[], rows: PreviewRow[]) => names.forEach(name => { tables[name] = structuredClone(rows); });
-  put(['profiles'], previewCustomers);
+  put(['hashibot_profiles'], previewCustomers);
   put(['execution_accounts_safe', 'execution_accounts', 'connected_execution_accounts'], previewAccounts);
   put(['mt5_accounts', 'mt5_accounts_safe'], previewAccounts.filter(a => a.provider === 'MT5'));
   put(['packages'], [

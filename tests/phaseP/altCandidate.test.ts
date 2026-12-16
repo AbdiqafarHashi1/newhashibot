@@ -31,7 +31,7 @@ class ConnectedDb extends Db {
  enqueueArgs:Parameters<Db['rpc']>[1]=null;
  override async rpc(name:string,args:Parameters<Db['rpc']>[1]){if(name==='enqueue_phase_p_job'){this.enqueueArgs=args;this.job=job('REPLAY',args.p_payload);this.job.configuration_hash=args.p_hash;return {data:{id:this.job.id,run_id:this.job.run_id,status:'QUEUED'},error:null};}return super.rpc(name,args);}
 }
-async function fixture(){const db=new ConnectedDb();db.tables.profiles=[{id:'owner',role:'admin'}];const ids=['00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002'];db.tables.validation_datasets=[];db.tables.validation_dataset_candles=[];
+async function fixture(){const db=new ConnectedDb();db.tables.hashibot_profiles=[{id:'owner',role:'admin'}];const ids=['00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002'];db.tables.validation_datasets=[];db.tables.validation_dataset_candles=[];
  for(const [i,rows]of [btc,alt].entries()){const hash=await hashValidationDataset(rows);db.tables.validation_datasets.push({id:ids[i],created_by:'owner',status:'READY',row_count:rows.length,dataset_hash:hash,symbol:rows[0].symbol,timeframe:'15m',source:'BINANCE'});db.tables.validation_dataset_candles.push(...rows.map(c=>({...storedValidationCandle(c),dataset_id:ids[i]})));}
  const body={action:'submit',kind:'REPLAY',researchCandidateId:ALT_CANDIDATE_ID,idempotencyKey:'alt-test-001',datasetIds:ids,start:at,end:new Date(decision+7200000).toISOString(),maxCycles:32};
  return {db,body};

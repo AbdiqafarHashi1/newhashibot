@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { invokeInternalFunction, type InternalInvokeResult, type Json } from "../_shared/operator-invocation.ts";
-import { RUNTIME_PROOF_TARGETS, runtimeProofProviders, selectRuntimeProofAccount, validateRuntimeProofAccount, type RuntimeProofAccount, type RuntimeProofProvider } from "../_shared/runtime-proof-routing.ts";
+import { RUNTIME_PROOF_TARGETS, runtimeProofProviders, runtimeProofPayload, validateRuntimeProofAccount, type RuntimeProofAccount, type RuntimeProofProvider } from "../_shared/runtime-proof-routing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +36,7 @@ async function verifyAdmin(req: Request, supabase: ReturnType<typeof createClien
   if (!token) return { ok: false, status: 401, error: "Unauthorized", userId: null };
   const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
   if (authErr || !user) return { ok: false, status: 401, error: "Unauthorized", userId: null };
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("hashibot_profiles").select("role").eq("id", user.id).maybeSingle();
   if (!profile || profile.role !== "admin") return { ok: false, status: 403, error: "Forbidden", userId: user.id };
   return { ok: true, status: 200, error: null, userId: user.id };
 }
@@ -103,29 +103,21 @@ async function invokeRoute(route: ActionRoute, actionId: string, correlationId: 
   return await invokeInternalFunction({ target: route.target, payload: route.payload, correlationId, actionId, timeoutMs: route.timeoutMs, idempotencyKey: route.idempotencyKey });
 }
 
-const RUNTIME_PROOF_ACCOUNT_COLUMNS = "id,customer_id,account_id,provider,environment,enabled,is_operational,execution_enabled";
+const RUNTIME_PROOF_ACCOUNT_COLUMNS = "id,customer_id,account_id,provider,environment,enabled,is_operational,execution_enabled,execution_instance_id,credential_ref";
 
 async function resolveRuntimeProofAccount(
   supabase: ReturnType<typeof createClient>, provider: RuntimeProofProvider,
   selection: { customerId?: string; accountId?: string }, useExplicit: boolean,
 ): Promise<RuntimeProofAccount> {
   const expected = RUNTIME_PROOF_TARGETS[provider];
-  if (useExplicit && selection.accountId) {
-    let query = supabase.from("connected_execution_accounts").select(RUNTIME_PROOF_ACCOUNT_COLUMNS).eq("account_id", selection.accountId);
-    if (selection.customerId) query = query.eq("customer_id", selection.customerId);
-    const { data, error } = await query;
-    if (error) throw new Error("RUNTIME_PROOF_ACCOUNT_LOOKUP_FAILED");
-    if (!data?.length) throw new Error("RUNTIME_PROOF_ACCOUNT_NOT_FOUND");
-    if (data.length !== 1) throw new Error("RUNTIME_PROOF_ACCOUNT_SELECTION_REQUIRED");
-    return validateRuntimeProofAccount(data[0] as RuntimeProofAccount, provider);
-  }
-
-  let query = supabase.from("connected_execution_accounts").select(RUNTIME_PROOF_ACCOUNT_COLUMNS)
-    .eq("provider", provider).eq("environment", expected.environment);
-  if (selection.customerId) query = query.eq("customer_id", selection.customerId);
-  const { data, error } = await query;
+  if(!useExplicit||!selection.customerId||!selection.accountId)throw Error('RUNTIME_PROOF_ACCOUNT_SELECTION_REQUIRED');
+  const {data,error}=await supabase.from("connected_execution_accounts").select(RUNTIME_PROOF_ACCOUNT_COLUMNS)
+    .eq("provider", provider).eq("environment", expected.environment)
+    .eq("customer_id",selection.customerId).eq("account_id",selection.accountId).limit(2);
   if (error) throw new Error("RUNTIME_PROOF_ACCOUNT_LOOKUP_FAILED");
-  return selectRuntimeProofAccount((data ?? []) as RuntimeProofAccount[], provider);
+  if(!data?.length)throw Error('RUNTIME_PROOF_ACCOUNT_NOT_FOUND');
+  if(data.length!==1)throw Error('RUNTIME_PROOF_ACCOUNT_SELECTION_REQUIRED');
+  return validateRuntimeProofAccount(data[0] as RuntimeProofAccount,provider);
 }
 
 async function setControl(supabase: ReturnType<typeof createClient>, action: Action) {
@@ -200,12 +192,14 @@ async function runAction(supabase: ReturnType<typeof createClient>, action: Acti
 
   if (action === "test_execution_account_credentials") {
     const id = String(body.id ?? "");
-    const { data: account, error } = await supabase.from("connected_execution_accounts").select("id,customer_id,account_id,provider,environment,credential_ref").eq("id", id).maybeSingle();
+    if(!id)throw Error('RUNTIME_PROOF_ACCOUNT_SELECTION_REQUIRED');
+    const { data: account, error } = await supabase.from("connected_execution_accounts").select(RUNTIME_PROOF_ACCOUNT_COLUMNS).eq("id", id).maybeSingle();
     if (error) throw error;
     if (!account) throw new Error("canonical_account_not_found");
     if (!account.credential_ref) throw new Error("opaque_credential_ref_not_assigned");
-    const target = account.provider === "bybit" ? "bybit-demo-execution" : "binance-testnet-execution";
-    const result = await invokeInternalFunction({ target, payload: { action: "status", reachability_only: true, customer_id: account.customer_id, account_id: account.account_id }, correlationId, actionId, timeoutMs: 12000 });
+    if(account.provider!=='bybit'&&account.provider!=='binance')throw Error('RUNTIME_PROOF_ACCOUNT_PROVIDER_MISMATCH');
+    const target = RUNTIME_PROOF_TARGETS[account.provider as RuntimeProofProvider].target;
+    const result = await invokeInternalFunction({ target, payload: { ...runtimeProofPayload(account as RuntimeProofAccount,account.provider as RuntimeProofProvider),source:FUNCTION_NAME }, correlationId, actionId, timeoutMs: 12000 });
     await supabase.from("connected_execution_accounts").update({ provider_health: result.ok ? "reachable" : "auth_failed", last_synchronized_at: new Date().toISOString(), last_error: result.ok ? null : result.errorMessage }).eq("id", id);
     return { success: result.ok, target, responseBody: { api_reachable: result.ok, canonical_account_configured: true, execution_adoption_changed: false }, durationMs: result.durationMs };
   }
@@ -408,7 +402,7 @@ async function runAction(supabase: ReturnType<typeof createClient>, action: Acti
     checks.push({ name: "Authentication / Session", category: "Auth", status: "PASS", detail: "Admin JWT session verified successfully." });
 
     // 2. Database Connection
-    const { error: dbErr } = await supabase.from("profiles").select("id").limit(1);
+    const { error: dbErr } = await supabase.from("hashibot_profiles").select("id").limit(1);
     checks.push({ name: "Database Ledger", category: "Core", status: dbErr ? "FAIL" : "PASS", detail: dbErr ? dbErr.message : "Database connected. Query verified." });
 
     // 3. Required Migrations
@@ -433,12 +427,10 @@ async function runAction(supabase: ReturnType<typeof createClient>, action: Acti
     checks.push({ name: "Account Truth Freshness", category: "Data Contract", status: lastSyncAgeSec !== null && lastSyncAgeSec < 600 ? "PASS" : "WARNING", detail: lastSyncAgeSec !== null ? `Account truth updated ${lastSyncAgeSec}s ago.` : "No account truth records found." });
 
     // 8. Binance Credentials
-    const binanceProof = await invokeInternalFunction({ target: "binance-testnet-execution", payload: { action: "prove_binance_trade_management", source: FUNCTION_NAME }, correlationId, actionId: `${actionId}:binance-test`, timeoutMs: 10000 });
-    checks.push({ name: "Binance Provider Credentials & Route", category: "Exchange", status: binanceProof.ok ? "PASS" : "WARNING", detail: binanceProof.ok ? "Binance API & Testnet execution route verified." : (binanceProof.errorMessage ?? "Binance route returned non-200") });
+    checks.push({ name: "Binance Provider Credentials & Route", category: "Exchange", status: "BLOCKED", detail: "Choose a connected Binance account and run its read-only credential proof." });
 
     // 9. Bybit Credentials
-    const bybitProof = await invokeInternalFunction({ target: "bybit-demo-execution", payload: { action: "prove_bybit_trade_management", source: FUNCTION_NAME }, correlationId, actionId: `${actionId}:bybit-test`, timeoutMs: 10000 });
-    checks.push({ name: "Bybit Provider Credentials & Route", category: "Exchange", status: bybitProof.ok ? "PASS" : "WARNING", detail: bybitProof.ok ? "Bybit Demo execution route verified." : (bybitProof.errorMessage ?? "Bybit route returned non-200") });
+    checks.push({ name: "Bybit Provider Credentials & Route", category: "Exchange", status: "BLOCKED", detail: "Choose a connected Bybit account and run its read-only credential proof." });
 
     // 10. MT5 Bridge
     // execution_enabled is the canonical MT5 adoption flag.  A disabled account
@@ -517,7 +509,8 @@ async function runAction(supabase: ReturnType<typeof createClient>, action: Acti
       const target = provider === "bybit" ? "bybit-demo-execution" : "binance-testnet-execution";
       const customerId = String(body.customer_id ?? "");
       const accountId = String(body.account_id ?? "");
-      const result = await invokeInternalFunction({ target, payload: { action: proofAction, source: FUNCTION_NAME, customer_id: customerId || undefined, account_id: accountId || undefined }, correlationId, actionId, timeoutMs: 12000 });
+      const account=await resolveRuntimeProofAccount(supabase,provider as RuntimeProofProvider,{customerId,accountId},true);
+      const result = await invokeInternalFunction({ target, payload: { ...runtimeProofPayload(account,provider as RuntimeProofProvider),source:FUNCTION_NAME }, correlationId, actionId, timeoutMs: 12000 });
       return { success: result.ok, target, responseBody: result, durationMs: result.durationMs };
     }
     return runAction(supabase, "run_runtime_proof", undefined, actionId, correlationId, bodyObj);
@@ -579,13 +572,13 @@ async function runAction(supabase: ReturnType<typeof createClient>, action: Acti
     const checks: Json[] = [];
     const results: InternalInvokeResult[] = [];
     for (const name of providers) {
-      // An explicit identity is scoped to an explicitly selected provider. In an
-      // `all` proof every provider deliberately uses its own operational account.
+      // Proof requires a selected account and provider. A fleet/global fallback
+      // cannot establish which customer's paused credentials were inspected.
       const account = await resolveRuntimeProofAccount(supabase, name, selection, providers.length === 1);
       const target = RUNTIME_PROOF_TARGETS[name];
       const result = await invokeInternalFunction({
         target: target.target,
-        payload: { action: target.action, source: FUNCTION_NAME, customer_id: account.customer_id, account_id: account.account_id },
+        payload: { ...runtimeProofPayload(account,name),source:FUNCTION_NAME },
         correlationId, actionId: `${actionId}:${name}-proof`, timeoutMs: 12000,
       });
       results.push(result);

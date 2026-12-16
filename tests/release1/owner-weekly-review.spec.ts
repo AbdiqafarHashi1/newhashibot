@@ -21,7 +21,7 @@ async function fixture(page: Page, options: {partial?: boolean; blocked?: boolea
   await page.route('**/*.supabase.co/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/auth/v1/user')) return route.fulfill({json: user});
-    if (path.endsWith('/profiles')) return route.fulfill({json: {...user, full_name: 'Owner test', role: 'admin'}});
+    if (path.endsWith('/hashibot_profiles')) return route.fulfill({json: {...user, full_name: 'Owner test', role: 'admin'}});
     if (path.endsWith('/market-scanner')) return route.fulfill({json: {telegram_enabled: false}});
     if (path.endsWith('/phase-o-agents')) {
       const body = route.request().postDataJSON();

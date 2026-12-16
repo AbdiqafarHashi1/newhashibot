@@ -99,7 +99,8 @@ Deno.serve(async req => {
     try { body = await req.json(); } catch { throw new ApiError('INVALID_JSON', 'Request body must be valid JSON.', 400); }
     operation = String(body.action ?? 'unknown');
     safeContext = { action: operation, actor_id: user.id };
-    const {data:mutationActor,error:mutationRoleError}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
+    const {data:mutationActor,error:mutationRoleError}=await db.from('hashibot_profiles').select('role').eq('id',user.id).maybeSingle();
+    if(mutationRoleError||!mutationActor)throw new ApiError('HASHIBOT_ACCOUNT_REQUIRED','A current HashiBot account is required.',403);
     if(mutationRoleError||(mutationActor?.role!=='admin'&&body.action!=='history_status'))throw new ApiError('CUSTOMER_TRADING_VIEW_ONLY','Your administrator manages trading account changes.',403);
 
     if (body.action === 'connect') {
@@ -118,7 +119,7 @@ Deno.serve(async req => {
       const ownerKind = String(body.ownerKind ?? 'customer');
       if (!['investor', 'master'].includes(capability) || !['system', 'customer'].includes(ownerKind)) throw new ApiError('INVALID_SECURITY_CLASSIFICATION', 'Owner kind or credential capability is invalid.', 400);
 
-      const { data: actorProfile, error: profileError } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
+      const { data: actorProfile, error: profileError } = await db.from('hashibot_profiles').select('role').eq('id', user.id).maybeSingle();
       if (profileError) databaseFailure('owner_resolution', profileError);
       const isAdmin = actorProfile?.role === 'admin';
       const requestedOwner = String(body.ownerId ?? user.id);
@@ -158,7 +159,7 @@ Deno.serve(async req => {
     const { data: owned, error: ownedError } = await db.from('mt5_accounts').select('id,user_id,bridge_id').eq('id', accountId).maybeSingle();
     if (ownedError) databaseFailure('ownership_read', ownedError);
     if (!owned) throw new ApiError('NOT_FOUND', 'MT5 account was not found.', 404);
-    const { data: actorProfile } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    const { data: actorProfile } = await db.from('hashibot_profiles').select('role').eq('id', user.id).maybeSingle();
     if (owned.user_id !== user.id && actorProfile?.role !== 'admin') throw new ApiError('NOT_FOUND', 'MT5 account was not found.', 404);
     if(body.action==='configure_scanner_feed'){
       try{return reply({state:'SCANNER_FEED_SAVED',feed:await configureDedicatedScannerFeed(db,user.id,{accountId,feedIdentity:String(body.feedIdentity??''),enabled:body.enabled as boolean})})}catch(error){throw new ApiError('SCANNER_FEED_CONFIGURATION_REJECTED',error instanceof Error?error.message:'Feed setup failed',409)}
@@ -210,7 +211,7 @@ Deno.serve(async req => {
       return reply({ status: 'ADOPTED', execution_enabled: true, operational: true, connection_status: 'connected' });
     }
     if (body.action === 'replace_demo_master_credential') {
-      const { data: profile } = await db.from('profiles').select('role').eq('id',user.id).single();
+      const { data: profile } = await db.from('hashibot_profiles').select('role').eq('id',user.id).single();
       const { data: state } = await db.from('mt5_accounts').select('account_type').eq('id',accountId).single();
       if (profile?.role !== 'admin') throw new ApiError('ADMIN_REQUIRED','Administrator authentication is required.',403);
       if (state.account_type !== 'demo') throw new ApiError('MT5_DEMO_ONLY','Credentials may only be replaced for Demo.',409);

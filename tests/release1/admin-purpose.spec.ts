@@ -6,7 +6,7 @@ test('seven primary workspaces, diagnostics and canonical customer support',asyn
  await authenticateAdministrator(page);
  await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
   const path=new URL(route.request().url()).pathname;
-  if(path.endsWith('/profiles'))return route.fulfill({json:[{id:'22222222-2222-4222-8222-222222222222',email:'unlinked@example.test',full_name:'Unlinked customer'}]});
+  if(path.endsWith('/hashibot_profiles'))return route.fulfill({json:[{id:'22222222-2222-4222-8222-222222222222',email:'unlinked@example.test',full_name:'Unlinked customer'}]});
   if(['/phase_h_entitlements','/telegram_memberships','/execution_accounts_safe'].some(table=>path.endsWith(table)))return route.fulfill({json:[],headers:{'content-range':'*/0','access-control-expose-headers':'content-range'}});
   if(path.endsWith('/phase-o-agents')){let b:any={};try{b=route.request().postDataJSON()}catch{/* read */}
    return route.fulfill({json:b.action==='TELEGRAM_MEMBERS'?{data:{links:[],hasMore:false}}:{state:'OK',data:{},sources:[]}});
@@ -61,7 +61,7 @@ for (const {product,shown,hidden} of [
   await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;
    const url=new URL(route.request().url());
    if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
-   if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
+   if(url.pathname.endsWith('/hashibot_profiles'))return route.fulfill({json:{...user,role:'user',full_name:'Workspace Customer'}});
    if(url.pathname.endsWith('/my_vip_market_context')){
     expect(product).toBe('VIP_SIGNALS');
     return route.fulfill({json:[{body:route.request().postDataJSON().p_market==='crypto'?'ETHUSDT support 2400 · resistance 2700':'GBPUSD support 1.28 · resistance 1.32'}]});

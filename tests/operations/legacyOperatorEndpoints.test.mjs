@@ -9,7 +9,7 @@ async function endpoint(name) {
   const client = {
     auth: {async getUser(token) { return {data: {user: token === 'admin' ? {id: 'admin'} : token === 'customer' ? {id: 'customer', user_metadata: {role: 'admin'}} : null}, error: null}; }},
     from(table) {
-      assert.equal(table, 'profiles', 'only authentication may query a table for these requests');
+      assert.equal(table, 'hashibot_profiles', 'only authentication may query a table for these requests');
       let id;
       return {select() { return this; }, eq(key, value) { assert.equal(key, 'id'); id = value; return this; }, async maybeSingle() { return {data: {role: id === 'admin' && state.admin ? 'admin' : 'user'}, error: null}; }};
     },

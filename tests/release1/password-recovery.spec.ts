@@ -36,7 +36,7 @@ async function mockAuth(page: Page, options: { requestError?: boolean; updateErr
         ? { status: 401, json: { code: 'bad_jwt', msg: 'private provider detail' } } : { json: user });
     }
     if (url.pathname.endsWith('/auth/v1/logout')) { state.logouts++; return route.fulfill({ status: 204 }); }
-    if (url.pathname.endsWith('/profiles')) return route.fulfill({ json: { id: user.id, email: user.email, role: 'user', full_name: 'Recovery customer' } });
+    if (url.pathname.endsWith('/hashibot_profiles')) return route.fulfill({ json: { id: user.id, email: user.email, role: 'user', full_name: 'Recovery customer' } });
     return route.fulfill({ json: [] });
   });
   return state;

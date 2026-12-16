@@ -17,7 +17,7 @@ test('Command Center connects business overview to all six trading workspaces an
   await page.route('**/*.supabase.co/**',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path.endsWith('/auth/v1/user'))return route.fulfill({json:user});
-    if(path.endsWith('/profiles'))return route.fulfill({json:{...user,role:'admin',full_name:'Owner fixture'}});
+    if(path.endsWith('/hashibot_profiles'))return route.fulfill({json:{...user,role:'admin',full_name:'Owner fixture'}});
     if(path.endsWith('/saas-launch-status'))return route.fulfill({json:{observedAt:now,configuration:{},checks:[
       {name:'accounts',state:'LOADED',data:[
         {provider:'BYBIT',account_mode:'PERSONAL',phase_h_asset_class:'CRYPTO',execution_enabled:true,runtime_control:'START',last_synchronized_at:now},
@@ -56,7 +56,7 @@ test('unavailable backend leaves workspaces accessible without fabricated accoun
   await page.route('**/*.supabase.co/**',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path.endsWith('/auth/v1/user'))return route.fulfill({json:user});
-    if(path.endsWith('/profiles'))return route.fulfill({json:{...user,role:'admin'}});
+    if(path.endsWith('/hashibot_profiles'))return route.fulfill({json:{...user,role:'admin'}});
     return route.fulfill({status:503,json:{error:'fixture unavailable'}});
   });
   await page.goto('/admin/launch');

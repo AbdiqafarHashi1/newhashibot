@@ -11,7 +11,7 @@ async function mock(page:Page){
   if(url.pathname.endsWith('/auth/v1/user')&&req.method()==='PUT'){state.updates.push(req.postDataJSON());return route.fulfill(state.updateError?{status:422,json:{code:'weak_password',msg:'private provider detail'}}:{json:user});}
   if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
   if(url.pathname.endsWith('/auth/v1/logout')){state.logouts++;return route.fulfill({status:204});}
-  if(url.pathname.endsWith('/profiles'))return route.fulfill({json:{id:user.id,email:user.email,role:'user',full_name:'Invited Customer'}});
+  if(url.pathname.endsWith('/hashibot_profiles'))return route.fulfill({json:{id:user.id,email:user.email,role:'user',full_name:'Invited Customer'}});
   return route.fulfill({json:[]});
  });return state;
 }

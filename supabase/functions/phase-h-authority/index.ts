@@ -41,7 +41,8 @@ Deno.serve(async req=>{
  const service=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
  const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");const {data:{user}}=await service.auth.getUser(token);if(!user)return reply({state:"BLOCKED",reason:"AUTHENTICATION_REQUIRED"},401);
  let body:Record<string,unknown>;try{body=await req.json()}catch{return reply({state:"BLOCKED",reason:"INVALID_JSON"},400)} const action=String(body.action??"");
- const {data:actorProfile,error:actorError}=await service.from('profiles').select('role').eq('id',user.id).maybeSingle();
+ const {data:actorProfile,error:actorError}=await service.from('hashibot_profiles').select('role').eq('id',user.id).maybeSingle();
+ if(actorError||!actorProfile)return reply({state:'BLOCKED',reason:'HASHIBOT_ACCOUNT_REQUIRED'},403);
  if(actorError||!customerTradingActionAllowed(actorProfile?.role,action))return reply({state:'BLOCKED',reason:'CUSTOMER_TRADING_VIEW_ONLY'},403);
  const subjectId=actorProfile?.role==='admin'&&body.customer_id?String(body.customer_id):user.id;
  const audit=async(type:string,account?:string,meta:Record<string,unknown>={})=>{await service.from("phase_h_audit_events").insert({customer_id:subjectId,execution_account_id:account||null,actor_id:user.id,event_type:type,safe_metadata:meta})};
@@ -130,7 +131,7 @@ Deno.serve(async req=>{
   }
   if(action==='activate_all_cost_positive'||action==='activate_growth_product_engines'){if(actorProfile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);const {data,error}=await service.rpc('activate_growth_product_engines',{p_actor:user.id});if(error)throw error;return reply(data);}
   if(action==='install_tested_demo_strategies'){
-   const {data:profile,error:roleError}=await service.from('profiles').select('role').eq('id',user.id).maybeSingle();if(roleError||profile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);
+   const {data:profile,error:roleError}=await service.from('hashibot_profiles').select('role').eq('id',user.id).maybeSingle();if(roleError||profile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);
    const bundle=buildCanonicalDemoBundle(body.strategies,EXECUTION_CANONICAL_REVIEWS);return reply(await installReviewedDemoBundle(service,user.id,bundle));
   }
   if(action==='refresh_account_data'){if(!await owns(String(body.execution_account_id??'')))return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);return reply({state:await refreshProviderReport(String(body.execution_account_id))})}
@@ -165,7 +166,7 @@ Deno.serve(async req=>{
   if(action==='set_account_control'){
    const account=String(body.execution_account_id??''),{data:a,error:readError}=await service.from('connected_execution_accounts').select('id,customer_id').eq('id',account).maybeSingle();
    if(readError||!a)return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403);
-   if(a.customer_id!==user.id){const{data:p}=await service.from('profiles').select('role').eq('id',user.id).maybeSingle();if(p?.role!=='admin')return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403)}
+   if(a.customer_id!==user.id){const{data:p}=await service.from('hashibot_profiles').select('role').eq('id',user.id).maybeSingle();if(p?.role!=='admin')return reply({state:'BLOCKED',reason:'ACCOUNT_OWNERSHIP_REQUIRED'},403)}
    const {data,error}=await service.rpc('set_customer_account_runtime',{p_actor_id:user.id,p_customer_id:a.customer_id,p_account_id:a.id,p_control:String(body.control??'')});
    if(error)return reply({state:'BLOCKED',reason:error.message},409);return reply({state:'RECORDED',data});
   }
@@ -181,7 +182,7 @@ Deno.serve(async req=>{
    return reply({state:"DRAFT",data},201);
   }
   if(action==='admin_apply_crypto_aggressive_demo'||action==='admin_apply_tier_preset'||action==='admin_account_strategies'||action==='admin_account_policy'||action==='admin_assign_brain'||action==='admin_account_detail'||action==='admin_account_controls'||action==='admin_strategy_choices'||action==='admin_crypto_demo_preview'){
-   const {data:profile,error:roleError}=await service.from('profiles').select('role').eq('id',user.id).maybeSingle();
+   const {data:profile,error:roleError}=await service.from('hashibot_profiles').select('role').eq('id',user.id).maybeSingle();
    if(roleError||profile?.role!=='admin')return reply({state:'BLOCKED',reason:'ADMIN_REQUIRED'},403);
    const customer=String(body.customer_id??''),account=String(body.execution_account_id??'');
    const {data:a,error:accountError}=await service.from('connected_execution_accounts').select('*').eq('id',account).eq('customer_id',customer).maybeSingle();

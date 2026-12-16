@@ -64,10 +64,10 @@ test('enabled callback retains private-chat validation and its normal acknowledg
 async function edgeFixture(name:'conditional-watch'|'scheduled-market-scanner'|'telegram-orchestrator'|'commerce-checkout'){
  const g=globalThis as any,previous={Deno:g.Deno,fixture:g.__pausedEdgeFixture,fetch:g.fetch,EdgeRuntime:g.EdgeRuntime};
  const state:any={config:{is_enabled:false,schedule_enabled:false,scan_crypto_enabled:true,scan_forex_enabled:true,signal_enable_crypto:true,signal_enable_forex:true},configError:null,reads:[],writes:[],ai:0,discovery:[],requests:[],waits:[],env:{},contentAllowed:false,policies:[],generated:0,persisted:0,commerceConfig:null,rpcs:[]};
- const db={auth:{getUser:async()=>({data:{user:{id:'fixture-customer'}}})},from(table:string){state.reads.push(table);let write=false;
+ const db={auth:{getUser:async()=>({data:{user:{id:'fixture-customer',email_confirmed_at:'2026-12-16T00:00:00Z'}}})},from(table:string){state.reads.push(table);let write=false;
   const q:any={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,order:()=>q,limit:()=>q,
    insert:()=>{write=true;state.writes.push({table,action:'insert'});return q;},update:()=>{write=true;state.writes.push({table,action:'update'});return q;},
-   async single(){return {data:table==='scanner_config'?state.config:table==='scanner_runs'?{id:'run'}:table==='commerce_provider_configuration'?state.commerceConfig:null,error:table==='scanner_config'?state.configError:null};},
+   async single(){return {data:table==='hashibot_profiles'?{id:'fixture-customer'}:table==='scanner_config'?state.config:table==='scanner_runs'?{id:'run'}:table==='commerce_provider_configuration'?state.commerceConfig:null,error:table==='scanner_config'?state.configError:null};},
    maybeSingle:()=>q.single(),then(resolve:any){return Promise.resolve({data:write?null:[],error:null}).then(resolve);}};return q;},
   async rpc(name:string,args:any){state.rpcs.push(name);if(name==='load_commerce_provider_configuration')return {data:null};if(name==='market_sales_readiness')return {data:null,error:{message:'fixture readiness blocked'}};
    assert.equal(name,'check_telegram_content_policy');state.policies.push(args);return {data:{allowed:state.contentAllowed,reason:state.contentAllowed?undefined:'TELEGRAM_CHANNEL_PAUSED'}};}};
@@ -94,7 +94,7 @@ async function edgeFixture(name:'conditional-watch'|'scheduled-market-scanner'|'
    b.onLoad({filter:/.*/,namespace:'generation-fixture'},()=>({contents:"export async function generateIntelligence(){globalThis.__pausedEdgeFixture.generated++;return {status:'partial',event_id:'fixture',summary:''};} export async function storeIntelligenceEvent(){globalThis.__pausedEdgeFixture.persisted++;}",loader:'js'}));
   }}]});
   await import(`../../${outfile}`);
-  return {state,async call(body:Record<string,unknown>={}){return handler!(new Request(`https://fixture.supabase.co/functions/v1/${name}`,{method:'POST',headers:{Authorization:'Bearer fixture-service','Content-Type':'application/json'},body:JSON.stringify(body)}));},restore(){Object.assign(g,{Deno:previous.Deno,__pausedEdgeFixture:previous.fixture,fetch:previous.fetch,EdgeRuntime:previous.EdgeRuntime});}};
+  return {state,async call(body:Record<string,unknown>={}){return handler!(new Request(`https://fixture.supabase.co/functions/v1/${name}`,{method:'POST',headers:{Authorization:'Bearer fixture-service','Content-Type':'application/json','x-idempotency-key':'fixture-checkout'},body:JSON.stringify(body)}));},restore(){Object.assign(g,{Deno:previous.Deno,__pausedEdgeFixture:previous.fixture,fetch:previous.fetch,EdgeRuntime:previous.EdgeRuntime});}};
  }catch(error){Object.assign(g,{Deno:previous.Deno,__pausedEdgeFixture:previous.fixture,fetch:previous.fetch,EdgeRuntime:previous.EdgeRuntime});throw error;}
 }
 
@@ -144,7 +144,7 @@ test('legacy sales environment flags cannot activate any provider without curren
     f.state.commerceConfig=configuration;f.state.reads=[];
     const response=await f.call({provider,product_code,currency:provider==='MPESA'?'KES':'USD',term_days:30});
     assert.equal(response.status,409);assert.deepEqual(await response.json(),{state:'BLOCKED',reason:product_code==='VIP_SIGNALS'?'RELEASE1_SALES_PAUSED':'RELEASE2_NOT_AVAILABLE'});
-    assert.deepEqual(f.state.reads,['commerce_provider_configuration']);assert.deepEqual(f.state.rpcs,[]);assert.deepEqual(f.state.requests,[]);
+    assert.deepEqual(f.state.reads,['hashibot_profiles','commerce_provider_configuration']);assert.deepEqual(f.state.rpcs,[]);assert.deepEqual(f.state.requests,[]);
    }
   }
   f.state.commerceConfig={enabled:true,revision:2,verified_revision:2,verified_products:['VIP_SIGNALS']};

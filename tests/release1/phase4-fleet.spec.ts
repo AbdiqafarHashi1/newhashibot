@@ -22,7 +22,7 @@ async function adminFixture(page: Page, handler: (route: Route, url: URL) => Pro
   await page.route('**/*.supabase.co/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/auth/v1/user')) return route.fulfill({json: user});
-    if (url.pathname.endsWith('/profiles')) return route.fulfill({json: {...user, full_name: 'Owner test fixture', role: 'admin'}});
+    if (url.pathname.endsWith('/hashibot_profiles')) return route.fulfill({json: {...user, full_name: 'Owner test fixture', role: 'admin'}});
     await handler(route, url);
   });
 }

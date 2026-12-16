@@ -7,7 +7,7 @@ async function customer(page:Page,handler:(route:Route,url:URL)=>Promise<void>,p
  await page.route('**/*.supabase.co/**',async route=>{
   const url=new URL(route.request().url());
   if(url.pathname.endsWith('/auth/v1/user'))return route.fulfill({json:user});
-  if(url.pathname.endsWith('/profiles'))return profileFailure?route.fulfill({status:503,headers:{'retry-after':'0','access-control-expose-headers':'retry-after'},json:{error:'Profile unavailable'}}):route.fulfill({json:{id:user.id,email:user.email,full_name:'Test Customer',role:'user'}});
+  if(url.pathname.endsWith('/hashibot_profiles'))return profileFailure?route.fulfill({status:503,headers:{'retry-after':'0','access-control-expose-headers':'retry-after'},json:{error:'Profile unavailable'}}):route.fulfill({json:{id:user.id,email:user.email,full_name:'Test Customer',role:'user'}});
   await handler(route,url);
  });
 }
@@ -24,7 +24,7 @@ test('signup awaits confirmation, preserves intended page and never accepts an a
  await page.getByLabel('Password',{exact:true}).fill('secure-fixture-password');
  await page.getByRole('button',{name:'Create Account',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Check your email',exact:true})).toBeVisible();
- expect(signup.body.data).toEqual({full_name:'New Customer'});
+ expect(signup.body.data).toEqual({full_name:'New Customer',hashibot_application:'fresh-launch-v1'});
  expect(decodeURIComponent(signup.url)).toContain('/login?returnTo=%2Fapp%2Ftelegram');
  await expect(page).toHaveURL(/\/register\?/);
  await expect(page.getByRole('link',{name:'Return to sign in'})).toHaveAttribute('href','/login?returnTo=%2Fapp%2Ftelegram');

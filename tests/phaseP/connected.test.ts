@@ -18,9 +18,9 @@ test('closed typed requests reject generic payloads, over-bounds and unapproved 
  assert.equal(LIMITS.aiTokens,0);assert.equal(LIMITS.concurrency,1);
 });
 test('authenticated source and customer/account isolation is revalidated',async()=>{
- const db=new Db();db.tables.profiles=[{id:'owner',role:'user'}];
+ const db=new Db();db.tables.hashibot_profiles=[{id:'owner',role:'user'}];
  await assert.rejects(()=>preparePortableSubmission(db,'owner',{}),/ADMIN_REQUIRED/);
- db.tables.profiles=[{id:'owner',role:'admin'}];
+ db.tables.hashibot_profiles=[{id:'owner',role:'admin'}];
  db.tables.validation_datasets=[{id:'00000000-0000-0000-0000-000000000003',created_by:'other',status:'READY',row_count:100}];
  await assert.rejects(()=>preparePortableSubmission(db,'owner',{kind:'REPLAY',idempotencyKey:'test-key1',datasetIds:[db.tables.validation_datasets[0].id],start:'2025-01-01',end:'2025-01-02'}),/UNAUTHORIZED/);
 });

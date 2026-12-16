@@ -37,7 +37,7 @@ test('opposing close scores abstain; existing symbol locks and crypto concentrat
  assert.equal(applyScannerSelectionPolicy(at,{activeCount:3},{preventDuplicateSymbolSignals:true,cooldownMs:0,maxActiveSignals:3}).reason,'crypto_concentration_limit');
 });
 test('server freezes combined or individual scope; BTC is a tradable asset for the first three roles',async()=>{
- const db=new Db();db.tables.profiles=[{id:'owner',role:'admin'}];const id='00000000-0000-0000-0000-000000000001';db.tables.validation_datasets=[{id,created_by:'owner',status:'READY',row_count:1000,symbol:'BTCUSDT',timeframe:'15m',dataset_hash:'hash'}];
+ const db=new Db();db.tables.hashibot_profiles=[{id:'owner',role:'admin'}];const id='00000000-0000-0000-0000-000000000001';db.tables.validation_datasets=[{id,created_by:'owner',status:'READY',row_count:1000,symbol:'BTCUSDT',timeframe:'15m',dataset_hash:'hash'}];
  const body={kind:'REPLAY',idempotencyKey:'four-team-001',researchCandidateId:CRYPTO_TEAM_PROFILE,datasetIds:[id],start:at,end:new Date(Date.parse(at)+86400000).toISOString()};
  assert.equal(parsePortableRequest(body).input.researchCandidateId,CRYPTO_TEAM_PROFILE);const prepared=await preparePortableSubmission(db,'owner',body);assert.equal(prepared.p_payload.configuration.strategies.length,4);assert.equal(prepared.p_payload.configuration.researchOnly,true);
  await assert.rejects(()=>preparePortableSubmission(db,'owner',{...body,researchCandidateId:'crypto.team-alt'}),/TRADABLE_DATASET/);

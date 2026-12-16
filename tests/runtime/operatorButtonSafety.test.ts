@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const backend = readFileSync('supabase/functions/admin-operator-action/index.ts', 'utf8');
+const proofRouting = readFileSync('supabase/functions/_shared/runtime-proof-routing.ts', 'utf8');
 const execution = readFileSync('supabase/functions/binance-testnet-execution/index.ts', 'utf8');
 const ownership = readFileSync('supabase/functions/_shared/execution-ownership.ts', 'utf8');
 const ui = readFileSync('src/pages/admin/MissionControl.tsx', 'utf8');
@@ -9,10 +10,14 @@ const mt5 = readFileSync('supabase/functions/mt5-bridge/index.ts', 'utf8');
 
 for (const action of ['run_scanner_now','run_monitor_now','run_supervisor_now','run_runtime_proof','reconcile_runtime','resume_bot','pause_entries','verify_protection','run_recovery_now','sync_providers','emergency_stop_runtime']) {
   assert.ok(backend.includes(`"${action}"`), `backend action missing: ${action}`);
-  assert.ok(ui.includes(`'${action}'`), `button action missing: ${action}`);
+  if (!['run_runtime_proof','verify_protection'].includes(action)) assert.ok(ui.includes(`'${action}'`), `button action missing: ${action}`);
 }
-assert.match(backend, /target: "bybit-demo-execution"/);
-assert.match(backend, /target: "binance-testnet-execution"/);
+assert.match(ui, /<Link to="\/admin\/providers"[^>]*>Choose account for provider proof<\/Link>/);
+assert.doesNotMatch(ui, /\['(?:run_runtime_proof|verify_protection)'/,'global proof controls must navigate to account selection');
+assert.match(proofRouting, /bybit: \{ environment: "demo", target: "bybit-demo-execution", action: "prove_bybit_trade_management" \}/);
+assert.match(proofRouting, /binance: \{ environment: "testnet", target: "binance-testnet-execution", action: "prove_binance_trade_management" \}/);
+assert.match(backend, /const target = RUNTIME_PROOF_TARGETS\[name\]/);
+assert.match(backend, /runtimeProofPayload\(account,name\)/);
 assert.ok(!backend.includes('target: "binance-testnet-execution", payload: { action: "prove_bybit'));
 assert.match(ownership, /\.eq\("is_operational", true\)/);
 assert.match(ownership, /no_operational_account:\$\{provider\}:\$\{environment\}/);

@@ -51,7 +51,7 @@ export default function Customers() {
     setBusy(true); setError(''); setDirectory(null);
     void (async () => {
       try {
-        let request = supabase.from('profiles').select('id,email,full_name').order('id', {ascending: false});
+        let request = supabase.from('hashibot_profiles').select('id,email,full_name').eq('role', 'user').order('id', {ascending: false});
         if (requested) request = request.eq('id', requested);
         else if (search) request = request.eq('email', search.toLowerCase());
         else if (cursor) request = request.lt('id', cursor);

@@ -43,7 +43,7 @@ Deno.serve(async (request) => {
   if (!Deno.env.get("TELEGRAM_WORKER_SECRET") || authorization !== `Bearer ${Deno.env.get("TELEGRAM_WORKER_SECRET")}`) {
     const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? "", { global: { headers: { Authorization: authorization } } });
     const { data: { user } } = await userDb.auth.getUser();
-    const { data: profile } = user ? await db.from("profiles").select("role").eq("id", user.id).single() : { data: null };
+    const { data: profile } = user ? await db.from("hashibot_profiles").select("role").eq("id", user.id).single() : { data: null };
     if (!user || profile?.role !== "admin") return json({ error: "worker_unauthorized" }, 401);
     await db.from("commerce_audit_events").insert({ actor_id: user.id, event_type: "TELEGRAM_RECONCILIATION_REQUESTED", safe_metadata: { source: "operations_center" } });
   }

@@ -1,5 +1,6 @@
 import { isOwnerPreview } from '../../../lib/ownerPreview/state';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   Layers,
@@ -78,6 +79,7 @@ const navItems: Array<{ id: Section; label: string; icon: import('lucide-react')
 ];
 
 export default function OperatorPanel({ section: initialSection = 'dashboard' }: { section?: Section }) {
+  const navigate = useNavigate();
   const { session } = useAuth();
   const { refresh } = useAdminLiveState(session);
   const [activeTab, setActiveTab] = useState<Section>(initialSection);
@@ -93,6 +95,7 @@ export default function OperatorPanel({ section: initialSection = 'dashboard' }:
   const [executionOrders, setExecutionOrders] = useState<RuntimeRow[]>([]);
   const [intelligenceEvents, setIntelligenceEvents] = useState<RuntimeRow[]>([]);
   const [runtimeProof, setRuntimeProof] = useState<RuntimeRow | null>(null);
+  const [runtimeProofError, setRuntimeProofError] = useState<string | null>(null);
   const [schedulerTruth, setSchedulerTruth] = useState<RuntimeRow[]>([]);
   const [quarantineRows, setQuarantineRows] = useState<RuntimeRow[]>([]);
   const [readinessRows, setReadinessRows] = useState<RuntimeRow[]>([]);
@@ -115,11 +118,15 @@ export default function OperatorPanel({ section: initialSection = 'dashboard' }:
       setExecutionOrders(bundle.executionOrders);
       setIntelligenceEvents(bundle.intelligenceEvents);
       setRuntimeProof(bundle.runtimeProof);
+      setRuntimeProofError(bundle.sourceErrors.runtime_proof_view ?? null);
       setSchedulerTruth(bundle.schedulerTruth);
       setQuarantineRows(bundle.quarantine);
       setReadinessRows(bundle.readiness);
       setCustomerSubscriptions(bundle.customerSubscriptions);
     } catch (err) {
+      setRuntimeProof(null);
+      setSchedulerTruth([]);
+      setRuntimeProofError(err instanceof Error ? err.message : 'Runtime observations could not be loaded.');
       console.error('Failed loading operator truth bundle', err);
     }
   }
@@ -135,6 +142,10 @@ export default function OperatorPanel({ section: initialSection = 'dashboard' }:
   }, [refresh]);
 
   async function runAction(action: string, provider?: string): Promise<OperatorActionResult | null> {
+    if (action === 'run_runtime_proof' || action === 'verify_protection') {
+      navigate('/admin/providers');
+      return null;
+    }
     if ((!isOwnerPreview() && !session?.access_token) || runningAction === action) return null;
     const started = Date.now();
     const startedAt = new Date().toISOString();
@@ -349,8 +360,7 @@ export default function OperatorPanel({ section: initialSection = 'dashboard' }:
             <RuntimeProofTab
               runtimeProof={runtimeProof}
               schedulerTruth={schedulerTruth}
-              onRunAction={runAction}
-              runningAction={runningAction}
+              sourceError={runtimeProofError}
             />
           )}
 

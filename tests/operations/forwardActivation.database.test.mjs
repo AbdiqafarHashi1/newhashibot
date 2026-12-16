@@ -18,6 +18,8 @@ for(const [provider,environment] of [['binance','testnet'],['bybit','demo']]) te
  create table certified_execution_adoption_policies(account_id text,provider text,environment text,version text,current boolean,enabled boolean,rollout_percentage numeric,policy jsonb,changed_by uuid,changed_at timestamptz,unique(account_id,provider,environment,version));
  `);await db.exec(await readFile('supabase/migrations/20261016214549_saas_commerce_and_account_authority.sql','utf8'));await db.exec(await readFile('supabase/migrations/20261030170618_account_forward_activation.sql','utf8'));
  await db.query("insert into profiles values($1,'admin'),($2,'customer')",[owner,other]);
+ await db.exec('create table hashibot_profiles(id uuid primary key,role text)');
+ await db.query("insert into hashibot_profiles values($1,'admin'),($2,'user')",[owner,other]);
  await db.query("insert into connected_execution_accounts(id,customer_id,account_id,provider,environment,credential_ref,enabled,execution_enabled,provider_health,account_mode,phase_h_certification_status,last_synchronized_at,policy_version) values($1,$2,'alias',$3,$4,'fixture',true,false,'healthy','PERSONAL','REQUIRED',now(),'1')",[account,owner,provider,environment]);
  edge=await ownerDemoHandler(db);
  const grant=actor=>edge.invoke(actor,{action:'grant_owner_demo_access',execution_account_id:account});

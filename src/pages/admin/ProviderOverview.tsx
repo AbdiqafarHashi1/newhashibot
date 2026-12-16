@@ -7,6 +7,7 @@ import { AdminLayout } from '../../components/layout/AdminLayout';
 import { useAuth } from '../../contexts/AuthContext';
 import { accountEntryState, accountStage, fleetQueryFilters, fleetScope, tradingWorkspaces } from '../../lib/adminModeWorkspace';
 import { supabase } from '../../lib/supabase';
+import { providerProofUrl } from '../../lib/executionAccounts';
 
 type Account = {
   id: string; customer_id: string; provider: string; environment: string; account_mode: string;
@@ -80,6 +81,7 @@ export default function ProviderOverview() {
   const visible = !pending && !currentError && loadedScope === scopeKey ? rows : [];
   const selectedId = selection.scope === scopeKey ? selection.id : scope.account;
   const selected = visible.find(account => account.id === selectedId);
+  const proofUrl = selected ? providerProofUrl(selected) : null;
   const fleetParams = new URLSearchParams(params); fleetParams.delete('ownership'); fleetParams.delete('page');
   const fleetUrl = `/admin/customer-fleet${fleetParams.size ? `?${fleetParams}` : ''}`;
 
@@ -156,6 +158,7 @@ export default function ProviderOverview() {
     {selected && <section aria-label="Selected provider account" className="space-y-4 rounded-2xl border border-blue-900/70 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="break-words text-lg font-bold">{selected.display_label || selected.provider} · {selected.environment}</h2><p className="mt-1 break-all text-xs text-zinc-500">{selected.customer_id} · {selected.id}</p></div><button className="text-sm text-zinc-400" onClick={() => setSelection({ scope: scopeKey, id: '' })}>Close account</button></div>
       <AccountSnapshot key={selected.id} accountId={selected.id} customerId={selected.customer_id} admin/>
+      {proofUrl && <Link className="inline-block rounded-lg border border-blue-700 px-3 py-2 text-sm font-semibold text-blue-300" to={proofUrl}>Open this account's read-only provider proof →</Link>}
       <AccountStrategySelection key={`${selected.id}:${JSON.stringify(selected.policy_overrides)}`} account={selected} onSaved={saved}/>
       <Link className="inline-block text-sm text-blue-300" to={`/admin/customer-fleet?customer=${encodeURIComponent(selected.customer_id)}&account=${encodeURIComponent(selected.id)}`}>Open this account's risk and execution controls →</Link>
     </section>}

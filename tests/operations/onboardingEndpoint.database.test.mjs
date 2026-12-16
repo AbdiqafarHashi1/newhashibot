@@ -17,10 +17,12 @@ test('actual onboarding HTTP handler -> concrete RPC -> PostgreSQL: customer vie
   const currentControls=await readFile('supabase/migrations/20261118233000_smart_growth_history.sql','utf8');
   await db.exec(currentControls.slice(currentControls.indexOf('create or replace function public.admin_set_account_controls')));
   await db.query("insert into profiles values($1,'user'),($2,'admin')",[customer,other]);
+  await db.exec('create table hashibot_profiles(id uuid primary key,role text)');
+  await db.query("insert into hashibot_profiles values($1,'user'),($2,'admin')",[customer,other]);
   const roles={customer:{id:customer,user_metadata:{role:'admin'}},admin:{id:other}};
   const client={auth:{async getUser(token){return {data:{user:roles[token]??null},error:null}}},
    from(table){let columns='*',mutation=null;const filters=[];return {update(value){mutation=value;return this},select(value){columns=value;return this},eq(k,v){filters.push([k,v]);return this},is(k,v){filters.push([k,v]);return this},async maybeSingle(){
-    assert.ok(['profiles','connected_execution_accounts','account_brain_assignments'].includes(table));assert.ok(columns==='*'||/^[a-z_,]+$/.test(columns));
+    assert.ok(['hashibot_profiles','connected_execution_accounts','account_brain_assignments'].includes(table));assert.ok(columns==='*'||/^[a-z_,]+$/.test(columns));
     const values=[],sets=mutation?Object.entries(mutation).map(([key,value])=>{assert.ok(/^[a-z_]+$/.test(key));values.push(key==='policy_overrides'?JSON.stringify(value):value);return `${key}=$${values.length}`;}):[],where=filters.map(([key,value])=>{assert.ok(/^[a-z_]+$/.test(key));if(value===null)return `${key} is null`;values.push(value);return `${key}=$${values.length}`});
     try{const result=await db.query(mutation?`update ${table} set ${sets.join(',')} where ${where.join(' and ')} returning ${columns}`:`select ${columns} from ${table} where ${where.join(' and ')}`,values);assert.ok(result.rows.length<=1);return {data:result.rows[0]??null,error:null}}catch(error){return {data:null,error}}
    }}},

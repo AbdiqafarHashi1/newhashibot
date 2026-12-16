@@ -71,6 +71,16 @@ export function providerAccountUrl(account: ExecutionAccount) {
   return `${PROVIDER_CONTRACT[account.provider].path}?account_id=${encodeURIComponent(account.id)}`;
 }
 
+/** Existing diagnostic workspaces support these exact sandbox environments.
+ * An explicit connected-account UUID is required, including for paused accounts. */
+export function providerProofUrl(account: { id: string; provider: string; environment: string }): string | null {
+  const provider = account.provider.toLowerCase();
+  if ((provider !== 'binance' && provider !== 'bybit') || !isOpaqueCredentialRef(account.id)) return null;
+  const contract = PROVIDER_CONTRACT[provider];
+  if (account.environment !== contract.environment) return null;
+  return `${contract.path}?account_id=${encodeURIComponent(account.id)}&tab=diagnostics_debug`;
+}
+
 export function isOpaqueCredentialRef(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }

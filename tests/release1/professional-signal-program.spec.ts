@@ -16,7 +16,7 @@ async function fixture(page:Page,unavailable=false,profilesReady=true,profileBlo
  await page.route('**/*.supabase.co/**',async route=>{
   const path=new URL(route.request().url()).pathname;
   if(path.endsWith('/auth/v1/user'))return route.fulfill({json:user});
-  if(path.endsWith('/profiles'))return route.fulfill({json:{...user,full_name:'Owner test',role:'admin'}});
+  if(path.endsWith('/hashibot_profiles'))return route.fulfill({json:{...user,full_name:'Owner test',role:'admin'}});
   if(unavailable)return route.fulfill({status:503,json:{message:'Fixture backend unavailable'}});
   if(path.endsWith('/signal_editorial_program'))return route.fulfill({json:program});
   if(path.endsWith('/subscriber_media_settings'))return route.fulfill({json:{enabled:media}});

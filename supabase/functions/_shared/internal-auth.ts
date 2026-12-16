@@ -61,7 +61,7 @@ export async function authorizeInternalOrAdmin(req: Request, supabase: SupabaseC
       return error ? null : user;
     },
     async roleForUser(id) {
-      const {data, error} = await supabase.from('profiles').select('role').eq('id', id).maybeSingle();
+      const {data, error} = await supabase.from('hashibot_profiles').select('role').eq('id', id).maybeSingle();
       return error ? null : data?.role ?? null;
     },
   }));

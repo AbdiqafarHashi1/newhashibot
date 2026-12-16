@@ -15,7 +15,7 @@ test('customer workspace shows execution and both access, exact account links an
   let executionProductsRequested = false;
   await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;
     const url = new URL(route.request().url());
-    if (url.pathname.endsWith('/profiles')) {
+    if (url.pathname.endsWith('/hashibot_profiles')) {
       if (unavailable) return route.fulfill({status: 503, headers: retryHeaders, json: {message: 'Unavailable'}});
       return route.fulfill({json: [
         {id: executionCustomer, email: 'execution@example.test', full_name: 'Execution customer'},

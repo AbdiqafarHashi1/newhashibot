@@ -13,7 +13,7 @@ test('canonical queued request has a closed vocabulary, bounded minute clock and
  assert.throws(()=>parsePortableRequest({...request,releaseCandidateId:dataset}),/POLICY_VERIFICATION_SCOPE_CONFLICT/);
 });
 test('server freezes its own catalog snapshot, keeps policy-only qualification blocked and hashes survive JSONB ordering',async()=>{
- const calls:{table:string;key:string;value:unknown}[]=[],data:Record<string,unknown>={profiles:{role:'admin'},portable_jobs:null,validation_datasets:[{id:dataset,status:'READY',row_count:240,configuration_version:'strategy-config/current',symbol:'BTCUSDT',timeframe:'5m',dataset_hash:'a'.repeat(64)}],strategy_configs:[{strategy_name:'MicroScalper',enabled:true}],strategy_release_candidates:[]};
+ const calls:{table:string;key:string;value:unknown}[]=[],data:Record<string,unknown>={hashibot_profiles:{role:'admin'},portable_jobs:null,validation_datasets:[{id:dataset,status:'READY',row_count:240,configuration_version:'strategy-config/current',symbol:'BTCUSDT',timeframe:'5m',dataset_hash:'a'.repeat(64)}],strategy_configs:[{strategy_name:'MicroScalper',enabled:true}],strategy_release_candidates:[]};
  const db:any={from:(table:string)=>{const q:any={select:()=>q,in:()=>q,eq:(key:string,value:unknown)=>{calls.push({table,key,value});return q;},maybeSingle:async()=>({data:data[table],error:null}),then:(resolve:any)=>Promise.resolve({data:data[table],error:null}).then(resolve)};return q;}};
  const result=await preparePortableSubmission(db,owner,request);
  assert.equal(result.p_payload.policyVerificationOnly,true);assert.equal(result.p_payload.assumptions.qualificationEligible,false);assert.equal(result.p_payload.assumptions.brokerFills,false);
@@ -22,5 +22,5 @@ test('server freezes its own catalog snapshot, keeps policy-only qualification b
  const reorder=(x:any):any=>Array.isArray(x)?x.map(reorder):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).reverse().map(([k,v])=>[k,reorder(v)])):x;
  assert.equal(await canonicalSnapshotFingerprint(hashInput),await canonicalSnapshotFingerprint(reorder(hashInput)));assert.equal(result.p_hash,await canonicalSnapshotFingerprint(hashInput));
  await assert.rejects(()=>preparePortableSubmission(db,owner,{...request,fees:5}),/USES_FROZEN_ENGINE_COSTS/);
- data.profiles={role:'user'};await assert.rejects(()=>preparePortableSubmission(db,owner,request),/ADMIN_REQUIRED/);
+ data.hashibot_profiles={role:'user'};await assert.rejects(()=>preparePortableSubmission(db,owner,request),/ADMIN_REQUIRED/);
 });

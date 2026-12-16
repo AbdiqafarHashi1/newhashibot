@@ -117,7 +117,7 @@ test('accepted strategy changes with failed readback show unavailable data and c
   await page.route('**/*.supabase.co/**', async route=>{if(await fulfillAdministratorIdentity(route))return;
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/auth/v1/user')) return route.fulfill({ json: user });
-    if (url.pathname.endsWith('/profiles')) return route.fulfill({ json: { ...user, role: 'admin', full_name: 'Owner browser fixture' } });
+    if (url.pathname.endsWith('/hashibot_profiles')) return route.fulfill({ json: { ...user, role: 'admin', full_name: 'Owner browser fixture' } });
     if (url.pathname.endsWith('/execution_accounts_safe')) return readbackFails
       ? route.fulfill({ status: 503, headers: { 'retry-after': '0', 'access-control-expose-headers': 'retry-after' }, json: { message: 'Account readback unavailable' } })
       : route.fulfill({ json: [account] });
