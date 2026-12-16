@@ -1,6 +1,7 @@
 """Deterministic, fail-closed configuration for the canonical MT5 worker."""
 
 import os
+import math
 import uuid
 from pathlib import Path
 from typing import Optional
@@ -30,8 +31,11 @@ class Config:
     WORKER_ID = os.getenv("MT5_WORKER_ID", f"worker-{os.getpid()}")
     RUNTIME_DIR = os.getenv("MT5_RUNTIME_DIR", str(AGENT_DIR / ".runtime"))
     POLL_INTERVAL_SECONDS = float(os.getenv("POLL_INTERVAL_SECONDS", "1"))
+    IDLE_POLL_MAX_INTERVAL_SECONDS = float(os.getenv("IDLE_POLL_MAX_INTERVAL_SECONDS", "5"))
+    PROTECTION_INTERVAL_SECONDS = float(os.getenv("PROTECTION_INTERVAL_SECONDS", str(min(POLL_INTERVAL_SECONDS, 1.0))))
     HEARTBEAT_INTERVAL_SECONDS = float(os.getenv("HEARTBEAT_INTERVAL_SECONDS", "10"))
     STATE_SYNC_INTERVAL_SECONDS = float(os.getenv("STATE_SYNC_INTERVAL_SECONDS", "5"))
+    STATE_SYNC_MAX_INTERVAL_SECONDS = float(os.getenv("STATE_SYNC_MAX_INTERVAL_SECONDS", "20"))
     SYMBOL_SYNC_INTERVAL_SECONDS = float(os.getenv("SYMBOL_SYNC_INTERVAL_SECONDS", "30"))
     MARKET_DATA_INTERVAL_SECONDS = float(os.getenv("MARKET_DATA_INTERVAL_SECONDS", "30"))
     ALLOW_LIVE_EXECUTION = os.getenv("MT5_ALLOW_LIVE_EXECUTION", "false").lower() in ("1", "true", "yes")
@@ -58,6 +62,7 @@ class Config:
 
     @classmethod
     def validate(cls, check_paths: bool = False) -> None:
+        cls.validate_intervals()
         missing = [name for name, value in {
             "SUPABASE_URL": cls.SUPABASE_URL, "BRIDGE_ID": cls.BRIDGE_ID,
             "MT5_TERMINAL_PATH": cls.MT5_TERMINAL_PATH,
@@ -86,3 +91,22 @@ class Config:
                 raise ValueError(f"DATA_PATH_NOT_FOUND: MT5_TERMINAL_DATA_PATH={cls.MT5_TERMINAL_DATA_PATH}")
             if cls.MT5_PORTABLE and not cls.MT5_TERMINAL_DATA_PATH:
                 raise ValueError("BRIDGE_CONFIGURATION_ERROR: portable mode requires MT5_TERMINAL_DATA_PATH")
+
+    @classmethod
+    def validate_intervals(cls) -> None:
+        """Keep idle savings inside the command and evidence freshness contracts."""
+        for name in ("POLL_INTERVAL_SECONDS", "IDLE_POLL_MAX_INTERVAL_SECONDS",
+                     "PROTECTION_INTERVAL_SECONDS", "HEARTBEAT_INTERVAL_SECONDS",
+                     "STATE_SYNC_INTERVAL_SECONDS", "STATE_SYNC_MAX_INTERVAL_SECONDS",
+                     "SYMBOL_SYNC_INTERVAL_SECONDS", "MARKET_DATA_INTERVAL_SECONDS"):
+            value = getattr(cls, name)
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"BRIDGE_CONFIGURATION_ERROR: {name} must be finite and positive")
+        if not cls.POLL_INTERVAL_SECONDS <= cls.IDLE_POLL_MAX_INTERVAL_SECONDS <= 5:
+            raise ValueError("BRIDGE_CONFIGURATION_ERROR: command polling must satisfy active <= idle <= 5 seconds")
+        if cls.PROTECTION_INTERVAL_SECONDS > min(cls.POLL_INTERVAL_SECONDS, 1):
+            raise ValueError("BRIDGE_CONFIGURATION_ERROR: protection interval must not exceed active polling or 1 second")
+        if not cls.STATE_SYNC_INTERVAL_SECONDS <= cls.STATE_SYNC_MAX_INTERVAL_SECONDS <= 20:
+            raise ValueError("BRIDGE_CONFIGURATION_ERROR: snapshot intervals must satisfy observation <= freshness refresh <= 20 seconds")
+        if cls.HEARTBEAT_INTERVAL_SECONDS > 15:
+            raise ValueError("BRIDGE_CONFIGURATION_ERROR: heartbeat interval must not exceed 15 seconds")

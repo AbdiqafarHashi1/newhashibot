@@ -5,6 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { generateIntelligence, storeIntelligenceEvent } from "../_shared/intelligence-engine.ts";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { authJsonResponse, authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
+import { generateIntelligenceWhenAllowed } from '../_shared/telegram-content-policy.ts';
 
 
 const corsHeaders = {
@@ -45,7 +46,9 @@ Deno.serve(async (req: Request) => {
     }
     const requestedKind = isContentKind(body.kind) ? body.kind : "morning_brief";
     const kind = requestedKind === "watchlist_pattern" ? "watchlist_pattern_update" : requestedKind;
-    const output = await generateIntelligence(supabase, kind);
+    const now=Date.now();
+    const output = await generateIntelligenceWhenAllowed(supabase,{market:'crypto',kind,at:new Date(now)},()=>generateIntelligence(supabase,kind,{now}));
+    if(!output)return new Response(JSON.stringify({success:true,state:'SUPPRESSED',reason:'TELEGRAM_CONTENT_MUTED'}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
     await storeIntelligenceEvent(supabase, output);
 
     // Do not publish degraded, source-unverified or empty market intelligence as a briefing.

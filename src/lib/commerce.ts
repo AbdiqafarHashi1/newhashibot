@@ -1,6 +1,6 @@
 import type { PackageCapability } from './packages';
 
-export type CommerceProvider = 'WHOP' | 'MPESA' | 'MANUAL';
+export type CommerceProvider = 'WHOP' | 'MPESA' | 'PAYPAL' | 'MANUAL';
 export type CommerceProduct =
   | 'HASHIBOT_VIP_SIGNALS'
   | 'PERSONAL_AUTO'

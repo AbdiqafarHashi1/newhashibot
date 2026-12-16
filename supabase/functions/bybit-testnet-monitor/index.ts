@@ -2,11 +2,12 @@ import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
 import {maintainAiNativeLedgerAfterProof} from '../_shared/ai-native-ledger-monitor.ts';
 import {compactSuccessfulMonitorMetadata} from '../_shared/execution-monitor-storage.ts';
+import {readBybitAccountObservation,refreshBybitAccountAfterManagement,bybitMonitorFleetStatus} from '../_shared/bybit-account-observation.ts';
+import {bybitNativeProtectionProof} from '../_shared/bybit-native-protection-proof.ts';
 import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import {collectCryptoProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
 import {syncHyroInstantEvidence} from '../_shared/hyro-instant-evidence.ts';
 import {synchronizeCanonicalMonitor} from '../_shared/canonical-monitor-observations.ts';
-import {admitProviderPositions} from "../_shared/provider-snapshot-admission.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
@@ -377,25 +378,24 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
   }
 
   try {
-    const [wallet, positions, orders] = await withStage(stageTimings, "provider_snapshot", startedMs, () => Promise.all([
-      bybitRequest<Json>(credential, "/v5/account/wallet-balance", { accountType: "UNIFIED" }),
-      collectBybitPages(cursor=>bybitRequest(credential,"/v5/position/list",{category:"linear",settleCoin:"USDT",limit:200,...(cursor?{cursor}:{})})),
-      collectBybitPages(cursor=>bybitRequest(credential,"/v5/order/realtime",{category:"linear",settleCoin:"USDT",openOnly:0,limit:50,...(cursor?{cursor}:{})})),
-    ]));
-    const positionList = admitProviderPositions(positions,"bybit") as Json[];
-    const snapshotObservedAt=new Date().toISOString();
-    const orderList = orders as Json[];
-    const positionSymbols = new Set(positionList.filter((p) => Math.abs(Number(p.size ?? 0)) > 0).map((p) => String(p.symbol ?? "")));
-    const orderSymbols = new Set(orderList.map((o) => String(o.symbol ?? "")));
-    const walletList = Array.isArray((wallet as { list?: unknown[] }).list) ? (wallet as { list: Json[] }).list : [];
-    const coinList = Array.isArray((walletList[0] as { coin?: unknown[] } | undefined)?.coin) ? (walletList[0] as { coin: Json[] }).coin : [];
-    const usdt = coinList.find((c) => String(c.coin) === "USDT") ?? {};
-    const activePositions = positionList.filter((p) => Math.abs(Number(p.size ?? 0)) > 0);
-    const unrealizedPnl = activePositions.reduce((sum, p) => sum + Number(p.unrealisedPnl ?? 0), 0);
-    const walletTotals=walletList[0]??{};
-    const observedNumber=(value:unknown)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
-    Object.assign(stats,{account_wallet_balance:observedNumber(walletTotals.totalWalletBalance),account_equity:observedNumber(walletTotals.totalEquity),trading_available_balance:observedNumber(walletTotals.totalAvailableBalance),account_initial_margin:observedNumber(walletTotals.totalInitialMargin),account_unrealized_pnl:observedNumber(walletTotals.totalPerpUPL),account_currency:'USD',bybit_snapshot:{schema:'bybit-signed-account-snapshot/v1',observed_at:snapshotObservedAt,wallet,positions:positionList,orders:orderList}});
-    Object.assign(stats, { account_sync: true, balance_sync: true, open_positions_sync: true, open_orders_sync: true, wallet_balance: Number((usdt as Json).walletBalance ?? 0), available_balance: observedNumber(walletTotals.totalAvailableBalance), equity: Number((usdt as Json).equity ?? 0), unrealized_pnl: unrealizedPnl, bybit_positions_count: positionSymbols.size, bybit_open_orders_count: orderList.length, active_symbols: Array.from(new Set([...positionSymbols, ...orderSymbols])), positions: activePositions.map((p) => ({ symbol: p.symbol, side: p.side, size: p.size, leverage: p.leverage, margin_mode: p.tradeMode ?? p.marginMode, entry_price: p.avgPrice, mark_price: p.markPrice, liquidation_price: p.liqPrice, unrealized_pnl: p.unrealisedPnl, stop_loss:p.stopLoss, take_profit:p.takeProfit, position_idx:p.positionIdx, updated_time:p.updatedTime })), open_orders: orderList.map((o) => ({ symbol: o.symbol, order_id: o.orderId, side: o.side, type: o.orderType ?? o.stopOrderType, qty: o.qty, price: o.price, trigger_price: o.triggerPrice, reduce_only: o.reduceOnly })) });
+    const readNative=(path:string,params:Record<string,string|number|boolean>)=>bybitRequest<Json>(credential,path,params);
+    let nativeObservation=await withStage(stageTimings, "provider_snapshot", startedMs, ()=>readBybitAccountObservation(readNative));
+    let {wallet,positions:positionList,orders:orderList,observedAt:snapshotObservedAt}=nativeObservation;
+    let activePositions=positionList.filter(p=>Math.abs(Number(p.size??0))>0);
+    let positionSymbols=new Set(activePositions.map(p=>String(p.symbol??'')));
+    let orderSymbols=new Set(orderList.map(o=>String(o.symbol??'')));
+    const recordNativeObservation=()=>{
+      ({wallet,positions:positionList,orders:orderList,observedAt:snapshotObservedAt}=nativeObservation);
+      activePositions=positionList.filter(p=>Math.abs(Number(p.size??0))>0);
+      positionSymbols=new Set(activePositions.map(p=>String(p.symbol??'')));
+      orderSymbols=new Set(orderList.map(o=>String(o.symbol??'')));
+      const walletList=wallet.list as Json[],walletTotals=walletList[0];
+      const coinList=walletTotals.coin as Json[],usdt=coinList.find(c=>String(c.coin)==='USDT')??{};
+      const observedNumber=(value:unknown)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
+      Object.assign(stats,{account_wallet_balance:observedNumber(walletTotals.totalWalletBalance),account_equity:observedNumber(walletTotals.totalEquity),trading_available_balance:observedNumber(walletTotals.totalAvailableBalance),account_initial_margin:observedNumber(walletTotals.totalInitialMargin),account_unrealized_pnl:observedNumber(walletTotals.totalPerpUPL),account_currency:'USD',bybit_snapshot:{schema:'bybit-signed-account-snapshot/v1',observed_at:snapshotObservedAt,wallet,positions:positionList,orders:orderList}});
+      Object.assign(stats,{account_sync:true,balance_sync:true,open_positions_sync:true,open_orders_sync:true,wallet_balance:observedNumber(usdt.walletBalance),available_balance:observedNumber(walletTotals.totalAvailableBalance),equity:observedNumber(usdt.equity),unrealized_pnl:activePositions.reduce((sum,p)=>sum+Number(p.unrealisedPnl??0),0),bybit_positions_count:activePositions.length,bybit_open_orders_count:orderList.length,active_symbols:Array.from(new Set([...positionSymbols,...orderSymbols])),positions:activePositions.map(p=>({symbol:p.symbol,side:p.side,size:p.size,leverage:p.leverage,margin_mode:p.tradeMode??p.marginMode,entry_price:p.avgPrice,mark_price:p.markPrice,liquidation_price:p.liqPrice,unrealized_pnl:p.unrealisedPnl,stop_loss:p.stopLoss,take_profit:p.takeProfit,position_idx:p.positionIdx,updated_time:p.updatedTime})),open_orders:orderList.map(o=>({symbol:o.symbol,order_id:o.orderId,side:o.side,type:o.orderType??o.stopOrderType,qty:o.qty,price:o.price,trigger_price:o.triggerPrice,reduce_only:o.reduceOnly}))});
+    };
+    recordNativeObservation();
 
     const { data: rows } = await supabase.from("execution_orders").select("*").eq("execution_scope_key", ownership.execution_scope_key).eq("exchange", `bybit_usdt_${bybitEnvironment()}`).eq("environment", bybitEnvironment() === "live" ? "live" : bybitEnvironment()).in("status", ACTIVE_STATUSES).order("updated_at", { ascending: true }).limit(MONITOR_ROW_LIMIT);
     markStage(stageTimings, "load_execution_rows", startedMs);
@@ -405,15 +405,13 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     const untrackedPositions = activePositions.filter((position) => !localSymbols.has(String(position.symbol ?? "")));
     for (const position of untrackedPositions) {
       const symbol = String(position.symbol ?? "");
-      const symbolOrders = orderList.filter((order) => String(order.symbol ?? "") === symbol && isActiveOrder(order));
-      const reduceOrders = symbolOrders.filter((order) => order.reduceOnly === true || String(order.reduceOnly) === "true");
-      const slPresent = reduceOrders.some((order) => orderKind(order) === "sl");
-      const takeOrders = reduceOrders.filter((order) => orderKind(order) === "tp");
+      const nativeProtection=bybitNativeProtectionProof(position,orderList);
       const side = String(position.side ?? "").toLowerCase() === "sell" ? "short" : "long";
       await upsertTradeManagementTruthRow(supabase, {
         ...runtimeOwnershipFields(ownership), provider: "bybit", environment: bybitEnvironment(), symbol, side,
-        protection_status: slPresent && takeOrders.length >= 2 ? "protected" : "unprotected_failed",
-        sl_present: slPresent, tp1_present: takeOrders.length >= 1, tp2_present: takeOrders.length >= 2,
+        protection_status:nativeProtection.state==='protected'?'protected':nativeProtection.sl_present?'missing_tp':'missing_sl',
+        // Native aggregate coverage cannot certify an untracked plan's TP1/TP2.
+        sl_present:nativeProtection.sl_present,tp1_present:false,tp2_present:false,notes:JSON.stringify(nativeProtection),
         entry_price: Number(position.avgPrice ?? 0) || null, mark_price: Number(position.markPrice ?? 0) || null,
         qty: Number(position.size ?? 0), unrealized_pnl: Number(position.unrealisedPnl ?? 0), monitor_status: "untracked_position",
         recovery_status: "manual_row_recovery_required", latest_error: "unsafe_untracked_position", latest_sync_at: new Date().toISOString(), last_action_taken: "reconcile_untracked_bybit_position",
@@ -687,9 +685,11 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     // Every other owned position has received its management pass before the
     // account is marked degraded; a bad row must never fall into legacy exits.
     if(aiRowErrors.length)throw Error('AI_ROW_RECONCILIATION_REQUIRED:'+aiRowErrors.join('|'));
+    nativeObservation=await withStage(stageTimings,"post_management_snapshot",startedMs,()=>refreshBybitAccountAfterManagement(nativeObservation,Number(stats.rows_checked),readNative));
+    recordNativeObservation();
     Object.assign(stats, { protection_sync: true, recovery_sync: true, profit_lock_sync: true });
     const completedAt = new Date().toISOString();
-    await synchronizeCanonicalMonitor({store:supabase,ownership:runtimeOwnershipFields(ownership),provider:'BYBIT',positions:activePositions,orders:orderList.filter(isActiveOrder),complete:true,observedAt:completedAt,lookupEntry:async(symbol,id,clientOrderId)=>{const result=await bybitRequest<{list:Json[]}>(credential,'/v5/order/history',{category:'linear',symbol,...(id?{orderId:id}:{orderLinkId:String(clientOrderId??'')}),limit:1});const order=result.list?.[0];return order?{clientOrderId:String(order.orderLinkId??''),id:String(order.orderId??''),symbol:String(order.symbol??''),side:String(order.side??'').toUpperCase(),status:order.orderStatus==='Filled'?'FILLED':order.orderStatus==='PartiallyFilled'?'PARTIALLY_FILLED':String(order.orderStatus),filledQuantity:Number(order.cumExecQty)}:null}});
+    await synchronizeCanonicalMonitor({store:supabase,ownership:{...runtimeOwnershipFields(ownership),environment:bybitEnvironment()},provider:'BYBIT',positions:activePositions,orders:orderList.filter(isActiveOrder),complete:true,observedAt:snapshotObservedAt,lookupEntry:async(symbol,id,clientOrderId)=>{const result=await bybitRequest<{list:Json[]}>(credential,'/v5/order/history',{category:'linear',symbol,...(id?{orderId:id}:{orderLinkId:String(clientOrderId??'')}),limit:1});const order=result.list?.[0];return order?{clientOrderId:String(order.orderLinkId??''),id:String(order.orderId??''),symbol:String(order.symbol??''),side:String(order.side??'').toUpperCase(),status:order.orderStatus==='Filled'?'FILLED':order.orderStatus==='PartiallyFilled'?'PARTIALLY_FILLED':String(order.orderStatus),filledQuantity:Number(order.cumExecQty)}:null}});
     markStage(stageTimings, "finalize", startedMs);
     const result = releaseBybitMonitorLease({ ...stats, run_id: runId, last_monitor_run_at: startedAt, last_successful_sync_at: completedAt, monitor_health: "healthy", wallet, open_position_symbols: Array.from(positionSymbols), open_order_symbols: Array.from(orderSymbols) }, "completed", runId, startedAt);
     const proof={ ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: "healthy", account_state: {...result,native_reads:{positions:stats.open_positions_sync===true,orders:stats.open_orders_sync===true},flat_verified:activePositions.length===0&&orderList.filter(isActiveOrder).length===0}, observed_at: snapshotObservedAt, updated_at: completedAt };
@@ -700,11 +700,12 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     const archive=await maintainAiNativeLedgerAfterProof(supabase,ownership,proof);
     stats.ai_native_ledger_archive=archive;result.ai_native_ledger_archive=archive;
     if(['HELD','CATCH_UP_REQUIRED'].includes(archive.state))(stats.warnings as unknown[]).push({warning:archive.reason??'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED',action:'native_history_pending_new_entries_held'});
-    await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: true, monitor_status: "healthy", positions_seen: activePositions.length, orders_seen: orderList.length, executions_checked: Number(stats.rows_checked), protections_created: Number(stats.protections_created), protections_missing: Number(stats.protections_missing), stale_orders_cleaned: Number(stats.stale_orders_cleaned), positions_closed: Number(stats.positions_closed), latest_recovery_action: Number(stats.protections_created) > 0 ? "protection_created" : Number(stats.stale_orders_cleaned) > 0 ? "stale_orders_cleaned" : null, errors: [], metadata: compactSuccessfulMonitorMetadata(result,{executionScopeKey:ownership.execution_scope_key,observedAt:proof.observed_at}) });
-    await updateProvider(supabase, { status: "connected", last_status_at: new Date().toISOString(), last_error: null, metadata: { bybit_monitor: { ...result, environment: bybitEnvironment(), base_url: bybitBaseUrl() } } });
     try{await syncHyroInstantEvidence(supabase,ownership,(path,params)=>bybitRequest(credential,path,params),snapshotObservedAt);}catch{(stats.warnings as unknown[]).push({warning:'HYRO_INSTANT_EVIDENCE_PENDING_NEW_ENTRIES_UNAVAILABLE'});}
     await collectCryptoProviderOutcomes(supabase,ownership,'BYBIT',(path,params)=>bybitRequest(credential,path,params));
-    await supabase.from("execution_settings").update({ bybit_latest_monitor_run_at: startedAt, bybit_latest_successful_sync_at: result.last_successful_sync_at, bybit_latest_monitor_error: null, bybit_latest_monitor_result: result, updated_at: new Date().toISOString() }).eq("id", 1);
+    const compactResult=compactSuccessfulMonitorMetadata(result,{executionScopeKey:ownership.execution_scope_key,observedAt:proof.observed_at});
+    await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: true, monitor_status: "healthy", positions_seen: activePositions.length, orders_seen: orderList.length, executions_checked: Number(stats.rows_checked), protections_created: Number(stats.protections_created), protections_missing: Number(stats.protections_missing), stale_orders_cleaned: Number(stats.stale_orders_cleaned), positions_closed: Number(stats.positions_closed), latest_recovery_action: Number(stats.protections_created) > 0 ? "protection_created" : Number(stats.stale_orders_cleaned) > 0 ? "stale_orders_cleaned" : null, errors: [], metadata: compactResult });
+    await updateProvider(supabase, { status: "connected", last_status_at: new Date().toISOString(), last_error: null, metadata: { bybit_monitor: { ...compactResult, environment: bybitEnvironment(), base_url: bybitBaseUrl() } } });
+    await supabase.from("execution_settings").update({ bybit_latest_monitor_run_at: startedAt, bybit_latest_successful_sync_at: result.last_successful_sync_at, bybit_latest_monitor_error: null, bybit_latest_monitor_result: compactResult, updated_at: new Date().toISOString() }).eq("id", 1);
     await releaseExecutionLease(supabase, ownership, runId, "completed");
     return { success: true, provider: "bybit", ownership: ownershipFields(ownership), last_monitor_run_at: startedAt, last_successful_sync_at: result.last_successful_sync_at, monitor_health: "healthy", latest_error: null, ...stats };
   } catch (e) {
@@ -740,5 +741,6 @@ Deno.serve(async (req: Request) => {
     const credential = await resolveEdgeProviderCredential(supabase, ownership);
     return withEdgeProviderCredential(credential,()=>monitorBybit(supabase, payload, ownership, credential));
   });
-  return json({ success: true, overall_status: settled.some((result) => result.status === "rejected") ? "DEGRADED" : "PASS", provider: "bybit", account_configuration: "CONFIGURED", execution_adoption: "EXECUTION DISABLED", monitor_status: settled.some((result) => result.status === "rejected") ? "DEGRADED" : "MONITORING", configured_account: true, writes_skipped: false, first_blocker: null, accounts_total: accounts.length, accounts_fulfilled: settled.filter((result) => result.status === "fulfilled").length, accounts_rejected: settled.filter((result) => result.status === "rejected").length, results: settled.map((result, index) => result.status === "fulfilled" ? result.value : { success: false, execution_scope_key: accounts[index]?.execution_scope_key, error: result.reason instanceof Error ? result.reason.message : String(result.reason) }) });
+  const fleet=bybitMonitorFleetStatus(settled);
+  return json({ success: true, ...fleet, provider: "bybit", account_configuration: "CONFIGURED", execution_adoption: "EXECUTION DISABLED", configured_account: true, writes_skipped: false, first_blocker: fleet.accounts_rejected ? "BYBIT_ACCOUNT_MONITOR_FAILED" : null, accounts_total: accounts.length, results: settled.map((result, index) => result.status === "fulfilled" ? result.value : { success: false, execution_scope_key: accounts[index]?.execution_scope_key, error: result.reason instanceof Error ? result.reason.message : String(result.reason) }) });
 });

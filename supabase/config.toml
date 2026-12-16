@@ -40,6 +40,11 @@ verify_jwt = false
 [functions.mt5-accounts]
 verify_jwt = true
 
+# Restricted bridge-token authentication is enforced before every worker action.
+# Token-only workers do not carry a Supabase user JWT or the project service key.
+[functions.mt5-bridge]
+verify_jwt = false
+
 # Provider-authenticated endpoint. Function code must verify the raw Whop signature.
 [functions.whop-webhook]
 verify_jwt = false
@@ -105,3 +110,21 @@ verify_jwt = false
 # Auth token and the current database administrator role are verified internally.
 [functions.admin-customer-invite]
 verify_jwt = false
+
+# PayPal raw callbacks use PayPal signature verification; customer capture verifies JWT and ownership.
+[functions.paypal-webhook]
+verify_jwt = false
+
+[functions.paypal-checkout]
+verify_jwt = true
+
+# Operator endpoints also check the current administrator role inside the handler.
+[functions.admin-scheduler-action]
+verify_jwt = true
+
+# Historical spelling delegates to the same authenticated canonical handler.
+[functions.admin-schedular-action]
+verify_jwt = true
+
+[functions.runtime-truth]
+verify_jwt = true

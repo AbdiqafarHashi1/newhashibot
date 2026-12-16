@@ -14,7 +14,10 @@ test('Free → VIP → authentication and payment recovery surfaces',async({page
   await expect(page.locator('body')).not.toContainText('0712482447');
  }
  await page.goto('/pricing');await expect(page).toHaveURL(/\/pricing$/);
- const plans=page.getByRole('region',{name:'HashiBot plans',exact:true});await expect(plans).toContainText('3,500');await expect(plans).toContainText('29');
+ const plans=page.getByRole('region',{name:'HashiBot plans',exact:true});
+ await expect(plans).toContainText('3,500 KES / 30 days');
+ await expect(plans).toContainText('1,200 KES for seven fixed days');
+ await expect(plans).toContainText('See the USD term and price at checkout when PayPal or card payment is available.');
  const manual=page.getByRole('region',{name:'Manual M-Pesa payment',exact:true});
  await expect(manual.getByText('0748895235',{exact:true})).toBeVisible();
  await expect(manual.getByLabel('M-Pesa transaction reference',{exact:true})).toHaveCount(0);

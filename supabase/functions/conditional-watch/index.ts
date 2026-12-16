@@ -19,14 +19,18 @@ Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
  const db=createClient(Deno.env.get('SUPABASE_URL')??'',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'');
  const auth=await authorizeInternalOrAdmin(req,db);if(!auth.ok)return authJsonResponse(auth,headers);
- const ai=await watchAiOpportunities(db,{drain:async()=>{
+ let ai:unknown={status:'NOT_STARTED'};
+ try{
+  const cfg=await db.from('scanner_config').select('is_enabled,scan_crypto_enabled,scan_forex_enabled,signal_enable_crypto,signal_enable_forex').eq('id',1).single();
+  if(cfg.error||!cfg.data)throw Error('SCANNER_CONFIGURATION_UNAVAILABLE');
+  // The scanner master switch covers both legacy calls and the independent AI
+  // watcher. Broker protection/close processing has separate entry points.
+  if(cfg.data.is_enabled!==true)return new Response(JSON.stringify({success:true,status:'PAUSED',reason:'SCANNER_DISABLED',ai:{status:'OFF'},assets:0,streams:0}),{headers});
+  ai=await watchAiOpportunities(db,{drain:async()=>{
   const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');if(!url||!key)throw Error('AI_EXECUTION_DRAIN_CONFIGURATION_REQUIRED');
   const response=await fetch(url+'/functions/v1/account-signal-authorization',{method:'POST',headers:{Authorization:'Bearer '+key,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'drain_ai',limit:10}),signal:AbortSignal.timeout(20000),redirect:'error'});
   if(!response.ok)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
- }}).catch(error=>({status:'HELD',reason:error instanceof Error&&/^[A-Z0-9_]+$/.test(error.message)?error.message:'AI_OPPORTUNITY_WATCH_UNAVAILABLE'}));
- try{
-  const cfg=await db.from('scanner_config').select('signal_enable_crypto,signal_enable_forex').eq('id',1).single();
-  if(cfg.error||!cfg.data)throw Error('SCANNER_CONFIGURATION_UNAVAILABLE');
+  }}).catch(error=>({status:'HELD',reason:error instanceof Error&&/^[A-Z0-9_]+$/.test(error.message)?error.message:'AI_OPPORTUNITY_WATCH_UNAVAILABLE'}));
   const prior=await db.from('conditional_asset_watch').select('symbol,timeframe,last_closed_at');
   if(prior.error)throw Error('WATCH_HEALTH_READ_FAILED');
   const watermarks=new Map<string,string>((prior.data??[]).map((r:any)=>[`${r.symbol}:${r.timeframe}`,r.last_closed_at]));
@@ -51,7 +55,7 @@ Deno.serve(async(req:Request)=>{
     if(!manageOnly){const saved=await db.rpc('record_watched_strategy_observations',{p_rows:assessment.observations});if(saved.error)throw Error('STRATEGY_OBSERVATIONS_WRITE_FAILED');}
     return {setups:assessment.setups,qualification:s=>currentWatchQualification(s,definitions),confirmation:(s,prefix,at)=>frozenStrategyConfirmation(s,prefix,at,options),intelligence:(prefix,at)=>watchedMarketContext(prefix,at,options)};
    },
-   discovery:{crypto:enabled&&cfg.data.signal_enable_crypto===true,forex:enabled&&cfg.data.signal_enable_forex===true},
+   discovery:{crypto:enabled&&cfg.data.scan_crypto_enabled===true&&cfg.data.signal_enable_crypto===true,forex:enabled&&cfg.data.scan_forex_enabled===true&&cfg.data.signal_enable_forex===true},
    feed:async(symbol,tf,now,source)=>{
     if(symbol==='DXY'){
      const data=await loadMT5Candles(db,symbol,tf,240,{now,feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID'),vipAnalysis:true});

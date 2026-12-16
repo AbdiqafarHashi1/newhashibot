@@ -83,6 +83,12 @@
       "originalSha256": "a595bb10d9d59b48b736cb1d53b7de31769cc4188aaf1911c4dc3e5f845d5638",
       "canonicalSha256": "90358c2fe849ca36e5629066060f5eed091a11b828b53be79855609785fefc80",
       "rationale": "Append enrollments, renewals and churn after every original funnel field, preserving all metrics, invoker security, grants, approval fences and dormant agent controls."
+    },
+    {
+      "path": "supabase/migrations/20261216043710_connected_release_api_boundaries.sql",
+      "originalSha256": "b1e9d687854ce4774835c658188d3acd4f7a67f4c4a1c21c51230e779fb259b6",
+      "canonicalSha256": "dd18207fcb339ba2a15da8bdc9fe475e5d4d83dcbfa022500a18c63a77cc4da3",
+      "rationale": "Migration 033 drops two legacy market rollups on fresh databases when it rebuilds signal_analytics_view. Skip only those two names when absent. The existing hardening still runs on restored databases where they exist and unexpected relation types still abort. Do not replay or rewrite the migration ledger on databases where the original migration was applied."
     }
   ]
 }

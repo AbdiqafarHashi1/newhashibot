@@ -49,6 +49,8 @@ jobs:
       - run: npm run test:mission2
       - run: npm run typecheck:mission2
       - run: npm run test:operations-readiness
+      - name: Verify restored operator endpoint authorization
+        run: node --test tests/operations/legacyOperatorEndpoints.test.mjs tests/operations/binanceLegacyRecovery.test.mjs
       - run: python3 -m unittest discover -s mt5-agent/tests
       - run: npm run test:strategies
       - run: npm run typecheck:entry-engine

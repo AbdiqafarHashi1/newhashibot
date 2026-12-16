@@ -9,7 +9,7 @@ import {preparePortableSubmission} from './phase-p-submission.ts';
 import {portableDetails} from './phase-p-evidence.ts';
 import {LIMITS,WorkerFault,PORTABLE_KINDS} from './phase-p-contract.ts';
 import {loadApprovedValidationConfiguration} from './approved-validation-configuration.ts';
-export const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type,apikey','Access-Control-Allow-Methods':'POST,OPTIONS','Content-Type':'application/json'};
+export const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type,apikey,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Content-Type':'application/json'};
 const reply=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
 export async function handlePortableRequest(req:Request,db:any){
   if(req.method==='OPTIONS')return new Response(null,{headers});

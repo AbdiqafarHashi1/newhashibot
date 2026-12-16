@@ -63,7 +63,7 @@ export async function upsertTradeManagementTruthRow(supabase: SupabaseLike, row:
     const side = normalizeTradeTruthSide(row.side ?? row.direction);
     const conflict='execution_scope_key,provider,environment,symbol,side';
     if(options.onConflict&&options.onConflict!==conflict)throw new Error('trade_truth_contract:unscoped_conflict_forbidden');
-    const result=await supabase.from("trade_management_truth").upsert({ ...row, side, direction: undefined }, { onConflict: conflict }).select('id').single();
+    const result=await supabase.from("trade_management_truth").upsert({ ...row, side, status: row.status ?? row.protection_status, direction: undefined }, { onConflict: conflict }).select('id').single();
     confirmedWrite(result);if(!result.data)throw new Error('trade_truth_row_not_persisted');
     return { ok: true, retryable: false, classification: "non_retryable_contract" };
   } catch (error) {

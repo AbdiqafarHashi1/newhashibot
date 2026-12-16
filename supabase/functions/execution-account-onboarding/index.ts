@@ -4,7 +4,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { providerEnvironment, safeAccountSummary, verifyProvider, type OnboardingProvider, type RawCredential } from "../_shared/execution-account-onboarding.ts";
 
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, Apikey" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, Apikey, X-Client-Info" };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 type SafeCode = "VAULT_WRITE_FAILED" | "SYSTEM_ACCOUNT_ALREADY_EXISTS" | "CANONICAL_ACCOUNT_INSERT_FAILED" | "POST_CREATE_ACCOUNT_READ_FAILED" | "POST_CREATE_STATE_MISMATCH" | "INVALID_PROVIDER_ENVIRONMENT" | "OWNER_RESOLUTION_FAILED" | "ONBOARDING_REQUEST_FAILED";
 const safeCodes = new Set<SafeCode>(["VAULT_WRITE_FAILED", "SYSTEM_ACCOUNT_ALREADY_EXISTS", "CANONICAL_ACCOUNT_INSERT_FAILED", "POST_CREATE_ACCOUNT_READ_FAILED", "POST_CREATE_STATE_MISMATCH", "INVALID_PROVIDER_ENVIRONMENT", "OWNER_RESOLUTION_FAILED", "ONBOARDING_REQUEST_FAILED"]);

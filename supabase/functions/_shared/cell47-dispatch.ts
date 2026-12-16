@@ -3,7 +3,7 @@ import {certifyCell47Mt5Entry,prepareCell47Mt5Draft} from './cell47-mt5.ts';
 import {cell47Selection} from './cell47-profile.ts';
 import {cell47AccountPlan,planCell47Entry,cell47ReservedStopRisk,cell47ExecutionRisk,type Cell47AccountSnapshot} from './cell47-planner.ts';
 import {flattenCell47BybitPosition,ownedCell47Bybit,prepareCell47BybitOrder,reconcileCell47BybitOrder} from './cell47-bybit.ts';
-import {cell47TelegramMessage} from './cell47-telegram.ts';
+import {cell47TelegramMessage,cell47TelegramOperational} from './cell47-telegram.ts';
 import {loadCell47ExecutionAuthority} from './cell47-execution-authority.ts';
 import {isHyroInstantRules} from './hyro-instant-program.ts';
 import {refreshHyroInstantReview} from './hyro-instant-evidence.ts';
@@ -19,16 +19,18 @@ function hyroInstantSnapshot(a:any,cycle:any,items:any[],now:number):Cell47Accou
 }
 
 export async function sendCell47ManualIntent(db:any,token:string,id:string,request:typeof fetch=fetch){
+ if(!await cell47TelegramOperational(db))throw Error('CELL47_TELEGRAM_PAUSED');
  const found=await db.from('cell47_account_intents').select('*').eq('id',id).eq('state','CLAIMED').maybeSingle();
  if(found.error||!found.data||!token)throw Error('CELL47_MANUAL_DELIVERY_NOT_READY');
  const item=found.data;
  const [binding,account]=await Promise.all([
   db.from('telegram_links').select('telegram_user_id').eq('user_id',item.customer_id).eq('status','connected').not('telegram_user_id','is',null).maybeSingle(),
-  db.from('connected_execution_accounts').select('policy_overrides').eq('id',item.execution_account_id).eq('customer_id',item.customer_id).single(),
+  db.from('connected_execution_accounts').select('policy_overrides,enabled,execution_enabled,runtime_control').eq('id',item.execution_account_id).eq('customer_id',item.customer_id).single(),
  ]);
  const rules=account.data?.policy_overrides?.approved_prop_rules;
  if(binding.error||account.error||!binding.data?.telegram_user_id||rules?.firm_profile!=='BREAKOUT_1STEP_MANUAL'||rules.profile_revision!==item.profile_revision||!item.venue_execution?.entry)
   throw Error('CELL47_MANUAL_DELIVERY_NOT_READY');
+ if(account.data.enabled!==true||account.data.execution_enabled!==true||!['START','RESUME'].includes(account.data.runtime_control))throw Error('CELL47_ACCOUNT_ENTRIES_PAUSED');
  const user=String(binding.data.telegram_user_id);
  const payload=cell47TelegramMessage(item.id,user,item.venue_execution.entry,rules.account_stage);
  const sender=await db.from('cell47_account_intents').update({telegram_user_id:user,state:'UNCERTAIN',updated_at:new Date().toISOString()}).eq('id',id).eq('state','CLAIMED').select('id').maybeSingle();

@@ -14,6 +14,6 @@ export default function Billing(){
  {rows.map(r=><article key={r.id} className="rounded-xl border border-zinc-800 p-5"><h2 className="font-semibold">{r.product_code.replaceAll('_',' ')} · {r.status.replaceAll('_',' ')}</h2><p className="mt-2 text-sm text-zinc-400">{r.provider} · {(r.amount_minor/100).toLocaleString()} {r.currency}{r.current_period_end?` · period ends ${new Date(r.current_period_end).toLocaleDateString('en-KE')}`:''}</p>{r.cancel_at_period_end&&<p className="mt-2 text-sm text-amber-200">Cancellation is scheduled at the end of the current period.</p>}</article>)}
  {state==='READY'&&!rows.length&&!manual&&<p>No VIP subscription is recorded yet. You can continue with Free or explore VIP below.</p>}
  <ManualPaymentHistory/>
- <nav className="flex flex-wrap gap-3"><Link className="rounded bg-cyan-500 px-4 py-2 font-semibold text-zinc-950" to="/app/onboarding">Continue onboarding</Link><Link className="rounded border border-zinc-700 px-4 py-2" to="/pricing#manual-mpesa">Plans &amp; manual M-Pesa</Link><Link className="rounded border border-zinc-700 px-4 py-2" to="/app/telegram">Telegram access</Link></nav>
+ <nav className="flex flex-wrap gap-3"><Link className="rounded bg-cyan-500 px-4 py-2 font-semibold text-zinc-950" to="/app/onboarding">Continue onboarding</Link><Link className="rounded border border-zinc-700 px-4 py-2" to="/pricing#checkout">Plans &amp; payment methods</Link><Link className="rounded border border-zinc-700 px-4 py-2" to="/app/telegram">Telegram access</Link></nav>
  </main></AppLayout>;
 }

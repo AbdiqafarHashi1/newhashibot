@@ -321,8 +321,6 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
 
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
-  const [cleaning, setCleaning] = useState(false);
-  const [cleanupMsg, setCleanupMsg] = useState<string | null>(null);
 
   const [status, setStatus] = useState<StatusPayload | null>(null);
   const [executions, setExecutions] = useState<BinanceExecutionOrder[]>([]);
@@ -841,21 +839,6 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
     const res = await callExecution('diagnose_bybit_testnet_connection', { sub_action: subAction });
     if (res?.diagnostics) {
       setBybitDebug(res.diagnostics as BybitDebugState);
-    }
-  };
-
-  const cleanStaleExecutions = async () => {
-    setCleaning(true);
-    setCleanupMsg(null);
-    try {
-      const res = await callExecution('clean_stale_execution_rows', { symbol });
-      if (res.success) {
-        setCleanupMsg('Cleaned stale execution rows successfully.');
-      } else {
-        setCleanupMsg(`Cleanup finished with note: ${res.error || 'Check details below'}`);
-      }
-    } finally {
-      setCleaning(false);
     }
   };
 
@@ -1657,22 +1640,15 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={cleanStaleExecutions}
-                  disabled={cleaning}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20">
-                  <RotateCcw size={12} className={cleaning ? 'animate-spin' : ''} /> Clean Stale Executions
-                </button>
-                <button
-                  type="button"
                   onClick={() => callExecution('sync_all_positions_now')}
-                  disabled={acting}
+                  disabled={acting || !canonicalAccount}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:border-blue-500/40">
-                  <RefreshCw size={12} /> Sync All Positions
+                  <RefreshCw size={12} /> Sync Selected Account
                 </button>
               </div>
             </div>
 
-            {cleanupMsg && <div className="mb-4 text-xs text-amber-300 bg-amber-500/10 p-2.5 rounded border border-amber-500/20">{cleanupMsg}</div>}
+            <p className="mb-4 text-xs text-zinc-400">Sync updates this account’s provider observations. Pending submissions and final closures require native order and fill evidence from its account monitor; bulk stale-row cleanup is retired.</p>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
