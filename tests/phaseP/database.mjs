@@ -124,18 +124,26 @@ try{
   assert.equal(query(`select claim_scanner_resource_lease('${second}');`),'f');
   query(`select release_scanner_resource_lease('${first}');`);
   fails(()=>raw(`set role authenticated;select claim_scanner_resource_lease('${first}');`),/permission denied/);
-  fails(()=>raw('select cleanup_hashibot_resource_history(0);'),/BATCH_MUST/);
-  fails(()=>raw('select cleanup_hashibot_resource_history(NULL);'),/BATCH_MUST/);
+  fails(()=>raw('select cleanup_hashibot_resource_history(0);'),/RETENTION_ARGUMENT_INVALID/);
+  fails(()=>raw('select cleanup_hashibot_resource_history(NULL);'),/RETENTION_ARGUMENT_INVALID/);
   assert.equal(raw("select active from cron.job where jobname='hashibot_resource_history_hourly';").trim(),'f');
   const job={name:'hashibot_outcomes_5m',endpoint:'evaluate-signal-outcomes',schedule:'1-59/5 * * * *',header:'x-hashibot-cron-token',token:'fixture-not-a-live-secret',body:{}};
   fails(()=>query(`select install_hashibot_release_schedules('${actor}','https://uqiwbzfcntlcyyewawfc.supabase.co',${literal([{...job,schedule:'*/5 * * * *'}])});`),/RELEASE_JOB_CONFIGURATION_INVALID/);
   fails(()=>query(`select install_hashibot_release_schedules('${actor}','https://uqiwbzfcntlcyyewawfc.supabase.co',${literal([job,job])});`),/DUPLICATE_RELEASE_JOBS/);
   const installed=JSON.parse(query(`select install_hashibot_release_schedules('${actor}','https://uqiwbzfcntlcyyewawfc.supabase.co',${literal([job])});`));
   assert.equal(installed[0].active,false);
-  raw("insert into hashibot_retention_archive(source_table,cutoff_at,payload,archived_at) select 'test',now(),'{}',now()-interval '31 days' from generate_series(1,3);");
-  const cleaned=JSON.parse(raw('select cleanup_hashibot_resource_history(2);').trim());
-  assert.equal(cleaned.archive_copies_deleted,2);
-  assert.equal(raw("select count(*) from hashibot_retention_archive where source_table='test';").trim(),'1');
+  assert.equal(raw('select count(*) from hashibot_retention_archive;').trim(),'0','disposable native archive fixture starts empty');
+  raw("insert into hashibot_retention_archive(id,source_table,cutoff_at,payload,archived_at) select ('00000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,case when i<=3 then 'test' else 'candles' end,now(),'{}',now()-interval '31 days' from generate_series(1,6) i;");
+  // Protected pages still advance; only approved cache copies may be removed.
+  for(const expectedDeleted of [0,1,2]){
+   const cleaned=JSON.parse(raw('select cleanup_hashibot_resource_history(2);').trim());
+   const archive=cleaned.targets.find(target=>target.table_name==='hashibot_retention_archive');
+   assert.equal(archive.rows_scanned,2);
+   assert.equal(archive.rows_deleted,expectedDeleted);
+   assert.equal(cleaned.counts_limited,true);
+   assert.equal(raw("select count(*) from hashibot_retention_archive where source_table='test';").trim(),'3','unknown archive sources remain protected');
+  }
+  assert.equal(raw("select count(*) from hashibot_retention_archive where source_table='candles';").trim(),'0','approved stale copies are removed in bounded pages');
  }
  console.log('PASS: PostgreSQL real concurrent claims, global ownership, expired fencing, checkpoint restart, conflict detection, cancellation, native completion, retry/dead letters, quotas, and ACL/RLS');
  console.log(existing?'Scope: actual completed migration-chain schema with explicit disposable test rows, no prerequisite fixture DDL.':'Scope: isolated prerequisite fixture plus actual Phase L/M/P SQL; separate from full chain.');
