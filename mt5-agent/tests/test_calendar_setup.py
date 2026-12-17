@@ -14,7 +14,9 @@ class CalendarSetupTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="calendar install ")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        # Windows can supply an 8.3 temporary path (RUNNER~1). The helper
+        # returns resolved native paths, so keep fixture expectations canonical.
+        self.root = Path(self.temporary.name).resolve()
         self.package = self.root / "Account package"
         (self.package / "mql5").mkdir(parents=True)
         self.source = self.package / "mql5" / "HashiCalendar.mq5"
