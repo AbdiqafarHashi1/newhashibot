@@ -16,6 +16,16 @@ const button = 'rounded-lg border border-zinc-700 px-4 py-2.5 text-sm disabled:o
 const at = (value:string|null|undefined) => value ? new Date(value).toLocaleString('en-GB',{timeZone:'Africa/Nairobi'})+' EAT' : 'Not yet recorded';
 const dollars = (value:number|undefined) => '$'+((value??0)/1_000_000).toFixed(2);
 type ConnectionFeedback = {kind:'pending'|'success'|'error';action:'save'|'verify'|'refresh';message:string};
+function ConnectionNotice({id,feedback}:{id:string;feedback:ConnectionFeedback}) {
+ const element=useRef<HTMLParagraphElement>(null);
+ useEffect(()=>{
+  const notice=element.current;if(!notice)return;
+  const bounds=notice.getBoundingClientRect();
+  // A failed overview can move the card after Save. Reveal the result without moving focus.
+  if(bounds.top<0||bounds.bottom>window.innerHeight)notice.scrollIntoView({block:'nearest',inline:'nearest'});
+ },[feedback]);
+ return <p ref={element} id={id} role={feedback.kind==='error'?'alert':'status'} aria-atomic="true" className={`break-words rounded-lg border p-3 text-sm leading-6 ${feedback.kind==='success'?'border-teal-700/50 text-teal-200':feedback.kind==='error'?'border-amber-600/50 text-amber-100':'border-zinc-700 text-zinc-300'}`}>{feedback.message}</p>;
+}
 const errorText:Record<string,string> = {
  SIGNAL_CONNECTION_CHANGED_RELOAD_REQUIRED:'The connection changed in another session. Refresh before saving again.',
  SIGNAL_CONNECTION_FIELDS_INVALID:'Check the credential format. Blank fields preserve existing credentials.',
@@ -138,7 +148,7 @@ export function SignalModeSetupPanel() {
     <label className="block text-sm">{connection.service==='OPENAI'?'OpenAI API key':'Telegram bot token'}<input type="password" autoComplete="new-password" spellCheck={false} disabled={busy||!data} aria-label={connection.service==='OPENAI'?'OpenAI API key':'Telegram bot token'} aria-describedby={`${id}-help${feedback?` ${id}-feedback`:''}`} className={input} value={values[connection.service]} placeholder={connection.configured?'Already stored. Leave blank to keep it.':'Enter securely here'} onChange={e=>{setValues(previous=>({...previous,[connection.service]:e.target.value}));setConnectionFeedback(previous=>({...previous,[connection.service]:undefined}));}}/></label>
     <p className="text-xs leading-6 text-zinc-400">{connection.service==='OPENAI'?'Saving a key pauses the shared AI allowance until you approve it again. Checking access does not call the analysis API.':'Saving or replacing a bot pauses channel posting and clears old room permissions. Missing webhook and worker secrets are generated securely.'}</p>
     <p id={`${id}-help`} className="text-xs leading-6 text-zinc-400">{unsaved||!connection.configured?connection.service==='OPENAI'?'Save this key securely before checking model access.':'Save this token securely before checking the bot identity.':'The credential field stays blank after saving; the check uses the securely stored credential.'}</p>
-    {feedback&&<p id={`${id}-feedback`} role={feedback.kind==='error'?'alert':'status'} aria-atomic="true" className={`break-words rounded-lg border p-3 text-sm leading-6 ${feedback.kind==='success'?'border-teal-700/50 text-teal-200':feedback.kind==='error'?'border-amber-600/50 text-amber-100':'border-zinc-700 text-zinc-300'}`}>{feedback.message}</p>}
+    {feedback&&<ConnectionNotice id={`${id}-feedback`} feedback={feedback}/>}
     <div className="flex flex-wrap gap-3"><button type="button" className={button} aria-busy={saving} disabled={busy||!data||!unsaved&&connection.source!=='EDGE_ENVIRONMENT'} onClick={()=>void act(connection,'SAVE_SIGNAL_CONNECTION')}>{saving?'Saving securely…':unsaved?'Save credential securely':'Keep existing key in secure settings'}</button><button type="button" className={button} aria-busy={verifying} disabled={busy||!data||!connection.configured||unsaved} onClick={()=>void act(connection,'VERIFY_SIGNAL_CONNECTION')}>{verifying?connection.service==='OPENAI'?'Checking model access…':'Checking bot identity…':connection.service==='OPENAI'?'Check model access':'Check bot identity'}</button></div>
     {(feedback?.kind==='error'||feedback?.action==='refresh'||!data)&&<button type="button" className={button} disabled={busy} onClick={()=>void refreshConnection(connection.service)}>{feedback?.kind==='pending'&&feedback.action==='refresh'?'Refreshing saved status…':'Refresh saved status'}</button>}
    </article>;
