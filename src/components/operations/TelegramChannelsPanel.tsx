@@ -97,7 +97,8 @@ export function TelegramChannelsPanel(){
   }
   setBusy(false);
   setNotice(failed?'Some channels need attention. See their individual verification results. Nothing was published.':'All four channel permissions verified. Posting remains paused.');
-  await load(true);
+  // getChat resolves @usernames to permanent numeric chat IDs; reflect the saved mapping in the inputs.
+  await load(false);
  }
  async function act(action:string,c?:Channel){
   setBusy(true);setNotice('');
