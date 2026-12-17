@@ -1,3 +1,4 @@
+import {signalBotToken} from '../_shared/signal-service-settings.ts';
 import {sendCell47ManualIntent} from '../_shared/cell47-dispatch.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -224,7 +225,7 @@ Deno.serve(async (req: Request) => {
     if(body.action==='send_cell47_manual'){
       if(!['service_role','hashibot_internal_secret'].includes(auth.method))
         return new Response(JSON.stringify({error:'INTERNAL_DISPATCH_REQUIRED'}),{status:403,headers:corsHeaders});
-      return new Response(JSON.stringify(await sendCell47ManualIntent(supabase,Deno.env.get('TELEGRAM_BOT_TOKEN')??'',String(body.intent_id??''))),{headers:{...corsHeaders,'Content-Type':'application/json'}});
+      return new Response(JSON.stringify(await sendCell47ManualIntent(supabase,await signalBotToken(supabase),String(body.intent_id??''))),{headers:{...corsHeaders,'Content-Type':'application/json'}});
     }
     const { signal_id, chat_id, delivery_type = "signal" } = body as {
       signal_id: string;

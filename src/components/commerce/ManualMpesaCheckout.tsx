@@ -1,9 +1,11 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import {Check, Copy, Phone, RefreshCw} from 'lucide-react';
 import {useAuth} from '../../contexts/AuthContext';
 import {supabase} from '../../lib/supabase';
 import {businessDate, businessMoney} from '../../lib/phase4Business';
+import {authPath,purchaseDestination,purchaseIntentFromPath} from '../../lib/authJourney';
+import {savePurchaseIntent} from '../../lib/purchaseIntent';
 import {loadManualPaymentOptions, manualPaymentColumns, manualPaymentError, manualPaymentLabel, manualMpesaWhatsAppUrl, MANUAL_MPESA_PHONE, submitManualPayment,
   type ManualPaymentOptions, type ManualPaymentProduct, type ManualPaymentRecord} from '../../lib/manualMpesa';
 
@@ -50,6 +52,8 @@ export function ManualPaymentHistory({refreshKey = 0, executionAccountId}: {refr
 
 export function ManualMpesaCheckout({productCode='VIP_SIGNALS',executionAccountId}: {productCode?: ManualPaymentProduct; executionAccountId?: string}) {
   const {session,user,profile} = useAuth();
+  const location=useLocation(),[params]=useSearchParams();
+  const requestedTerm=productCode==='VIP_SIGNALS'&&params.get('term')==='7'?7:30;
   const scope = `${user?.id ?? ''}:${productCode}:${executionAccountId ?? ''}`;
   const currentScope = useRef(scope); currentScope.current = scope;
   const [observation,setOptions] = useState<{scope:string;data:ManualPaymentOptions}|null>(null);
@@ -66,10 +70,10 @@ export function ManualMpesaCheckout({productCode='VIP_SIGNALS',executionAccountI
     void loadManualPaymentOptions(executionAccountId,controller.signal).then(data=>{
       if(controller.signal.aborted)return;setOptions({scope,data});
       const prices=data.prices.filter(price=>price.product_code===productCode);
-      setPriceId(current=>prices.some(price=>price.id===current)?current:prices.find(price=>price.fixed_period_days===30)?.id??prices[0]?.id??'');
+      setPriceId(prices.find(price=>price.fixed_period_days===requestedTerm)?.id??prices[0]?.id??'');
     }).catch(cause=>{if(!controller.signal.aborted)setLoadError(manualPaymentError(cause));}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return()=>controller.abort();
-  },[scope,productCode,executionAccountId,refresh]);
+  },[scope,productCode,executionAccountId,refresh,requestedTerm]);
   const prices=options?.prices.filter(price=>price.product_code===productCode)??[];
   const price=prices.find(row=>row.id===priceId);
   async function submit(event:FormEvent){
@@ -87,7 +91,8 @@ export function ManualMpesaCheckout({productCode='VIP_SIGNALS',executionAccountI
     finally{if(currentScope.current===selectedScope){inFlight.current=false;setBusy(false);}}
   }
   async function copyNumber(){try{await navigator.clipboard.writeText(options!.recipient_phone);setCopied(true);}catch{setCopied(false);setMessage(`M-Pesa recipient: ${options!.recipient_phone}. Copy this number from the instructions.`);}}
-  const authReturn=`/login?returnTo=${encodeURIComponent('/pricing#manual-mpesa')}`;
+  const intent={product:productCode,executionAccountId,provider:'MPESA' as const,termDays:price?.fixed_period_days===7?7 as const:30 as const,mode:purchaseIntentFromPath(location.pathname+location.search)?.mode};
+  const authReturn=authPath('login',purchaseDestination(intent).replace('#checkout','#manual-mpesa'));
   return <section aria-label="Manual M-Pesa payment" className="rounded-2xl border border-blue-500/30 bg-zinc-900/40 p-5 sm:p-7">
     <div className="flex items-center gap-3"><Phone className="text-blue-400" size={22}/><div><h2 className="text-xl font-bold text-white">Pay by M-Pesa · owner verification</h2><p className="mt-1 text-sm text-zinc-400">A real transfer is checked by the owner before paid access is issued.</p></div></div>
     {loading && <p role="status" className="mt-4 text-sm text-zinc-400">Checking current recipient and prices…</p>}
@@ -97,7 +102,7 @@ export function ManualMpesaCheckout({productCode='VIP_SIGNALS',executionAccountI
     {options?.enabled&&price&&<>
       <div className="mt-5 grid gap-4 sm:grid-cols-2"><div className="rounded-xl border border-zinc-700 bg-zinc-950 p-4"><p className="text-xs text-zinc-400">M-Pesa · Send Money recipient</p><div className="mt-2 flex flex-wrap items-center gap-3"><strong className="font-mono text-2xl text-white">{options.recipient_phone}</strong><button type="button" onClick={()=>void copyNumber()} className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2.5 py-2 text-xs">{copied?<Check size={14}/>:<Copy size={14}/>} {copied?'Copied':'Copy number'}</button></div><p className="mt-2 text-xs leading-5 text-zinc-400">Confirm the recipient in the M-Pesa prompt before sending. Enter your PIN only on your phone.</p></div>
       <label className="rounded-xl border border-zinc-700 bg-zinc-950 p-4 text-sm text-zinc-300">Choose your term<select aria-label="Manual payment term" disabled={busy} value={priceId} onChange={event=>setPriceId(event.target.value)} className={inputStyle}>{prices.map(row=><option key={row.id} value={row.id}>{businessMoney(row.amount_minor,'KES')} · {row.fixed_period_days} days</option>)}</select><span className="mt-2 block text-xs text-zinc-400">{productCode==='VIP_SIGNALS'?'One VIP subscription covers both Crypto and Forex & Gold channels.':'Payment covers this connected execution account only and does not start trading.'} Time starts after approval and preserves an existing verified term.</span></label></div>
-      {!session?<div className="mt-5 rounded-xl border border-zinc-700 p-4"><p className="text-sm text-zinc-300">You can pay the listed amount and send the details on WhatsApp for assisted signup, or create your account and submit the receipt here. Paid access begins after your email is confirmed and the owner verifies the transfer.</p><Link to={authReturn} className="mt-3 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in or create an account</Link><Link to="/free" className="ml-4 inline-block py-2 text-sm text-zinc-300">Continue with Free</Link></div>:
+      {!session?<div className="mt-5 rounded-xl border border-zinc-700 p-4"><p className="text-sm text-zinc-300">You can pay the listed amount and send the details on WhatsApp for assisted signup, or create your account and submit the receipt here. Paid access begins after your email is confirmed and the owner verifies the transfer.</p><Link to={authReturn} onClick={()=>savePurchaseIntent(intent)} className="mt-3 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in or create an account</Link><Link to="/free" className="ml-4 inline-block py-2 text-sm text-zinc-300">Continue with Free</Link></div>:
       <form onSubmit={event=>void submit(event)} className="mt-5 space-y-4">
         <p className="text-sm leading-6 text-zinc-300">Send <strong>{businessMoney(price.amount_minor,'KES')}</strong> for <strong>{price.fixed_period_days} days</strong>, then enter the transaction details below. A receipt submission stays pending until the owner confirms the amount, reference, sender and recipient statement.</p>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2"><label className="text-sm">M-Pesa transaction reference<input aria-label="M-Pesa transaction reference" required minLength={8} maxLength={20} pattern="[A-Za-z0-9]{8,20}" autoComplete="off" value={reference} onChange={event=>setReference(event.target.value.toUpperCase())} placeholder="e.g. UK12345678" className={inputStyle}/></label>

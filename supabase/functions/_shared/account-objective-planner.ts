@@ -1,3 +1,4 @@
+import {INTERNAL_DEMO_PROP_SOURCE} from './internal-demo-prop.ts';
 import { aiManagementForOpportunity, aiTime, validateAiOpportunityPlan, verifyAiOpportunityPlanHash, type AiExecutionManagement, type AiOpportunityPlan } from './ai-opportunity-contract.ts';
 import type { AiExecutionAccountPolicy } from './ai-execution-account-policy.ts';
 import type { PersonalCapitalEnvelope } from './personal-capital-envelope.ts';
@@ -119,7 +120,7 @@ function accountState(x: AccountObjectivePlannerInput, now: number): { decision:
     remaining = Math.max(0, e.evaluationTargetAmount - e.creditedTradingProfitAmount);
     evaluationProgress = 100 * e.creditedTradingProfitAmount / e.evaluationTargetAmount;
     if (remaining === 0) {
-      if(e.qualifyingTradingDays>=e.minimumTradingDays)return state('WAIT',['TARGET_REACHED_PROVIDER_PHASE_CONFIRMATION_REQUIRED'],remaining,evaluationProgress);
+      if(e.qualifyingTradingDays>=e.minimumTradingDays)return state('WAIT',[e.sourceReference===INTERNAL_DEMO_PROP_SOURCE?'INTERNAL_DEMO_STAGE_COMPLETE_STOP_NEW_ENTRIES':'TARGET_REACHED_PROVIDER_PHASE_CONFIRMATION_REQUIRED'],remaining,evaluationProgress);
       if(p.day_completion_enabled!==true)return state('WAIT',['TARGET_REACHED_MINIMUM_DAYS_PENDING'],remaining,evaluationProgress);
       if(!e.currentProviderDay||!Array.isArray(e.entryDayIds)||!Array.isArray(e.qualifyingDayIds))return state('WAIT',['ACCOUNT_OBJECTIVE_CURRENT_PROVIDER_DAY_REQUIRED'],remaining,evaluationProgress);
       if(e.entryDayIds.includes(e.currentProviderDay)||e.qualifyingDayIds.includes(e.currentProviderDay))return state('WAIT',['ACCOUNT_OBJECTIVE_DAY_COMPLETION_ALREADY_ATTEMPTED'],remaining,evaluationProgress);

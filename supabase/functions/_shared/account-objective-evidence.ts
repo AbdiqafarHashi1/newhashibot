@@ -1,3 +1,4 @@
+import {isInternalDemoPropRules,internalDemoMode,internalDemoTerms} from './internal-demo-prop.ts';
 import type { AccountExecutionContext, BrainAccountType, BrainEnvironment, BrainProvider } from './account-execution-brain/types.ts';
 import type { AiExecutionAccountPolicy } from './ai-execution-account-policy.ts';
 import { isSourceBoundPhase3PropRules } from './prop-program.ts';
@@ -36,6 +37,8 @@ export interface AccountObjectivePhaseReceipt extends AccountObjectiveReceipt {
   cycleStartBalance: number;
   /** Actual provider enrollment/phase/cycle evidence, not a locally inferred target pass. */
   providerConfirmed: boolean;
+  /** Native demo rehearsal approval, never evidence of a provider-issued phase. */
+  internalDemoConfirmed?: boolean;
 }
 export interface AccountObjectiveLedger extends AccountObjectiveReceipt {
   snapshotId: string;
@@ -236,6 +239,10 @@ function terms(x: AccountObjectiveEvidenceInput, now: number): ResolvedTerms | n
   // The approved rules must bind this exact tenant/account/policy. A familiar
   // preset name or an account's provider alone is not official program evidence.
   if (r.execution_account_id !== s.accountId || r.customer_id !== s.customerId || r.policy_version !== s.accountPolicyVersion) return null;
+  if(isInternalDemoPropRules(r)){
+    if(s.environment!=='DEMO'||s.provider!==r.provider||s.providerAccountIdentity!==r.provider_account_identity||s.accountMode!==internalDemoMode(r.account_stage)||s.market!==(r.provider==='BYBIT'?'crypto':'forex')||phase.phase!==r.account_stage||phase.programId!==r.program_id||phase.profileRevision!==r.profile_revision||phase.initialBalance!==r.initial_balance||phase.providerConfirmed!==false||phase.internalDemoConfirmed!==true)return null;
+    const t=internalDemoTerms(r);return{programId:r.program_id,profileRevision:r.profile_revision,sourceReference:t.sourceReference,targetPct:t.targetPct,days:t.minimumTradingDays,dayBasis:'ENTRY_DAY',dailyLossPct:t.dailyLossPct,totalLossPct:t.totalLossPct,profitableDayMinimumPct:null};
+  }
   if (isSourceBoundPhase3PropRules(r)) {
     const p = r.program_phase === 'CHALLENGE' ? 'PHASE_1' : r.program_phase === 'VERIFICATION' ? 'PHASE_2' : r.program_phase;
     if (s.provider !== 'MT5_PROP' || s.market !== 'forex' || phase.phase !== p || phase.programId !== r.program_id || phase.profileRevision !== r.profile_version || r.initial_balance !== phase.initialBalance) return null;
@@ -269,7 +276,7 @@ export function deriveAccountObjectiveEvidence(x: AccountObjectiveEvidenceInput,
     x.policy.objective !== (s.accountMode === 'PERSONAL' ? 'PERSONAL_GROWTH' : s.accountMode === 'PROP_INSTANT' ? 'PROP_INSTANT' : 'PROP_TWO_STEP')) return wait('ACCOUNT_OBJECTIVE_SCOPE_REQUIRED');
   if (!object(c) || c.account_id !== s.accountId || c.provider !== s.provider || c.environment !== s.environment || c.account_type !== s.accountMode ||
     !fresh(c.updated_at, now) || !text(x.snapshotId) || !positive(c.balance) || !positive(c.equity)) return wait('ACCOUNT_OBJECTIVE_CURRENT_SNAPSHOT_REQUIRED');
-  if (!bound(p, s, now) || !modeMatches(s, p.phase) || p.providerConfirmed !== true || !text(p.programId) || !text(p.profileRevision) || !text(p.cycleId) ||
+  if (!bound(p, s, now) || !modeMatches(s, p.phase) || (p.providerConfirmed !== true&&!(p.providerConfirmed===false&&p.internalDemoConfirmed===true&&s.environment==='DEMO'&&isInternalDemoPropRules(x.program?.approvedRules))) || !text(p.programId) || !text(p.profileRevision) || !text(p.cycleId) ||
     !Number.isInteger(p.cycleNumber) || p.cycleNumber < 1 || !positive(p.initialBalance) || !positive(p.cycleStartBalance) ||
     (s.accountMode === 'PROP_EVALUATION' && p.cycleStartBalance !== p.initialBalance) || !Number.isFinite(time(p.startedAt)) || time(p.startedAt) > time(c.updated_at)) return wait('ACCOUNT_OBJECTIVE_PROVIDER_PHASE_REQUIRED');
   const t = terms(x, now);

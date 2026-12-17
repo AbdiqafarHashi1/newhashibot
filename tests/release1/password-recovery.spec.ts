@@ -133,3 +133,19 @@ test('server rejection of a recovered identity prevents the password update', as
   await expect(page.getByRole('alert')).toContainText('This recovery link is missing, invalid or expired.');
   expect(requests.updates).toEqual([]);
 });
+
+test('a selected purchase survives recovery-token cleanup and the return to sign in', async ({ page }) => {
+  const requests = await mockAuth(page);
+  const destination = '/pricing?product=vip&term=7&provider=mpesa#checkout';
+  await page.goto(recoveryLink().replace('/reset-password#', '/reset-password?returnTo=' + encodeURIComponent(destination) + '#'));
+  await expect(page.getByRole('button', { name: 'Update password' })).toBeVisible();
+  await expect(page).toHaveURL(isCleanRecoveryUrl);
+  await page.getByLabel('New password', { exact: true }).fill('Recovery-selection-example-3');
+  await page.getByLabel('Confirm new password', { exact: true }).fill('Recovery-selection-example-3');
+  await page.getByRole('button', { name: 'Update password' }).click();
+  await expect(page.getByRole('heading', { name: 'Password updated' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to sign in' }).click();
+  expect(new URL(page.url()).searchParams.get('returnTo')).toBe(destination);
+  await expect(page.getByRole('complementary', { name: 'Your selected plan' })).toContainText('VIP Signals · 7 days · M-Pesa');
+  expect(requests.updates).toHaveLength(1);
+});

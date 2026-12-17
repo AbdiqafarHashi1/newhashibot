@@ -1,3 +1,4 @@
+import {signalBotToken} from './signal-service-settings.ts';
 import {checkLegacyTelegramDispatch,checkTelegramContentPolicy,editorialContentCategory,type TelegramPolicyAudience} from './telegram-content-policy.ts';
 import {forexVipReleaseEligible} from './forex-vip-releases.ts';
 import {loadProductEntryQuality} from './strategy-deployment-policy.ts';
@@ -20,7 +21,6 @@ import {
 } from "./telegram-taxonomy.ts";
 import {
   channelRegistry,
-  getBotToken,
   vipChatId,
   TelegramChannelKey,
 } from "./telegram-registry.ts";
@@ -217,7 +217,7 @@ async function recordDeliveryTruth(
  * Central Router dispatching method
  */
 export async function routeTelegramEvent(supabase: SupabaseClient, event: TelegramRouteEvent): Promise<TelegramRouteResult[]> {
-  const botToken = getBotToken();
+  const botToken = await signalBotToken(supabase);
   const results: TelegramRouteResult[] = [];
 
   if (event.editorial) {

@@ -138,8 +138,12 @@ test('readiness exposes separate AI source and hybrid review controls without im
  await expect(readiness.getByText('Original AI source',{exact:true})).toBeVisible();
  await expect(readiness.getByText('Hybrid strategy review',{exact:true})).toBeVisible();
  await expect(readiness.getByText('Deployment not verified',{exact:true})).toBeVisible();
- await expect(readiness).toContainText('Legacy scanner SHADOW does not pause an AI source already in PUBLISH');
+ await expect(readiness.getByRole('status')).toHaveText('Preparation required');
+ await expect(readiness).toContainText('The runtime lane and the approved source programme must agree.');
+ await expect(readiness).toContainText('Off pauses new discovery; Shadow holds subscriber entries.');
+ await expect(readiness).toContainText('Existing active plans continue their observed lifecycle.');
  await expect(readiness).toContainText('Source reapproval cannot override these checks');
+ await expect(readiness.getByRole('link',{name:'Review Signal runtime →'}).first()).toHaveAttribute('href','/admin/telegram?tab=setup#signal-runtime-settings');
  const source=readiness.getByRole('link',{name:'Review original AI source →'}).first();
  await expect(source).toHaveAttribute('href','/admin/telegram?tab=content#ai-opportunity-program');
  await expect(readiness.getByRole('link',{name:'Review hybrid GPT approval →'}).first()).toHaveAttribute('href','/admin/telegram?tab=content#scanner-review');

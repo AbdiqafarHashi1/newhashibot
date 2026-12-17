@@ -7,6 +7,7 @@ import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { authJsonResponse, authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { professionalSignalProgramEnabled, runScheduledEducation } from '../_shared/professional-signal-program.ts';
 import {generateIntelligenceWhenAllowed} from '../_shared/telegram-content-policy.ts';
+import {signalConnectionInspection} from '../_shared/signal-connection-inspection.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,8 +29,12 @@ Deno.serve(async (req: Request) => {
   const auth = await authorizeInternalOrAdmin(req, supabase);
   if (auth.ok === false) return authJsonResponse(auth, corsHeaders);
 
+  const body = await req.json().catch(() => ({})) as Record<string, unknown>;
+  const inspection = await signalConnectionInspection(supabase, body, key=>Deno.env.get(key));
+  if (inspection) return new Response(JSON.stringify(inspection), {status:inspection.success?200:503,headers:{...corsHeaders,'Content-Type':'application/json'}});
+  if (body.action != null && body.action !== 'scheduled' && body.action !== 'generate')
+    return new Response(JSON.stringify({error:'UNKNOWN_ACTION'}),{status:400,headers:{...corsHeaders,'Content-Type':'application/json'}});
   try {
-    const body = await req.json().catch(() => ({})) as Record<string, unknown>;
     const now = Date.now();
     if (body.action === "scheduled") {
       if (!await professionalSignalProgramEnabled(supabase)) return new Response(JSON.stringify({success:true,state:'EDITORIAL_PROGRAM_PAUSED',results:[]}),{headers:{...corsHeaders,'Content-Type':'application/json'}});

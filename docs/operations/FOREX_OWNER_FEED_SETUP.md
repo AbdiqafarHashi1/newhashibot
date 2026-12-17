@@ -1,40 +1,20 @@
 # Dedicated owner Forex feed: scanner and real historical backtests
 
-Use an ordinary Windows desktop/VPS that runs both your broker's MT5 terminal and this Python bridge. This is a separate owner data terminal, not a customer's execution account. The quote source is the broker connected to MT5; the production scanner does not fall back to Finnhub, Twelve Data or generated candles.
+Use an ordinary Windows desktop/VPS that runs both your broker's MT5 terminal and this Python bridge. This is a separate owner data terminal, not a customer's execution account. This document covers the optional MT5 data route. The saved Signal Mode connection can alternatively use OANDA; see [FOREX_OWNER_SETUP.md](FOREX_OWNER_SETUP.md). The selected route retains its own source and freshness checks.
 
 ## Backend and admin setup
 
 1. Restore the original Supabase project and deploy the checked migration/function release. Backend restoration is required before pairing the bridge; the VPS alone cannot replace it.
 2. In Admin → MT5 → Accounts, add your own account with owner kind **System**, credential capability **Investor**, the real broker/server/login and its investor password. Leave execution disabled. An investor password reads market/account information without trading authority.
-3. Assign its bridge using the existing bridge registration/credential workflow. Copy the backend-issued account ID, owner ID, credential reference, bridge ID and bridge token to the Windows runtime configuration. Do not put a Supabase service-role key on the VPS.
+3. Use **Windows agent → Prepare and download agent** for that saved system/investor account. The private package supplies its scoped bridge token, IDs and scanner purpose. No manual token or environment-file entry is needed.
 4. In Admin → MT5 → Settings → **Owner Forex scanner and backtest feed**, select that account, choose a feed identity and enable it. Customer execution terminals and master credentials are rejected. Enabling does not claim a working feed before observations arrive.
-5. Configure the scanner Edge Function's `MT5_MARKET_DATA_FEED_ID` to this same identity. Keep the existing Forex scanner enable controls explicit.
+5. In Admin → Telegram → Signal Mode setup → Forex & Gold data connection, select that registered owner MT5 feed. Review the separate market and service controls before starting discovery. No Edge environment editing is needed.
 
 ## Windows runtime
 
-Install your broker's MT5 terminal and sign in to the selected account with the investor password. Install Python with matching MetaTrader5 package support, then run from the repository's `mt5-agent` directory:
+Install your broker's 64-bit MT5 terminal and 64-bit Python 3.10 or newer. Extract the whole downloaded ZIP on that Windows host, open its `mt5-agent` directory and double-click `install.cmd`. Choose the actual `terminal64.exe` for this investor feed. Then open the terminal and double-click `start.cmd` to connect. Follow the included [agent README](../../mt5-agent/README.md) for optional startup at Windows sign-in.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py
-```
-
-Use the backend-issued values in the bridge environment file:
-
-```dotenv
-SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-BRIDGE_ID=YOUR_REGISTERED_BRIDGE
-MT5_BRIDGE_TOKEN=YOUR_BACKEND_ISSUED_BRIDGE_TOKEN
-MT5_ACCOUNT_ID=YOUR_OWNER_MT5_ACCOUNT_UUID
-MT5_OWNER_ID=YOUR_ADMIN_USER_UUID
-MT5_CREDENTIAL_REF=YOUR_STORED_CREDENTIAL_UUID
-MT5_TERMINAL_PATH=C:\Program Files\YOUR_BROKER_MT5\terminal64.exe
-MT5_DATA_ONLY=true
-MT5_MARKET_DATA_FEED_ID=hashibot-owner-forex
-```
-
-Use the actual installation path and actual feed identity. Do not configure customer pairing or execution-account IDs on this dedicated runtime. Account credentials are retrieved through the authenticated bridge; the configuration file does not need the trading password. `MT5_DATA_ONLY=true` requires an investor credential, permits quote/history reads, skips execution account snapshots and independently rejects all trade-changing commands. A live-account investor login is allowed only for this explicit data-only mode; live customer execution remains prohibited.
+The generated scanner-feed package contains no customer execution-account pairing and does not require a calendar chart. Account credentials are retrieved through the authenticated bridge; the configuration file does not contain the broker password or a Supabase service-role key. Its data-only purpose requires an investor credential, permits quote/history reads, skips customer execution-account snapshots and rejects every trade-changing command. This includes explicitly selected live investor feeds.
 
 Arrange supervised startup in your Windows environment, including restoring the interactive MT5 terminal session after a reboot. Disconnecting RDP and signing the Windows user out are different actions: signing out can stop desktop applications. Verify a reboot and broker reconnect before relying on this machine. The daemon recovers individual snapshot/cloud/stage failures and retries terminal connections; supervision must also handle machine/process failure.
 
@@ -53,14 +33,20 @@ Reference: https://www.mql5.com/en/docs/python_metatrader5/mt5copyratesrange_py 
 
 ## Customer MT5 execution is separate
 
-The owner investor feed never executes. The current automatic customer execution path requires a **hedging demo account** so TP1 and TP2 can be native protected child positions. Netting and live accounts are rejected. Update the Python bridge together with the deployed functions so the hedging flag and canonical child payload agree.
+The owner investor feed never executes. Customer execution uses a separately bound Demo or Live account with master credentials. Live trade-changing operations also require the local `MT5_ALLOW_LIVE_EXECUTION` opt-in and current server account authority. Native TP1/runner management requires hedging; the verified AI `FULL_TARGET` path may use netting when current native evidence advertises that exact management capability. Gold Turbo retains its separate hedging, permission and lease requirements. Update the bridge together with its matching server release.
 
-A single approved plan queues once, preserving the total authorized quantity across its two legs. Each native leg carries SL and its own TP. The worker keeps an atomic per-account journal under `HASHIBOT_STATE_DIR` (default `hashibot-state` in the worker directory). Retain that directory across worker restarts and deployments; do not delete it to retry an uncertain submission. An uncertain or incomplete entry requires reconciliation rather than repeating orders. The source account, server and demo status are checked again for ongoing management.
+A single approved plan queues once. Where TP1/runner management is authorized, the total approved quantity is preserved across protected legs; each leg carries its SL and TP. The worker keeps its persistent command and management journals in the package's runtime directory. Retain those journals across restarts and deployments. An uncertain or incomplete entry requires reconciliation rather than repeating orders. Native account, server, environment and current permissions remain part of management checks.
 
 Native TP1 deals, matched to the exact first position, allow the runner's SL to move to its observed entry. A stronger existing stop is retained. Missing protection is repaired; a protection incident lasting over 30 seconds requests closing that exact position. A close request or modification ACK does not prove the provider result. TP2 and ordinary stop/manual exits are classified separately from actual deal history. Windows terminal behavior, partial fills, outages and provider receipts still need connected demo certification before any release.
 
 ## Prop economic-calendar evidence
 
-Prop's default policy blocks entries when economic-calendar evidence is unknown. Python's MT5 interface does not supply calendar events directly. The repository includes the read-only `mt5-agent/mql5/HashiCalendar.mq5` exporter: copy it to the customer terminal's `MQL5/Experts`, compile with MetaEditor and attach it to one chart in that same terminal. It contains no trading calls. Set `MT5_NEWS_CONTEXT_PATH` to its `Terminal/Common/Files/hashibot-calendar-<login>.json` output. This native MQL5 component still requires compilation and connected verification on the Windows VPS; no Windows compiler is available in the development container.
+Prop's default policy blocks entries when economic-calendar evidence is unknown. Python's MT5 interface does not supply calendar events directly. The execution package includes the read-only `HashiCalendar.mq5` exporter and prepares it automatically when `install.cmd` runs: the helper matches the selected terminal's data folder, compiles with its MetaEditor, and verifies a fresh EX5 and compilation log. It preserves existing terminal settings, charts and attached exporters.
+
+After installation, refresh MT5 **Navigator → Expert Advisors** and attach the exact **HashiBot → Calendar_… → HashiCalendar** named by the installer to **one new empty chart**. Keep it open. The exporter needs no trading or DLL permission. This native attachment is the remaining owner step; a startup script must not silently replace an EA on an existing chart or restart the terminal. The generated `MT5_NEWS_CONTEXT_PATH=AUTO` resolves the file using the connected terminal's native Common data folder and account login. No file copying, manual compilation, environment editing or SQL is required for normal setup.
 
 The exporter queries the MT5 economic calendar in trade-server time, publishes a UTC observation time, covers USD/EUR/GBP/JPY/AUD/CAD/CHF, and conservatively blocks high-impact events within 30 minutes on either side. High-impact events without an exact time block conservatively for the queried day. A disconnected terminal, failed/partial calendar query, stale file or mismatched login/server cannot clear news risk. The bridge accepts clear status only from that account's complete fresh evidence. This is economic-calendar coverage, not a guarantee against unscheduled news or data outages. Market prices/candles continue to come directly from MT5.
+
+These execution-account observations also supply broker-clock evidence where the selected Prop rules require it. They do not populate the scanner's separate calendar integration or replace its source requirements. Native compilation, actual calendar coverage and connected propagation still require verification on the owner's Windows terminal; offline installer tests use a compiler fixture and never certify a real broker session.
+
+Official references: [MetaEditor external compiler](https://www.metatrader5.com/en/metaeditor/help/beginning/integration_ide), [terminal data folders and startup behavior](https://www.metatrader5.com/en/terminal/help/start_advanced/start), and [native terminal commondata_path](https://www.mql5.com/en/docs/python_metatrader5/mt5terminalinfo_py).

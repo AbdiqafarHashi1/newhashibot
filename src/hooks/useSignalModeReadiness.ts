@@ -16,6 +16,7 @@ export function parseSignalModeReadiness(response: unknown): SignalModeReadiness
   const data = record(response) && response.state === 'OK' ? response.data : undefined;
   const invalid = () => new Error('The readiness response is unavailable or does not match this release. Check backend deployment and administrator access.');
   if (!record(data) || data.schema !== 'signal-mode-readiness/v2' || data.readOnly !== true ||
+    !record(data.scope)||!['AI_ONLY','AI_PLUS_APPROVED'].includes(String(data.scope.source_mode))||!Array.isArray(data.scope.markets)||!data.scope.markets.length||new Set(data.scope.markets).size!==data.scope.markets.length||data.scope.markets.some(m=>m!=='crypto'&&m!=='forex')||
     data.connectedDeliveryProven !== false || typeof data.observedAt !== 'string' || !Number.isFinite(Date.parse(data.observedAt)) ||
     !['PREPARATION_REQUIRED', 'PREPARED_SCANNER_PAUSED', 'CONFIGURED_SCANNER_ON'].includes(String(data.state)) ||
     typeof data.scannerOnlyConfigurationReady !== 'boolean' || !record(data.ai) || data.ai.independentSourceControl!==true || data.ai.accountExecutionProven!==false ||
@@ -38,7 +39,7 @@ export function parseSignalModeReadiness(response: unknown): SignalModeReadiness
       (channel.verifiedAt === null || typeof channel.verifiedAt === 'string')) ||
     !record(data.features) || !['signals', 'intelligence', 'incentives', 'membership'].every(feature => {
       const row = (data.features as Record<string, unknown>)[feature];
-      return record(row) && typeof row.configured === 'boolean' && listOfStrings(row.blockers);
+      return record(row) && typeof row.inScope==='boolean' && typeof row.configured === 'boolean' && listOfStrings(row.blockers);
     }) || !listOfStrings(data.remainingLiveEvidence)) throw invalid();
 
   const rows = data.strategies as Array<{ ready: boolean }>;

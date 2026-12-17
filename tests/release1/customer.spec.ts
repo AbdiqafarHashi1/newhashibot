@@ -35,10 +35,10 @@ test('Free → VIP → authentication and payment recovery surfaces',async({page
  const popupPromise=page.waitForEvent('popup');await handoff.click();const popup=await popupPromise;await popup.waitForLoadState();await popup.close();
  expect(paymentWrites).toEqual([]);
  await manual.getByRole('link',{name:'Sign in or create an account',exact:true}).click();
- await expect(page).toHaveURL(/\/login\?/);expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/pricing#manual-mpesa');
+ await expect(page).toHaveURL(/\/login\?/);expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/pricing?product=vip&term=30&provider=mpesa#manual-mpesa');
  await expect(page.getByRole('heading',{name:'Welcome back',exact:true})).toBeVisible();
- await page.getByRole('link',{name:'Create one',exact:true}).click();await expect(page.getByRole('heading',{name:'Create your account',exact:true})).toBeVisible();
- expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/pricing#manual-mpesa');
+ await page.getByRole('link',{name:'Create an account',exact:true}).click();await expect(page.getByRole('heading',{name:'Create your account',exact:true})).toBeVisible();
+ expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/pricing?product=vip&term=30&provider=mpesa#manual-mpesa');
  await page.goto('/free');await page.getByRole('button',{name:'Join Free Telegram',exact:true}).first().click();await expect(page).toHaveURL(/\/login/);
  await page.goto('/payment/result');await expect(page).toHaveURL(/\/login/);await expect(page.locator('body')).not.toContainText('Payment verified');
  expect(paymentWrites).toEqual([]);

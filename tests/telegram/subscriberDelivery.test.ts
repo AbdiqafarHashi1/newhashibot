@@ -104,7 +104,7 @@ test('private delivery resolves a connected linked identity and fails closed whe
   const old=(globalThis as any).Deno; (globalThis as any).Deno={env:{get:(k:string)=>k==='TELEGRAM_BOT_TOKEN'?'fixture':undefined}};
   try{
     const filters:any[]=[];let fail=false;const q:any={select:()=>q,eq:(k:string,v:unknown)=>{filters.push([k,v]);return q},not:()=>q,order:()=>q,limit:()=>q,maybeSingle:async()=>fail?{error:new Error('down')}:{data:{telegram_user_id:7001}}};
-    let sends=0;const transport=new TelegramCanonicalTransport({from:()=>q},async(_url,opts)=>{sends++;assert.equal(JSON.parse(String(opts?.body)).chat_id,'7001');return new Response(JSON.stringify({ok:true,result:{message_id:71}}),{status:200});});
+    let sends=0;const transport=new TelegramCanonicalTransport({from:()=>q,rpc:async()=>({data:{},error:null})},async(_url,opts)=>{sends++;assert.equal(JSON.parse(String(opts?.body)).chat_id,'7001');return new Response(JSON.stringify({ok:true,result:{message_id:71,chat:{id:7001}}}),{status:200});});
     assert.equal((await transport.send({destination:'customer',customerId:'customer',text:'Price update',identity:'id'})).kind,'accepted');
     assert.deepEqual(filters,[['user_id','customer'],['status','connected']]);
     fail=true;assert.equal((await transport.edit({destination:'customer',customerId:'customer',text:'Price update',identity:'id',messageId:'71'})).kind,'retry');assert.equal(sends,1);

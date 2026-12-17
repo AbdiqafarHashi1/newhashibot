@@ -31,15 +31,19 @@ class CloudClient:
         
         self.headers = {
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.service_role_key}",
-            "apikey": self.service_role_key,
             "X-MT5-Bridge-Token": self.bridge_token,
         }
+        # Legacy hosts may retain their configured gateway key. Downloaded
+        # scoped agents need only the restricted bridge header.
+        if self.service_role_key:
+            self.headers.update({"Authorization": f"Bearer {self.service_role_key}", "apikey": self.service_role_key})
 
     def _bridge_url(self, action: str) -> str:
         return f"{self.base_url}/functions/v1/mt5-bridge?action={action}"
 
     def _post(self, url: str, payload: Dict[str, Any], timeout: int = 10) -> tuple[int, Dict[str, Any]]:
+        payload = {"account_id": Config.ACCOUNT_ID, "owner_id": Config.OWNER_ID,
+                   "instance_id": Config.INSTANCE_ID, **payload}
         if HAS_REQUESTS:
             for attempt in range(3):
                 try:

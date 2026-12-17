@@ -1,6 +1,7 @@
 import {aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {AI_CONTEXT_FRAME_MS,type AiContextFrame} from './ai-opportunity-multiframe.ts';
-import {createSignalForexReader,type SignalForexReader} from './signal-forex-feed.ts';
+import type {SignalForexReader} from './signal-forex-feed.ts';
+import {createConfiguredSignalForexReader} from './signal-forex-settings.ts';
 import {decodeNativeKline} from './native-kline.ts';
 import {scannerObservation,type ScannerObservation} from './scanner-observation.ts';
 import type {AiOpportunityFeed} from './ai-opportunity-lifecycle.ts';
@@ -14,20 +15,25 @@ export interface AiOpportunitySourceQuote {provider:string;identity:string;symbo
 const safeError=(error:unknown)=>error instanceof Error&&/^[A-Z][A-Z0-9_]{3,160}$/.test(error.message)?error.message:'AI_OPPORTUNITY_FEED_UNAVAILABLE';
 /** Fixed read-only feed endpoints; a configured source never silently switches during tracking. */
 export function createAiOpportunityFeed(db:any,options:{now?:number;clock?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader}={}){
- const now=options.now??Date.now(),fetcher=options.fetcher??fetch,forex=options.forexReader??createSignalForexReader(db,{now,fetcher}),cache=new Map<string,Promise<AiFeedResult>>();
+ const now=options.now??Date.now(),fetcher=options.fetcher??fetch,cache=new Map<string,Promise<AiFeedResult>>();
+ let forexPending:Promise<SignalForexReader>|undefined;
+ const forexReader=()=>forexPending??=options.forexReader?Promise.resolve(options.forexReader):createConfiguredSignalForexReader(db,{now,fetcher,clock:options.clock});
  function load(row:AiRosterRow,frame:AiContextFrame,source?:AiOpportunityPlan['source']):Promise<AiFeedResult>{
-  const perp=source?.instrumentType==='USDT_PERPETUAL',identity=row.market==='forex'?forex.identity:perp?AI_PERP_IDENTITY:AI_SPOT_IDENTITY;
-  const provider=row.market==='forex'?forex.provider:'BINANCE',priceBasis=row.market==='forex'?forex.priceBasis??'':perp?AI_PERP_BASIS:AI_SPOT_BASIS;
-  const key=[row.market,row.source_symbol,frame,identity].join(':');let pending=cache.get(key);if(pending)return pending;
+  const perp=source?.instrumentType==='USDT_PERPETUAL';
+  const key=[row.market,row.source_symbol,frame,source?.identity,source?.provider,source?.priceBasis,source?.instrumentType].join(':');let pending=cache.get(key);if(pending)return pending;
   pending=(async()=>{
+   const forex=row.market==='forex'?await forexReader():undefined;
+   const identity=forex?forex.identity:perp?AI_PERP_IDENTITY:AI_SPOT_IDENTITY;
+   const provider=forex?forex.provider:'BINANCE',priceBasis=forex?forex.priceBasis??'':perp?AI_PERP_BASIS:AI_SPOT_BASIS;
    const feed:AiOpportunityFeed={provider,identity,priceBasis,sourceSymbol:row.source_symbol,observedAt:new Date(now).toISOString(),bars:[]};
    try{
     let screening:AiFeedResult['screening'];
     if(!Object.hasOwn(AI_CONTEXT_FRAME_MS,frame)||!['crypto','forex'].includes(row.market)||!/^[A-Za-z0-9_.-]{3,40}$/.test(row.source_symbol))throw Error('AI_OPPORTUNITY_FEED_REQUEST_INVALID');
+    if(forex?.configurationError)throw Error(forex.configurationError);
     if(source&&(identity!==source.identity||provider!==source.provider||priceBasis!==source.priceBasis))throw Error('AI_OPPORTUNITY_SOURCE_CHANGED');
     const w=AI_CONTEXT_FRAME_MS[frame];
     if(row.market==='forex'){
-     const result=await forex.load(row.source_symbol,frame,500);if(result.error)throw Error(result.error);
+     const result=await forex!.load(row.source_symbol,frame,500);if(result.error)throw Error(result.error);
      feed.bars=result.candles.map(b=>({at:Date.parse(b.open_time)+w,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume}));
      if(result.currentOpen)feed.currentOpen={openedAt:result.currentOpen.open_time,price:result.currentOpen.open};
     }else{
@@ -49,7 +55,7 @@ export function createAiOpportunityFeed(db:any,options:{now?:number;clock?:()=>n
    }catch(error){const reason=safeError(error);return {observation:null,feed:{...feed,error:reason},error:reason};}
   })();cache.set(key,pending);return pending;
  }
- return {load,forex};
+ return {load};
 }
 /** Actual last-trade / broker BID quote for account basis checks. No candle open is re-timestamped as a quote. */
 export async function loadAiOpportunitySourceQuote(db:any,plan:AiOpportunityPlan,now:number,options:{fetcher?:typeof fetch;forexReader?:SignalForexReader;clock?:()=>number}={}):Promise<AiOpportunitySourceQuote>{
@@ -61,7 +67,8 @@ export async function loadAiOpportunitySourceQuote(db:any,plan:AiOpportunityPlan
   const response=await fetcher(url,{method:'GET',signal:AbortSignal.timeout(8000),redirect:'error'});if(!response.ok)throw Error('AI_OPPORTUNITY_QUOTE_UNAVAILABLE');
   const body=await response.json();if(!Array.isArray(body)||body.length!==1)throw Error('AI_OPPORTUNITY_QUOTE_INVALID');price=Number(body[0]?.p);observed=Number(body[0]?.T);
  }else{
-  const reader=options.forexReader??createSignalForexReader(db,{now,fetcher,clock});
+  const reader=options.forexReader??await createConfiguredSignalForexReader(db,{now,fetcher,clock});
+  if(reader.configurationError)throw Error(reader.configurationError);
   if(reader.identity!==plan.source.identity||reader.provider!==plan.source.provider||reader.priceBasis!==plan.source.priceBasis)throw Error('AI_OPPORTUNITY_SOURCE_CHANGED');
   const result=await reader.load(plan.sourceSymbol,plan.timeframe,64);if(result.error||!result.lineage)throw Error('AI_OPPORTUNITY_QUOTE_UNAVAILABLE');
   const q=result.lineage;if(q.market_open!==true||q.stale!==false)throw Error('AI_OPPORTUNITY_QUOTE_MARKET_UNAVAILABLE');

@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { internalHeaders } from "../_shared/operator-invocation.ts";
 import { wakePropScheduler } from "../_shared/prop-scheduler-wakeup.ts";
+import {loadSignalRuntimeSettings} from "../_shared/signal-runtime-settings.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -117,9 +118,11 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ success: false, wrapper: "scheduled-market-scanner", run_type: "scheduled", run_id: runId, skipped: true, reason, heartbeat_status: "inactive", market_scanner_called: false, outcome_called: false, warnings, errors });
     }
 
+    const runtime = await loadSignalRuntimeSettings(supabase);
+    if (runtime.lane === 'OFF') return jsonResponse({success:true,skipped:true,reason:'SIGNAL_RUNTIME_PAUSED',market_scanner_called:false,outcome_called:false});
     runId = await createScheduledRun(supabase, source);
     const isCronWake = ["scanner_cron_secret", "hashibot_cron_token_env", "cron_pg_token_header", "service_role"].includes(auth.method);
-    const propWake = isCronWake ? wakePropScheduler(Deno.env.get("BYBIT_PROP_WAKE_URL"), Deno.env.get("BYBIT_PROP_WAKE_SECRET")) : undefined;
+    const propWake = isCronWake && runtime.source_mode !== 'AI_ONLY' ? wakePropScheduler(Deno.env.get("BYBIT_PROP_WAKE_URL"), Deno.env.get("BYBIT_PROP_WAKE_SECRET")) : undefined;
     if (propWake) {
       const isolatedTask = propWake.catch(() => console.warn("Isolated Bybit Prop wake-up unavailable"));
       const runtime = (globalThis as typeof globalThis & { EdgeRuntime?: {waitUntil(task:Promise<unknown>):void} }).EdgeRuntime;
@@ -129,10 +132,8 @@ Deno.serve(async (req: Request) => {
     const scannerUrl = `${supabaseUrl}/functions/v1/market-scanner`;
     marketScannerCalled = true;
     let requestedMode = typeof body.market_mode === "string" && body.market_mode ? body.market_mode : "combined";
-    // Upgrade legacy cron payloads that passed crypto_only when forex is enabled in scanner_config
-    if ((requestedMode === "crypto_only" || requestedMode === "crypto") && cfg?.scan_forex_enabled !== false && body.force_crypto_only !== true) {
-      requestedMode = "combined";
-    }
+    // The downstream runtime intersects this hint with the saved market ceiling.
+    // Do not widen an explicit crypto request to combined scanning.
     const proxy = await fetch(scannerUrl, {
       method: "POST",
       headers: internalHeaders(String(body.correlation_id ?? crypto.randomUUID()), String(body.action_id ?? runId ?? crypto.randomUUID())),

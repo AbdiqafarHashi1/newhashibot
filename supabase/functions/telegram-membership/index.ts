@@ -1,3 +1,4 @@
+import {signalServiceEnvironment} from '../_shared/signal-service-settings.ts';
 import {cell47TelegramCallback} from '../_shared/cell47-telegram.ts';
 import {processTelegramFulfillmentJobs} from "../_shared/telegram-fulfillment-worker.ts";
 import {handleTelegramJoinRequest} from "../_shared/telegram-join-request.ts";
@@ -18,7 +19,9 @@ Deno.serve(async (request) => {
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
   if(request.method!=='POST')return json({error:'method_not_allowed'},405);
   const url = Deno.env.get("SUPABASE_URL") ?? "", key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const db = createClient(url, key), secret = Deno.env.get("TELEGRAM_WEBHOOK_SECRET"), token = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const db = createClient(url, key);
+  let env;try{env=await signalServiceEnvironment(db)}catch{return json({error:"signal_connections_unavailable"},503)}
+  const secret = env("TELEGRAM_WEBHOOK_SECRET"), token = env("TELEGRAM_BOT_TOKEN");
   const webhookHeader = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
   if (webhookHeader !== null) {
     if (!secret || webhookHeader !== secret) return json({ error: "invalid_webhook_secret" }, 401);
@@ -40,7 +43,7 @@ Deno.serve(async (request) => {
     return json({ ok: true, state: "RECONCILIATION_QUEUED" });
   }
   const authorization = request.headers.get("authorization") ?? "";
-  if (!Deno.env.get("TELEGRAM_WORKER_SECRET") || authorization !== `Bearer ${Deno.env.get("TELEGRAM_WORKER_SECRET")}`) {
+  if (!env("TELEGRAM_WORKER_SECRET") || authorization !== `Bearer ${env("TELEGRAM_WORKER_SECRET")}`) {
     const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? "", { global: { headers: { Authorization: authorization } } });
     const { data: { user } } = await userDb.auth.getUser();
     const { data: profile } = user ? await db.from("hashibot_profiles").select("role").eq("id", user.id).single() : { data: null };

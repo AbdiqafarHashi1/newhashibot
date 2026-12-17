@@ -336,10 +336,15 @@ test('CFT Bybit programme uses its connected exchange and reloads scoped Prop te
  await presets.selectOption('CFT_BYBIT_2STEP');await selected.getByLabel('Account Stage',{exact:true}).selectOption('PHASE_2');await selected.getByLabel('Stage starting balance',{exact:true}).fill('10000');
  expect(writes).toHaveLength(0);await expect(selected.getByRole('group',{name:/Engine strategy selection/})).toHaveCount(0);
  await selected.getByRole('button',{name:'Save CFT Bybit programme',exact:true}).click();
- await expect(selected.getByRole('status').filter({hasText:'CFT Bybit programme saved and paused.'})).toBeVisible();
+ // Saving changes the canonical account from Personal to Prop, replacing the
+ // form with its provider-specific controls. Verify persisted state after that
+ // transition rather than a status message owned by the unmounted form.
  const ai=selected.getByRole('region',{name:'AI account execution controls'});
  await expect(ai.getByText('Purchased programme: CFT · Bybit USDT futures · Two-Step',{exact:true})).toBeVisible();
  await expect(ai.getByText('Policy revision 3',{exact:true})).toBeVisible();
+ await expect(selected.getByLabel('Firm Preset',{exact:true})).toHaveValue('CFT_BYBIT_2STEP');
+ await expect(selected.getByLabel('Account Stage',{exact:true})).toHaveValue('PHASE_2');
+ await expect(ai.getByLabel('Allow this account to consider new AI opportunities',{exact:true})).not.toBeChecked();
  await expect(ai.getByText('Capital allocation and settled-profit reinvestment',{exact:true})).toHaveCount(0);
  await ai.getByText('Verified account program terms',{exact:true}).click();
  await expect(ai.getByLabel('Daily loss reset time UTC')).toHaveValue('');await expect(ai.getByLabel('Qualifying trading-day boundary UTC')).toHaveValue('');await expect(ai.getByLabel('Daily loss balance basis')).toHaveValue('');

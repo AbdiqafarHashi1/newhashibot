@@ -146,6 +146,10 @@ class MT5AgentDaemon:
                 logger.error("operation=terminal_verify error_code=%s", proof.get("blocker"))
                 self.mt5_client.is_connected = False
                 return False
+            if Config.EXPECTED_ENVIRONMENT and proof.get("account", {}).get("environment") != Config.EXPECTED_ENVIRONMENT:
+                logger.error("operation=terminal_verify error_code=MT5_ENVIRONMENT_MISMATCH")
+                self.mt5_client.is_connected = False
+                return False
             if proof.get("account", {}).get("environment") != "demo" and not (proof.get("account", {}).get("environment") == "live" and ((Config.DATA_ONLY and self.credential_capability == "investor") or (not Config.DATA_ONLY and self.credential_capability == "master"))):
                 logger.error("operation=terminal_verify error_code=LIVE_EXECUTION_PROHIBITED")
                 self.mt5_client.is_connected = False
@@ -173,11 +177,11 @@ class MT5AgentDaemon:
         if self.gold_turbo is not None:
             return
         from gold_turbo.runtime import GoldTurboRuntime
-        from economic_calendar import read_economic_calendar
+        from economic_calendar import read_bound_terminal_calendar
         self.gold_turbo = GoldTurboRuntime(self.mt5_client, dict(account_id=Config.ACCOUNT_ID,
             owner_id=Config.OWNER_ID,bridge_id=Config.BRIDGE_ID,worker_id=Config.WORKER_ID,
             execution_account_id=Config.CUSTOMER_EXECUTION_ACCOUNT_ID,login=Config.ACCOUNT_NUMBER,server=Config.SERVER,environment=environment),
-            Config.RUNTIME_DIR,lambda:read_economic_calendar(os.getenv('MT5_NEWS_CONTEXT_PATH',''),Config.ACCOUNT_NUMBER,Config.SERVER))
+            Config.RUNTIME_DIR,lambda:read_bound_terminal_calendar(os.getenv('MT5_NEWS_CONTEXT_PATH',''),self.mt5_client,Config.ACCOUNT_NUMBER,Config.SERVER))
         self.command_processor.local_turbo = self.gold_turbo
         self.heartbeat_mgr.gold_turbo = self.gold_turbo
         self.state_sync_mgr.gold_turbo = self.gold_turbo

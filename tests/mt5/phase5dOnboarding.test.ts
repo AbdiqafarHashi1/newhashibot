@@ -16,6 +16,7 @@ const bridgeUi = readFileSync('src/components/operations/mt5/MT5BridgesTab.tsx',
 const accountsUi = readFileSync('src/components/operations/mt5/MT5AccountsTab.tsx', 'utf8');
 const dashboard = readFileSync('src/components/operations/mt5/MT5DashboardTab.tsx', 'utf8');
 const marketPublisher = readFileSync('mt5-agent/market_data.py', 'utf8');
+const credentialEncryption = readFileSync('supabase/functions/_shared/mt5-credential-encryption.ts', 'utf8');
 
 assert.match(frontend, /supabase\.auth\.getSession\(\)/, 'the current session is resolved at invocation time');
 assert.match(frontend, /Authorization:`Bearer \$\{session\.access_token\}`/, 'the JWT is explicitly propagated to FunctionsClient');
@@ -34,8 +35,8 @@ assert.match(accountsUi, /finally \{ setActiveAction\(null\); \}/, 'loading is c
 assert.match(accountsUi, /backend.*command.*status/, 'the UI exposes backend code, command ID, and command status');
 assert.match(edge, /execution_enabled: false/, 'new accounts remain execution disabled');
 assert.match(edge, /ownerId: requestedOwner/, 'the canonical owner UUID is returned to bridge onboarding');
-assert.match(edge, /MT5_ENCRYPTION_KEY_MISSING/, 'a missing credential key has a stable error code');
-assert.match(edge, /MT5_ENCRYPTION_KEY_MALFORMED/, 'a malformed credential key has a stable error code');
+assert.match(credentialEncryption, /MT5_ENCRYPTION_KEY_UNAVAILABLE/, 'missing legacy or malformed encryption material has a stable error');
+assert.match(credentialEncryption, /ensure_mt5_credential_key/, 'new credentials can use an explicitly versioned Vault fallback');
 assert.match(edge, /console\.error\(JSON\.stringify/, 'failures have structured logging');
 assert.doesNotMatch(edge, /console\.error\([^\n]*(password|token|ciphertext|service)/i, 'structured logs do not contain secrets');
 assert.match(edge, /insertError\?\.code === '23505'/, 'duplicate onboarding is handled idempotently');
@@ -44,7 +45,7 @@ assert.match(frontend, /data=await response\.json\(\)/, 'backend JSON errors are
 assert.match(migration, /credential_ref uuid NOT NULL DEFAULT gen_random_uuid\(\)/, 'credential references are canonical UUIDs');
 assert.match(accountSchema, /execution_enabled boolean NOT NULL DEFAULT false/, 'the canonical schema defaults execution to disabled');
 assert.match(bridge, /X-MT5-Bridge-Token/, 'restricted bridge authentication is supported');
-assert.match(bridge, /decryptCredential/, 'credential decryption stays in the trusted backend');
+assert.match(bridge, /decryptMt5Credential/, 'credential decryption stays in the trusted backend');
 assert.match(bridge, /BRIDGE_ACCOUNT_SCOPE_MISMATCH/, 'all worker writes fail closed on scope mismatch');
 assert.doesNotMatch(bridge, /mt5_commands_queue/, 'the worker cannot fall back to a duplicate legacy queue');
 assert.match(finalization, /FOR UPDATE SKIP LOCKED/, 'command claim is atomic');

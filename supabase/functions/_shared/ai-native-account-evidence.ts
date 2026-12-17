@@ -1,3 +1,4 @@
+import {internalDemoPropForAccount,internalDemoPhaseConfirmed,internalDemoTerms} from './internal-demo-prop.ts';
 import type { AccountExecutionContext, AccountPolicy } from './account-execution-brain/types.ts';
 import { isAiExecutionSelected, parseAiExecutionAccountPolicy } from './ai-execution-account-policy.ts';
 import { deriveAccountObjectiveEvidence, type AccountObjectiveEvidenceInput, type AccountObjectiveLedger, type AccountObjectiveScope } from './account-objective-evidence.ts';
@@ -71,14 +72,15 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
   const owner = parseAiExecutionAccountPolicy(a.policy_overrides.ai_execution), c = x.context, rules = a.policy_overrides?.approved_prop_rules;
   const currency = x.proof.currency ?? (c.provider === 'BYBIT' ? x.context.provider_contract?.account_currency : x.proof.account_state?.provider_account_currency);
   const scope: AccountObjectiveScope = { accountId: a.id, customerId: a.customer_id, provider: c.provider, providerAccountIdentity: String(a.provider_account_identity ?? a.account_id), environment: c.environment, market: owner.market, accountMode: c.account_type, accountCurrency: currency, accountPolicyVersion: a.policy_version, aiSourceVersion: owner.version };
-  const personal = c.account_type === 'PERSONAL', phase3 = isSourceBoundPhase3PropRules(rules), hyro = isHyroInstantRules(rules), official = owner.program_terms;
+  const rehearsal=internalDemoPropForAccount(a);
+  const personal = c.account_type === 'PERSONAL', phase3 = isSourceBoundPhase3PropRules(rules), hyro = isHyroInstantRules(rules), official = rehearsal?internalDemoTerms(rehearsal):owner.program_terms;
   const phase = personal ? 'PERSONAL' : c.account_type === 'PROP_INSTANT' ? 'INSTANT' : c.account_type === 'PROP_FUNDED' ? 'FUNDED' : phase3 ? rules.program_phase === 'CHALLENGE' ? 'PHASE_1' : 'PHASE_2' : rules?.account_stage;
   const programId = personal ? 'PERSONAL' : hyro ? HYRO_INSTANT_PROGRAM : phase3 ? rules.program_id : rules?.firm_profile;
   const revision = personal ? `capital/${owner.personal_capital?.scope.capitalPolicyVersion ?? 'UNCONFIGURED'}` : hyro ? HYRO_INSTANT_VERSION : phase3 ? rules.profile_version : official?.profileRevision;
   const cycle = x.profitCycle, evaluated = phase === 'PHASE_1' || phase === 'PHASE_2';
   const baselineAt = personal ? owner.personal_capital?.baselineAt : evaluated ? x.tracking.inception_at : cycle?.baseline_observed_at;
   const baseline = personal ? x.ledger?.baselineBalance ?? owner.personal_capital?.baselineCashBalanceAmount : evaluated ? rules?.initial_balance : cycle?.baseline_balance;
-  const phaseReceiptId = personal ? owner.personal_capital?.approvalId ?? 'PERSONAL_CAPITAL_SETUP_REQUIRED' : a.policy_overrides?.provider_phase_confirmation?.reference ?? 'PROVIDER_PHASE_CONFIRMATION_REQUIRED';
+  const phaseReceiptId = personal ? owner.personal_capital?.approvalId ?? 'PERSONAL_CAPITAL_SETUP_REQUIRED' : (rehearsal?a.policy_overrides?.internal_demo_phase?.receipt_id:a.policy_overrides?.provider_phase_confirmation?.reference) ?? 'PROVIDER_PHASE_CONFIRMATION_REQUIRED';
   const cycleId = personal ? owner.personal_capital?.baselineId : evaluated ? `${a.id}:${phase}:${baselineAt}` : cycle?.id;
   const phaseScope = { scope: { ...scope }, receiptId: phaseReceiptId, observedAt: c.updated_at };
   const nativeLedger = x.ledger;
@@ -91,19 +93,19 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
     tradingDayBasis: nativeLedger.tradingDayBasis,
   } : null;
   const r = x.phase3?.review ?? x.hyroReview;
-  const maximumFloor = r?.maximumFloor ?? r?.internalStaticFloor ?? (personal ? Math.max(c.total_drawdown.initial_balance, c.total_drawdown.high_water_mark) - c.total_drawdown.initial_balance * c.total_drawdown.max_allowed_pct / 100 : number(rules?.initial_balance) * (1 - number(official?.totalLossPct) / 100));
-  const dailyFloor = x.exchangePropDay?.dailyFloorAmount ?? r?.dailyFloor ?? r?.internalDailyFloor ?? (personal ? Math.max(c.daily_drawdown.starting_balance, c.daily_drawdown.peak_equity) - c.daily_drawdown.starting_balance * c.daily_drawdown.max_allowed_pct / 100 : c.daily_drawdown.starting_balance - number(rules?.initial_balance) * number(official?.dailyLossPct) / 100);
+  const maximumFloor = r?.maximumFloor ?? r?.internalStaticFloor ?? (personal||rehearsal ? Math.max(c.total_drawdown.initial_balance, c.total_drawdown.high_water_mark) - c.total_drawdown.initial_balance * c.total_drawdown.max_allowed_pct / 100 : number(rules?.initial_balance) * (1 - number(official?.totalLossPct) / 100));
+  const dailyFloor = x.exchangePropDay?.dailyFloorAmount ?? r?.dailyFloor ?? r?.internalDailyFloor ?? (personal||rehearsal ? Math.max(c.daily_drawdown.starting_balance, c.daily_drawdown.peak_equity) - c.daily_drawdown.starting_balance * c.daily_drawdown.max_allowed_pct / 100 : c.daily_drawdown.starting_balance - number(rules?.initial_balance) * number(official?.dailyLossPct) / 100);
   const knownDailyAbsent = phase3 && rules.daily_loss_cap_pct === null;
   const policyDailyFloor = Math.max(c.daily_drawdown.starting_balance, personal ? c.daily_drawdown.peak_equity : c.daily_drawdown.starting_balance) - c.total_drawdown.initial_balance * x.policy.max_daily_drawdown_pct / 100;
   const effectiveDailyFloor = knownDailyAbsent ? policyDailyFloor : Math.max(number(dailyFloor), policyDailyFloor);
-  const effectiveMaximumFloor = Math.max(number(maximumFloor), (personal ? Math.max(c.total_drawdown.initial_balance, c.total_drawdown.high_water_mark) : c.total_drawdown.initial_balance) - c.total_drawdown.initial_balance * x.policy.max_total_drawdown_pct / 100);
+  const effectiveMaximumFloor = Math.max(number(maximumFloor), (personal||rehearsal ? Math.max(c.total_drawdown.initial_balance, c.total_drawdown.high_water_mark) : c.total_drawdown.initial_balance) - c.total_drawdown.initial_balance * x.policy.max_total_drawdown_pct / 100);
   const risk = c.exposure.total_open_risk_usd;
   const available = Math.max(0, Math.min(c.equity - Math.max(effectiveDailyFloor, effectiveMaximumFloor) - risk, c.equity * x.policy.max_risk_per_trade_pct / 100));
   const reviewAllowed = r ? (r.entryAllowed === true || r.state === 'RESEARCH_ENTRY_CANDIDATE') : true;
   const objective: AccountObjectiveEvidenceInput = {
     scope, policy: owner, context: c, snapshotId: x.snapshotId,
-    phase: { ...phaseScope, programId, profileRevision: revision, phase, cycleId, cycleNumber: personal || evaluated ? 1 : number(cycle?.cycle_number), startedAt: baselineAt, initialBalance: personal ? number(baseline) : number(rules?.initial_balance), cycleStartBalance: number(baseline), providerConfirmed: phaseConfirmation(a, scope, programId, revision, phase, Date.parse(c.updated_at)) },
-    program: personal ? null : { approvedRules: rules, approvalReceiptId: `${a.id}:${rules?.policy_version}:${rules?.approved_at}`, approvedBy: rules?.approved_by, approvedAt: rules?.approved_at, programTerms: official ?? null },
+    phase: { ...phaseScope, programId, profileRevision: revision, phase, cycleId, cycleNumber: personal || evaluated ? 1 : number(cycle?.cycle_number), startedAt: baselineAt, initialBalance: personal ? number(baseline) : number(rules?.initial_balance), cycleStartBalance: number(baseline), providerConfirmed: rehearsal?false:phaseConfirmation(a, scope, programId, revision, phase, Date.parse(c.updated_at)),...(rehearsal?{internalDemoConfirmed:internalDemoPhaseConfirmed(a,Date.parse(c.updated_at))}:{}) },
+    program: personal ? null : { approvedRules: rules, approvalReceiptId: `${a.id}:${rules?.policy_version}:${rules?.approved_at}`, approvedBy: rules?.approved_by, approvedAt: rules?.approved_at, programTerms: rehearsal?null:owner.program_terms??null },
     ledger,
     risk: { scope: { ...scope }, receiptId: `native-risk:${x.snapshotId}`, observedAt: c.updated_at, snapshotId: x.snapshotId, exposureComplete: x.orderSummary.pendingEntries === 0,
       maximumFloorAmount: effectiveMaximumFloor, dailyFloorAmount: effectiveDailyFloor, dailyFloorNotApplicable: false,

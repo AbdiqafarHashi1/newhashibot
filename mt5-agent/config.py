@@ -6,11 +6,12 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv, dotenv_values
 
 AGENT_DIR = Path(__file__).resolve().parent
 DOTENV_PATH = Path(os.environ.get("MT5_ENV_FILE", AGENT_DIR / ".env")).resolve()
-load_dotenv(DOTENV_PATH, override=False)
+_downloaded_config = dotenv_values(DOTENV_PATH, interpolate=False).get("MT5_BOOTSTRAP_VERSION") == "1"
+load_dotenv(DOTENV_PATH, override=False, interpolate=not _downloaded_config)
 
 
 class Config:
@@ -29,6 +30,11 @@ class Config:
     MT5_TERMINAL_DATA_PATH: Optional[str] = os.getenv("MT5_TERMINAL_DATA_PATH")
     MT5_PORTABLE = os.getenv("MT5_PORTABLE", "false").lower() in ("1", "true", "yes")
     WORKER_ID = os.getenv("MT5_WORKER_ID", f"worker-{os.getpid()}")
+    # Fresh per process; the server grants one active process lease for a
+    # downloaded account token. A copied package cannot claim a second worker.
+    INSTANCE_ID = str(uuid.uuid4())
+    BOOTSTRAP_VERSION = os.getenv("MT5_BOOTSTRAP_VERSION", "")
+    EXPECTED_ENVIRONMENT = os.getenv("MT5_EXPECTED_ENVIRONMENT", "")
     RUNTIME_DIR = os.getenv("MT5_RUNTIME_DIR", str(AGENT_DIR / ".runtime"))
     POLL_INTERVAL_SECONDS = float(os.getenv("POLL_INTERVAL_SECONDS", "1"))
     IDLE_POLL_MAX_INTERVAL_SECONDS = float(os.getenv("IDLE_POLL_MAX_INTERVAL_SECONDS", "5"))
@@ -44,7 +50,7 @@ class Config:
     ALLOW_OFFLINE_TEST_MODE = os.getenv("ALLOW_OFFLINE_TEST_MODE", "false").lower() in ("1", "true", "yes")
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     GOLD_TURBO_ENABLED = os.getenv("HASHIBOT_GOLD_TURBO_ENABLED", "false").lower() in ("1", "true", "yes")
-    AGENT_VERSION = "1.4.0-local-gold-turbo-demo"
+    AGENT_VERSION = "1.5.0-owner-bootstrap"
 
     # Populated only after the authorized credential exchange.
     ACCOUNT_NUMBER: Optional[int] = None
@@ -75,11 +81,26 @@ class Config:
             missing.append("MT5_CREDENTIAL_REF")
         if missing:
             raise ValueError("BRIDGE_CONFIGURATION_ERROR: missing " + ", ".join(missing))
+        if cls.BOOTSTRAP_VERSION:
+            if cls.BOOTSTRAP_VERSION != "1" or cls.EXPECTED_ENVIRONMENT not in ("demo", "live"):
+                raise ValueError("BRIDGE_CONFIGURATION_ERROR: invalid downloaded account environment")
+            if not cls.ACCOUNT_ID or not cls.OWNER_ID or not cls.CREDENTIAL_REF or not cls.WORKER_ID:
+                raise ValueError("BRIDGE_CONFIGURATION_ERROR: downloaded account identity is incomplete")
+            if not cls.BRIDGE_TOKEN.startswith("hbmt5_") or len(cls.BRIDGE_TOKEN) != 70:
+                raise ValueError("BRIDGE_CONFIGURATION_ERROR: account-scoped bridge token is required")
+            if cls.SUPABASE_SERVICE_ROLE_KEY:
+                raise ValueError("BRIDGE_CONFIGURATION_ERROR: downloaded agents must not contain a service key")
+            if not cls.DATA_ONLY and not cls.CUSTOMER_EXECUTION_ACCOUNT_ID:
+                raise ValueError("BRIDGE_CONFIGURATION_ERROR: execution account pairing is required")
+            if not cls.SUPABASE_URL.startswith("https://"):
+                raise ValueError("BRIDGE_CONFIGURATION_ERROR: downloaded agents require HTTPS")
         if cls.DATA_ONLY and (not cls.MARKET_DATA_FEED_ID or cls.CUSTOMER_EXECUTION_ACCOUNT_ID or cls.CUSTOMER_PAIRING_CODE):
             raise ValueError("DATA_ONLY_CONFIGURATION_REQUIRED: dedicated feed identity, no customer execution pairing")
         cls._uuid("HASHIBOT_EXECUTION_ACCOUNT_ID", cls.CUSTOMER_EXECUTION_ACCOUNT_ID, False)
         if cls.CUSTOMER_PAIRING_CODE and not cls.CUSTOMER_EXECUTION_ACCOUNT_ID:
             raise ValueError("BRIDGE_CONFIGURATION_ERROR: pairing needs execution account ID")
+        if cls.CUSTOMER_PAIRING_CODE and (len(cls.CUSTOMER_PAIRING_CODE) != 10 or not cls.CUSTOMER_PAIRING_CODE.isdecimal()):
+            raise ValueError("BRIDGE_CONFIGURATION_ERROR: pairing code must contain ten digits")
         cls._uuid("MT5_ACCOUNT_ID", cls.ACCOUNT_ID, False)
         cls._uuid("MT5_OWNER_ID", cls.OWNER_ID, False)
         cls._uuid("MT5_CREDENTIAL_REF", cls.CREDENTIAL_REF, False)

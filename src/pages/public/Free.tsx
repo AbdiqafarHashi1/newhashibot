@@ -6,6 +6,7 @@ import { ExecutionProductPreview } from '../../components/public/ExecutionProduc
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { authResumePath, savePurchaseIntent } from '../../lib/purchaseIntent';
+import { purchaseDestination } from '../../lib/authJourney';
 
 const freeBenefits = [
   { icon: Radio, title: 'Daily setup selection', copy: 'Selected previews when a setup qualifies, with private entry, stop and target levels hidden.' },
@@ -20,7 +21,7 @@ export default function Free() {
   const [enrollmentState, setEnrollmentState] = useState('');
   const joinFree = async () => {
     savePurchaseIntent({ product: 'FREE_SIGNALS' });
-    if (!session) { navigate(authResumePath()); return; }
+    if (!session) { navigate(authResumePath(purchaseDestination({product:'FREE_SIGNALS'}))); return; }
     setAvailability(false); setEnrollmentState('Setting up your free access…');
     const { data, error } = await supabase.functions.invoke('free-enrollment', { headers: { 'idempotency-key': crypto.randomUUID() } });
     if (error) { setAvailability(true); setEnrollmentState('We could not enroll you right now. Please try again.'); return; }

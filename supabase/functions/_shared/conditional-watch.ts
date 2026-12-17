@@ -11,6 +11,7 @@ export interface WatchStream {symbol:string;tf:WatchTimeframe;source?:string;man
 export interface WatchDependencies {
  store:ConditionalStore;feed:(symbol:string,tf:WatchTimeframe,now:number,source?:string)=>Promise<WatchFeed>;
  health:(record:Record<string,unknown>)=>Promise<void>;discovery:{crypto:boolean;forex:boolean};
+ allowEntries?:{crypto:boolean;forex:boolean};
  streams?:readonly WatchStream[];
  timeframes?:readonly WatchTimeframe[];additionalTasks?:readonly WatchStream[];
  assess?:(i:{symbol:string;tf:WatchTimeframe;source?:string;manageOnly:boolean;rows:readonly StrategyCandle[];now:number;feed:WatchFeed;load:(symbol:string,tf:WatchTimeframe)=>Promise<WatchFeed>})=>Promise<{setups:ConditionalSetup[];qualification?:(s:ConditionalSetup)=>boolean;confirmation?:(s:ConditionalSetup,rows:readonly StrategyCandle[],at:number)=>'CONFIRMED'|'STILL_WAITING'|'DATA_UNAVAILABLE';intelligence:(rows:readonly StrategyCandle[],at:number)=>WatchedIntelligence}>;
@@ -29,10 +30,19 @@ export async function runConditionalWatch(deps:WatchDependencies,now=Date.now())
  let cursor=0;
  await Promise.all(Array.from({length:4},async()=>{for(;;){const task=tasks[cursor++];if(!task)break;
   const {symbol,tf,source,manageOnly=false}=task,market=conditionalMarket(symbol);if(!market)throw Error('UNSUPPORTED_WATCH_ASSET');
-  const scopedOpen=async(s:string,frame:string,pinned=source)=>(await deps.store.open(s,frame)).filter(w=>!pinned||w.source===pinned);
+  const entriesAllowed=deps.allowEntries?.[market]!==false;
+  const scopedAll=async(s:string,frame:string,pinned=source)=>(await deps.store.open(s,frame)).filter(w=>!pinned||w.source===pinned);
+  // A rejected CAS cannot expose a newer pending plan to next-open entry logic.
+  const scopedOpen=async(s:string,frame:string,pinned=source)=>(await scopedAll(s,frame,pinned)).filter(w=>entriesAllowed||w.status==='ACTIVE');
   let record:Record<string,unknown>={symbol,timeframe:tf,source:source??null,manage_only:manageOnly,market,checked_at:new Date(now).toISOString(),state:'HEALTHY',last_closed_at:null,error:null};
   try{
    if(deps.store.expire)await deps.store.expire(symbol,tf,now);
+   // A pause stops new entries, not observation of existing ACTIVE plans.
+   // Invalidate unpublished pending plans before fetching or next-open logic.
+   if(!entriesAllowed)for(const state of await scopedAll(symbol,tf))if(['WAITING','ARMED'].includes(state.status)){
+    try{if(!await deps.store.save({...state,version:state.version+1,status:'INVALIDATED',observedAt:new Date(now).toISOString(),result:'SIGNAL_RUNTIME_ENTRY_PAUSED; no paper entry.'},state.version))record.entry_pause='CONFLICT_HELD';}
+    catch{record.entry_pause='POLICY_INVALIDATION_HELD';} // Still manage existing ACTIVE plans on this stream.
+   }
    const open=await scopedOpen(symbol,tf);
    if(scheduledMarketClosed(symbol,now))record.state='MARKET_CLOSED';
    else if(!deps.discovery[market]&&!open.length)record.state='DISCOVERY_PAUSED';
@@ -45,9 +55,9 @@ export async function runConditionalWatch(deps:WatchDependencies,now=Date.now())
     const store:ConditionalStore={open:(s,frame)=>scopedOpen(s,frame,last.source),expire:(s,frame,at)=>deps.store.expire(s,frame,at),rejected:(s,reason,at)=>deps.store.rejected(s,reason,at),admit:s=>deps.store.admit(s),save:(s,version)=>deps.store.save(s,version)};
     record.last_closed_at=new Date(Date.parse(last.open_time)+w).toISOString();
     const assessed=deps.assess?await deps.assess({symbol,tf,source,manageOnly,rows,now,feed,load:(s,frame)=>load(s,frame,source)}):undefined;
-    const discovered=await observeConditionalSymbol(store,symbol,tf,rows,now,assessed?{discover:false,intelligence:assessed.intelligence,qualification:assessed.qualification,confirmation:assessed.confirmation}:manageOnly?{discover:false}:undefined);
-    if(deps.discovery[market]&&!manageOnly)candidates.push(...(assessed?.setups??discovered));
-    if(feed.currentOpen)for(const s of await store.open(symbol,tf)){
+    const discovered=await observeConditionalSymbol(store,symbol,tf,rows,now,assessed?{discover:false,intelligence:assessed.intelligence,qualification:assessed.qualification,confirmation:assessed.confirmation}:manageOnly||!entriesAllowed?{discover:false}:undefined);
+    if(deps.allowEntries?.[market]!==false&&deps.discovery[market]&&!manageOnly)candidates.push(...(assessed?.setups??discovered));
+    if(entriesAllowed&&feed.currentOpen)for(const s of await store.open(symbol,tf)){
      if(s.status!=='ARMED')continue;
      const proposed=enterConditionalAtOpen(s,feed.currentOpen,now);if(proposed===s)continue;
      const intel=s.origin&&assessed?assessed.intelligence(rows,now):undefined;

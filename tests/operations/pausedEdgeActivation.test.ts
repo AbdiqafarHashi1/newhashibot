@@ -63,13 +63,13 @@ test('enabled callback retains private-chat validation and its normal acknowledg
 
 async function edgeFixture(name:'conditional-watch'|'scheduled-market-scanner'|'telegram-orchestrator'|'commerce-checkout'){
  const g=globalThis as any,previous={Deno:g.Deno,fixture:g.__pausedEdgeFixture,fetch:g.fetch,EdgeRuntime:g.EdgeRuntime};
- const state:any={config:{is_enabled:false,schedule_enabled:false,scan_crypto_enabled:true,scan_forex_enabled:true,signal_enable_crypto:true,signal_enable_forex:true},configError:null,reads:[],writes:[],ai:0,discovery:[],requests:[],waits:[],env:{},contentAllowed:false,policies:[],generated:0,persisted:0,commerceConfig:null,rpcs:[]};
+ const state:any={runtime:{revision:1,lane:'PUBLISH',source_mode:'AI_PLUS_APPROVED',markets:['crypto','forex'],crypto_symbol_budget:15},aiRuntimes:[],config:{is_enabled:false,schedule_enabled:false,scan_crypto_enabled:true,scan_forex_enabled:true,signal_enable_crypto:true,signal_enable_forex:true},configError:null,reads:[],writes:[],ai:0,discovery:[],requests:[],waits:[],env:{},contentAllowed:false,policies:[],generated:0,persisted:0,commerceConfig:null,rpcs:[]};
  const db={auth:{getUser:async()=>({data:{user:{id:'fixture-customer',email_confirmed_at:'2026-12-16T00:00:00Z'}}})},from(table:string){state.reads.push(table);let write=false;
   const q:any={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,order:()=>q,limit:()=>q,
    insert:()=>{write=true;state.writes.push({table,action:'insert'});return q;},update:()=>{write=true;state.writes.push({table,action:'update'});return q;},
    async single(){return {data:table==='hashibot_profiles'?{id:'fixture-customer'}:table==='scanner_config'?state.config:table==='scanner_runs'?{id:'run'}:table==='commerce_provider_configuration'?state.commerceConfig:null,error:table==='scanner_config'?state.configError:null};},
    maybeSingle:()=>q.single(),then(resolve:any){return Promise.resolve({data:write?null:[],error:null}).then(resolve);}};return q;},
-  async rpc(name:string,args:any){state.rpcs.push(name);if(name==='load_commerce_provider_configuration')return {data:null};if(name==='market_sales_readiness')return {data:null,error:{message:'fixture readiness blocked'}};
+  async rpc(name:string,args:any){state.rpcs.push(name);if(name==='load_hashibot_signal_runtime_settings')return{data:state.runtime,error:null};if(name==='load_commerce_provider_configuration')return {data:null};if(name==='market_sales_readiness')return {data:null,error:{message:'fixture readiness blocked'}};
    assert.equal(name,'check_telegram_content_policy');state.policies.push(args);return {data:{allowed:state.contentAllowed,reason:state.contentAllowed?undefined:'TELEGRAM_CHANNEL_PAUSED'}};}};
  state.db=db;g.__pausedEdgeFixture=state;let handler:(req:Request)=>Promise<Response>;
  g.Deno={env:{get:(key:string)=>({SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_ANON_KEY:'fixture-anon',SUPABASE_SERVICE_ROLE_KEY:'fixture-service',BYBIT_PROP_WAKE_URL:'https://fixture-worker.example/internal/crypto-prop/tick',BYBIT_PROP_WAKE_SECRET:'fixture-secret-longer-than-24-characters',...state.env}[key])},serve:(fn:any)=>{handler=fn;}};
@@ -83,7 +83,7 @@ async function edgeFixture(name:'conditional-watch'|'scheduled-market-scanner'|'
    // Keep the actual endpoint, auth and pause order. Only expensive downstream
    // watch/strategy work is replaced with an observable in-memory continuation.
    const stubs:Record<string,string>={
-    'ai-opportunity-runtime.ts':"export async function watchAiOpportunities(){globalThis.__pausedEdgeFixture.ai++;return {status:'WATCHED'};}",
+    'ai-opportunity-runtime.ts':"export async function watchAiOpportunities(db,options){globalThis.__pausedEdgeFixture.ai++;globalThis.__pausedEdgeFixture.aiRuntimes.push(options.runtime);return {status:'WATCHED'};}",
     'paper-learning.ts':"export async function loadPaperLearning(){return {available:true,asOf:0};}",
     'watched-strategy-catalog.ts':"export function watchedStrategyCatalog(){return [];}",
     'conditional-watch.ts':"export async function runConditionalWatch(deps){globalThis.__pausedEdgeFixture.discovery.push(deps.discovery);return {assets:0,streams:0};}",
@@ -98,19 +98,22 @@ async function edgeFixture(name:'conditional-watch'|'scheduled-market-scanner'|'
  }catch(error){Object.assign(g,{Deno:previous.Deno,__pausedEdgeFixture:previous.fixture,fetch:previous.fetch,EdgeRuntime:previous.EdgeRuntime});throw error;}
 }
 
-test('conditional endpoint master pause and unavailable configuration stop before AI, lifecycle, feeds, or execution drain',async()=>{
+test('conditional endpoint keeps existing lifecycle observation under master/runtime pause but never starts new discovery',async()=>{
  const f=await edgeFixture('conditional-watch');try{
-  for(const [config,error] of [[{...f.state.config,is_enabled:false},null],[null,null],[{...f.state.config,is_enabled:true},{message:'read failed'}]]){
+  for(const [config,error] of [[null,null],[{...f.state.config,is_enabled:true},{message:'read failed'}]]){
    f.state.config=config;f.state.configError=error;f.state.reads=[];
-   const response=await f.call(),body=await response.json();assert.ok(response.status===500||body.status==='PAUSED');
+   const response=await f.call();assert.equal(response.status,500);
    assert.deepEqual(f.state.reads,['scanner_config']);assert.equal(f.state.ai,0);assert.deepEqual(f.state.discovery,[]);assert.deepEqual(f.state.requests,[]);
   }
-  f.state.configError=null;f.state.config={is_enabled:true,scan_crypto_enabled:false,scan_forex_enabled:true,signal_enable_crypto:true,signal_enable_forex:true};
+  f.state.configError=null;f.state.config={is_enabled:false,scan_crypto_enabled:true,scan_forex_enabled:true,signal_enable_forex:true};
+  assert.equal((await f.call()).status,200);assert.equal(f.state.ai,1);assert.equal(f.state.aiRuntimes.at(-1).lane,'OFF');assert.deepEqual(f.state.discovery,[]);
+  f.state.config={is_enabled:true,scan_crypto_enabled:false,scan_forex_enabled:true,signal_enable_forex:true};
   assert.equal((await f.call()).status,200);assert.deepEqual(f.state.discovery.at(-1),{crypto:false,forex:true});
   f.state.config.scan_crypto_enabled=true;f.state.config.signal_enable_forex=false;
   assert.equal((await f.call()).status,200);assert.deepEqual(f.state.discovery.at(-1),{crypto:true,forex:false});
-  f.state.env.CONDITIONAL_SIGNALS_ENABLED='FALSE';assert.equal((await f.call()).status,200);assert.deepEqual(f.state.discovery.at(-1),{crypto:false,forex:false});
-  assert.equal(f.state.ai,3);assert.deepEqual(f.state.requests,[]);
+  f.state.runtime.lane='OFF';const before=f.state.discovery.length;
+  assert.equal((await f.call()).status,200);assert.equal(f.state.aiRuntimes.at(-1).lane,'OFF');assert.equal(f.state.discovery.length,before);
+  assert.equal(f.state.ai,4);assert.deepEqual(f.state.requests,[]);
  }finally{f.restore();}
 });
 test('scheduled endpoint cannot wake isolated Prop or scanner until both master and schedule are enabled',async()=>{

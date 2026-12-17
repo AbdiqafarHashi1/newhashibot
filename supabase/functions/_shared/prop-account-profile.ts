@@ -1,3 +1,4 @@
+import {internalDemoPropForAccount} from './internal-demo-prop.ts';
 import {validateDemoPropSelection,type Cell47SelectionAuthority} from './cell47-demo-engine-selection.ts';
 import {CELL47_BUNDLE,cell47Selection} from "./cell47-profile.ts";
 import {PROP_SERVICE_MAX_INITIAL_USD} from './prop-service-limits.ts';
@@ -34,6 +35,7 @@ export function validatePropAccountProfile(value:any){
  return value;
 }
 export function approvedPropAccountProfile(account:any){
+ const internal=internalDemoPropForAccount(account);if(internal)return internal;
  const p=validatePropAccountProfile(account.policy_overrides?.approved_prop_rules);
  if(p.program_id===FTMO_SWING_PROGRAM&&p.min_trading_days!==(account.account_mode==='PROP_FUNDED'?0:4))throw Error('PROP_PROGRAM_PHASE_MISMATCH');
  if(p.schema_version===PHASE3_PROP_ACCOUNT_SCHEMA){

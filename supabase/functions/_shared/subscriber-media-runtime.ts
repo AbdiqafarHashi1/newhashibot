@@ -1,4 +1,4 @@
-import { getBotToken } from './telegram-registry.ts';
+import {signalBotToken} from './signal-service-settings.ts';
 import { subscriberPhotoCaption, projectSubscriberMediaCard, renderSubscriberMediaPng, sha256Hex, type MediaSnapshot } from './subscriber-media-card.ts';
 import {aiObject,validateAiOpportunityPlan,verifyAiOpportunityPlanHash} from './ai-opportunity-contract.ts';
 
@@ -141,8 +141,8 @@ export async function processSubscriberMedia(input:{store:MediaStore;artifacts:M
   return{status:'COMPLETE',jobs:results};
 }
 
-export function runSubscriberLifecycleMedia(db:any,workerId:string) {
-  return processSubscriberMedia({store:new SupabaseSubscriberMediaStore(db),artifacts:new SupabaseSubscriberMediaArtifacts(db),transport:new TelegramSubscriberPhotoTransport(getBotToken()),workerId});
+export async function runSubscriberLifecycleMedia(db:any,workerId:string) {
+  return processSubscriberMedia({store:new SupabaseSubscriberMediaStore(db),artifacts:new SupabaseSubscriberMediaArtifacts(db),transport:new TelegramSubscriberPhotoTransport(await signalBotToken(db,true)),workerId});
 }
 
 export async function publishTextThenOptionalMedia<T>(publishText:()=>Promise<T>,publishMedia:()=>Promise<MediaBatchResult>) {

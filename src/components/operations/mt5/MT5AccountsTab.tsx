@@ -1,10 +1,13 @@
-import {useSearchParams} from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import {phaseHApi} from '../../../lib/phaseHApi';
+import {executionSetupPreferences,executionSetupRequestLabel,type RequestedExecutionPreferences} from '../../../../supabase/functions/_shared/execution-setup-request';
+import {Link,useSearchParams} from 'react-router-dom';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   UserPlus, Shield, Lock, RefreshCw, Trash2, CheckCircle2, 
-  Eye, EyeOff, AlertTriangle, PlayCircle
+  Eye, EyeOff, AlertTriangle, PlayCircle, Download, X
 } from 'lucide-react';
-import { listMT5Accounts, connectMT5Account, setMT5Execution, removeMT5Account, testMT5Connection, requestMT5OperationalAdoption } from '../../../lib/mt5Accounts';
+import { listMT5Accounts, connectMT5Account, setMT5Execution, removeMT5Account, testMT5Connection, requestMT5OperationalAdoption, getMT5BootstrapStatus, provisionMT5Bootstrap } from '../../../lib/mt5Accounts';
+import {createMt5BootstrapArchive,MT5_BOOTSTRAP_REQUIRED_FILES,type MT5BootstrapStatus} from '../../../lib/mt5BootstrapPackage';
 import type { MT5Account, MT5ExecutionMode } from '../../../lib/exchange/mt5';
 
 interface Props {
@@ -13,11 +16,14 @@ interface Props {
 
 export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
   const [params]=useSearchParams();const feedSetup=params.get('purpose')==='feed';
+  const setupCustomer=params.get('customer')??'',setupAccount=params.get('account')??'',executionSetup=!!setupCustomer||!!setupAccount;
+  const [setupSelection,setSetupSelection]=useState<RequestedExecutionPreferences|null>(null),[setupError,setSetupError]=useState('');
   const [accounts, setAccounts] = useState<MT5Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [bootstrapTarget,setBootstrapTarget]=useState<MT5Account|null>(null),[bootstrapStatus,setBootstrapStatus]=useState<MT5BootstrapStatus|null>(null);
 
   // Form modal state
   const [showModal, setShowModal] = useState(feedSetup);
@@ -37,29 +43,49 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
   const [ownerKind, setOwnerKind] = useState<'system' | 'customer'>(feedSetup?'system':'customer');
   const [credentialCapability, setCredentialCapability] = useState<'investor' | 'master'>('investor');
 
-  const fetchAccounts = async () => {
+  const accountLoad=useRef(0);
+  const fetchAccounts = useCallback(async () => {
+    const generation=++accountLoad.current;
     setLoading(true);
     setError(null);
     try {
       const data = await listMT5Accounts();
-      setAccounts(data);
+      if(generation!==accountLoad.current)return;
+      setAccounts(executionSetup?data.filter(row=>row.userId===setupCustomer):data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch MT5 accounts');
+      if(generation===accountLoad.current)setError(err instanceof Error ? err.message : 'Failed to fetch MT5 accounts');
     } finally {
-      setLoading(false);
+      if(generation===accountLoad.current)setLoading(false);
     }
-  };
+  },[executionSetup,setupCustomer]);
 
   useEffect(() => {
-    fetchAccounts();
-  }, []);
+    void fetchAccounts();return()=>{accountLoad.current++;};
+  }, [fetchAccounts]);
+
+  useEffect(()=>{
+    if(!executionSetup)return;let current=true;setSetupSelection(null);setSetupError('');setShowModal(false);
+    const valid=(v:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    if(!valid(setupCustomer)||!valid(setupAccount)||feedSetup){setSetupError('The execution setup link is invalid. Return to the account wizard.');return;}
+    void phaseHApi.executionSetup(setupAccount,setupCustomer).then(result=>{
+      const selection=executionSetupPreferences(result.data?.requested_preferences);
+      if(result.state!=='LOADED'||!selection||selection.provider!=='MT5'||result.data?.customer_id!==setupCustomer||result.data?.execution_account_id!==setupAccount)throw Error('MT5 setup scope unavailable');
+      if(!current)return;setSetupSelection(selection);setSetupError('');
+      setAccountType(selection.environment==='demo'?'demo':selection.mode==='PERSONAL'?'personal':'prop');
+      setExecutionMode(selection.environment==='demo'?'demo':selection.mode==='PERSONAL'?'personal':'prop_challenge');
+      setOwnerKind('customer');setCredentialCapability('master');setNickname(executionSetupRequestLabel(selection));setShowModal(true);
+    }).catch(()=>{if(current)setSetupError('The selected execution account could not be verified. Return to its setup wizard.');});
+    return()=>{current=false;};
+  },[executionSetup,setupAccount,setupCustomer,feedSetup]);
 
   const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(saving||executionSetup&&!setupSelection)return;
     setSaving(true);
     setError(null);
     try {
       await connectMT5Account({
+        ...(executionSetup?{ownerId:setupCustomer,executionAccountId:setupAccount}:{}),
         broker: broker.trim(),
         server: server.trim(),
         accountNumber: accountNumber.trim(),
@@ -70,13 +96,14 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
         accountType,
         executionMode, ownerKind, credentialCapability, operational: false, monitorEnabled: true
       });
-      setActionSuccess('MT5 Account saved successfully.');
+      setActionSuccess('MT5 credentials saved. Use Windows agent on this account to download its ready-to-run connection package. Entries remain paused.');
       setShowModal(false);
       resetForm();
       await fetchAccounts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to connect MT5 account');
     } finally {
+      setPassword('');setShowPassword(false);
       setSaving(false);
     }
   };
@@ -89,10 +116,10 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
     setPassword('');
     setCurrency('USD');
     setLeverage('100');
-    setAccountType('personal');
-    setExecutionMode('personal');
+    setAccountType(setupSelection?.environment==='demo'?'demo':setupSelection?.mode==='PROP'?'prop':'personal');
+    setExecutionMode(setupSelection?.environment==='demo'?'demo':setupSelection?.mode==='PROP'?'prop_challenge':'personal');
     setOwnerKind('customer');
-    setCredentialCapability('investor');
+    setCredentialCapability(executionSetup?'master':'investor');
     setShowPassword(false);
   };
 
@@ -117,6 +144,32 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
     }
   };
   const durableAction = async (key:string, run:()=>Promise<unknown>) => { setActiveAction(key); setError(null); setActionSuccess(null); try { const result=await run() as {httpStatus?:number;backendCode?:string|null;commandId?:string;commandStatus?:string;status?:string}; const status=result.commandStatus??result.status??'UNKNOWN'; setActionSuccess(result.commandId ? `HTTP ${result.httpStatus} · backend ${result.backendCode??'OK'} · command ${result.commandId} · status ${status}. Track lifecycle in Commands.` : `HTTP ${result.httpStatus} · backend ${result.backendCode??'OK'} · status ${status}`); } catch(err) { setError(err instanceof Error?err.message:'MT5 command failed'); } finally { setActiveAction(null); } };
+  const openBootstrap=async(account:MT5Account)=>{
+    setActiveAction(`bootstrap-status:${account.id}`);setError(null);setBootstrapTarget(account);setBootstrapStatus(null);
+    try{const result=await getMT5BootstrapStatus(account.id,executionSetup?setupAccount:undefined);setBootstrapStatus(result.bootstrap);}
+    catch(err){setError(err instanceof Error?err.message:'Agent setup is unavailable.');setBootstrapTarget(null);}
+    finally{setActiveAction(null);}
+  };
+  const downloadBootstrap=async()=>{
+    if(!bootstrapStatus?.can_provision||activeAction)return;
+    const selected=bootstrapStatus;setActiveAction(`bootstrap:${selected.account_id}`);setError(null);setActionSuccess(null);
+    try{
+      // Load public code before issuing the one-time secret. Only this local
+      // call receives secret material; React state stores safe status only.
+      const files=await (await import('../../../lib/mt5AgentPackage')).loadMT5AgentFiles();
+      for(const path of MT5_BOOTSTRAP_REQUIRED_FILES)if(!files[path])throw Error('Agent package is incomplete. Refresh before downloading.');
+      const result=await provisionMT5Bootstrap(selected);
+      const archive=await createMt5BootstrapArchive(result.bootstrap,files);
+      const url=URL.createObjectURL(new Blob([archive as BlobPart],{type:'application/zip'}));
+      try{const link=document.createElement('a');link.href=url;link.download=`HashiBot-MT5-${selected.account_id.slice(0,8)}.zip`;link.click();}
+      finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      setBootstrapTarget(null);setBootstrapStatus(null);
+      setActionSuccess(selected.purpose==='SCANNER_FEED'?'Your data-feed agent is downloaded. Extract the full ZIP, run install.cmd and select terminal64.exe, then run start.cmd. This feed needs no calendar chart and cannot execute trades.':'Your account’s Windows agent is downloaded. Extract the full ZIP and run install.cmd. It prepares HashiCalendar: attach the named exporter from MT5 Navigator to one new empty chart and keep it open, then run start.cmd. Initial pairing is automatic; entries stay paused.');
+      await fetchAccounts();
+    }catch(err){setError(err instanceof Error?err.message:'The agent download failed. Refresh this account before retrying.');setBootstrapStatus(null);}
+    finally{setActiveAction(null);}
+  };
+  const bootstrapReason=(reason:string|null)=>({MT5_PAUSE_ENTRIES_FIRST:'Pause account entries before downloading a replacement agent.',MT5_BRIDGE_RUNNING_STOP_FIRST:'Stop the currently running agent and wait one minute before replacing it.',MT5_EXECUTION_SETUP_REQUIRED:'Open Connect your bot and prepare the matching execution account first.'}[reason??'']??'Refresh this account to check its setup.');
 
   return (
     <div className="space-y-6">
@@ -140,6 +193,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
             Refresh
           </button>
           <button
+            disabled={executionSetup&&!setupSelection}
             onClick={() => { resetForm(); setShowModal(true); }}
             className="text-xs text-white bg-blue-600 hover:bg-blue-500 font-semibold flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition-colors shadow-lg shadow-blue-600/20"
           >
@@ -149,6 +203,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
         </div>
       </div>
 
+      {executionSetup&&<section className="space-y-2 rounded-xl border border-cyan-900 p-4 text-sm"><h3 className="font-semibold text-cyan-200">Secure credentials for the selected execution account</h3>{setupSelection?<p>{executionSetupRequestLabel(setupSelection)} · customer {setupCustomer.slice(0,8)} · account {setupAccount.slice(0,8)}. Native terminal evidence must confirm the environment before pairing.</p>:<p role="status">{setupError||'Verifying account ownership and environment…'}</p>}<Link className="text-cyan-300 underline" to={`/app/execution-onboarding?customer=${setupCustomer}&account=${setupAccount}`}>Return to this account’s pairing and readiness</Link></section>}
       {error && (
         <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-xs text-red-300 flex items-center gap-2">
           <AlertTriangle size={14} className="shrink-0" />
@@ -229,7 +284,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                       </button>
                     </td>
                     <td className="p-3 font-mono text-[11px] text-zinc-400">
-                      {acc.bridgeId || 'bridge-mt5-001'}
+                      {acc.bridgeId || 'Not assigned'}
                     </td>
                     <td className="p-3">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
@@ -242,6 +297,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                     </td>
                     <td className="p-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        <button disabled={activeAction!==null} onClick={()=>void openBootstrap(acc)} className="px-2.5 py-1 bg-blue-600/15 border border-blue-500/30 text-blue-300 rounded text-[11px] flex items-center gap-1"><Download size={12}/>Windows agent</button>
                         <div className="relative group">
                           <button
                             disabled={activeAction!==null}
@@ -284,6 +340,19 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
       </div>
 
       {/* Add / Edit MT5 Account Modal */}
+      {bootstrapTarget&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"><section role="dialog" aria-modal="true" aria-labelledby="mt5-bootstrap-title" className="w-full max-w-lg rounded-2xl border border-zinc-700 bg-zinc-900 p-6 space-y-4">
+        <div className="flex justify-between gap-3"><h3 id="mt5-bootstrap-title" className="text-lg font-bold">Set up the Windows agent</h3><button aria-label="Close agent setup" disabled={activeAction!==null} onClick={()=>{setBootstrapTarget(null);setBootstrapStatus(null);}}><X size={18}/></button></div>
+        <p className="text-sm text-zinc-300">{bootstrapTarget.nickname} · {bootstrapTarget.accountNumberMasked} · {bootstrapTarget.server}</p>
+        {!bootstrapStatus?<p className="text-sm text-zinc-400">{activeAction?'Checking this account…':'Close this window and reopen Windows agent to refresh the setup.'}</p>:<>
+          <p className="text-sm text-zinc-300">{bootstrapStatus.environment==='demo'?'Demo':'Live'} · {bootstrapStatus.purpose==='SCANNER_FEED'?'Market data feed with an investor credential':'Account execution connection'}</p>
+          <p className="text-sm leading-6 text-zinc-400">The download includes this account’s connection settings. Extract the full ZIP on the Windows computer running MT5. Double-click install.cmd once and select terminal64.exe, then double-click start.cmd to connect.</p>
+          {bootstrapStatus.purpose==='EXECUTION'&&<p className="text-sm leading-6 text-cyan-200">The installer also prepares HashiCalendar for news protection. Before connecting, attach the named exporter from MT5 Navigator to one new empty chart and keep it open. It needs no trading permission or manual calendar-path setup. HashiBot checks the actual calendar evidence before allowing news-restricted entries.</p>}
+          <p className="text-sm leading-6 text-zinc-400">{bootstrapStatus.purpose==='EXECUTION'?'Connect within one hour for automatic native account pairing. Once paired, the same package can restart normally. Entries remain paused until account readiness and your trading controls allow them.':'Start the feed within one hour and let it send its first valid market data. After that, the same package can restart normally. An unused expired download needs a replacement. This feed cannot receive trading commands.'}</p>
+          <p className="text-xs leading-5 text-amber-300">Keep this private download on your terminal computer. {bootstrapStatus.revision>0?'A new download replaces this account’s previous agent token.':'Its connection token is shown only in this download.'}</p>
+          {!bootstrapStatus.can_provision&&<p className="rounded-lg bg-amber-900/20 border border-amber-800 p-3 text-sm text-amber-200">{bootstrapReason(bootstrapStatus.reason)}</p>}
+          <button disabled={!bootstrapStatus.can_provision||activeAction!==null} onClick={()=>void downloadBootstrap()} className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold disabled:opacity-50">{activeAction?.startsWith('bootstrap:')?'Preparing private download…':bootstrapStatus.revision>0?'Replace agent and download':'Prepare and download agent'}</button>
+        </>}
+      </section></div>}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
@@ -304,7 +373,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-zinc-400 mb-1 font-medium">Ownership</label>
-                  <select value={ownerKind} onChange={(e) => setOwnerKind(e.target.value as 'system' | 'customer')} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white">
+                  <select disabled={executionSetup} value={ownerKind} onChange={(e) => setOwnerKind(e.target.value as 'system' | 'customer')} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white">
                     <option value="customer">Customer</option><option value="system">System</option>
                   </select>
                 </div>
@@ -331,6 +400,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                 <div>
                   <label className="block text-zinc-400 mb-1 font-medium">Account Type</label>
                   <select
+                    disabled={executionSetup}
                     value={accountType}
                     onChange={(e) => {
                       const type = e.target.value as 'personal' | 'prop' | 'demo';
@@ -391,6 +461,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
+                      autoComplete="new-password"
                       placeholder="Trader password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -446,7 +517,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving||executionSetup&&!setupSelection}
                   className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold transition-colors shadow-lg shadow-blue-600/20 flex items-center gap-1.5"
                 >
                   {saving ? <RefreshCw size={14} className="animate-spin" /> : null}

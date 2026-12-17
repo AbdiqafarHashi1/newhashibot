@@ -2,7 +2,8 @@
 export async function verifyAcquisitionDestination(token:string,identity:string,fetcher:typeof fetch=fetch,requireMembership=false){
  if(!token||!/^(-[0-9]+|@[A-Za-z0-9_]{5,32})$/.test(identity))throw Error('TELEGRAM_DESTINATION_REQUIRED');
  const call=async(method:string,body:Record<string,unknown>)=>{
-  const response=await fetcher(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+  let response;try{response=await fetcher(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});}
+  catch{throw Error('TELEGRAM_PERMISSION_CHECK_FAILED');}
   const data=await response.json().catch(()=>null);if(!response.ok||!data?.ok)throw Error('TELEGRAM_PERMISSION_CHECK_FAILED');return data.result;
  };
  const me=await call('getMe',{}),chat=await call('getChat',{chat_id:identity});

@@ -35,4 +35,13 @@ published=true;const deliveredParent=(await lifecycleStore.loadTruth(claim))!;as
 
 const oldDeno=globalThis.Deno;
 globalThis.Deno={env:{get:(key:string)=>key==='TELEGRAM_BOT_TOKEN'?'123456:fixture-secret':key==='TELEGRAM_ADMIN_CHAT_ID'?'-100123':undefined}} as typeof Deno;
-try{const transport=new TelegramCanonicalTransport({from:()=>({select(){return this},eq(){return this},not(){return this},order(){return this},limit(){return this},maybeSingle:async()=>({data:{telegram_user_id:'7001',status:'connected'},error:null})})},async()=>{throw Error('request failed https://api.telegram.org/bot123456:fixture-secret/sendMessage')});const result=await transport.send({destination:'customer',customerId:'customer',text:'test',identity:'redaction'});assert.equal(result.kind,'uncertain');assert.doesNotMatch(JSON.stringify(result),/fixture-secret|123456:/);}finally{globalThis.Deno=oldDeno;}
+try{
+ let requested=0;
+ const transport=new TelegramCanonicalTransport({
+  // An empty secure store preserves the configured legacy environment token.
+  rpc:async(name:string)=>{assert.equal(name,'load_hashibot_signal_connections');return{data:{},error:null};},
+  from:()=>({select(){return this},eq(){return this},not(){return this},order(){return this},limit(){return this},maybeSingle:async()=>({data:{telegram_user_id:'7001',status:'connected'},error:null})})
+ },async()=>{requested++;throw Error('request failed https://api.telegram.org/bot123456:fixture-secret/sendMessage')});
+ const result=await transport.send({destination:'customer',customerId:'customer',text:'test',identity:'redaction'});
+ assert.equal(requested,1);assert.equal(result.kind,'uncertain');assert.doesNotMatch(JSON.stringify(result),/fixture-secret|123456:/);
+}finally{globalThis.Deno=oldDeno;}

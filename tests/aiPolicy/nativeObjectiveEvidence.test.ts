@@ -1,3 +1,4 @@
+import {attachInternalDemoFixture} from '../operations/support/internalDemoFixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { observedAiBybitWallet, observedAiCryptoPositions, classifyAiCryptoOrders, deriveCryptoAiNativeLedger, verifiedAiBaselineCredit, verifiedAiBinanceCurrentCredit, readAiCryptoNativeInputs, type AiCryptoNativeInputs } from '../../supabase/functions/_shared/crypto-ai-objective-evidence.ts';
@@ -225,4 +226,21 @@ test('actual native reader signs exact account fee/history reads and rejects mis
   };
   const r = await readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request); assert.ok(r.cost.costPerQuantity > 0.2); assert.equal(r.conversion.rate, 0.99); assert.ok(calls.includes('/v5/account/transaction-log')); assert.ok(calls.includes('/v5/execution/list'));
   missing = true; await assert.rejects(readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request), /TAKER_FEE/);
+});
+
+function internalBybit(phase:'PHASE_1'|'PHASE_2'|'FUNDED'|'INSTANT'='PHASE_1'){
+ const x=fixture();const attached=attachInternalDemoFixture(x.account,DEFAULT_BYBIT_PROP_EVALUATION_POLICY,phase,1000,BASE);x.policy=attached.policy;x.profitCycle=attached.cycle;return x;
+}
+test('ordinary Bybit demo evidence enforces internal Phase 1, Phase 2, Funded and Instant without provider confirmation',()=>{
+ for(const phase of ['PHASE_1','PHASE_2','FUNDED','INSTANT'] as const){
+  const x=internalBybit(phase),r=assembleFlatBybitEvidence(x,NOW);assert.ok('ai_evidence' in r);
+  const o=r.ai_evidence!.objective,result=deriveAccountObjectiveEvidence(o,new Date(NOW).toISOString());
+  assert.equal(result.state,'VERIFIED',JSON.stringify(result.reasonCodes));assert.equal(o.phase.providerConfirmed,false);assert.equal(o.phase.internalDemoConfirmed,true);assert.equal(o.program!.programTerms,null);assert.equal(o.phase.phase,phase);assert.equal(r.ai_evidence!.personalCapital,null);
+  if(result.state==='VERIFIED'){assert.equal(result.evidence.sourceReference,'internal:hashibot-demo-prop/v1');assert.equal(result.evidence.providerRewardConfirmed,null);}
+  assert.equal(r.account_context.total_drawdown.max_allowed_pct,phase==='INSTANT'?4.5:5);assert.equal(r.account_context.daily_drawdown.max_allowed_pct,phase==='INSTANT'?1.5:2);
+ }
+});
+test('internal native evidence cannot become live, another provider, a real firm contract, or a fabricated provider confirmation',()=>{
+ for(const mutate of [(x:any)=>{x.account.environment='live';x.proof.environment='live';},(x:any)=>x.account.customer_id='foreign',(x:any)=>x.account.policy_overrides.approved_prop_rules.firm_issued=true,(x:any)=>x.account.policy_overrides.approved_prop_rules.firm_profile='CFT_BYBIT_2STEP',(x:any)=>x.account.policy_overrides.approved_prop_rules.total_loss_cap_pct=99]){const x=internalBybit();mutate(x);assert.throws(()=>assembleFlatBybitEvidence(x,NOW),/INTERNAL_DEMO/);}
+ const x=internalBybit();x.account.policy_overrides.internal_demo_phase.provider_confirmed=true;const r=assembleFlatBybitEvidence(x,NOW);assert.ok('ai_evidence' in r);assert.equal(deriveAccountObjectiveEvidence(r.ai_evidence!.objective,new Date(NOW).toISOString()).state,'WAIT');
 });

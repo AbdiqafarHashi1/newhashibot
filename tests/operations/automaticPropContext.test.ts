@@ -1,3 +1,5 @@
+import {attachInternalDemoFixture} from './support/internalDemoFixture';
+import {deriveAccountObjectiveEvidence} from '../../supabase/functions/_shared/account-objective-evidence';
 import {signal as nativeSignalFixture} from './support/accountPolicyFixture';
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {assemblePropMt5Context} from '../../supabase/functions/_shared/automatic-mt5-policy-evidence';
@@ -96,4 +98,19 @@ test('restricted firm dispatch honors the Friday cutoff and rejects permission d
   assert.throws(() => revalidateCurrentPropDispatch(value.account, {
     ...context, prop_rules: {...context.prop_rules!, news_trading_allowed: true},
   }, restricted), /CURRENT_PROP_LOSS_BASIS_REQUIRED/);
+});
+
+function internalMt5(phase:'PHASE_1'|'PHASE_2'|'FUNDED'|'INSTANT'='PHASE_1'){
+ const {value,now}=fixture(),v:any=value,at=v.proof.captured_at,base='2026-10-17T03:00:00Z';
+ const attached=attachInternalDemoFixture(v.account,policy,phase,10000,base);v.policy=attached.policy;v.profitCycle=attached.cycle;
+ Object.assign(v.tracking,{reset_timezone:'UTC',inception_at:base,daily_starting_balance:10000,daily_peak_equity:10000,total_peak_equity:10000});
+ Object.assign(v.proof,{id:'native-demo-snapshot',balance:10000,equity:10000,free_margin:10000,history:[]});v.proof.read_status.history=true;Object.assign(v.proof.terminal_identity,{history_coverage:{from:base,to:at},account_credit_amount:0,credit_observed_at:at});
+ return{value:v,now};
+}
+test('ordinary MT5 demo uses actual internal stage policy, ledger and stricter loss guards without claiming a firm account',()=>{
+ for(const phase of ['PHASE_1','PHASE_2','FUNDED','INSTANT'] as const){const {value,now}=internalMt5(phase);const r=assemblePropMt5Context(value,now);assert.ok(r.ai_evidence);const o=r.ai_evidence.objective,result=deriveAccountObjectiveEvidence(o,new Date(now).toISOString());assert.equal(result.state,'VERIFIED',JSON.stringify(result.reasonCodes));assert.equal(o.phase.providerConfirmed,false);assert.equal(o.phase.internalDemoConfirmed,true);assert.equal(o.phase.phase,phase);assert.equal(o.ledger?.netRealizedTradingProfitAmount,0);assert.equal(r.account_context.prop_rules?.source_reference,'internal:hashibot-demo-prop/v1');assert.equal(r.account_context.daily_drawdown.max_allowed_pct,phase==='INSTANT'?1.5:2);}
+});
+test('MT5 internal rehearsal retains immediate stop-on-loss and dispatch rechecks; live or foreign receipts are rejected',()=>{
+ const {value,now}=internalMt5();value.proof.equity=9799;value.proof.free_margin=9799;const r=assemblePropMt5Context(value,now),c=r.account_context;assert.equal(c.daily_drawdown.is_violated,true);assert.ok(new Mt5PropBrain().checkAccountLock(c,value.policy));assert.throws(()=>revalidateCurrentPropDispatch(value.account,c,value.policy),/CURRENT_PROP_ACCOUNT_LOSS_LOCK/);
+ for(const mutate of [(v:any)=>{v.account.environment='live';v.proof.terminal_identity.provider_environment='live';},(v:any)=>v.account.policy_overrides.approved_prop_rules.approved_by='foreign',(v:any)=>v.account.policy_overrides.approved_prop_rules.program_id='FTMO_TWO_STEP']){const x=internalMt5();mutate(x.value);assert.throws(()=>assemblePropMt5Context(x.value,x.now),/INTERNAL_DEMO/);}
 });

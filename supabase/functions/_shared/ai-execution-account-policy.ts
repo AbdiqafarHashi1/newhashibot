@@ -1,3 +1,4 @@
+import {internalDemoPropForAccount} from './internal-demo-prop.ts';
 import type {AiAccountAssetSelection,AiAssetSourceBridge} from './ai-account-asset-eligibility.ts';
 import type {PersonalCapitalApproval} from './personal-capital-envelope.ts';
 import {isAccountObjectiveProgramTerms,type AccountObjectiveProgramTerms} from './account-objective-evidence.ts';
@@ -30,6 +31,8 @@ export function parseAiExecutionAccountPolicy(value:unknown):AiExecutionAccountP
  return {...structuredClone(value),day_completion_enabled:value.day_completion_enabled===true} as AiExecutionAccountPolicy;
 }
 export function assertAiPolicyAccountScope(policy:AiExecutionAccountPolicy,account:any){
+ const rehearsal=internalDemoPropForAccount(account);
+ if(rehearsal&&(policy.market!==(rehearsal.provider==='BYBIT'?'crypto':'forex')||policy.harvest_mode!=='PERCENT_TARGET'||policy.harvest_target_pct!==3||policy.program_terms!=null||policy.personal_capital!==null))throw Error('INTERNAL_DEMO_PROP_POLICY_REQUIRED');
  const personal=account.account_mode==='PERSONAL';
  if(personal?(policy.objective!=='PERSONAL_GROWTH'):(account.account_mode==='PROP_INSTANT'?policy.objective!=='PROP_INSTANT':!['PROP_EVALUATION','PROP_FUNDED'].includes(account.account_mode)||policy.objective!=='PROP_TWO_STEP'))throw Error('AI_ACCOUNT_OBJECTIVE_MODE_MISMATCH');
  const provider=String(account.provider).toUpperCase();

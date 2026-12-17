@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Zap } from 'lucide-react';
 import { isSupabaseClientEnabled, supabase } from '../../lib/supabase';
 import { hasPasswordRecoverySession, subscribePasswordRecovery, updateRecoveredPassword } from '../../lib/passwordRecovery';
+import { authPath, safeReturnTo } from '../../lib/authJourney';
 
 const inputClass = 'mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none';
 const buttonClass = 'w-full rounded-lg bg-blue-600 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60';
@@ -10,6 +11,8 @@ const buttonClass = 'w-full rounded-lg bg-blue-600 py-2.5 text-sm font-medium te
 export default function PasswordRecovery({ mode }: { mode: 'request' | 'reset' }) {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
+  // Capture the safe destination before Auth removes recovery tokens and query parameters.
+  const [returnTo] = useState(() => safeReturnTo(new URLSearchParams(search).get('returnTo'), ''));
   const recovering = useSyncExternalStore(subscribePasswordRecovery, hasPasswordRecoverySession, () => false);
   const [checking, setChecking] = useState(mode === 'reset');
   const [email, setEmail] = useState('');
@@ -41,9 +44,9 @@ export default function PasswordRecovery({ mode }: { mode: 'request' | 'reset' }
     event.preventDefault(); setBusy(true); setError('');
     try {
       if (!isSupabaseClientEnabled) throw Error('Account service unavailable');
-      const result = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: new URL('/reset-password', window.location.origin).href,
-      });
+      const redirect = new URL('/reset-password', window.location.origin);
+      if (returnTo) redirect.searchParams.set('returnTo', returnTo);
+      const result = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: redirect.href });
       if (result.error) throw result.error;
       setSent(true);
     } catch { setError('Password recovery is unavailable right now. Please try again shortly.'); }
@@ -70,13 +73,13 @@ export default function PasswordRecovery({ mode }: { mode: 'request' | 'reset' }
         {mode === 'request' ? sent ? <div role="status" className="mt-4 space-y-3 text-sm text-zinc-300"><h2 className="font-semibold text-white">Check your email</h2><p>If an account exists for this email address, you will receive a password recovery link. Check your inbox and spam folder.</p></div> : <>
           <p className="mt-2 text-sm text-zinc-400">Enter your account email to request a recovery link.</p>
           <form onSubmit={requestEmail} className="mt-5 space-y-4"><label htmlFor="recovery-email" className="block text-sm text-zinc-300">Email<input id="recovery-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} className={inputClass}/></label><button type="submit" disabled={busy} className={buttonClass}>{busy ? 'Requesting link…' : 'Send recovery link'}</button></form>
-        </> : updated ? <div role="status" className="mt-4 space-y-3 text-sm text-zinc-300"><h2 className="font-semibold text-white">Password updated</h2><p>You can now sign in with your new password.</p></div> : checking ? <p role="status" className="mt-4 text-sm text-zinc-400">Checking recovery link…</p> : !recovering ? <div role="alert" className="mt-4 space-y-3 text-sm text-zinc-300"><p>This recovery link is missing, invalid or expired. Request a new link to reset your password.</p><Link to="/forgot-password" className="inline-block text-blue-300 underline">Request a new recovery link</Link></div> : <>
+        </> : updated ? <div role="status" className="mt-4 space-y-3 text-sm text-zinc-300"><h2 className="font-semibold text-white">Password updated</h2><p>You can now sign in with your new password.</p></div> : checking ? <p role="status" className="mt-4 text-sm text-zinc-400">Checking recovery link…</p> : !recovering ? <div role="alert" className="mt-4 space-y-3 text-sm text-zinc-300"><p>This recovery link is missing, invalid or expired. Request a new link to reset your password.</p><Link to={authPath('forgot-password', returnTo)} className="inline-block text-blue-300 underline">Request a new recovery link</Link></div> : <>
           <p className="mt-2 text-sm text-zinc-400">Choose a new password with at least 8 characters.</p>
           <form onSubmit={changePassword} className="mt-5 space-y-4"><label htmlFor="recovery-password" className="block text-sm text-zinc-300">New password<input id="recovery-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} className={inputClass}/></label><label htmlFor="recovery-confirmation" className="block text-sm text-zinc-300">Confirm new password<input id="recovery-confirmation" type="password" autoComplete="new-password" minLength={8} required value={confirmation} onChange={e => setConfirmation(e.target.value)} className={inputClass}/></label><button type="submit" disabled={busy} className={buttonClass}>{busy ? 'Updating password…' : 'Update password'}</button></form>
-          <Link to="/forgot-password" className="mt-4 inline-block text-sm text-blue-300 underline">Request a new recovery link</Link>
+          <Link to={authPath('forgot-password', returnTo)} className="mt-4 inline-block text-sm text-blue-300 underline">Request a new recovery link</Link>
         </>}
       </section>
-      <p className="mt-4 text-center text-sm"><Link to="/login" className="text-zinc-400 hover:text-white">Back to sign in</Link></p>
+      <p className="mt-4 text-center text-sm"><Link to={authPath('login', returnTo)} className="text-zinc-400 hover:text-white">Back to sign in</Link></p>
     </div>
   </div>;
 }

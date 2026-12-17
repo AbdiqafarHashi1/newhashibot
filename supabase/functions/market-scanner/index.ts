@@ -1,3 +1,5 @@
+import {signalBotToken} from '../_shared/signal-service-settings.ts';
+import {loadSignalRuntimeSettings,effectiveSignalMarkets,runSignalDiscoveryLane} from '../_shared/signal-runtime-settings.ts';
 import {loadAiConsumerCatalog} from '../_shared/ai-consumer-catalog.ts';
 import {STRATEGY_DEPLOYMENT_VERSION,SCANNER_PRODUCT_STRATEGIES} from '../_shared/strategy-deployment-policy.ts';
 import {watchedHistoryBars,watchedCryptoInstrument} from '../_shared/strategy-runtime-parameters.ts';
@@ -62,7 +64,7 @@ import { commitScannerDecision, scannerConfigurationVersion, scannerCycleKey, sc
 import { admitClosedRuntimeCandles, boundedScannerLimit, boundedScannerTimeframes, boundedScannerUniverse, SCANNER_HARD_LIMITS } from "../_shared/scanner-limits.ts";
 import type { DeepReadonly, StrategyPlan } from "../_shared/strategy-plan.ts";
 import { loadMT5Candles } from "../_shared/mt5-market-data-provider.ts";
-import { createSignalForexReader, signalForexConfiguration } from "../_shared/signal-forex-feed.ts";
+import {createConfiguredSignalForexReader, clearSignalForexCache} from "../_shared/signal-forex-settings.ts";
 import { pinnedClaimFromQualifiedSet, routeProductionEligibility, type EligibilityClaim, type EligibilityProduct, type RuntimeQualifiedSet } from "../_shared/trading-domain/production-eligibility-router.ts";
 import { FOREX_RUNTIME_INSTRUMENTS, FOREX_RUNTIME_SYMBOLS, FOREX_STRATEGY_CONTRACTS, MT5_PROVIDER_MARKET_DATA_TIMEFRAMES, forexScannerFetchPlan, forexStrategyEligibility, forexStrategyTimeframes, isForexRuntimeSymbol, roundRuntimePrice, runtimeInstrument, runtimePipDistance } from "../_shared/forex-runtime-contracts.ts";
 import { FOREX_PRODUCTION_EVALUATORS } from "../_shared/forex-production-strategies.ts";
@@ -2828,10 +2830,13 @@ Deno.serve(async (req: Request) => {
       const auth = await authorizeInternalOrAdmin(req, supabase);
       if (!auth.ok) return new Response(JSON.stringify({ error: auth.error }), { status: auth.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+    const runtime = await loadSignalRuntimeSettings(supabase);
+    if((body.debug_signal_forex_test===true||body.debug_forex_provider_test===true||body.debug_forex_fetch===true)&&!runtime.markets.includes('forex'))
+      return new Response(JSON.stringify({success:false,skipped:true,reason:'SIGNAL_RUNTIME_FOREX_NOT_SELECTED',provider_called:false}),{headers:{...corsHeaders,"Content-Type":"application/json"}});
     const requestedRunType = body.run_type ?? body.run_type_override;
     const runType = requestedRunType === "scheduled" ? "scheduled" : "manual";
     if (body.debug_signal_forex_test === true) {
-      const reader = createSignalForexReader(supabase);
+      const reader = await createConfiguredSignalForexReader(supabase);
       const symbols = Array.isArray(body.symbols) ? [...new Set(body.symbols.map(String))].slice(0, 14) : ['XAUUSD'];
       const timeframe = typeof body.timeframe === 'string' ? body.timeframe : '15m';
       const results = await Promise.all(symbols.map(async symbol => {
@@ -2847,19 +2852,20 @@ Deno.serve(async (req: Request) => {
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
     if (body.debug_provider_config === true) {
-      const signalEnableCryptoEnv = envBool("SIGNAL_ENABLE_CRYPTO", true);
-      const signalEnableForexEnv = envBool("SIGNAL_ENABLE_FOREX", true);
+      const signalEnableCryptoEnv = runtime.markets.includes("crypto");
+      const signalEnableForexEnv = runtime.markets.includes("forex");
+      const forexReader = signalEnableForexEnv ? await createConfiguredSignalForexReader(supabase) : null;
       const cryptoProvider = (Deno.env.get("CRYPTO_DATA_PROVIDER") ?? "binance").trim().toLowerCase();
       const configuredProvider = (Deno.env.get("FOREX_DATA_PROVIDER") ?? C2_FOREX_PROVIDER).trim().toLowerCase();
       const effectiveOrder = signalEnableForexEnv ? [C2_FOREX_PROVIDER] : [];
       return new Response(JSON.stringify({
         success: true,
         provider: C2_FOREX_PROVIDER,
-        signal_forex_provider: signalForexConfiguration().provider,
-        signal_forex_environment: signalForexConfiguration().provider === 'oanda' ? signalForexConfiguration().environment : null,
-        signal_forex_configuration_error: signalForexConfiguration().error,
+        signal_forex_provider: forexReader?.provider ?? 'not_selected',
+        signal_forex_environment: forexReader?.provider === 'oanda' ? forexReader.identity.split(':')[1] : null,
+        signal_forex_configuration_error: forexReader?.configurationError ?? null,
         signal_forex_runtime_policy: 'explicit_source_no_fallback_separate_from_execution',
-        crypto_provider: cryptoProvider,
+        crypto_provider: cryptoProvider, runtime,
         market_mode: signalMarketMode(signalEnableCryptoEnv, signalEnableForexEnv),
         signal_enable_crypto: signalEnableCryptoEnv,
         signal_enable_forex: signalEnableForexEnv,
@@ -2873,7 +2879,7 @@ Deno.serve(async (req: Request) => {
         research_providers: { twelvedata: { purpose: "research_historical", runtime_enabled: false }, finnhub: { purpose: "diagnostic", runtime_enabled: false } },
         telegram_enabled: envBool("TELEGRAM_ENABLED", false),
         enable_signal_mode_output: envBool("ENABLE_SIGNAL_MODE_OUTPUT", false),
-        telegram_bot_token_set: Boolean(Deno.env.get("TELEGRAM_BOT_TOKEN")),
+        telegram_bot_token_set: Boolean(await signalBotToken(supabase)),
         telegram_default_channel_id_set: Boolean(Deno.env.get("TELEGRAM_DEFAULT_CHANNEL_ID")),
         telegram_chat_id_set: Boolean(Deno.env.get("TELEGRAM_CHAT_ID") || Deno.env.get("TELEGRAM_DEFAULT_CHANNEL_ID")),
         telegram_admin_chat_id_set: Boolean(Deno.env.get("TELEGRAM_ADMIN_CHAT_ID")),
@@ -2939,35 +2945,16 @@ Deno.serve(async (req: Request) => {
                           typeof body.market === "string" ? body.market.trim().toLowerCase() :
                           typeof body.market_type === "string" ? body.market_type.trim().toLowerCase() : null;
 
-    const dbCryptoEnabled = configRow.scan_crypto_enabled !== false;
-    const dbForexEnabled = configRow.scan_forex_enabled !== false;
-
-    let signalEnableCrypto = envBool("SIGNAL_ENABLE_CRYPTO", true) && dbCryptoEnabled;
-    let signalEnableForex = envBool("SIGNAL_ENABLE_FOREX", true) && dbForexEnabled;
-
-    if (requestedMode === "crypto" || requestedMode === "crypto_only") {
-      signalEnableCrypto = true;
-      signalEnableForex = false;
-    } else if (requestedMode === "forex" || requestedMode === "forex_only") {
-      signalEnableCrypto = false;
-      signalEnableForex = true;
-    } else if (requestedMode === "gold") {
-      signalEnableCrypto = false;
-      signalEnableForex = true;
-    } else if (requestedMode === "combined" || requestedMode === "crypto_and_forex" || requestedMode === "all") {
-      signalEnableCrypto = true;
-      signalEnableForex = true;
-    }
-
-    // The dedicated owner-controlled HashiBridge feed is the primary Forex/Gold authority.
-    // loadMT5Candles validates dedicated identity, health, freshness and closed-candle evidence;
-    // failed evidence remains a per-symbol no-trade exclusion and never falls back silently.
-    const vipSignalMode = ['SHADOW', 'PUBLISH'].includes(Deno.env.get('VIP_ARBITRATION_MODE') ?? '');
-    if (signalEnableForex && vipSignalMode && signalForexConfiguration().error) {
-      return new Response(JSON.stringify({ success: false, blocked: true, reason: signalForexConfiguration().error, forex_provider_calls_attempted: 0 }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-    if (signalEnableForex && !vipSignalMode && !Deno.env.get("MT5_MARKET_DATA_FEED_ID")) {
-      return new Response(JSON.stringify({ success: false, blocked: true, reason: "MT5_DEDICATED_FEED_CONFIGURATION_REQUIRED", forex_provider_calls_attempted: 0 }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // One server-side authority, independent from request hints and paid-source approval.
+    // A failed settings read throws before any feed, GPT call, run or old pipeline.
+    if (runtime.lane === 'OFF') return new Response(JSON.stringify({success:true,skipped:true,reason:'SIGNAL_RUNTIME_PAUSED',provider_calls_attempted:0}), {headers:{...corsHeaders,"Content-Type":"application/json"}});
+    const runtimeMarkets = effectiveSignalMarkets(runtime, configRow, requestedMode);
+    const signalEnableCrypto = runtimeMarkets.includes('crypto'), signalEnableForex = runtimeMarkets.includes('forex');
+    if (!runtimeMarkets.length) return new Response(JSON.stringify({success:true,skipped:true,reason:'SIGNAL_RUNTIME_MARKETS_PAUSED',provider_calls_attempted:0}), {headers:{...corsHeaders,"Content-Type":"application/json"}});
+    const scopedRuntime = {...runtime, markets:runtimeMarkets};
+    const forexConfigurationError = signalEnableForex ? (await createConfiguredSignalForexReader(supabase)).configurationError : null;
+    if (forexConfigurationError) {
+      return new Response(JSON.stringify({ success: false, blocked: true, reason: forexConfigurationError, forex_provider_calls_attempted: 0 }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const config: ScannerConfig = {
@@ -3001,11 +2988,8 @@ Deno.serve(async (req: Request) => {
     const runSource = typeof body.source === "string" && body.source ? body.source : undefined;
     try {
       const result = await withScannerLease(supabase, async () => {
-        const vipMode = Deno.env.get('VIP_ARBITRATION_MODE');
-        if (vipMode !== 'SHADOW' && vipMode !== 'PUBLISH') {
-          return runScanPipeline(supabase, config, runType, existingRunId, runSource);
-        }
-        if (Deno.env.get('CONDITIONAL_SIGNALS_ENABLED') === 'FALSE') return {success:true,skipped:true,reason:'vip_signal_mode_paused'};
+        const vipMode = runtime.lane;
+        if (vipMode === 'OFF') return {success:true,skipped:true,reason:'SIGNAL_RUNTIME_PAUSED'};
         const started = Date.now();
         const { data: run, error: runError } = existingRunId
           ? await supabase.from('scanner_runs').update({ status: 'running' }).eq('id', existingRunId).select('id').single()
@@ -3016,15 +3000,20 @@ Deno.serve(async (req: Request) => {
           // All lanes share one as-of clock with the cached feed. A later shadow
           // pass must not advance its slot using candles from an earlier clock.
           const passNow = Date.now();
-          const signalForexReader = createSignalForexReader(supabase, { now: passNow });
-          const aiConfiguration=await loadAiOpportunityProgram(supabase).catch(()=>null);
-          const consumerCatalog=await loadAiConsumerCatalog(supabase).catch(()=>null);
-          const aiReviewConfiguration=await supabase.from('scanner_ai_review_policy').select('mode').eq('id',1).maybeSingle();
+          // Re-read after lease admission: a paused owner change between preflight
+          // and acquiring the lease must not leave this pass on an old revision.
+          clearSignalForexCache(supabase);
+          const signalForexReader = signalEnableForex ? await createConfiguredSignalForexReader(supabase, { now: passNow }) : undefined;
+          if (signalForexReader?.configurationError) throw Error(signalForexReader.configurationError);
+          const aiOnly = runtime.source_mode === 'AI_ONLY';
+          const aiConfiguration=aiOnly?null:await loadAiOpportunityProgram(supabase).catch(()=>null);
+          const consumerCatalog=aiOnly?null:await loadAiConsumerCatalog(supabase).catch(()=>null);
+          const aiReviewConfiguration=aiOnly?{data:null,error:null}:await supabase.from('scanner_ai_review_policy').select('mode').eq('id',1).maybeSingle();
           const aiReviewRequired=!aiConfiguration||aiConfiguration.program.mode!=='OFF'||aiReviewConfiguration.error!==null||aiReviewConfiguration.data?.mode==='REVIEW';
           const settings = {
             crypto: config.signal_enable_crypto, forex: config.signal_enable_forex,
             silver: Deno.env.get("VIP_INCLUDE_SILVER") === "TRUE",
-            cryptoBudget: Number(Deno.env.get("VIP_CRYPTO_SYMBOL_BUDGET")),
+            cryptoBudget: runtime.crypto_symbol_budget,
             calendarUrl: Deno.env.get('VIP_FX_CALENDAR_URL'),
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID'), signalForexReader };
@@ -3037,16 +3026,25 @@ Deno.serve(async (req: Request) => {
               mode===vipMode?{catalog:consumerCatalog,loadCurrentCatalog:()=>loadAiConsumerCatalog(supabase),requireReview:aiReviewRequired,review:candidates=>reviewScannerCandidates(supabase,candidates,{
                 requireReview:aiReviewRequired,catalog:consumerCatalog,
                 scope:'VIP_SIGNAL_SELECTION',pipelineMode:mode,scannerRunId:run.id,
-                forexSource:{identity:signalForexReader.identity,provider:signalForexReader.provider,priceBasis:signalForexReader.priceBasis??''}}),
-                discover:()=>discoverAiOpportunities(supabase,{forexReader:signalForexReader}),
+                forexSource:signalForexReader?{identity:signalForexReader.identity,provider:signalForexReader.provider,priceBasis:signalForexReader.priceBasis??''}:undefined}),
+                discover:()=>discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime}),
                 occupied:mode==='PUBLISH'?()=>aiOpportunityOccupiedSymbols(supabase):undefined,
                 scout:aiConfiguration?.program.mode==='OFF'?(observations,candidates)=>scoutScannerOpportunities(supabase,observations,candidates,{scope:'VIP_OPPORTUNITY_DISCOVERY',pipelineMode:mode,scannerRunId:run.id}):undefined}:{catalog:consumerCatalog,loadCurrentCatalog:()=>loadAiConsumerCatalog(supabase)});
             return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
               events:result.events+native.events,confirmed:result.confirmed+native.confirmed,errors:[...result.errors,...native.errors],native,arbitration:{proposed,selected,review,scout,discovery}};
           };
-          const batch = await runCombined(vipMode);
+          const batch = await runSignalDiscoveryLane(scopedRuntime, {
+            aiOnly:async()=>{
+              const discovery=await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime});
+              // This path performs one bounded AI discovery. No legacy/native
+              // coordinator, strategy review, scout or second shadow pass.
+              return {symbols:discovery.coverage?.requested??0,candles:0,events:discovery.created,confirmed:0,
+                errors:discovery.status==='HELD'?[discovery.reason??'AI_OPPORTUNITY_HELD']:[],arbitration:{discovery}};
+            }, hybrid:runCombined,
+          });
+          if(!batch)throw Error('SIGNAL_RUNTIME_PAUSED');
           let forward;
-          if (vipMode === 'PUBLISH') {
+          if (!aiOnly && vipMode === 'PUBLISH') {
             try {
               forward = await runCombined('SHADOW');
               batch.errors.push(...forward.errors.map(error => 'SHADOW:'+error));
@@ -3063,7 +3061,7 @@ Deno.serve(async (req: Request) => {
             error_message: batch.errors.slice(0, 5).join(' | ') || null }).eq('id', run.id);
           if (finishError) throw Error('VIP_SCANNER_RUN_UPDATE_FAILED');
           await updateHeartbeat(supabase, runType, config.scan_interval_minutes, config.schedule_enabled, finished, status === 'Failed');
-          return { success: status !== 'Failed', run_id: run.id, status, mode: vipMode, symbols_scanned: batch.symbols,
+          return { success: status !== 'Failed', run_id: run.id, status, mode: vipMode, source_mode:runtime.source_mode, runtime_revision:runtime.revision, symbols_scanned: batch.symbols,
             candles_fetched: batch.candles, signals_created: vipMode === 'SHADOW' ? 0 : batch.confirmed, vip_batch: batch, private_forward: forward };
         } catch (failure) {
           await supabase.from('scanner_runs').update({ status: 'Failed', finished_at: new Date().toISOString(),
