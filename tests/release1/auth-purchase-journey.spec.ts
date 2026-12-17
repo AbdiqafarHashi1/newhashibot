@@ -116,6 +116,32 @@ test('MT5 product selection opens MT5 setup and the owner demo path needs no pay
  expect(state.payments).toEqual([]);
 });
 
+for(const provider of ['BYBIT','MT5'] as const)test(`switching a live firm preset to internal ${provider} rehearsal prepares only the owner demo account`,async({page})=>{
+ const state=await fixture(page,{signedIn:true,admin:true});
+ await page.goto('/app/execution-onboarding?mode=prop');
+ await page.getByRole('button',{name:'Continue',exact:true}).click();
+ await page.getByLabel('Firm preset',{exact:true}).selectOption('FTMO_TWO_STEP');
+ await page.getByLabel('Account stage',{exact:true}).selectOption('FUNDED');
+ await page.getByLabel('Environment',{exact:true}).selectOption('live');
+ await expect(page.getByLabel('Environment',{exact:true})).toHaveValue('live');
+ const preset=`HASHIBOT_DEMO_${provider}_PROP`;
+ await page.getByLabel('Firm preset',{exact:true}).selectOption(preset);
+ await expect(page.getByLabel('Environment',{exact:true})).toHaveValue('sandbox');
+ await expect(page.getByLabel('Environment',{exact:true}).getByRole('option')).toHaveText(['Demo']);
+ await expect(page.getByLabel('Account stage',{exact:true})).toHaveValue('CHALLENGE');
+ // A select can display its only Demo option while stale state still holds
+ // Live. Verify the accepted preparation and payload, not just the label.
+ await page.getByRole('button',{name:'Prepare paused account',exact:true}).click();
+ await expect(page.getByText('Account prepared with entries paused.',{exact:false})).toContainText('no payment was created.');
+ expect(state.trading).toEqual([expect.objectContaining({action:'prepare_execution_setup',customer_id:customerId,
+  preferences:{provider,mode:'PROP',environment:'demo',stage:'CHALLENGE',firm_preset:preset}})]);
+ expect(state.trading[0].idempotency_key).toEqual(expect.any(String));
+ await expect(page.getByRole('link',{name:'Open this account’s policy and readiness',exact:true})).toHaveAttribute('href',`/admin/risk?customer=${customerId}&account=${accountId}`);
+ if(provider==='MT5')await expect(page.getByRole('link',{name:'Open secure MT5 setup and agent download',exact:true})).toHaveAttribute('href',`/admin/providers/mt5?tab=accounts&customer=${customerId}&account=${accountId}`);
+ else await expect(page.getByRole('button',{name:'Verify demo credentials',exact:true})).toBeDisabled();
+ expect(state.payments).toEqual([]);
+});
+
 test('payment completion chooses execution setup from its verified record rather than URL product hints',async({page})=>{
  await fixture(page,{signedIn:true,checkoutProduct:'FOUNDING_AUTO_EXECUTION'});
  await page.goto(`/payment/result?checkout=${checkoutId}&product=vip`);

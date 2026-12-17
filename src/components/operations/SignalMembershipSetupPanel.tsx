@@ -13,6 +13,7 @@ const errors:Record<string,string>={
  ONE_MEMBERSHIP_JOB_REQUIRED:'The membership schedule could not be identified uniquely. Preparation is required before activation.',
  MEMBERSHIP_WEBHOOK_REQUEST_UNCONFIRMED:'Telegram did not confirm the access connection. Refresh its saved state before trying again.',
  MEMBERSHIP_WEBHOOK_ENDPOINT_MISMATCH:'Telegram is pointing to another access connection. Use Start customer access to register HashiBot.',
+ MEMBERSHIP_WEBHOOK_UPDATES_UNCONFIRMED:'Telegram has not confirmed all customer access and trade button updates. Use Start customer access to restore the complete connection.',
  MEMBERSHIP_START_READBACK_UNCONFIRMED:'Some access settings were saved, but the current state could not confirm the full start. Refresh before continuing.',
  MEMBERSHIP_PAUSE_READBACK_UNCONFIRMED:'The worker pause could not be confirmed by its current saved state. Refresh before continuing.',
  MEMBERSHIP_PREPARATION_READBACK_UNCONFIRMED:'The saved access worker did not match the prepared settings. Refresh before starting it.',

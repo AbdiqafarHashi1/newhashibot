@@ -30,14 +30,22 @@ you do not need to edit configuration fields or supply a database service key.
 2. Double-click **`install.cmd`**. Choose the installed `terminal64.exe` for this
    account when the file picker opens. Installation saves this path, restricts
    access to `.env`, creates `venv`, installs the dependencies, and runs a local
-   configuration check. It does not start the agent, contact your broker, or
-   enable trading.
-3. Open that terminal and double-click **`start.cmd`** when you are ready to
+   configuration check. For an execution account it also prepares the read-only
+   HashiCalendar exporter with this terminal's MetaEditor. It identifies the
+   matching data folder automatically; if more than one folder matches or none
+   is known, select the folder shown by that terminal's **File → Open Data Folder**.
+   It does not start the agent or change trading permissions.
+3. **Execution accounts:** open that terminal, refresh **Navigator → Expert
+   Advisors**, then drag the exact **HashiBot → Calendar_… → HashiCalendar** shown
+   by the installer onto **one new empty chart**. Keep that chart open. Leave the
+   exporter's trading and DLL permissions off. A scanner-feed package skips
+   calendar installation and does not require this chart step.
+4. Double-click **`start.cmd`** when you are ready to
    connect. Keep the window open. The agent verifies the real terminal identity
    and environment, exchanges its scoped credentials, and attempts pairing with
    the selected HashiBot account. Check the account's connection and heartbeat
    status in HashiBot before using it.
-4. Complete the account's remaining readiness and activation steps in HashiBot.
+5. Complete the account's remaining readiness and activation steps in HashiBot.
    Downloading, installing or connecting the worker does not enable new entries.
    Generated packages keep local live execution and experimental strategies off.
 
@@ -58,6 +66,38 @@ Revoked or disconnected bindings do not gain access through this restart path.
 A fresh download rotates the scoped token. Use the newest package for that
 account; do not run copies in parallel. Do not copy `.env.example` over the
 private `.env`: the example deliberately contains no usable account identity.
+
+### Calendar installation and proof
+
+The installer includes the exporter source and compiler helper. It uses the
+MetaEditor beside the selected terminal, compiles in a fresh temporary folder,
+and requires a new EX5 plus a successful compilation log. A source revision is
+installed in its own HashiBot calendar folder so an existing attached exporter
+and unrelated charts are preserved. A repeat installation checks the stored
+source, executable and log hashes before reusing that same folder. Compilation
+errors are saved locally in `calendar-compile.log`; retry installation after
+repairing the selected broker's MetaEditor.
+
+The generated `MT5_NEWS_CONTEXT_PATH=AUTO` uses the connected terminal's actual
+Common data folder and current account login. You do not enter a file path.
+The reader still checks the exact login and server, complete calendar coverage,
+and a real observation no more than 60 seconds old. Installation and attachment
+alone do not prove that calendar data is arriving. Missing, stale, incomplete or
+mismatched evidence keeps news-restricted entries blocked in HashiBot. Restarting
+the terminal or switching accounts never refreshes an old file's timestamp.
+
+The exporter has no order calls. It queries the native economic calendar every
+15 seconds and provides the account's broker clock offset as well as its news
+window. It is separate from a scanner's editorial/calendar source and does not
+populate the scanner's `VIP_FX_CALENDAR_URL` integration.
+
+One native attachment is necessary because automatically attaching an EA to an
+existing chart can remove the EA already there. The installer does not restart
+the terminal, change a chart/profile or toggle global Algo Trading. MetaQuotes
+documents [terminal data folders and origin.txt](https://www.metatrader5.com/en/terminal/help/start_advanced/start),
+[external compilation](https://www.metatrader5.com/en/metaeditor/help/beginning/integration_ide),
+[native Common folder discovery](https://www.mql5.com/en/docs/python_metatrader5/mt5terminalinfo_py),
+and [EA attachment behavior](https://www.mql5.com/en/docs/runtime/running).
 
 ### What stays on this computer
 

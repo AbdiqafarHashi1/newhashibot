@@ -202,7 +202,7 @@ class TestStateSyncCadence(unittest.TestCase):
         self.terminal.get_history.side_effect = self.read_history
         self.terminal.get_terminal_info.return_value = {'connected':True, 'autotrading':True}
         self.manager = StateSyncManager(self.cloud, self.terminal, clock=lambda: self.now)
-        calendar = patch('state_sync.read_economic_calendar', lambda *args: None if self.calendar is None else {**self.calendar,'observed_at':self.stamp()})
+        calendar = patch('state_sync.read_economic_calendar', lambda *args, **kwargs: None if self.calendar is None else {**self.calendar,'observed_at':self.stamp()})
         calendar.start(); self.addCleanup(calendar.stop)
         intervals = patch.object(Config, 'STATE_SYNC_MAX_INTERVAL_SECONDS', 20)
         intervals.start(); self.addCleanup(intervals.stop)

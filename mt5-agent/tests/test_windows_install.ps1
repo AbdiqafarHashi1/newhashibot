@@ -9,7 +9,7 @@ foreach ($file in Get-ChildItem -LiteralPath $package -Filter '*.ps1') {
 . (Join-Path $package 'windows_agent.ps1')
 function Assert-That([bool]$Condition,[string]$Message) {if (-not $Condition) {throw $Message}}
 $temporary=Join-Path ([IO.Path]::GetTempPath()) ('hashibot install test '+[guid]::NewGuid().ToString())
-$previousToken=$env:MT5_BRIDGE_TOKEN;$previousService=$env:SUPABASE_SERVICE_ROLE_KEY;$previousFile=$env:MT5_ENV_FILE
+$previousToken=$env:MT5_BRIDGE_TOKEN;$previousService=$env:SUPABASE_SERVICE_ROLE_KEY;$previousFile=$env:MT5_ENV_FILE;$previousCalendar=$env:MT5_NEWS_CONTEXT_PATH
 try {
  New-Item -ItemType Directory -Path $temporary | Out-Null
  $envFile=Join-Path $temporary '.env'
@@ -30,6 +30,34 @@ try {
  Assert-That ((Get-AgentSetting -EnvPath $envFile -Name 'MT5_BRIDGE_TOKEN') -ceq $synthetic) 'Terminal selection altered the scoped credential.'
  Assert-That (-not (Test-Path ($envFile+'.pending'))) 'A temporary credential copy remained.'
  Assert-That ((Get-Acl -LiteralPath $envFile).AreAccessRulesProtected) 'The private file retained inherited read access.'
+ # Exercise the real PowerShell adapter; Python's filesystem/compiler contract
+ # has its own tests. No actual MetaEditor or terminal process is invoked here.
+ Copy-Item -LiteralPath (Join-Path $package 'calendar_setup.py') -Destination $temporary
+ $calendarData=Join-Path $temporary 'Selected terminal data'
+ New-Item -ItemType Directory -Path $calendarData | Out-Null
+ $calendarState=[pscustomobject]@{Calls=0;Fail=$false;Data=$calendarData;Terminal=$terminal.Replace('\','/');Token=$synthetic}
+ Set-Item -Path Function:Invoke-CalendarFixture -Value ({
+  $arguments=@($args);$calendarState.Calls++
+  if ($arguments -contains $calendarState.Token -or -not ($arguments -contains $calendarState.Terminal)) {throw 'The compiler adapter exposed a token or selected a different terminal.'}
+  if ($calendarState.Fail) {$global:LASTEXITCODE=1;return (@{error='synthetic compile failed'} | ConvertTo-Json -Compress)}
+  $global:LASTEXITCODE=0
+  if ($arguments -contains '--discover') {return (@{candidates=@($calendarState.Data)} | ConvertTo-Json -Compress)}
+  if (-not ($arguments -contains '--data-path') -or -not ($arguments -contains $calendarState.Data) -or $arguments -contains '--portable') {throw 'The selected normal data directory was not preserved.'}
+  return (@{terminal_data_path=$calendarState.Data;expert_name='HashiBot\Calendar_fixture\HashiCalendar';already_prepared=$false} | ConvertTo-Json -Compress)
+ }.GetNewClosure())
+ Install-AgentCalendar -Root $temporary -EnvPath $envFile -Python 'Invoke-CalendarFixture'
+ Assert-That ($calendarState.Calls -eq 2 -and (Get-AgentSetting -EnvPath $envFile -Name 'MT5_NEWS_CONTEXT_PATH') -ceq 'AUTO') 'Automatic calendar discovery was not configured.'
+ Assert-That ((Get-AgentSetting -EnvPath $envFile -Name 'MT5_TERMINAL_DATA_PATH') -ceq $calendarData.Replace('\','/')) 'The actual terminal data directory was not saved.'
+ Assert-That ((Get-AgentSetting -EnvPath $envFile -Name 'MT5_BRIDGE_TOKEN') -ceq $synthetic) 'Calendar preparation changed the account token.'
+ $savedCalendarConfiguration=[IO.File]::ReadAllText($envFile)
+ $calendarState.Fail=$true;$rejected=$false
+ try {Install-AgentCalendar -Root $temporary -EnvPath $envFile -Python 'Invoke-CalendarFixture'} catch {$rejected=$_.Exception.Message -eq 'synthetic compile failed'}
+ Assert-That ($rejected -and [IO.File]::ReadAllText($envFile) -ceq $savedCalendarConfiguration) 'A failed compilation changed the saved connection or claimed success.'
+ $calendarState.Fail=$false;$callsBefore=$calendarState.Calls
+ [IO.File]::AppendAllText($envFile,"`nMT5_DATA_ONLY=true`n")
+ Install-AgentCalendar -Root $temporary -EnvPath $envFile -Python 'Invoke-CalendarFixture'
+ Assert-That ($calendarState.Calls -eq $callsBefore) 'A scanner-feed installation required calendar compilation.'
+ [IO.File]::WriteAllText($envFile,$savedCalendarConfiguration,[Text.UTF8Encoding]::new($false))
  $rejected=$false;try {Set-AgentLiveExecution -EnvPath $envFile -Allow} catch {$rejected=$true}
  Assert-That $rejected 'A Demo package accepted local live execution.'
  [IO.File]::WriteAllText($envFile,([IO.File]::ReadAllText($envFile).Replace('MT5_EXPECTED_ENVIRONMENT=demo','MT5_EXPECTED_ENVIRONMENT=live')),[Text.UTF8Encoding]::new($false))
@@ -45,15 +73,17 @@ try {
  $rejected=$false;try {Set-AgentLiveExecution -EnvPath $envFile -Allow} catch {$rejected=$true}
  Assert-That ($rejected -and (Get-AgentSetting -EnvPath $envFile -Name 'MT5_ALLOW_LIVE_EXECUTION') -eq 'false') 'A scanner-feed package accepted live execution.'
  Assert-That ((Get-AgentSetting -EnvPath $envFile -Name 'MT5_BRIDGE_TOKEN') -ceq $synthetic) 'Local permission changes altered the scoped credential.'
- $env:MT5_BRIDGE_TOKEN='prior-package';$env:SUPABASE_SERVICE_ROLE_KEY='prior-global';$env:MT5_ENV_FILE='prior-file'
+ $env:MT5_BRIDGE_TOKEN='prior-package';$env:SUPABASE_SERVICE_ROLE_KEY='prior-global';$env:MT5_ENV_FILE='prior-file';$env:MT5_NEWS_CONTEXT_PATH='prior-calendar'
  $caught=$false
  try {Invoke-AgentEnvironment -EnvPath $envFile -Action {
   Assert-That (-not $env:MT5_BRIDGE_TOKEN -and -not $env:SUPABASE_SERVICE_ROLE_KEY) 'A prior process credential leaked into the package.'
+  Assert-That (-not $env:MT5_NEWS_CONTEXT_PATH) 'A previous account calendar path leaked into this package.'
   Assert-That ($env:MT5_ENV_FILE -ceq $envFile) 'The wrong account package was selected.'
   throw 'expected offline probe'
  }} catch {$caught=$_.Exception.Message -eq 'expected offline probe'}
  Assert-That $caught 'The environment probe did not run.'
  Assert-That ($env:MT5_BRIDGE_TOKEN -ceq 'prior-package' -and $env:SUPABASE_SERVICE_ROLE_KEY -ceq 'prior-global' -and $env:MT5_ENV_FILE -ceq 'prior-file') 'Process values were not restored after a failure.'
+ Assert-That ($env:MT5_NEWS_CONTEXT_PATH -ceq 'prior-calendar') 'The previous process calendar setting was not restored.'
  [IO.File]::AppendAllText($envFile,"`nSUPABASE_SERVICE_ROLE_KEY=forbidden-fixture")
  $rejected=$false;try {Assert-AgentConfiguration -EnvPath $envFile} catch {$rejected=$true}
  Assert-That $rejected 'A service-role field was accepted in the private package.'
@@ -96,5 +126,6 @@ try {
  [Environment]::SetEnvironmentVariable('MT5_BRIDGE_TOKEN',$previousToken,'Process')
  [Environment]::SetEnvironmentVariable('SUPABASE_SERVICE_ROLE_KEY',$previousService,'Process')
  [Environment]::SetEnvironmentVariable('MT5_ENV_FILE',$previousFile,'Process')
+ [Environment]::SetEnvironmentVariable('MT5_NEWS_CONTEXT_PATH',$previousCalendar,'Process')
  if (Test-Path -LiteralPath $temporary) {Remove-Item -LiteralPath $temporary -Recurse -Force}
 }

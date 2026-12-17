@@ -7,7 +7,7 @@ import {
   Eye, EyeOff, AlertTriangle, PlayCircle, Download, X
 } from 'lucide-react';
 import { listMT5Accounts, connectMT5Account, setMT5Execution, removeMT5Account, testMT5Connection, requestMT5OperationalAdoption, getMT5BootstrapStatus, provisionMT5Bootstrap } from '../../../lib/mt5Accounts';
-import {createMt5BootstrapArchive,type MT5BootstrapStatus} from '../../../lib/mt5BootstrapPackage';
+import {createMt5BootstrapArchive,MT5_BOOTSTRAP_REQUIRED_FILES,type MT5BootstrapStatus} from '../../../lib/mt5BootstrapPackage';
 import type { MT5Account, MT5ExecutionMode } from '../../../lib/exchange/mt5';
 
 interface Props {
@@ -157,14 +157,14 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
       // Load public code before issuing the one-time secret. Only this local
       // call receives secret material; React state stores safe status only.
       const files=await (await import('../../../lib/mt5AgentPackage')).loadMT5AgentFiles();
-      for(const path of ['mt5-agent/main.py','mt5-agent/config.py','mt5-agent/.env.example','mt5-agent/install.ps1','mt5-agent/install.cmd','mt5-agent/windows_agent.ps1','mt5-agent/requirements.txt','mt5-agent/run.ps1','mt5-agent/start.cmd'])if(!files[path])throw Error('Agent package is incomplete. Refresh before downloading.');
+      for(const path of MT5_BOOTSTRAP_REQUIRED_FILES)if(!files[path])throw Error('Agent package is incomplete. Refresh before downloading.');
       const result=await provisionMT5Bootstrap(selected);
       const archive=await createMt5BootstrapArchive(result.bootstrap,files);
       const url=URL.createObjectURL(new Blob([archive as BlobPart],{type:'application/zip'}));
       try{const link=document.createElement('a');link.href=url;link.download=`HashiBot-MT5-${selected.account_id.slice(0,8)}.zip`;link.click();}
       finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
       setBootstrapTarget(null);setBootstrapStatus(null);
-      setActionSuccess('Your account’s Windows agent is downloaded. Extract the full ZIP on the MT5 computer. Run install.cmd once and select terminal64.exe, then run start.cmd to connect. Initial pairing is automatic; entries stay paused.');
+      setActionSuccess(selected.purpose==='SCANNER_FEED'?'Your data-feed agent is downloaded. Extract the full ZIP, run install.cmd and select terminal64.exe, then run start.cmd. This feed needs no calendar chart and cannot execute trades.':'Your account’s Windows agent is downloaded. Extract the full ZIP and run install.cmd. It prepares HashiCalendar: attach the named exporter from MT5 Navigator to one new empty chart and keep it open, then run start.cmd. Initial pairing is automatic; entries stay paused.');
       await fetchAccounts();
     }catch(err){setError(err instanceof Error?err.message:'The agent download failed. Refresh this account before retrying.');setBootstrapStatus(null);}
     finally{setActiveAction(null);}
@@ -346,6 +346,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
         {!bootstrapStatus?<p className="text-sm text-zinc-400">{activeAction?'Checking this account…':'Close this window and reopen Windows agent to refresh the setup.'}</p>:<>
           <p className="text-sm text-zinc-300">{bootstrapStatus.environment==='demo'?'Demo':'Live'} · {bootstrapStatus.purpose==='SCANNER_FEED'?'Market data feed with an investor credential':'Account execution connection'}</p>
           <p className="text-sm leading-6 text-zinc-400">The download includes this account’s connection settings. Extract the full ZIP on the Windows computer running MT5. Double-click install.cmd once and select terminal64.exe, then double-click start.cmd to connect.</p>
+          {bootstrapStatus.purpose==='EXECUTION'&&<p className="text-sm leading-6 text-cyan-200">The installer also prepares HashiCalendar for news protection. Before connecting, attach the named exporter from MT5 Navigator to one new empty chart and keep it open. It needs no trading permission or manual calendar-path setup. HashiBot checks the actual calendar evidence before allowing news-restricted entries.</p>}
           <p className="text-sm leading-6 text-zinc-400">{bootstrapStatus.purpose==='EXECUTION'?'Connect within one hour for automatic native account pairing. Once paired, the same package can restart normally. Entries remain paused until account readiness and your trading controls allow them.':'Start the feed within one hour and let it send its first valid market data. After that, the same package can restart normally. An unused expired download needs a replacement. This feed cannot receive trading commands.'}</p>
           <p className="text-xs leading-5 text-amber-300">Keep this private download on your terminal computer. {bootstrapStatus.revision>0?'A new download replaces this account’s previous agent token.':'Its connection token is shown only in this download.'}</p>
           {!bootstrapStatus.can_provision&&<p className="rounded-lg bg-amber-900/20 border border-amber-800 p-3 text-sm text-amber-200">{bootstrapReason(bootstrapStatus.reason)}</p>}

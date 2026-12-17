@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$TerminalPath,[switch]$AllowLiveExecution)
+param([string]$TerminalPath,[string]$TerminalDataPath,[switch]$AllowLiveExecution)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'windows_agent.ps1')
 $paths=Get-AgentPaths -Root $PSScriptRoot
@@ -31,7 +31,8 @@ try {
  if ($LASTEXITCODE -ne 0) {throw 'Dependency installation failed. Check internet access and Python version, then run install.cmd again.'}
  & (Join-Path $PSScriptRoot 'run.ps1') -CheckOnly
  if ($LASTEXITCODE -ne 0) {throw 'The local configuration check did not pass.'}
+ Install-AgentCalendar -Root $PSScriptRoot -EnvPath $paths.Env -Python $paths.Python -TerminalDataPath $TerminalDataPath
  Write-Host 'Installation complete. New entries remain paused in HashiBot.' -ForegroundColor Green
- Write-Host 'Open the correct MT5 terminal, then double-click start.cmd to connect this agent.'
+ Write-Host 'Complete any calendar chart step shown above in the correct MT5 terminal, then double-click start.cmd to connect this agent.'
  Write-Host 'Installation did not start a worker or startup task.'
 } catch {Write-Error $_.Exception.Message;exit 1}

@@ -172,6 +172,7 @@ class MT5Client:
             "autotrading": bool(t.trade_allowed),
             "path": t.path,
             "data_path": t.data_path,
+            "commondata_path": getattr(t, "commondata_path", None),
             "build": t.build,
             "name": t.name
         }

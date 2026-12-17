@@ -1,10 +1,10 @@
-# Installation helpers: no cloud/terminal calls and no credential output.
+# Installation helpers: no cloud/account calls and no credential output.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $script:AgentConfigurationKeys = @(
  'SUPABASE_URL','MT5_BRIDGE_TOKEN','BRIDGE_ID','MT5_WORKER_ID','MT5_ACCOUNT_ID','MT5_OWNER_ID','MT5_CREDENTIAL_REF',
  'HASHIBOT_EXECUTION_ACCOUNT_ID','HASHIBOT_PAIRING_CODE','HASHIBOT_PAIRING_EXPIRES_AT','MT5_EXPECTED_ENVIRONMENT','MT5_BOOTSTRAP_VERSION',
- 'MT5_TERMINAL_PATH','MT5_TERMINAL_DATA_PATH','MT5_PORTABLE','MT5_DATA_ONLY','MT5_MARKET_DATA_FEED_ID','MT5_ALLOW_LIVE_EXECUTION',
+ 'MT5_TERMINAL_PATH','MT5_TERMINAL_DATA_PATH','MT5_NEWS_CONTEXT_PATH','MT5_PORTABLE','MT5_DATA_ONLY','MT5_MARKET_DATA_FEED_ID','MT5_ALLOW_LIVE_EXECUTION',
  'HASHIBOT_GOLD_TURBO_ENABLED','ALLOW_OFFLINE_TEST_MODE','POLL_INTERVAL_SECONDS','IDLE_POLL_MAX_INTERVAL_SECONDS','PROTECTION_INTERVAL_SECONDS',
  'HEARTBEAT_INTERVAL_SECONDS','STATE_SYNC_INTERVAL_SECONDS','STATE_SYNC_MAX_INTERVAL_SECONDS','SYMBOL_SYNC_INTERVAL_SECONDS',
  'MARKET_DATA_INTERVAL_SECONDS','MT5_RUNTIME_DIR','LOG_LEVEL'
@@ -58,7 +58,7 @@ function Set-AgentTerminalPath {
  Set-AgentLocalSetting -EnvPath $EnvPath -Name 'MT5_TERMINAL_PATH' -Value ('"'+$full.Replace('\','/')+'"')
 }
 function Set-AgentLocalSetting {
- param([Parameter(Mandatory=$true)][string]$EnvPath,[Parameter(Mandatory=$true)][ValidateSet('MT5_TERMINAL_PATH','MT5_ALLOW_LIVE_EXECUTION')][string]$Name,[Parameter(Mandatory=$true)][string]$Value)
+ param([Parameter(Mandatory=$true)][string]$EnvPath,[Parameter(Mandatory=$true)][ValidateSet('MT5_TERMINAL_PATH','MT5_TERMINAL_DATA_PATH','MT5_NEWS_CONTEXT_PATH','MT5_PORTABLE','MT5_ALLOW_LIVE_EXECUTION')][string]$Name,[Parameter(Mandatory=$true)][string]$Value)
  if ($Value.IndexOfAny([char[]]@([char]0,[char]10,[char]13)) -ge 0) {throw 'The local setting is invalid.'}
  $replacement=$Name+'='+$Value
  $lines=[Collections.Generic.List[string]]::new();$found=$false
@@ -118,6 +118,49 @@ function Select-AgentTerminal {
   if (-not $TerminalPath) {$TerminalPath=(Read-Host 'Full path to the installed terminal64.exe').Trim('"')}
  }
  Set-AgentTerminalPath -EnvPath $EnvPath -TerminalPath $TerminalPath
+}
+function Install-AgentCalendar {
+ param([Parameter(Mandatory=$true)][string]$Root,[Parameter(Mandatory=$true)][string]$EnvPath,[Parameter(Mandatory=$true)][string]$Python,[string]$TerminalDataPath)
+ if ((Get-AgentSetting -EnvPath $EnvPath -Name 'MT5_DATA_ONLY').ToLowerInvariant() -in @('1','true','yes')) {return}
+ $terminal=Get-AgentSetting -EnvPath $EnvPath -Name 'MT5_TERMINAL_PATH'
+ $portable=(Get-AgentSetting -EnvPath $EnvPath -Name 'MT5_PORTABLE').ToLowerInvariant() -in @('1','true','yes')
+ $helper=Join-Path $Root 'calendar_setup.py'
+ if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) {throw 'The calendar installer is missing. Extract the complete downloaded agent package.'}
+ if (-not $TerminalDataPath) {$TerminalDataPath=Get-AgentSetting -EnvPath $EnvPath -Name 'MT5_TERMINAL_DATA_PATH'}
+ if (-not $TerminalDataPath) {
+  $arguments=@($helper,'--terminal',$terminal,'--discover')
+  if ($portable) {$arguments+='--portable'}
+  $discovery=& $Python @arguments | ConvertFrom-Json
+  if ($LASTEXITCODE -ne 0) {throw $discovery.error}
+  $candidates=@($discovery.candidates)
+  if ($candidates.Count -eq 1) {$TerminalDataPath=$candidates[0]}
+  else {
+   Write-Host 'In the selected MT5 terminal choose File > Open Data Folder, then select that same folder below.'
+   try {
+    Add-Type -AssemblyName System.Windows.Forms
+    $picker=[Windows.Forms.FolderBrowserDialog]::new();$picker.Description='Select the data folder of this exact MT5 terminal (File > Open Data Folder)';$picker.ShowNewFolderButton=$false
+    if ($picker.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) {$TerminalDataPath=$picker.SelectedPath}
+    $picker.Dispose()
+   } catch {Write-Host 'The folder picker is unavailable in this session.'}
+   if (-not $TerminalDataPath) {$TerminalDataPath=(Read-Host 'Paste this terminal''s Open Data Folder path').Trim('"')}
+  }
+ }
+ if (-not $TerminalDataPath -or $TerminalDataPath.IndexOfAny([char[]]@([char]0,[char]10,[char]13,[char]34)) -ge 0) {throw 'Choose the selected terminal''s actual data folder, then run install.cmd again.'}
+ $TerminalDataPath=[IO.Path]::GetFullPath($TerminalDataPath)
+ # An explicitly selected installation folder is portable; all other folders
+ # must pass the helper's exact origin.txt match before anything is written.
+ $portable=$TerminalDataPath.TrimEnd('\','/') -ieq ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($terminal))).TrimEnd('\','/')
+ $arguments=@($helper,'--terminal',$terminal,'--data-path',$TerminalDataPath)
+ if ($portable) {$arguments+='--portable'}
+ Write-Host 'Preparing the read-only calendar exporter with this terminal''s MetaEditor...'
+ $prepared=& $Python @arguments | ConvertFrom-Json
+ if ($LASTEXITCODE -ne 0) {throw $prepared.error}
+ Set-AgentLocalSetting -EnvPath $EnvPath -Name 'MT5_TERMINAL_DATA_PATH' -Value ('"'+$prepared.terminal_data_path.Replace('\','/')+'"')
+ Set-AgentLocalSetting -EnvPath $EnvPath -Name 'MT5_PORTABLE' -Value ([string][bool]$portable).ToLowerInvariant()
+ if (-not (Get-AgentSetting -EnvPath $EnvPath -Name 'MT5_NEWS_CONTEXT_PATH')) {Set-AgentLocalSetting -EnvPath $EnvPath -Name 'MT5_NEWS_CONTEXT_PATH' -Value 'AUTO'}
+ Write-Host ('Calendar prepared. In MT5 Navigator > Expert Advisors, refresh, then drag '+$prepared.expert_name+' onto a NEW empty chart.') -ForegroundColor Cyan
+ Write-Host 'Keep that chart open. This exporter needs no DLLs or trading permission; it does not change your other charts or global trading settings.'
+ Write-Host 'After start.cmd connects, HashiBot must receive fresh calendar evidence before a news-restricted account can enter trades.'
 }
 function Invoke-AgentEnvironment {
  param([Parameter(Mandatory=$true)][string]$EnvPath,[Parameter(Mandatory=$true)][scriptblock]$Action)

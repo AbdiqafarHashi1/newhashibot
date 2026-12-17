@@ -1,6 +1,8 @@
 import {loadSignalConnections} from './signal-service-settings.ts';
 
 export const SIGNAL_MEMBERSHIP_ACTIONS=['SIGNAL_MEMBERSHIP_OVERVIEW','PREPARE_SIGNAL_MEMBERSHIP','VERIFY_SIGNAL_MEMBERSHIP_WEBHOOK','START_SIGNAL_MEMBERSHIP','PAUSE_SIGNAL_MEMBERSHIP'] as const;
+// This endpoint also handles the existing Breakout Placed/Closed buttons.
+export const SIGNAL_MEMBERSHIP_ALLOWED_UPDATES=['message','chat_join_request','chat_member','callback_query'] as const;
 type Db={rpc(name:string,args:Record<string,unknown>):PromiseLike<{data:any;error:any}>};
 const record=(value:unknown):value is Record<string,any>=>!!value&&typeof value==='object'&&!Array.isArray(value);
 async function rpc(db:Db,name:string,args:Record<string,unknown>){const result=await db.rpc(name,args);if(result.error)throw Error(typeof result.error.message==='string'&&/^[A-Z_]{1,100}$/.test(result.error.message)?result.error.message:'SIGNAL_MEMBERSHIP_SETTINGS_UNAVAILABLE');if(!record(result.data)||result.data.state!=='OK')throw Error('SIGNAL_MEMBERSHIP_SETTINGS_UNAVAILABLE');return result.data;}
@@ -32,13 +34,16 @@ export async function handleSignalMembershipAction(db:Db,actor:string,body:Recor
   if(!Array.isArray(current.audiences)||!current.audiences.some((room:any)=>room.ready===true))throw Error('VERIFIED_ENABLED_CUSTOMER_CHANNEL_REQUIRED');
   await prepare(db,args);
   const registered=await webhook(token,'setWebhook',{url:'https://uqiwbzfcntlcyyewawfc.supabase.co/functions/v1/telegram-membership',secret_token:secret,
-   allowed_updates:['message','chat_join_request','chat_member'],drop_pending_updates:false},fetcher);
+   allowed_updates:SIGNAL_MEMBERSHIP_ALLOWED_UPDATES,drop_pending_updates:false},fetcher);
   if(registered!==true)throw Error('MEMBERSHIP_WEBHOOK_REQUEST_UNCONFIRMED');
  }
  const inspected=await webhook(token,'getWebhookInfo',{},fetcher);
- const verified=record(inspected)&&inspected.url==='https://uqiwbzfcntlcyyewawfc.supabase.co/functions/v1/telegram-membership';
+ const endpointVerified=record(inspected)&&inspected.url==='https://uqiwbzfcntlcyyewawfc.supabase.co/functions/v1/telegram-membership';
+ const updatesVerified=record(inspected)&&Array.isArray(inspected.allowed_updates)&&SIGNAL_MEMBERSHIP_ALLOWED_UPDATES.every(update=>inspected.allowed_updates.includes(update));
+ const verified=endpointVerified&&updatesVerified;
  await rpc(db,'record_hashibot_membership_webhook',{...args,p_verified:verified});
- if(!verified)throw Error('MEMBERSHIP_WEBHOOK_ENDPOINT_MISMATCH');
+ if(!endpointVerified)throw Error('MEMBERSHIP_WEBHOOK_ENDPOINT_MISMATCH');
+ if(!updatesVerified)throw Error('MEMBERSHIP_WEBHOOK_UPDATES_UNCONFIRMED');
  if(body.action==='START_SIGNAL_MEMBERSHIP')await rpc(db,'control_hashibot_signal_membership',{...args,p_enabled:true});
  const observed=await rpc(db,'hashibot_signal_membership_status',{p_actor:actor});
  if(observed.connection_revision!==saved.revision||observed.webhook_verified!==true

@@ -47,6 +47,7 @@ class InstallationContractTests(unittest.TestCase):
             "MT5_DATA_ONLY": "false",
             "MT5_MARKET_DATA_FEED_ID": "",
             "MT5_TERMINAL_PATH": self.terminal.as_posix(),
+            "MT5_NEWS_CONTEXT_PATH": "AUTO",
             "MT5_PORTABLE": "false",
             "MT5_ALLOW_LIVE_EXECUTION": "false",
             "ALLOW_OFFLINE_TEST_MODE": "false",
@@ -90,6 +91,7 @@ assert config.SUPABASE_SERVICE_ROLE_KEY == ''
 assert config.PASSWORD is None and config.ACCOUNT_NUMBER is None
 assert not config.ALLOW_LIVE_EXECUTION
 assert not config.ALLOW_OFFLINE_TEST_MODE and not config.GOLD_TURBO_ENABLED
+assert __import__('os').getenv('MT5_NEWS_CONTEXT_PATH') == 'AUTO'
 print(json.dumps({'terminal': config.MT5_TERMINAL_PATH, 'data_only': config.DATA_ONLY,
                   'execution_account': config.CUSTOMER_EXECUTION_ACCOUNT_ID,
                   'expected_environment': config.EXPECTED_ENVIRONMENT}))
