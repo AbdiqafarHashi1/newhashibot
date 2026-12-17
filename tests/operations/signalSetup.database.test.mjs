@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 
+const connectionPauseMigration='20261217174027_signal_connection_scoped_pause.sql';
+
 async function fixture(){
  const db=new PGlite();
  await db.exec(`
@@ -28,7 +30,7 @@ async function fixture(){
  create table cron.job(jobid bigint primary key,jobname text,schedule text,active boolean,command text);
  create function cron.alter_job(p_jobid bigint,schedule text default null,active boolean default null) returns void language sql as $$update cron.job set schedule=coalesce($2,cron.job.schedule),active=coalesce($3,cron.job.active) where jobid=$1$$;
  `);
- for(const name of ['20261216132936_signal_secure_connections.sql','20261216132944_signal_channel_threads.sql','20261216132951_signal_paused_setup.sql'])await db.exec(await readFile('supabase/migrations/'+name,'utf8'));
+ for(const name of ['20261216132936_signal_secure_connections.sql','20261216132944_signal_channel_threads.sql','20261216132951_signal_paused_setup.sql',connectionPauseMigration])await db.exec(await readFile('supabase/migrations/'+name,'utf8'));
  return db;
 }
 
@@ -73,6 +75,75 @@ test('secure settings require service + confirmed HashiBot admin, enforce revisi
  }
  await db.exec("set request.jwt.claim.role='authenticated'");
  await assert.rejects(db.query('select load_hashibot_signal_connections()'),/SERVICE_ROLE_REQUIRED/);
+ }finally{await db.close()}
+});
+
+test('saved SQL scopes the bot-wide pause to changed rooms, including legacy audiences',async t=>{
+ const db=await fixture();try{
+ const definition=(await db.query("select pg_get_functiondef('public.save_hashibot_signal_connection(uuid,text,integer,jsonb)'::regprocedure) as definition")).rows[0].definition;
+ const roomUpdates=definition.match(/update public\.telegram_audience_configuration\b[^;]+;/gi)??[];
+ assert.equal(roomUpdates.length,1);
+ assert.match(roomUpdates[0],/set enabled=false,bot_permission_verified_at=null,updated_at=now\(\)\s+where enabled is true or bot_permission_verified_at is not null;/i);
+ assert.doesNotMatch(roomUpdates[0],/audience\s+in\s*\(|where\s+true/i);
+ const extensions=(await db.query("select name from pg_available_extensions where name in ('safeupdate','pg_safeupdate')")).rows;
+ t.diagnostic(extensions.length?'Safe-update extension not loaded in this fixture; guard checked with pg_get_functiondef and real SQL effects.':'pg_safeupdate unavailable in PGlite; guard checked with pg_get_functiondef and real SQL effects.');
+ const actor=crypto.randomUUID();
+ await db.query('insert into auth.users values($1,now(),null,null)',[actor]);
+ await db.query("insert into hashibot_profiles values($1,'admin')",[actor]);
+ const audiences=['FREE','VIP_CRYPTO','VIP_FOREX_GOLD','ADMIN','VIP','EXECUTION','OWNER'];
+ for(const [index,audience] of audiences.entries())await db.query("insert into telegram_audience_configuration values($1,$2,$3,$4,'2026-12-01T00:00:00Z')",[audience,`-100${100+index}`,!['VIP','OWNER'].includes(audience),audience==='FREE'||audience==='VIP'?null:'2026-12-01T00:00:00Z']);
+ await db.exec("insert into ai_generation_budget_policy values(1,true,null,now());insert into phase_o_destinations(platform,enabled,permission_verified_at,configuration_state) values('TELEGRAM',true,now(),'READY'),('MANUAL_EXPORT',true,now(),'READY');insert into cron.job values(1,'hashibot_reporting_1m','* * * * *',false,'fixture_reporting')");
+ const before=(await db.query('select * from telegram_audience_configuration order by audience')).rows;
+ const otherDestination=(await db.query("select * from phase_o_destinations where platform='MANUAL_EXPORT'")).rows;
+ const save=(revision,token)=>db.query("select save_hashibot_signal_connection($1,'TELEGRAM',$2,$3) as result",[actor,revision,JSON.stringify({TELEGRAM_BOT_TOKEN:token})]);
+ assert.deepEqual((await save(0,'123456789:synthetic_bot_token_at_least_twenty')).rows[0].result,{state:'SAVED',service:'TELEGRAM',revision:1});
+ const after=(await db.query('select * from telegram_audience_configuration order by audience')).rows;
+ assert.equal(after.length,7);
+ for(const room of after){
+  const previous=before.find(item=>item.audience===room.audience);
+  assert.equal(room.enabled,false,room.audience);assert.equal(room.bot_permission_verified_at,null,room.audience);
+  assert.equal(room.chat_id,previous.chat_id);
+  if(room.audience==='VIP')assert.deepEqual(room,previous,'already-paused/unverified room must not be rewritten');
+  else assert(Date.parse(room.updated_at)>Date.parse(previous.updated_at),room.audience);
+ }
+ assert.deepEqual((await db.query("select enabled,permission_verified_at,configuration_state from phase_o_destinations where platform='TELEGRAM'")).rows,[{enabled:false,permission_verified_at:null,configuration_state:'UNCONFIGURED'}]);
+ assert.deepEqual((await db.query("select * from phase_o_destinations where platform='MANUAL_EXPORT'")).rows,otherDestination);
+ await db.query("select record_hashibot_signal_verification($1,'TELEGRAM',1,true,'{\"bot_id\":\"123456789\"}',null)",[actor]);
+ await db.exec("update telegram_audience_configuration set enabled=true,bot_permission_verified_at=now() where audience='EXECUTION';update telegram_audience_configuration set bot_permission_verified_at=now() where audience='OWNER'");
+ assert.equal((await save(1,'987654321:replacement_bot_token_at_least_twenty')).rows[0].result.revision,2);
+ assert.deepEqual((await db.query("select audience,enabled,bot_permission_verified_at from telegram_audience_configuration where audience in('EXECUTION','OWNER') order by audience")).rows,[{audience:'EXECUTION',enabled:false,bot_permission_verified_at:null},{audience:'OWNER',enabled:false,bot_permission_verified_at:null}]);
+ assert.deepEqual((await db.query("select revision,verified_revision,verified_at,identity,last_error from hashibot_private.signal_service_connections where service='TELEGRAM'")).rows[0],{revision:2,verified_revision:null,verified_at:null,identity:{},last_error:null});
+ assert.equal((await db.query('select enabled from ai_generation_budget_policy where id=1')).rows[0].enabled,true);
+ assert.equal((await db.query('select active from cron.job where jobid=1')).rows[0].active,false);
+ }finally{await db.close()}
+});
+
+test('failed room pause rolls back first-save and replacement Vault writes, revision, proof and audit',async()=>{
+ const db=await fixture();try{
+ const actor=crypto.randomUUID();
+ await db.query('insert into auth.users values($1,now(),null,null)',[actor]);
+ await db.query("insert into hashibot_profiles values($1,'admin')",[actor]);
+ await db.exec("insert into telegram_audience_configuration values('VIP_CRYPTO','-100123',true,now(),now()),('OWNER','-100456',true,now(),now());insert into phase_o_destinations(platform,enabled,permission_verified_at,configuration_state) values('TELEGRAM',true,now(),'READY')");
+ await db.exec(`create function public.reject_fixture_room_reset() returns trigger language plpgsql as $$begin if old.audience='OWNER' then raise exception 'FIXTURE_ROOM_RESET_FAILED';end if;return new;end$$;
+  create trigger reject_fixture_room_reset before update on public.telegram_audience_configuration for each row execute function public.reject_fixture_room_reset();`);
+ // Compare fixture Vault digests, never return a stored credential in failure diagnostics.
+ const snapshot=async()=>(await db.query(`select jsonb_build_object(
+  'connections',(select jsonb_agg(c order by service) from hashibot_private.signal_service_connections c),
+  'vault',(select jsonb_agg(jsonb_build_object('id',id,'name',name,'digest',md5(secret)) order by id) from vault.secrets),
+  'rooms',(select jsonb_agg(r order by audience) from telegram_audience_configuration r),
+  'destinations',(select jsonb_agg(d order by id) from phase_o_destinations d),
+  'audit',(select jsonb_agg(a order by id) from telegram_hub_audit a)) as snapshot`)).rows[0].snapshot;
+ const save=(revision,token)=>db.query("select save_hashibot_signal_connection($1,'TELEGRAM',$2,$3)",[actor,revision,JSON.stringify({TELEGRAM_BOT_TOKEN:token})]);
+ const beforeFirstSave=await snapshot();
+ await assert.rejects(save(0,'123456789:synthetic_bot_token_at_least_twenty'),/FIXTURE_ROOM_RESET_FAILED/);
+ assert.deepEqual(await snapshot(),beforeFirstSave);
+ await db.exec('drop trigger reject_fixture_room_reset on public.telegram_audience_configuration');
+ await save(0,'123456789:synthetic_bot_token_at_least_twenty');
+ await db.query("select record_hashibot_signal_verification($1,'TELEGRAM',1,true,'{\"bot_id\":\"123456789\"}',null)",[actor]);
+ await db.exec("update telegram_audience_configuration set enabled=true,bot_permission_verified_at=now() where audience in('VIP_CRYPTO','OWNER');update phase_o_destinations set enabled=true,permission_verified_at=now(),configuration_state='READY' where platform='TELEGRAM';create trigger reject_fixture_room_reset before update on public.telegram_audience_configuration for each row execute function public.reject_fixture_room_reset()");
+ const beforeReplacement=await snapshot();
+ await assert.rejects(save(1,'987654321:replacement_bot_token_at_least_twenty'),/FIXTURE_ROOM_RESET_FAILED/);
+ assert.deepEqual(await snapshot(),beforeReplacement);
  }finally{await db.close()}
 });
 
