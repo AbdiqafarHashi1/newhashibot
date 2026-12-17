@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {phaseOAction} from '../../lib/phaseOAgents';
 import {SignalModeReadinessPanel} from '../admin/SignalModeReadinessPanel';
@@ -15,6 +15,7 @@ const input = 'mt-2 block w-full rounded-lg border border-zinc-700 bg-zinc-950 p
 const button = 'rounded-lg border border-zinc-700 px-4 py-2.5 text-sm disabled:opacity-40';
 const at = (value:string|null|undefined) => value ? new Date(value).toLocaleString('en-GB',{timeZone:'Africa/Nairobi'})+' EAT' : 'Not yet recorded';
 const dollars = (value:number|undefined) => '$'+((value??0)/1_000_000).toFixed(2);
+type ConnectionFeedback = {kind:'pending'|'success'|'error';action:'save'|'verify'|'refresh';message:string};
 const errorText:Record<string,string> = {
  SIGNAL_CONNECTION_CHANGED_RELOAD_REQUIRED:'The connection changed in another session. Refresh before saving again.',
  SIGNAL_CONNECTION_FIELDS_INVALID:'Check the credential format. Blank fields preserve existing credentials.',
@@ -28,6 +29,21 @@ const errorText:Record<string,string> = {
  CONFIRMED_HASHIBOT_ADMIN_REQUIRED:'Sign in with the confirmed HashiBot administrator account.',
  OPENAI_MODEL_CONFIGURATION_REQUIRED:'Choose the OpenAI analysis model in the content agent settings before checking model access.',
 };
+function connectionErrorText(service:Service, reason:string) {
+ const telegram=service==='TELEGRAM';
+ if(reason==='SIGNAL_CONNECTION_FIELDS_INVALID')return telegram
+  ?'Enter the complete bot token from BotFather, including the numbers before the colon. Paste only the token, then save again.'
+  :'Enter the complete OpenAI API key. Paste only the key, then save again.';
+ if(reason==='KEY_REJECTED')return telegram
+  ?'Telegram rejected the saved bot token. Get the current token from BotFather, save it here, then check the bot identity again.'
+  :'OpenAI rejected the saved API key. Check the key and its project permissions, save it here, then check model access again.';
+ if(reason==='CONNECTION_MISSING')return telegram?'Save a Telegram bot token before checking its identity.':'Save an OpenAI API key before checking model access.';
+ if(reason==='MODEL_UNAVAILABLE')return 'OpenAI could not access the configured analysis model. Review the model and this key’s project permissions, then check again.';
+ if(reason==='CONNECTION_CHECK_FAILED')return telegram?'Telegram could not confirm the bot identity. Try Check bot identity again.':'OpenAI could not confirm model access. Try Check model access again.';
+ if(reason==='SIGNAL_CONNECTIONS_UNAVAILABLE')return 'Secure connection settings are unavailable. Refresh the saved status before trying again.';
+ // Only known messages may reach the page; provider errors can contain credential-bearing URLs.
+ return errorText[reason]??`${telegram?'Telegram':'OpenAI'} connection change was not confirmed. Refresh the saved status before trying again.`;
+}
 
 export function SignalModeSetupPanel() {
  const {profile}=useAuth();
@@ -37,11 +53,13 @@ export function SignalModeSetupPanel() {
  const [runtimeOverride,setRuntimeOverride]=useState(false);
  const [values,setValues] = useState<Record<Service,string>>({OPENAI:'',TELEGRAM:''});
  const [checks,setChecks] = useState<Partial<Record<Service,{state:string;verified_at:string|null;identity:Record<string,string>;last_error:string|null}>>>({});
+ const [connectionFeedback,setConnectionFeedback]=useState<Partial<Record<Service,ConnectionFeedback>>>({});
+ const lastConnections=useRef<Connection[]>([]),connectionPending=useRef(false);
  async function load(required=false) {
   setBusy(true);
   try {const result = await phaseOAction('SIGNAL_SETUP_OVERVIEW');
    if (!Array.isArray(result.connections) || !Array.isArray(result.minimum_jobs)) throw Error('SIGNAL_CONNECTIONS_UNAVAILABLE');
-   const snapshot=readSignalSetup(result);setData(snapshot);setChecks({});setRuntimeOverride(false);
+   const snapshot=readSignalSetup(result);lastConnections.current=snapshot.connections;setData(snapshot);setChecks({});setRuntimeOverride(false);
    if(result.runtime)setRuntimeDraft({lane:result.runtime.lane,source_mode:result.runtime.source_mode,markets:result.runtime.markets,crypto_symbol_budget:result.runtime.crypto_symbol_budget});
    return snapshot;
   } catch(error) {setData(null);setNotice(errorText[error instanceof Error?error.message:'']??'Signal setup could not be read. Refresh after the backend is available.');if(required)throw Error('The saved state could not be refreshed. Review it before trying again.');return null;}
@@ -49,23 +67,43 @@ export function SignalModeSetupPanel() {
  }
  useEffect(()=>{void load();},[]);
  async function act(connection:Connection, action:'SAVE_SIGNAL_CONNECTION'|'VERIFY_SIGNAL_CONNECTION') {
+  if(busy||connectionPending.current||!data)return;
+  connectionPending.current=true;
+  const service=connection.service, saving=action==='SAVE_SIGNAL_CONNECTION', feedbackAction=saving?'save':'verify';
+  const report=(kind:ConnectionFeedback['kind'],message:string)=>setConnectionFeedback(previous=>({...previous,[service]:{kind,action:feedbackAction,message}}));
   setBusy(true);setNotice('');
+  report('pending',saving?`Saving ${service==='TELEGRAM'?'Telegram':'OpenAI'} credential securely…`:service==='TELEGRAM'?'Checking Telegram bot identity…':'Checking OpenAI model access…');
+  let saved=false;
   try {
    const key=connection.service==='OPENAI'?'OPENAI_API_KEY':'TELEGRAM_BOT_TOKEN';
    const result=await phaseOAction(action,{service:connection.service,expected_revision:connection.revision,
     ...(action==='SAVE_SIGNAL_CONNECTION'?{values:{[key]:values[connection.service]}}:{})});
    if(action==='SAVE_SIGNAL_CONNECTION') {
-    setValues(previous=>({...previous,[connection.service]:''}));await load(true);
-    setNotice(connection.service==='OPENAI'?'OpenAI credential saved securely. Check model access, then confirm the spending allowance separately. Paid generation stays paused.':'Telegram credential saved securely. Check the bot identity, then verify the rooms again. Posting stays paused.');
+    if(!['SAVED','UNCHANGED'].includes(result.state))throw Error('SIGNAL_CONNECTION_SAVE_UNCONFIRMED');
+    saved=true;setValues(previous=>({...previous,[service]:''}));
+    const snapshot=await load(true), current=snapshot?.connections.find(item=>item.service===service);
+    if(!current?.configured||current.source!=='VAULT'||current.revision!==result.revision){setData(null);throw Error('SIGNAL_CONNECTION_SAVE_UNCONFIRMED');}
+    report('success',result.state==='UNCHANGED'
+     ?`${service==='TELEGRAM'?'Telegram':'OpenAI'} credential is already saved securely. ${service==='TELEGRAM'?'Check bot identity':'Check model access'} below when ready.`
+     :service==='OPENAI'?'OpenAI credential saved securely. Check model access, then confirm the spending allowance separately. Paid generation stays paused.':'Telegram credential saved securely. Check bot identity, then verify the rooms again. Posting stays paused.');
    } else {
+    if(!['AUTH_VERIFIED','CHECK_FAILED'].includes(result.state))throw Error('CONNECTION_CHECK_FAILED');
     setChecks(previous=>({...previous,[connection.service]:result}));
-    setNotice(result.state==='AUTH_VERIFIED'
+    report(result.state==='AUTH_VERIFIED'?'success':'error',result.state==='AUTH_VERIFIED'
      ? connection.service==='OPENAI'?'OpenAI authenticated and the configured model is accessible. No analysis was generated; billing allowance still needs confirmation.'
       :'Telegram bot identity verified with getMe. No message was sent; room permission and delivery verification remain separate.'
-     : `Connection check did not pass: ${String(result.last_error??'CONNECTION_CHECK_FAILED')}. Update the credential in this secure form.`);
+     :connectionErrorText(service,String(result.last_error??'CONNECTION_CHECK_FAILED')));
    }
-  } catch(error) {setNotice(errorText[error instanceof Error?error.message:'']??'The connection change was not confirmed. Refresh its saved status before trying again.');}
-  finally {setBusy(false);}
+  } catch(error) {report('error',saved?'The credential save was accepted, but its current status could not be refreshed. Use Refresh saved status below before continuing.':connectionErrorText(service,error instanceof Error?error.message:''));}
+  finally {connectionPending.current=false;setBusy(false);}
+ }
+ async function refreshConnection(service:Service) {
+  if(busy||connectionPending.current)return;
+  connectionPending.current=true;
+  setConnectionFeedback(previous=>({...previous,[service]:{kind:'pending',action:'refresh',message:'Refreshing saved connection status…'}}));
+  const snapshot=await load();
+  setConnectionFeedback(previous=>({...previous,[service]:{kind:snapshot?'success':'error',action:'refresh',message:snapshot?'Saved connection status refreshed. Review it before continuing.':'Saved connection status is still unavailable. Try refreshing again when the connection is restored.'}}));
+  connectionPending.current=false;
  }
  async function saveRuntime(draft=runtimeDraft) {if(!data?.runtime)return;setBusy(true);setNotice('');try{
   await phaseOAction('SAVE_SIGNAL_RUNTIME_SETTINGS',{settings:draft,expected_revision:data.runtime.revision,override_environment:true});
@@ -88,15 +126,21 @@ export function SignalModeSetupPanel() {
   <div className="rounded-xl border border-blue-500/40 bg-blue-500/10 p-4"><h3 className="font-semibold">Next action</h3><p className="mt-2 text-sm leading-6">{next}</p></div>
   {notice&&<p role="status" className="rounded-xl border border-amber-600/40 p-4 text-sm leading-6 text-amber-100">{notice}</p>}
   {data?.unavailable.length? <p className="text-sm text-amber-200">Some status checks are unavailable: {data.unavailable.join(', ')}. An unavailable check is not a passed check.</p>:null}
-  <div className="grid gap-4 lg:grid-cols-2">{data?.connections.map(connection=>{
+  <div className="grid gap-4 lg:grid-cols-2">{(data?.connections??lastConnections.current).map(connection=>{
    const proof=checks[connection.service], state=proof?.state??connection.state, identity=proof?.identity??connection.identity;
-   return <article key={connection.service} id={connection.service==='OPENAI'?'signal-openai-connection':'signal-telegram-connection'} className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900 p-5">
-    <div className="flex flex-wrap justify-between gap-3"><h3 className="text-lg font-semibold">{connection.service==='OPENAI'?'OpenAI analysis':'Telegram bot'}</h3><span className={state==='AUTH_VERIFIED'?'text-sm text-teal-300':'text-sm text-amber-200'}>{state==='AUTH_VERIFIED'?'Authentication verified':connection.configured?'Credential present · check required':'Credential missing'}</span></div>
-    <p className="text-xs leading-6 text-zinc-400">Connection: {connection.source==='VAULT'?'Saved securely':connection.source==='EDGE_ENVIRONMENT'?'Existing server connection':'Not configured'}. {connection.service==='OPENAI'?`Analysis model: ${data.model?.analysis_model??'Not configured'}.`:'Bot and membership secrets stay on the server.'}</p>
-    {Object.keys(identity).length>0&&<p className="text-sm text-teal-200">{identity.bot_username?'@'+identity.bot_username:identity.model} · {at(proof?.verified_at??connection.verified_at)}</p>}
-    <label className="block text-sm">{connection.service==='OPENAI'?'OpenAI API key':'Telegram bot token'}<input type="password" autoComplete="new-password" spellCheck={false} aria-label={connection.service==='OPENAI'?'OpenAI API key':'Telegram bot token'} className={input} value={values[connection.service]} placeholder={connection.configured?'Already stored. Leave blank to keep it.':'Enter securely here'} onChange={e=>setValues({...values,[connection.service]:e.target.value})}/></label>
+   const feedback=connectionFeedback[connection.service], saving=feedback?.kind==='pending'&&feedback.action==='save', verifying=feedback?.kind==='pending'&&feedback.action==='verify';
+   const id=connection.service==='OPENAI'?'signal-openai-connection':'signal-telegram-connection';
+   const unsaved=!!values[connection.service].trim();
+   return <article key={connection.service} id={id} aria-labelledby={`${id}-title`} className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900 p-5">
+    <div className="flex flex-wrap justify-between gap-3"><h3 id={`${id}-title`} className="text-lg font-semibold">{connection.service==='OPENAI'?'OpenAI analysis':'Telegram bot'}</h3><span className={data&&state==='AUTH_VERIFIED'?'text-sm text-teal-300':'text-sm text-amber-200'}>{!data?'Saved status unavailable':state==='AUTH_VERIFIED'?'Authentication verified':connection.configured?'Credential present · check required':'Credential missing'}</span></div>
+    <p className="text-xs leading-6 text-zinc-400">Connection: {!data?'Refresh required':connection.source==='VAULT'?'Saved securely':connection.source==='EDGE_ENVIRONMENT'?'Existing server connection':'Not configured'}. {connection.service==='OPENAI'?`Analysis model: ${data?.model?.analysis_model??'Not configured'}.`:'Bot and membership secrets stay on the server.'}</p>
+    {data&&Object.keys(identity).length>0&&<p className="text-sm text-teal-200">{identity.bot_username?'@'+identity.bot_username:identity.model} · {at(proof?.verified_at??connection.verified_at)}</p>}
+    <label className="block text-sm">{connection.service==='OPENAI'?'OpenAI API key':'Telegram bot token'}<input type="password" autoComplete="new-password" spellCheck={false} disabled={busy||!data} aria-label={connection.service==='OPENAI'?'OpenAI API key':'Telegram bot token'} aria-describedby={`${id}-help${feedback?` ${id}-feedback`:''}`} className={input} value={values[connection.service]} placeholder={connection.configured?'Already stored. Leave blank to keep it.':'Enter securely here'} onChange={e=>{setValues(previous=>({...previous,[connection.service]:e.target.value}));setConnectionFeedback(previous=>({...previous,[connection.service]:undefined}));}}/></label>
     <p className="text-xs leading-6 text-zinc-400">{connection.service==='OPENAI'?'Saving a key pauses the shared AI allowance until you approve it again. Checking access does not call the analysis API.':'Saving or replacing a bot pauses channel posting and clears old room permissions. Missing webhook and worker secrets are generated securely.'}</p>
-    <div className="flex flex-wrap gap-3"><button className={button} disabled={busy||!values[connection.service].trim()&&connection.source!=='EDGE_ENVIRONMENT'} onClick={()=>void act(connection,'SAVE_SIGNAL_CONNECTION')}>{values[connection.service].trim()?'Save credential securely':'Keep existing key in secure settings'}</button><button className={button} disabled={busy||!connection.configured||!!values[connection.service].trim()} onClick={()=>void act(connection,'VERIFY_SIGNAL_CONNECTION')}>{connection.service==='OPENAI'?'Check model access':'Check bot identity'}</button></div>
+    <p id={`${id}-help`} className="text-xs leading-6 text-zinc-400">{unsaved||!connection.configured?connection.service==='OPENAI'?'Save this key securely before checking model access.':'Save this token securely before checking the bot identity.':'The credential field stays blank after saving; the check uses the securely stored credential.'}</p>
+    {feedback&&<p id={`${id}-feedback`} role={feedback.kind==='error'?'alert':'status'} aria-atomic="true" className={`break-words rounded-lg border p-3 text-sm leading-6 ${feedback.kind==='success'?'border-teal-700/50 text-teal-200':feedback.kind==='error'?'border-amber-600/50 text-amber-100':'border-zinc-700 text-zinc-300'}`}>{feedback.message}</p>}
+    <div className="flex flex-wrap gap-3"><button type="button" className={button} aria-busy={saving} disabled={busy||!data||!unsaved&&connection.source!=='EDGE_ENVIRONMENT'} onClick={()=>void act(connection,'SAVE_SIGNAL_CONNECTION')}>{saving?'Saving securely…':unsaved?'Save credential securely':'Keep existing key in secure settings'}</button><button type="button" className={button} aria-busy={verifying} disabled={busy||!data||!connection.configured||unsaved} onClick={()=>void act(connection,'VERIFY_SIGNAL_CONNECTION')}>{verifying?connection.service==='OPENAI'?'Checking model access…':'Checking bot identity…':connection.service==='OPENAI'?'Check model access':'Check bot identity'}</button></div>
+    {(feedback?.kind==='error'||feedback?.action==='refresh'||!data)&&<button type="button" className={button} disabled={busy} onClick={()=>void refreshConnection(connection.service)}>{feedback?.kind==='pending'&&feedback.action==='refresh'?'Refreshing saved status…':'Refresh saved status'}</button>}
    </article>;
   })}</div>
   {data&&<>

@@ -53,7 +53,11 @@ test('secure settings require service + confirmed HashiBot admin, enforce revisi
  await save('TELEGRAM',0,{TELEGRAM_BOT_TOKEN:'123456789:synthetic_bot_token_at_least_twenty'});
  const raw=(await db.query('select load_hashibot_signal_connections() as result')).rows[0].result;
  assert.equal(raw.TELEGRAM.values.TELEGRAM_WEBHOOK_SECRET.length,64);assert.equal(raw.TELEGRAM.values.TELEGRAM_WORKER_SECRET.length,64);
+ assert.match(raw.TELEGRAM.values.TELEGRAM_WEBHOOK_SECRET,/^[A-Za-z0-9_-]{64}$/);
+ assert.match(raw.TELEGRAM.values.TELEGRAM_WORKER_SECRET,/^[A-Za-z0-9_-]{64}$/);
+ assert.equal(raw.TELEGRAM.verified_revision,null);assert.equal(raw.TELEGRAM.verified_at,null);
  assert.equal((await db.query('select enabled from telegram_audience_configuration')).rows[0].enabled,false);
+ assert.deepEqual((await db.query('select enabled,permission_verified_at,configuration_state from phase_o_destinations')).rows[0],{enabled:false,permission_verified_at:null,configuration_state:'UNCONFIGURED'});
  const verify=(revision)=>db.query("select record_hashibot_signal_verification($1,'TELEGRAM',$2,true,'{\"bot_id\":\"123456789\",\"bot_username\":\"test_bot\"}',null) as result",[actor,revision]);
  await verify(1);
  await assert.rejects(verify(0),/CHANGED_RELOAD/);

@@ -97,9 +97,16 @@ export async function handleSignalSetupAction(db: any, actor: string, body: Reco
     throw Error('SIGNAL_CONNECTION_CHANGED_RELOAD_REQUIRED');
   if (body.action === 'SAVE_SIGNAL_CONNECTION') {
     const values = signalValuesForSave(service, body.values);
-    // Retain all existing Edge values until the administrator explicitly saves a replacement.
-    // Missing webhook/worker secrets are generated inside the private save RPC.
-    if (!saved) for (const key of SIGNAL_SERVICE_FIELDS[service]) if (!values[key] && fallback(key)) values[key] = fallback(key)!;
+    // Preserve compatible Edge values on the first explicit save. Legacy companion
+    // secrets outside the current format are omitted so the private RPC generates them.
+    if (!saved) for (const key of SIGNAL_SERVICE_FIELDS[service]) {
+      const legacy = fallback(key);
+      if (values[key] || !legacy) continue;
+      if (service === 'TELEGRAM' && key !== 'TELEGRAM_BOT_TOKEN') {
+        try { Object.assign(values, signalValuesForSave(service, {[key]: legacy})); }
+        catch (error) { if (!(error instanceof Error) || error.message !== 'SIGNAL_CONNECTION_FIELDS_INVALID') throw error; }
+      } else values[key] = legacy;
+    }
     const result = await db.rpc('save_hashibot_signal_connection', {p_actor: actor, p_service: service, p_expected_revision: body.expected_revision, p_values: values});
     if (result.error) throw safeError(result.error);
     clearSignalConnectionCache(db);

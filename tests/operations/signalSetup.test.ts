@@ -75,6 +75,56 @@ test('legacy verification never copies a secret or mutates a setting; concurrent
  await assert.rejects(handleSignalSetupAction(db,'actor',{action:'SAVE_SIGNAL_CONNECTION',service:'OPENAI',expected_revision:1,values:{OPENAI_API_KEY:key}},fallback),/CHANGED_RELOAD/);
 });
 
+test('first Telegram save preserves valid Edge companions and omits incompatible legacy values',async()=>{
+ const webhook='w'.repeat(64),worker='r'.repeat(64);
+ const cases=[
+  {webhook:'legacy-short',worker:'legacy+'.repeat(8),preserved:{}},
+  {webhook,worker,preserved:{TELEGRAM_WEBHOOK_SECRET:webhook,TELEGRAM_WORKER_SECRET:worker}},
+  {webhook:'x'.repeat(257),worker,preserved:{TELEGRAM_WORKER_SECRET:worker}},
+  {webhook,worker:'x'.repeat(1025),preserved:{TELEGRAM_WEBHOOK_SECRET:webhook}},
+ ];
+ for(const example of cases){
+  const legacy:Record<string,string>={TELEGRAM_BOT_TOKEN:'987654321:previous_synthetic_bot_token',TELEGRAM_WEBHOOK_SECRET:example.webhook,TELEGRAM_WORKER_SECRET:example.worker};
+  const env=(name:string)=>legacy[name];
+  let connection:SignalConnection|undefined,writes=0,checks=0;
+  const db={rpc:async(name:string,args:any)=>{
+   if(name==='load_hashibot_signal_connections')return{data:connection?{TELEGRAM:connection}:{},error:null};
+   if(name==='save_hashibot_signal_connection'){
+    writes++;assert.equal(args.p_expected_revision,0);
+    assert.deepEqual(args.p_values,{TELEGRAM_BOT_TOKEN:token,...example.preserved});
+    connection={...saved({TELEGRAM_WEBHOOK_SECRET:'g'.repeat(64),TELEGRAM_WORKER_SECRET:'h'.repeat(64),...args.p_values},false),revision:1};
+    return{data:{state:'SAVED',service:'TELEGRAM',revision:1},error:null};
+   }
+   assert.equal(name,'record_hashibot_signal_verification');assert.equal(args.p_verified,false);
+   assert.equal(args.p_error,'KEY_REJECTED');
+   connection={...connection!,last_error:args.p_error};
+   return{data:{state:'CHECK_FAILED',last_error:args.p_error},error:null};
+  }};
+  const fetcher:typeof fetch=async()=>{checks++;return new Response('{}',{status:401});};
+  const result=await handleSignalSetupAction(db,'actor',{action:'SAVE_SIGNAL_CONNECTION',service:'TELEGRAM',expected_revision:0,values:{TELEGRAM_BOT_TOKEN:token}},env,fetcher);
+  assert.equal(writes,1);assert.equal(checks,0);assert.equal(result.connection.source,'VAULT');
+  assert.equal(result.connection.state,'PRESENT_UNVERIFIED');assert(!JSON.stringify(result).includes(token));
+  for(const name of Object.keys(legacy))assert.equal(resolveSignalEnvironment({TELEGRAM:connection!},env)(name),undefined);
+  assert.equal(await signalBotToken(db),'');
+  const checked=await handleSignalSetupAction(db,'actor',{action:'VERIFY_SIGNAL_CONNECTION',service:'TELEGRAM',expected_revision:1},env,fetcher);
+  assert.equal(checked.state,'CHECK_FAILED');assert.equal(checks,1);
+  assert.equal(await signalBotToken(db),'');
+  assert.equal(resolveSignalEnvironment({TELEGRAM:connection!},env)('TELEGRAM_BOT_TOKEN'),undefined);
+ }
+});
+
+test('first-save legacy imports never bypass validation of explicitly supplied Telegram fields',async()=>{
+ let writes=0;
+ const db={rpc:async(name:string)=>{if(name!=='load_hashibot_signal_connections')writes++;return{data:{},error:null};}};
+ const env=(name:string)=>name==='TELEGRAM_BOT_TOKEN'?token:'s'.repeat(64);
+ for(const values of [
+  {TELEGRAM_BOT_TOKEN:'invalid'},
+  {TELEGRAM_BOT_TOKEN:token,TELEGRAM_WEBHOOK_SECRET:'short'},
+  {TELEGRAM_BOT_TOKEN:token,TELEGRAM_WORKER_SECRET:'invalid+'.repeat(8)},
+ ])await assert.rejects(handleSignalSetupAction(db,'actor',{action:'SAVE_SIGNAL_CONNECTION',service:'TELEGRAM',expected_revision:0,values},env),/SIGNAL_CONNECTION_FIELDS_INVALID/);
+ assert.equal(writes,0);
+});
+
 test('native management gets optional empty notification token on outage while durable publication retries',async()=>{
  const db={rpc:async()=>{throw Error('temporary store outage')}};
  assert.equal(await signalBotToken(db),'');
