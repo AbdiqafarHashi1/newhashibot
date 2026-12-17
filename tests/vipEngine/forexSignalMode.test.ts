@@ -8,6 +8,7 @@ import { renderVipLifecycle } from '../../supabase/functions/_shared/vip-engine/
 import { renderFreeVipSample } from '../../supabase/functions/_shared/vip-engine/free-preview.ts';
 import { goldMomentumSignal } from '../../supabase/functions/_shared/vip-engine/forex-gold-momentum.ts';
 import { runVipBatch } from '../../supabase/functions/_shared/vip-engine/runtime.ts';
+import {createSignalForexReader} from '../../supabase/functions/_shared/signal-forex-feed.ts';
 import { renderCanonicalTruth, SupabasePublicationStore } from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
 import { forexChartCost } from '../../supabase/functions/_shared/vip-engine/forex-reference-cost.ts';
 import { halfHourBars, signalModeStrategies } from '../../supabase/functions/_shared/vip-engine/forex-signal-mode.ts';
@@ -147,7 +148,8 @@ test('runtime scans only Gold range dependencies and never publishes a private s
   },rpc:async (name:string,args:any)=>{assert.equal(name,expectedCommit);writes.push(args);return {data:true};}};
   for(const mode of ['SHADOW','PUBLISH'] as const){
     expectedCommit = mode === 'SHADOW' ? 'commit_vip_shadow_batch' : 'commit_vip_engine_batch';
-    const result=await runVipBatch(db,{mode,forex:true,crypto:false,now:at,forexResearchShadow:true,feedIdentity:'owner'});
+    const result=await runVipBatch(db,{mode,forex:true,crypto:false,now:at,forexResearchShadow:true,feedIdentity:'owner',
+      signalForexReader:createSignalForexReader(db,{now:at,feedIdentity:'owner',env:()=>undefined})});
     assert.equal(result.symbols,mode==='SHADOW'?1:0);
     assert.equal(result.candles,mode==='SHADOW'?250:0);
     assert.deepEqual(result.errors,[]);
@@ -176,7 +178,7 @@ test('queued Forex entries and Free samples need an eligible strategy or an ackn
         : parentSent && [base+':FREE_PREVIEW:free',base+':CONFIRMED:vip_forex_gold'].includes(priorKey)?{id:'parent-work'}:null})};
     return q;
   }};
-  const store=new SupabasePublicationStore(db);
+  const store=new SupabasePublicationStore(db,{revision:1,source:'DATABASE',lane:'PUBLISH',source_mode:'AI_PLUS_APPROVED',markets:['crypto','forex'],crypto_symbol_budget:15,explicit_budget:true,updated_at:null});
   const claim={id:'work',entityId:'canon',eventVersion:1,leaseToken:'fixture',attemptCount:1,customerId:null,entityType:'lifecycle_event',
     eventType:'VIP_FREE_SAMPLE',destination:'free' as const};
   assert.equal((await store.loadTruth(claim))!.payload._publication_hold,'VIP_STRATEGY_NOT_ADMITTED');

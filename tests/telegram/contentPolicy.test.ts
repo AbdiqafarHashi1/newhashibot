@@ -44,7 +44,7 @@ test('current transport refuses muted or unproven canonical sends and edits befo
  try{
   for(const response of [{data:{allowed:false,reason:'TELEGRAM_CONTENT_MUTED:tp1'},error:null},{data:null,error:{message:'unavailable'}}]){
    let sent=0;const q={select(){return this;},eq(){return this;},maybeSingle:async()=>({data:{chat_id:'-100123',enabled:true,bot_permission_verified_at:'2026-12-13'},error:null})};
-   const transport=new TelegramCanonicalTransport({from:()=>q,rpc:async()=>response},async()=>{sent++;throw Error('must not dispatch');});
+   const transport=new TelegramCanonicalTransport({from:()=>q,rpc:async(name:string)=>name==='load_hashibot_signal_connections'?{data:{},error:null}:response},async()=>{sent++;throw Error('must not dispatch');});
    const input={destination:'vip_crypto',customerId:null,identity:'canonical:id:v1:vip_crypto:p0',text:'Observed TP1'};
    assert.equal((await transport.send(input)).kind,'suppressed');assert.equal((await transport.edit({...input,messageId:'7'})).kind,'suppressed');assert.equal(sent,0);
   }

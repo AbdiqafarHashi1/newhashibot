@@ -22,7 +22,7 @@ test('signup awaits confirmation, preserves intended page and never accepts an a
  await page.getByLabel('Full Name',{exact:true}).fill('New Customer');
  await page.getByLabel('Email',{exact:true}).fill('new@example.test');
  await page.getByLabel('Password',{exact:true}).fill('secure-fixture-password');
- await page.getByRole('button',{name:'Create Account',exact:true}).click();
+ await page.getByRole('button',{name:'Create account with email',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Check your email',exact:true})).toBeVisible();
  expect(signup.body.data).toEqual({full_name:'New Customer',hashibot_application:'fresh-launch-v1'});
  expect(decodeURIComponent(signup.url)).toContain('/login?returnTo=%2Fapp%2Ftelegram');

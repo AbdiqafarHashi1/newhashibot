@@ -1,3 +1,4 @@
+import {signalServiceEnvironment} from '../_shared/signal-service-settings.ts';
 import {cell47TelegramCallback} from '../_shared/cell47-telegram.ts';
 import {deliverIntelligenceOutput} from "../_shared/intelligence-delivery.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -26,11 +27,12 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
   // Preserve an existing webhook URL while converging on the canonical membership handler.
   if (req.headers.has("X-Telegram-Bot-Api-Secret-Token")) {
-    const configured = Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
+    let signalEnv;try{signalEnv=await signalServiceEnvironment(supabase)}catch{return new Response(JSON.stringify({error:"signal_connections_unavailable"}),{status:503})}
+    const configured = signalEnv("TELEGRAM_WEBHOOK_SECRET");
     if (!configured || req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== configured) return new Response(JSON.stringify({error:"invalid_telegram_webhook_secret"}),{status:401,headers:{"Content-Type":"application/json"}});
     try {
       const payload=await req.text();
-      if(await cell47TelegramCallback(supabase,Deno.env.get("TELEGRAM_BOT_TOKEN")??"",JSON.parse(payload)))
+      if(await cell47TelegramCallback(supabase,signalEnv("TELEGRAM_BOT_TOKEN")??"",JSON.parse(payload)))
         return new Response(JSON.stringify({success:true}),{headers:{"Content-Type":"application/json"}});
       return await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/telegram-membership`, {method:"POST",headers:{"Content-Type":"application/json","X-Telegram-Bot-Api-Secret-Token":configured},body:payload,signal:AbortSignal.timeout(15000)}); }
     catch { return new Response(JSON.stringify({error:"membership_handler_unavailable"}),{status:503}); }

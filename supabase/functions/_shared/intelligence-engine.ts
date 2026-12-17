@@ -5,7 +5,8 @@ import {conditionalIntelligence} from './conditional-intelligence.ts';
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {freshListingObservations,type NativeExchangeSymbol} from './opportunity-universe.ts';
 import {fetchCryptoCatalystEvidence,type CatalystHeadline,type CatalystEvidence} from './crypto-catalyst-watch.ts';
-import { createSignalForexReader, signalForexEnv, type SignalForexReader } from './signal-forex-feed.ts';
+import { signalForexEnv, type SignalForexReader } from './signal-forex-feed.ts';
+import {createConfiguredSignalForexReader} from './signal-forex-settings.ts';
 import { consecutiveMarketBars } from './conditional-market.ts';
 import { cachedIntelligence, groundIntelligence, type GroundedGenerationOptions } from './grounded-intelligence-runtime.ts';
 import { retrieveNewsEvidence, type AdmittedHeadline } from './intelligence-news-evidence.ts';
@@ -378,7 +379,7 @@ export async function generateIntelligence(supabase: SupabaseClient, kind: Conte
 export async function generateForexIntelligence(supabase: SupabaseClient, kind: ContentKind, now = Date.now(), options: IntelligenceOptions = {}): Promise<IntelligenceOutput> {
   const started = Date.now();
   const env = options.env ?? signalForexEnv;
-  const reader = options.forexReader ?? createSignalForexReader(supabase, {now, env, fetcher: options.fetcher});
+  const reader = options.forexReader ?? await createConfiguredSignalForexReader(supabase, {now, env, fetcher: options.fetcher});
   const cached = await cachedIntelligence(supabase, 'forex', kind, now);
   if (cached && !reader.configurationError && cached.metadata.signal_feed === reader.identity) return cached;
   const tracked = await conditionalIntelligence(supabase, 'forex');

@@ -3,6 +3,7 @@ import { nativeSignalCatalog,nativeSpec,NATIVE_VERSION } from './native-catalog.
 import { WIDTH,type Bar,type Timeframe } from './types.ts';
 import { decodeNativeKline } from '../native-kline.ts';
 import { createSignalForexReader, assertSignalForexStateSource, type SignalForexReader } from '../signal-forex-feed.ts';
+import {createConfiguredSignalForexReader} from '../signal-forex-settings.ts';
 import { consecutiveMarketBars } from '../conditional-market.ts';
 import { readForexCalendar,captureForexCalendar } from './forex-calendar.ts';
 import { forexChartCost } from './forex-reference-cost.ts';
@@ -63,8 +64,6 @@ async function pool<T>(rows:readonly T[],task:(row:T)=>Promise<void>){
 }
 export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):Promise<BatchStats>{
   const now=options.now??Date.now(),at=Math.floor(now/step)*step;
-  const forexReader=options.signalForexReader??createSignalForexReader(db,{now,fetcher:options.fetcher,feedIdentity:options.feedIdentity});
-  options={...options,signalForexReader:forexReader};
   const out:BatchStats={symbols:0,candles:0,events:0,confirmed:0,errors:[],occupied:[]};
   const [saved,configuration,legacy]=await Promise.all([
     db.from('vip_native_signal_state').select('version,state').eq('mode',options.mode).single(),
@@ -73,7 +72,11 @@ export async function runNativeSignalBatch(db:any,options:NativeRuntimeOptions):
   ]);
   if(saved.error||!saved.data||configuration.error||legacy.error){out.errors.push('NATIVE_SIGNAL_STATE_OR_CONTROLS_UNAVAILABLE');return out;}
   const previous:NativeState=saved.data.state?.positions?saved.data.state:emptyNativeState();
-  assertSignalForexStateSource(previous,forexReader,[...Object.values(previous.positions),...Object.values(previous.watches)].some(p=>!p.symbol.endsWith('USDT')));
+  const openForex=[...Object.values(previous.positions),...Object.values(previous.watches)].some(p=>!p.symbol.endsWith('USDT'));
+  const forexOptions={now,fetcher:options.fetcher,feedIdentity:options.feedIdentity};
+  const forexReader=options.signalForexReader??(options.forex||openForex?await createConfiguredSignalForexReader(db,forexOptions):createSignalForexReader(db,forexOptions));
+  options={...options,signalForexReader:forexReader};
+  assertSignalForexStateSource(previous,forexReader,openForex);
   out.occupied=[...new Set(Object.values(previous.positions).map(p=>p.symbol))];
   if(previous.at>=at)return out;
   const controls=(configuration.data??[]) as Control[];

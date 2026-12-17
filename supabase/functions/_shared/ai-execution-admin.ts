@@ -1,6 +1,7 @@
 import {assertAiPolicyAccountScope,parseAiExecutionAccountPolicy} from './ai-execution-account-policy.ts';
 import {AI_SPOT_IDENTITY,AI_SPOT_BASIS} from './ai-opportunity-feed.ts';
 import {createSignalForexReader} from './signal-forex-feed.ts';
+import {createConfiguredSignalForexReader} from './signal-forex-settings.ts';
 import type {PersonalCapitalApproval} from './personal-capital-envelope.ts';
 import {loadAiConsumerCatalog} from './ai-consumer-catalog.ts';
 const uuid=(x:unknown)=>typeof x==='string'&&/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(x);
@@ -30,7 +31,7 @@ export async function handleAiExecutionAdminAction(db:any,actor:string,body:Reco
    loadAiConsumerCatalog(db).catch(()=>null),
   ]);
   if(roster.error||reviews.error||proofs.error||cycles.error)throw Error('AI_ACCOUNT_OVERVIEW_UNAVAILABLE');
-  const forex=createSignalForexReader(db),seen=new Set<string>(),proposals:any[]=[];
+  const forex=policy.market==='forex'?await createConfiguredSignalForexReader(db):createSignalForexReader(db),seen=new Set<string>(),proposals:any[]=[];
   for(const proof of proofs.data??[]){
    const r=roster.data?.find((r:any)=>r.market===policy.market&&r.symbol===proof.symbol),q=proof.ai_evidence?.quote,providerSymbol=proof.capabilities?.provider_symbol;
    if(!r||!q||!providerSymbol||seen.has(r.symbol)||(r.market==='forex'&&forex.configurationError))continue;seen.add(r.symbol);

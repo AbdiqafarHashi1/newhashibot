@@ -1,3 +1,4 @@
+import {signalBotToken} from '../_shared/signal-service-settings.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
@@ -135,7 +136,7 @@ Deno.serve(async (req: Request) => {
     if (action === "admin_digest") return json(await sendAdminDigest(supabase, true));
     if (action === "free_selected_signal") return json(await sendFreeSelectedSignal(supabase, true));
 
-    const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+    const botToken = await signalBotToken(supabase);
     const chatId = vipChatId();
 
     const config = {

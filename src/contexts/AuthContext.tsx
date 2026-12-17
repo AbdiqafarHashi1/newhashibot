@@ -3,6 +3,7 @@ import { User, Session, AuthChangeEvent } from '@supabase/supabase-js';
 import { isSupabaseClientEnabled, supabase, supabaseClientConfig, supabaseConfigErrorMessage } from '../lib/supabase';
 import { getSupabaseClientConfig } from '../lib/supabaseEnv';
 import { Profile } from '../lib/types';
+import { authPath, safeReturnTo } from '../lib/authJourney';
 import '../lib/passwordRecovery';
 import '../lib/customerInvitation';
 
@@ -106,8 +107,8 @@ export function AuthProvider({children}:{children:ReactNode}) {
     setProfile(result.profile);setProfileError(result.error);setLoading(false);
   }
   useEffect(()=>{
-    localStorage.removeItem('hashibot_admin_bypass');
-    sessionStorage.removeItem('hashibot.owner-preview.v1');
+    try { localStorage.removeItem('hashibot_admin_bypass'); } catch { /* Storage does not establish authority. */ }
+    try { sessionStorage.removeItem('hashibot.owner-preview.v1'); } catch { /* Email auth can still use its active session. */ }
     if(!isSupabaseClientEnabled){setProfileError(supabaseConfigErrorMessage);setLoading(false);return;}
     let alive=true;
     const {data:{subscription}}=supabase.auth.onAuthStateChange((_event:AuthChangeEvent,next:Session|null)=>{
@@ -131,12 +132,12 @@ export function AuthProvider({children}:{children:ReactNode}) {
       return {error:null,usedSameSelectedClient:supabaseClientConfig.supabaseUrl===config.supabaseUrl};
     }catch(error){return {error:toSafeAuthError(error)};}
   }
-  async function signUp(email:string,password:string,fullName:string,returnTo='/app/dashboard'):Promise<AuthActionResult>{
+  async function signUp(email:string,password:string,fullName:string,returnTo='/pricing#pricing-plans'):Promise<AuthActionResult>{
     const config=getSupabaseClientConfig();
     if(!config.hasValidConfig)return {error:toSafeAuthError(new Error(config.frontendEnvError??'Account service is unavailable.'))};
-    const safeReturn=returnTo.startsWith('/')&&!returnTo.startsWith('//')&&!returnTo.includes('\\')?returnTo:'/app/dashboard';
+    const safeReturn=safeReturnTo(returnTo,'/pricing#pricing-plans');
     try{
-      const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:fullName.trim(),hashibot_application:'fresh-launch-v1'},emailRedirectTo:window.location.origin+'/login?returnTo='+encodeURIComponent(safeReturn)}});
+      const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:fullName.trim(),hashibot_application:'fresh-launch-v1'},emailRedirectTo:window.location.origin+authPath('login',safeReturn)}});
       if(error)return {error:toSafeAuthError(error)};
       if(data.session)await loadSession(data.session);
       return {error:null,confirmationRequired:!data.session};

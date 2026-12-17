@@ -1,3 +1,4 @@
+import {signalServiceEnvironment} from './signal-service-settings.ts';
 import {WEB_NEWS_DOMAINS,WEB_NEWS_TOOL_LIMIT,WEB_NEWS_INPUT_TOKEN_BOUND,readWebNewsReceipt,type WebNewsReceipt} from './web-news-contract.ts';
 /** Paid model access lives here. Web news is the only explicitly bounded hosted tool; no retries or implicit fallback. */
 export type AiProvider = 'openai' | 'gemini';
@@ -89,7 +90,7 @@ function outputFrom(provider: AiProvider, body: any, webNews = false): string {
 }
 
 export async function generateAi(db: any, request: AiGenerationRequest, options: Options = {}): Promise<AiGenerationResult> {
-  const env = options.env ?? defaultEnv;
+  const env = options.env ?? await signalServiceEnvironment(db, defaultEnv);
   const fetcher = options.fetcher ?? fetch;
   const role = request.role ?? 'CONTENT_PROOF';
   const task = request.task ?? (request.operation === 'editorial' ? 'EDUCATION' : 'MARKET_CONTEXT');

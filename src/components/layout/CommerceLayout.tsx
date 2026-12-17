@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Zap } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { authPath, purchaseDestination, purchaseIntentFromPath } from '../../lib/authJourney';
 
 export function CommerceLayout({ children }: { children: ReactNode }) {
   const { session } = useAuth();
+  const location=useLocation(),selection=purchaseIntentFromPath(location.pathname+location.search+location.hash);
+  const authReturn=selection?purchaseDestination(selection):undefined;
   return (
     <div className="min-h-screen bg-zinc-950 font-sans text-zinc-100 selection:bg-blue-500 selection:text-white">
       <header className="border-b border-zinc-800/80 bg-zinc-950/90">
@@ -18,7 +21,8 @@ export function CommerceLayout({ children }: { children: ReactNode }) {
             <Link to="/free" className="hover:text-white">Free</Link>
             <Link to="/vip" className="text-blue-400 hover:text-blue-300">VIP</Link>
             <Link to="/pricing" className="hover:text-white">Plans</Link>
-            <Link to={session ? '/app/dashboard' : '/login'} className="rounded-lg border border-zinc-700 px-3 py-2 text-zinc-100 hover:border-blue-500">{session ? 'My account' : 'Sign in'}</Link>
+            <Link to={session ? '/app/dashboard' : authPath('login',authReturn)} className="rounded-lg border border-zinc-700 px-3 py-2 text-zinc-100 hover:border-blue-500">{session ? 'My account' : 'Sign in'}</Link>
+            {!session&&<Link to={authPath('register',authReturn)} className="rounded-lg bg-blue-600 px-3 py-2 text-white hover:bg-blue-500">Sign up</Link>}
           </nav>
         </div>
       </header>

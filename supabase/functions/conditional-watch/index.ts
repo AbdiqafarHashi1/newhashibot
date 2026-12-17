@@ -12,40 +12,52 @@ import {createClient} from 'npm:@supabase/supabase-js@2';
 import {authorizeInternalOrAdmin,authJsonResponse} from '../_shared/internal-auth.ts';
 import {runConditionalWatch} from '../_shared/conditional-watch.ts';
 import {conditionalWatchFeed} from '../_shared/conditional-watch-feed.ts';
+import {createConfiguredSignalForexReader} from '../_shared/signal-forex-settings.ts';
 import {ConditionalSignalStore} from '../_shared/conditional-signal-runtime.ts';
 import {watchAiOpportunities} from '../_shared/ai-opportunity-runtime.ts';
-const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-hashibot-cron-token'};
+import {loadSignalRuntimeSettings,resolveSignalRuntimeSettings,effectiveSignalMarkets} from '../_shared/signal-runtime-settings.ts';
+const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-hashibot-cron-token,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS'};
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
+ if(req.method!=='POST')return new Response(JSON.stringify({error:'METHOD_NOT_ALLOWED'}),{status:405,headers});
  const db=createClient(Deno.env.get('SUPABASE_URL')??'',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'');
  const auth=await authorizeInternalOrAdmin(req,db);if(!auth.ok)return authJsonResponse(auth,headers);
  let ai:unknown={status:'NOT_STARTED'};
  try{
-  const cfg=await db.from('scanner_config').select('is_enabled,scan_crypto_enabled,scan_forex_enabled,signal_enable_crypto,signal_enable_forex').eq('id',1).single();
+  const cfg=await db.from('scanner_config').select('is_enabled,scan_crypto_enabled,scan_forex_enabled,signal_enable_forex').eq('id',1).single();
   if(cfg.error||!cfg.data)throw Error('SCANNER_CONFIGURATION_UNAVAILABLE');
-  // The scanner master switch covers both legacy calls and the independent AI
-  // watcher. Broker protection/close processing has separate entry points.
-  if(cfg.data.is_enabled!==true)return new Response(JSON.stringify({success:true,status:'PAUSED',reason:'SCANNER_DISABLED',ai:{status:'OFF'},assets:0,streams:0}),{headers});
-  ai=await watchAiOpportunities(db,{drain:async()=>{
+  // A runtime/configuration pause prevents new admissions. Existing ACTIVE
+  // plans still follow their frozen feed to a real outcome; provider protection
+  // remains independent of this signal observer.
+  const savedRuntime=await loadSignalRuntimeSettings(db).catch(()=>null);
+  const runtime=savedRuntime??resolveSignalRuntimeSettings(null,()=>undefined);
+  const markets=effectiveSignalMarkets(runtime,cfg.data);
+  const trackingRuntime={...runtime,markets,lane:cfg.data.is_enabled===true?runtime.lane:'OFF' as const};
+  const legacyDiscovery=cfg.data.is_enabled===true&&runtime.lane!=='OFF'&&runtime.source_mode==='AI_PLUS_APPROVED';
+  const discovery={crypto:legacyDiscovery&&markets.includes('crypto'),forex:legacyDiscovery&&markets.includes('forex')};
+  ai=await watchAiOpportunities(db,{runtime:trackingRuntime,drain:async()=>{
   const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');if(!url||!key)throw Error('AI_EXECUTION_DRAIN_CONFIGURATION_REQUIRED');
   const response=await fetch(url+'/functions/v1/account-signal-authorization',{method:'POST',headers:{Authorization:'Bearer '+key,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'drain_ai',limit:10}),signal:AbortSignal.timeout(20000),redirect:'error'});
   if(!response.ok)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
   }}).catch(error=>({status:'HELD',reason:error instanceof Error&&/^[A-Z0-9_]+$/.test(error.message)?error.message:'AI_OPPORTUNITY_WATCH_UNAVAILABLE'}));
+  const open=await db.from('conditional_signal_setups').select('symbol,timeframe,state').in('status',['WAITING','ARMED','ACTIVE']);
+  if(open.error)throw Error('WATCH_OPEN_LIFECYCLES_UNAVAILABLE');
+  if(!legacyDiscovery&&!open.data?.length)return new Response(JSON.stringify({success:true,ai,status:'LIFECYCLE_ONLY',reason:savedRuntime?'NEW_LEGACY_DISCOVERY_PAUSED':'SIGNAL_RUNTIME_SETTINGS_UNAVAILABLE',assets:0,streams:0}),{headers});
   const prior=await db.from('conditional_asset_watch').select('symbol,timeframe,last_closed_at');
   if(prior.error)throw Error('WATCH_HEALTH_READ_FAILED');
   const watermarks=new Map<string,string>((prior.data??[]).map((r:any)=>[`${r.symbol}:${r.timeframe}`,r.last_closed_at]));
-  const [configs,releases,sources,open,learning,ownerReleases]=await Promise.all([
+  const [configs,releases,sources,learning,ownerReleases]=await Promise.all([
    db.from('strategy_configs').select('*'),db.from('strategy_release_candidates').select('id,strategy_id,state,immutable_configuration').eq('state','PROMOTED'),
    db.from('intelligence_events').select('event_id,market,created_at,metadata,data_sources').gte('created_at',new Date(Date.now()-1800000).toISOString()).order('created_at',{ascending:false}).limit(100),
-   db.from('conditional_signal_setups').select('symbol,timeframe,state').in('status',['WAITING','ARMED','ACTIVE']),loadPaperLearning(db),
+   loadPaperLearning(db),
    db.from('owner_approved_strategy_releases').select('*').eq('state','APPROVED')
   ]);
   if(configs.error||releases.error||open.error||ownerReleases.error)throw Error('WATCH_STRATEGY_CONFIGURATION_UNAVAILABLE');
   const definitions=watchedStrategyCatalog(configs.data??[],releases.data??[],undefined,ownerReleases.data??[]),evidence=(sources.error?[]:sources.data??[]).map((r:any)=>({...r,id:r.event_id}));
   const dollarEnabled=definitions.some(d=>d.id===GOLD_DOLLAR_EXECUTION_ID&&d.config.enabled);
-  const enabled=Deno.env.get('CONDITIONAL_SIGNALS_ENABLED')!=='FALSE';
+  let forexReader:ReturnType<typeof createConfiguredSignalForexReader>|undefined;
   const result=await runConditionalWatch({store:new ConditionalSignalStore(db),
-   streams:watchedDiscoveryStreams(definitions),
+   streams:legacyDiscovery?watchedDiscoveryStreams(definitions).filter(stream=>discovery[stream.symbol.endsWith('USDT')?'crypto':'forex']):[],
    additionalTasks:watchedLifecycleTasks(open.data??[]),
    assess:async({symbol,tf,rows,now,feed,load,manageOnly})=>{
     const higherTf=watchedHigherTimeframe(tf);
@@ -55,17 +67,19 @@ Deno.serve(async(req:Request)=>{
     if(!manageOnly){const saved=await db.rpc('record_watched_strategy_observations',{p_rows:assessment.observations});if(saved.error)throw Error('STRATEGY_OBSERVATIONS_WRITE_FAILED');}
     return {setups:assessment.setups,qualification:s=>currentWatchQualification(s,definitions),confirmation:(s,prefix,at)=>frozenStrategyConfirmation(s,prefix,at,options),intelligence:(prefix,at)=>watchedMarketContext(prefix,at,options)};
    },
-   discovery:{crypto:enabled&&cfg.data.scan_crypto_enabled===true&&cfg.data.signal_enable_crypto===true,forex:enabled&&cfg.data.scan_forex_enabled===true&&cfg.data.signal_enable_forex===true},
+   discovery,allowEntries:discovery,
    feed:async(symbol,tf,now,source)=>{
     if(symbol==='DXY'){
      const data=await loadMT5Candles(db,symbol,tf,240,{now,feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID'),vipAnalysis:true});
      return {candles:data.error?[]:data.candles,error:data.error};
     }
-    const currentInstrument=watchedCryptoInstrument(definitions,symbol,tf),instrument=source?watchedSourceInstrument(source):currentInstrument;
-    const native=await conditionalWatchFeed(db,symbol,tf,now,Deno.env.get('MT5_MARKET_DATA_FEED_ID'),fetch,watchedHistoryBars(definitions,symbol,tf),instrument);
+    const crypto=symbol.endsWith('USDT');
+    const currentInstrument=watchedCryptoInstrument(definitions,symbol,tf),instrument=source&&crypto?watchedSourceInstrument(source):currentInstrument;
+    const reader=crypto?undefined:await(forexReader??=createConfiguredSignalForexReader(db,{now}));
+    const native=await conditionalWatchFeed(db,symbol,tf,now,Deno.env.get('MT5_MARKET_DATA_FEED_ID'),fetch,watchedHistoryBars(definitions,symbol,tf),instrument,reader);
     // Retain only a documented historical label for this exact endpoint, never
     // relabel another venue or replace missing observations with a fallback.
-    const feed=source?{...native,candles:native.candles.map(b=>({...b,source})),currentOpen:native.currentOpen?{...native.currentOpen,source}:undefined}:native;
+    const feed=source&&crypto?{...native,candles:native.candles.map(b=>({...b,source})),currentOpen:native.currentOpen?{...native.currentOpen,source}:undefined}:native;
     if(instrument===currentInstrument&&!feed.error&&feed.candles.length){
      const since=Date.parse(watermarks.get(`${symbol}:${tf}`)??'');
      const rows=feed.candles.filter(b=>!Number.isFinite(since)||Date.parse(b.open_time)>=since).map(b=>({symbol:b.symbol,timeframe:b.timeframe,market_type:b.market_type,open_time:b.open_time,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume,source:b.source}));

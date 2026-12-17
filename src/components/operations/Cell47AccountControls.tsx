@@ -15,24 +15,25 @@ export interface Cell47Account {
   provider:string;
   account_mode?:string;
   environment?:string;
-  policy_overrides?:{ai_execution?:Record<string,unknown>;approved_prop_rules?:{firm_profile?:string;account_stage?:string;initial_balance?:number;strategy_lineup?:string[];demo_product?:string}};
+  policy_overrides?:{prop_setup?:{phase?:string;program_id?:string};ai_execution?:Record<string,unknown>;approved_prop_rules?:{firm_profile?:string;account_stage?:string;initial_balance?:number;strategy_lineup?:string[];demo_product?:string}};
 }
 
 export function Cell47AccountControls({account,onSaved}:{account:Cell47Account;onSaved:()=>Promise<void>}) {
   const ai=Boolean(account.policy_overrides?.ai_execution);
   const profile=account.policy_overrides?.approved_prop_rules;
-  const [preset,setPreset]=useState(profile?.firm_profile??'');
-  const [stage,setStage]=useState(profile?.account_stage??'PHASE_1');
+  const saved=account.policy_overrides?.prop_setup;
+  const [preset,setPreset]=useState(profile?.firm_profile??saved?.program_id??'');
+  const [stage,setStage]=useState(profile?.account_stage??(saved?.phase==='VERIFICATION'?'PHASE_2':saved?.phase==='FUNDED'?'FUNDED':'PHASE_1'));
   const [lineup,setLineup]=useState<string[]>(profile?.strategy_lineup??[...LEGACY_CELL47_LINEUP]);
   const [balance,setBalance]=useState(String(profile?.initial_balance??''));
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState('');
-  const [view,setView]=useState<'TWO_STEP'|'INSTANT'>(profile?.demo_product==='INSTANT'||profile?.firm_profile===HYRO_INSTANT_PRESET?'INSTANT':'TWO_STEP');
+  const [view,setView]=useState<'TWO_STEP'|'INSTANT'>(profile?.demo_product==='INSTANT'||(profile?.firm_profile??saved?.program_id)===HYRO_INSTANT_PRESET?'INSTANT':'TWO_STEP');
   const [instantKind,setInstantKind]=useState<'PROGRAM'|'REHEARSAL'>(!ai&&profile?.demo_product==='INSTANT'?'REHEARSAL':'PROGRAM');
   const provider=account.provider.toUpperCase();
   const presets=(Object.keys(CELL47_PRESETS) as Cell47Preset[]).filter(name=>{
     if(name===HYRO_INSTANT_PRESET)return false;
     // Bright is outside the current onboarding scope; preserve already configured legacy accounts.
-    if(name==='BRIGHT_2STEP'&&profile?.firm_profile!==name)return false;
+    if(name==='BRIGHT_2STEP'&&profile?.firm_profile!==name&&saved?.program_id!==name)return false;
     const adapter=CELL47_PRESETS[name].adapter;
     return adapter==='TELEGRAM_SIGNAL'||adapter==='MT5_BRIDGE'&&provider==='MT5_PROP'||adapter==='BYBIT_API'&&provider==='BYBIT';
   });

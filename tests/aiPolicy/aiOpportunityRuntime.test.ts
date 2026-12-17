@@ -1,3 +1,4 @@
+import {resolveSignalRuntimeSettings,type SignalRuntimeSettings} from '../../supabase/functions/_shared/signal-runtime-settings.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {watchAiOpportunities} from '../../supabase/functions/_shared/ai-opportunity-runtime.ts';
@@ -36,7 +37,7 @@ async function fixture(){
   });
   return new Response(JSON.stringify(values),{status:200});
  };
- const run=()=>watchAiOpportunities(db,{now:()=>state.now,fetcher});
+ const run=(runtime?:SignalRuntimeSettings)=>watchAiOpportunities(db,{now:()=>state.now,fetcher,runtime});
  return {plan,program,row,state,calls,run};
 }
 
@@ -77,4 +78,16 @@ test('ACTIVE freshness and projection continue even without a new closed candle'
  x.row.state=active;x.row.version=active.version;x.row.status=active.status;x.state.closedAt=SOURCE_AT+W;x.state.now=at+10_000;
  await x.run();assert.equal(x.row.version,active.version+1);assert.equal(x.row.state.evaluatedAt,iso(x.state.now));
  assert(x.calls.some(c=>c.name==='project_ai_opportunity_for_execution'));
+});
+
+
+test('runtime pause invalidates unentered plans without a feed and continues ACTIVE observations without new execution projection',async()=>{
+ const paused=resolveSignalRuntimeSettings({revision:1,lane:'OFF',source_mode:'AI_ONLY',markets:['crypto'],crypto_symbol_budget:5},()=>undefined);
+ const waiting=await fixture();await waiting.run(paused);assert.equal(waiting.row.status,'INVALIDATED');assert.equal(waiting.state.feedReads,0);
+ const x=await fixture(),at=SOURCE_AT+W+10_000;
+ const active=advanceAiOpportunity(x.plan,x.row.state,feed(x.plan,at,[bar(SOURCE_AT+W)],101),at).state;
+ x.row.state=active;x.row.version=active.version;x.row.status=active.status;x.state.closedAt=SOURCE_AT+W;x.state.now=at+10_000;
+ await x.run(paused);assert.equal(x.state.feedReads,1);assert.equal(x.row.version,active.version+1);
+ assert.equal(x.calls.some(c=>c.name==='project_ai_opportunity_for_execution'),false);
+ assert(x.calls.some(c=>c.name==='publish_ai_opportunity_events'));
 });

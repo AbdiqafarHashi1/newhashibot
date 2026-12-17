@@ -1,5 +1,7 @@
-import {useSearchParams} from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import {phaseHApi} from '../../../lib/phaseHApi';
+import {executionSetupPreferences,executionSetupRequestLabel,type RequestedExecutionPreferences} from '../../../../supabase/functions/_shared/execution-setup-request';
+import {Link,useSearchParams} from 'react-router-dom';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   UserPlus, Shield, Lock, RefreshCw, Trash2, CheckCircle2, 
   Eye, EyeOff, AlertTriangle, PlayCircle
@@ -13,6 +15,8 @@ interface Props {
 
 export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
   const [params]=useSearchParams();const feedSetup=params.get('purpose')==='feed';
+  const setupCustomer=params.get('customer')??'',setupAccount=params.get('account')??'',executionSetup=!!setupCustomer||!!setupAccount;
+  const [setupSelection,setSetupSelection]=useState<RequestedExecutionPreferences|null>(null),[setupError,setSetupError]=useState('');
   const [accounts, setAccounts] = useState<MT5Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,29 +41,49 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
   const [ownerKind, setOwnerKind] = useState<'system' | 'customer'>(feedSetup?'system':'customer');
   const [credentialCapability, setCredentialCapability] = useState<'investor' | 'master'>('investor');
 
-  const fetchAccounts = async () => {
+  const accountLoad=useRef(0);
+  const fetchAccounts = useCallback(async () => {
+    const generation=++accountLoad.current;
     setLoading(true);
     setError(null);
     try {
       const data = await listMT5Accounts();
-      setAccounts(data);
+      if(generation!==accountLoad.current)return;
+      setAccounts(executionSetup?data.filter(row=>row.userId===setupCustomer):data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch MT5 accounts');
+      if(generation===accountLoad.current)setError(err instanceof Error ? err.message : 'Failed to fetch MT5 accounts');
     } finally {
-      setLoading(false);
+      if(generation===accountLoad.current)setLoading(false);
     }
-  };
+  },[executionSetup,setupCustomer]);
 
   useEffect(() => {
-    fetchAccounts();
-  }, []);
+    void fetchAccounts();return()=>{accountLoad.current++;};
+  }, [fetchAccounts]);
+
+  useEffect(()=>{
+    if(!executionSetup)return;let current=true;setSetupSelection(null);setSetupError('');setShowModal(false);
+    const valid=(v:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    if(!valid(setupCustomer)||!valid(setupAccount)||feedSetup){setSetupError('The execution setup link is invalid. Return to the account wizard.');return;}
+    void phaseHApi.executionSetup(setupAccount,setupCustomer).then(result=>{
+      const selection=executionSetupPreferences(result.data?.requested_preferences);
+      if(result.state!=='LOADED'||!selection||selection.provider!=='MT5'||result.data?.customer_id!==setupCustomer||result.data?.execution_account_id!==setupAccount)throw Error('MT5 setup scope unavailable');
+      if(!current)return;setSetupSelection(selection);setSetupError('');
+      setAccountType(selection.environment==='demo'?'demo':selection.mode==='PERSONAL'?'personal':'prop');
+      setExecutionMode(selection.environment==='demo'?'demo':selection.mode==='PERSONAL'?'personal':'prop_challenge');
+      setOwnerKind('customer');setCredentialCapability('master');setNickname(executionSetupRequestLabel(selection));setShowModal(true);
+    }).catch(()=>{if(current)setSetupError('The selected execution account could not be verified. Return to its setup wizard.');});
+    return()=>{current=false;};
+  },[executionSetup,setupAccount,setupCustomer,feedSetup]);
 
   const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(saving||executionSetup&&!setupSelection)return;
     setSaving(true);
     setError(null);
     try {
       await connectMT5Account({
+        ...(executionSetup?{ownerId:setupCustomer,executionAccountId:setupAccount}:{}),
         broker: broker.trim(),
         server: server.trim(),
         accountNumber: accountNumber.trim(),
@@ -70,13 +94,14 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
         accountType,
         executionMode, ownerKind, credentialCapability, operational: false, monitorEnabled: true
       });
-      setActionSuccess('MT5 Account saved successfully.');
+      setActionSuccess(executionSetup?'MT5 credentials registered for the selected customer. Assign the terminal bridge, then return to the execution setup and use its pairing code. Entries remain paused.':'MT5 Account saved successfully.');
       setShowModal(false);
       resetForm();
       await fetchAccounts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to connect MT5 account');
     } finally {
+      setPassword('');setShowPassword(false);
       setSaving(false);
     }
   };
@@ -89,10 +114,10 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
     setPassword('');
     setCurrency('USD');
     setLeverage('100');
-    setAccountType('personal');
-    setExecutionMode('personal');
+    setAccountType(setupSelection?.environment==='demo'?'demo':setupSelection?.mode==='PROP'?'prop':'personal');
+    setExecutionMode(setupSelection?.environment==='demo'?'demo':setupSelection?.mode==='PROP'?'prop_challenge':'personal');
     setOwnerKind('customer');
-    setCredentialCapability('investor');
+    setCredentialCapability(executionSetup?'master':'investor');
     setShowPassword(false);
   };
 
@@ -140,6 +165,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
             Refresh
           </button>
           <button
+            disabled={executionSetup&&!setupSelection}
             onClick={() => { resetForm(); setShowModal(true); }}
             className="text-xs text-white bg-blue-600 hover:bg-blue-500 font-semibold flex items-center gap-1.5 px-3.5 py-2 rounded-lg transition-colors shadow-lg shadow-blue-600/20"
           >
@@ -149,6 +175,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
         </div>
       </div>
 
+      {executionSetup&&<section className="space-y-2 rounded-xl border border-cyan-900 p-4 text-sm"><h3 className="font-semibold text-cyan-200">Secure credentials for the selected execution account</h3>{setupSelection?<p>{executionSetupRequestLabel(setupSelection)} · customer {setupCustomer.slice(0,8)} · account {setupAccount.slice(0,8)}. Native terminal evidence must confirm the environment before pairing.</p>:<p role="status">{setupError||'Verifying account ownership and environment…'}</p>}<Link className="text-cyan-300 underline" to={`/app/execution-onboarding?customer=${setupCustomer}&account=${setupAccount}`}>Return to this account’s pairing and readiness</Link></section>}
       {error && (
         <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-xs text-red-300 flex items-center gap-2">
           <AlertTriangle size={14} className="shrink-0" />
@@ -304,7 +331,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-zinc-400 mb-1 font-medium">Ownership</label>
-                  <select value={ownerKind} onChange={(e) => setOwnerKind(e.target.value as 'system' | 'customer')} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white">
+                  <select disabled={executionSetup} value={ownerKind} onChange={(e) => setOwnerKind(e.target.value as 'system' | 'customer')} className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white">
                     <option value="customer">Customer</option><option value="system">System</option>
                   </select>
                 </div>
@@ -331,6 +358,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                 <div>
                   <label className="block text-zinc-400 mb-1 font-medium">Account Type</label>
                   <select
+                    disabled={executionSetup}
                     value={accountType}
                     onChange={(e) => {
                       const type = e.target.value as 'personal' | 'prop' | 'demo';
@@ -391,6 +419,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
+                      autoComplete="new-password"
                       placeholder="Trader password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -446,7 +475,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving||executionSetup&&!setupSelection}
                   className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold transition-colors shadow-lg shadow-blue-600/20 flex items-center gap-1.5"
                 >
                   {saving ? <RefreshCw size={14} className="animate-spin" /> : null}

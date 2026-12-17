@@ -4,6 +4,7 @@ import {
   Zap, LogOut, Menu, X, ChevronDown, Mail, Phone, Shield, Download
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { authPath, purchaseDestination, purchaseIntentFromPath } from '../../lib/authJourney';
 
 interface PublicLayoutProps {
   children: ReactNode;
@@ -17,6 +18,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
   const loc = useLocation();
   const nav = useNavigate();
   const { session, loading, isAdmin, signOut } = useAuth();
+  const selection = purchaseIntentFromPath(loc.pathname + loc.search + loc.hash);
+  const authReturn = selection ? purchaseDestination(selection) : undefined;
   const isLoggedIn = Boolean(session);
 
   useEffect(() => {
@@ -226,16 +229,16 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             ) : (
               <div className="flex items-center gap-2">
                 <Link
-                  to="/login"
+                  to={authPath('login',authReturn)}
                   className="text-xs text-zinc-300 hover:text-white px-3.5 py-2 rounded-lg font-medium hover:bg-zinc-900 transition-colors"
                 >
-                  Log In
+                  Sign in
                 </Link>
                 <Link
-                  to="/register"
+                  to={authPath('register',authReturn)}
                   className="text-xs bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-bold transition-all shadow-lg shadow-blue-600/25 active:scale-95"
                 >
-                  Get Started
+                  Sign up
                 </Link>
               </div>
             )}
@@ -375,18 +378,18 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <Link
-                    to="/login"
+                    to={authPath('login',authReturn)}
                     onClick={() => setMobileMenuOpen(false)}
                     className="text-center py-2.5 bg-zinc-900 border border-zinc-800 text-zinc-200 font-bold text-xs rounded-xl"
                   >
-                    Log In
+                    Sign in
                   </Link>
                   <Link
-                    to="/register"
+                    to={authPath('register',authReturn)}
                     onClick={() => setMobileMenuOpen(false)}
                     className="text-center py-2.5 bg-blue-600 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/20"
                   >
-                    Get Started
+                    Sign up
                   </Link>
                 </div>
               )}
@@ -456,8 +459,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-200">Company & Access</h3>
               <ul className="space-y-2 text-xs">
                 <li><Link to="/about" className="hover:text-white transition-colors">About HashiBot</Link></li>
-                <li><Link to="/login" className="hover:text-white transition-colors">Log In</Link></li>
-                <li><Link to="/register" className="hover:text-white transition-colors">Get Started</Link></li>
+                <li><Link to={authPath('login',authReturn)} className="hover:text-white transition-colors">Sign in</Link></li>
+                <li><Link to={authPath('register',authReturn)} className="hover:text-white transition-colors">Sign up</Link></li>
                 <li>
                   <Link to="/app/execution-onboarding" className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1.5">
                     <Download size={13} />

@@ -1,3 +1,4 @@
+import {attachInternalDemoFixture} from '../operations/support/internalDemoFixture';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { phase3PropAccountRules } from '../../supabase/functions/_shared/prop-program.ts';
@@ -195,3 +196,13 @@ test('Cell47 targets and profitable-day requirements require separately verified
   }
 });
 const BASE_FOR_TERMS = '2026-12-01T00:00:00.000Z';
+
+test('completed internal demo phase stops without asking for firm certification; real-firm evidence still needs provider confirmation',async()=>{
+ const x=facts();x.scope.accountPolicyVersion='1.0.0';for(const receipt of [x.phase,x.ledger,x.risk])receipt!.scope={...x.scope};
+ const a:any={id:x.scope.accountId,customer_id:x.scope.customerId,provider:'MT5_PROP',environment:'demo',provider_account_identity:x.scope.providerAccountIdentity,policy_overrides:{}};
+ const r=attachInternalDemoFixture(a,{},'PHASE_1',10000,x.phase.startedAt);x.program={approvedRules:r.rules,approvalReceiptId:'internal-demo-approval',approvedBy:a.customer_id,approvedAt:x.phase.startedAt,programTerms:null};
+ x.phase.providerConfirmed=false;x.phase.internalDemoConfirmed=true;x.phase.programId=r.rules.program_id;x.phase.profileRevision=r.rules.profile_revision;x.policy.harvest_target_pct=3;
+ x.risk.maximumFloorAmount=9500;x.risk.dailyFloorAmount=9900;x.risk.approvedRiskPerTradePct=.25;x.risk.maximumPortfolioRiskAmount=50;profit(x,800);
+ const result=await planAccountObjective(await input(x));assert.equal(result.accountDecision,'WAIT');assert.deepEqual(result.reasonCodes,['INTERNAL_DEMO_STAGE_COMPLETE_STOP_NEW_ENTRIES']);assert.equal(result.selectedOpportunityId,null);
+ const actual=facts();actual.phase.providerConfirmed=false;actual.phase.internalDemoConfirmed=true;assert.equal(deriveAccountObjectiveEvidence(actual,NOW).state,'WAIT','an internal flag does not approve actual firm rules');
+});

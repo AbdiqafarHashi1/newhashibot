@@ -44,7 +44,7 @@ async function action(body:Record<string,unknown>){
   if(!response.ok) throw new Error(`HTTP ${response.status}: ${message??'MT5 account action failed'}${code?` (${code})`:''}`);
   return {...data,httpStatus:response.status,backendCode:code} as MT5AccountActionResult;
 }
-export const connectMT5Account=(input:{broker:string;server:string;accountNumber:string;password:string;nickname:string;currency:string;leverage:number;accountType:'personal'|'prop'|'demo';executionMode:MT5ExecutionMode;ownerKind:'system'|'customer';credentialCapability:'investor'|'master';operational:boolean;monitorEnabled:boolean;policy?:Record<string,unknown>})=>action({action:'connect',...input});
+export const connectMT5Account=(input:{ownerId?:string;executionAccountId?:string;broker:string;server:string;accountNumber:string;password:string;nickname:string;currency:string;leverage:number;accountType:'personal'|'prop'|'demo';executionMode:MT5ExecutionMode;ownerKind:'system'|'customer';credentialCapability:'investor'|'master';operational:boolean;monitorEnabled:boolean;policy?:Record<string,unknown>})=>action({action:'connect',...input});
 export const setMT5Execution=(accountId:string,enabled:boolean)=>action({action:'set_execution',accountId,enabled});
 export const setMT5Mode=(accountId:string,mode:MT5ExecutionMode)=>action({action:'set_mode',accountId,mode});
 export const testMT5Connection=(accountId:string)=>action({action:'test_connection',accountId});

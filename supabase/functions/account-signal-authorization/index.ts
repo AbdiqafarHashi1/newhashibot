@@ -1,3 +1,4 @@
+import {signalBotToken} from '../_shared/signal-service-settings.ts';
 import {enqueueOwnerPersonalTrials} from '../_shared/owner-crypto-personal-market.ts';
 import {enqueueOwnerForexPhase3Trials} from '../_shared/owner-forex-phase3-market.ts';
 import {drainOwnerPersonalTrials} from '../_shared/owner-crypto-personal-dispatch.ts';
@@ -42,7 +43,7 @@ Deno.serve(async req=>{
      const queued=await db.rpc('enqueue_cell47_account_intents');
      if(queued.error)throw Error('CELL47_QUEUE_UNAVAILABLE');
      try{await enqueueCustomPropDemo(db);}catch(e){console.warn('CUSTOM_PROP_QUEUE_UNAVAILABLE',e instanceof Error?e.message:'UNKNOWN');}
-     cell47=await drainCell47Accounts(db,{enableBybit:Deno.env.get('CELL47_BYBIT_EXECUTION_ENABLED')==='true',telegramToken:Deno.env.get('TELEGRAM_BOT_TOKEN')??''});
+     cell47=await drainCell47Accounts(db,{enableBybit:Deno.env.get('CELL47_BYBIT_EXECUTION_ENABLED')==='true',telegramToken:await signalBotToken(db)});
     }catch{cell47={state:'CELL47_DRAIN_UNAVAILABLE'};}
    }
    let ownerPersonal:unknown=null;

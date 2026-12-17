@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle, LockKeyhole, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import { CommerceLayout } from '../../components/layout/CommerceLayout';
-import { MpesaCheckout } from '../../components/commerce/MpesaCheckout';
-import { WhopCheckout } from '../../components/commerce/WhopCheckout';
+import { ConfiguredCheckoutOptions } from '../../components/commerce/ConfiguredCheckoutOptions';
 import { SignalIntelligenceOverview } from '../../components/public/SignalIntelligence';
 import { ManualMpesaCheckout } from '../../components/commerce/ManualMpesaCheckout';
 
@@ -25,7 +24,7 @@ export default function Vip() {
     <SignalDemo />
     <SignalIntelligenceOverview/>
 
-    <section id="vip-purchase" className="scroll-mt-20 border-b border-zinc-800 bg-zinc-900/30 px-4 py-10 sm:px-6"><div className="mx-auto max-w-5xl"><div className="text-center"><p className="text-xs font-black uppercase tracking-widest text-emerald-400">Choose your VIP term</p><h2 className="mt-2 text-3xl font-black text-white">Pay, confirm access, link Telegram.</h2><p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Pay the confirmed amount, then send your transaction code and Telegram contact to our WhatsApp. We verify payment and help with registration and access. Your account shows the subscription status and next Telegram step.</p></div><div id="manual-mpesa" className="mx-auto mt-7 max-w-2xl scroll-mt-20"><ManualMpesaCheckout/></div><details className="mt-5 rounded-xl border border-zinc-800 p-4"><summary className="cursor-pointer text-sm font-bold text-zinc-200">Automatic and international checkout</summary><div className="mt-4 grid gap-4 lg:grid-cols-2"><MpesaCheckout termDays={30}/><WhopCheckout product="HASHIBOT_VIP_SIGNALS"/></div></details></div></section>
+    <section id="vip-purchase" className="scroll-mt-20 border-b border-zinc-800 bg-zinc-900/30 px-4 py-10 sm:px-6"><div className="mx-auto max-w-5xl"><div className="text-center"><p className="text-xs font-black uppercase tracking-widest text-emerald-400">Choose your VIP term</p><h2 className="mt-2 text-3xl font-black text-white">Choose your term. Create your account. Link Telegram after payment.</h2><p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Choose a term below, then create your account or sign in. Review an available payment method before paying. Once payment is verified, your account guides you through Telegram linking and admission.</p></div><div className="mx-auto mt-7 max-w-3xl"><ConfiguredCheckoutOptions/></div><details id="manual-mpesa" className="mt-5 scroll-mt-20 rounded-xl border border-zinc-800 p-4"><summary className="cursor-pointer text-sm font-bold text-zinc-200">Manual M-Pesa and existing receipt assistance</summary><div className="mt-4"><ManualMpesaCheckout/></div></details></div></section>
 
 
 

@@ -3,7 +3,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {resolveHubChat,hubAudience,telegramHubOverview,sendHubTest} from '../../supabase/functions/_shared/telegram-hub.ts';
 import {verifyAcquisitionDestination} from '../../supabase/functions/_shared/acquisition-destinations.ts';
 const channelDb=(row:any,error:any=null,policy:any={allowed:true,version:1,discarded_before:null})=>({
- rpc:async(name:string,args:unknown)=>{assert.equal(name,'check_telegram_content_policy');assert.deepEqual(args,{p_audience:'VIP_CRYPTO',p_category:'admin_alerts'});return {data:policy,error:null};},
+ rpc:async(name:string,args:unknown)=>{assert.equal(name,'check_telegram_content_policy');assert.deepEqual(args,{p_audience:'VIP_CRYPTO',p_category:'new_signals'});return {data:policy,error:null};},
  from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:row,error})})})})
 });
 test('saved hub mappings control delivery, pauses override environment and split VIP never shares legacy room',async()=>{

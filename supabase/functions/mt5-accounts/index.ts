@@ -125,6 +125,16 @@ Deno.serve(async req => {
       const requestedOwner = String(body.ownerId ?? user.id);
       if (!uuidPattern.test(requestedOwner)) throw new ApiError('INVALID_OWNER_ID', 'Owner ID must be a canonical UUID.', 400);
       if ((!isAdmin && requestedOwner !== user.id) || (!isAdmin && ownerKind === 'system')) throw new ApiError('OWNER_FORBIDDEN', 'Only an administrator can onboard an account for another owner or the system.', 403);
+      if(body.executionAccountId!==undefined){
+        const executionAccountId=String(body.executionAccountId);
+        if(!uuidPattern.test(executionAccountId))throw new ApiError('INVALID_EXECUTION_ACCOUNT_ID','Open MT5 setup from the selected execution account.',400);
+        const {data:execution,error:executionError}=await db.from('connected_execution_accounts').select('id,customer_id,provider,environment,account_mode').eq('id',executionAccountId).eq('customer_id',requestedOwner).maybeSingle();
+        if(executionError||!execution||!['MT5_PERSONAL','MT5_PROP'].includes(execution.provider)||!['demo','live'].includes(execution.environment))throw new ApiError('EXECUTION_ACCOUNT_SCOPE_REQUIRED','The selected MT5 execution account could not be verified.',403);
+        const expectedType=execution.environment==='demo'?'demo':execution.account_mode==='PERSONAL'?'personal':'prop';
+        const expectedMode=execution.environment==='demo'?'demo':execution.account_mode==='PERSONAL'?'personal':'prop_challenge';
+        if(ownerKind!=='customer'||accountType!==expectedType||executionMode!==expectedMode)throw new ApiError('EXECUTION_ACCOUNT_CLASSIFICATION_MISMATCH','Use the saved execution account environment and ownership.',422);
+        safeContext={...safeContext,execution_account_id:execution.id};
+      }
       safeContext = { ...safeContext, owner_id: requestedOwner, owner_kind: ownerKind, account_type: accountType, credential_capability: capability };
 
       // Resolve encryption before database work so configuration errors never leave a partial account.

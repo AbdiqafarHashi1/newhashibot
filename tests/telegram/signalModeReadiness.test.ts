@@ -76,11 +76,11 @@ test('OANDA analysis configuration does not require an MT5 runner and is still n
 
 test('the Admin readiness loader only reads and reports a failed source instead of inventing connected state',async()=>{
  const calls:string[]=[];
- const db={from(table:string){calls.push('read:'+table);const q:any={select:()=>q,eq:()=>q,limit:async()=>({data:[],error:table==='vip_signal_strategy_controls'?{message:'offline'}:null}),maybeSingle:async()=>({data:null,error:null})};return q;},rpc:async(name:string)=>{calls.push(name);return {data:[],error:null};}};
+ const db={from(table:string){calls.push('read:'+table);const q:any={select:()=>q,eq:()=>q,limit:async()=>({data:[],error:table==='vip_signal_strategy_controls'?{message:'offline'}:null}),maybeSingle:async()=>({data:null,error:null})};return q;},rpc:async(name:string)=>{calls.push(name);return {data:['load_hashibot_signal_runtime_settings','load_hashibot_signal_forex_connection'].includes(name)?null:[],error:null};}};
  const report=await loadSignalModeReadiness(db,k=>environment[k],now);
  assert.equal(report.scannerOnlyConfigurationReady,false);assert.equal(report.connectedDeliveryProven,false);
  assert.equal(report.checks.find(c=>c.key==='unavailable.controls')?.ready,false);
- assert.deepEqual(calls.filter(c=>!c.startsWith('read:')),['signal_mode_schedule_state','ai_consumer_profile_catalog','ai_consumer_profile_demand','signal_mode_free_guide_state']);
+ assert.deepEqual(calls.filter(c=>!c.startsWith('read:')),['load_hashibot_signal_runtime_settings','load_hashibot_signal_forex_connection','signal_mode_schedule_state','hashibot_signal_schedule_auth_status','ai_consumer_profile_catalog','ai_consumer_profile_demand','signal_mode_free_guide_state']);
 });
 
 test('legacy preparation alone cannot claim AI readiness and source pause is separate from scanner pause',()=>{
@@ -90,7 +90,7 @@ test('legacy preparation alone cannot claim AI readiness and source pause is sep
  assert.equal(missing.ai.accountExecutionProven,false);
  const sourceOn=assessSignalModeReadiness(prepared(),k=>k==='VIP_ARBITRATION_MODE'?'SHADOW':environment[k],now);
  assert.equal(sourceOn.ai.sourceMode,'PUBLISH');assert.equal(sourceOn.ai.independentSourceControl,true);
- assert.match(sourceOn.checks.find(c=>c.key==='VIP_ARBITRATION_MODE')!.reason,/does not pause/);
+ assert.match(sourceOn.checks.find(c=>c.key==='VIP_ARBITRATION_MODE')!.reason,/OFF and SHADOW hold new subscriber entries/);
 });
 
 test('the Signals feature includes shared model-role, key and allowance dependencies',()=>{

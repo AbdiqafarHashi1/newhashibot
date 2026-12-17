@@ -7,6 +7,7 @@ import { fxPractical } from './practical-strategies.ts';
 import { conditionalWatchFeed } from '../conditional-watch-feed.ts';
 import { decodeNativeKline } from '../native-kline.ts';
 import { createSignalForexReader, assertSignalForexStateSource, type SignalForexReader } from '../signal-forex-feed.ts';
+import {createConfiguredSignalForexReader} from '../signal-forex-settings.ts';
 import { captureForexCalendar, readForexCalendar } from './forex-calendar.ts';
 import { forexChartCost, forexChartCostVersion } from './forex-reference-cost.ts';
 import { halfHourBars, signalModeStrategies } from './forex-signal-mode.ts';
@@ -84,7 +85,6 @@ export async function runVipBatch(db: any, options: {
 }):Promise<VipBatchStats> {
   const workerStarted = Date.now();
   const now = options.now ?? workerStarted, fetcher = options.fetcher ?? fetch;
-  const forexReader = options.signalForexReader ?? createSignalForexReader(db, { now, fetcher, feedIdentity: options.feedIdentity });
   const shadow = options.mode === 'SHADOW';
   const stepWidth = shadow ? WIDTH['5m'] : WIDTH['15m'];
   const at = Math.floor(now / stepWidth) * stepWidth;
@@ -96,6 +96,8 @@ export async function runVipBatch(db: any, options: {
   const previous: EngineState = saved.state.at === undefined ? initialState() : saved.state;
   const openForex = [...Object.values(previous.pending), ...Object.values(previous.active),
     ...Object.values(previous.signalPending ?? {}).map(w => w.plan)].some(p => !p.symbol.endsWith('USDT'));
+  const forexOptions={now,fetcher,feedIdentity:options.feedIdentity};
+  const forexReader=options.signalForexReader??(options.forex||openForex?await createConfiguredSignalForexReader(db,forexOptions):createSignalForexReader(db,forexOptions));
   assertSignalForexStateSource(previous, forexReader, openForex);
   const sourceEvents = <T extends { symbol: string; management?: string }>(events: T[]) => events.map(event => event.symbol.endsWith('USDT') ?
     { ...event, price_basis: event.management==='DAILY_SPOT_TRAIL'?'Binance Spot reference':'Binance USD-M perpetual reference',

@@ -1,0 +1,113 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolveSignalEnvironment,signalConnectionStatus,signalValuesForSave,signalBotToken,type SignalConnection} from '../../supabase/functions/_shared/signal-service-settings.ts';
+import {inspectSignalConnection,handleSignalSetupAction} from '../../supabase/functions/_shared/signal-setup-admin.ts';
+import {signalConnectionInspection} from '../../supabase/functions/_shared/signal-connection-inspection.ts';
+import {canonicalTelegramReply,canonicalTelegramEditAllowed} from '../../supabase/functions/_shared/telegram-reply-target.ts';
+import {safeTelegramError} from '../../supabase/functions/_shared/telegram-safe-errors.ts';
+import {customerTelegramLink} from '../../supabase/functions/_shared/customer-telegram-link.ts';
+import {verifyAcquisitionDestination} from '../../supabase/functions/_shared/acquisition-destinations.ts';
+import {verifyHubChannel} from '../../supabase/functions/_shared/telegram-hub.ts';
+import {TelegramCanonicalTransport} from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
+import {processCanonicalPublicationBatch} from '../../supabase/functions/_shared/canonical-publication-worker.ts';
+
+const token='123456789:synthetic_token_for_offline_test_only';
+const key='sk-synthetic_key_for_offline_test_only';
+const saved=(values:Record<string,string>,verified=true):SignalConnection=>({revision:3,verified_revision:verified?3:null,verified_at:verified?'2026-12-16T00:00:00Z':null,identity:{},last_error:null,values});
+const fallback=(name:string)=>({OPENAI_API_KEY:'existing-env-key',TELEGRAM_BOT_TOKEN:'existing-env-token',UNRELATED:'preserved'}[name]);
+
+test('existing environment remains authoritative until explicit Vault override; unverified replacements fail closed',()=>{
+ assert.equal(resolveSignalEnvironment({},fallback)('OPENAI_API_KEY'),'existing-env-key');
+ const config={OPENAI:saved({OPENAI_API_KEY:key},false)};
+ assert.equal(resolveSignalEnvironment(config,fallback)('OPENAI_API_KEY'),undefined);
+ assert.equal(resolveSignalEnvironment(config,fallback,true)('OPENAI_API_KEY'),key);
+ assert.equal(resolveSignalEnvironment(config,fallback)('TELEGRAM_BOT_TOKEN'),'existing-env-token');
+ assert.equal(resolveSignalEnvironment(config,fallback)('UNRELATED'),'preserved');
+ assert.deepEqual(signalValuesForSave('OPENAI',{OPENAI_API_KEY:''}),{});
+ assert.throws(()=>signalValuesForSave('OPENAI',{SUPABASE_SERVICE_ROLE_KEY:'blocked'}),/FIELDS_INVALID/);
+ assert.throws(()=>signalValuesForSave('TELEGRAM',{TELEGRAM_BOT_TOKEN:'invalid'}),/FIELDS_INVALID/);
+});
+
+test('browser status returns presence only and model changes invalidate current model proof',()=>{
+ const connection={...saved({OPENAI_API_KEY:key}),identity:{model:'model-before'}};
+ const status=signalConnectionStatus('OPENAI',connection,fallback,'model-after');
+ assert.equal(status.configured,true);assert.equal(status.state,'PRESENT_UNVERIFIED');assert.equal(status.last_error,'MODEL_CHECK_REQUIRED');
+ assert.equal(JSON.stringify(status).includes(key),false);
+ assert.equal(signalConnectionStatus('OPENAI',connection,fallback,'model-before').state,'AUTH_VERIFIED');
+ assert.equal(signalConnectionStatus('OPENAI',undefined,fallback).state,'PRESENT_UNVERIFIED');
+});
+
+test('auth checks use getMe and retrieve model only, never generation or messages, and redact URL exceptions',async()=>{
+ const calls:{url:string;method:string}[]=[];
+ const fetcher:typeof fetch=async(url,init)=>{calls.push({url:String(url),method:init?.method??'GET'});return new Response(JSON.stringify(String(url).includes('openai')?{id:'model-test'}:{ok:true,result:{is_bot:true,id:123456789,username:'synthetic_bot'}}));};
+ const env=(name:string)=>name==='OPENAI_API_KEY'?key:name==='TELEGRAM_BOT_TOKEN'?token:undefined;
+ assert.equal((await inspectSignalConnection('OPENAI',env,'model-test',fetcher)).verified,true);
+ assert.equal((await inspectSignalConnection('TELEGRAM',env,'',fetcher)).verified,true);
+ assert(calls.every(call=>call.method==='GET'));
+ assert(calls[0].url.endsWith('/v1/models/model-test'));assert(calls[1].url.endsWith('/getMe'));
+ const failing:typeof fetch=async(url)=>{throw Error('Failed at '+String(url));};
+ const failure=await inspectSignalConnection('TELEGRAM',env,'',failing);
+ assert.equal(failure.error,'CONNECTION_CHECK_FAILED');assert(!JSON.stringify(failure).includes(token));
+ await assert.rejects(customerTelegramLink({},token,false,failing),error=>!String(error).includes(token));
+ await assert.rejects(verifyAcquisitionDestination(token,'-100123',failing),/TELEGRAM_PERMISSION_CHECK_FAILED/);
+ assert.equal(safeTelegramError(Error('GET https://api.telegram.org/bot'+token+'/getMe')),'TELEGRAM_REQUEST_UNAVAILABLE');
+});
+
+test('connection_status handles all failures before the engine generation or alert-delivery paths',async()=>{
+ let rpc=0,fetches=0;
+ const db={rpc:async()=>{rpc++;return {data:null,error:Error('store temporarily unavailable')}}};
+ assert.equal(await signalConnectionInspection(db,{action:'scheduled'},fallback),null);assert.equal(rpc,0);
+ const status=await signalConnectionInspection(db,{action:'connection_status',verify:true},fallback,async()=>{fetches++;throw Error('Unexpected network')});
+ assert.equal(status?.state,'UNAVAILABLE');assert.equal(fetches,0);assert.equal(status?.no_generation,true);assert.equal(status?.no_message,true);
+ const engine=await readFile('supabase/functions/intelligence-engine/index.ts','utf8');
+ assert(engine.indexOf('authorizeInternalOrAdmin(req, supabase)')<engine.indexOf('await signalConnectionInspection'));
+ assert(engine.indexOf('if (inspection) return')<engine.indexOf('await professionalSignalProgramEnabled'));
+ assert(engine.indexOf('if (inspection) return')<engine.indexOf('const output = await generateIntelligenceWhenAllowed'));
+ assert(engine.includes("error:'UNKNOWN_ACTION'"));
+});
+
+test('legacy verification never copies a secret or mutates a setting; concurrent revisions reject before provider call',async()=>{
+ const rpcs:string[]=[];
+ const db={rpc:async(name:string)=>{rpcs.push(name);return{data:{},error:null}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{provider:'openai',analysis_model:'model-test'},error:null})})})})};
+ const result=await handleSignalSetupAction(db,'actor',{action:'VERIFY_SIGNAL_CONNECTION',service:'OPENAI',expected_revision:0},()=>key,async()=>new Response(JSON.stringify({id:'model-test'})));
+ assert.equal(result.state,'AUTH_VERIFIED');assert.equal(result.persistent,false);assert.deepEqual(rpcs,['load_hashibot_signal_connections']);
+ await assert.rejects(handleSignalSetupAction(db,'actor',{action:'SAVE_SIGNAL_CONNECTION',service:'OPENAI',expected_revision:1,values:{OPENAI_API_KEY:key}},fallback),/CHANGED_RELOAD/);
+});
+
+test('native management gets optional empty notification token on outage while durable publication retries',async()=>{
+ const db={rpc:async()=>{throw Error('temporary store outage')}};
+ assert.equal(await signalBotToken(db),'');
+ await assert.rejects(signalBotToken(db,true),/SIGNAL_CONNECTIONS_UNAVAILABLE/);
+ let network=0;const transport=new TelegramCanonicalTransport(db,async()=>{network++;throw Error('Unexpected network')});
+ const result=await transport.send({destination:'vip_crypto',customerId:null,text:'test',identity:'reserved-test'});
+ assert.equal(result.kind,'retry');assert.equal(network,0);
+});
+
+test('reply and edit require same-room receipt proof; missing parents never become standalone messages',async()=>{
+ const same={rpc:async()=>({data:{required:true,reply_message_id:'42',reply_chat_id:'-100123'},error:null})};
+ assert.deepEqual(await canonicalTelegramReply(same,'part','vip_crypto','-100123'),{message_id:42,allow_sending_without_reply:false});
+ await assert.rejects(canonicalTelegramReply(same,'part','vip_crypto','-100999'),/PROOF_UNAVAILABLE/);
+ await assert.rejects(canonicalTelegramReply({rpc:async()=>({data:{required:true},error:null})},'part','vip_crypto','-100123'),/ORIGINAL_MESSAGE_REQUIRED/);
+ await assert.rejects(canonicalTelegramEditAllowed({rpc:async()=>({data:false,error:null})},'part','vip_crypto','-100999','42'),/ROOM_PROOF_REQUIRED/);
+ const claims:any[]=[{id:'work',entityType:'signal',entityId:'signal',eventType:'SIGNAL_QUALIFIED',eventVersion:2,destination:'vip_crypto',customerId:null,attemptCount:0,leaseToken:'lease'}];
+ let sends=0;const completed:any[]=[];
+ const result=await processCanonicalPublicationBatch({workerId:'test',store:{claim:async()=>claims,loadTruth:async()=>({...claims[0],occurredAt:new Date().toISOString(),payload:{}}),reservePart:async()=>({state:'SEND',deliveryId:'part',operation:'EDIT',previousMessageId:'42'}),finishPart:async(value)=>{completed.push(value)},finishClaim:async()=>{}},transport:{send:async()=>{sends++;return{kind:'accepted',messageId:'99'}},edit:async()=>({kind:'missing_original',reason:'missing'})},render:()=>[{text:'existing plan update'}]});
+ assert.equal(sends,0);assert.equal(result[0].state,'SUPPRESSED');assert.equal(completed[0].reason,'ORIGINAL_MESSAGE_MISSING_REVIEW_REQUIRED');
+});
+
+test('transport holds cross-room edit before a colliding message id can reach Telegram',async()=>{
+ let sent=0;
+ const db={rpc:async(name:string)=>({data:name==='load_hashibot_signal_connections'?{TELEGRAM:saved({TELEGRAM_BOT_TOKEN:token})}:name==='authorize_canonical_telegram_dispatch'?{allowed:true}:false,error:null}),from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{chat_id:'-100999',enabled:true,bot_permission_verified_at:'2026-12-16T00:00:00Z'},error:null})})})})};
+ const result=await new TelegramCanonicalTransport(db,async()=>{sent++;throw Error('must not send')}).edit({destination:'vip_crypto',customerId:null,text:'update',identity:'new-part',messageId:'42'});
+ assert.equal(result.kind,'suppressed');assert.equal(sent,0);
+});
+
+test('room permission proof uses token and revision from one snapshot despite an older caller environment',async()=>{
+ const requests:string[]=[];let revision=0;
+ const db={rpc:async(name:string,args:any)=>{if(name==='load_hashibot_signal_connections')return{data:{TELEGRAM:saved({TELEGRAM_BOT_TOKEN:token})},error:null};revision=args.p_bot_revision;return{data:true,error:null}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{chat_id:'-100123'},error:null})})})})};
+ await verifyHubChannel(db,()=> '999999:older_token_that_must_not_be_used','actor','VIP_CRYPTO',async(url)=>{
+  requests.push(String(url));return new Response(JSON.stringify({ok:true,result:String(url).endsWith('/getMe')?{id:123456789}:String(url).endsWith('/getChat')?{id:-100123,type:'channel',title:'Test'}:{status:'administrator',can_post_messages:true,can_invite_users:true,can_restrict_members:true}}));
+ });
+ assert.equal(revision,3);assert(requests.every(url=>url.includes(token)));assert(requests.every(url=>!url.includes('older_token')));
+});

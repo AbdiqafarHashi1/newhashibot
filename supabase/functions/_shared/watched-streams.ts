@@ -16,7 +16,7 @@ export function watchedDiscoveryStreams(definitions:readonly StrategyDefinition[
 }
 /** Frozen source identity outlives the approval that admitted a position. */
 export function watchedLifecycleTasks(open:readonly {symbol:string;timeframe:WatchTimeframe;state?:{source?:string}}[]):WatchStream[]{
- return open.map(s=>({symbol:s.symbol,tf:s.timeframe,...(conditionalMarket(s.symbol)==='crypto'&&s.state?.source?{source:s.state.source}:{}),manageOnly:true}));
+ return open.map(s=>({symbol:s.symbol,tf:s.timeframe,...(s.state?.source?{source:s.state.source}:{}),manageOnly:true}));
 }
 
 /** Keep the original watch surface and add every enabled release's exact stream scope. */

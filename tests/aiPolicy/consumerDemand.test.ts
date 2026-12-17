@@ -1,3 +1,4 @@
+import {resolveSignalRuntimeSettings} from '../../supabase/functions/_shared/signal-runtime-settings.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseAiConsumerDemand} from '../../supabase/functions/_shared/ai-consumer-demand.ts';
@@ -98,11 +99,22 @@ test('one request covers five core coins, five observed trend candidates and six
    throw Error('UNEXPECTED_RPC:'+name);
   }};
  const candles=(symbol:string,frame:AiContextFrame)=>Array.from({length:100},(_,i)=>{const width=AI_CONTEXT_FRAME_MS[frame],at=Math.floor(now/width)*width-(99-i)*width,close=symbol==='PEPEUSDT'?100:100+i;return {at,open:close-.1,high:close+1,low:close-1,close,volume:10000};});
- const result=await discoverAiOpportunities(db,{now:()=>now,fetcher:async url=>{const params=new URL(String(url)).searchParams,symbol=params.get('symbol')!,frame=params.get('interval') as AiContextFrame;queried.push(symbol+':'+frame);return new Response(JSON.stringify(candles(symbol,frame).map(b=>[b.at-AI_CONTEXT_FRAME_MS[frame],b.open,b.high,b.low,b.close,b.volume,b.at-1,1000000,100,5000,500000,'0'])),{status:200});},
+ const options:Parameters<typeof discoverAiOpportunities>[1]={now:()=>now,fetcher:async url=>{const params=new URL(String(url)).searchParams,symbol=params.get('symbol')!,frame=params.get('interval') as AiContextFrame;queried.push(symbol+':'+frame);return new Response(JSON.stringify(candles(symbol,frame).map(b=>[b.at-AI_CONTEXT_FRAME_MS[frame],b.open,b.high,b.low,b.close,b.volume,b.at-1,1000000,100,5000,500000,'0'])),{status:200});},
   forexReader:{provider:'mt5',identity:'mt5:fixture',configurationError:null,priceBasis:'MT5 owner feed bid · reference price',async load(symbol,frame){queried.push(symbol+':'+frame);return {source:'fixture',error:null,candles:candles(symbol,frame as AiContextFrame).map(b=>({...b,symbol,timeframe:frame,market_type:'forex' as const,source:'fixture',open_time:new Date(b.at-AI_CONTEXT_FRAME_MS[frame as AiContextFrame]).toISOString()}))};}},
-  generate:async(d,input,p)=>generateAiOpportunities(d,input,p,async()=>{modelCalls++;const response=await opportunityResponse(input);response.structured={classification:'NO_OPPORTUNITY',assessment:'The supplied market evidence does not yet establish a qualifying conditional setup.',uncertainty:'The next completed candles may change the available evidence.',plans:[]};response.text=JSON.stringify(response.structured);return response;},()=>now)});
+  generate:async(d,input,p)=>generateAiOpportunities(d,input,p,async()=>{modelCalls++;const response=await opportunityResponse(input);response.structured={classification:'NO_OPPORTUNITY',assessment:'The supplied market evidence does not yet establish a qualifying conditional setup.',uncertainty:'The next completed candles may change the available evidence.',plans:[]};response.text=JSON.stringify(response.structured);return response;},()=>now)};
+ const result=await discoverAiOpportunities(db,options);
  assert.equal(result.status,'NO_OPPORTUNITY',JSON.stringify(result));assert.equal(modelCalls,1);assert.equal(queried.length,69);assert.equal(new Set(queried).size,queried.length);assert.equal(inputs.length,1);
  const input=inputs[0];assert.equal(input.consumerProfileRevision,2);assert(input.consumerProfiles.every((p:any)=>p.revision===2));assert.equal(input.observations.length,16);
  const symbols=input.observations.map((o:any)=>o.symbol);for(const s of [...AI_CORE_CRYPTO_SYMBOLS,...AI_FOCUSED_FOREX_SYMBOLS])assert(symbols.includes(s));
  const trend=input.evidence.filter((e:any)=>e.kind==='AI_TREND_CANDIDATE');assert.equal(trend.length,5);assert(trend.every((e:any)=>e.facts.quoteVolume24h===96000000));assert(!symbols.includes('PEPEUSDT'));
+ queried.length=0;
+ const runtime=resolveSignalRuntimeSettings({revision:1,lane:'PUBLISH',source_mode:'AI_ONLY',markets:['crypto'],crypto_symbol_budget:5},()=>undefined);
+ const bounded=await discoverAiOpportunities(db,{...options,runtime,forexReader:{...options.forexReader!,load:async()=>{throw Error('UNEXPECTED_FOREX_READ')}}});
+ assert.equal(bounded.status,'NO_OPPORTUNITY',JSON.stringify(bounded));assert.equal(modelCalls,2);
+ assert.equal(queried.length,20);assert.equal(new Set(queried.map(q=>q.split(':')[0])).size,5);
+ assert(queried.every(q=>q.split(':')[0].endsWith('USDT')));assert.equal(inputs[1].consumerScopes.some((scope:any)=>scope.profileId.endsWith('_FOREX')),false);
+ assert.equal(inputs[1].policyHash,inputs[0].policyHash,'The ceiling must not rewrite the saved policy/hash');
+ queried.length=0;program.valid_until=new Date(now-1).toISOString();
+ const expired=await discoverAiOpportunities(db,{...options,runtime});assert.equal(expired.reason,'AI_OPPORTUNITY_PROGRAM_INACTIVE');assert.equal(modelCalls,2);assert.deepEqual(queried,[]);
+
 });

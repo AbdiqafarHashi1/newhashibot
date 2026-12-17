@@ -1,0 +1,119 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+
+async function fixture(){
+ const db=new PGlite();
+ await db.exec(`
+ create role anon;create role authenticated;create role service_role;
+ create schema auth;create schema hashibot_private;create schema vault;create schema cron;
+ create function auth.role() returns text language sql as $$select coalesce(nullif(current_setting('request.jwt.claim.role',true),''),'service_role')$$;
+ create table auth.users(id uuid primary key,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz);
+ create table public.hashibot_profiles(id uuid primary key,role text);
+ create table public.profiles(id uuid primary key,role text,customer_data text);
+ create table vault.secrets(id uuid primary key default gen_random_uuid(),name text,secret text);
+ create view vault.decrypted_secrets as select id,name,secret as decrypted_secret from vault.secrets;
+ create function vault.create_secret(p_secret text,p_name text,p_description text) returns uuid language plpgsql as $$declare ref uuid;begin insert into vault.secrets(secret,name) values(p_secret,p_name) returning id into ref;return ref;end$$;
+ create function vault.update_secret(p_id uuid,p_secret text) returns void language sql as $$update vault.secrets set secret=p_secret where id=p_id$$;
+ create table public.ai_generation_budget_policy(id integer primary key,enabled boolean,updated_by uuid,updated_at timestamptz);
+ create table public.telegram_audience_configuration(audience text primary key,chat_id text,enabled boolean,bot_permission_verified_at timestamptz,updated_at timestamptz);
+ create table public.phase_o_destinations(id uuid primary key default gen_random_uuid(),platform text,enabled boolean,permission_verified_at timestamptz,configuration_state text);
+ create table public.telegram_hub_audit(id uuid default gen_random_uuid(),actor_id uuid,action text,audience text,details jsonb);
+ create table public.signal_publication_work(id uuid primary key default gen_random_uuid(),entity_type text,entity_id uuid,event_type text,event_version integer,destination text,event_key text,status text,lease_expires_at timestamptz);
+ create table public.canonical_lifecycle_events(id uuid primary key default gen_random_uuid(),event_key text,event_type text,event_version integer,signal_id uuid,occurred_at timestamptz,payload jsonb);
+ create table public.canonical_telegram_delivery_parts(id uuid primary key default gen_random_uuid(),publication_work_id uuid,message_identity text,state text,message_part integer,operation text,edited_from_message_id text,telegram_message_id text,telegram_chat_id text,first_delivered_message_id text,first_delivered_chat_id text,first_delivered_at timestamptz,created_at timestamptz default now());
+ create function hashibot_private.check_telegram_content_policy(text,text) returns jsonb language sql as $$select '{"allowed":true}'::jsonb$$;
+ create function public.verify_release1_telegram_channel(p_actor uuid,p_audience text,p_expected text,p_verified text,p_at timestamptz) returns boolean language plpgsql as $$begin update public.telegram_audience_configuration set enabled=true,chat_id=p_verified,bot_permission_verified_at=p_at where audience=p_audience and chat_id=p_expected;return found;end$$;
+ create table cron.job(jobid bigint primary key,jobname text,schedule text,active boolean,command text);
+ create function cron.alter_job(p_jobid bigint,schedule text default null,active boolean default null) returns void language sql as $$update cron.job set schedule=coalesce($2,cron.job.schedule),active=coalesce($3,cron.job.active) where jobid=$1$$;
+ `);
+ for(const name of ['20261216132936_signal_secure_connections.sql','20261216132944_signal_channel_threads.sql','20261216132951_signal_paused_setup.sql'])await db.exec(await readFile('supabase/migrations/'+name,'utf8'));
+ return db;
+}
+
+test('secure settings require service + confirmed HashiBot admin, enforce revision, pause replacements and preserve Beirut',async()=>{
+ const db=await fixture();try{
+ const actor=crypto.randomUUID(),beirut=crypto.randomUUID();
+ await db.query('insert into auth.users values($1,now(),null,null),($2,now(),null,null)',[actor,beirut]);
+ await db.query("insert into hashibot_profiles values($1,'admin')",[actor]);
+ await db.query("insert into profiles values($1,'admin','Beirut untouched'),($2,'customer','shared login unchanged')",[actor,beirut]);
+ await db.exec("insert into ai_generation_budget_policy values(1,true,null,now());insert into telegram_audience_configuration values('VIP_CRYPTO','-100123',true,now(),now());insert into phase_o_destinations(platform,enabled,permission_verified_at,configuration_state) values('TELEGRAM',true,now(),'READY')");
+ const before=(await db.query('select jsonb_agg(p order by id) as records from profiles p')).rows[0].records;
+ const save=(service,revision,values,who=actor)=>db.query('select save_hashibot_signal_connection($1,$2,$3,$4) as result',[who,service,revision,JSON.stringify(values)]);
+ await assert.rejects(save('OPENAI',0,{OPENAI_API_KEY:'sk-synthetic_test_key_at_least_twenty'},beirut),/CONFIRMED_HASHIBOT_ADMIN/);
+ await db.query("update auth.users set email_confirmed_at=null where id=$1",[actor]);
+ await assert.rejects(save('OPENAI',0,{OPENAI_API_KEY:'sk-synthetic_test_key_at_least_twenty'}),/CONFIRMED_HASHIBOT_ADMIN/);
+ await db.query('update auth.users set email_confirmed_at=now() where id=$1',[actor]);
+ assert.equal((await save('OPENAI',0,{OPENAI_API_KEY:'sk-synthetic_test_key_at_least_twenty'})).rows[0].result.revision,1);
+ assert.equal((await db.query('select enabled from ai_generation_budget_policy')).rows[0].enabled,false);
+ await assert.rejects(save('OPENAI',0,{OPENAI_API_KEY:'sk-synthetic_new_key_at_least_twenty'}),/CHANGED_RELOAD/);
+ await assert.rejects(save('OPENAI',1,{SUPABASE_SERVICE_ROLE_KEY:'not permitted'}),/FIELDS_INVALID/);
+ assert.equal((await save('OPENAI',1,{OPENAI_API_KEY:''})).rows[0].result.state,'UNCHANGED');
+ await save('TELEGRAM',0,{TELEGRAM_BOT_TOKEN:'123456789:synthetic_bot_token_at_least_twenty'});
+ const raw=(await db.query('select load_hashibot_signal_connections() as result')).rows[0].result;
+ assert.equal(raw.TELEGRAM.values.TELEGRAM_WEBHOOK_SECRET.length,64);assert.equal(raw.TELEGRAM.values.TELEGRAM_WORKER_SECRET.length,64);
+ assert.equal((await db.query('select enabled from telegram_audience_configuration')).rows[0].enabled,false);
+ const verify=(revision)=>db.query("select record_hashibot_signal_verification($1,'TELEGRAM',$2,true,'{\"bot_id\":\"123456789\",\"bot_username\":\"test_bot\"}',null) as result",[actor,revision]);
+ await verify(1);
+ await assert.rejects(verify(0),/CHANGED_RELOAD/);
+ await db.query("select verify_hashibot_signal_room($1,'VIP_CRYPTO','-100123','-100123',now(),1)",[actor]);
+ const room=(await db.query('select enabled,bot_permission_verified_at from telegram_audience_configuration')).rows[0];
+ assert.equal(room.enabled,false);assert(room.bot_permission_verified_at);
+ await save('TELEGRAM',1,{TELEGRAM_BOT_TOKEN:'987654321:replacement_bot_token_at_least_twenty'});
+ await assert.rejects(db.query("select verify_hashibot_signal_room($1,'VIP_CRYPTO','-100123','-100123',now(),1)",[actor]),/CHANGED_RELOAD/);
+ assert.deepEqual((await db.query('select jsonb_agg(p order by id) as records from profiles p')).rows[0].records,before);
+ for(const role of ['anon','authenticated']){
+  const grants=(await db.query("select has_function_privilege($1,'public.load_hashibot_signal_connections()','execute') as read,has_function_privilege($1,'public.save_hashibot_signal_connection(uuid,text,integer,jsonb)','execute') as write,has_table_privilege($1,'hashibot_private.signal_service_connections','select') as direct",[role])).rows[0];
+  assert.deepEqual(grants,{read:false,write:false,direct:false});
+ }
+ await db.exec("set request.jwt.claim.role='authenticated'");
+ await assert.rejects(db.query('select load_hashibot_signal_connections()'),/SERVICE_ROLE_REQUIRED/);
+ }finally{await db.close()}
+});
+
+async function event(db,type,payload,key=crypto.randomUUID(),version=1){
+ return (await db.query('insert into canonical_lifecycle_events(event_key,event_type,event_version,occurred_at,payload) values($1,$2,$3,now(),$4) returning id',[key,type,version,JSON.stringify(payload)])).rows[0].id;
+}
+async function work(db,id,{type='AI_OPPORTUNITY',version=1,status='sent',chat='-100123',message='42',identity=crypto.randomUUID(),operation='SEND',edited=null}={}){
+ const wid=(await db.query("insert into signal_publication_work(entity_type,entity_id,event_type,event_version,destination,status,lease_expires_at) values('lifecycle_event',$1,$2,$3,'vip_crypto',$4,now()+interval '1 hour') returning id",[id,type,version,status])).rows[0].id;
+ await db.query('insert into canonical_telegram_delivery_parts(publication_work_id,message_identity,state,message_part,operation,edited_from_message_id,telegram_message_id,telegram_chat_id,first_delivered_chat_id,first_delivered_message_id) values($1,$2,$3,0,$4,$5,$6,$7,$7,$6)',[wid,identity,status==='sent'?'DELIVERED':'RESERVED',operation,edited,status==='sent'?message:null,status==='sent'?chat:null]);
+ return identity;
+}
+
+test('actual reply SQL binds plan lineage and room, rejects remapped roots and cross-room edits',async()=>{
+ const db=await fixture();try{
+ const base={opportunity_id:crypto.randomUUID(),plan_hash:'same_hash'};
+ const watch=await event(db,'AI_OPPORTUNITY',{...base,event_type:'WATCH'});await work(db,watch);
+ const active=await event(db,'AI_OPPORTUNITY',{...base,event_type:'ACTIVE'});const activeIdentity=await work(db,active,{status:'processing'});
+ const reply=async(identity,chat)=>(await db.query("select canonical_telegram_reply_target($1,'vip_crypto',$2) as result",[identity,chat])).rows[0].result;
+ assert.deepEqual(await reply(activeIdentity,'-100123'),{required:true,reply_message_id:'42',reply_chat_id:'-100123'});
+ assert.deepEqual(await reply(activeIdentity,'-100999'),{required:true,reply_message_id:null,reply_chat_id:null});
+ const first=await event(db,'AI_OPPORTUNITY',{opportunity_id:crypto.randomUUID(),plan_hash:'other',event_type:'ACTIVE'});
+ assert.equal((await reply(await work(db,first,{status:'processing'}),'-100123')).required,false);
+ const orphan=await event(db,'AI_OPPORTUNITY',{opportunity_id:crypto.randomUUID(),plan_hash:'orphan',event_type:'SL'});
+ const held=await reply(await work(db,orphan,{status:'processing'}),'-100123');assert.equal(held.required,true);assert.equal(held.reply_message_id,null);
+ const editIdentity=await work(db,watch,{status:'processing',version:2,operation:'EDIT',edited:'42'});
+ const allowed=async(chat)=>(await db.query("select canonical_telegram_edit_allowed($1,'vip_crypto',$2,'42') as allowed",[editIdentity,chat])).rows[0].allowed;
+ assert.equal(await allowed('-100123'),true);assert.equal(await allowed('-100999'),false);
+ assert.equal((await db.query("select hashibot_private.check_telegram_content_policy('VIP_CRYPTO','admin_alerts') as result")).rows[0].result.allowed,false);
+ assert.equal((await db.query("select hashibot_private.check_telegram_content_policy('ADMIN','admin_alerts') as result")).rows[0].result.allowed,true);
+ await db.exec("set request.jwt.claim.role='authenticated'");
+ await assert.rejects(reply(activeIdentity,'-100123'),/SERVICE_ROLE_REQUIRED/);
+ }finally{await db.close()}
+});
+
+test('pilot reuses exactly three paused jobs with hourly discovery and leaves other modes and cron commands untouched',async()=>{
+ const db=await fixture();try{
+ const actor=crypto.randomUUID();await db.query('insert into auth.users values($1,now(),null,null)',[actor]);await db.query("insert into hashibot_profiles values($1,'admin')",[actor]);
+ await db.exec("insert into cron.job values(1,'hashibot_scheduled_market_scanner_5m','*/5 * * * *',false,'existing_scanner_auth'),(2,'hashibot_conditional_watch_1m','* * * * *',false,'existing_watcher_auth'),(3,'hashibot_reporting_1m','* * * * *',false,'existing_reporting_auth'),(4,'hashibot_bybit_monitor_1m','* * * * *',true,'protected_native_monitor'),(5,'beirut_job','* * * * *',true,'preserve_beirut')");
+ const before=(await db.query('select jobid,command from cron.job order by jobid')).rows;
+ const result=(await db.query('select prepare_hashibot_signal_pilot($1) as result',[actor])).rows[0].result;
+ assert.equal(result.state,'PREPARED_PAUSED');assert.equal(result.jobs.length,3);assert(result.jobs.every(job=>job.active===false));
+ assert.equal((await db.query('select schedule from cron.job where jobid=1')).rows[0].schedule,'0 * * * *');
+ assert.deepEqual((await db.query('select jobid,command from cron.job order by jobid')).rows,before);
+ assert.deepEqual((await db.query('select active from cron.job where jobid in(4,5) order by jobid')).rows,[{active:true},{active:true}]);
+ await db.exec('update cron.job set active=true where jobid=2');
+ await assert.rejects(db.query('select prepare_hashibot_signal_pilot($1)',[actor]),/PAUSE_SELECTED_SIGNAL_JOBS_FIRST/);
+ }finally{await db.close()}
+});
