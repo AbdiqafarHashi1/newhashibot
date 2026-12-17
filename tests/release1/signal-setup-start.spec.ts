@@ -3,9 +3,11 @@ import {authenticateAdministrator,fulfillAdministratorIdentity} from './support/
 import {SIGNAL_PILOT_JOBS} from '../../src/lib/signalSetupFlow';
 import {assessSignalModeReadiness} from '../../supabase/functions/_shared/signal-mode-readiness';
 
-async function fixture(page:Page,{missing=false,failReadback=false}={}){
+type CredentialFixture={saveGate?:Promise<void>;saveError?:string;failReadback?:boolean;verificationError?:string};
+async function fixture(page:Page,{missing=false,failReadback=false,credential}:{missing?:boolean;failReadback?:boolean;credential?:CredentialFixture}={}){
  await authenticateAdministrator(page);
  const date=(days:number)=>new Date(Date.now()+days*86400000).toISOString(),actions:Record<string,any>[]=[];
+ let credentialSaved=false;
  const snapshot:any={state:'OK',observed_at:date(0),unavailable:[],connections:['OPENAI','TELEGRAM'].map(service=>({service,source:'VAULT',state:missing?'PRESENT_UNVERIFIED':'AUTH_VERIFIED',revision:1,configured:!missing,verified_at:missing?null:date(0),identity:{},last_error:null,fields:{}})),
   runtime:{lane:'OFF',source_mode:'AI_ONLY',markets:['crypto'],crypto_symbol_budget:5,revision:1,source:'SAVED',explicit_budget:true},
   scanner:{is_enabled:false,schedule_enabled:false,scan_crypto_enabled:false,scan_forex_enabled:false,signal_enable_forex:false,scan_interval_minutes:5,updated_at:date(0)},budget_confirmed:true,hourly_bounded:true,
@@ -28,11 +30,26 @@ async function fixture(page:Page,{missing=false,failReadback=false}={}){
   }
   if(!path.endsWith('/phase-o-agents'))return route.fulfill({json:[]});
   actions.push(body);
-  if(body.action==='SIGNAL_SETUP_OVERVIEW')return route.fulfill({json:snapshot});
+  if(body.action==='SIGNAL_SETUP_OVERVIEW')return credentialSaved&&credential?.failReadback
+   ?route.fulfill({status:503,json:{error:'SIGNAL_CONNECTIONS_UNAVAILABLE'}}):route.fulfill({json:snapshot});
   if(body.action==='TELEGRAM_OVERVIEW')return route.fulfill({json:{state:'OK',data:{channels:[],secrets:{},health:[],observedAt:date(0)}}});
   if(body.action==='SIGNAL_MODE_READINESS')return route.fulfill({json:{state:'OK',data:{...assessSignalModeReadiness({scanner:null,controls:null,channels:null,schedules:null,roles:null,destinations:null,guides:null,campaigns:null,feeds:null},()=>undefined),checks:[],scannerOnlyConfigurationReady:snapshot.scanner.is_enabled&&!failReadback,finalSwitch:{key:'scanner_config.is_enabled',enabled:snapshot.scanner.is_enabled}}}});
   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:{...snapshot.program,frames:['5m','15m'],scalp_enabled:true,intraday_enabled:true,timeout_ms:25000,free_sample_every:5},profile_ready:true,roster:[{market:'crypto',symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true}]}});
-  if(body.action==='VERIFY_SIGNAL_CONNECTION')return route.fulfill({json:{state:'AUTH_VERIFIED'}});
+  if(body.action==='SAVE_SIGNAL_CONNECTION'){
+   await credential?.saveGate;
+   if(credential?.saveError)return route.fulfill({status:400,json:{error:credential.saveError}});
+   const connection=snapshot.connections.find((item:any)=>item.service===body.service);
+   Object.assign(connection,{source:'VAULT',state:'PRESENT_UNVERIFIED',configured:true,revision:connection.revision+1,verified_at:null,identity:{},last_error:null});
+   if(body.service==='OPENAI'){snapshot.budget.enabled=false;snapshot.budget_confirmed=false;}
+   else snapshot.rooms.forEach((room:any)=>Object.assign(room,{enabled:false,bot_permission_verified_at:null}));
+   credentialSaved=true;
+   return route.fulfill({json:{state:'SAVED',service:body.service,revision:connection.revision,connection}});
+  }
+  if(body.action==='VERIFY_SIGNAL_CONNECTION'){
+   const connection=snapshot.connections.find((item:any)=>item.service===body.service);
+   Object.assign(connection,{state:credential?.verificationError?'CHECK_FAILED':'AUTH_VERIFIED',verified_at:credential?.verificationError?null:date(0),identity:credential?.verificationError?{}:body.service==='TELEGRAM'?{bot_username:'fixture_bot'}:{model:'analysis-test'},last_error:credential?.verificationError??null});
+   return route.fulfill({json:connection});
+  }
   if(body.action==='SAVE_CONFIG'){Object.assign(snapshot.model,body,{paused_at:null});return route.fulfill({json:{state:'SAVED'}});}
   if(body.action==='SAVE_TELEGRAM_CONTENT_POLICY'){Object.assign(snapshot.content[0],body);return route.fulfill({json:{state:'SAVED'}});}
   if(body.action==='SAVE_CHANNEL'){snapshot.rooms[0].enabled=true;return route.fulfill({json:{state:'SAVED_VERIFY_REQUIRED'}});}
@@ -54,6 +71,93 @@ test('owner setup opens paused, keeps secret fields blank and points to missing 
  await expect(setup.getByText('Add your OpenAI API key in the secure form below.',{exact:true}).first()).toBeVisible();
  expect(actions.filter(action=>action.action.startsWith('SAVE_')||action.action==='set_release_schedule')).toEqual([]);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+for(const service of ['TELEGRAM','OPENAI'] as const)test(`${service} credential save and check show inline progress without activation`,async({page})=>{
+ let finishSave!:()=>void;
+ const saveGate=new Promise<void>(resolve=>{finishSave=resolve;});
+ const actions=await fixture(page,{missing:true,credential:{saveGate}});
+ const telegram=service==='TELEGRAM',secret=telegram?'123456789:synthetic_token_for_browser_test_only':'sk-synthetic_key_for_browser_test_only';
+ await page.goto('/admin/telegram?tab=setup');
+ const card=page.getByRole('article',{name:telegram?'Telegram bot':'OpenAI analysis',exact:true});
+ const field=card.getByLabel(telegram?'Telegram bot token':'OpenAI API key',{exact:true});
+ const check=card.getByRole('button',{name:telegram?'Check bot identity':'Check model access',exact:true});
+ await field.fill(secret);
+ await expect(field).toHaveAttribute('type','password');
+ await expect(check).toBeDisabled();
+ await expect(card.getByText(telegram?'Save this token securely before checking the bot identity.':'Save this key securely before checking model access.',{exact:true})).toBeVisible();
+ try{
+  await card.getByRole('button',{name:'Save credential securely',exact:true}).click();
+  await expect(card.getByRole('status')).toHaveText(`Saving ${telegram?'Telegram':'OpenAI'} credential securely…`);
+  await expect(card.getByRole('status')).toBeInViewport({ratio:.9});
+  await expect(card.getByRole('button',{name:'Saving securely…',exact:true})).toBeDisabled();
+  await expect(field).toBeDisabled();
+  await expect(check).toBeDisabled();
+  expect(actions.filter(action=>action.action==='SAVE_SIGNAL_CONNECTION')).toHaveLength(1);
+ }finally{finishSave();}
+ await expect(card.getByRole('status')).toContainText(`${telegram?'Telegram':'OpenAI'} credential saved securely.`);
+ await expect(card.getByRole('status')).toBeInViewport({ratio:.9});
+ await expect(card.getByRole('status')).toContainText(telegram?'Posting stays paused.':'Paid generation stays paused.');
+ await expect(field).toHaveValue('');
+ await expect(check).toBeEnabled();
+ await check.click();
+ await expect(card.getByRole('status')).toContainText(telegram?'Telegram bot identity verified':'OpenAI authenticated');
+ await expect(page.locator('body')).not.toContainText(secret);
+ const changes=actions.filter(action=>action.action.startsWith('SAVE_')||action.action==='set_release_schedule'||action.action==='scanner');
+ expect(changes).toEqual([{action:'SAVE_SIGNAL_CONNECTION',service,expected_revision:1,values:{[telegram?'TELEGRAM_BOT_TOKEN':'OPENAI_API_KEY']:secret}}]);
+ expect(actions.filter(action=>action.action==='VERIFY_SIGNAL_CONNECTION')).toEqual([{action:'VERIFY_SIGNAL_CONNECTION',service,expected_revision:2}]);
+ await expect(page.getByRole('button',{name:'Start Signal Mode',exact:true})).toBeDisabled();
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('Telegram save errors stay beside the masked input and a retry can verify the saved credential',async({page})=>{
+ const credential:CredentialFixture={saveError:'SIGNAL_CONNECTION_FIELDS_INVALID'};
+ const actions=await fixture(page,{missing:true,credential});
+ const secret='123456789:synthetic_token_for_browser_test_only';
+ await page.goto('/admin/telegram?tab=setup');
+ const card=page.getByRole('article',{name:'Telegram bot',exact:true}),field=card.getByLabel('Telegram bot token',{exact:true});
+ await field.fill(secret);
+ await card.getByRole('button',{name:'Save credential securely',exact:true}).click();
+ await expect(card.getByRole('alert')).toContainText('Enter the complete bot token from BotFather, including the numbers before the colon.');
+ await expect(card.getByRole('alert')).toBeInViewport({ratio:.9});
+ await expect(field).toHaveValue(secret);
+ await expect(field).toHaveAttribute('type','password');
+ await expect(card.getByRole('button',{name:'Save credential securely',exact:true})).toBeEnabled();
+ await expect(card.getByRole('button',{name:'Check bot identity',exact:true})).toBeDisabled();
+ credential.saveError=undefined;
+ await card.getByRole('button',{name:'Save credential securely',exact:true}).click();
+ await expect(card.getByRole('status')).toContainText('Telegram credential saved securely.');
+ await expect(field).toHaveValue('');
+ credential.verificationError=`Provider failed at https://api.telegram.org/bot${secret}/getMe`;
+ await card.getByRole('button',{name:'Check bot identity',exact:true}).click();
+ await expect(card.getByRole('alert')).toContainText('Telegram connection change was not confirmed.');
+ await expect(card.getByRole('alert')).toBeInViewport({ratio:.9});
+ await expect(page.locator('body')).not.toContainText(secret);
+ credential.verificationError=undefined;
+ await card.getByRole('button',{name:'Check bot identity',exact:true}).click();
+ await expect(card.getByRole('status')).toContainText('Telegram bot identity verified');
+ expect(actions.filter(action=>action.action.startsWith('SAVE_')).map(action=>action.action)).toEqual(['SAVE_SIGNAL_CONNECTION','SAVE_SIGNAL_CONNECTION']);
+ expect(actions.some(action=>action.action==='set_release_schedule'||action.action==='scanner')).toBe(false);
+});
+
+test('accepted Telegram save with failed readback keeps a local recovery action and blocks stale controls',async({page})=>{
+ const credential:CredentialFixture={failReadback:true};
+ const actions=await fixture(page,{missing:true,credential});
+ await page.goto('/admin/telegram?tab=setup');
+ const card=page.getByRole('article',{name:'Telegram bot',exact:true}),field=card.getByLabel('Telegram bot token',{exact:true});
+ await field.fill('123456789:synthetic_token_for_browser_test_only');
+ await card.getByRole('button',{name:'Save credential securely',exact:true}).click();
+ await expect(card.getByRole('alert')).toHaveText('The credential save was accepted, but its current status could not be refreshed. Use Refresh saved status below before continuing.');
+ await expect(card.getByRole('alert')).toBeInViewport({ratio:.9});
+ await expect(field).toHaveValue('');
+ await expect(field).toBeDisabled();
+ await expect(card.getByRole('button',{name:'Check bot identity',exact:true})).toBeDisabled();
+ credential.failReadback=false;
+ await card.getByRole('button',{name:'Refresh saved status',exact:true}).click();
+ await expect(card.getByRole('status')).toHaveText('Saved connection status refreshed. Review it before continuing.');
+ await expect(card.getByRole('button',{name:'Check bot identity',exact:true})).toBeEnabled();
+ expect(actions.filter(action=>action.action==='SAVE_SIGNAL_CONNECTION')).toHaveLength(1);
+ expect(actions.some(action=>action.action==='set_release_schedule'||action.action==='scanner')).toBe(false);
 });
 
 test('explicit service start does not turn a failed final readback into success',async({page})=>{
