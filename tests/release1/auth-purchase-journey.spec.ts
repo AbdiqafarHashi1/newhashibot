@@ -118,17 +118,20 @@ test('MT5 product selection opens MT5 setup and the owner demo path needs no pay
 
 for(const provider of ['BYBIT','MT5'] as const)test(`switching a live firm preset to internal ${provider} rehearsal prepares only the owner demo account`,async({page})=>{
  const state=await fixture(page,{signedIn:true,admin:true});
+ const firm=page.getByRole('combobox',{name:'Firm preset',exact:true});
+ const stage=page.getByRole('combobox',{name:'Account stage',exact:true});
+ const environment=page.getByRole('combobox',{name:'Environment',exact:true});
  await page.goto('/app/execution-onboarding?mode=prop');
  await page.getByRole('button',{name:'Continue',exact:true}).click();
- await page.getByLabel('Firm preset',{exact:true}).selectOption('FTMO_TWO_STEP');
- await page.getByLabel('Account stage',{exact:true}).selectOption('FUNDED');
- await page.getByLabel('Environment',{exact:true}).selectOption('live');
- await expect(page.getByLabel('Environment',{exact:true})).toHaveValue('live');
+ await firm.selectOption('FTMO_TWO_STEP');
+ await stage.selectOption('FUNDED');
+ await environment.selectOption('live');
+ await expect(environment).toHaveValue('live');
  const preset=`HASHIBOT_DEMO_${provider}_PROP`;
- await page.getByLabel('Firm preset',{exact:true}).selectOption(preset);
- await expect(page.getByLabel('Environment',{exact:true})).toHaveValue('sandbox');
- await expect(page.getByLabel('Environment',{exact:true}).getByRole('option')).toHaveText(['Demo']);
- await expect(page.getByLabel('Account stage',{exact:true})).toHaveValue('CHALLENGE');
+ await firm.selectOption(preset);
+ await expect(environment).toHaveValue('sandbox');
+ await expect(environment.getByRole('option')).toHaveText(['Demo']);
+ await expect(stage).toHaveValue('CHALLENGE');
  // A select can display its only Demo option while stale state still holds
  // Live. Verify the accepted preparation and payload, not just the label.
  await page.getByRole('button',{name:'Prepare paused account',exact:true}).click();
