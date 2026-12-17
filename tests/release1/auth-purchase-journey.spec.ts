@@ -49,6 +49,10 @@ test('VIP term stays selected across signup, sign-in and password recovery witho
  await expect(page.getByRole('button',{name:'Sign in with email',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Show password'}).click();await expect(page.getByLabel('Password',{exact:true})).toHaveAttribute('type','text');
  await page.getByRole('link',{name:'Forgot your password?'}).click();
+ // The login and recovery routes both have an Email field. Wait for the lazy
+ // recovery route before filling, otherwise the departing login field can win.
+ await expect(page.getByRole('heading',{name:'Forgot your password?',exact:true})).toBeVisible();
+ expect(new URL(page.url()).searchParams.get('returnTo')).toBe(destination);
  await page.getByLabel('Email',{exact:true}).fill(user.email);await page.getByRole('button',{name:'Send recovery link'}).click();
  await expect(page.getByRole('heading',{name:'Check your email',exact:true})).toBeVisible();
  expect(state.recoveries).toHaveLength(1);

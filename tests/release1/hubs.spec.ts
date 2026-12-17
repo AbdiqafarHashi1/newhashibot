@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 // Presentation-only admin shell plus intercepted API fixtures. This grants no backend authorization.
 test('Telegram and Growth hubs: routes, channel controls, two goals and unavailable-state honesty',async({page})=>{
  await authenticateAdministrator(page);
- const channels=['FREE','VIP_CRYPTO','VIP_FOREX_GOLD','ADMIN'].map((audience,i)=>({audience,chat_id:`-100${i}`,enabled:true,verified_at:'2026-10-29T10:00:00Z',source:'DATABASE',legacy_hint:''}));
+ const channels=['FREE','VIP_CRYPTO','VIP_FOREX_GOLD','ADMIN'].map((audience,i)=>({audience,chat_id:`-100${i}`,enabled:true,verified_at:'2026-10-29T10:00:00Z' as string|null,source:'DATABASE',legacy_hint:''}));
  const actions:Record<string,unknown>[]=[];let unavailable=false;
  await page.route('**/*.supabase.co/**',async route=>{if(await fulfillAdministratorIdentity(route))return;const url=new URL(route.request().url());let body:Record<string,unknown>={};try{body=route.request().postDataJSON()??{};}catch{/* GET */}
   if(url.pathname.endsWith('/phase-o-agents')){actions.push(body);const action=body.action;let value:unknown={state:'OK'};
@@ -12,8 +12,8 @@ test('Telegram and Growth hubs: routes, channel controls, two goals and unavaila
    if(action==='LIST')value={state:'OK',data:{phase_o_agent_configurations:[],phase_o_destinations:[],phase_o_campaigns:[],phase_o_agent_jobs:[],phase_o_drafts:[],phase_o_delivery_parts:[]}};
    if(action==='EVIDENCE_OPTIONS')value={state:'OK',sources:[]};
    if(action==='TELEGRAM_MEMBERS')value={state:'OK',data:{links:[],hasMore:false}};
-   if(action==='SAVE_CHANNEL'){const c=channels.find(c=>c.audience===body.audience)!;c.chat_id=String(body.chat_id);c.enabled=false;value={state:'SAVED_VERIFY_REQUIRED'};}
-   if(action==='VERIFY_CHANNEL'){channels.find(c=>c.audience===body.audience)!.enabled=true;value={state:'VERIFIED_ENABLED'};}
+   if(action==='SAVE_CHANNEL'){const c=channels.find(c=>c.audience===body.audience)!;if(c.chat_id!==body.chat_id)c.verified_at=null;c.chat_id=String(body.chat_id);c.enabled=body.enabled===true&&c.verified_at!==null;value={state:'SAVED_VERIFY_REQUIRED'};}
+   if(action==='VERIFY_CHANNEL'){const c=channels.find(c=>c.audience===body.audience)!;c.enabled=false;c.verified_at=new Date().toISOString();value={state:'VERIFIED_PAUSED'};}
    if(action==='TEST_CHANNEL')value={state:'SENT',data:{messageId:'fixture-message-1'}};
    return route.fulfill({json:value});
   }
@@ -33,7 +33,18 @@ test('Telegram and Growth hubs: routes, channel controls, two goals and unavaila
  await page.screenshot({path:`test-results/telegram-hub-${test.info().project.name}.png`,fullPage:true});
  await page.getByLabel('Forex & Gold VIP channel ID').fill('-1009');const forex=page.locator('article').filter({has:page.getByRole('heading',{name:'Forex & Gold VIP',exact:true})});await forex.getByRole('button',{name:'Save paused',exact:true}).click();await expect.poll(()=>actions.some(a=>a.action==='SAVE_CHANNEL'&&a.audience==='VIP_FOREX_GOLD'&&a.chat_id==='-1009'&&a.enabled===false)).toBe(true);
  const channelPanel=page.locator('section').filter({has:page.getByRole('heading',{name:'Channels & connections',exact:true})});
- await forex.getByRole('button',{name:'Verify & enable',exact:true}).click();await expect(channelPanel.getByRole('status')).toContainText('verified');await forex.getByRole('button',{name:'Send real test',exact:true}).click();await expect(channelPanel.getByRole('status')).toContainText('fixture-message-1');
+ await expect(channelPanel.getByRole('status')).toContainText('Saved paused.');
+ await expect(forex.getByRole('button',{name:'Enable posting',exact:true})).toBeDisabled();
+ await expect(forex.getByRole('button',{name:'Send real test',exact:true})).toBeDisabled();
+ await forex.getByRole('button',{name:'Verify permissions',exact:true}).click();
+ await expect(channelPanel.getByRole('status')).toContainText('verified. Posting remains paused.');
+ await expect(forex.getByText('Verified · paused',{exact:true})).toBeVisible();
+ await expect(forex.getByRole('button',{name:'Send real test',exact:true})).toBeDisabled();
+ expect(actions.some(a=>a.action==='SAVE_CHANNEL'&&a.enabled===true)).toBe(false);
+ await forex.getByRole('button',{name:'Enable posting',exact:true}).click();
+ await expect.poll(()=>actions.some(a=>a.action==='SAVE_CHANNEL'&&a.audience==='VIP_FOREX_GOLD'&&a.chat_id==='-1009'&&a.expected_chat_id==='-1009'&&a.enabled===true)).toBe(true);
+ await expect(forex.getByText('Enabled & verified',{exact:true})).toBeVisible();
+ await forex.getByRole('button',{name:'Send real test',exact:true}).click();await expect(channelPanel.getByRole('status')).toContainText('fixture-message-1');
  for(const [button,heading] of [['Members & access','Members, invites & access'],['Delivery & recovery','Canonical reporting queue'],['Schedules','Worker schedules'],['Content & destinations','Subscriber content policy']]){await page.getByRole('button',{name:button,exact:true}).click();await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);}
  await page.getByRole('button',{name:'Setups & follow-ups',exact:true}).click();await expect(page.getByRole('heading',{name:'Scalp, Intraday & Swing control',exact:true})).toBeVisible();await page.getByText('Strategy coverage & decision evidence · 3 strategies observed',{exact:true}).click();await expect(page.getByText('crypto.micro-scalper · 1.0.0',{exact:true})).toBeVisible();await page.getByText('Asset watch health · 4/48 base streams recorded',{exact:true}).click();await expect(page.getByText('EURUSD · 1h',{exact:true})).toBeVisible();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);await page.screenshot({path:`test-results/asset-watch-${test.info().project.name}.png`,fullPage:true});
  await page.goto('/admin/telegram-links');await expect(page).toHaveURL(/\/admin\/telegram\?tab=members/);

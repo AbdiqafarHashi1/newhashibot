@@ -33,13 +33,13 @@ try {
  $rejected=$false;try {Set-AgentLiveExecution -EnvPath $envFile -Allow} catch {$rejected=$true}
  Assert-That $rejected 'A Demo package accepted local live execution.'
  [IO.File]::WriteAllText($envFile,([IO.File]::ReadAllText($envFile).Replace('MT5_EXPECTED_ENVIRONMENT=demo','MT5_EXPECTED_ENVIRONMENT=live')),[Text.UTF8Encoding]::new($false))
- $script:livePrompts=0
- function Read-Host {param($Prompt);$script:livePrompts++;return ''}
+ $promptState=[pscustomobject]@{Count=0}
+ Set-Item -Path Function:Read-Host -Value ({param($Prompt);$promptState.Count++;return ''}.GetNewClosure())
  Confirm-AgentLiveExecution -EnvPath $envFile
- Assert-That ($script:livePrompts -eq 1 -and (Get-AgentSetting -EnvPath $envFile -Name 'MT5_ALLOW_LIVE_EXECUTION') -eq 'false') 'An unanswered live confirmation enabled trading.'
+ Assert-That ($promptState.Count -eq 1 -and (Get-AgentSetting -EnvPath $envFile -Name 'MT5_ALLOW_LIVE_EXECUTION') -eq 'false') 'An unanswered live confirmation enabled trading.'
  Set-AgentLiveExecution -EnvPath $envFile -Allow
  Confirm-AgentLiveExecution -EnvPath $envFile
- Assert-That ($script:livePrompts -eq 1 -and (Get-AgentSetting -EnvPath $envFile -Name 'MT5_ALLOW_LIVE_EXECUTION') -eq 'true') 'An existing explicit choice was silently changed.'
+ Assert-That ($promptState.Count -eq 1 -and (Get-AgentSetting -EnvPath $envFile -Name 'MT5_ALLOW_LIVE_EXECUTION') -eq 'true') 'An existing explicit choice was silently changed.'
  Set-AgentLiveExecution -EnvPath $envFile
  [IO.File]::AppendAllText($envFile,"`nMT5_DATA_ONLY=true`n")
  $rejected=$false;try {Set-AgentLiveExecution -EnvPath $envFile -Allow} catch {$rejected=$true}
@@ -62,27 +62,35 @@ try {
  # Exercise the startup scripts against in-memory ScheduledTasks mocks.
  foreach ($name in @('windows_agent.ps1','install_service.ps1','uninstall_service.ps1')) {Copy-Item -LiteralPath (Join-Path $package $name) -Destination $temporary}
  [IO.File]::WriteAllText((Join-Path $temporary 'run.ps1'),'param([switch]$CheckOnly); if(-not $CheckOnly){throw "Unexpected worker start"}; $global:LASTEXITCODE=0')
- $script:task=$null;$script:started=0;$script:disabled=0;$script:removed=0;$script:stopped=0;$script:principal=$null
- function Get-ScheduledTask {param($TaskName,$ErrorAction);return $script:task}
- function New-ScheduledTaskAction {param($Execute,$Argument,$WorkingDirectory);return [pscustomobject]@{Execute=$Execute;Arguments=$Argument;WorkingDirectory=$WorkingDirectory}}
- function New-ScheduledTaskTrigger {param([switch]$AtLogOn,$User);return [pscustomobject]@{AtLogOn=$AtLogOn;User=$User}}
- function New-ScheduledTaskPrincipal {param($UserId,$LogonType,$RunLevel);return [pscustomobject]@{UserId=$UserId;LogonType=$LogonType;RunLevel=$RunLevel}}
- function New-ScheduledTaskSettingsSet {param($MultipleInstances,$ExecutionTimeLimit,$RestartCount,$RestartInterval,[switch]$StartWhenAvailable);return [pscustomobject]@{MultipleInstances=$MultipleInstances}}
- function Register-ScheduledTask {param($TaskName,$Action,$Trigger,$Principal,$Settings,$Description,[switch]$Force);$script:principal=$Principal;$script:task=[pscustomobject]@{TaskName=$TaskName;Actions=@($Action);State='Ready'}}
- function Disable-ScheduledTask {param($TaskName);$script:disabled++;$script:task.State='Disabled'}
- function Enable-ScheduledTask {param($TaskName);$script:task.State='Ready'}
- function Start-ScheduledTask {param($TaskName);$script:started++;$script:task.State='Running'}
- function Stop-ScheduledTask {param($TaskName);$script:stopped++;$script:task.State='Ready'}
- function Unregister-ScheduledTask {param($TaskName,[switch]$Confirm);$script:removed++;$script:task=$null}
+ # Bind every mock to the same captured object. A mock's $script: scope would
+ # otherwise resolve to the separately invoked installer under PowerShell 5.1.
+ $schedulerState=[pscustomobject]@{Task=$null;Started=0;Disabled=0;Removed=0;Stopped=0;Principal=$null;ExpectedName=('HashiBot-MT5-'+$identity)}
+ $schedulerMocks=@{
+  'Get-ScheduledTask'={param($TaskName,$ErrorAction);if($TaskName -cne $schedulerState.ExpectedName){throw 'Unexpected task lookup'};return $schedulerState.Task}
+  'New-ScheduledTaskAction'={param($Execute,$Argument,$WorkingDirectory);return [pscustomobject]@{Execute=$Execute;Arguments=$Argument;WorkingDirectory=$WorkingDirectory}}
+  'New-ScheduledTaskTrigger'={param([switch]$AtLogOn,$User);return [pscustomobject]@{AtLogOn=$AtLogOn;User=$User}}
+  'New-ScheduledTaskPrincipal'={param($UserId,$LogonType,$RunLevel);return [pscustomobject]@{UserId=$UserId;LogonType=$LogonType;RunLevel=$RunLevel}}
+  'New-ScheduledTaskSettingsSet'={param($MultipleInstances,$ExecutionTimeLimit,$RestartCount,$RestartInterval,[switch]$StartWhenAvailable);return [pscustomobject]@{MultipleInstances=$MultipleInstances}}
+  'Register-ScheduledTask'={param($TaskName,$Action,$Trigger,$Principal,$Settings,$Description,[switch]$Force);if($TaskName -cne $schedulerState.ExpectedName){throw 'Unexpected task registration'};$schedulerState.Principal=$Principal;$schedulerState.Task=[pscustomobject]@{TaskName=$TaskName;Actions=@($Action);State='Ready'}}
+  'Disable-ScheduledTask'={param($TaskName);if($TaskName -cne $schedulerState.ExpectedName){throw 'Unexpected task disable'};$schedulerState.Disabled++;$schedulerState.Task.State='Disabled'}
+  'Enable-ScheduledTask'={param($TaskName);if($TaskName -cne $schedulerState.ExpectedName){throw 'Unexpected task enable'};$schedulerState.Task.State='Ready'}
+  'Start-ScheduledTask'={param($TaskName);if($TaskName -cne $schedulerState.ExpectedName){throw 'Unexpected task start'};$schedulerState.Started++;$schedulerState.Task.State='Running'}
+  'Stop-ScheduledTask'={param($TaskName);if($TaskName -cne $schedulerState.ExpectedName){throw 'Unexpected task stop'};$schedulerState.Stopped++;$schedulerState.Task.State='Ready'}
+  'Unregister-ScheduledTask'={param($TaskName,[switch]$Confirm);if($TaskName -cne $schedulerState.ExpectedName){throw 'Unexpected task removal'};$schedulerState.Removed++;$schedulerState.Task=$null}
+ }
+ foreach ($name in $schedulerMocks.Keys) {
+  Set-Item -Path ('Function:'+$name) -Value ($schedulerMocks[$name].GetNewClosure())
+  Assert-That ((Get-Command $name).CommandType -eq 'Function') ('Scheduler command was not mocked: '+$name)
+ }
  & (Join-Path $temporary 'install_service.ps1')
- Assert-That ($script:disabled -eq 1 -and $script:started -eq 0) 'Registration automatically started the worker.'
- Assert-That ($script:principal.LogonType -eq 'Interactive' -and $script:principal.RunLevel -eq 'Limited') 'The task did not retain the ordinary signed-in user session.'
- Assert-That (-not $script:task.Actions[0].Arguments.Contains($synthetic)) 'A credential reached process arguments.'
- Assert-That ($script:task.TaskName -eq ('HashiBot-MT5-'+$identity)) 'The task name was not bound to this bridge.'
+ Assert-That ($schedulerState.Disabled -eq 1 -and $schedulerState.Started -eq 0) 'Registration automatically started the worker.'
+ Assert-That ($schedulerState.Principal.LogonType -eq 'Interactive' -and $schedulerState.Principal.RunLevel -eq 'Limited') 'The task did not retain the ordinary signed-in user session.'
+ Assert-That (-not $schedulerState.Task.Actions[0].Arguments.Contains($synthetic)) 'A credential reached process arguments.'
+ Assert-That ($schedulerState.Task.TaskName -eq ('HashiBot-MT5-'+$identity)) 'The task name was not bound to this bridge.'
  & (Join-Path $temporary 'install_service.ps1') -Start
- Assert-That ($script:started -eq 1) 'Explicit startup did not start exactly one scoped task.'
+ Assert-That ($schedulerState.Started -eq 1) 'Explicit startup did not start exactly one scoped task.'
  & (Join-Path $temporary 'uninstall_service.ps1') -Stop
- Assert-That ($script:stopped -eq 1 -and $script:removed -eq 1 -and (Test-Path $envFile)) 'Removal exceeded its task scope or deleted private configuration.'
+ Assert-That ($schedulerState.Stopped -eq 1 -and $schedulerState.Removed -eq 1 -and (Test-Path $envFile)) 'Removal exceeded its task scope or deleted private configuration.'
  Write-Host 'Windows installation contract checks passed. No provider, cloud, pip or real scheduler action ran.'
 } finally {
  [Environment]::SetEnvironmentVariable('MT5_BRIDGE_TOKEN',$previousToken,'Process')
