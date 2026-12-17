@@ -117,7 +117,7 @@ export function TelegramChannelsPanel(){
   {!data?<p>Configuration unavailable. Sign in as HashiBot administrator, then refresh.</p>:<>
    <div className="rounded-xl border border-blue-500/40 bg-zinc-900 p-4 sm:p-5">
     <h3 className="font-semibold">Connect all four channels</h3>
-    <p className="mt-2 text-xs leading-6 text-zinc-400">Crypto and Forex usernames are prefilled from your confirmed links. For Free and Admin, paste their Telegram public username or numeric channel ID. Private channels usually require a numeric ID. Channel links such as https://t.me/hashibotcrypto are also accepted. The bot must already be an administrator.</p>
+    <p className="mt-2 text-xs leading-6 text-zinc-400">Crypto and Forex usernames are prefilled from your confirmed links. For Free and Admin, paste their Telegram public username or numeric channel ID. Private channels require a negative numeric chat ID. Channel links such as https://t.me/hashibotcrypto are also accepted. On Free and VIP channels give the bot Post Messages, Invite Users, and Restrict Members; Admin needs Post Messages. Edit Messages is optional.</p>
     <div className="mt-4 grid gap-4 sm:grid-cols-2">
      {audiences.map(audience=>{
       const c=data.channels.find(x=>x.audience===audience);
