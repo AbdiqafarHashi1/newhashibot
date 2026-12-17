@@ -36,7 +36,7 @@ AI-only Forex discovery uses the AI context's explicit available/unavailable cal
 
 ## Release and verification
 
-Apply `20261217001657_signal_forex_owner_settings.sql` after the secure connections and signal runtime migrations. The new module appears in seven Edge dependency closures: `phase-o-agents`, `market-scanner`, `conditional-watch`, `intelligence-engine`, `account-signal-authorization`, `binance-testnet-execution` and `telegram-orchestrator`. Deploy those complete closures, then deploy the UI. No migration inserts a connection or turns on a service.
+Apply `20261217004921_signal_forex_owner_settings.sql` after the secure connections and signal runtime migrations. The new module appears in seven Edge dependency closures: `phase-o-agents`, `market-scanner`, `conditional-watch`, `intelligence-engine`, `account-signal-authorization`, `binance-testnet-execution` and `telegram-orchestrator`. Deploy those complete closures, then deploy the UI. No migration inserts a connection or turns on a service.
 
 Focused checks:
 

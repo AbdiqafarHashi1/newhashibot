@@ -3,6 +3,8 @@ import {loadGoldTurboLease} from '../_shared/gold-turbo-lease.ts';
 import {prepareMt5FeedBatch} from '../_shared/mt5-feed-candles.ts';
 import {collectMt5ProviderOutcomes} from '../_shared/provider-outcome-collector.ts';
 import {boundMt5MarginEvidence} from '../_shared/mt5-native-margin-evidence.ts';
+import {authorizeMt5Bridge,assertMt5BootstrapRequest} from '../_shared/mt5-bootstrap-auth.ts';
+import {existingMt5CredentialKey,decryptMt5Credential} from '../_shared/mt5-credential-encryption.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {verifyBridgeAccountEvidence,validateMt5ProviderSnapshot,verifyMt5SnapshotEnvironment} from "../_shared/bridge-account-evidence.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -12,29 +14,6 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey, X-MT5-Bridge-Token",
 };
-
-const encode = new TextEncoder();
-const decode = new TextDecoder();
-async function bridgeAuthorized(req: Request) {
-  const restricted = Deno.env.get("MT5_BRIDGE_TOKEN") ?? "";
-  const supplied = req.headers.get("X-MT5-Bridge-Token") ?? "";
-  if (restricted.length < 32 || supplied.length !== restricted.length) return false;
-  const expected = new Uint8Array(await crypto.subtle.digest("SHA-256", encode.encode(restricted)));
-  const actual = new Uint8Array(await crypto.subtle.digest("SHA-256", encode.encode(supplied)));
-  let difference = 0;
-  for (let i = 0; i < expected.length; i += 1) difference |= expected[i] ^ actual[i];
-  return difference === 0;
-}
-async function decryptCredential(value: string) {
-  const secret = Deno.env.get("MT5_CREDENTIAL_ENCRYPTION_KEY") ?? Deno.env.get("MT5_ENCRYPTION_KEY") ?? "";
-  if (encode.encode(secret).length < 32) throw new Error("MT5_ENCRYPTION_KEY_MISSING");
-  const material = await crypto.subtle.digest("SHA-256", encode.encode(secret));
-  const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["decrypt"]);
-  const hex = value.startsWith("\\x") ? value.slice(2) : value;
-  if (!/^[0-9a-f]+$/i.test(hex) || hex.length % 2) throw new Error("MT5_CREDENTIAL_CIPHERTEXT_INVALID");
-  const packed = Uint8Array.from(hex.match(/../g) ?? [], byte => Number.parseInt(byte, 16));
-  return decode.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: packed.slice(0, 12) }, key, packed.slice(12)));
-}
 
 interface HeartbeatPayload {
   bridge_id: string;
@@ -103,7 +82,7 @@ interface SyncSymbolsPayload {
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control":"no-store, private" },
   });
 }
 
@@ -111,6 +90,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
+  if(req.method!=='POST')return jsonResponse({success:false,error_code:'METHOD_NOT_ALLOWED'},405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -125,9 +105,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    if (!(await bridgeAuthorized(req))) {
+    const authorization=await authorizeMt5Bridge(req,supabase,Deno.env.get('MT5_BRIDGE_TOKEN')??'');
+    if (!authorization) {
       return jsonResponse({ success: false, error_code: "BRIDGE_TOKEN_INVALID", message: "Bridge authentication failed" }, 401);
     }
+    try{assertMt5BootstrapRequest(authorization,action,body);}catch(error){return jsonResponse({success:false,error_code:error instanceof Error?error.message:'BRIDGE_ACCOUNT_SCOPE_MISMATCH'},403);}
 
     const scopedBridgeAccount=async(fields:string,credentialRef?:string)=>{
       const accountId=String(body.account_id??''),ownerId=String(body.owner_id??''),bridgeId=String(body.bridge_id??''),workerId=String(body.worker_id??'');
@@ -135,7 +117,7 @@ Deno.serve(async (req: Request) => {
        supabase.from('mt5_accounts').select(fields).eq('id',accountId).eq('user_id',ownerId).eq('bridge_id',bridgeId).maybeSingle(),
        supabase.from('mt5_bridge_registry').select('bridge_id,worker_id,status,lease_expires_at,revoked_at').eq('bridge_id',bridgeId).eq('worker_id',workerId).maybeSingle()]);
       if(ae||re)throw new Error('BRIDGE_ACCOUNT_SCOPE_MISMATCH');
-      return verifyBridgeAccountEvidence({account,registry,accountId,ownerId,bridgeId,workerId,credentialRef,allowStarting:action==='retrieve_credential',now:Date.now()});
+      return verifyBridgeAccountEvidence({account,registry,accountId,ownerId,bridgeId,workerId,credentialRef,allowStarting:['retrieve_credential','assign_account'].includes(action),now:Date.now()});
     };
 
     if(action==='gold_turbo_lease') {
@@ -149,6 +131,15 @@ Deno.serve(async (req: Request) => {
     if(action==="pair_customer_account"){
       const proof=body.account_proof as Record<string,unknown>|undefined;
       if(!proof||proof.connected!==true||!["demo","live"].includes(String(proof.environment))||proof.trade_allowed!==true||proof.trade_expert!==true)return jsonResponse({success:false,error_code:"VERIFIED_TERMINAL_REQUIRED"},409);
+      if(authorization.kind==='SCOPED'){
+        // The initial pairing remains native and one-time. A later restart uses
+        // the same verified binding; a revoked/disconnected connection cannot.
+        const scope=authorization.scope;
+        const {data:paired}=await supabase.from('connected_execution_accounts').select('id,credentials_verified_at,credential_ref').eq('id',scope.execution_account_id).eq('customer_id',scope.owner_id).eq('provider_account_identity',scope.account_id).eq('environment',scope.environment).maybeSingle();
+        const {data:connection}=await supabase.from('provider_connections').select('state,bridge_identity').eq('execution_account_id',scope.execution_account_id).eq('customer_id',scope.owner_id).maybeSingle();
+        if(paired?.credentials_verified_at&&paired.credential_ref===scope.credential_ref&&connection?.state==='CONNECTED'&&connection.bridge_identity===scope.bridge_id)
+          return jsonResponse({success:true,pairing:{state:'CONNECTED',execution_account_id:scope.execution_account_id,reused:true}});
+      }
       const code=String(body.pairing_code??"");if(!/^\d{10}$/.test(code))return jsonResponse({success:false,error_code:"PAIRING_INVALID"},400);
       const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code)))).map(x=>x.toString(16).padStart(2,"0")).join("");
       const {data,error}=await supabase.rpc("consume_customer_environment_pairing",{p_environment:String(proof.environment),p_customer_id:String(body.owner_id??""),p_execution_account_id:String(body.execution_account_id??""),p_mt5_account_id:String(body.account_id??""),p_bridge_id:String(body.bridge_id??""),p_worker_id:String(body.worker_id??""),p_code_hash:hash});
@@ -159,6 +150,11 @@ Deno.serve(async (req: Request) => {
     if (action === "register_bridge") {
       const bridgeId = String(body.bridge_id ?? ""), workerId = String(body.worker_id ?? "");
       if (!bridgeId || !workerId) return jsonResponse({ success: false, error_code: "BRIDGE_REGISTRATION_FAILED", message: "Bridge and worker identity are required" }, 400);
+      if(authorization.kind==='SCOPED'){
+        const {data,error}=await supabase.rpc('register_scoped_mt5_bridge',{p_token_hash:authorization.tokenHash,p_instance:body.instance_id,p_hostname:String(body.hostname??'unknown'),p_platform:String(body.platform??'unknown'),p_agent_version:String(body.agent_version??'unknown'),p_process_id:String(body.process_id??'unknown')});
+        if(error){const duplicate=error.message?.includes('BRIDGE_ALREADY_ACTIVE');return jsonResponse({success:false,error_code:duplicate?'BRIDGE_ALREADY_ACTIVE':'BRIDGE_REGISTRATION_FAILED',message:duplicate?'This account already has a running agent.':'Bridge registration failed'},duplicate?409:403);}
+        return jsonResponse({success:true,registry:data});
+      }
       const { data, error } = await supabase.rpc("register_mt5_bridge", {
         p_bridge_id: bridgeId, p_worker_id: workerId, p_hostname: String(body.hostname ?? "unknown"),
         p_platform: String(body.platform ?? "unknown"), p_agent_version: String(body.agent_version ?? "unknown"),
@@ -172,6 +168,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "assign_account") {
+      if(authorization.kind==='SCOPED'){
+        // Provisioning assigned the exact paused account atomically. Re-reading
+        // this assignment is safe on restarts and never reassigns another row.
+        try{const account=await scopedBridgeAccount('id,user_id,bridge_id,credential_ref,credential_capability,execution_enabled,operational',String(body.credential_ref??''));
+          return jsonResponse({success:true,assignment:{id:account.id,user_id:account.user_id,bridge_id:account.bridge_id,credential_ref:account.credential_ref}});
+        }catch{return jsonResponse({success:false,error_code:'BRIDGE_ACCOUNT_SCOPE_MISMATCH'},403);}
+      }
       const { data, error } = await supabase.rpc("assign_mt5_bridge_account", {
         p_bridge_id: String(body.bridge_id ?? ""), p_worker_id: String(body.worker_id ?? ""),
         p_account_id: String(body.account_id ?? ""), p_owner_id: String(body.owner_id ?? ""),
@@ -182,7 +185,8 @@ Deno.serve(async (req: Request) => {
         const code = known.find(value => error.message.includes(value)) ?? (error.code ? "DATABASE_ERROR" : "ACCOUNT_ASSIGNMENT_FAILED");
         return jsonResponse({ success: false, error_code: code, message: code === "DATABASE_ERROR" ? "Database operation failed" : code.replaceAll("_", " ").toLowerCase() }, code === "DATABASE_ERROR" ? 500 : 409);
       }
-      return jsonResponse({ success: true, assignment: data?.[0] ?? data });
+      const assigned=data?.[0]??data;
+      return jsonResponse({ success: true, assignment: assigned?{id:assigned.id,user_id:assigned.user_id,bridge_id:assigned.bridge_id,credential_ref:assigned.credential_ref}:null });
     }
 
     if (action === "discover_accounts") {
@@ -193,6 +197,7 @@ Deno.serve(async (req: Request) => {
       if (!registry) return jsonResponse({ success: false, error_code: "BRIDGE_ACCOUNT_SCOPE_MISMATCH", message: "Bridge is not registered for this worker" }, 403);
       const explicit = Array.isArray(body.account_ids) ? body.account_ids.map(String) : [];
       let query = supabase.from("mt5_accounts").select("id,user_id,broker,server,account_type,execution_mode,policy,credential_ref,credential_capability,execution_enabled,operational,bridge_id").eq("bridge_id", bridgeId);
+      if(authorization.kind==='SCOPED')query=query.eq('id',authorization.scope.account_id).eq('user_id',authorization.scope.owner_id);
       if (explicit.length) query = query.in("id", explicit);
       const { data, error } = await query;
       if (error) return jsonResponse({ success: false, error_code: "DATABASE_ERROR", message: "Database operation failed" }, 500);
@@ -220,14 +225,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "retrieve_credential") {
-      const account=await scopedBridgeAccount("id,user_id,bridge_id,credential_ref,credential_capability,execution_enabled,operational,account_number_ciphertext,password_ciphertext,server,account_type,execution_mode,policy",String(body.credential_ref??''));
+      const account=await scopedBridgeAccount("id,user_id,bridge_id,credential_ref,credential_capability,execution_enabled,operational,account_number_ciphertext,password_ciphertext,credential_key_version,credential_key_ref,server,account_type,execution_mode,policy",String(body.credential_ref??''));
       try {
         const isProp = account.account_type === "prop" || account.execution_mode === "prop_challenge";
+        const key=await existingMt5CredentialKey(supabase,name=>Deno.env.get(name),account);
         return jsonResponse({
           success: true,
           credential: {
-            login: await decryptCredential(account.account_number_ciphertext),
-            password: await decryptCredential(account.password_ciphertext),
+            login: await decryptMt5Credential(account.account_number_ciphertext,key),
+            password: await decryptMt5Credential(account.password_ciphertext,key),
             server: account.server,
             capability: account.credential_capability,
             execution_enabled: account.execution_enabled,

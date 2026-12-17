@@ -13,7 +13,7 @@ const setup=await sql('20261015221031_customer_account_setup_integrity');
 const completion=await sql('20260926210000_phase_h_completion');
 const identitySql=await sql('20261216122704_hashibot_application_identity_boundary');
 const requestMigration=await sql('20261216133724_hashibot_requested_execution_preferences');
-const handoffMigration=await sql('20261217001501_execution_setup_handoff');
+const handoffMigration=await sql('20261217004908_execution_setup_handoff');
 const fn=(source,name)=>{const at=source.search(new RegExp(`create (?:or replace )?function public\\.${name}\\(`));assert.ok(at>=0,name);const start=source.slice(at);const tag=start.match(/\bas\s+(\$[a-z_]*\$)/i)[1];const first=start.indexOf(tag);return start.slice(0,start.indexOf(tag,first+tag.length)+tag.length+1);};
 const table=(source,name)=>{const found=source.match(new RegExp(`create table (?:if not exists )?public\\.${name}\\s*\\([\\s\\S]*?\\);`));assert.ok(found,name);return found[0];};
 await mkdir('.tmp/operations-http',{recursive:true});

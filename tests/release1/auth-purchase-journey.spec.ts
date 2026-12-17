@@ -26,7 +26,7 @@ async function fixture(page:Page,options:{signedIn?:boolean;admin?:boolean;share
   if(path.endsWith('/phase-h-authority')){
    const body=request.postDataJSON();state.trading.push(body);
    if(body.action==='request_additional_account')return route.fulfill({json:{state:'AWAITING_ENTITLEMENT',data:{id:'request-fixture',state:'AWAITING_ENTITLEMENT',requested_preferences:{version:'setup-request/v1',status:'REQUESTED',...body.preferences},reused:false}}});
-   if(body.action==='create_account_draft')return route.fulfill({json:{state:'DRAFT',data:{execution_account_id:accountId}}});
+   if(body.action==='prepare_execution_setup')return route.fulfill({json:{state:'DRAFT',data:{execution_account_id:accountId,customer_id:customerId,requested_preferences:{version:'setup-request/v1',status:'REQUESTED',...body.preferences},account_mode:'PERSONAL',execution_enabled:false,policy_state:'ASSIGNED',reused:false,owner_demo_access:{expires_at:new Date(Date.now()+86400000).toISOString(),payment_created:false}}}});
    if(body.action==='submit_credentials')return route.fulfill({json:{state:'CONNECTED'}});
    return route.fulfill({json:{state:'LOADED',data:{}}});
   }
@@ -50,6 +50,8 @@ test('VIP term stays selected across signup, sign-in and password recovery witho
  await page.getByRole('button',{name:'Show password'}).click();await expect(page.getByLabel('Password',{exact:true})).toHaveAttribute('type','text');
  await page.getByRole('link',{name:'Forgot your password?'}).click();
  await page.getByLabel('Email',{exact:true}).fill(user.email);await page.getByRole('button',{name:'Send recovery link'}).click();
+ await expect(page.getByRole('heading',{name:'Check your email',exact:true})).toBeVisible();
+ expect(state.recoveries).toHaveLength(1);
  expect(new URL(state.recoveries[0]).pathname).toBe('/reset-password');expect(new URL(state.recoveries[0]).searchParams.get('returnTo')).toBe(destination);
  await page.getByRole('link',{name:'Back to sign in'}).click();await page.getByRole('link',{name:'Create an account',exact:true}).click();
  expect(new URL(page.url()).searchParams.get('returnTo')).toBe(destination);
@@ -88,6 +90,7 @@ test('protected execution mode survives login-to-signup and gives a useful assis
  await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Continue',exact:true}).click();
  await expect(page.getByText('Your operator assigns the matching account before you can pay for it.',{exact:false})).toBeVisible();
  await expect(page.getByLabel('API key',{exact:true})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Open secure MT5 setup and agent download',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Request MT5 setup',exact:true}).click();
  await expect(page.getByRole('button',{name:'Provider setup requested'})).toBeDisabled();
  expect(state.trading).toEqual([{action:'request_additional_account',preferences:{provider:'MT5',mode:'PROP',environment:'demo',stage:'CHALLENGE',firm_preset:'FTMO_TWO_STEP'}}]);expect(state.payments).toEqual([]);
@@ -98,10 +101,15 @@ test('MT5 product selection opens MT5 setup and the owner demo path needs no pay
  const state=await fixture(page,{signedIn:true,admin:true});
  await page.goto('/app/execution-onboarding?mode=mt5');await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page.getByLabel('Provider',{exact:true})).toHaveValue('MT5');
  await page.goto('/app/execution-onboarding?mode=crypto');await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page.getByLabel('Provider',{exact:true})).toHaveValue('BYBIT');
- await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByLabel('API key',{exact:true}).fill('fixture-key');await page.getByLabel('API secret',{exact:true}).fill('fixture-secret');
+ await page.getByRole('button',{name:'Prepare paused account',exact:true}).click();
+ await expect(page.getByText('Account prepared with entries paused.',{exact:false})).toContainText('no payment was created.');
+ await page.getByLabel('API key',{exact:true}).fill('fixture-key');await page.getByLabel('API secret',{exact:true}).fill('fixture-secret');
  await expect(page.getByRole('button',{name:'Verify demo credentials'})).toBeEnabled();await page.getByRole('button',{name:'Verify demo credentials'}).click();
- await expect(page.getByRole('status')).toContainText('Provider credentials verified.');
- expect(state.trading.map(row=>row.action)).toEqual(['create_account_draft','submit_credentials']);expect(state.trading[0]).toMatchObject({provider:'BYBIT',mode:'PERSONAL',environment:'demo'});expect(state.payments).toEqual([]);
+ await expect(page.getByRole('status').filter({hasText:'Provider credentials verified.'})).toBeVisible();
+ expect(state.trading.map(row=>row.action)).toEqual(['prepare_execution_setup','submit_credentials']);
+ expect(state.trading[0]).toMatchObject({customer_id:customerId,preferences:{provider:'BYBIT',mode:'PERSONAL',environment:'demo',stage:null,firm_preset:null}});
+ expect(state.trading[1]).toMatchObject({customer_id:customerId,execution_account_id:accountId,provider:'BYBIT',allow_demo_write_probe:false});
+ expect(state.payments).toEqual([]);
 });
 
 test('payment completion chooses execution setup from its verified record rather than URL product hints',async({page})=>{
@@ -200,7 +208,8 @@ test('switching checkout removes the previous success before reading the next pa
 
 test('payment-record errors cannot be presented as a verified checkout',async({page})=>{
  await fixture(page,{signedIn:true});
- await page.route('**/rest/v1/commerce_payment_attempts*',route=>route.fulfill({status:503,json:{message:'private database failure'}}));
+ // Exhaust the SDK's bounded 503 retries without its default seven-second backoff.
+ await page.route('**/rest/v1/commerce_payment_attempts*',route=>route.fulfill({status:503,headers:{'Retry-After':'0','Access-Control-Expose-Headers':'Retry-After'},json:{message:'private database failure'}}));
  await page.goto(`/payment/result?checkout=${checkoutId}`);
  await expect(page.getByRole('heading',{name:'Payment status unavailable'})).toBeVisible();
  await expect(page.getByRole('link',{name:'Continue Telegram setup'})).toHaveCount(0);

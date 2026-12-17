@@ -1,50 +1,31 @@
-# HashiBot MT5 Agent - Windows Background Service Installation Script
-# Uses NSSM (Non-Sucking Service Manager) or sc.exe to register mt5-agent as a Windows service
-
-param (
-    [string]$ServiceName = "HashiBotMT5Agent",
-    [string]$DisplayName = "HashiBot MT5 Terminal Agent",
-    [string]$Description = "HashiBot MetaTrader 5 Terminal Bridge Agent Daemon"
-)
-
-$ErrorActionPreference = "Stop"
-
-Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "  Installing HashiBot MT5 Agent as Windows Service " -ForegroundColor Cyan
-Write-Host "==================================================" -ForegroundColor Cyan
-
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
-$VenvPython = Join-Path $ScriptDir "venv\Scripts\python.exe"
-$MainPy = Join-Path $ScriptDir "main.py"
-
-if (-not (Test-Path $VenvPython)) {
-    Write-Host "[Error] Virtual environment Python not found at: $VenvPython" -ForegroundColor Red
-    Write-Host "Please run 'python -m venv venv' and install requirements first." -ForegroundColor Yellow
-    exit 1
-}
-
-if (-not (Test-Path $MainPy)) {
-    Write-Host "[Error] main.py not found at: $MainPy" -ForegroundColor Red
-    exit 1
-}
-
-# Check if NSSM is available in PATH
-$nssm = Get-Command nssm -ErrorAction SilentlyContinue
-
-if ($nssm) {
-    Write-Host "[Installer] Configuring Windows Service using NSSM..." -ForegroundColor Green
-    nssm install $ServiceName $VenvPython $MainPy
-    nssm set $ServiceName AppDirectory $ScriptDir
-    nssm set $ServiceName DisplayName $DisplayName
-    nssm set $ServiceName Description $Description
-    nssm set $ServiceName Start SERVICE_AUTO_START
-    nssm start $ServiceName
-    Write-Host "[Success] Service '$ServiceName' installed and started successfully via NSSM." -ForegroundColor Green
-} else {
-    Write-Host "[Installer] NSSM not detected. Downloading NSSM or registering via Task Scheduler / sc..." -ForegroundColor Yellow
-    Write-Host "Recommended: Download nssm from https://nssm.cc/ and place nssm.exe in C:\Windows\System32" -ForegroundColor Yellow
-    
-    # Fallback registry registration instructions
-    Write-Host "To manually register with sc.exe:" -ForegroundColor Cyan
-    Write-Host "sc.exe create $ServiceName binPath= `"$VenvPython $MainPy`" start= auto DisplayName= `"$DisplayName`""
-}
+# Compatibility filename: a current-user login task, never a Windows service.
+[CmdletBinding()]
+param([switch]$Start)
+$ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'windows_agent.ps1')
+$paths=Get-AgentPaths -Root $PSScriptRoot
+try {
+ & (Join-Path $PSScriptRoot 'run.ps1') -CheckOnly
+ if ($LASTEXITCODE -ne 0) {throw 'Local preflight failed. The startup task was not changed.'}
+ $taskName=Get-AgentTaskName -EnvPath $paths.Env
+ $existing=Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+ $arguments='-NoLogo -NoProfile -ExecutionPolicy Bypass -File "'+$paths.Run+'"'
+ if ($existing -and (@($existing.Actions).Count -ne 1 -or $existing.Actions[0].Arguments -cne $arguments)) {throw 'A task with this bridge identity points to another folder. Use that package or remove its task deliberately before replacing it.'}
+ if ($existing -and $existing.State -eq 'Running') {throw 'This agent task is already running. Stop it before changing startup registration.'}
+ $user=[Security.Principal.WindowsIdentity]::GetCurrent().Name
+ $powershell=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+ $action=New-ScheduledTaskAction -Execute $powershell -Argument $arguments -WorkingDirectory $paths.Root
+ $trigger=New-ScheduledTaskTrigger -AtLogOn -User $user
+ $principal=New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+ $settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable
+ Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Account-bound HashiBot MT5 agent in the signed-in terminal user session.' -Force | Out-Null
+ if ($Start) {
+  Enable-ScheduledTask -TaskName $taskName | Out-Null
+  Start-ScheduledTask -TaskName $taskName
+  Write-Host 'The account agent task was started and will run when this Windows user signs in. Check its heartbeat in HashiBot.'
+ } else {
+  Disable-ScheduledTask -TaskName $taskName | Out-Null
+  Write-Host 'Startup task registered disabled. To explicitly start it and enable login startup, run .\install_service.ps1 -Start.'
+ }
+ Write-Host 'This uses your signed-in Windows session. It does not enable new trading entries in HashiBot.'
+} catch {Write-Error $_.Exception.Message;exit 1}

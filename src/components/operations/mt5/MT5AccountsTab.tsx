@@ -4,9 +4,10 @@ import {Link,useSearchParams} from 'react-router-dom';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   UserPlus, Shield, Lock, RefreshCw, Trash2, CheckCircle2, 
-  Eye, EyeOff, AlertTriangle, PlayCircle
+  Eye, EyeOff, AlertTriangle, PlayCircle, Download, X
 } from 'lucide-react';
-import { listMT5Accounts, connectMT5Account, setMT5Execution, removeMT5Account, testMT5Connection, requestMT5OperationalAdoption } from '../../../lib/mt5Accounts';
+import { listMT5Accounts, connectMT5Account, setMT5Execution, removeMT5Account, testMT5Connection, requestMT5OperationalAdoption, getMT5BootstrapStatus, provisionMT5Bootstrap } from '../../../lib/mt5Accounts';
+import {createMt5BootstrapArchive,type MT5BootstrapStatus} from '../../../lib/mt5BootstrapPackage';
 import type { MT5Account, MT5ExecutionMode } from '../../../lib/exchange/mt5';
 
 interface Props {
@@ -22,6 +23,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [bootstrapTarget,setBootstrapTarget]=useState<MT5Account|null>(null),[bootstrapStatus,setBootstrapStatus]=useState<MT5BootstrapStatus|null>(null);
 
   // Form modal state
   const [showModal, setShowModal] = useState(feedSetup);
@@ -94,7 +96,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
         accountType,
         executionMode, ownerKind, credentialCapability, operational: false, monitorEnabled: true
       });
-      setActionSuccess(executionSetup?'MT5 credentials registered for the selected customer. Assign the terminal bridge, then return to the execution setup and use its pairing code. Entries remain paused.':'MT5 Account saved successfully.');
+      setActionSuccess('MT5 credentials saved. Use Windows agent on this account to download its ready-to-run connection package. Entries remain paused.');
       setShowModal(false);
       resetForm();
       await fetchAccounts();
@@ -142,6 +144,32 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
     }
   };
   const durableAction = async (key:string, run:()=>Promise<unknown>) => { setActiveAction(key); setError(null); setActionSuccess(null); try { const result=await run() as {httpStatus?:number;backendCode?:string|null;commandId?:string;commandStatus?:string;status?:string}; const status=result.commandStatus??result.status??'UNKNOWN'; setActionSuccess(result.commandId ? `HTTP ${result.httpStatus} · backend ${result.backendCode??'OK'} · command ${result.commandId} · status ${status}. Track lifecycle in Commands.` : `HTTP ${result.httpStatus} · backend ${result.backendCode??'OK'} · status ${status}`); } catch(err) { setError(err instanceof Error?err.message:'MT5 command failed'); } finally { setActiveAction(null); } };
+  const openBootstrap=async(account:MT5Account)=>{
+    setActiveAction(`bootstrap-status:${account.id}`);setError(null);setBootstrapTarget(account);setBootstrapStatus(null);
+    try{const result=await getMT5BootstrapStatus(account.id,executionSetup?setupAccount:undefined);setBootstrapStatus(result.bootstrap);}
+    catch(err){setError(err instanceof Error?err.message:'Agent setup is unavailable.');setBootstrapTarget(null);}
+    finally{setActiveAction(null);}
+  };
+  const downloadBootstrap=async()=>{
+    if(!bootstrapStatus?.can_provision||activeAction)return;
+    const selected=bootstrapStatus;setActiveAction(`bootstrap:${selected.account_id}`);setError(null);setActionSuccess(null);
+    try{
+      // Load public code before issuing the one-time secret. Only this local
+      // call receives secret material; React state stores safe status only.
+      const files=await (await import('../../../lib/mt5AgentPackage')).loadMT5AgentFiles();
+      for(const path of ['mt5-agent/main.py','mt5-agent/config.py','mt5-agent/.env.example','mt5-agent/install.ps1','mt5-agent/install.cmd','mt5-agent/windows_agent.ps1','mt5-agent/requirements.txt','mt5-agent/run.ps1','mt5-agent/start.cmd'])if(!files[path])throw Error('Agent package is incomplete. Refresh before downloading.');
+      const result=await provisionMT5Bootstrap(selected);
+      const archive=await createMt5BootstrapArchive(result.bootstrap,files);
+      const url=URL.createObjectURL(new Blob([archive as BlobPart],{type:'application/zip'}));
+      try{const link=document.createElement('a');link.href=url;link.download=`HashiBot-MT5-${selected.account_id.slice(0,8)}.zip`;link.click();}
+      finally{window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      setBootstrapTarget(null);setBootstrapStatus(null);
+      setActionSuccess('Your account’s Windows agent is downloaded. Extract the full ZIP on the MT5 computer. Run install.cmd once and select terminal64.exe, then run start.cmd to connect. Initial pairing is automatic; entries stay paused.');
+      await fetchAccounts();
+    }catch(err){setError(err instanceof Error?err.message:'The agent download failed. Refresh this account before retrying.');setBootstrapStatus(null);}
+    finally{setActiveAction(null);}
+  };
+  const bootstrapReason=(reason:string|null)=>({MT5_PAUSE_ENTRIES_FIRST:'Pause account entries before downloading a replacement agent.',MT5_BRIDGE_RUNNING_STOP_FIRST:'Stop the currently running agent and wait one minute before replacing it.',MT5_EXECUTION_SETUP_REQUIRED:'Open Connect your bot and prepare the matching execution account first.'}[reason??'']??'Refresh this account to check its setup.');
 
   return (
     <div className="space-y-6">
@@ -256,7 +284,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                       </button>
                     </td>
                     <td className="p-3 font-mono text-[11px] text-zinc-400">
-                      {acc.bridgeId || 'bridge-mt5-001'}
+                      {acc.bridgeId || 'Not assigned'}
                     </td>
                     <td className="p-3">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
@@ -269,6 +297,7 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
                     </td>
                     <td className="p-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        <button disabled={activeAction!==null} onClick={()=>void openBootstrap(acc)} className="px-2.5 py-1 bg-blue-600/15 border border-blue-500/30 text-blue-300 rounded text-[11px] flex items-center gap-1"><Download size={12}/>Windows agent</button>
                         <div className="relative group">
                           <button
                             disabled={activeAction!==null}
@@ -311,6 +340,18 @@ export function MT5AccountsTab({ onSelectAccountForRuntime }: Props) {
       </div>
 
       {/* Add / Edit MT5 Account Modal */}
+      {bootstrapTarget&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"><section role="dialog" aria-modal="true" aria-labelledby="mt5-bootstrap-title" className="w-full max-w-lg rounded-2xl border border-zinc-700 bg-zinc-900 p-6 space-y-4">
+        <div className="flex justify-between gap-3"><h3 id="mt5-bootstrap-title" className="text-lg font-bold">Set up the Windows agent</h3><button aria-label="Close agent setup" disabled={activeAction!==null} onClick={()=>{setBootstrapTarget(null);setBootstrapStatus(null);}}><X size={18}/></button></div>
+        <p className="text-sm text-zinc-300">{bootstrapTarget.nickname} · {bootstrapTarget.accountNumberMasked} · {bootstrapTarget.server}</p>
+        {!bootstrapStatus?<p className="text-sm text-zinc-400">{activeAction?'Checking this account…':'Close this window and reopen Windows agent to refresh the setup.'}</p>:<>
+          <p className="text-sm text-zinc-300">{bootstrapStatus.environment==='demo'?'Demo':'Live'} · {bootstrapStatus.purpose==='SCANNER_FEED'?'Market data feed with an investor credential':'Account execution connection'}</p>
+          <p className="text-sm leading-6 text-zinc-400">The download includes this account’s connection settings. Extract the full ZIP on the Windows computer running MT5. Double-click install.cmd once and select terminal64.exe, then double-click start.cmd to connect.</p>
+          <p className="text-sm leading-6 text-zinc-400">{bootstrapStatus.purpose==='EXECUTION'?'Connect within one hour for automatic native account pairing. Once paired, the same package can restart normally. Entries remain paused until account readiness and your trading controls allow them.':'Start the feed within one hour and let it send its first valid market data. After that, the same package can restart normally. An unused expired download needs a replacement. This feed cannot receive trading commands.'}</p>
+          <p className="text-xs leading-5 text-amber-300">Keep this private download on your terminal computer. {bootstrapStatus.revision>0?'A new download replaces this account’s previous agent token.':'Its connection token is shown only in this download.'}</p>
+          {!bootstrapStatus.can_provision&&<p className="rounded-lg bg-amber-900/20 border border-amber-800 p-3 text-sm text-amber-200">{bootstrapReason(bootstrapStatus.reason)}</p>}
+          <button disabled={!bootstrapStatus.can_provision||activeAction!==null} onClick={()=>void downloadBootstrap()} className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold disabled:opacity-50">{activeAction?.startsWith('bootstrap:')?'Preparing private download…':bootstrapStatus.revision>0?'Replace agent and download':'Prepare and download agent'}</button>
+        </>}
+      </section></div>}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">

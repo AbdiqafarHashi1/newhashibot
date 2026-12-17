@@ -24,7 +24,12 @@ test('Telegram and Growth hubs: routes, channel controls, two goals and unavaila
   if(url.pathname.endsWith('/canonical-reporting-worker'))return route.fulfill({json:{success:true,queue:[]}});
   return route.fulfill({json:[]});
 });
- await page.goto('/admin/telegram');await expect(page.getByRole('heading',{name:'Telegram Hub',exact:true}).last()).toBeVisible();await expect(page.getByLabel('Forex & Gold VIP channel ID')).toHaveValue('-1002');
+ await page.goto('/admin/telegram');await expect(page.getByRole('heading',{name:'Telegram Hub',exact:true}).last()).toBeVisible();
+ const sections=page.getByRole('navigation',{name:'Telegram sections'});
+ await expect(sections.getByRole('button',{name:'Signal setup',exact:true})).toHaveAttribute('aria-current','page');
+ await sections.getByRole('button',{name:'Channels & health',exact:true}).click();
+ await expect(page).toHaveURL(/\/admin\/telegram\?tab=channels$/);
+ await expect(page.getByLabel('Forex & Gold VIP channel ID')).toHaveValue('-1002');
  await page.screenshot({path:`test-results/telegram-hub-${test.info().project.name}.png`,fullPage:true});
  await page.getByLabel('Forex & Gold VIP channel ID').fill('-1009');const forex=page.locator('article').filter({has:page.getByRole('heading',{name:'Forex & Gold VIP',exact:true})});await forex.getByRole('button',{name:'Save paused',exact:true}).click();await expect.poll(()=>actions.some(a=>a.action==='SAVE_CHANNEL'&&a.audience==='VIP_FOREX_GOLD'&&a.chat_id==='-1009'&&a.enabled===false)).toBe(true);
  const channelPanel=page.locator('section').filter({has:page.getByRole('heading',{name:'Channels & connections',exact:true})});

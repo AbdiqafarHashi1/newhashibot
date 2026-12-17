@@ -146,6 +146,10 @@ class MT5AgentDaemon:
                 logger.error("operation=terminal_verify error_code=%s", proof.get("blocker"))
                 self.mt5_client.is_connected = False
                 return False
+            if Config.EXPECTED_ENVIRONMENT and proof.get("account", {}).get("environment") != Config.EXPECTED_ENVIRONMENT:
+                logger.error("operation=terminal_verify error_code=MT5_ENVIRONMENT_MISMATCH")
+                self.mt5_client.is_connected = False
+                return False
             if proof.get("account", {}).get("environment") != "demo" and not (proof.get("account", {}).get("environment") == "live" and ((Config.DATA_ONLY and self.credential_capability == "investor") or (not Config.DATA_ONLY and self.credential_capability == "master"))):
                 logger.error("operation=terminal_verify error_code=LIVE_EXECUTION_PROHIBITED")
                 self.mt5_client.is_connected = False

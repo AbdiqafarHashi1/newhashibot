@@ -25,15 +25,6 @@ const button='rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-semibold text-whit
 const field='mt-1 block w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3';
 const card='space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 sm:p-7';
 
-async function downloadMt5Agent(){
- const [{default:Zip},files]=await Promise.all([import('jszip'),import('../../lib/mt5AgentPackage')]);
- const zip=new Zip();
- for(const [path,read] of Object.entries(files.agentFiles))zip.file(path.slice(1),await read());
- const url=URL.createObjectURL(await zip.generateAsync({type:'blob'}));
- const link=document.createElement('a');link.href=url;link.download='HashiBot-MT5-Agent.zip';link.click();
- window.setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-
 export default function ExecutionOnboarding(){
  const {subject,isAdmin}=usePreviewViewer(),access=usePortalAccess(subject?.id);
  const location=useLocation(),selectedMode=purchaseIntentFromPath(location.pathname+location.search)?.mode;
@@ -49,7 +40,7 @@ export default function ExecutionOnboarding(){
  const [environment,setEnvironment]=useState<'sandbox'|'live'>('sandbox');
  const [apiKey,setApiKey]=useState(''),[apiSecret,setApiSecret]=useState('');
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[done,setDone]=useState(false);
- const [pairing,setPairing]=useState<{code:string;expires_at:string}|null>(null),[accountId,setAccountId]=useState('');
+ const [accountId,setAccountId]=useState('');
  const key=useRef<string|null>(null),preparedSelectionKey=useRef(''),connectionInFlight=useRef(false);
  const [restoring,setRestoring]=useState(false),[savedSelection,setSavedSelection]=useState<RequestedExecutionPreferences|null>(null);
  const [ownerDemoUntil,setOwnerDemoUntil]=useState('');
@@ -96,20 +87,14 @@ export default function ExecutionOnboarding(){
   catch{setNotice('Your setup request could not be confirmed. Contact support before sending another request.');}
   finally{requestInFlight.current=false;setBusy(false);}
  }
- function back(){if(busy)return;setAccountId('');setSavedSelection(null);setOwnerDemoUntil('');setPairing(null);setDone(false);setNotice('');setApiKey('');setApiSecret('');key.current=null;preparedSelectionKey.current='';setStep(step-1);}
+ function back(){if(busy)return;setAccountId('');setSavedSelection(null);setOwnerDemoUntil('');setDone(false);setNotice('');setApiKey('');setApiSecret('');key.current=null;preparedSelectionKey.current='';setStep(step-1);}
  async function connect(){
-  if(!interactive||connectionInFlight.current||provider==='TELEGRAM'||!accountId||!savedSelection)return;
+  if(!interactive||connectionInFlight.current||provider==='TELEGRAM'||provider==='MT5'||!accountId||!savedSelection)return;
   connectionInFlight.current=true;setBusy(true);setNotice('');
   try{
-   if(provider==='MT5'){
-    const result=await phaseHApi.pairing(accountId,customerId);
-    if(result.state!=='AWAITING_PAIRING'||!result.data?.code)throw new Error(result.reason??'The pairing code could not be created.');
-    setPairing(result.data);
-   }else{
     const result=await phaseHApi.submitCredentials(provider,accountId,{apiKey:apiKey.trim(),apiSecret:apiSecret.trim()},key.current??accountId,false,customerId);
     if(result.state!=='CONNECTED')throw new Error(result.reason??'The provider connection could not be verified.');
     setDone(true);setNotice('Connection verified. Review the native balance and account policy before starting this account.');
-   }
   }catch(error){setNotice(error instanceof Error?error.message.replaceAll('_',' '):'Connection unavailable.');}
   finally{connectionInFlight.current=false;setBusy(false);setApiKey('');setApiSecret('');}
  }
@@ -122,7 +107,7 @@ export default function ExecutionOnboarding(){
   {step===2&&<section className={card}><fieldset disabled={busy||restoring||invalidLink} className="space-y-5"><h2 className="text-lg font-semibold">{mode==='PROP'?'Choose your firm preset':'Choose your provider'}</h2>
    {mode==='PROP'?<><label className="block text-sm">Firm preset<select className={field} value={presetId} onChange={e=>{const selected=presets.find(p=>p.id===e.target.value);setPresetId(e.target.value);setStage(selected?.id===HYRO_INSTANT_PRESET||selected?.program&&PHASE3_PROP_PROGRAMS[selected.program].targets.length===0?'INSTANT':'CHALLENGE');if(selected?.id===HYRO_INSTANT_PRESET||Object.hasOwn(INTERNAL_DEMO_PROP_PRESETS,selected?.id??''))setEnvironment('sandbox');}}>{displayedPresets.map(item=><option key={item.id} value={item.id}>{item.label} · {item.id}</option>)}</select></label>
     <label className="block text-sm">Account stage<select className={field} value={stage} onChange={e=>setStage(e.target.value as typeof stage)}>{instantPreset?<option value="INSTANT">Instant funded account</option>:<><option value="CHALLENGE">Phase 1</option>{provider!=='TELEGRAM'&&<option value="VERIFICATION">Phase 2</option>}<option value="FUNDED">Funded</option>{rehearsal&&<option value="INSTANT">Instant rehearsal</option>}</>}</select></label></>
-    :<label className="block text-sm">Provider<select className={field} value={personalProvider} onChange={e=>setPersonalProvider(e.target.value as typeof personalProvider)}><option>BYBIT</option><option>BINANCE</option><option>MT5</option></select></label>}
+    :<label className="block text-sm">Provider<select aria-label="Provider" className={field} value={personalProvider} onChange={e=>setPersonalProvider(e.target.value as typeof personalProvider)}><option>BYBIT</option><option>BINANCE</option><option>MT5</option></select></label>}
    {mode==='PROP'&&provider!=='TELEGRAM'&&<p className="text-sm text-cyan-200">{rehearsal?'Internal rules on your ordinary demo account. No firm purchase or issued-account claim is needed. The account remains paused until fresh native evidence and its rehearsal policy are attached.':provider==='BYBIT'?'Exchange account · Bybit USDT futures. Use the exact Bybit account and environment issued or approved for your purchased programme.':'Broker account · MT5. Crypto presets trade broker crypto CFDs; Forex programmes use their permitted Forex and gold instruments.'}</p>}
    {provider!=='TELEGRAM'&&<label className="block text-sm">Environment<select className={field} value={environment} onChange={e=>setEnvironment(e.target.value as typeof environment)}><option value="sandbox">{provider==='BINANCE'?'Testnet':'Demo'}</option>{!(mode==='PROP'&&(preset.id===HYRO_INSTANT_PRESET||rehearsal))&&<option value="live">Live</option>}</select></label>}
    {notice&&<p role="status" className="text-sm text-amber-200">{notice}</p>}
@@ -132,10 +117,8 @@ export default function ExecutionOnboarding(){
    {isAdmin&&savedSelection&&<div className="rounded-xl border border-cyan-900 bg-cyan-950/20 p-4 text-sm"><strong>{executionSetupRequestLabel(savedSelection)}</strong><p className="mt-2 text-zinc-300">Account prepared with entries paused. {ownerDemoUntil?`Your demo access runs until ${new Date(ownerDemoUntil).toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi'})}; no payment was created.`:ownAccount&&venue!=='live'?'Your own demo account uses owner access.':'Connection and account checks come next.'}</p>{!ownAccount&&<p className="mt-1 text-zinc-400">You are setting up the selected customer's account.</p>}</div>}
    <h2 className="text-lg font-semibold">{mode==='PROP'?preset.label:provider} connection</h2>
    {!isAdmin&&provider!=='TELEGRAM'?<div className="space-y-4"><p className="text-sm leading-6 text-zinc-300">Your selection is {mode==='PROP'?`${preset.label} · ${stage}`:`${provider} · Personal`} · {venue}. Your operator assigns the matching account before you can pay for it. Connection and trading settings are managed through the secure operator setup.</p><p className="text-sm text-zinc-400">{access.execution?'Your existing execution access remains available for its assigned accounts.':'Creating your HashiBot account is free. Wait for your assigned account and confirmed price before paying.'}</p><div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={busy||requestedSelection===selectionKey||isOwnerPreview()} onClick={()=>void requestSetup()}>{requestedSelection===selectionKey?'Provider setup requested':busy?'Requesting…':`Request ${provider} setup`}</button><Link to="/contact" className="rounded-lg border border-zinc-700 px-4 py-2.5 text-sm">Contact setup support</Link></div><p className="text-xs leading-5 text-zinc-500">Submitting saves your selected provider, account mode, firm preset, stage and environment for review. Repeating the same pending selection reuses its request. Keep passwords, API secrets and pairing codes in secure setup forms.</p></div>:provider==='TELEGRAM'?<><TelegramAccessCard compact/><p className="text-sm text-zinc-400">Your operator assigns the Breakout preset to your account before manual orders can be sent.</p></>:provider==='MT5'?<div className="space-y-4">
-    <p className="text-sm text-zinc-400">Enter the broker, server, account number and trading password in the secure MT5 account screen. Pair the Windows agent on your PC or VPS with this account; its current balance and positions then appear in HashiBot.</p><Link className="text-sm font-semibold text-blue-300" to={`/admin/providers/mt5?tab=accounts&customer=${customerId??''}&account=${accountId}`}>Open secure MT5 account setup</Link>
-    <div className="flex flex-wrap gap-3"><button type="button" className="rounded-lg border border-zinc-700 px-3 py-2 text-sm" onClick={()=>void downloadMt5Agent().catch(()=>setNotice('Agent download failed.'))}>Download Windows MT5 agent</button>
-    <button type="button" className={button} disabled={!interactive||busy||!accountId} onClick={()=>void connect()}>{busy?'Creating…':'Create pairing code'}</button></div>
-    {pairing&&<div className="rounded-lg border border-blue-800 bg-blue-950/50 p-4 text-sm"><p>Pairing code <strong className="ml-2 font-mono">{pairing.code}</strong></p><p className="mt-1 text-zinc-400">Expires {new Date(pairing.expires_at).toLocaleString('en-KE',{timeZone:'Africa/Nairobi'})}</p><button className="mt-3 text-blue-300" type="button" onClick={()=>void phaseHApi.pairingStatus(accountId,customerId).then(result=>setNotice(result.state.replaceAll('_',' '))).catch(()=>setNotice('Pairing status is unavailable.'))}>Check pairing status</button></div>}
+    <p className="text-sm text-zinc-400">Enter the broker, server, account number and trading password in the secure MT5 account screen. Use Windows agent on that saved account to download its private connection package. On your Windows PC or VPS, extract it, run install.cmd once, choose terminal64.exe, then run start.cmd. Native account pairing is automatic and entries remain paused.</p><Link className="text-sm font-semibold text-blue-300" to={`/admin/providers/mt5?tab=accounts&customer=${customerId??''}&account=${accountId}`}>Open secure MT5 setup and agent download</Link>
+    <div><button className="rounded-lg border border-zinc-700 px-3 py-2 text-sm" type="button" disabled={!accountId||busy} onClick={()=>void phaseHApi.pairingStatus(accountId,customerId).then(result=>setNotice(result.state.replaceAll('_',' '))).catch(()=>setNotice('Pairing status is unavailable.'))}>Check pairing status</button></div>
    </div>:done?<p role="status" className="text-emerald-300">Provider credentials verified.</p>:<form onSubmit={e=>{e.preventDefault();void connect();}} className="space-y-4">
     <label className="block text-sm">API key<input className={field} type="password" autoComplete="off" value={apiKey} onChange={e=>setApiKey(e.target.value)} required/></label>
     <label className="block text-sm">API secret<input className={field} type="password" autoComplete="new-password" value={apiSecret} onChange={e=>setApiSecret(e.target.value)} required/></label>

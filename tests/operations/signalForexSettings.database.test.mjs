@@ -41,7 +41,7 @@ async function fixture(){
  insert into cron.job values(1,false);
  insert into ai_generation_budget_policy values(1,false,null,now());
  `);
- for(const name of ['20261216132936_signal_secure_connections.sql','20261217001657_signal_forex_owner_settings.sql'])await db.exec(await readFile('supabase/migrations/'+name,'utf8'));
+ for(const name of ['20261216132936_signal_secure_connections.sql','20261217004921_signal_forex_owner_settings.sql'])await db.exec(await readFile('supabase/migrations/'+name,'utf8'));
  const actor=crypto.randomUUID(),other=crypto.randomUUID();
  await db.query('insert into auth.users values($1,now(),null,null),($2,now(),null,null)',[actor,other]);
  await db.query("insert into hashibot_profiles values($1,'admin'),($2,'customer')",[actor,other]);

@@ -56,7 +56,7 @@ assert.throws(()=>editorialDestinations({...editorial,market_scope:['unknown']})
 // Concrete owner-feed reader is exercised with a query transport, never customer accounts or HTTP.
 (globalThis as any).Deno={env:{get:(key:string)=>key==='MT5_MARKET_DATA_FEED_ID'?'owner':undefined}};
 const readTables:string[]=[];
-function database(healthy:boolean){return {from(table:string){readTables.push(table);const q:any={};for(const method of ['select','eq','in','is','limit','order'])q[method]=()=>q;
+function database(healthy:boolean){return {rpc:async(name:string)=>{assert.equal(name,'load_hashibot_signal_forex_connection');return{data:null,error:null};},from(table:string){readTables.push(table);const q:any={};for(const method of ['select','eq','in','is','limit','order'])q[method]=()=>q;
  q.maybeSingle=async()=>({data:table==='mt5_scanner_feeds'?{bridge_id:'owner-bridge',feed_identity:'owner',status:healthy?'HEALTHY':'UNHEALTHY',last_heartbeat_at:new Date(asOf).toISOString()}:{last_update_at:new Date(asOf).toISOString(),stale:false,market_open:true}});
  q.then=(resolve:any)=>resolve({data:table==='intelligence_events'||table.startsWith('conditional_')?[]:Array.from({length:55},(_,i)=>({open_time:new Date(asOf-(i+1)*3600000).toISOString(),open:100,high:102,low:99,close:101,tick_volume:100})),error:null});return q;}};}
 const good=await generateForexIntelligence(database(true) as never,'morning_brief',asOf,{generate:fixtureIntelligenceGenerator});

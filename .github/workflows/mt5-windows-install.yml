@@ -1,0 +1,40 @@
+name: MT5 Windows installation contract
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/mt5-windows-install.yml'
+      - 'mt5-agent/**'
+      - 'src/lib/mt5AgentPackage.ts'
+      - 'src/lib/mt5BootstrapPackage.ts'
+  push:
+    paths:
+      - '.github/workflows/mt5-windows-install.yml'
+      - 'mt5-agent/**'
+      - 'src/lib/mt5AgentPackage.ts'
+      - 'src/lib/mt5BootstrapPackage.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mt5-windows-install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-windows-install:
+    name: Offline Windows installer checks
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the installer without starting a worker
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\mt5-agent\tests\test_windows_install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

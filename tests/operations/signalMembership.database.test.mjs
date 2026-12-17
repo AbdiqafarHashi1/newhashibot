@@ -31,7 +31,7 @@ async function fixture(){
  create table public.verified_payments(customer_id uuid);
  create function public.has_product_entitlement(p_user_id uuid,p_product_slug text,p_at timestamptz) returns boolean language sql as $$select exists(select 1 from public.verified_payments where customer_id=p_user_id)$$;
  `);
- for(const name of ['20261216132936_signal_secure_connections.sql','20261217003014_signal_membership_owner_setup.sql'])await db.exec(await readFile('supabase/migrations/'+name,'utf8'));
+ for(const name of ['20261216132936_signal_secure_connections.sql','20261217004929_signal_membership_owner_setup.sql'])await db.exec(await readFile('supabase/migrations/'+name,'utf8'));
  const owner=crypto.randomUUID(),customer=crypto.randomUUID(),other=crypto.randomUUID();
  for(const id of [owner,customer,other]){await db.query('insert into auth.users values($1,now(),null,null)',[id]);await db.query('insert into hashibot_profiles values($1,$2)',[id,id===owner?'admin':'customer']);}
  return {db,owner,customer,other};

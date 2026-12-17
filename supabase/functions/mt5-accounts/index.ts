@@ -1,4 +1,5 @@
 import {configureDedicatedScannerFeed} from '../_shared/dedicated-scanner-feed.ts';
+import {newMt5CredentialKey,existingMt5CredentialKey,encryptMt5Credential,mt5Digest as digest,mt5RandomSecret} from '../_shared/mt5-credential-encryption.ts';
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -8,9 +9,9 @@ const headers = {
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   Vary: 'Origin',
+  'Cache-Control':'no-store, private',
 };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
-const encode = (value: string) => new TextEncoder().encode(value);
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 class ApiError extends Error {
@@ -21,36 +22,8 @@ class ApiError extends Error {
 
 type DatabaseError = { code?: string; message?: string; details?: string; hint?: string };
 
-function encryptionSecret(): Uint8Array {
-  const value = Deno.env.get('MT5_CREDENTIAL_ENCRYPTION_KEY');
-  if (!value) throw new ApiError('MT5_ENCRYPTION_KEY_MISSING', 'MT5 credential encryption is not configured. Contact an administrator.');
-  const bytes = encode(value);
-  if (bytes.byteLength < 32 || bytes.byteLength > 1024) {
-    throw new ApiError('MT5_ENCRYPTION_KEY_MALFORMED', 'MT5 credential encryption key must contain between 32 and 1024 UTF-8 bytes.');
-  }
-  return bytes;
-}
-
-async function encryptionKey() {
-  const material = await crypto.subtle.digest('SHA-256', encryptionSecret());
-  return crypto.subtle.importKey('raw', material, { name: 'AES-GCM' }, false, ['encrypt']);
-}
-
-async function encrypt(value: string) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await encryptionKey(), encode(value)));
-  const out = new Uint8Array(iv.length + ciphertext.length);
-  out.set(iv);
-  out.set(ciphertext, iv.length);
-  return `\\x${Array.from(out, byte => byte.toString(16).padStart(2, '0')).join('')}`;
-}
-
-async function digest(value: string) {
-  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', encode(value))), byte => byte.toString(16).padStart(2, '0')).join('');
-}
-
 function databaseFailure(operation: string, error: DatabaseError): never {
-  throw new ApiError(`MT5_DATABASE_${operation.toUpperCase()}_FAILED`, 'The MT5 account could not be persisted.', 500, error.message);
+  throw new ApiError(`MT5_DATABASE_${operation.toUpperCase()}_FAILED`, 'The MT5 account could not be persisted.', 500, error.code);
 }
 
 function safeLog(operation: string, error: unknown, context: Record<string, unknown>) {
@@ -60,9 +33,6 @@ function safeLog(operation: string, error: unknown, context: Record<string, unkn
     error_code: error instanceof ApiError ? error.code : database?.code ?? 'UNEXPECTED_ERROR',
     database: {
       code: database?.code ?? null,
-      message: database?.message ?? (error instanceof Error ? error.message : 'Unknown error'),
-      details: database?.details ?? null,
-      hint: database?.hint ?? null,
     },
     context,
   }));
@@ -137,12 +107,14 @@ Deno.serve(async req => {
       }
       safeContext = { ...safeContext, owner_id: requestedOwner, owner_kind: ownerKind, account_type: accountType, credential_capability: capability };
 
-      // Resolve encryption before database work so configuration errors never leave a partial account.
-      encryptionSecret();
+      // A fresh account can use Vault. Legacy rows retain their original key.
+      const encryption=await newMt5CredentialKey(db,key=>Deno.env.get(key));
       const accountHash = await digest(accountNumber);
       const row = {
         user_id: requestedOwner, owner_kind: ownerKind, broker, server,
-        account_number_ciphertext: await encrypt(accountNumber), password_ciphertext: await encrypt(password),
+        account_number_ciphertext: await encryptMt5Credential(accountNumber,encryption), password_ciphertext: await encryptMt5Credential(password,encryption),
+        credential_key_version:encryption.version,credential_key_ref:encryption.reference,
+        ...(body.executionAccountId?{setup_execution_account_id:String(body.executionAccountId)}:{}),
         account_number_hash: accountHash, account_number_last4: accountNumber.slice(-4), nickname,
         currency: String(body.currency ?? 'USD').trim().toUpperCase(), leverage,
         account_type: accountType, execution_mode: executionMode, credential_capability: capability,
@@ -171,6 +143,38 @@ Deno.serve(async req => {
     if (!owned) throw new ApiError('NOT_FOUND', 'MT5 account was not found.', 404);
     const { data: actorProfile } = await db.from('hashibot_profiles').select('role').eq('id', user.id).maybeSingle();
     if (owned.user_id !== user.id && actorProfile?.role !== 'admin') throw new ApiError('NOT_FOUND', 'MT5 account was not found.', 404);
+    if(body.action==='bootstrap_status'||body.action==='provision_bridge'){
+      const execution=body.executionAccountId==null?null:String(body.executionAccountId);
+      if(execution!==null&&!uuidPattern.test(execution))throw new ApiError('INVALID_EXECUTION_ACCOUNT_ID','Select the saved execution account.',400);
+      const status=await db.rpc('mt5_owner_bootstrap_status',{p_actor:user.id,p_account:accountId,p_execution_account:execution});
+      const bootstrapErrors:Record<string,string>={
+        CONFIRMED_HASHIBOT_ADMIN_REQUIRED:'Confirm your administrator email before downloading an agent.',
+        MT5_ACCOUNT_SCOPE_REQUIRED:'The MT5 account could not be verified.',
+        MT5_EXECUTION_ACCOUNT_SCOPE_REQUIRED:'Use the MT5 account assigned to this execution setup.',
+        MT5_EXECUTION_SETUP_REQUIRED:'Prepare this account in Connect your bot before downloading its agent.',
+        MT5_PAUSE_ENTRIES_FIRST:'Pause account entries before preparing another agent.',
+        MT5_BRIDGE_RUNNING_STOP_FIRST:'Stop this account’s running agent, wait one minute, then download its replacement.',
+        MT5_BOOTSTRAP_CHANGED_RELOAD_REQUIRED:'This account’s setup changed. Refresh and download again.',
+        MT5_TERMINAL_ALREADY_BOUND:'This terminal is already paired to another execution account.',
+        MT5_PROVIDER_CONNECTION_REQUIRED:'Prepare the provider connection in Connect your bot first.',
+      };
+      const rejected=(error:DatabaseError|null,reason?:string):never=>{
+        const code=Object.keys(bootstrapErrors).find(value=>reason===value||error?.message?.includes(value))??'MT5_BOOTSTRAP_UNAVAILABLE';
+        throw new ApiError(code,bootstrapErrors[code]??'Agent configuration is unavailable. Refresh and try again.',code==='CONFIRMED_HASHIBOT_ADMIN_REQUIRED'?403:409);
+      };
+      if(status.error||!status.data)rejected(status.error);
+      if(body.action==='bootstrap_status')return reply({status:'BOOTSTRAP_STATUS',bootstrap:status.data});
+      if(status.data.can_provision!==true)rejected(null,status.data.reason);
+      if(!Number.isInteger(body.expectedRevision)||Number(body.expectedRevision)<0||!(body.expectedBridgeId===null||typeof body.expectedBridgeId==='string'))throw new ApiError('MT5_BOOTSTRAP_INPUT_INVALID','Refresh this account before downloading an agent.',400);
+      const token=`hbmt5_${mt5RandomSecret()}`;
+      // Rejection sampling preserves all ten decimal digits without modulo bias.
+      let digits='';while(digits.length<10)for(const byte of crypto.getRandomValues(new Uint8Array(16))){if(byte<250)digits+=String(byte%10);if(digits.length===10)break;}
+      const provision=await db.rpc('provision_mt5_owner_bootstrap',{p_actor:user.id,p_account:accountId,p_execution_account:status.data.execution_account_id??null,
+        p_expected_revision:body.expectedRevision,p_expected_bridge:body.expectedBridgeId,p_token_hash:await digest(token),p_pairing_hash:await digest(digits)});
+      if(provision.error||!provision.data)rejected(provision.error);
+      // This is the only response containing the fresh secret; no secret can be re-read.
+      return reply({status:'BOOTSTRAP_ISSUED',bootstrap:{...provision.data,supabase_url:url,bridge_token:token,pairing_code:provision.data.purpose==='EXECUTION'?digits:null}},201);
+    }
     if(body.action==='configure_scanner_feed'){
       try{return reply({state:'SCANNER_FEED_SAVED',feed:await configureDedicatedScannerFeed(db,user.id,{accountId,feedIdentity:String(body.feedIdentity??''),enabled:body.enabled as boolean})})}catch(error){throw new ApiError('SCANNER_FEED_CONFIGURATION_REJECTED',error instanceof Error?error.message:'Feed setup failed',409)}
     }
@@ -222,11 +226,12 @@ Deno.serve(async req => {
     }
     if (body.action === 'replace_demo_master_credential') {
       const { data: profile } = await db.from('hashibot_profiles').select('role').eq('id',user.id).single();
-      const { data: state } = await db.from('mt5_accounts').select('account_type').eq('id',accountId).single();
+      const { data: state } = await db.from('mt5_accounts').select('account_type,credential_key_version,credential_key_ref').eq('id',accountId).single();
       if (profile?.role !== 'admin') throw new ApiError('ADMIN_REQUIRED','Administrator authentication is required.',403);
       if (state.account_type !== 'demo') throw new ApiError('MT5_DEMO_ONLY','Credentials may only be replaced for Demo.',409);
       const password = String(body.password ?? ''); if(password.length<4) throw new ApiError('INVALID_CREDENTIALS','A Demo Master credential is required.',400);
-      const { error } = await db.from('mt5_accounts').update({password_ciphertext:await encrypt(password),credential_capability:'investor',execution_enabled:false,operational:false,connection_status:'pending'}).eq('id',accountId);
+      const encryption=await existingMt5CredentialKey(db,key=>Deno.env.get(key),state);
+      const { error } = await db.from('mt5_accounts').update({password_ciphertext:await encryptMt5Credential(password,encryption),credential_capability:'investor',execution_enabled:false,operational:false,connection_status:'pending'}).eq('id',accountId);
       if(error) databaseFailure('credential_replacement',error);
       // Capability remains investor until the bridge validates login and terminal trade permission.
       return reply({status:'VALIDATION_PENDING',capability:'investor'});
