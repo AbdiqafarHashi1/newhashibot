@@ -83,6 +83,7 @@ export function TelegramChannelsPanel(){
   for(const audience of audiences){
    const c=data.channels.find(x=>x.audience===audience);
    if(!c?.chat_id){status[audience]='Not verified · save a channel first';failed=true;}
+   else if(normalizeChat(edits[audience]??'')!==c.chat_id){status[audience]='Not verified · save this edited channel first';failed=true;}
    else if(audience==='ADMIN'&&/^[0-9]+$/.test(c.chat_id)){
     status[audience]='Admin DM cannot be verified without an explicit test. Use a channel @username or negative chat ID instead.';
     failed=true;
@@ -133,7 +134,7 @@ export function TelegramChannelsPanel(){
     </div>
     <div className="mt-4 flex flex-wrap gap-3">
      <button className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold disabled:opacity-40" disabled={busy} onClick={()=>void saveAll()}>{busy?'Working…':'Save all four · keep paused'}</button>
-     <button className={control} disabled={busy||data.channels.some(c=>audiences.includes(c.audience as typeof audiences[number])&&!c.chat_id)} onClick={()=>void verifyAll()}>Verify all permissions</button>
+     <button className={control} disabled={busy||audiences.some(audience=>{const c=data.channels.find(c=>c.audience===audience);return !c?.chat_id||normalizeChat(edits[audience]??'')!==c.chat_id;})} onClick={()=>void verifyAll()}>Verify all permissions</button>
     </div>
     <p className="mt-3 text-xs leading-6 text-zinc-400">Save All uses the existing authenticated one-channel-at-a-time API internally. Each result is shown separately; if one fails, any successful saves are kept paused. Verify All checks Telegram without sending test messages. Neither button enables publishing.</p>
    </div>
