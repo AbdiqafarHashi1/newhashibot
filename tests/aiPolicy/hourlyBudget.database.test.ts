@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import type {PGlite} from '@electric-sql/pglite';
 import {createAiOpportunityDatabase} from './aiOpportunity.database.fixtures.ts';
 import {owner,customer} from '../telegram/contentPolicy.database.fixtures.ts';
+import {settleIntelligenceMarkets} from '../../supabase/functions/_shared/intelligence-schedule.ts';
 
 const migration='supabase/migrations/20261214082338_hourly_ai_budget_and_retention.sql';
 const first='2030-01-01T08:00:00Z';
@@ -84,4 +85,51 @@ test('settlement records unexpected actual charges and pauses future calls; clea
   await assert.rejects(db.query('delete from ai_generation_requests where id=$1',[r.generation_id]),/AI_USAGE_HISTORY_IMMUTABLE/);
   assert.equal((await scalar(db,'select charged_cost_microusd from ai_generation_requests where id=$1',[r.generation_id])).charged_cost_microusd,9000);
  }finally{await db.close();}
+});
+
+test('sequential news markets fit the actual $3/$80 policy without overlapping 262144-token reservations',async()=>{
+ const at='2030-01-18T09:00:00Z';
+ for(const mode of ['parallel','sequential']){
+  const db=await setup(at);try{
+   await db.query("select save_ai_generation_budget($1,true,3000000,80000000,2000000,40000000,'2030-01-01','2030-02-01')",[owner]);
+   await history(db,[{key:'discovery:earlier',operation:'scanner_candidate_review',cost:850000,at}]);
+   await db.query("update web_news_research_policy set enabled=true,approved_by=$1,approved_at=$2,valid_until='2030-01-19',price_valid_until='2031-01-01' where id=1",[owner,at]);
+   const reserveWeb=async(market:string)=>(await scalar(db,"select reserve_ai_web_research($1,'gpt-6.2-sol',2200,$2,1) result",[`web-news:${market}:2030-01-18T09:v1`,market])).result;
+   if(mode==='parallel'){
+    const attempts=await Promise.allSettled(['crypto','forex'].map(reserveWeb));
+    assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1);
+    assert.match(String((attempts.find(r=>r.status==='rejected') as PromiseRejectedResult).reason),/AI_COST_CAP_EXHAUSTED/);
+    assert.equal((await scalar(db,"select count(*)::int n from ai_generation_requests where operation='web_news_research'")).n,1,'Failed reservation rolls back its preliminary text row');
+   }else{
+    const results=await settleIntelligenceMarkets(Date.parse(at),async(market)=>{
+     const r=await reserveWeb(market);
+     assert.equal(Number(r.reserved_cost_microusd),1342720);assert.equal(Number(r.reserved_units),264344);
+     return (await scalar(db,"select settle_ai_web_research($1,$2,'SUCCEEDED','gpt-6.2-sol','resp-web','request-web',2100,800,2900,0,0,0,250,null,1) result",[r.generation_id,r.reservation_token])).result;
+    },()=>Date.parse(at));
+    assert.equal(results.filter(r=>r.status==='fulfilled').length,2);
+    assert.ok(results.every(r=>r.status==='fulfilled'&&Number(r.value.charged_cost_microusd)===22200));
+    const overview=(await scalar(db,'select ai_generation_usage_overview() result')).result;
+    assert.equal(overview.allocation.discovery.allocated_microusd,56000000);assert.equal(overview.allocation.news.allocated_microusd,8000000);
+    assert.equal(overview.allocation.channels.allocated_microusd,8000000);assert.equal(overview.allocation.reserve.allocated_microusd,8000000);
+    const policy=await scalar(db,'select daily_cost_cap_microusd,period_cost_cap_microusd from ai_generation_budget_policy');
+    assert.equal(Number(policy.daily_cost_cap_microusd),3000000);assert.equal(Number(policy.period_cost_cap_microusd),80000000);
+   }
+  }finally{await db.close();}
+ }
+});
+
+test('sequential news cannot bypass a full daily allowance or exhausted news/shared allocation',async()=>{
+ const at='2030-01-18T09:00:00Z';
+ for(const scope of ['daily','allocation']){
+  const db=await setup(at);try{
+   await db.query("select save_ai_generation_budget($1,true,3000000,80000000,2000000,40000000,'2030-01-01','2030-02-01')",[owner]);
+   await history(db,scope==='daily'?[{key:'discovery:earlier',operation:'scanner_candidate_review',cost:1700000,at}]:
+    [{key:'web-news:crypto:past:v1',operation:'web_news_research',cost:15000000,at:'2030-01-17T09:00:00Z'}]);
+   await db.query("update web_news_research_policy set enabled=true,approved_by=$1,approved_at=$2,valid_until='2030-01-19',price_valid_until='2031-01-01' where id=1",[owner,at]);
+   const results=await settleIntelligenceMarkets(Date.parse(at),async market=>scalar(db,"select reserve_ai_web_research($1,'gpt-6.2-sol',2200,$2,1)",[`web-news:${market}:2030-01-18T09:v1`,market]),()=>Date.parse(at));
+   assert.equal(results.filter(r=>r.status==='rejected').length,2);
+   for(const r of results)assert.match(String((r as PromiseRejectedResult).reason),scope==='daily'?/AI_COST_CAP_EXHAUSTED/:/AI_TASK_ALLOCATION_EXHAUSTED/);
+   assert.equal((await scalar(db,"select count(*)::int n from ai_generation_requests where request_key like '%2030-01-18T09%'")).n,0);
+  }finally{await db.close();}
+ }
 });

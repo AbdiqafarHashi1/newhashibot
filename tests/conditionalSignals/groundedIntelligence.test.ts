@@ -114,6 +114,19 @@ test('slot cache reuses only completed valid generations and never rewrites rece
   assert.equal(intelligenceRequestKey('crypto','morning_brief',Date.parse('2026-12-13T21:05:00Z')),'intelligence:crypto:morning_brief:2026-12-14:00');
 });
 
+test('cache lookup retains the admitted slot across an hour boundary while validating present freshness',async()=>{
+  const requestAt=Date.parse('2026-12-18T08:59:50Z'),acquiredAt=requestAt+20_000;
+  const output=await fixtureGroundedOutput({now:requestAt});const keys:string[]=[];
+  const db={from(){const q:any={};for(const method of ['select','order','limit'])q[method]=()=>q;
+    q.eq=(field:string,value:string)=>{if(field==='metadata->analysis->>requestKey')keys.push(value);return q;};
+    q.then=(resolve:any)=>resolve({data:[output],error:null});return q;}};
+  const reused=await cachedIntelligence(db,'crypto','morning_brief',acquiredAt,requestAt);
+  assert.equal(reused?.event_id,output.event_id);assert.equal(reused?.metadata.analysis_cache_hit,true);
+  assert.equal(keys[0],intelligenceRequestKey('crypto','morning_brief',requestAt));
+  assert.notEqual(keys[0],intelligenceRequestKey('crypto','morning_brief',acquiredAt));
+  assert.equal(await cachedIntelligence(db,'crypto','morning_brief',requestAt+31*60_000,requestAt),null,'A stable key does not extend source expiry');
+});
+
 test('candle source URLs distinguish Spot from USD-M and omit ambiguous provenance',()=>{
   const source=fixtureIntelligenceSources({now});
   for(const [family,host] of [['BINANCE_SPOT_KLINES','api.binance.com'],['BINANCE_USDM_KLINES','fapi.binance.com'],['BINANCE_UNKNOWN',null]] as const){

@@ -159,3 +159,16 @@ test('native news digests retain the existing paid research receipt and cite its
  const held=await generateForexIntelligence(f.db as never,'news_digest',now,{fetcher:noFetch,generate:async()=>{throw Error('Forbidden analysis');},webResearch:async()=>({state:'OFF',evidence:[]})});
  assert.equal(held.status,'partial');assert.equal((held.metadata.analysis as any).holdReason,'INTELLIGENCE_NEWS_REQUIRED');
 });
+
+test('configuration-read latency advances native source freshness while retaining the request slot',async t=>{
+ const originalNow=Date.now;let current=now;Date.now=()=>current;t.after(()=>{Date.now=originalNow;});
+ const f=fixture(),rpc=f.db.rpc.bind(f.db);f.context.windows['BYBIT:BTCUSDT:1h']={open:open-hour,rows:raw(open-hour)};
+ f.db.rpc=async(name,args)=>{if(name==='ai_market_context')current+=60_000;return rpc(name,args);};
+ let calls=0;
+ const fetcher:typeof fetch=async(input)=>{calls++;return new Response(JSON.stringify({retCode:0,time:current,result:{category:'linear',
+  symbol:new URL(String(input)).searchParams.get('symbol'),list:raw().slice(0,2)}}));};
+ const result=await generateIntelligence(f.db as never,'morning_brief',{now,requestAt:now,fetcher,generate:fixtureIntelligenceGenerator});
+ assert.equal(calls,1);assert.equal(result.status,'generated');
+ assert.equal((result.metadata.analysis as any).asOf,new Date(now+60_000).toISOString());
+ assert.equal((result.metadata.snapshots as any[])[0].observedAt,new Date(open).toISOString());
+});

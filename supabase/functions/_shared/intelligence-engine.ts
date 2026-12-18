@@ -295,10 +295,10 @@ function feed(feeds: FeedResult[], type: string): FeedResult { return feeds.find
 
 /** The launch source is shared with AI signals, but editorial never promotes a
  * private/old trading plan into evidence. News uses the existing cited research gate. */
-async function generateBybitIntelligence(supabase:SupabaseClient,market:'crypto'|'forex',kind:ContentKind,source:BybitIntelligenceSource,now:number,options:IntelligenceOptions):Promise<IntelligenceOutput>{
-  const started=Date.now(),clock=()=>now+Math.max(0,Date.now()-started);
+async function generateBybitIntelligence(supabase:SupabaseClient,market:'crypto'|'forex',kind:ContentKind,source:BybitIntelligenceSource,now:number,options:IntelligenceOptions,started:number):Promise<IntelligenceOutput>{
+  const clock=()=>now+Math.max(0,Date.now()-started);
   if(!source.holdReason){
-    const cached=await cachedIntelligence(supabase,market,kind,now);
+    const cached=await cachedIntelligence(supabase,market,kind,clock(),options.requestAt??now);
     if(cached&&bybitIntelligenceCacheEligible(cached,source))return cached;
   }
   const native=await acquireBybitIntelligence(supabase,source,clock,options.fetcher??fetch);
@@ -319,14 +319,14 @@ async function generateBybitIntelligence(supabase:SupabaseClient,market:'crypto'
       market_acquisition:native.acquisition,gold_evidence_present:fresh.some(s=>s.symbol==='XAUUSDT'),
     },
   };
-  return groundIntelligence(supabase,output,{...options,requestAt:now,now:clock()});
+  return groundIntelligence(supabase,output,{...options,requestAt:options.requestAt??now,now:clock()});
 }
 
 export async function generateIntelligence(supabase: SupabaseClient, kind: ContentKind, options: IntelligenceOptions = {}): Promise<IntelligenceOutput> {
   const now = options.now ?? Date.now(), started = Date.now();
   const bybit=await selectBybitIntelligenceSource(supabase,'crypto');
-  if(bybit)return generateBybitIntelligence(supabase,'crypto',kind,bybit,now,options);
-  const cached = await cachedIntelligence(supabase, 'crypto', kind, now);
+  if(bybit)return generateBybitIntelligence(supabase,'crypto',kind,bybit,now,options,started);
+  const cached = await cachedIntelligence(supabase, 'crypto', kind, now, options.requestAt??now);
   if (cached) return cached;
   const [candles, candidates, signals,tracked] = await Promise.all([fetchCandles(supabase), fetchCandidates(supabase), fetchSignals(supabase),conditionalIntelligence(supabase,'crypto')]);
   const symbols = Array.from(new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT", ...candles.map((c) => c.symbol)])).slice(0, 20);
@@ -405,17 +405,17 @@ export async function generateIntelligence(supabase: SupabaseClient, kind: Conte
       primary_news_excerpt_available:newsEvidence.evidence.some(e=>e.kind==='ARTICLE_EXCERPT'),
     },
   };
-  return groundIntelligence(supabase, output, {...options, requestAt:now, now:now+Math.max(0,Date.now()-started)});
+  return groundIntelligence(supabase, output, {...options, requestAt:options.requestAt??now, now:now+Math.max(0,Date.now()-started)});
 }
 
 /** Uses exactly the same selected analysis reader as the signal scanner. Never switches providers after a failure. */
 export async function generateForexIntelligence(supabase: SupabaseClient, kind: ContentKind, now = Date.now(), options: IntelligenceOptions = {}): Promise<IntelligenceOutput> {
   const started = Date.now();
   const bybit=await selectBybitIntelligenceSource(supabase,'forex');
-  if(bybit)return generateBybitIntelligence(supabase,'forex',kind,bybit,now,options);
+  if(bybit)return generateBybitIntelligence(supabase,'forex',kind,bybit,now,options,started);
   const env = options.env ?? signalForexEnv;
   const reader = options.forexReader ?? await createConfiguredSignalForexReader(supabase, {now, env, fetcher: options.fetcher});
-  const cached = await cachedIntelligence(supabase, 'forex', kind, now);
+  const cached = await cachedIntelligence(supabase, 'forex', kind, now, options.requestAt??now);
   if (cached && !reader.configurationError && cached.metadata.signal_feed === reader.identity) return cached;
   const tracked = await conditionalIntelligence(supabase, 'forex');
   const symbols = kind === 'watchlist_pattern_update' ? FOREX_UNIVERSE.filter(s => s !== 'XAGUSD') : ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'XAUUSD'];
@@ -463,7 +463,7 @@ export async function generateForexIntelligence(supabase: SupabaseClient, kind: 
       }),
     },
   };
-  return groundIntelligence(supabase, output, {...options, requestAt:now, now:now+Math.max(0,Date.now()-started)});
+  return groundIntelligence(supabase, output, {...options, requestAt:options.requestAt??now, now:now+Math.max(0,Date.now()-started)});
 }
 
 export async function storeIntelligenceEvent(supabase: SupabaseClient, output: IntelligenceOutput): Promise<void> {

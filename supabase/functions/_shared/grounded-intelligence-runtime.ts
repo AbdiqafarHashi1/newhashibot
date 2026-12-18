@@ -13,8 +13,8 @@ export interface GroundedGenerationOptions { generate?: IntelligenceGenerator; n
 const hour = 3_600_000;
 
 /** Cache is evidence from a completed, validated generation, never a fabricated provider fallback. */
-export async function cachedIntelligence(db: any, market: IntelligenceMarket, kind: IntelligenceKind, now: number): Promise<IntelligenceOutput | null> {
-  const key = intelligenceRequestKey(market, kind, now);
+export async function cachedIntelligence(db: any, market: IntelligenceMarket, kind: IntelligenceKind, now: number, requestAt=now): Promise<IntelligenceOutput | null> {
+  const key = intelligenceRequestKey(market, kind, requestAt);
   const result = await db.from('intelligence_events').select('*').eq('market', market).eq('event_type', kind).eq('status', 'generated')
     .eq('metadata->analysis->>requestKey', key).order('created_at', { ascending: false }).limit(2);
   if (result.error || !Array.isArray(result.data)) throw Error('INTELLIGENCE_CACHE_UNAVAILABLE');
