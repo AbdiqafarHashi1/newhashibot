@@ -3051,7 +3051,7 @@ Deno.serve(async (req: Request) => {
             aiOnly:async()=>{
               const discovery=await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,
                 drain:async()=>{
-                  const {error}=await supabase.functions.invoke('account-signal-authorization',{body:{action:'drain_ai',limit:25}});
+                  const {error}=await supabase.functions.invoke('account-signal-authorization',{body:{action:'drain_ai'}});
                   if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
                 }});
               // A telemetry outage cannot undo a committed generation or cause another analysis.
