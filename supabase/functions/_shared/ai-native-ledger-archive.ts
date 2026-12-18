@@ -229,10 +229,17 @@ export async function readAiNativeLedgerWindow(scope: AiNativeLedgerScope, range
         // omit transfers; unsupported non-linear trading is explicitly held.
         const result = object(await call(path, { ...(path.includes('transaction') ? { accountType: 'UNIFIED', currency: 'USDT' } : { category: 'linear', settleCoin: 'USDT' }),
           startTime, endTime, limit, ...(cursor ? { cursor } : {}) }));
-        if (!Array.isArray(result.list) || result.list.length > limit || typeof result.nextPageCursor !== 'string') throw Error('AI_NATIVE_LEDGER_COMPLETE_CURSOR_PAGE_REQUIRED');
+        if (!Array.isArray(result.list) || result.list.length > limit) throw Error('AI_NATIVE_LEDGER_COMPLETE_CURSOR_PAGE_REQUIRED');
+        // The authenticated Demo cash endpoint returns an explicit null cursor
+        // on an empty terminal page. Normalize only that exact empty shape.
+        // Missing cursors, nonempty pages, other environments and the execution
+        // stream retain the normal string-cursor completeness requirement.
+        const emptyDemoCashTerminal = scope.provider === 'BYBIT' && scope.environment === 'DEMO' && path === '/v5/account/transaction-log' &&
+          result.list.length === 0 && Object.hasOwn(result, 'nextPageCursor') && result.nextPageCursor === null;
+        const next = emptyDemoCashTerminal ? '' : result.nextPageCursor;
+        if (typeof next !== 'string') throw Error('AI_NATIVE_LEDGER_COMPLETE_CURSOR_PAGE_REQUIRED');
         collection.push(...result.list);
         if (transactions.length + executions.length > MAX_EVENTS) throw Error('AI_NATIVE_LEDGER_EVENT_BOUND_EXCEEDED');
-        const next = result.nextPageCursor;
         if (!next) break;
         if (seen.has(next)) throw Error('AI_NATIVE_LEDGER_REPEATED_CURSOR');
         seen.add(next); cursor = next;

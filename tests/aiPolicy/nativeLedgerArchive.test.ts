@@ -155,10 +155,62 @@ test('both Bybit streams finish all cursor pages, with correct50/100 limits and 
 });
 
 test('a complete cash stream and incomplete execution stream never append coverage', async () => {
+  for (const cashCursor of ['', null]) {
+    const x = fixture();
+    await assert.rejects(syncAiCryptoNativeLedgerArchive(x.db, x.account, x.proof, noNetwork, async path =>
+      path.includes('transaction') ? { list: [], nextPageCursor: cashCursor } : { list: [] }), /COMPLETE_CURSOR_PAGE/);
+    assert.equal(x.calls.some(c => c.name === 'ai_native_ledger_append'), false);
+  }
+});
+
+test('Bybit Demo cash history follows a nonempty string cursor to its explicit empty-null terminal before reading executions', async () => {
+  const x = fixture(), paths: string[] = [];
+  const cash = Array.from({ length: 3 }, (_, i) => ({ id: `native-cash-${i}`, type: 'TRADE', category: 'linear', currency: 'USDT',
+    transactionTime: String(x.now - 3000 + i), change: '1', cashFlow: '1.1', funding: '', fee: '0.1' }));
+  const events = await readAiNativeLedgerWindow(x.scope, { from: x.scope.baselineAt, through: x.through }, async (path, params) => {
+    paths.push(path);
+    if (path === '/v5/account/transaction-log') {
+      assert.equal(params?.limit, 50);
+      if (!params?.cursor) return { list: cash, nextPageCursor: 'demo-cash-next' };
+      assert.equal(params.cursor, 'demo-cash-next');
+      return { list: [], nextPageCursor: null };
+    }
+    assert.equal(params?.limit, 100); assert.equal(params?.cursor, undefined);
+    return { list: [], nextPageCursor: '' };
+  });
+  assert.deepEqual(paths, ['/v5/account/transaction-log', '/v5/account/transaction-log', '/v5/execution/list']);
+  assert.deepEqual(events.map(e => e.nativeId), cash.map(e => e.id));
+  assert.ok(events.every(e => e.kind === 'CASH' && e.classification === 'TRADING' && e.amount === 1));
+});
+
+test('explicit null is terminal only for an empty Bybit Demo cash page, with authenticated transport and full scope preserved', async () => {
   const x = fixture();
-  await assert.rejects(syncAiCryptoNativeLedgerArchive(x.db, x.account, x.proof, noNetwork, async path =>
-    path.includes('transaction') ? { list: [], nextPageCursor: '' } : { list: [] }), /COMPLETE_CURSOR_PAGE/);
-  assert.equal(x.calls.some(c => c.name === 'ai_native_ledger_append'), false);
+  const results: unknown[] = [{ list: [] }, { list: [], nextPageCursor: undefined }, { list: [], nextPageCursor: 0 },
+    { list: [{}], nextPageCursor: null }, { list: Array(50).fill({}), nextPageCursor: null },
+    Object.assign(Object.create({ nextPageCursor: null }), { list: [] })];
+  for (const result of results) await assert.rejects(readAiNativeLedgerWindow(x.scope, { from: x.scope.baselineAt, through: x.through }, async () => result), /COMPLETE_CURSOR_PAGE/);
+  await assert.rejects(readAiNativeLedgerWindow({ ...x.scope, environment: 'LIVE' }, { from: x.scope.baselineAt, through: x.through }, async () => ({ list: [], nextPageCursor: null })), /COMPLETE_CURSOR_PAGE/);
+  await assert.rejects(readAiNativeLedgerWindow(x.scope, { from: x.scope.baselineAt, through: x.through }, async path =>
+    ({ list: [], nextPageCursor: path.includes('transaction') ? '' : null })), /COMPLETE_CURSOR_PAGE/);
+
+  const requests: string[] = [];
+  const request: typeof fetch = async (url, options) => {
+    const u = new URL(String(url)); requests.push(u.pathname);
+    assert.equal(u.origin, 'https://api-demo.bybit.com'); assert.equal(options?.method, 'GET');
+    assert.equal((options?.headers as Record<string,string>)['X-BAPI-API-KEY'], 'fixture-key');
+    return Response.json({ retCode: 0, retMsg: 'OK', result: { list: [], nextPageCursor: u.pathname.includes('transaction') ? null : '' }, time: x.now });
+  };
+  const synced = await syncAiCryptoNativeLedgerArchive(x.db, x.account, x.proof, request);
+  assert.equal(synced.state, 'READY');
+  assert.deepEqual(requests, ['/v5/account/transaction-log', '/v5/execution/list']);
+  assert.deepEqual(x.calls.find(c => c.name === 'ai_native_ledger_append')?.args.p_scope, x.scope);
+
+  const rejected = fixture();
+  await assert.rejects(syncAiCryptoNativeLedgerArchive(rejected.db, rejected.account, rejected.proof,
+    async () => Response.json({ retCode: 10001, result: { list: [], nextPageCursor: null } })), /AI_BYBIT_NATIVE_READ_REJECTED/);
+  await assert.rejects(syncAiCryptoNativeLedgerArchive(rejected.db, rejected.account, rejected.proof,
+    async () => Response.json({ retCode: 0, result: { list: [], nextPageCursor: null } }, { status: 403 })), /AI_CRYPTO_NATIVE_READ_UNAVAILABLE/);
+  assert.equal(rejected.calls.some(c => c.name === 'ai_native_ledger_append'), false);
 });
 
 test('repeated cursor, total page budget and oversized pages fail before a verified interval is returned', async () => {
