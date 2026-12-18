@@ -1,3 +1,4 @@
+import {parseAiOpportunitySourceUse,type AiOpportunitySourceUse} from './ai-source-use.ts';
 import type {AlternateContext} from './opportunity-fallback.ts';
 import {BYBIT_SOURCE,type BybitContext} from './bybit-opportunity-market.ts';
 import {generateAi,type AiGenerationResult} from './ai-generation.ts';
@@ -14,12 +15,12 @@ export const AI_OPPORTUNITY_DECISION_POLICY=Object.freeze({minimumPlans:0,defaul
 export const AI_OPPORTUNITY_MAX_INPUT_BYTES=110_000;
 export interface AiOpportunityContextOmission {id:string;kind:string;reason:'STALE_CONTEXT'|'DUPLICATE_CONTEXT'|'SUPERSEDED_MARKET_REPORT'|'CONTEXT_RECORD_LIMIT'|'CONTEXT_BYTE_BUDGET'}
 export interface AiOpportunityPolicy {
- event_cooldown_seconds?:number|null;bybit_first?:boolean;swing_enabled?:boolean;id:number;version:number;mode:'OFF'|'SHADOW'|'PUBLISH';enabled_markets:('crypto'|'forex')[];frames:AiOpportunityFrame[];scalp_enabled:boolean;intraday_enabled:boolean;
+ source_use?:AiOpportunitySourceUse;event_cooldown_seconds?:number|null;bybit_first?:boolean;swing_enabled?:boolean;id:number;version:number;mode:'OFF'|'SHADOW'|'PUBLISH';enabled_markets:('crypto'|'forex')[];frames:AiOpportunityFrame[];scalp_enabled:boolean;intraday_enabled:boolean;
  max_symbols_per_pass:number;max_plans_per_run:number;daily_generation_limit:number;min_interval_seconds:number;
  timeout_ms:number;max_output_tokens:number;free_sample_every:number;approved_by:string|null;approved_at:string|null;valid_until:string|null;
 }
 export interface AiOpportunityInput {
- analysisOnly?:AlternateContext;bybit?:BybitContext[];swing?:boolean;schema:'ai-opportunity-input/v1'|'ai-opportunity-input/v2';policyVersion:number;policyHash:string;tracks:('SCALP'|'INTRADAY')[];
+ sourceUse?:AiOpportunitySourceUse;analysisOnly?:AlternateContext;bybit?:BybitContext[];swing?:boolean;schema:'ai-opportunity-input/v1'|'ai-opportunity-input/v2';policyVersion:number;policyHash:string;tracks:('SCALP'|'INTRADAY')[];
  consumerProfileRevision:number;consumerProfiles:AiConsumerProfile[];consumerScopes:AiConsumerScope[];
  entryQuality:typeof AI_PROFILE_ENTRY_QUALITY;decisionPolicy:typeof AI_OPPORTUNITY_DECISION_POLICY;
  observations:ScannerObservation[];multiTimeframe?:AiMultiTimeframeContext[];ownerGuidance:OwnerGuidanceSnapshot;evidence:ReviewEvidence[];asOf:string;expiresAt:string;maxPlans:number;
@@ -99,6 +100,7 @@ Generate original opportunities, classify and comparatively rank all markets in 
 Use IMMEDIATE only when the supplied latest completed trigger candle itself closed strictly above (buy) or below (sell) confirmationPrice within 90 seconds and the fresh executable ask/bid still supports entry. It expires 90s from that close, watchBars=1. Otherwise use CONDITIONAL only for a genuinely future close. Set watchBars from 2 through 8. Entry must occur strictly before the last boundary. The immutable stop is also the pre-entry invalidation price. Never invent fills.
 Return best first, unique consecutive rank from 1, rankReason explaining comparative evidence quality, costs and risks, no confidence estimates. observationId binds the native instrument, market and timestamp. Include it in evidenceIds. rewardR is weighted target reward divided by confirmation-to-stop distance rounded to 2 decimals. Declare maxSpreadBps and total absolute maxFundingBps for the entire hold. Include a 16 bps modeled round-trip fee and slippage reserve separately from observed spread and projected funding. Abstain if uncertain.`;
 export function activeAiOpportunityPolicy(p:unknown,now:number):p is AiOpportunityPolicy {
+ try{const use=parseAiOpportunitySourceUse(aiObject(p)?p.source_use:null);if(use.kind==='PRIVATE_OWNER_DEMO'&&(!aiObject(p)||p.bybit_first!==true||!Array.isArray(p.enabled_markets)||p.enabled_markets.length!==1||p.enabled_markets[0]!=='crypto'))return false;}catch{return false;}
  if(!Number.isFinite(now)||!aiObject(p)||p.id!==1||!Number.isInteger(p.version)||p.version<1||!['SHADOW','PUBLISH'].includes(p.mode)||typeof p.scalp_enabled!=='boolean'||typeof p.intraday_enabled!=='boolean'||!(p.scalp_enabled||p.intraday_enabled)||typeof p.approved_by!=='string'||!p.approved_by||!Number.isFinite(aiTime(p.approved_at))||aiTime(p.approved_at)>now||!Number.isFinite(aiTime(p.valid_until))||aiTime(p.valid_until)<=now)return false;
  const bounds={max_symbols_per_pass:[1,16],max_plans_per_run:[1,6],daily_generation_limit:[1,192],min_interval_seconds:[60,86400],timeout_ms:[1000,30000],max_output_tokens:[512,8192],free_sample_every:[1,20]};
  return Object.entries(bounds).every(([k,[lo,hi]])=>Number.isInteger(p[k])&&p[k]>=lo&&p[k]<=hi)&&Array.isArray(p.enabled_markets)&&p.enabled_markets.length>0&&p.enabled_markets.length<=2&&new Set(p.enabled_markets).size===p.enabled_markets.length&&p.enabled_markets.every((m:unknown)=>['crypto','forex'].includes(String(m)))&&Array.isArray(p.frames)&&p.frames.length>0&&p.frames.length<=3&&new Set(p.frames).size===p.frames.length&&p.frames.every((f:string)=>Object.hasOwn(AI_FRAME_MS,f));
@@ -121,6 +123,10 @@ function profileAcceptsObservation(profile:AiConsumerProfile,o:ScannerObservatio
 }
 
 function assertConsumerInput(input:AiOpportunityInput):AiConsumerCatalog {
+ const sourceUse=parseAiOpportunitySourceUse(input.sourceUse);
+ if(sourceUse.kind==='PRIVATE_OWNER_DEMO'&&(input.analysisOnly||!Array.isArray(input.consumerProfiles)||input.consumerProfiles.length!==1||input.consumerProfiles[0]?.id!=='PERSONAL_CRYPTO'
+  ||!Array.isArray(input.consumerScopes)||input.consumerScopes.length!==1||input.consumerScopes[0]?.profileId!=='PERSONAL_CRYPTO'
+  ||!Array.isArray(input.observations)||input.observations.some(o=>o.source!==BYBIT_SOURCE||o.provider!=='BYBIT'||o.channel!=='vip_crypto')))throw Error('AI_PRIVATE_OWNER_DEMO_INPUT_REQUIRED');
  let profiles:readonly AiConsumerProfile[];
  try{profiles=parseAiConsumerProfileSelection(input.consumerProfiles,input.consumerProfileRevision);}catch{throw Error('AI_OPPORTUNITY_CONSUMER_INPUT_INVALID');}
  const catalog:AiConsumerCatalog={revision:input.consumerProfileRevision,profiles};
@@ -160,7 +166,7 @@ function assertConsumerInput(input:AiOpportunityInput):AiConsumerCatalog {
  * or profiles are dropped to make a paid request fit. */
 export function aiOpportunityWirePayload(input:AiOpportunityInput){
  assertConsumerInput(input);
- const {consumerProfileRevision,consumerProfiles,entryQuality,decisionPolicy,ownerGuidance,multiTimeframe,observations,...dynamic}=input;
+ const {consumerProfileRevision,consumerProfiles,entryQuality,decisionPolicy,ownerGuidance,multiTimeframe,observations,sourceUse:_sourceUse,...dynamic}=input;
  const sharedReference={consumerProfileRevision,consumerProfiles,entryQuality,decisionPolicy,ownerGuidance,
   candleColumns:multiTimeframe?AI_TICK_CANDLE_COLUMNS:AI_CANDLE_COLUMNS,...(multiTimeframe?{absoluteCandleColumns:AI_OFFSET_CANDLE_COLUMNS,frameMilliseconds:AI_CONTEXT_FRAME_MS,factColumns:AI_FACT_COLUMNS}:{})};
  const evidence=multiTimeframe?{assets:multiTimeframe.map(c=>({...c,frames:c.frames.map(f=>{
@@ -217,7 +223,7 @@ function admitBoundedOpportunityContext(input:AiOpportunityInput,pool:ReviewEvid
 /** Stable evidence identity; request time is intentionally absent. SQL also deduplicates the market observations independently of profile/policy changes. */
 export function aiOpportunityEvidenceScope(input:AiOpportunityInput){
  assertConsumerInput(input);
- return {policyVersion:input.policyVersion,consumerProfileRevision:input.consumerProfileRevision,consumerScopes:structuredClone(input.consumerScopes),
+ return {...(input.sourceUse?{sourceUse:structuredClone(input.sourceUse)}:{}),policyVersion:input.policyVersion,consumerProfileRevision:input.consumerProfileRevision,consumerScopes:structuredClone(input.consumerScopes),
   observations:[...input.observations].sort((a,b)=>a.id.localeCompare(b.id)).map(o=>({id:o.id,identity:o.identity,bars:structuredClone(o.bars)}))};
 }
 
@@ -245,7 +251,7 @@ export async function buildAiOpportunityInput(observations:readonly ScannerObser
  const optionalContext=[...admittedScannerNews(options.newsRows,now),...(options.context??[]).filter(e=>e.kind!=='AI_TREND_CANDIDATE')];
  const asOf=new Date(now).toISOString(),expiry=Math.min(now+120000,aiTime(policy.valid_until),...valid.map(o=>o.closedAt+AI_FRAME_MS[o.frame as AiOpportunityFrame]+120000));
  if(expiry<=now+policy.timeout_ms)throw Error('AI_OPPORTUNITY_EVIDENCE_EXPIRING');
- const input:AiOpportunityInput={...(options.analysisOnly?{analysisOnly:options.analysisOnly,swing:false}:policy.bybit_first?{bybit:options.bybit,swing:policy.swing_enabled===true}:{}),schema:options.multiTimeframe?'ai-opportunity-input/v2':'ai-opportunity-input/v1',policyVersion:policy.version,policyHash:await aiOpportunityHash(policy),tracks,
+ const input:AiOpportunityInput={...(policy.source_use?{sourceUse:parseAiOpportunitySourceUse(policy.source_use)}:{}),...(options.analysisOnly?{analysisOnly:options.analysisOnly,swing:false}:policy.bybit_first?{bybit:options.bybit,swing:policy.swing_enabled===true}:{}),schema:options.multiTimeframe?'ai-opportunity-input/v2':'ai-opportunity-input/v1',policyVersion:policy.version,policyHash:await aiOpportunityHash(policy),tracks,
   consumerProfileRevision:catalog.revision,consumerProfiles:structuredClone(selectedProfiles),consumerScopes:structuredClone(selectedScopes),
   entryQuality:structuredClone(AI_PROFILE_ENTRY_QUALITY),decisionPolicy:structuredClone(AI_OPPORTUNITY_DECISION_POLICY),observations:structuredClone(valid),evidence,
   ...(options.multiTimeframe?{multiTimeframe:structuredClone(options.multiTimeframe)}:{}),ownerGuidance:structuredClone(parseOwnerGuidanceSnapshot(options.ownerGuidance)),

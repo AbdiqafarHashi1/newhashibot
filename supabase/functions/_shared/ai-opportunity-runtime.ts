@@ -1,3 +1,4 @@
+import {parseAiOpportunitySourceUse,sameAiOpportunitySourceUse} from './ai-source-use.ts';
 import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
 import {allowAlternate,alternateEvidence,compareSources,type AlternateContext} from './opportunity-fallback.ts';
 import {BYBIT_TRADFI} from './bybit-opportunity-market.ts';
@@ -21,6 +22,7 @@ const data=async(q:any,reason:string)=>{const r=await q;if(r.error)throw Error(r
 export async function loadAiOpportunityProgram(db:any):Promise<{program:AiOpportunityPolicy;roster:AiRosterRow[]}>{
  const [program,roster]=await Promise.all([data(db.from('ai_opportunity_program').select('*').eq('id',1).single(),'AI_OPPORTUNITY_PROGRAM_UNAVAILABLE'),data(db.from('ai_opportunity_roster').select('market,symbol,source_symbol,enabled,position').order('position'),'AI_OPPORTUNITY_ROSTER_UNAVAILABLE')]);
  if(!aiObject(program)||program.id!==1||!Number.isInteger(program.version)||!['OFF','SHADOW','PUBLISH'].includes(program.mode)||!Array.isArray(program.frames)||!program.frames.every((f:string)=>Object.hasOwn(AI_FRAME_MS,f))||typeof program.scalp_enabled!=='boolean'||typeof program.intraday_enabled!=='boolean'||!Array.isArray(roster)||roster.length>40||roster.some((r:any)=>!['crypto','forex'].includes(r.market)||!/^[A-Z0-9]{3,24}$/.test(r.symbol)||!/^[A-Za-z0-9_.-]{3,40}$/.test(r.source_symbol)||typeof r.enabled!=='boolean'||!Number.isInteger(r.position))||new Set(roster.map((r:any)=>r.market+':'+r.symbol)).size!==roster.length)throw Error('AI_OPPORTUNITY_CONFIGURATION_INVALID');
+ parseAiOpportunitySourceUse(program.source_use);
  return {program:program as AiOpportunityPolicy,roster};
 }
 /** Cheap market-data acquisition covers the eligible pool before trend ranking.
@@ -54,6 +56,7 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
  try{
   const {program,roster}=await loadAiOpportunityProgram(db);
   if(!activeAiOpportunityPolicy(program,now))return {status:'OFF',reason:'AI_OPPORTUNITY_PROGRAM_INACTIVE',created:0};
+  const privateDemo=parseAiOpportunitySourceUse(program.source_use).kind==='PRIVATE_OWNER_DEMO';
   if(options.runtime&&(options.runtime.lane==='OFF'||options.runtime.lane!==program.mode))return {status:'HELD',reason:'SIGNAL_RUNTIME_PROGRAM_PAUSED_OR_MISMATCHED',created:0};
   const catalog=await loadAiConsumerCatalog(db);
   const originalDemand=await loadAiConsumerDemand(db,program,roster,catalog);
@@ -81,7 +84,9 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   const available=program.bybit_first?bounded.slice(0,Math.min(program.max_symbols_per_pass,8)):bounded;
   if(!available.length)return {status:'HELD',reason:candidates.length?'AI_OPPORTUNITY_ROSTER_OCCUPIED':'AI_OPPORTUNITY_NO_PROFILE_COMPATIBLE_SYMBOLS',created:0};
   const market=program.bybit_first?await data(db.rpc('ai_market_context',{p_symbols:available.map(x=>x.row.source_symbol)}),'AI_MARKET_CONTEXT_REQUIRED'):null;
-  if(program.bybit_first&&market?.rights?.BYBIT!==true)return {status:'HELD',reason:'MARKET_COMMERCIAL_PERMISSION_REQUIRED',created:0};
+  if(program.bybit_first&&!sameAiOpportunitySourceUse(program.source_use,market?.sourceUse))return {status:'HELD',reason:'AI_OPPORTUNITY_SOURCE_USE_MISMATCH',created:0};
+  if(privateDemo&&market?.privateScopeAllowed!==true)return {status:'HELD',reason:'AI_PRIVATE_OWNER_DEMO_SOURCE_REQUIRED',created:0};
+  if(program.bybit_first&&!privateDemo&&market?.rights?.BYBIT!==true)return {status:'HELD',reason:'MARKET_COMMERCIAL_PERMISSION_REQUIRED',created:0};
   const windows=new CandleWindows(market?.windows??{}),queue=new PublicMarketQueue('BYBIT',options.fetcher??fetch,clock,market?.health?.BYBIT);
   const reader=createAiOpportunityFeed(db,{queue,windows,bybit:program.bybit_first,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const loaded=await Promise.all(available.map(async x=>({...x,result:await reader.load(x.row,x.frame)})));
@@ -109,7 +114,7 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
    // A single alternate crypto instrument is the entire shadow batch. No
    // extra paid call and no blending, even if some primary assets failed.
    const target=loaded.find(x=>x.row.market==='crypto');
-   if(!good.length&&target&&allowAlternate(program.mode,market.rights?.BINANCE===true,queue.receipt)){
+   if(!privateDemo&&!good.length&&target&&allowAlternate(program.mode,market.rights?.BINANCE===true,queue.receipt)){
     try{
      const {acquired,context}=await alternateEvidence(target.row,backup,windows);
      const primary=target.result.observation;
@@ -175,7 +180,9 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
    if(plan?.decision?.entryKind==='IMMEDIATE'&&program.mode==='PUBLISH'){
     projected+=Number(await data(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:id,p_plan_hash:plan.provenance.planHash}),'AI_OPPORTUNITY_EXECUTION_PROJECTION_UNAVAILABLE'));
    }
-   await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+   // A private source can project to its bound demo account. It never creates
+   // a subscriber event; SQL also retains this prohibition for later retries.
+   if(!privateDemo)await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
   }
   if(projected>0&&options.drain)await options.drain(projected);
   return {status:finished.state,created:finished?.opportunity_ids?.length??0,coverage:input.coverage,generationId:result.response.generationId};
