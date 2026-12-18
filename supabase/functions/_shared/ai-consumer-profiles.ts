@@ -133,13 +133,14 @@ export function isAiConsumerProfileBinding(value: unknown): value is AiConsumerP
 
 /** All new generation and admission use this same track/timeframe contract. */
 export function aiTrackAllowsFrame(track: unknown, timeframe: unknown): timeframe is AiProfileFrame {
+  if (track === 'SWING') return timeframe === '1h';
   return track === 'SCALP' ? timeframe === '5m' || timeframe === '15m'
     : track === 'INTRADAY' && (timeframe === '15m' || timeframe === '1h');
 }
 
 export function aiNewOpportunityHorizonAllowed(track: unknown, timeframe: unknown, maxHoldBars: unknown): boolean {
   return aiTrackAllowsFrame(track, timeframe) && typeof maxHoldBars === 'number' && Number.isSafeInteger(maxHoldBars) && maxHoldBars > 0
-    && maxHoldBars * AI_PROFILE_FRAME_MS[timeframe] <= (track === 'SCALP' ? 14_400_000 : 86_400_000);
+    && (track === 'SWING' ? maxHoldBars >= 48 && maxHoldBars <= 72 : maxHoldBars * AI_PROFILE_FRAME_MS[timeframe] <= (track === 'SCALP' ? 14_400_000 : 86_400_000));
 }
 
 /**
@@ -160,7 +161,11 @@ export function aiConsumerProfilePlanReasons(plan: unknown, profileId: AiConsume
     }
   }
   if (plan.market !== p.market) deny('AI_CONSUMER_PROFILE_MARKET_MISMATCH');
-  if (!p.allowedTracks.includes(plan.track) || !aiNewOpportunityHorizonAllowed(plan.track, plan.timeframe, plan.maxHoldBars)) deny('AI_CONSUMER_PROFILE_HORIZON_UNSUPPORTED');
+  // A separate, opt-in 48–72 hour product. No inherited Prop or CFD horizon.
+  if (plan.track === 'SWING') {
+    if (!['PERSONAL','SIGNAL'].includes(p.mode) || plan.source?.source !== 'BYBIT_LINEAR_KLINES' ||
+        !plan.decision || !aiNewOpportunityHorizonAllowed(plan.track,plan.timeframe,plan.maxHoldBars)) deny('AI_SWING_UNSUPPORTED');
+  } else if (!p.allowedTracks.includes(plan.track) || !aiNewOpportunityHorizonAllowed(plan.track, plan.timeframe, plan.maxHoldBars)) deny('AI_CONSUMER_PROFILE_HORIZON_UNSUPPORTED');
   else {
     const maximum = p.maximumHoldingSeconds[plan.track as AiConsumerProfileTrack];
     if (maximum === null || plan.maxHoldBars * AI_PROFILE_FRAME_MS[plan.timeframe as AiProfileFrame] / 1000 > maximum) deny('AI_CONSUMER_PROFILE_HOLDING_LIMIT');
