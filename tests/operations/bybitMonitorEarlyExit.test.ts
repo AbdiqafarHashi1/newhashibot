@@ -81,7 +81,7 @@ test('actual Bybit monitor persists post-close balance and exact live environmen
   bybitRequest:async(_credential:any,path:string)=>{
    providerReads.push({path,afterManagement:managed});
    if(path.endsWith('wallet-balance'))return {list:[{accountType:'UNIFIED',totalWalletBalance:managed?'1008':'1000',totalEquity:managed?'1008':'1001',totalAvailableBalance:managed?'1008':'990',totalInitialMargin:managed?'0':'10',totalPerpUPL:managed?'0':'1',coin:[{coin:'USDT',walletBalance:managed?'1008':'1000',equity:managed?'1008':'1001'}]}]};
-   if(path.endsWith('position/list'))return {list:managed?[]:[{symbol:'BTCUSDT',side:'Buy',size:'.001',unrealisedPnl:'1'}]};
+   if(path.endsWith('position/list'))return {list:managed?[]:[{symbol:'BTCUSDT',positionIdx:0,side:'Buy',size:'.001',avgPrice:'90000',markPrice:'90000',leverage:'10',unrealisedPnl:'1'}],_bybit_response_time:Date.now()};
    return {list:managed?[]:[{symbol:'BTCUSDT',orderId:'stop',orderStatus:'Untriggered',orderLinkId:'hb:row:sl'}]};
   },
   isActiveOrder:(order:any)=>order.orderStatus==='Untriggered',executionAccessBoundary:async()=>({state:'ACTIVE'}),createAiCryptoNativeVenue:()=>({}),
@@ -125,7 +125,7 @@ test('actual baseline refresh makes only native reads and persists one flat scop
    bybitRequest:async(_credential:any,path:string)=>{
     reads.push(path);if(scenario==='failed_read')throw Error('native secret must not escape');
     if(path.endsWith('wallet-balance'))return {list:[{accountType:'UNIFIED',totalWalletBalance:'1000',totalEquity:'1000',totalAvailableBalance:'1000',totalInitialMargin:'0',totalPerpUPL:'0',coin:[{coin:'USDT',walletBalance:'1000',equity:'1000'}]}]};
-    if(path.endsWith('position/list'))return {list:scenario==='position'?[{symbol:'BTCUSDT',side:'Buy',size:'.001'}]:[]};
+    if(path.endsWith('position/list'))return {list:scenario==='position'?[{symbol:'BTCUSDT',positionIdx:0,side:'Buy',size:'.001',avgPrice:'90000',markPrice:'90000',leverage:'10'}]:[],_bybit_response_time:Date.now()};
     return {list:scenario==='order'?[{symbol:'BTCUSDT',orderId:'pending',orderStatus:'New'}]:[]};
    },
    bybitPost:forbidden('provider_mutation'),monitorAiCryptoRow:forbidden('manage_position'),

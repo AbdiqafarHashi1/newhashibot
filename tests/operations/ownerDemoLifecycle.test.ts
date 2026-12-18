@@ -119,7 +119,7 @@ test('TP1 and break-even require actual complete native fills; replacement stop 
 
 test('order status without execution receipts and foreign positions never trigger BE, cancellation or a close',async()=>{
  const f=fixture();await reachHold(f);const count=f.placed.length;f.fill('tp1',.01,1504);f.missingFills=true;await f.step();
- assert.equal(f.run.journal.state,'RECOVERY_REQUIRED');assert.match(f.run.journal.lastError??'',/FILLS_UNRECONCILED/);assert.equal(f.placed.length,count);assert.equal(f.cancelled.length,0);
+ assert.equal(f.run.journal.state,'RECONCILING_NATIVE_OBSERVATION');assert.match(f.run.journal.lastError??'',/FILLS_UNRECONCILED/);assert.equal(f.placed.length,count);assert.equal(f.cancelled.length,0);
  f.missingFills=false;f.foreign=true;await f.step(true);assert.equal(f.run.journal.state,'RECOVERY_REQUIRED');assert.match(f.run.journal.lastError??'',/FOREIGN_EXPOSURE/);assert.equal(f.placed.length,count);
 });
 
@@ -187,9 +187,9 @@ test('aborted instrument preflight durably records known account flatness and sa
  assert.deepEqual(f.run.journal.commands,{});assert.equal(f.entryCalls,0);assert.equal(f.placed.length,0);
 });
 
-test('exact-symbol native position pagination reaches the real terminal page and rejects foreign, duplicate, hedge, loop and incomplete evidence',async()=>{
+test('position pagination admits only matching flat mode/size/leverage at a boundary and rejects used-field conflicts or incomplete evidence',async()=>{
  const ownership={provider:'bybit' as const,environment:'demo' as const,customer_id:'owner',account_id:'account',execution_instance_id:'instance',credential_ref:'ref',execution_scope_key:'owner:bybit:account:instance'};
- for(const mode of ['valid','foreign','duplicate','hedge','nonflat','loop','limit','malformed'] as const){
+ for(const mode of ['valid','boundary','reordered_boundary','numeric_equivalent','valuation_history','unused_fields','foreign','duplicate','conflicting_size','conflicting_leverage','conflicting_empty_size','conflicting_null_size','conflicting_boolean_leverage','conflicting_index','hedge','nonflat','loop','limit','malformed'] as const){
   const cursors:(string|null)[]=[];
   const venue=createOwnerDemoBybit({apiKey:'fixture',apiSecret:'fixture',ownership},async(input,options)=>{
    assert.equal(options?.method,'GET');const url=new URL(String(input));assert.equal(url.searchParams.get('symbol'),'ETHUSDT');
@@ -199,19 +199,28 @@ test('exact-symbol native position pagination reaches the real terminal page and
    else if(url.pathname.endsWith('/tickers'))result={category:'linear',list:[{symbol:'ETHUSDT',bid1Price:'1499.9',ask1Price:'1500',markPrice:'1500'}]};
    else{
     assert.equal(url.pathname,'/v5/position/list');const cursor=url.searchParams.get('cursor');cursors.push(cursor);
-    const row={symbol:'ETHUSDT',positionIdx:mode==='hedge'?1:0,size:mode==='nonflat'?'.01':'0',leverage:'10'};
+    const row={symbol:'ETHUSDT',positionIdx:mode==='hedge'?1:0,size:mode==='nonflat'?'.01':'0',leverage:'10',updatedTime:'1700000000000',markPrice:'1500',nestedNative:{b:2,a:1}};
     if(!cursor)result={category:'linear',list:[row],nextPageCursor:'ETHUSDT%2Cpage1'};
     else if(mode==='loop')result={category:'linear',list:[],nextPageCursor:'ETHUSDT%2Cpage1'};
     else if(mode==='limit')result={category:'linear',list:[],nextPageCursor:'ETHUSDT%2Cpage'+cursors.length};
-    else result={category:'linear',list:mode==='foreign'?[{...row,symbol:'BTCUSDT'}]:mode==='duplicate'?[row]:mode==='malformed'?null:[],nextPageCursor:''};
+    else result={category:'linear',list:mode==='foreign'?[{...row,symbol:'BTCUSDT'}]:mode==='duplicate'?[row,row]:mode==='boundary'?[row]:
+     mode==='reordered_boundary'?[{nestedNative:{a:1,b:2},...Object.fromEntries(Object.entries(row).filter(([key])=>key!=='nestedNative').reverse())}]:
+     mode==='numeric_equivalent'?[{...row,positionIdx:'0',size:'0.000',leverage:'10.00'}]:
+     mode==='conflicting_size'?[{...row,size:'.01'}]:mode==='conflicting_leverage'?[{...row,leverage:'20'}]:
+     mode==='conflicting_empty_size'?[{...row,size:''}]:mode==='conflicting_null_size'?[{...row,size:null}]:mode==='conflicting_boolean_leverage'?[{...row,leverage:true}]:mode==='conflicting_index'?[{...row,positionIdx:1}]:
+     mode==='valuation_history'?[{...row,breakEvenPrice:'',avgPrice:'0',positionIMByMp:'',tpslMode:'Full',trailingStop:'',markPrice:'1501',cumRealisedPnl:'1',createdTime:'1700000000001',openTime:'0',positionMMByMp:'',seq:'-1',updatedTime:'1700000000001',positionBalance:'',curRealisedPnl:'0',positionStatus:'Normal',netDeltaRatio:''}]:
+     mode==='unused_fields'?[{...row,nestedNative:{a:1,b:3},DO_NOT_EXPOSE_FIELD_VALUE:'PRIVATE'}]:
+     mode==='malformed'?null:[],nextPageCursor:''};
    }
    return new Response(JSON.stringify({retCode:0,time:Date.now(),result}));
   });
-  if(mode==='valid'){const rules=await venue.instrument('ETHUSDT');assert.equal(rules.leverage,10);assert.equal(rules.minQty,.01);}
+  if(['valid','boundary','reordered_boundary','numeric_equivalent','valuation_history','unused_fields'].includes(mode)){const rules=await venue.instrument('ETHUSDT');assert.equal(rules.leverage,10);assert.equal(rules.minQty,.01);assert.equal(rules.mark,1500,'quote remains the price authority; position valuation is unused');}
   else await assert.rejects(venue.instrument('ETHUSDT'),error=>{
    assert(error instanceof OwnerDemoPreflightError);
-   const expected=mode==='loop'?'PROVIDER_CURSOR_REPEATED':mode==='limit'?'PROVIDER_SNAPSHOT_PAGE_LIMIT':mode==='malformed'?'PROVIDER_SNAPSHOT_MALFORMED':mode==='hedge'||mode==='nonflat'?'OWNER_DEMO_FLAT_ONE_WAY_REQUIRED':'OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED';
-   assert.equal(error.message,expected,mode);return true;
+   const expected=mode.startsWith('conflicting_')&&mode!=='conflicting_index'?'OWNER_DEMO_POSITION_BOUNDARY_CONFLICT':mode==='loop'?'PROVIDER_CURSOR_REPEATED':mode==='limit'?'PROVIDER_SNAPSHOT_PAGE_LIMIT':mode==='malformed'?'PROVIDER_SNAPSHOT_MALFORMED':mode==='hedge'||mode==='nonflat'?'OWNER_DEMO_FLAT_ONE_WAY_REQUIRED':'OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED';
+   assert.equal(error.message,expected,mode);
+   if(mode.startsWith('conflicting_')&&mode!=='conflicting_index')assert.deepEqual(error.diagnostic.changedFields,[mode.includes('leverage')?'leverage':'size']);
+   assert(!JSON.stringify(error.diagnostic).includes('DO_NOT_EXPOSE'));assert(!JSON.stringify(error.diagnostic).includes('PRIVATE'));return true;
   });
   assert.equal(cursors[0],null);assert.equal(cursors[1],'ETHUSDT%2Cpage1');assert.equal(cursors.length,mode==='limit'?5:2);
  }

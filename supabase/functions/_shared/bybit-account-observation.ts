@@ -1,5 +1,6 @@
 import { collectBybitPages } from './bybit-managed-protection.ts';
 import { admitProviderPositions } from './provider-snapshot-admission.ts';
+import {readBybitPositionPages} from './bybit-position-pages.ts';
 
 // Immediate post-order management and the scheduled monitor must pass the
 // same exchange clock evidence through to every native position/history read.
@@ -22,9 +23,9 @@ export interface BybitAccountObservation {
 
 /** A complete provider read is required before publishing account freshness. */
 export async function readBybitAccountObservation(read: Read, clock = () => new Date().toISOString()): Promise<BybitAccountObservation> {
-  const [wallet, positions, orders] = await Promise.all([
+  const [wallet, positionPages, orders] = await Promise.all([
     read('/v5/account/wallet-balance', { accountType: 'UNIFIED' }),
-    collectBybitPages(cursor => read('/v5/position/list', { category: 'linear', settleCoin: 'USDT', limit: 200, ...(cursor ? { cursor } : {}) })),
+    readBybitPositionPages(cursor => read('/v5/position/list', { category: 'linear', settleCoin: 'USDT', limit: 200, ...(cursor ? { cursor } : {}) }),{now:()=>Date.parse(clock())}),
     collectBybitPages(cursor => read('/v5/order/realtime', { category: 'linear', settleCoin: 'USDT', openOnly: 0, limit: 50, ...(cursor ? { cursor } : {}) })),
   ]);
   if (!Array.isArray(wallet.list) || wallet.list.length !== 1 || !wallet.list[0] || typeof wallet.list[0] !== 'object' || !Array.isArray(wallet.list[0].coin))
@@ -35,7 +36,7 @@ export async function readBybitAccountObservation(read: Read, clock = () => new 
   }
   const observedAt = clock();
   if (!Number.isFinite(Date.parse(observedAt))) throw Error('BYBIT_SNAPSHOT_TIME_REQUIRED');
-  return { wallet, positions: admitProviderPositions(positions, 'bybit'), orders, observedAt };
+  return { wallet, positions: admitProviderPositions(positionPages.list, 'bybit'), orders, observedAt };
 }
 
 /** Management may fill/close a position or replace protection. Never report

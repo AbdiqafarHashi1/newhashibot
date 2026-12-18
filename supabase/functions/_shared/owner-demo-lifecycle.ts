@@ -11,8 +11,8 @@ export interface DemoInstrumentSummary {
  positions:{positionIdx:number|null;size:number|null;leverage:number|null}[];
 }
 export class OwnerDemoPreflightError extends Error {
- readonly diagnostic:{schema:'owner-demo-instrument-evidence/v1';failedSource:DemoInstrumentSource|'contract'|'mode'|'values';requestedSymbol:string;responses:Record<DemoInstrumentSource,DemoInstrumentSummary>};
- constructor(reason:string,failedSource:DemoInstrumentSource|'contract'|'mode'|'values',symbol:string,responses:Record<DemoInstrumentSource,unknown>){
+ readonly diagnostic:{schema:'owner-demo-instrument-evidence/v1';failedSource:DemoInstrumentSource|'contract'|'mode'|'values';requestedSymbol:string;responses:Record<DemoInstrumentSource,DemoInstrumentSummary>;changedFields?:string[]};
+ constructor(reason:string,failedSource:DemoInstrumentSource|'contract'|'mode'|'values',symbol:string,responses:Record<DemoInstrumentSource,unknown>,changedFields:string[]=[]){
   super(reason);this.name='OwnerDemoPreflightError';
   const safeSymbol=(v:unknown)=>typeof v==='string'&&/^[A-Z0-9]{1,32}$/.test(v)?v:'INVALID_SYMBOL';
   const finite=(v:unknown)=>((typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v)))?Number(v):null;
@@ -24,6 +24,10 @@ export class OwnerDemoPreflightError extends Error {
     positions:source==='position'?(list??[]).slice(0,3).map((p:unknown)=>{const row=p&&typeof p==='object'?p as Fields:{};return {positionIdx:finite(row.positionIdx),size:finite(row.size),leverage:finite(row.leverage)};}):[]};
   };
   this.diagnostic={schema:'owner-demo-instrument-evidence/v1',failedSource,requestedSymbol:safeSymbol(symbol),responses:{rules:summarize('rules'),quote:summarize('quote'),position:summarize('position')}};
+  if(changedFields.length){
+   const safeFields=new Set('positionIdx riskId riskLimitValue symbol side size avgPrice positionValue tradeMode positionStatus autoAddMargin adlRankIndicator leverage breakEvenPrice positionBalance markPrice liqPrice bustPrice positionMM positionMMByMp positionIM positionIMByMp tpslMode takeProfit stopLoss trailingStop unrealisedPnl curRealisedPnl cumRealisedPnl seq isReduceOnly mmrSysUpdatedTime mmrSysUpdateTime leverageSysUpdatedTime sessionAvgPrice createdTime updatedTime openTime delta gamma vega theta netDeltaRatio'.split(' '));
+   this.diagnostic.changedFields=[...new Set(changedFields.map(key=>safeFields.has(key)?key:'OTHER_NATIVE_FIELD'))].slice(0,20);
+  }
  }
 }
 export interface DemoPlan extends DemoRequest {quantity:number;legQuantity:number;limitPrice:number;tick:number;step:number;entryClientId:string;quoteAt:string;createdAt:string}
@@ -228,7 +232,8 @@ export async function advanceOwnerDemoLifecycle(input:{run:DemoRun;venue:DemoVen
   j.lastError=cleanError(error);
   if(error instanceof OwnerDemoPreflightError)j.preflightDiagnostic=error.diagnostic;
   if(!j.commands.entry){j.state='ABORTED';j.final={flat:j.preflight?.flat??null,ownOrdersRemaining:0,noEntrySubmission:true};}
-  else j.state='RECOVERY_REQUIRED';
+  else j.state=['OWNER_DEMO_NATIVE_FILLS_UNRECONCILED','OWNER_DEMO_NATIVE_POSITION_FILL_MISMATCH'].includes(j.lastError)
+   ?'RECONCILING_NATIVE_OBSERVATION':'RECOVERY_REQUIRED';
   // Lease/persistence errors propagate. A worker with a lost fence must never
   // perform another provider action or overwrite a successor's journal.
   await save();return j;

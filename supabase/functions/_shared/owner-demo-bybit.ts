@@ -10,6 +10,7 @@ const HOST='https://api-demo.bybit.com';
 type Fields=Record<string,any>;
 const requireTruth=(ok:unknown,reason:string)=>{if(!ok)throw Error(reason);};
 const positive=(v:unknown)=>Number.isFinite(Number(v))&&Number(v)>0;
+const observedNumber=(value:unknown):number|null=>(typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))?Number(value):null;
 
 /** Demo-only transport. No configurable host, live fallback, leverage writes,
  * broad cancellation, or automatic retry of a timed-out POST is permitted. */
@@ -64,15 +65,35 @@ export function createOwnerDemoBybit(credential:EdgeProviderCredential,request:t
    const responses={rules,quote,position:pos};
    // A symbol-filtered Bybit position response can still carry a cursor, even
    // with one flat row. Follow it to a native terminal page before deciding
-   // that the result is unique. Never discard a duplicate or foreign row.
+   // that the result is unique. Flat symbol/index records can overlap at a page
+   // boundary with different valuation/history fields. Only explicit zero size,
+   // one-way index and the same positive leverage admit that overlap; these are
+   // the only position fields this preflight uses. No open position is deduped.
+   // Same-page duplicates and foreign rows remain invalid, and fresh all-product
+   // flatness is independently checked again immediately before an entry.
    try{
-    let lastPage=pos;
+    let lastPage=pos,previousRows:Fields[]=[];
     const rows=await collectBybitPages(async cursor=>{
      lastPage=cursor?await call('GET','/v5/position/list',{category:'linear',symbol,cursor}):pos;
-     return lastPage;
+     if(!Array.isArray(lastPage.list))return lastPage;
+     const nativeRows=lastPage.list;let admitted=nativeRows;
+     const previous=previousRows.at(-1),first=nativeRows[0];
+     if(cursor&&previous&&first&&previous.symbol===first.symbol&&observedNumber(previous.positionIdx)===observedNumber(first.positionIdx)){
+      const conflicts=(['positionIdx','size','leverage'] as const).filter(key=>{
+       const a=observedNumber(previous[key]),b=observedNumber(first[key]);
+       return a===null||b===null||(key==='leverage'?a<=0||b<=0||a!==b:a!==0||b!==0);
+      });
+      if(previous.symbol!==symbol||conflicts.length){
+       responses.position={...lastPage,list:[previous,first]};
+       throw new OwnerDemoPreflightError('OWNER_DEMO_POSITION_BOUNDARY_CONFLICT','position',symbol,responses,previous.symbol!==symbol?['symbol',...conflicts]:conflicts);
+      }
+      admitted=nativeRows.slice(1);
+     }
+     previousRows=nativeRows;return {...lastPage,list:admitted};
     });
     responses.position={...pos,list:rows,nextPageCursor:lastPage.nextPageCursor};
    }catch(error){
+    if(error instanceof OwnerDemoPreflightError)throw error;
     const reason=error instanceof Error&&/^[A-Z][A-Z0-9_]{0,100}$/.test(error.message)?error.message:'OWNER_DEMO_POSITION_PAGINATION_FAILED';
     throw new OwnerDemoPreflightError(reason,'position',symbol,responses);
    }
@@ -80,7 +101,7 @@ export function createOwnerDemoBybit(credential:EdgeProviderCredential,request:t
    for(const source of ['rules','quote','position'] as const){const result=responses[source];guard(Array.isArray(result.list)&&result.list.length===1&&result.list[0]?.symbol===symbol&&!result.nextPageCursor,'OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED',source);}
    const r=rules.list[0],q=quote.list[0],p=responses.position.list[0];
    guard(r.status==='Trading'&&r.contractType==='LinearPerpetual'&&r.quoteCoin==='USDT'&&r.settleCoin==='USDT','OWNER_DEMO_USDT_PERPETUAL_REQUIRED','contract');
-   guard(Number(p.positionIdx)===0&&Number(p.size)===0&&positive(p.leverage),'OWNER_DEMO_FLAT_ONE_WAY_REQUIRED','mode');
+   guard(observedNumber(p.positionIdx)===0&&observedNumber(p.size)===0&&(observedNumber(p.leverage)??0)>0,'OWNER_DEMO_FLAT_ONE_WAY_REQUIRED','mode');
    const values={tick:Number(r.priceFilter?.tickSize),step:Number(r.lotSizeFilter?.qtyStep),minQty:Number(r.lotSizeFilter?.minOrderQty),
     minNotional:Number(r.lotSizeFilter?.minNotionalValue),maxQty:Number(r.lotSizeFilter?.maxOrderQty),
     bid:Number(q.bid1Price),ask:Number(q.ask1Price),mark:Number(q.markPrice),leverage:Number(p.leverage),observedAt:new Date(quote._bybit_response_time).toISOString()};
