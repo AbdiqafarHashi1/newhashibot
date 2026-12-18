@@ -61,4 +61,4 @@ begin
      (total_accounts=8 and not exists(select 1 from public.execution_accounts_safe where id=keep_account)) then
     raise exception 'ACTIVE_ACCOUNT_LISTING_POSTCHECK_FAILED';
   end if;
-end $archive$;
+end; $archive$;
