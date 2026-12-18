@@ -61,6 +61,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_YES: 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -68,7 +69,7 @@ jobs:
           test -n "${SUPABASE_DB_PASSWORD:-}"
           supabase link --project-ref uqiwbzfcntlcyyewawfc
           supabase migration list --linked
-          supabase db query --linked --read-only --file .github/hashibot-edge-paused-preflight.sql
+          supabase db query --linked --file .github/hashibot-edge-paused-preflight.sql
           # Never call db push, schedule installers, or commercial/paid APIs.
 
       - name: Protection-first coordinated function deployment
@@ -102,6 +103,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_YES: 'true'
         run: |
-          supabase db query --linked --read-only --file .github/hashibot-edge-paused-preflight.sql
+          supabase db query --linked --file .github/hashibot-edge-paused-preflight.sql
           echo "Edge deployment complete. GPT, Telegram publishing, schedules and execution remain OFF."
