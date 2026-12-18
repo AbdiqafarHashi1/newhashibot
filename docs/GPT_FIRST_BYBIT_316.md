@@ -51,9 +51,12 @@ The rights table starts empty. No commercial permission was established. A datab
 
 | Check | Result |
 | --- | --- |
-| `npm run test:ai-execution` | 386 passed in the full run. Subsequent focused verification includes the additional reservation and reconnection cases below. |
+| `npm run test:ai-execution` | 386 passed in the local full run. [GitHub AI checks](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/50212672558) passed 387 tests after adding the reservation trigger case. |
 | Node tests covering Bybit, GPT, rolling windows, SQL, management and reservations | 38 passed on the final focused run. Includes six PGlite cases. The reservation test uses a temporary trigger input table and the real daily ledger. |
 | `npm run test:signal-mode` | 126 passed. |
+| Telegram readiness, room policy, delivery, deferral and media | 71 local tests passed using fixtures. |
+| [Isolated native migration CI](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/50212672632) | Both unchanged and compatibility chains passed on PostgreSQL 15 and 17. No hosted migrations ran. |
+| [Release browser CI](https://github.com/AbdiqafarHashi1/newhashibot/actions/runs/50212672527) | The release1-browser job passed 250 checks. Three operational endpoint regressions in the separate verify job prompted a follow-up change. Both affected test files then passed locally, 16 tests. |
 | Python unittest discovery under mt5-agent/tests matching test_ai_*.py | 21 passed with a fake terminal. |
 | `npm run typecheck:ai-execution`, `npm run typecheck`, `npm run build` | Passed. Vite reported a large-chunk warning. |
 | Deno 2.9.9 direct checks of ai-opportunity-runtime, ai-execution-admission, ai-crypto-position-manager and bybit-exit-history | Passed with the downloaded dependency cache. |
