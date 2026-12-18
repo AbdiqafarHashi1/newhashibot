@@ -199,7 +199,8 @@ async function bybitRequest<T>(credential: EdgeProviderCredential, path: string,
   });
   const data = await res.json().catch(() => ({})) as { retCode?: number; retMsg?: string; result?: T;time?:number };
   if (!res.ok || data.retCode !== 0) throw new Error(`Bybit ${path} failed: ${data.retCode ?? res.status} ${data.retMsg ?? res.statusText}`);
-  if(path==='/v5/account/wallet-balance'&&data.result&&typeof data.result==='object')return {...data.result,_bybit_response_time:data.time} as T;
+  if(!Number.isSafeInteger(data.time)||Math.abs(Date.now()-Number(data.time))>15000)throw Error('BYBIT_RESPONSE_STALE');
+  if(data.result&&typeof data.result==='object')return {...data.result,_bybit_response_time:data.time} as T;
   return data.result as T;
 }
 

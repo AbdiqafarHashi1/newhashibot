@@ -1,3 +1,4 @@
+import {bybitExternalExits} from './bybit-exit-history.ts';
 import type {AiCryptoOrder, AiCryptoOrderKind, AiCryptoVenue} from './ai-crypto-position-manager.ts';
 
 type Row = Record<string, any>;
@@ -21,11 +22,14 @@ const absent = (error:unknown)=>/(?:^|[^0-9])-(?:2013|2011)(?:[^0-9]|$)/.test(St
 /** Authenticated requests are supplied by the existing account-scoped monitor. */
 export function createAiCryptoNativeVenue(provider:'BINANCE'|'BYBIT',request:AiNativeRequest):AiCryptoVenue {
   return {
+    ...(provider==='BYBIT'?{externalExits:(entry:AiCryptoOrder,known:AiCryptoOrder[],remaining:number,at:number)=>bybitExternalExits(request,entry,known,remaining,at)}:{}),
     async position(symbol){
       const response=await request('GET',provider==='BINANCE'?'/fapi/v2/positionRisk':'/v5/position/list',provider==='BINANCE'?{symbol}:{category:'linear',symbol});
       const rows=provider==='BINANCE'?response:response.list;
       requireValue(Array.isArray(rows),'AI_NATIVE_POSITION_SNAPSHOT_REQUIRED');
       requireValue(rows.every((r:Row)=>r.symbol===symbol&&Number.isFinite(number(provider==='BINANCE'?r.positionAmt:r.size))),'AI_NATIVE_POSITION_SNAPSHOT_INVALID');
+      if(provider==='BYBIT')requireValue(rows.length===1&&number(rows[0].positionIdx)===0&&!response.nextPageCursor&&
+        Number.isSafeInteger(response._bybit_response_time)&&Math.abs(Date.now()-response._bybit_response_time)<=15000,'AI_BYBIT_FRESH_POSITION_REQUIRED');
       const open=rows.filter((r:Row)=>number(provider==='BINANCE'?r.positionAmt:r.size)!==0);
       requireValue(open.length<=1,'AI_NATIVE_POSITION_AMBIGUOUS');
       if(!open.length)return null;

@@ -15,6 +15,7 @@ export interface AiCryptoOrder {
 export interface AiCryptoPosition {symbol: string; side: 'BUY' | 'SELL'; quantity: number; entryPrice: number; price: number}
 export interface AiCryptoRequest {clientId: string; symbol: string; side: 'BUY' | 'SELL'; kind: 'STOP' | 'TARGET' | 'CLOSE'; quantity: number; triggerPrice: number | null;triggerReference?:'MARK_PRICE'|'LAST_PRICE'}
 export interface AiCryptoVenue {
+  externalExits?(entry:AiCryptoOrder,known:AiCryptoOrder[],remaining:number,now:number):Promise<import('./bybit-exit-history.ts').ExternalExit[]>;
   position(symbol: string): Promise<AiCryptoPosition | null>;
   priceTick(symbol: string): Promise<number>;
   lookup(symbol: string, clientId: string, kind: AiCryptoOrderKind, id?: string): Promise<AiCryptoOrder | null>;
@@ -81,6 +82,10 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   requireTruth(state.schema === 'ai-crypto-monitor/v1' && state.opportunity_id === m.opportunityId && state.plan_hash === m.planHash && state.commands && typeof state.commands === 'object' && !Array.isArray(state.commands), 'AI_MONITOR_JOURNAL_MISMATCH');
   raw.ai_monitor = state;
   const save = async (patch: Row = {}) => {
+    const previous=row.raw_exchange_response?.ai_monitor;
+    if(previous&&at-Date.parse(previous.observed_at)<60000&&at>=Date.parse(previous.observed_at)
+      &&stableFingerprint(previous)===stableFingerprint(state)
+      &&Object.entries(patch).every(([key,value])=>row[key]===value))return;
     state.observed_at = now;
     await input.persist({...patch,last_monitor_checked_at:now,latest_sync_at:now,updated_at:now,raw_exchange_response:structuredClone(raw)});
   };
@@ -157,6 +162,17 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
     if (o) {validateOrder(o,command.request);if(o.filledQuantity>0)recordedCloses.push(o);command.order_id=o.id;command.receipt=receipt(o);command.state=terminal(o)?'TERMINAL':'VERIFIED';}
   }
   const exits = [sl,tp1,tp2,be,...recordedCloses].filter((o): o is AiCryptoOrder => !!o && o.filledQuantity>0);
+  const unaccounted=entry.filledQuantity-exits.reduce((sum,o)=>sum+o.filledQuantity,0)-(pos?.quantity??0);
+  if(plan.provider==='BYBIT'&&venue.externalExits&&entry.status==='FILLED'&&unaccounted>1e-8){
+    const external=await venue.externalExits(entry,exits,pos?.quantity??0,at);
+    const verified=await venue.position(p.symbol);
+    requireTruth(near(verified?.quantity??0,pos?.quantity??0)&&verified?.side===pos?.side&&
+      external.length>0&&near(external.reduce((v,x)=>v+x.filledQuantity,0),unaccounted),'AI_BYBIT_EXTERNAL_POSITION_CHANGED');
+    exits.push(...external);
+    state.external_exits=external.map(o=>({...receipt(o),origin:o.origin,net_pnl:o.netPnl,exit_fee:o.fee,execution_ids:o.executionIds}));
+    if(!pos)state.close_reason=external.every(x=>x.origin==='USER_INITIATED')?'USER_INITIATED_CLOSE':'EXTERNAL_CLOSE';
+    else await save({remaining_quantity:pos.quantity,remaining_qty:pos.quantity,status:'partially_closed'});
+  }
   state.exit_fills=exits.map(receipt);
   const exited = exits.reduce((sum,o)=>sum+o.filledQuantity,0);
   requireTruth(exited <= entry.filledQuantity+1e-8, 'AI_NATIVE_EXIT_OVERFILL');
@@ -205,10 +221,12 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   const deadline=Date.parse(entry.updatedAt)+m.maxHoldingSeconds*1000;
   state.deadline_at=new Date(deadline).toISOString();
   if (input.forceCloseReason || at>=deadline || state.close_reason) {await close(input.forceCloseReason??state.close_reason??'MAXIMUM_HOLD');return state;}
-  if (!working(sl) && !working(be)) sl=await protection('sl',p.stop);
+  const reduced=!!state.external_exits?.length;
+  if (!working(sl) && !working(be)) sl=await protection('sl',p.stop,reduced?pos.quantity:p.stop.quantity);
   if (!working(sl) && !working(be)) {state.protection_error='AI_NATIVE_STOP_UNCONFIRMED';await close('PROTECTION_FAILURE');return state;}
-  if (p.tp1 && !fullTp1 && !working(tp1)) tp1=await protection('tp1',p.tp1);
-  if (!working(tp2)) tp2=await protection('tp2',p.tp2);
+  // Do not re-create previously placed targets after a customer reduction.
+  if (!reduced && p.tp1 && !fullTp1 && !working(tp1)) tp1=await protection('tp1',p.tp1);
+  if (!reduced && !working(tp2)) tp2=await protection('tp2',p.tp2);
   if (fullTp1 && m.breakEvenAfterTp1) {
     const entryPrice=entry.averagePrice!;
     const tick=await venue.priceTick(p.symbol);requireTruth(positive(tick),'AI_NATIVE_PRICE_TICK_REQUIRED');
@@ -228,7 +246,7 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   state.state=protectedPosition?(fullTp1?(state.breakeven?'BREAKEVEN':'TP1_PROTECTED'):'PROTECTED'):'PROTECTION_PENDING';
   if (!protectedPosition) {state.protection_pending_since??=now;if(at-Date.parse(state.protection_pending_since)>=30000){await close('PROTECTION_FAILURE');return state;}}
   else delete state.protection_pending_since;
-  await save({status:protectedPosition?(fullTp1?'partially_closed':'protected_native'):'pending_protection',lifecycle_state:state.state,
+  await save({status:protectedPosition?(fullTp1||reduced?'partially_closed':'protected_native'):'pending_protection',lifecycle_state:state.state,
     sl_order_id:sl?.id??null,tp1_order_id:tp1?.id??null,tp2_order_id:tp2?.id??null,
     sl_confirmed:working(stop),tp1_confirmed:m.kind!=='FULL_TARGET'&&working(tp1),tp2_confirmed:working(tp2),tp1_status:m.kind==='FULL_TARGET'?'not_applicable':fullTp1?'filled':working(tp1)?'working':'pending',
     tp1_filled:fullTp1,position_confirmed:true,remaining_quantity:pos.quantity,remaining_qty:pos.quantity,runner_active:fullTp1,

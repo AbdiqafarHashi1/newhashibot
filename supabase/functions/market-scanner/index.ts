@@ -2854,6 +2854,12 @@ Deno.serve(async (req: Request) => {
     if (body.debug_provider_config === true) {
       const signalEnableCryptoEnv = runtime.markets.includes("crypto");
       const signalEnableForexEnv = runtime.markets.includes("forex");
+      if(runtime.source_mode==='AI_ONLY'&&(await loadAiOpportunityProgram(supabase)).program.bybit_first){
+        return new Response(JSON.stringify({success:true,provider:'BYBIT',category:'linear',runtime,
+          signal_forex_provider:signalEnableForexEnv?'BYBIT':'not_selected',crypto_provider:signalEnableCryptoEnv?'BYBIT':'not_selected',
+          provider_market_data_timeframes:['5m','15m','1h','4h','1d'],runtime_provider_policy:'public_v5_linear_only',
+          account_permissions_verified:false}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
+      }
       const forexReader = signalEnableForexEnv ? await createConfiguredSignalForexReader(supabase) : null;
       const cryptoProvider = (Deno.env.get("CRYPTO_DATA_PROVIDER") ?? "binance").trim().toLowerCase();
       const configuredProvider = (Deno.env.get("FOREX_DATA_PROVIDER") ?? C2_FOREX_PROVIDER).trim().toLowerCase();
@@ -2952,7 +2958,8 @@ Deno.serve(async (req: Request) => {
     const signalEnableCrypto = runtimeMarkets.includes('crypto'), signalEnableForex = runtimeMarkets.includes('forex');
     if (!runtimeMarkets.length) return new Response(JSON.stringify({success:true,skipped:true,reason:'SIGNAL_RUNTIME_MARKETS_PAUSED',provider_calls_attempted:0}), {headers:{...corsHeaders,"Content-Type":"application/json"}});
     const scopedRuntime = {...runtime, markets:runtimeMarkets};
-    const forexConfigurationError = signalEnableForex ? (await createConfiguredSignalForexReader(supabase)).configurationError : null;
+    const nativeDiscovery=runtime.source_mode==='AI_ONLY'&&(await loadAiOpportunityProgram(supabase)).program.bybit_first;
+    const forexConfigurationError = signalEnableForex && !nativeDiscovery ? (await createConfiguredSignalForexReader(supabase)).configurationError : null;
     if (forexConfigurationError) {
       return new Response(JSON.stringify({ success: false, blocked: true, reason: forexConfigurationError, forex_provider_calls_attempted: 0 }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -3003,7 +3010,7 @@ Deno.serve(async (req: Request) => {
           // Re-read after lease admission: a paused owner change between preflight
           // and acquiring the lease must not leave this pass on an old revision.
           clearSignalForexCache(supabase);
-          const signalForexReader = signalEnableForex ? await createConfiguredSignalForexReader(supabase, { now: passNow }) : undefined;
+          const signalForexReader = signalEnableForex && !nativeDiscovery ? await createConfiguredSignalForexReader(supabase, { now: passNow }) : undefined;
           if (signalForexReader?.configurationError) throw Error(signalForexReader.configurationError);
           const aiOnly = runtime.source_mode === 'AI_ONLY';
           const aiConfiguration=aiOnly?null:await loadAiOpportunityProgram(supabase).catch(()=>null);
@@ -3040,10 +3047,13 @@ Deno.serve(async (req: Request) => {
                   const {error}=await supabase.functions.invoke('account-signal-authorization',{body:{action:'drain_ai',limit:25}});
                   if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
                 }});
+              await supabase.rpc('record_ai_pass',{p_worker:'discovery',p_status:discovery.status,p_reason:discovery.reason??null});
+              const sleeping=['AI_OPPORTUNITY_MIN_INTERVAL','AI_OPPORTUNITY_NO_ELIGIBLE_CONSUMERS','AI_NO_ENABLED_CONSUMERS',
+                'AI_NO_FRESH_MARKET_EVENT','AI_OPPORTUNITY_ROSTER_OCCUPIED','AI_OPPORTUNITY_DAILY_LIMIT'].includes(discovery.reason??'');
               // This path performs one bounded AI discovery. No legacy/native
               // coordinator, strategy review, scout or second shadow pass.
               return {symbols:discovery.coverage?.requested??0,candles:0,events:discovery.created,confirmed:0,
-                errors:discovery.status==='HELD'?[discovery.reason??'AI_OPPORTUNITY_HELD']:[],arbitration:{discovery}};
+                errors:discovery.status==='HELD'&&!sleeping?[discovery.reason??'AI_OPPORTUNITY_HELD']:[],arbitration:{discovery}};
             }, hybrid:runCombined,
           });
           if(!batch)throw Error('SIGNAL_RUNTIME_PAUSED');

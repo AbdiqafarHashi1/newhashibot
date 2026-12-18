@@ -101,3 +101,33 @@ test('persisted live management resolves exact native scope without broadening d
   assert.equal(await canonicalExecutionAccountId(store,owner,'BINANCE',{allowPersistedLiveManagement:true}),account.id);assert.ok(filters.some(([k,v])=>k==='credential_ref'&&v==='credential'));
   account.environment='testnet';await assert.rejects(canonicalExecutionAccountId(store,owner,'BINANCE',{allowPersistedLiveManagement:true}),/SANDBOX/);
 });
+
+test('Bybit manual partial and full exits require complete scoped execution and net P&L evidence',async()=>{
+ const {bybitExternalExits}=await import('../../supabase/functions/_shared/bybit-exit-history.ts');
+ const f=fixture(false,true,'BYBIT'),v=new Venue() as Venue&Pick<AiCryptoVenue,'externalExits'>;
+ await run(f,v);const mutations=v.calls.length;
+ let missing=false,stamp=Date.parse(later(3000));
+ v.externalExits=async(entry,known,remaining,now)=>bybitExternalExits(async(method,path)=>{
+  assert.equal(method,'GET');const quantity=String(1-remaining),symbol='BTCUSDT';
+  const trade={symbol,execId:'entry-execution',orderId:'1',side:'Buy',execType:'Trade',execTime:String(stamp-2000),execPrice:'100',execQty:'1',closedSize:'0'};
+  const reduction={symbol,orderId:'external',side:'Sell',closedSize:quantity};
+  return {_bybit_response_time:stamp,list:path.endsWith('execution/list')?[trade,{...trade,...reduction,execTime:String(stamp-500),execId:'exit-execution',execPrice:'102',execQty:quantity,execFee:'0.02'}]:
+   path.endsWith('closed-pnl')?missing?[]:[{...reduction,updatedTime:String(stamp-100),execType:'Trade',closedPnl:'1.96'}]:
+    [{...reduction,orderStatus:'Filled',qty:quantity,cumExecQty:quantity,createType:'CreateByUser',positionIdx:0}]};
+ },entry,known,remaining,now);
+ v.pos!.quantity=.6;
+ const partial=await run(f,v,later(3000));
+ assert.equal(f.row.remaining_quantity,.6);assert.equal(partial.external_exits[0].quantity,.4);
+ assert.equal(v.calls.length,mutations);
+ v.pos=null;missing=true;
+ await assert.rejects(run(f,v,later(3000)),/EXIT_HISTORY/);assert.notEqual(f.row.status,'synced_closed');
+ missing=false;const done=await run(f,v,later(3000));
+ assert.equal(done.close_reason,'USER_INITIATED_CLOSE');assert.equal(done.external_exits[0].net_pnl,1.96);
+ assert.equal(done.external_exits[0].exit_fee,.02);assert.equal(f.row.remaining_quantity,0);
+ assert.equal(v.calls.filter(x=>x.startsWith('place:')).length,3);
+});
+test('Bybit absent or stale positions are not flat',async()=>{
+ for(const r of [{list:[],_bybit_response_time:Date.now()},{list:[{symbol:'BTCUSDT',size:'0',positionIdx:0}],_bybit_response_time:Date.now()-60000}]){
+  await assert.rejects(createAiCryptoNativeVenue('BYBIT',async()=>r).position('BTCUSDT'),/FRESH_POSITION/);
+ }
+});

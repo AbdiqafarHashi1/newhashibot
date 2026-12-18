@@ -38,6 +38,16 @@ export async function synchronizeCanonicalMonitor(input:{store:MonitorObservatio
   const fresh=Number.isFinite(rowTime)&&Math.abs(at-rowTime)<=120000;
   const singleTarget=r.raw_exchange_response?.ai_management?.kind==='FULL_TARGET'&&r.raw_exchange_response?.ai_management?.tp1Fraction===1&&r.tp1_status==='not_applicable';
   const protectedPosition=Boolean(p&&fresh&&r.sl_confirmed===true&&(singleTarget||r.tp1_confirmed===true||r.tp1_status==='filled')&&r.tp2_confirmed===true);
+  // Never infer an AI Bybit closure from an absent symbol or a flat snapshot.
+  // Wait for the native manager to match every exit and finish protective cleanup.
+  if(input.provider==='BYBIT'&&r.raw_exchange_response?.ai_management&&quantity===0&&pending===0){
+   const journal=r.raw_exchange_response.ai_monitor;
+   if(!entryVerified||!entry||journal?.state!=='CLOSED'||journal.plan_hash!==r.raw_exchange_response.ai_management.planHash
+     ||!Array.isArray(journal.close_receipts)||!journal.close_receipts.length
+     ||new Set(journal.close_receipts.map((x:Row)=>x.fill_order_id)).size!==journal.close_receipts.length
+     ||!journal.close_receipts.every((x:Row)=>x.fill_order_id&&Number.isFinite(x.quantity)&&x.quantity>0&&x.price>0)
+     ||Math.abs(journal.close_receipts.reduce((sum:number,x:Row)=>sum+x.quantity,0)-entry.filledQuantity)>1e-8)continue;
+  }
   const evidence={schema_version:'canonical-monitor-observation/v1',observed_at:input.observedAt,execution_scope_key:o.execution_scope_key,execution_order_id:r.id,entry_verified:entryVerified,entry_evidence:entryVerified?entry:null,position_quantity:quantity,position_side:side,open_order_count:pending,protection_verified:protectedPosition,safety_close_pending:r.lifecycle_state==='SAFETY_CLOSING',entry_provider_order_id:r.entry_order_id??null};
   const result=await store.rpc('record_canonical_monitor_observation',{p_customer_id:o.customer_id,p_account_id:canonicalAccountId,p_plan_id:t.execution_plan_id,p_observation:evidence});
   if(result.error)throw new Error(`CANONICAL_MONITOR_NOT_PERSISTED:${result.error.message}`);

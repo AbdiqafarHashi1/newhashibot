@@ -2,13 +2,14 @@ import {AI_FRAME_MS,aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} fro
 import {validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
 const esc=(s:unknown)=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const price=(n:number)=>Number(n.toPrecision(9)).toString();
-const names:Record<string,string>={WATCH:'Conditional watch',ACTIVE:'Entry condition confirmed',TP1:'TP1 reached',TP2:'TP2 reached',SL:'Stop level reached',BREAK_EVEN:'Runner stop at entry reached',TIMEOUT:'Declared holding window ended',INVALIDATED:'Conditional plan cancelled',EXPIRED:'Conditional plan expired'};
+const names:Record<string,string>={DATA_GAP:'Source data gap',WATCH:'Conditional watch',ACTIVE:'Entry condition confirmed',TP1:'TP1 reached',TP2:'TP2 reached',SL:'Stop level reached',BREAK_EVEN:'Runner stop at entry reached',TIMEOUT:'Declared holding window ended',INVALIDATED:'Conditional plan cancelled',EXPIRED:'Conditional plan expired'};
 /** Free copy deliberately ignores the private setup thesis, trigger, stop and remaining targets. */
 export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):string {
  const p=payload?.plan as AiOpportunityPlan,s=payload?.state as AiOpportunityState,e=payload?.event as AiOpportunityEvent;
  validateAiOpportunityPlan(p);validateAiOpportunityState(p,s);
- if(payload.allowed!==true||payload.opportunity_id!==p.id||payload.plan_hash!==p.provenance.planHash||payload.event_id!==e?.id||e.opportunityId!==p.id||e.planHash!==p.provenance.planHash||e.stateVersion!==s.version||!Object.hasOwn(names,e.type)||!Number.isFinite(aiTime(e.at))||aiTime(e.at)>now||!['free',p.market==='crypto'?'vip_crypto':'vip_forex_gold'].includes(audience)||audience==='free'&&payload.free_sampled!==true)throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
+ if(payload.allowed!==true||payload.opportunity_id!==p.id||payload.plan_hash!==p.provenance.planHash||payload.event_id!==e?.id||e.opportunityId!==p.id||e.planHash!==p.provenance.planHash||e.stateVersion!==s.version||!Object.hasOwn(names,e.type)||!Number.isFinite(aiTime(e.at))||aiTime(e.at)>now||!(e.type==='DATA_GAP'?['admin']:['free',p.market==='crypto'?'vip_crypto':'vip_forex_gold']).includes(audience)||audience==='free'&&payload.free_sampled!==true)throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  if(['WATCH','ACTIVE'].includes(e.type)&&(now>=aiTime(p.expiresAt)||payload.current_status!==e.type||e.type==='ACTIVE'&&now>=aiTime(s.confirmedAt)+90000))throw Error('AI_OPPORTUNITY_ENTRY_SUPERSEDED_OR_EXPIRED');
+ if(e.type==='DATA_GAP')return '<b>Market data gap · '+esc(p.sourceSymbol)+'</b>\n'+esc(p.source.provider)+' · '+esc(p.timeframe)+' · '+esc(e.at)+'\nCheck source continuity. Reference '+esc(p.id);
  const holdMinutes=p.maxHoldBars*AI_FRAME_MS[p.timeframe]/60000;
  const holding=holdMinutes%60===0?`${holdMinutes/60} hours`:`${holdMinutes} minutes`;
  const heading=`<b>HASHIBOT · ${esc(p.symbol)} · ${p.side==='buy'?'BUY':'SELL'}</b>\n${p.track} · ${p.timeframe} · AI-origin analysis\nMaximum hold from entry: ${holding}\n<b>${e.type==='ACTIVE'&&p.decision?.entryKind==='IMMEDIATE'?'Immediate entry reference':names[e.type]}</b>`;

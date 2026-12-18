@@ -1,3 +1,4 @@
+import {BybitWatchlist} from '../../components/operations/BybitWatchlist';
 import {useEffect,useId,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AppLayout} from '../../components/layout/AppLayout';
@@ -79,6 +80,7 @@ function BotWorkspace({owner,canStart}:{owner:string;canStart:boolean}){
    {accounts.map(row=><option key={row.id} value={row.id}>{row.display_label||row.provider} · {row.environment.toUpperCase()}</option>)}
   </select></label>}
   {account&&<AccountSnapshot key={account.id} accountId={account.id} compactAccount={account} allowStart={canStart}/>}
+  {account?.provider?.toLowerCase()==="bybit"&&account.account_mode==="PERSONAL"&&<BybitWatchlist key={account.id} accountId={account.id}/>}
  </section>;
 }
 

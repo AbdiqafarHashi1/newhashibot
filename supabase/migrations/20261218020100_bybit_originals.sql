@@ -105,3 +105,22 @@ select pg_temp.patch_original('public.ai_account_entry_current_before_profiles(u
  $s$and o.mode='PUBLISH'$s$,
  $s$and (not o.plan?'decision' or (o.plan#>>'{decision,rankExpiresAt}')::timestamptz>clock_timestamp())
  and o.mode='PUBLISH'$s$);
+
+-- Route gaps exclusively to the existing operations room, preserving its content policy.
+select pg_temp.patch_original('public.publish_ai_opportunity_events(uuid)',
+ $s$event_type not in('ARMED','DATA_GAP')$s$,$s$event_type<>'ARMED'$s$);
+select pg_temp.patch_original('public.publish_ai_opportunity_events(uuid)',
+ $s$if a.free_sampled and (e.event_type='WATCH'$s$,
+ $s$if e.event_type='DATA_GAP' then
+    insert into public.signal_publication_work(entity_type,entity_id,event_type,event_version,destination,event_key,status)
+    values('lifecycle_event',canonical_id,'AI_OPPORTUNITY',1,'admin','ai-opportunity:'||e.id||':admin','pending') on conflict do nothing;
+    if found then n:=n+1;end if;
+    continue;
+  end if;
+  if a.free_sampled and (e.event_type='WATCH'$s$);
+select pg_temp.patch_original('public.ai_opportunity_publication_truth_before_profiles(text,text)',
+ $s$if p_destination not in('free'$s$,
+ $s$if p_destination='admin' and e.event_type='DATA_GAP' then
+   return jsonb_build_object('allowed',true,'plan',a.plan,'event',e.event,'state',e.state,'current_status',a.status,'free_sampled',false);
+ end if;
+ if p_destination not in('free'$s$);

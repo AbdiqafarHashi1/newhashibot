@@ -71,8 +71,10 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   const reserved={risk:capacity.reservedRiskAmount,margin:capacity.reservedMarginAmount,notional:capacity.reservedNotionalAmount,count:capacity.reservedPhysicalPositions},objectiveInput=structuredClone(raw.objective);
   objectiveInput.scope=scope;objectiveInput.policy=policy;objectiveInput.context=c;
   if(objectiveInput.risk){objectiveInput.risk.pendingRiskAmount+=reserved.risk;objectiveInput.risk.availablePositionSlots=Math.min(Math.max(0,objectiveInput.risk.availablePositionSlots-reserved.count),capacity.availablePhysicalPositions);objectiveInput.risk.maximumPortfolioRiskAmount=Math.min(objectiveInput.risk.maximumPortfolioRiskAmount,c.balance*capacity.portfolioRiskPct/100);}
-  const quote=raw.quote,cost=raw.cost;
+  const quote=raw.quote,cost=raw.cost&&{...raw.cost};
   if(!quote||!cost||!fresh(quote.observedAt,now)||!fresh(cost.observedAt,now)||!positive(quote.price)||!positive(quote.bid)||!positive(quote.ask)||quote.ask<quote.bid||!finite(cost.costPerQuantity)||cost.costPerQuantity<0||!cost.receiptId||!cost.marginEvidenceId)throw Error('AI_CURRENT_QUOTES_AND_COSTS_REQUIRED');
+  // Size and evaluate net reward against the entire declared funding reserve.
+  if(plan.decision)cost.costPerQuantity+=quote.price*plan.decision.maxFundingBps/10000;
   out.cost=cost;
   const sourceQuote=options.sourceQuote??await loadAiOpportunitySourceQuote(db,plan,now,{clock});
   const receivedAt=clock();if(!Number.isFinite(receivedAt)||receivedAt<now)throw Error('AI_TRUSTED_RECEIPT_CLOCK_REQUIRED');
@@ -92,7 +94,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   out.reasons.push(...profileReasons);
   let sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
   if(plan.decision){
-   if(provider!=='BYBIT'||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
+   if(plan.decision.schema!=='bybit-decision/v1'||provider!=='BYBIT'||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
       (quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps||plan.track==='SWING'&&(scope.accountMode!=='PERSONAL'||x.ai_program?.swing_enabled!==true))
     throw Error('AI_BYBIT_EXECUTION_INELIGIBLE');
    // Exact same contract only. The public and account environments still

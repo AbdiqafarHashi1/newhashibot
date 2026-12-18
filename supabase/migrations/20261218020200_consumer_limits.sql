@@ -71,14 +71,20 @@ set search_path=pg_catalog,public,hashibot_private as $$
 $$;
 create function hashibot_private.ai_entry_slot() returns trigger language plpgsql security definer
 set search_path=pg_catalog,public,hashibot_private as $$
-declare a connected_execution_accounts;plan_value jsonb;bonus_ok boolean:=false;
+declare a connected_execution_accounts;plan_value jsonb;objective jsonb;bonus_ok boolean:=false;
 begin
  select * into strict a from connected_execution_accounts where id=new.execution_account_id and customer_id=new.customer_id for update;
  if a.account_mode<>'PERSONAL' then return new;end if;
  if tg_op='INSERT' then
   if ai_slots(a.id::text,ai_day())=3 and ai_bonus_ready(a) then
    select plan into plan_value from ai_opportunity_plans where id=new.signal_id;
-   bonus_ok:=plan_value#>>'{decision,rank}'='1' and (plan_value#>>'{decision,rewardR}')::numeric>=2.5
+   select decision_evidence#>'{aiAdmission,objective}' into objective from execution_account_policy_decisions
+    where id=new.decision_id and execution_account_id=a.id and customer_id=a.customer_id and signal_id=new.signal_id;
+   bonus_ok:=(objective->>'plannedNetRewardToRisk')::numeric>=2
+     and (objective->>'riskHeadroomAmount')::numeric>=2*new.risk_amount
+     and (objective->>'authorizedRiskAmount')::numeric>=new.risk_amount
+     and (objective->>'expiresAt')::timestamptz>clock_timestamp()
+     and plan_value#>>'{decision,rank}'='1' and (plan_value#>>'{decision,rewardR}')::numeric>=2.5
      and (plan_value#>>'{decision,maxSpreadBps}')::numeric<=5
      and (plan_value#>>'{decision,rankExpiresAt}')::timestamptz>clock_timestamp();
   end if;
@@ -159,11 +165,14 @@ begin
  execute replace(def,needle,replacement);
 end$$;
 select pg_temp.patch_original('public.ai_consumer_profile_demand(boolean)',
+ 'if p_shadow then','if p_shadow and not g.bybit_first then');
+select pg_temp.patch_original('public.ai_consumer_profile_demand(boolean)',
  $s$d.audience in('VIP_CRYPTO','VIP_FOREX_GOLD','FREE')$s$,
  $s$d.audience in('VIP_CRYPTO','VIP_FOREX_GOLD') and hashibot_private.ai_slots(lower(d.audience),hashibot_private.ai_day())<5$s$);
 select pg_temp.patch_original('public.ai_consumer_profile_demand(boolean)',
  $s$r.market=a.policy_overrides#>>'{ai_execution,market}'$s$,
- $s$hashibot_private.ai_market_allowed(a,r.market,r.symbol) and hashibot_private.ai_remaining(a)$s$);
+ $s$hashibot_private.ai_market_allowed(a,r.market,r.symbol) and hashibot_private.ai_remaining(a)
+  and (not g.bybit_first or (lower(a.provider)='bybit' and a.policy_overrides#>>'{ai_execution,market}'='crypto'))$s$);
 select pg_temp.patch_original('public.ai_consumer_profile_demand(boolean)',
  $s$ai_account_standard_profile_id(a.account_mode,a.policy_overrides#>>'{ai_execution,market}')$s$,
  $s$ai_account_standard_profile_id(a.account_mode,r.market)$s$);
