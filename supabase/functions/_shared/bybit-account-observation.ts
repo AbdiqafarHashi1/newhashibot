@@ -1,6 +1,16 @@
 import { collectBybitPages } from './bybit-managed-protection.ts';
 import { admitProviderPositions } from './provider-snapshot-admission.ts';
 
+// Immediate post-order management and the scheduled monitor must pass the
+// same exchange clock evidence through to every native position/history read.
+export function freshBybitResult<T>(data:{result?:T;time?:number},now=Date.now()):T {
+  const at=data.time;
+  if(!Number.isSafeInteger(at)||!Number.isFinite(now)||Number(at)<now-15000||Number(at)>now+1000)
+    throw Error('BYBIT_RESPONSE_STALE');
+  if(!data.result||typeof data.result!=='object'||Array.isArray(data.result))throw Error('BYBIT_RESULT_INCOMPLETE');
+  return {...data.result,_bybit_response_time:at};
+}
+
 type Fields = Record<string, unknown>;
 type Read = (path: string, params: Record<string, string | number | boolean>) => Promise<Fields>;
 export interface BybitAccountObservation {

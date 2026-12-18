@@ -52,7 +52,8 @@ create function hashibot_private.ai_day_net(a public.connected_execution_account
 set search_path=pg_catalog,public,hashibot_private as $$
  select sum(e.amount) from ai_native_ledger_archives h join ai_native_ledger_events e on e.archive_id=h.id
  where h.customer_id=a.customer_id and h.execution_account_id=a.id and h.execution_instance_id=a.execution_instance_id
- and h.credential_ref=a.credential_ref and h.provider='BYBIT' and h.environment=upper(a.environment)
+ and h.credential_ref=a.credential_ref and h.provider_account_id=a.account_id
+ and h.provider_account_identity=a.provider_account_identity and h.provider='BYBIT' and h.environment=upper(a.environment)
  and h.baseline_id='personal:'||(a.policy_overrides#>>'{ai_execution,personal_capital,baselineId}')
  and h.baseline_at=(a.policy_overrides#>>'{ai_execution,personal_capital,baselineAt}')::timestamptz
  and h.baseline_at<=ai_day()::timestamp at time zone 'Africa/Nairobi'
@@ -61,13 +62,16 @@ set search_path=pg_catalog,public,hashibot_private as $$
  and e.occurred_at>=ai_day()::timestamp at time zone 'Africa/Nairobi' and e.occurred_at<=h.reconciled_through
  and e.kind='CASH' and e.classification='TRADING' having count(distinct h.id)=1
 $$;
-create function hashibot_private.ai_bonus_ready(a public.connected_execution_accounts) returns boolean language sql stable
+create function hashibot_private.ai_bonus_ready(a public.connected_execution_accounts,inserting text default null) returns boolean language sql stable
 set search_path=pg_catalog,public,hashibot_private as $$
  select coalesce(a.account_mode='PERSONAL' and lower(a.provider)='bybit' and lower(a.provider_health)='healthy'
  and a.last_synchronized_at between clock_timestamp()-interval '5 minutes' and clock_timestamp()
  and exists(select 1 from ai_bybit_preferences where account_id=a.id and customer_id=a.customer_id and bonus)
  and (select count(*) from ai_daily_admissions where consumer=a.id::text and day=ai_day() and state='CONFIRMED' and slot<=3)=3
- and not exists(select 1 from ai_execution_reservations where execution_account_id=a.id and state in('UNCERTAIN','SUBMITTED','RESERVED'))
+ -- AFTER INSERT sees its own row. Only that single RESERVED intent
+ -- is excluded. Prior unresolved submissions always hold the bonus.
+ and not exists(select 1 from ai_execution_reservations where execution_account_id=a.id
+   and (state in('UNCERTAIN','SUBMITTED') or (state='RESERVED' and decision_id is distinct from inserting)))
  and ai_day_net(a)>0,false)
 $$;
 create function hashibot_private.ai_entry_slot() returns trigger language plpgsql security definer
@@ -77,10 +81,11 @@ begin
  select * into strict a from connected_execution_accounts where id=new.execution_account_id and customer_id=new.customer_id for update;
  if a.account_mode<>'PERSONAL' then return new;end if;
  if tg_op='INSERT' then
-  if ai_slots(a.id::text,ai_day())=3 and ai_bonus_ready(a) then
-   select plan into plan_value from ai_opportunity_plans where id=new.signal_id;
+  if new.state='RESERVED' and ai_slots(a.id::text,ai_day())=3 and ai_bonus_ready(a,new.decision_id) then
+   select plan into plan_value from ai_opportunity_plans where id=new.signal_id and status='ACTIVE' and mode='PUBLISH'
+    and plan#>>'{decision,schema}'='bybit-decision/v1';
    select decision_evidence#>'{aiAdmission,objective}' into objective from execution_account_policy_decisions
-    where id=new.decision_id and execution_account_id=a.id and customer_id=a.customer_id and signal_id=new.signal_id;
+    where id=new.decision_id and execution_account_id=a.id and customer_id=a.customer_id and signal_id=new.signal_id and decision='ALLOW';
    bonus_ok:=(objective->>'plannedNetRewardToRisk')::numeric>=2
      and (objective->>'riskHeadroomAmount')::numeric>=2*new.risk_amount
      and (objective->>'authorizedRiskAmount')::numeric>=new.risk_amount
@@ -167,7 +172,7 @@ set search_path=pg_catalog,public,hashibot_private as $$
 $$;
 revoke all on function hashibot_private.ai_market_allowed(public.connected_execution_accounts,text,text),
  hashibot_private.ai_remaining(public.connected_execution_accounts),hashibot_private.ai_day_net(public.connected_execution_accounts),
- hashibot_private.ai_bonus_ready(public.connected_execution_accounts),hashibot_private.ai_day(),hashibot_private.ai_slots(text,date),
+ hashibot_private.ai_bonus_ready(public.connected_execution_accounts,text),hashibot_private.ai_day(),hashibot_private.ai_slots(text,date),
  hashibot_private.ai_take_slot(text,uuid,text,boolean),hashibot_private.ai_entry_slot() from public,anon,authenticated,service_role;
 
 create or replace function pg_temp.patch_original(fn regprocedure,needle text,replacement text) returns void

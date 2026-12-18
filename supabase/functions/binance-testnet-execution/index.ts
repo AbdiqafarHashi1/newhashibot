@@ -19,17 +19,20 @@ import {pinnedClaimFromQualifiedSet,routeProductionEligibility} from '../_shared
 import {assertOwnerApprovedExecutionLineage} from '../_shared/owner-approved-release.ts';
 import {isSourceBoundOwnerExecutionRelease} from '../_shared/owner-approved-execution-catalog.ts';
 import {applyBinanceCertifiedConfiguration} from '../_shared/binance-certified-configuration.ts';
+import {freshBybitResult} from '../_shared/bybit-account-observation.ts';
 import {applyBybitCertifiedConfiguration} from '../_shared/bybit-certified-configuration.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
-import { persistTradeManagementTruth as upsertTradeManagementTruth, persistTradeManagementTruthRow as upsertTradeManagementTruthRow } from "../_shared/trade-truth/index.ts";
+import { persistTradeManagementTruthByIdentity as updateTradeManagementTruthByIdentity, persistTradeManagementTruth as upsertTradeManagementTruth, persistTradeManagementTruthRow as upsertTradeManagementTruthRow } from "../_shared/trade-truth/index.ts";
 import { acquireExecutionLease, releaseExecutionLease, edgeScopeKey, currentEdgeOwnership, currentEdgeProviderCredential, enumerateExecutionAccounts, OperatorCredentialResolutionError, ownershipFields, resolveEdgeProviderCredential, resolveOperatorProviderCredential, runtimeOwnershipFields, withEdgeProviderCredential } from "../_shared/execution-ownership.ts";
 import { deepFreeze, stableFingerprint, type DeepReadonly } from "../_shared/strategy-plan.ts";
 import { assertCertifiedExecutionInput } from "../_shared/certified-runtime.ts";
 import type { ExecutionPlan } from "../_shared/professional-execution-planning.ts";
-import {immutableAiManagement} from '../_shared/ai-opportunity-contract.ts';
+import {bybitBook,bybitContract} from '../_shared/bybit-opportunity-market.ts';
+import {validateBybitEntry} from '../_shared/ai-opportunity-lifecycle.ts';
+import {immutableAiManagement,type AiOpportunityPlan} from '../_shared/ai-opportunity-contract.ts';
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
 import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import { adoptExecutionPlan, type AdoptionTruth, type AtomicExecutionClaimStore, type AppendOnlyExecutionEventStore, type ClaimRequest, type AtomicClaimResult, type ExecutionAdoptionPolicy, type ExecutionEvent } from "../_shared/professional-execution-adoption.ts";
@@ -642,7 +645,7 @@ function createBybitOrderLinkId(sourceId: unknown, purpose: 'entry' | 'close' | 
   return orderLinkId.length <= BYBIT_ORDER_LINK_ID_MAX_LENGTH ? orderLinkId : orderLinkId.slice(0, BYBIT_ORDER_LINK_ID_MAX_LENGTH);
 }
 function bybitExchangeName(): string { return `bybit_usdt_${bybitEnvironment()}`; }
-function bybitExecutionEnvironment(): string { return bybitEnvironment() === "live" ? "live" : bybitEnvironment(); }
+function bybitExecutionEnvironment(): BybitEnvironment { return bybitEnvironment() === "live" ? "live" : bybitEnvironment(); }
 
 function bybitCredentials(): { apiKey: string; apiSecret: string; keySource: string; secretSource: string } {
   try {
@@ -670,10 +673,11 @@ async function bybitRequest<T>(method: "GET" | "POST", path: string, params: Rec
     body: method === "POST" ? body : undefined,
     signal: AbortSignal.timeout(10000),
   });
-  const data = await res.json().catch(() => ({})) as { retCode?: number; retMsg?: string; result?: T };
+  const data = await res.json().catch(() => ({})) as { retCode?: number; retMsg?: string; result?: T; time?: number };
   console.log("Bybit V5 safe debug", { endpoint: path, params, retCode: data.retCode ?? res.status, retMsg: data.retMsg ?? res.statusText });
   if (!res.ok || data.retCode !== 0) throw new Error(`Bybit ${path} failed: ${data.retCode ?? res.status} ${data.retMsg ?? res.statusText}`);
-  return data.result as T;
+  // Preserve POST acknowledgements for uncertain-order recovery.
+  return method==='GET'?freshBybitResult(data):data.result as T;
 }
 
 async function diagnoseBybitTestnetConnection(supabase: SupabaseClient): Promise<Json> {
@@ -1124,7 +1128,7 @@ function classifySymbolFailure(error: unknown): SymbolFailureReason {
 }
 
 async function activeQuarantine(supabase: SupabaseClient, providerName: "binance" | "bybit", symbol: string, purpose: "execution" | "repair"): Promise<Json | null> {
-  const { data } = await supabase.from("problem_symbol_quarantine")
+  const { data, error } = await supabase.from("problem_symbol_quarantine")
     .select("*")
     .eq("provider", providerName)
     .eq("symbol", symbol.toUpperCase())
@@ -1133,6 +1137,7 @@ async function activeQuarantine(supabase: SupabaseClient, providerName: "binance
     .order("last_seen", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if(error)throw Error("SYMBOL_QUARANTINE_UNAVAILABLE");
   return (data as Json | null) ?? null;
 }
 
@@ -1420,8 +1425,8 @@ function nativeExitPayload(plan: OrderPlan, type: "STOP_MARKET" | "TAKE_PROFIT_M
 }
 
 async function fetchNativeOpenProtection(symbol?: string): Promise<Json[]> {
-  const params = symbol ? { symbol } : {};
-  const algoParams = symbol ? { symbol, algoType: "CONDITIONAL" } : { algoType: "CONDITIONAL" };
+  const params:Record<string,string> = symbol ? { symbol } : {};
+  const algoParams:Record<string,string> = symbol ? { symbol, algoType: "CONDITIONAL" } : { algoType: "CONDITIONAL" };
   const [regular, algo] = await Promise.all([
     binanceRequest<Array<Json>>("GET", "/fapi/v1/openOrders", params, true),
     binanceRequest<Json>("GET", "/fapi/v1/openAlgoOrders", algoParams, true),
@@ -1483,7 +1488,7 @@ async function submitBracketOrders(supabase: SupabaseClient, executionId: string
       p_provider: "binance",
       p_environment: "testnet",
       p_symbol: plan.symbol,
-      p_direction: plan.side === "BUY" ? "long" : "short",
+      p_direction: plan.side,
       p_status: "protected_native",
       p_protection_status: "protected_native",
       p_sl_present: true,
@@ -1516,7 +1521,7 @@ async function submitBracketOrders(supabase: SupabaseClient, executionId: string
         p_provider: "binance",
         p_environment: "testnet",
         p_symbol: plan.symbol,
-        p_direction: plan.side === "BUY" ? "long" : "short",
+        p_direction: plan.side,
         p_status: "protection_failed",
         p_protection_status: "protection_failed",
         p_sl_present: false,
@@ -1632,106 +1637,6 @@ async function executeSignal(supabase: SupabaseClient, signalId: string, manual:
   // The provider transport is intentionally unavailable to this legacy path.
   void supabase; void signalId; void manual;
   return { success: false, blocked: true, reason: "certified_execution_plan_required" };
-  /* istanbul ignore next -- retained temporarily for shadow/parity inspection */
-  assertLiveTradingImpossible();
-  const settings = await getSettings(supabase);
-  if (settings.live_trading_enabled) throw new Error("Live trading impossible guard blocked execution_settings.live_trading_enabled");
-  const { data: signal, error } = await supabase.from("signals").select("*").eq("id", signalId).maybeSingle();
-  if (error || !signal) throw new Error("Signal not found");
-  const sig = signal as SignalRow;
-  if (!(await providerSupportsSymbol(supabase, "binance", sig.symbol))) return createSkipped(supabase, sig, "binance_symbol_not_supported", { provider: "binance", symbol: sig.symbol, blocker: "binance_symbol_not_supported" });
-  const binanceQuarantine = await activeQuarantine(supabase, "binance", sig.symbol, "execution");
-  if (binanceQuarantine) return createSkipped(supabase, sig, "symbol_quarantined", { provider: "binance", symbol: sig.symbol, quarantine: binanceQuarantine, quarantine_blocker_id: binanceQuarantine.id });
-  const binanceControl = await getProviderControl(supabase, "binance");
-  const binanceBlocker = providerEntryBlocked(binanceControl);
-  if (binanceBlocker) return createSkipped(supabase, sig, binanceBlocker, { provider: "binance", db_row_source: "execution_provider_controls.provider_name=binance" });
-  if (settings.kill_switch_enabled) return createSkipped(supabase, sig, "skipped_kill_switch");
-  if (settings.bot_paused) return createSkipped(supabase, sig, "skipped_bot_paused", { bot_paused_reason: settings.bot_paused_reason });
-  if (settings.execution_mode !== "testnet" || !settings.testnet_enabled) return createSkipped(supabase, sig, "skipped_auto_disabled");
-  if (!manual && !settings.auto_execute_testnet) return createSkipped(supabase, sig, "skipped_auto_disabled");
-  const { data: existingRows, error: existingError } = await supabase.from("execution_orders").select("id,status,symbol").eq("signal_id", signalId).eq("exchange", "binance_usdm_testnet").eq("environment", "testnet").order("created_at", { ascending: false });
-  if (existingError) throw existingError;
-  const existing = (existingRows ?? []) as Array<{ id: string; status: string; symbol: string }>;
-  const activeDuplicate = existing.find((row) => ACTIVE_STATUSES.includes(row.status));
-  if (activeDuplicate) {
-    const truth = await fetchBinanceSymbolTruth(sig.symbol);
-    if (truth.hasExposure) {
-      return { success: false, skipped: true, reason: "skipped_duplicate_signal", execution_id: activeDuplicate.id, binance_truth: { positionAmt: truth.positionAmt, openOrders: truth.openOrders.length } };
-    }
-    await markSymbolRowsStale(supabase, sig.symbol, "duplicate_signal_binance_truth_no_position_no_orders", signalId);
-    await logEvent(supabase, activeDuplicate.id, "stale_closed", "Duplicate signal blocker marked stale_closed after Binance truth showed no position and no open orders", { symbol: sig.symbol, positionAmt: truth.positionAmt, openOrders: truth.openOrders.length });
-  } else if (existing.length > 0 && !existing.every((row) => RETRYABLE_STATUSES.includes(row.status))) {
-    return { success: false, skipped: true, reason: "skipped_duplicate_signal_non_retryable", execution_id: existing[0].id, status: existing[0].status };
-  }
-  if (sig.market_type !== "crypto") return createSkipped(supabase, sig, "skipped_non_crypto");
-  if (!manual && settings.testnet_enabled_at && new Date(sig.created_at) < new Date(settings.testnet_enabled_at)) return createSkipped(supabase, sig, "skipped_old_signal");
-  if (!manual && sig.source !== "scanner") return createSkipped(supabase, sig, "skipped_old_signal");
-  const governor = await evaluateGovernor(supabase, settings);
-  const governorMode = settings.testnet_governor_mode ?? "normal";
-  if (!manual && governor.blocks_execution) return createSkipped(supabase, sig, "skipped_governor_paused", { governor_mode: governorMode, governor_state: governor.state, governor_reason: governor.reason, risk_multiplier: governor.risk_multiplier, adjusted_max_leverage: governor.adjusted_max_leverage });
-  if (!manual && governorMode === "normal" && governor.state === "defensive" && String(sig.grade ?? "").toUpperCase() !== "A+") return createSkipped(supabase, sig, "skipped_governor_defensive_filter", { governor_mode: governorMode, governor_state: governor.state, governor_reason: governor.reason, risk_multiplier: governor.risk_multiplier, adjusted_max_leverage: governor.adjusted_max_leverage });
-  if (settings.one_active_execution_per_symbol) {
-    const { data: symbolRows, error: symbolRowsError } = await supabase.from("execution_orders").select("id,status").eq("symbol", sig.symbol).eq("exchange", "binance_usdm_testnet").eq("environment", "testnet").in("status", ACTIVE_STATUSES);
-    if (symbolRowsError) throw symbolRowsError;
-    if ((symbolRows?.length ?? 0) > 0) {
-      const truth = await fetchBinanceSymbolTruth(sig.symbol);
-      if (truth.hasExposure) return createSkipped(supabase, sig, "skipped_active_symbol_execution", { binance_position_amt: truth.positionAmt, binance_open_orders: truth.openOrders.length });
-      const cleaned = await markSymbolRowsStale(supabase, sig.symbol, "same_symbol_binance_truth_no_position_no_orders", signalId);
-      await logEvent(supabase, String((symbolRows?.[0] as { id: string } | undefined)?.id ?? ""), "stale_closed", "Same-symbol execution blocker marked stale_closed after Binance truth showed no position and no open orders", { symbol: sig.symbol, cleaned, positionAmt: truth.positionAmt, openOrders: truth.openOrders.length });
-    }
-  }
-  const ignoreOpenRisk = stressOpenRiskIgnored(settings);
-  const maxOpenAllowed = !manual && governorMode === "normal" ? Math.min(clampMaxOpenPositions(settings), governor.adjusted_max_open_positions) : clampMaxOpenPositions(settings);
-  const { count: openCount } = await supabase.from("execution_orders").select("id", { count: "exact", head: true }).eq("exchange", "binance_usdm_testnet").eq("environment", "testnet").in("status", ACTIVE_STATUSES);
-  if (!ignoreOpenRisk && (openCount ?? 0) >= maxOpenAllowed) return createSkipped(supabase, sig, "skipped_max_open_positions", { governor_state: governor.state, governor_reason: governor.reason, adjusted_max_open_positions: maxOpenAllowed });
-  let plan: OrderPlan;
-  let marginSelection: MarginSelection | null = null;
-  let marginDiagnostics: Json = {};
-  try {
-    const initialPlan = buildPlan(sig, await getRules(sig.symbol), await capitalSnapshot(settings), settings, governor);
-    const prepared = await applyMarginFallbackToPlan(sig, initialPlan, settings);
-    plan = prepared.plan;
-    marginSelection = prepared.selection;
-    marginDiagnostics = prepared.diagnostics;
-    if (!prepared.selection.placeOrder) return createMarginSkipped(supabase, sig, prepared.selection, prepared.diagnostics);
-  }
-  catch (e) { return createSkipped(supabase, sig, e instanceof Error ? e.message : "skipped_invalid_sizing"); }
-  const currentRisk = await currentOpenRiskPct(supabase);
-  const riskCap = maxTotalOpenRiskPct(settings);
-  const totalRiskAfter = currentRisk + plan.riskPct;
-  if (!manual && !ignoreOpenRisk && totalRiskAfter > riskCap + 1e-9) return createSkipped(supabase, sig, "skipped_total_open_risk_cap", { current_open_risk_pct: currentRisk, proposed_risk_pct: plan.riskPct, max_total_open_risk_pct: riskCap });
-  plan.total_open_risk_after_trade = totalRiskAfter;
-  const insertedExec = await insertExecutionOrderRow(supabase, { signal_id: sig.id, exchange: "binance_usdm_testnet", environment: "testnet", symbol: sig.symbol, direction: sig.direction, side: plan.side, execution_mode: "testnet", status: "pending_submit", lifecycle_state: "EXECUTION_PENDING", preflight_passed: true, execution_allowed: true, testnet_enabled_at: settings.testnet_enabled_at, current_open_risk_pct: currentRisk, total_open_risk_after_trade: totalRiskAfter, execution_provider: "binance", provider_status: "pending_submit", provider_entry_enabled: true, ...expiryFields(sig), ...commonExecutionFields(plan) }, "binance");
-  if ("error" in insertedExec) return insertedExec.error;
-  const existingExecResponse = existingExecutionResponse("binance", insertedExec, { exchange: "binance_usdm_testnet" });
-  if (existingExecResponse) return existingExecResponse;
-  const executionId = insertedExec.id;
-  await logEvent(supabase, executionId, "planned", "Order plan created", { plan, margin_selection: marginSelection, margin_diagnostics: marginDiagnostics, sizing_diagnostics: { equity_used: plan.capital.equity_used, available_balance: plan.capital.raw_available_balance, available_usdt: plan.capital.raw_available_usdt, available_usdc: plan.capital.raw_available_usdc, collateral_coin: plan.marginAssetSelected ?? "USDT", risk_amount: plan.riskAmount, leverage: plan.leverage, final_quantity: plan.quantity } });
-  await logEvent(supabase, executionId, "margin_asset_selected", "USDT/USDC margin asset selected before Binance entry placement", marginDiagnostics);
-  try {
-    const symbolConfiguration = await configureSymbolForExecution(plan);
-    if (!symbolConfiguration.ok && symbolConfiguration.failure) {
-      await supabase.from("execution_orders").update({ status: "failed", error_message: symbolConfiguration.failure.reason, last_exchange_error: symbolConfiguration.failure.code, bracket_mode: "failed", protection_status: "unprotected_failed", raw_exchange_response: { plan, symbol_configuration: symbolConfiguration, execution_failure: symbolConfiguration.failure }, updated_at: new Date().toISOString() }).eq("id", executionId);
-      await logEvent(supabase, executionId, symbolConfiguration.failure.code, symbolConfiguration.failure.reason, symbolConfiguration.failure.details);
-      await sendExecutionTelegram(supabase, sig.id, "failed", [`Execution failed: ${symbolConfiguration.failure.reason}`, `Signal: ${sig.symbol}`]);
-      return { provider: "binance", success: false, submitted_order: false, execution_id: executionId, error: symbolConfiguration.failure.reason, reason_code: symbolConfiguration.failure.code, symbol_configuration: symbolConfiguration };
-    }
-    await logEvent(supabase, executionId, "symbol_configuration_checked", "Symbol configuration inspected before entry placement", { symbol_configuration: symbolConfiguration });
-    const entry = await binanceRequest<{ orderId: number; status?: string }>("POST", "/fapi/v1/order", { symbol: plan.symbol, side: plan.entrySide, type: "LIMIT", timeInForce: "GTC", quantity: plan.quantity, price: plan.entryPrice }, true);
-    await supabase.from("execution_orders").update({ status: "entry_submitted", lifecycle_state: "ENTRY_SUBMITTED", entry_order_id: String(entry.orderId), binance_entry_order_id: String(entry.orderId), raw_exchange_response: { entry, plan, symbol_configuration: symbolConfiguration, margin_selection: marginSelection, margin_diagnostics: marginDiagnostics }, last_exchange_error: "", updated_at: new Date().toISOString() }).eq("id", executionId);
-    await logEvent(supabase, executionId, "entry_submitted", "Entry LIMIT order placed on /fapi/v1/order", { orderId: entry.orderId, entry_type: "LIMIT", ...marginDiagnostics, final_execution_status: "entry_submitted" });
-    await sendExecutionTelegram(supabase, sig.id, "auto_executed", ["Auto execution submitted", `Symbol: ${plan.symbol}`, `Side: ${plan.side}`, `Strategy: ${sig.strategy_name}`, `Timeframe: ${sig.timeframe}`, `Grade: ${sig.grade}`, `Leverage: ${plan.leverage}x`, `Leverage source: ${plan.leverage_source}`, `Execution Mode: ${settings.execution_mode}`, `Stress Mode: ${plan.stress_mode ? "ON" : "OFF"}`, `Risk Source: ${plan.risk_source}`, `Governor: ${plan.governor_state}`, `Governor reason: ${plan.governor_reason}`, `Effective risk %: ${plan.adjusted_risk_pct}`, `Effective max leverage: ${plan.adjusted_max_leverage}x`, `Capital basis: ${plan.capital.capital_basis}`, `Capital used: ${plan.capital.selected_capital_used.toFixed(2)}`, `Risk %: ${plan.riskPct}`, `Daily PnL %: ${governor.daily_pnl_pct ?? "unknown"}`, `Unrealized PnL: ${governor.unrealized_pnl ?? "unknown"}`, `Risk amount: ${plan.riskAmount.toFixed(2)}`, `Notional: ${plan.notional.toFixed(2)}`, `Qty: ${plan.quantity}`, `Entry: ${plan.entryPrice}`, `SL: ${plan.stopLoss}`, `TP1: ${plan.tp1}`, `TP2: ${plan.tp2}`, `Protection: pending`, `Bracket mode: pending`, `Entry order: ${entry.orderId}`, "SL order: pending", "TP1 order: pending", "TP2 order: pending", "TP1 close %: 50%", "TP2 close %: 50%", "Move SL to BE after TP1: yes", `Open risk: ${plan.riskPct}%`, `Total open risk after this trade: ${totalRiskAfter}%`, `Open Risk Guard: ${plan.open_risk_guard}`]);
-    if (entry.status === "FILLED") await maybePlaceProtection(supabase, executionId, sig.id, plan);
-    return { provider: "binance", success: true, submitted_order: true, execution_id: executionId, status: "entry_submitted", plan };
-  } catch (e) {
-    const classified = classifyExecutionError(e);
-    const msg = `${classified.code}: ${classified.message}`;
-    await supabase.from("execution_orders").update({ status: "failed", error_message: msg, last_exchange_error: classified.code, bracket_mode: "failed", protection_status: "unprotected_failed", raw_exchange_response: { plan, margin_selection: marginSelection, margin_diagnostics: { ...marginDiagnostics, exchange_error_code: classified.details.binance_code ?? classified.code, exchange_error_message: classified.message, final_execution_status: "failed" }, execution_failure: classified }, insufficient_margin_reason: classified.code === "insufficient_margin" ? "exchange_rejected" : (plan.marginFallbackReason ?? ""), updated_at: new Date().toISOString() }).eq("id", executionId);
-    await recordSymbolFailure(supabase, "binance", plan.symbol, classifySymbolFailure(msg), { execution_id: executionId, message: msg, ...classified.details });
-    await logEvent(supabase, executionId, classified.code, msg, { ...classified.details, ...marginDiagnostics, exchange_error_code: classified.details.binance_code ?? classified.code, exchange_error_message: classified.message, final_execution_status: "failed" });
-    await sendExecutionTelegram(supabase, sig.id, "failed", [`Execution failed: ${msg}`, `Signal: ${sig.symbol}`]);
-    return { provider: "binance", success: false, submitted_order: false, execution_id: executionId, error: msg, reason_code: classified.code, details: classified.details };
-  }
 }
 
 function providerNeutralSignal(sig: SignalRow): Json {
@@ -1751,228 +1656,10 @@ function providerNeutralSignal(sig: SignalRow): Json {
 }
 
 
-function numericClose(a: number, b: number): boolean {
-  return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= Math.max(Math.abs(b) * 0.000001, 1e-8);
-}
-
-function bybitOrderActive(order: Json): boolean {
-  return !["Filled", "Cancelled", "Rejected", "Deactivated"].includes(String(order.orderStatus ?? order.stopOrderStatus ?? ""));
-}
-
-function verifyBybitLeg(order: Json | undefined, expected: { symbol: string; closeSide: "Buy" | "Sell"; qty: number; triggerPrice: number; direction: number; closeOnTrigger: boolean }, label: "sl" | "tp1" | "tp2"): string[] {
-  const errors: string[] = [];
-  if (!order) return [`${label}:missing_exchange_order`];
-  if (String(order.symbol ?? "") !== expected.symbol) errors.push(`${label}:wrong_symbol`);
-  if (String(order.side ?? "") !== expected.closeSide) errors.push(`${label}:wrong_side`);
-  if (!bybitOrderActive(order)) errors.push(`${label}:inactive_status`);
-  if (String(order.reduceOnly ?? "").toLowerCase() !== "true") errors.push(`${label}:not_reduce_only`);
-  if (String(order.closeOnTrigger ?? "").toLowerCase() !== String(expected.closeOnTrigger)) errors.push(`${label}:wrong_close_on_trigger`);
-  if (!numericClose(Number(order.qty ?? order.leavesQty ?? 0), expected.qty)) errors.push(`${label}:wrong_quantity`);
-  if (!numericClose(Number(order.triggerPrice ?? 0), expected.triggerPrice)) errors.push(`${label}:wrong_trigger_price`);
-  const actualDirection = Number(order.triggerDirection ?? 0);
-  if (actualDirection !== expected.direction) errors.push(`${label}:wrong_trigger_direction`);
-  const filter = String(order.orderFilter ?? order.stopOrderType ?? "").toLowerCase();
-  if (filter && !filter.includes("stop") && !filter.includes("order")) errors.push(`${label}:wrong_filter`);
-  return errors;
-}
-
-function findBybitOrderByResult(orders: Array<Record<string, unknown>>, result: { orderId?: string; orderLinkId?: string }): Json | undefined {
-  const id = String(result.orderId ?? "");
-  const link = String(result.orderLinkId ?? "");
-  return orders.find((order) => (id && String(order.orderId ?? "") === id) || (link && String(order.orderLinkId ?? "") === link)) as Json | undefined;
-}
-
-function verifyBybitProtectionSet(symbol: string, side: "long" | "short", plan: OrderPlan, placed: { sl: { orderId?: string; orderLinkId?: string }; tp1: { orderId?: string; orderLinkId?: string }; tp2: { orderId?: string; orderLinkId?: string } }, orders: Array<Record<string, unknown>>): { verified: boolean; errors: string[]; matched_order_ids: string[] } {
-  const closeSide = side === "long" ? "Sell" : "Buy";
-  const slDirection = side === "long" ? 2 : 1;
-  const tpDirection = side === "long" ? 1 : 2;
-  const slOrder = findBybitOrderByResult(orders, placed.sl);
-  const tp1Order = findBybitOrderByResult(orders, placed.tp1);
-  const tp2Order = findBybitOrderByResult(orders, placed.tp2);
-  const errors = [
-    ...verifyBybitLeg(slOrder, { symbol, closeSide, qty: plan.quantity, triggerPrice: plan.stopLoss, direction: slDirection, closeOnTrigger: true }, "sl"),
-    ...verifyBybitLeg(tp1Order, { symbol, closeSide, qty: plan.tp1Quantity, triggerPrice: plan.tp1, direction: tpDirection, closeOnTrigger: true }, "tp1"),
-    ...verifyBybitLeg(tp2Order, { symbol, closeSide, qty: plan.tp2Quantity, triggerPrice: plan.tp2, direction: tpDirection, closeOnTrigger: true }, "tp2"),
-  ];
-  return { verified: errors.length === 0, errors, matched_order_ids: [slOrder, tp1Order, tp2Order].map((order) => String(order?.orderId ?? order?.orderLinkId ?? "")).filter(Boolean) };
-}
-
 async function executeBybitSignal(supabase: SupabaseClient, sig: SignalRow, executionGroupId: string, manual: boolean, reason: string): Promise<Json> {
   // Bybit economic intent must originate in execution-plan/v1, never SignalRow.
   void supabase; void sig; void executionGroupId; void manual; void reason;
   return { success: false, blocked: true, reason: "certified_execution_plan_required" };
-  /* istanbul ignore next -- retained temporarily for shadow/parity inspection */
-  if (!bybitExecutionAllowedEnvironment()) throw new Error("bybit_live_blocked: Bybit execution allows testnet/demo only; live URLs are rejected for order submission");
-  const settings = await getSettings(supabase);
-  const control = await getProviderControl(supabase, "bybit");
-  const providerSymbol = String(sig.symbol).replace(/USDC$/i, "USDT");
-  const symbolSupported = await providerSupportsSymbol(supabase, "bybit", providerSymbol);
-  const bybitQuarantine = await activeQuarantine(supabase, "bybit", providerSymbol, "execution");
-  const blocker = bybitQuarantine ? "symbol_quarantined" : symbolSupported ? providerEntryBlocked(control) : "bybit_symbol_not_supported";
-  if (settings.live_trading_enabled) throw new Error("Live trading impossible guard blocked execution_settings.live_trading_enabled");
-  const autoBlocker = !manual && !settings.auto_execute_testnet ? "auto_execute_testnet_false" : null;
-  const globalBlocker = settings.kill_switch_enabled ? "skipped_kill_switch" : settings.bot_paused ? "skipped_bot_paused" : settings.execution_mode !== "testnet" || !settings.testnet_enabled ? "skipped_auto_disabled" : autoBlocker;
-  const finalBlocker = blocker ?? globalBlocker;
-  const bybitOwnership = currentEdgeOwnership("bybit");
-  const { data: existingBybitRows } = await supabase.from("execution_orders").select("id,status,symbol")
-    .eq("execution_scope_key", bybitOwnership.execution_scope_key).eq("signal_id", sig.id)
-    .eq("exchange", bybitExchangeName()).eq("environment", bybitExecutionEnvironment()).order("created_at", { ascending: false });
-  const activeBybitDuplicate = ((existingBybitRows ?? []) as Json[]).find((row) => ACTIVE_STATUSES.includes(String(row.status)));
-  if (activeBybitDuplicate) return { provider: "bybit", success: false, skipped: true, submitted_order: false, duplicate_order_prevented: true, reason: "skipped_duplicate_signal", execution_id: activeBybitDuplicate.id };
-  if (settings.one_active_execution_per_symbol) {
-    const { count } = await supabase.from("execution_orders").select("id", { count: "exact", head: true })
-      .eq("execution_scope_key", bybitOwnership.execution_scope_key).eq("symbol", providerSymbol).in("status", ACTIVE_STATUSES);
-    if ((count ?? 0) > 0) return { provider: "bybit", success: false, skipped: true, submitted_order: false, duplicate_order_prevented: true, reason: "skipped_active_symbol_execution", symbol: providerSymbol };
-  }
-  const { count: openBybitCount } = await supabase.from("execution_orders").select("id", { count: "exact", head: true })
-    .eq("execution_scope_key", bybitOwnership.execution_scope_key).eq("environment", bybitExecutionEnvironment()).in("status", ACTIVE_STATUSES);
-  if (!stressOpenRiskIgnored(settings) && (openBybitCount ?? 0) >= clampMaxOpenPositions(settings)) return { provider: "bybit", success: false, skipped: true, submitted_order: false, reason: "skipped_max_open_positions" };
-  const baseRow: Json = {
-    signal_id: sig.id, exchange: bybitExchangeName(), environment: bybitExecutionEnvironment(), symbol: providerSymbol, direction: sig.direction, side: sig.direction === "buy" ? "long" : "short", execution_mode: "testnet",
-    execution_group_id: executionGroupId, execution_provider: "bybit", provider_entry_enabled: !finalBlocker, provider_status: finalBlocker ? "provider_skipped" : "pending",
-    entry_price: entryPrice(sig), stop_loss: sig.stop_loss, tp1: sig.tp1, tp2: sig.tp2, ...expiryFields(sig),
-  };
-  if (finalBlocker) {
-    const inserted = await insertExecutionOrderRow(supabase, { ...baseRow, status: "skipped", volume: 0, quantity: 0, latest_auto_skip_reason: finalBlocker, error_message: finalBlocker, raw_exchange_response: { provider_neutral_signal: providerNeutralSignal(sig), router_reason: reason, provider_control: control, quarantine: bybitQuarantine }, quarantine_blocker_id: bybitQuarantine?.id }, "bybit");
-    if ("error" in inserted) return inserted.error;
-    const existingResponse = existingExecutionResponse("bybit", inserted, { exchange: bybitExchangeName(), symbol: providerSymbol });
-    if (existingResponse) return existingResponse;
-    await logEvent(supabase, inserted.id, "provider_skipped", `Bybit ${bybitEnvironment()} entry blocked by exact gate`, { blocker: finalBlocker, control });
-    return { provider: "bybit", exchange: bybitExchangeName(), success: false, submitted_order: false, skipped: true, reason: finalBlocker, execution_id: inserted.id, symbol: providerSymbol };
-  }
-  const governor = await evaluateGovernor(supabase, settings);
-  if (!manual && governor.blocks_execution) {
-    const reasonText = governor.reason || "skipped_governor_paused";
-    const inserted = await insertExecutionOrderRow(supabase, { ...baseRow, status: "skipped", provider_status: "provider_skipped", volume: 0, quantity: 0, latest_auto_skip_reason: reasonText, error_message: reasonText, raw_exchange_response: { provider_neutral_signal: providerNeutralSignal(sig), router_reason: reason, governor } }, "bybit");
-    if ("error" in inserted) return inserted.error;
-    const existingResponse = existingExecutionResponse("bybit", inserted, { exchange: bybitExchangeName(), symbol: providerSymbol });
-    if (existingResponse) return existingResponse;
-    await logEvent(supabase, inserted.id, "provider_skipped", `Bybit ${bybitEnvironment()} entry blocked by governor`, { governor });
-    return { provider: "bybit", success: false, submitted_order: false, skipped: true, reason: reasonText, execution_id: inserted.id };
-  }
-  let plan: OrderPlan;
-  try { plan = buildPlan({ ...sig, symbol: providerSymbol }, await getBybitRules(providerSymbol), await capitalSnapshot(settings), settings, governor); }
-  catch (e) {
-    const reasonText = e instanceof Error ? e.message : "skipped_invalid_sizing";
-    const inserted = await insertExecutionOrderRow(supabase, { ...baseRow, status: "skipped", provider_status: "provider_skipped", volume: 0, quantity: 0, latest_auto_skip_reason: reasonText, error_message: reasonText, raw_exchange_response: { provider_neutral_signal: providerNeutralSignal(sig), router_reason: reason } }, "bybit");
-    if ("error" in inserted) return inserted.error;
-    const existingResponse = existingExecutionResponse("bybit", inserted, { exchange: bybitExchangeName(), symbol: providerSymbol });
-    if (existingResponse) return existingResponse;
-    await logEvent(supabase, inserted.id, "provider_skipped", `Bybit ${bybitEnvironment()} entry blocked before submit`, { reason: reasonText });
-    return { provider: "bybit", success: false, submitted_order: false, skipped: true, reason: reasonText, execution_id: inserted.id };
-  }
-  const currentRisk = await currentOpenRiskPct(supabase);
-  const riskCap = maxTotalOpenRiskPct(settings);
-  if (!manual && !stressOpenRiskIgnored(settings) && currentRisk + plan.riskPct > riskCap + 1e-9) {
-    const riskBlocker = "skipped_total_open_risk_cap";
-    const skipped = await insertExecutionOrderRow(supabase, { ...baseRow, status: "skipped", provider_status: "provider_skipped", volume: 0, quantity: 0, latest_auto_skip_reason: riskBlocker, error_message: riskBlocker, raw_exchange_response: { provider_neutral_signal: providerNeutralSignal(sig), router_reason: reason, current_open_risk_pct: currentRisk, proposed_risk_pct: plan.riskPct, max_total_open_risk_pct: riskCap } }, "bybit");
-    if ("error" in skipped) return skipped.error;
-    return { provider: "bybit", success: false, submitted_order: false, skipped: true, reason: riskBlocker, execution_id: skipped.id };
-  }
-  const inserted = await insertExecutionOrderRow(supabase, { ...baseRow, status: "pending_submit", lifecycle_state: "EXECUTION_PENDING", preflight_passed: true, execution_allowed: true, provider_status: "pending_submit", ...commonExecutionFields({ ...plan, marginAssetSelected: "USDT" }), raw_exchange_response: { provider_neutral_signal: providerNeutralSignal(sig), router_reason: reason, plan, sizing_diagnostics: { equity_used: plan.capital.equity_used, available_balance: plan.capital.raw_available_balance, available_usdt: plan.capital.raw_available_usdt, available_usdc: plan.capital.raw_available_usdc, collateral_coin: "USDT", risk_amount: plan.riskAmount, leverage: plan.leverage, final_quantity: plan.quantity } } }, "bybit");
-  if ("error" in inserted) return inserted.error;
-  const existingResponse = existingExecutionResponse("bybit", inserted, { exchange: bybitExchangeName(), symbol: providerSymbol });
-  if (existingResponse) return existingResponse;
-  const executionId = inserted.id;
-  let entryAccepted = false;
-  let positionConfirmed = false;
-  try {
-    const entry = await bybitRequest<{ orderId?: string; orderLinkId?: string }>("POST", "/v5/order/create", { category: "linear", symbol: providerSymbol, side: sig.direction === "buy" ? "Buy" : "Sell", orderType: "Limit", qty: String(plan.quantity), price: String(plan.entryPrice), timeInForce: "GTC", orderLinkId: createBybitOrderLinkId(sig.id, 'entry') });
-    entryAccepted = true;
-    await supabase.from("execution_orders").update({ status: "entry_submitted", lifecycle_state: "ENTRY_SUBMITTED", entry_order_id: entry.orderId ?? entry.orderLinkId ?? "bybit_entry_submitted", raw_exchange_response: { entry, plan, provider_neutral_signal: providerNeutralSignal(sig) }, updated_at: new Date().toISOString() }).eq("id", executionId);
-    await logEvent(supabase, executionId, "entry_submitted", `Bybit ${bybitEnvironment()} entry LIMIT order submitted`, { entry, plan, sizing_diagnostics: { equity_used: plan.capital.equity_used, available_balance: plan.capital.raw_available_balance, available_usdt: plan.capital.raw_available_usdt, available_usdc: plan.capital.raw_available_usdc, collateral_coin: "USDT", risk_amount: plan.riskAmount, leverage: plan.leverage, final_quantity: plan.quantity } });
-    // An order acknowledgement is not a fill. Protection ownership starts only
-    // after exchange position truth confirms exposure, exactly as on Binance.
-    const positionsResult = await bybitRequest<Json>("GET", "/v5/position/list", { category: "linear", symbol: providerSymbol });
-    const confirmedPosition = (((positionsResult.list ?? []) as Json[])).find((position) => String(position.symbol) === providerSymbol && Number(position.size ?? 0) > 0);
-    if (!confirmedPosition) {
-      return { provider: "bybit", exchange: bybitExchangeName(), success: true, submitted_order: true, entry_status: "entry_submitted", protection_status: "awaiting_fill", status: "entry_submitted", execution_id: executionId, symbol: providerSymbol, provider_order_id: entry.orderId ?? entry.orderLinkId ?? null };
-    }
-    positionConfirmed = true;
-    await supabase.from("execution_orders").update({ status: "entry_filled", lifecycle_state: "ENTRY_FILLED", position_confirmed: true, entry_filled_at: new Date().toISOString(), current_position_size: Number(confirmedPosition.size), updated_at: new Date().toISOString() }).eq("id", executionId);
-    await logEvent(supabase, executionId, "entry_filled", `Bybit ${bybitEnvironment()} position confirmed before protection`, { symbol: providerSymbol, size: Number(confirmedPosition.size) });
-    const closeSide = sig.direction === "buy" ? "Sell" : "Buy";
-    const bybitMarkPrice = await currentBybitMarkPrice(providerSymbol);
-    const slDirection = expectedTriggerDirection(sig.direction, "sl", bybitMarkPrice, plan.stopLoss);
-    const tp1Direction = expectedTriggerDirection(sig.direction, "tp1", bybitMarkPrice, plan.tp1);
-    const tp2Direction = expectedTriggerDirection(sig.direction, "tp2", bybitMarkPrice, plan.tp2);
-    if (!slDirection.valid) throw new Error(`invalid_bybit_trigger_direction:${JSON.stringify({ symbol: providerSymbol, side: sig.direction, order_type: "sl", mark_price: bybitMarkPrice, trigger_price: plan.stopLoss, expected_direction: slDirection.expected, actual_direction: slDirection.actual })}`);
-    if (!tp1Direction.valid) throw new Error(`invalid_bybit_trigger_direction:${JSON.stringify({ symbol: providerSymbol, side: sig.direction, order_type: "tp1", mark_price: bybitMarkPrice, trigger_price: plan.tp1, expected_direction: tp1Direction.expected, actual_direction: tp1Direction.actual })}`);
-    if (!tp2Direction.valid) throw new Error(`invalid_bybit_trigger_direction:${JSON.stringify({ symbol: providerSymbol, side: sig.direction, order_type: "tp2", mark_price: bybitMarkPrice, trigger_price: plan.tp2, expected_direction: tp2Direction.expected, actual_direction: tp2Direction.actual })}`);
-    const sl = await bybitRequest<{ orderId?: string; orderLinkId?: string }>("POST", "/v5/order/create", { category: "linear", symbol: providerSymbol, side: closeSide, orderType: "Market", qty: String(plan.quantity), reduceOnly: true, closeOnTrigger: true, triggerPrice: String(plan.stopLoss), triggerDirection: slDirection.bybitDirection, triggerBy: "MarkPrice", orderLinkId: createBybitOrderLinkId(sig.id, 'sl') }).catch((error) => ({ error }));
-    if ("error" in sl) throw new Error(`bybit_sl_submit_failed: ${sl.error instanceof Error ? sl.error.message : String(sl.error)}`);
-    const tp1 = await bybitRequest<{ orderId?: string; orderLinkId?: string }>("POST", "/v5/order/create", { category: "linear", symbol: providerSymbol, side: closeSide, orderType: "Market", qty: String(plan.tp1Quantity), reduceOnly: true, closeOnTrigger: true, triggerPrice: String(plan.tp1), triggerDirection: tp1Direction.bybitDirection, triggerBy: "MarkPrice", orderLinkId: createBybitOrderLinkId(sig.id, 'tp1') }).catch((error) => ({ error }));
-    if ("error" in tp1) throw new Error(`bybit_tp1_submit_failed: ${tp1.error instanceof Error ? tp1.error.message : String(tp1.error)}`);
-    const tp2 = await bybitRequest<{ orderId?: string; orderLinkId?: string }>("POST", "/v5/order/create", { category: "linear", symbol: providerSymbol, side: closeSide, orderType: "Market", qty: String(plan.tp2Quantity), reduceOnly: true, closeOnTrigger: true, triggerPrice: String(plan.tp2), triggerDirection: tp2Direction.bybitDirection, triggerBy: "MarkPrice", orderLinkId: createBybitOrderLinkId(sig.id, 'tp2') }).catch((error) => ({ error }));
-    if ("error" in tp2) throw new Error(`bybit_tp2_submit_failed: ${tp2.error instanceof Error ? tp2.error.message : String(tp2.error)}`);
-    const orders = await bybitRequest<{ list?: Array<Record<string, unknown>> }>("GET", "/v5/order/realtime", { category: "linear", symbol: providerSymbol, openOnly: 0 });
-    const verification = verifyBybitProtectionSet(providerSymbol, sig.direction === "buy" ? "long" : "short", plan, { sl, tp1, tp2 }, orders.list ?? []);
-    if (!verification.verified) throw new Error(`bybit_protection_verify_failed: ${verification.errors.join(",")}`);
-    await supabase.from("execution_orders").update({ status: "protected_native", lifecycle_state: "PROTECTION_CONFIRMED", position_confirmed: true, sl_confirmed: true, tp1_confirmed: true, tp2_confirmed: true, provider_status: "provider_submitted", protection_status: "protected_native", native_protection_verified: true, sl_order_id: sl.orderId ?? sl.orderLinkId ?? null, tp1_order_id: tp1.orderId ?? tp1.orderLinkId ?? null, tp2_order_id: tp2.orderId ?? tp2.orderLinkId ?? null, raw_exchange_response: { entry, sl, tp1, tp2, protection_verify: orders, verification, plan, provider_neutral_signal: providerNeutralSignal(sig) }, updated_at: new Date().toISOString() }).eq("id", executionId);
-    await upsertTradeManagementTruth(supabase, {
-      p_execution_order_id: executionId,
-      p_provider: "bybit",
-      p_environment: bybitExecutionEnvironment(),
-      p_symbol: providerSymbol,
-      p_direction: sig.direction === "buy" ? "long" : "short",
-      p_status: "protected_native",
-      p_protection_status: "protected_native",
-      p_sl_present: true,
-      p_tp1_present: true,
-      p_tp2_present: true,
-      p_entry_price: Number(plan.entryPrice),
-      p_mark_price: null,
-      p_unrealized_pnl: 0,
-      p_quantity: Number(plan.quantity),
-      p_leverage: Number(plan.leverage),
-      p_sl_price: Number(plan.stopLoss),
-      p_tp1_price: Number(plan.tp1),
-      p_tp2_price: Number(plan.tp2),
-      p_monitor_run_id: "",
-      p_repair_attempts: 0,
-      p_recovery_status: "healthy",
-      p_latest_error: null,
-      p_last_action_taken: "initial_protection_placed"
-    }).catch((err) => console.error("trade_truth_adapter_upsert_failed", err));
-    await logEvent(supabase, executionId, "protection_verified", `Bybit ${bybitEnvironment()} SL/TP1/TP2 conditionals submitted and verified`, { sl, tp1, tp2 });
-    return { provider: "bybit", exchange: bybitExchangeName(), success: true, submitted_order: true, status: "protected_native", execution_id: executionId, symbol: providerSymbol, provider_order_id: entry.orderId ?? null, sl_order_id: sl.orderId ?? null, tp1_order_id: tp1.orderId ?? null, tp2_order_id: tp2.orderId ?? null };
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    const reasonCode = msg.includes("bybit_sl_submit_failed") ? "bybit_sl_submit_failed" : msg.includes("bybit_tp1_submit_failed") ? "bybit_tp1_submit_failed" : msg.includes("bybit_tp2_submit_failed") ? "bybit_tp2_submit_failed" : msg.includes("bybit_protection_verify_failed") ? "bybit_protection_verify_failed" : msg.toLowerCase().includes("insufficient") ? "bybit_margin_insufficient" : "bybit_entry_submit_failed";
-    await recordSymbolFailure(supabase, "bybit", providerSymbol, classifySymbolFailure(msg), { execution_id: executionId, reasonCode, message: msg });
-    const unsafeAfterEntry = entryAccepted && positionConfirmed;
-    await supabase.from("execution_orders").update({ status: unsafeAfterEntry ? "protection_failed" : "failed", lifecycle_state: unsafeAfterEntry ? "UNSAFE_POSITION" : "FAILED_NO_POSITION", position_confirmed: unsafeAfterEntry, manual_review_required: unsafeAfterEntry, error_message: `${reasonCode}: ${msg}`, last_exchange_error: reasonCode, provider_status: "provider_failed", protection_status: unsafeAfterEntry ? "protection_failed" : "unprotected_failed", raw_exchange_response: { plan, error: msg, provider_neutral_signal: providerNeutralSignal(sig) }, updated_at: new Date().toISOString() }).eq("id", executionId);
-    
-    if (unsafeAfterEntry && plan) {
-      await upsertTradeManagementTruth(supabase, {
-        p_execution_order_id: executionId,
-        p_provider: "bybit",
-        p_environment: bybitExecutionEnvironment(),
-        p_symbol: providerSymbol,
-        p_direction: sig.direction === "buy" ? "long" : "short",
-        p_status: "protection_failed",
-        p_protection_status: "protection_failed",
-        p_sl_present: false,
-        p_tp1_present: false,
-        p_tp2_present: false,
-        p_entry_price: Number(plan.entryPrice),
-        p_mark_price: null,
-        p_unrealized_pnl: 0,
-        p_quantity: Number(plan.quantity),
-        p_leverage: Number(plan.leverage),
-        p_sl_price: Number(plan.stopLoss),
-        p_tp1_price: Number(plan.tp1),
-        p_tp2_price: Number(plan.tp2),
-        p_monitor_run_id: "",
-        p_repair_attempts: 1,
-        p_recovery_status: "recovery_required",
-        p_latest_error: msg,
-        p_last_action_taken: "initial_protection_failed"
-      }).catch((err) => console.error("trade_truth_adapter_upsert_failed", err));
-    }
-    await logEvent(supabase, executionId, reasonCode, "Bybit provider failure isolated", { error: msg });
-    return { provider: "bybit", exchange: bybitExchangeName(), success: false, submitted_order: entryAccepted, entry_status: entryAccepted ? (positionConfirmed ? "entry_filled" : "entry_submitted") : "not_submitted", protection_status: unsafeAfterEntry ? "protection_failed" : "not_started", blocker: reasonCode, error: msg, execution_id: executionId, symbol: providerSymbol };
-  }
 }
 
 async function routeSignalToEnabledProviders(supabase: SupabaseClient, signalId: string, manual: boolean): Promise<Json> {
@@ -1996,7 +1683,7 @@ async function routeSignalToEnabledProviders(supabase: SupabaseClient, signalId:
   if (setupBlockers.length > 0) return { success: false, execution_group_id: executionGroupId, setup_blocked: true, results: setupBlockers };
   const sig = signalRead.data as SignalRow;
   const global = globalRead.data as Json;
-  if (settingsRead.data.live_trading_enabled === true || global.live_trading_enabled === true) return { success: false, execution_group_id: executionGroupId, setup_blocked: true, results: [setupBlocker("router", "unknown_null_row", "Live trading guard blocked provider-neutral router because live_trading_enabled=true")] };
+  if (!settingsRead.data || settingsRead.data.live_trading_enabled === true || global.live_trading_enabled === true) return { success: false, execution_group_id: executionGroupId, setup_blocked: true, results: [setupBlocker("router", "unknown_null_row", "Live trading guard blocked provider-neutral router because live_trading_enabled=true")] };
   const parallel = global.parallel_mode_enabled === true;
   const primary = String(global.primary_provider ?? "binance");
   const selectedProviders = parallel ? ["binance", "bybit"] : [primary === "bybit" ? "bybit" : "binance"];
@@ -2260,7 +1947,7 @@ async function diagnoseMarginFallback(supabase: SupabaseClient, signalId: string
   const initial = buildPlan(validated, await getRules(validated.symbol), await capitalSnapshot(settings), settings, governor);
   initial.capital.raw_available_usdt = 0;
   const prepared = await applyMarginFallbackToPlan(validated, initial, { ...settings, enable_usdc_margin_backup: true });
-  const proof = { ...prepared.diagnostics, diagnostic_mode: true, simulated_usdt_available: 0, final_execution_status: prepared.selection.placeOrder ? "diagnostic_ready_no_order_placed" : "diagnostic_skip_no_order_placed" };
+  const proof:Json = { ...prepared.diagnostics, diagnostic_mode: true, simulated_usdt_available: 0, final_execution_status: prepared.selection.placeOrder ? "diagnostic_ready_no_order_placed" : "diagnostic_skip_no_order_placed" };
   const skipped = await createSkipped(supabase, validated, prepared.selection.placeOrder ? "diagnostic_usdc_backup_available_no_order_placed" : (prepared.selection.reasons.at(-1) ?? "diagnostic_margin_unavailable"), {
     selected_margin_asset: prepared.selection.selectedMarginAsset,
     margin_asset_selected: prepared.selection.selectedMarginAsset,
@@ -2996,7 +2683,15 @@ class SupabaseCertifiedEvents implements AppendOnlyExecutionEventStore {
 }
 
 function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): ExactProviderTransport {
-  const clean = (payload: Readonly<Record<string, unknown>>) => Object.fromEntries(Object.entries(payload).filter(([key]) => !["client_order_id","idempotency_key"].includes(key)));
+  const clean = (payload: Readonly<Record<string, unknown>>) => {
+    const native:Record<string,string|number|boolean>={};
+    for(const [key,value] of Object.entries(payload)){
+      if(["client_order_id","idempotency_key"].includes(key))continue;
+      if(typeof value!=="string"&&typeof value!=="boolean"&&!(typeof value==="number"&&Number.isFinite(value)))throw Error("NATIVE_PARAMETER_INVALID");
+      native[key]=value;
+    }
+    return native;
+  };
   return {
     async send(operation, payload, identity) {
       let externalOrderAttempted=false;
@@ -3027,16 +2722,41 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           const rules={status:'TRADING',last_synced_at:scopedRule.data.observed_at,tick_size:observedContract.tick_size,step_size:observedContract.quantity_step,min_qty:observedContract.minimum_quantity,min_notional:observedContract.minimum_notional};
           const entryOrder=plan.orders.find(o=>o.client_order_id===identity&&o.role.startsWith('ENTRY'));
           if(entryOrder){
+           if(!plan.capital_allocation_plan.account)throw Error('CERTIFIED_CAPITAL_ACCOUNT_REQUIRED');
+           if(await activeQuarantine(db,plan.provider==='BYBIT'?'bybit':'binance',symbol,'execution'))throw Error('SYMBOL_QUARANTINED');
            if(immutableAiManagement(plan)){
             const capacity=await db.rpc('assert_ai_reserved_entry_capacity',{p_account:decision.execution_account_id,p_plan:plan.execution_plan_id});
             if(capacity.error||!capacity.data)throw Error('AI_NATIVE_CAPACITY_REVALIDATION_REQUIRED');
             const tracked=await readAiTrackedProtectionOrders(db,scopedRule.data.account);
-            await assertAiCryptoNativeEntryCapacity({provider:plan.provider,accountId:String(decision.execution_account_id),customerId:String(decision.customer_id),planId:plan.execution_plan_id,symbol,receipt:capacity.data,tracked,request:(method,path,params)=>plan.provider==='BINANCE'?binanceRequest(method,path,params,true):bybitRequest(method,path,params)});
+            await assertAiCryptoNativeEntryCapacity({provider:plan.provider,accountId:String(decision.execution_account_id),customerId:String(decision.customer_id),planId:plan.execution_plan_id,symbol,receipt:capacity.data,tracked,request:(method,path,params)=>{
+              if(method!=='GET')throw Error('CAPACITY_READ_ONLY');
+              return plan.provider==='BINANCE'?binanceRequest(method,path,params,true):bybitRequest(method,path,params);
+            }});
             nativeCapacity=capacity.data;
            }
            let bid:number,ask:number;
            if(plan.provider==='BINANCE'){const quote=await binanceRequest<Json>('GET','/fapi/v1/ticker/bookTicker',{symbol});bid=Number(quote.bidPrice);ask=Number(quote.askPrice)}
-           else{const quote=await bybitRequest<Json>('GET','/v5/market/tickers',{category:'linear',symbol});if(!Array.isArray(quote.list)||quote.list.length!==1||quote.list[0].symbol!==symbol)throw Error('UNIQUE_NATIVE_ENTRY_QUOTE_REQUIRED');bid=Number(quote.list[0].bid1Price);ask=Number(quote.list[0].ask1Price)}
+           else{
+            const original=immutableAiManagement(plan)
+              ?(plan.strategy_plan.evidence.strategy_specific.ai_origin as {plan:AiOpportunityPlan}).plan:null;
+            const params={category:'linear',symbol};
+            const [quote,filters]=await Promise.all([
+              bybitRequest<Json>('GET','/v5/market/tickers',params),
+              original?.decision?bybitRequest<Json>('GET','/v5/market/instruments-info',params):null,
+            ]);
+            if(!Array.isArray(quote.list)||quote.list.length!==1||quote.list[0].symbol!==symbol)throw Error('UNIQUE_NATIVE_ENTRY_QUOTE_REQUIRED');
+            bid=Number(quote.list[0].bid1Price);ask=Number(quote.list[0].ask1Price);
+            if(original?.decision){
+              if(scopedRule.data.ai_entry_current!==true||filters?.category!=='linear'||quote.category!=='linear'||
+                !Array.isArray(filters.list)||filters.list.length!==1)throw Error('AI_CURRENT_NATIVE_CONTRACT_REQUIRED');
+              const contract=bybitContract(symbol,filters.list[0]);
+              const now=Date.now(),book=bybitBook(contract,quote.list[0],Number(quote._bybit_response_time),now);
+              const price=validateBybitEntry(original,book,now),qty=Number(entryOrder.quantity);
+              if(contract.tick!==Number(observedContract.tick_size)||contract.step!==Number(observedContract.quantity_step)||
+                !(qty>=contract.minQty&&qty<=contract.maxQty&&qty*price>=contract.minValue&&
+                  qty<=(original.side==='buy'?book.askSize:book.bidSize)))throw Error('AI_CURRENT_NATIVE_SIZE_OR_LIQUIDITY_REQUIRED');
+            }
+           }
            admitExecutionQuote({side:String(plan.strategy_plan.decision.action),bid,ask,stop:Number(plan.strategy_plan.risk_proposal.initial_stop),tp1:Number(plan.strategy_plan.risk_proposal.tp1),quantity:Number(entryOrder.quantity),contractMultiplier:Number(observedContract.contract_multiplier),quoteConversion:plan.capital_allocation_plan.account.account_currency===observedContract.quote_currency?1:Number(observedContract.quote_to_account_conversion),maximumRiskAmount:Number(plan.risk_decision.authorized_envelope?.maximum_authorized_risk_amount)});
           }
           const requestedPrice = Number(payload.price ?? payload.stopPrice ?? payload.triggerPrice ?? plan.capital_allocation_plan.allocation?.entry_reference);
@@ -3087,9 +2807,13 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
         externalOrderAttempted=true;
         const { data, error } = await db.rpc("enqueue_phase_e_mt5_intent", { p_decision_id:String(decision.id), p_execution_plan_id:plan.execution_plan_id, p_mt5_account_id:command.accountId, p_bridge_id:command.bridgeId, p_idempotency_key:command.idempotencyKey, p_payload:command.payload }).single();
         if (error) throw error;
+        if(!data||typeof data!=='object'||!('command_id' in data)||typeof data.command_id!=='string'||!data.command_id)throw Error('MT5_COMMAND_ID_UNCONFIRMED');
         return { outcome:"ACKNOWLEDGED", provider_order_id:String(data.command_id), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:"QUEUED", redacted_evidence:{ command_id:data.command_id }, error:null };
       } catch (error) {
         if(externalOrderAttempted&&plan.routing&&(plan.provider==='BINANCE'||plan.provider==='BYBIT')){const saved=await db.rpc('record_phase_f_crypto_lifecycle',{p_execution_account_id:plan.routing.account_id,p_client_order_id:identity,p_event:'SUBMISSION_UNCERTAIN',p_evidence:{reason:'NATIVE_ORDER_RESPONSE_NOT_CONFIRMED',observed_at:new Date().toISOString()}});if(saved.error)throw Error('UNCERTAIN_SUBMISSION_RECEIPT_NOT_PERSISTED');}
+        if(externalOrderAttempted&&plan.routing&&(plan.provider==='BINANCE'||plan.provider==='BYBIT')){
+          await recordSymbolFailure(db,plan.provider==='BYBIT'?'bybit':'binance',plan.routing.provider_symbol,classifySymbolFailure(error),{execution_plan_id:plan.execution_plan_id});
+        }
         return { outcome:externalOrderAttempted?'AMBIGUOUS':'REJECTED', provider_order_id:null, provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:externalOrderAttempted?'SUBMISSION_UNCERTAIN':'REJECTED', redacted_evidence:{}, error:{ taxonomy:externalOrderAttempted?'NETWORK_UNCERTAIN':'PROVIDER_REJECTED', message:externalOrderAttempted?'Native order response requires reconciliation':error instanceof Error?error.message:String(error) } };
       }
     },
@@ -3100,8 +2824,8 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
        if(native&&(native.clientOrderId!==identity||native.symbol!==symbol))throw Error('NATIVE_ORDER_LOOKUP_SCOPE_MISMATCH');
       }else if(plan.provider==='BYBIT'){
        const params={category:'linear',symbol,orderLinkId:identity};const recent=await bybitRequest<Json>('GET','/v5/order/realtime',params);let rows=recent.list;
-       if(!Array.isArray(rows))throw Error('NATIVE_ORDER_LOOKUP_UNCONFIRMED');
-       if(!rows.length){const history=await bybitRequest<Json>('GET','/v5/order/history',params);rows=history.list;}
+       if(!Array.isArray(rows)||recent.nextPageCursor)throw Error('NATIVE_ORDER_LOOKUP_UNCONFIRMED');
+       if(!rows.length){const history=await bybitRequest<Json>('GET','/v5/order/history',params);if(history.nextPageCursor)throw Error('NATIVE_ORDER_LOOKUP_UNCONFIRMED');rows=history.list;}
        if(!Array.isArray(rows)||rows.length>1)throw Error('NATIVE_ORDER_LOOKUP_UNCONFIRMED');native=rows[0]??null;
        if(native&&(native.orderLinkId!==identity||native.symbol!==symbol))throw Error('NATIVE_ORDER_LOOKUP_SCOPE_MISMATCH');
       }

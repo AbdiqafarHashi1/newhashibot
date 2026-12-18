@@ -110,3 +110,21 @@ test('maximum rotation covers 8 assets and 40 series in one bounded input',async
  t.diagnostic(reads+' GETs in a cold fixture. '+bytes+' wire bytes.');
  assert.equal(reads,56);assert.ok(bytes<110000);assert.equal(input.observations.length,24);
 });
+
+test('a single half-open probe protects parallel timeframe reads and delayed candles count as stale',async()=>{
+ let active=0,peak=0;
+ const q=new PublicMarketQueue('BYBIT',async()=>{
+  peak=Math.max(peak,++active);
+  await new Promise<void>(resolve=>setTimeout(resolve,1));
+  active--;
+  return Response.json({retCode:0,time:now,result:{category:'linear',symbol,list:bars(61,300000,now-300000)}});
+ },()=>now,{failures:3,blockedUntil:now-1});
+ await Promise.all(Array.from({length:6},()=>q.read('kline',new URLSearchParams())));
+ assert.equal(peak,1);
+ q.healthy(now-300000);
+ const reader=bybitMarketReader(q.fetcher,()=>now,q);
+ for(let i=0;i<3;i++)assert.equal((await reader.load(row,'5m')).observation,null);
+ assert.equal(q.receipt.reason,'MARKET_STALE');
+ assert.equal(allowAlternate('SHADOW',true,q.receipt),true);
+ assert.equal(allowAlternate('PUBLISH',true,q.receipt),false);
+});

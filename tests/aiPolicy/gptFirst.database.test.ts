@@ -66,6 +66,11 @@ for(const mode of ['PUBLISH','SHADOW'] as const)test(mode+' paused migration and
  for(const plan of plans)await row(db,'select publish_ai_opportunity_events($1)',[plan.id]);
  if(mode==='PUBLISH'){
   const truth=async(k:string)=>(await row(db,"select ai_opportunity_publication_truth(id,'vip_crypto') t from ai_opportunity_events where event_type=$1",[k])).t;
+  await db.exec("update hashibot_private.ai_market_rights set valid_until=fixture_ai_now()");
+  assert.equal((await truth('ACTIVE')).reason,'MARKET_COMMERCIAL_PERMISSION_REQUIRED');
+  assert.equal((await truth('WATCH')).allowed,false);
+  assert.equal((await row(db,"select count(*) n from hashibot_private.ai_daily_admissions")).n,0);
+  await db.exec("update hashibot_private.ai_market_rights set valid_until='2030-01-02'");
   assert.equal((await truth('ACTIVE')).allowed,true);assert.equal((await truth('ACTIVE')).allowed,true);
   assert.equal((await truth('WATCH')).allowed,true);
   assert.equal((await row(db,"select count(*) n from hashibot_private.ai_daily_admissions where consumer='vip_crypto'")).n,2);
@@ -138,6 +143,8 @@ test('user-scoped watchlists cannot approve permissions or budget, stale proof b
  await row(db,'select admin_bybit_policy($1,true)',[a]);
  assert.equal((await row(db,"select my_bybit_watchlist($1) v",[a])).v.bonusReady,false);
  const admin=(await row(db,'select admin_original_status() v')).v;assert.equal(admin.crypto,0);assert.equal(admin.accounts.length,1);
+ assert.equal(admin.accounts[0].bonusReady,false);
+ assert.ok(Number.isInteger(admin.usage.todayTokens)&&Number.isInteger(admin.usage.periodTokens));
  await db.exec("reset role");
  const permitted=async(m:string,s:string)=>(await row(db,'select hashibot_private.ai_market_allowed(a,$2,$3) v from connected_execution_accounts a where id=$1',[a,m,s])).v;
  assert.equal(await permitted('forex','GBPUSDUSDT'),false);
@@ -189,6 +196,30 @@ test('reservation trigger keeps manual exits counted and requires verified daily
  await row(db,'select admin_bybit_policy($1,true)',[id]);
  assert.equal((await status()).bonusReady,true);
  await assert.rejects(insert(),/DAILY_LIMIT/); // no ranked plan or objective receipt
+ // Exercise the actual table and both reservation triggers. A temporary
+ // table alone cannot catch the fourth reservation blocking itself.
+ const owner='11111111-1111-4111-8111-111111111111',signal=crypto.randomUUID();
+ const decision='fixture-bonus',execution='bonus-execution',expiresAt='2030-01-01T09:01:00Z';
+ const source={id:signal,symbol:'BTCUSDT',market:'crypto',provenance:{planHash:'c'.repeat(64)},
+   decision:{schema:'bybit-decision/v1',rank:1,rewardR:2.5,maxSpreadBps:4,rankExpiresAt:expiresAt}};
+ const objective={plannedNetRewardToRisk:2.2,riskHeadroomAmount:20,authorizedRiskAmount:5,expiresAt};
+ const artifact={execution_plan_id:execution,routing:{account_id:id,canonical_symbol:'BTCUSDT',provider_symbol:'BTCUSDT'},
+   ai_management:{kind:'FULL_TARGET',opportunityId:signal},risk_decision:{decision_id:decision},orders:[{role:'ENTRY',quantity:1}]};
+ await db.query(`with r as (insert into ai_opportunity_runs(input_hash,source_key,policy_version,mode,input,input_canonical,expires_at)
+  values(repeat('a',64),repeat('b',64),1,'PUBLISH',$4,$4::jsonb::text,$1) returning id)
+  insert into ai_opportunity_plans(id,plan_hash,plan,state,status,version,policy_version,mode,run_id,free_sampled)
+  select $2,repeat('c',64),$3,'{"status":"ACTIVE","version":1}','ACTIVE',1,1,'PUBLISH',id,false from r`,[expiresAt,signal,JSON.stringify(source),JSON.stringify((await packet()).input)]);
+ await db.query("insert into ai_execution_signals(id,opportunity_id,plan_hash,signal,strategy_plan,created_at,expires_at) values($1,$1,repeat('c',64),'{}','{}',fixture_ai_now(),$2)",[signal,expiresAt]);
+ await db.query("insert into execution_account_policy_decisions(id,customer_id,execution_account_id,signal_id,decision,decision_evidence)values($1,$2,$3,$4,'ALLOW',$5)",[decision,owner,id,signal,JSON.stringify({aiAdmission:{objective}})]);
+ await db.query("insert into certified_runtime_artifacts(evaluation_id,account_id,strategy_plan_id,risk_decision,capital_allocation_plan,execution_plan)values('fixture-bonus',$1,'bonus','{}','{}',$2)",[id,JSON.stringify(artifact)]);
+ const reserve=()=>db.query(`insert into ai_execution_reservations(decision_id,customer_id,execution_account_id,signal_id,execution_plan_id,ai_source_version,risk_amount,margin_amount,notional_amount)
+  values($1,$2,$3,$4,$5,1,5,10,100)`,[decision,owner,id,signal,execution]);
+ await cash('TRADING',-10);
+ await assert.rejects(reserve(),/DAILY_LIMIT/);
+ await cash('TRADING',10);
+ await reserve();
+ assert.equal((await status()).used,4);
+ await assert.rejects(insert(),/DAILY_LIMIT/);
  await db.exec("select set_config('fixture.ai.now','2030-01-01T09:10:00Z',false)");
  assert.equal((await status()).bonusReady,false);
  }finally{await db.close();}

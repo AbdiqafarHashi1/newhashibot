@@ -31,7 +31,7 @@ export interface AiConfiguredAsset {
 export interface AiAssetProgram {
   mode: 'OFF' | 'SHADOW' | 'ACTIVE'; valid_until: string | null;
   crypto_symbols: readonly string[]; forex_symbols: readonly string[];
-  scalp_enabled: boolean; intraday_enabled: boolean; timeframes: readonly AiAssetTimeframe[];
+  scalp_enabled: boolean; intraday_enabled: boolean; swing_enabled?: boolean; timeframes: readonly AiAssetTimeframe[];
   assets: readonly AiConfiguredAsset[] | null;
 }
 export type AiAccountAssetSelection =
@@ -170,7 +170,7 @@ export function resolveAiAccountAssetEligibility(input: AiAccountAssetEligibilit
     if (p.mode !== 'ACTIVE') deny('AI_PROGRAM_NOT_ACTIVE');
     if (!Number.isFinite(stamp(p.valid_until)) || stamp(p.valid_until) <= now) deny('AI_APPROVAL_EXPIRED');
     if (!(c.market === 'crypto' ? p.crypto_symbols : p.forex_symbols).includes(c.symbol)) deny('AI_ASSET_NOT_ENABLED');
-    if (c.track === 'SCALP' ? !p.scalp_enabled : !p.intraday_enabled) deny('AI_HORIZON_DISABLED');
+    if (c.track === 'SCALP' ? !p.scalp_enabled : c.track === 'SWING' ? !native || p.swing_enabled !== true : !p.intraday_enabled) deny('AI_HORIZON_DISABLED');
     if (!p.timeframes.includes(c.timeframe)) deny('AI_TIMEFRAME_DISABLED');
     if (!Array.isArray(p.assets) || p.assets.length > 2000) deny('AI_ROSTER_UNAVAILABLE');
     else {

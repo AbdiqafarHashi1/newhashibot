@@ -6,9 +6,8 @@
  * - Anti-repetition & strict regulatory compliance (NO guaranteed returns / win rates)
  */
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-type SupabaseClient = ReturnType<typeof createClient>;
 
 export type CampaignType =
   | "VIP_INVITATION"

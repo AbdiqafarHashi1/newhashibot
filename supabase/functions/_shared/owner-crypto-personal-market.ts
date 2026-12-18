@@ -25,7 +25,7 @@ export async function enqueueOwnerPersonalTrials(db:any,now=Date.now(),request:t
   const permit=await db.rpc('owner_crypto_personal_permitted',{p_account:a.id});
   if(permit.error||permit.data!==true)continue;
   for(const id of p.strategy_lineup){const c=ownerPersonalChoice(id);if(!c||at%steps[c.tf]!==0)continue;
-   for(const symbol of c.symbols){const key=id+':'+symbol,job=tasks.get(key)??{id,symbol,accounts:[]};job.accounts.push(a);tasks.set(key,job);}
+   for(const symbol of c.symbols){const key=id+':'+symbol,job=tasks.get(key);if(job)job.accounts.push(a);else tasks.set(key,{id,symbol,accounts:[a]});}
   }
  }
  if(!tasks.size)return 0;

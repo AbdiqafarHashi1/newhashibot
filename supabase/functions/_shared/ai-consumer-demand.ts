@@ -33,6 +33,7 @@ export async function loadAiConsumerDemand(db:any,program:AiOpportunityPolicy,ro
 export function aiDemandAllowsFrame(scopes:readonly AiConsumerScope[],market:string,symbol:string,frame:string,program:AiOpportunityPolicy,catalog:AiConsumerCatalog):boolean{
  return scopes.some(scope=>{
   const profile=getAiConsumerProfile(scope.profileId,catalog);
-  return profile?.market===market&&scope.symbols.includes(symbol)&&profile.allowedTracks.some(track=>(track==='SCALP'?program.scalp_enabled:program.intraday_enabled)&&aiTrackAllowsFrame(track,frame)&&(profile.maximumHoldingSeconds[track]??0)*1000>=AI_PROFILE_FRAME_MS[frame as AiProfileFrame]);
+  const swing=program.bybit_first&&program.swing_enabled&&frame==='1h'&&profile&&(profile.mode==='PERSONAL'||profile.mode==='SIGNAL');
+  return profile?.market===market&&scope.symbols.includes(symbol)&&(swing||profile.allowedTracks.some(track=>(track==='SCALP'?program.scalp_enabled:program.intraday_enabled)&&aiTrackAllowsFrame(track,frame)&&(profile.maximumHoldingSeconds[track]??0)*1000>=AI_PROFILE_FRAME_MS[frame as AiProfileFrame]));
  });
 }

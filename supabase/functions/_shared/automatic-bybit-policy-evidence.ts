@@ -1,3 +1,4 @@
+import {freshBybitResult} from './bybit-account-observation.ts';
 import {internalDemoPropForAccount,internalDemoTerms} from './internal-demo-prop.ts';
 import {providerEnvironmentContract} from './provider-environment.ts';
 import {cryptoPropProgramMatchesProvider} from './crypto-prop-program-binding.ts';
@@ -79,10 +80,10 @@ export async function readBybitDemoPolicyInputs(db:any,a:any,symbol:string,reque
  const row=Array.isArray(secret.data)?secret.data[0]:secret.data;if(secret.error||!row?.api_key||!row?.api_secret)throw Error('OWNED_BYBIT_CREDENTIAL_REQUIRED');const credential={apiKey:row.api_key,apiSecret:row.api_secret};
  const get=async(path:string,params:Record<string,string>)=>{const query=normalizedQuery(params),timestamp=String(Date.now()),recvWindow='5000';const signed=await signBybitV5Get({timestamp,apiKey:credential.apiKey,apiSecret:credential.apiSecret,recvWindow,query});
   const response=await request(`${providerEnvironmentContract("bybit",a.environment).baseUrl}${path}${query?'?'+query:''}`,{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000),headers:{'X-BAPI-API-KEY':credential.apiKey,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':recvWindow,'X-BAPI-SIGN':signed.signature}});
-  if(!response.ok)throw Error('BYBIT_DEMO_POLICY_READ_UNAVAILABLE');const body=await response.json();if(body.retCode!==0||!body.result)throw Error('BYBIT_DEMO_POLICY_READ_REJECTED');return body.result;
+  if(!response.ok)throw Error('BYBIT_DEMO_POLICY_READ_UNAVAILABLE');const body=await response.json();if(body.retCode!==0||!body.result)throw Error('BYBIT_DEMO_POLICY_READ_REJECTED');return freshBybitResult<Record<string,unknown>>(body);
  };
  const [instruments,positions,accountInfo]=await Promise.all([get('/v5/market/instruments-info',{category:'linear',symbol}),get('/v5/position/list',{category:'linear',symbol}),get('/v5/account/info',{})]);
- if(!Array.isArray(instruments.list)||instruments.list.length!==1||!Array.isArray(positions.list)||positions.list.length!==1)throw Error('BYBIT_UNIQUE_NATIVE_SYMBOL_REQUIRED');
+ if(instruments.nextPageCursor||positions.nextPageCursor||!Array.isArray(instruments.list)||instruments.list.length!==1||!Array.isArray(positions.list)||positions.list.length!==1)throw Error('BYBIT_UNIQUE_NATIVE_SYMBOL_REQUIRED');
  return {instrument:instruments.list[0],position:positions.list[0],accountInfo};
 }
 export async function prepareAutomaticBybitEvidence(db:any,loaded:any,now=Date.now()){

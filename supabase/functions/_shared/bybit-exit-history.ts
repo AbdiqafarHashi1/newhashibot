@@ -16,11 +16,12 @@ export async function bybitExternalExits(request:AiNativeRequest,entry:AiCryptoO
  const startTime=Date.parse(entry.updatedAt)-60000;
  requireProof(entry.status==='FILLED'&&entry.id&&now>=startTime&&now-startTime<7*86400000);
  const symbol=entry.symbol;
+ const current=(at:unknown)=>Number.isSafeInteger(at)&&Number(at)>=now-15000&&Number(at)<=Date.now()+1000;
  async function pages(path:string){
   let cursor='',rows:any[]=[];
   for(let i=0;i<4;i++){
    const result=await request('GET',path,{category:'linear',symbol,startTime,endTime:now,limit:100,...(cursor?{cursor}:{})});
-   requireProof(Array.isArray(result?.list)&&result.list.length<=100&&result._bybit_response_time>=now-15000&&result._bybit_response_time<=Date.now()+1000);
+   requireProof(Array.isArray(result?.list)&&result.list.length<=100&&current(result._bybit_response_time));
    rows=rows.concat(result.list);
    if(!result.nextPageCursor)return rows;
    requireProof(cursor!==result.nextPageCursor);cursor=result.nextPageCursor;
@@ -49,10 +50,10 @@ export async function bybitExternalExits(request:AiNativeRequest,entry:AiCryptoO
   const history=await request('GET','/v5/order/history',{category:'linear',symbol,orderId:id,limit:1});
   const order=history?.list?.[0],matches=closed.filter(x=>x.orderId===id),pnl=matches[0];
   const quantity=fills.reduce((v,x)=>v+num(x.execQty),0);
-  requireProof(history?.list?.length===1&&history._bybit_response_time>=now-15000&&order.orderId===id&&order.symbol===symbol&&
+  requireProof(history?.list?.length===1&&!history.nextPageCursor&&current(history._bybit_response_time)&&order.orderId===id&&order.symbol===symbol&&
    order.positionIdx===0&&order.side===fills[0].side&&['Filled','PartiallyFilledCanceled','Cancelled'].includes(order.orderStatus)
    &&!/^hb[:_]|^hbai_/i.test(order.orderLinkId??'')&&close(num(order.cumExecQty),quantity)
-   &&matches.length===1&&pnl.symbol===symbol&&pnl.execType==='Trade'&&close(num(pnl.closedSize),quantity)
+   &&num(order.qty)>=quantity&&matches.length===1&&pnl.symbol===symbol&&pnl.side===order.side&&pnl.execType==='Trade'&&close(num(pnl.closedSize),quantity)
    &&num(pnl.updatedTime)>=first&&num(pnl.updatedTime)<=now);
   exits.push({id,clientId:order.orderLinkId||'',symbol,side:order.side.toUpperCase(),kind:'CLOSE',status:order.orderStatus==='Filled'?'FILLED':'CANCELED',
    quantity:num(order.qty),filledQuantity:quantity,averagePrice:fills.reduce((v,x)=>v+num(x.execPrice)*num(x.execQty),0)/quantity,

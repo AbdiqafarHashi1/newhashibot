@@ -14,7 +14,7 @@ function bundle() {
   return bundlePromise ??= (async () => {
     const source = await readFile('supabase/functions/binance-testnet-execution/index.ts', 'utf8');
     const result = await build({
-      stdin: {contents: `${source}\nexport {syncTradeManagementTruthFromExposure,fetchProviderExposure,fetchNativeOpenProtection,activeExposurePositions,withEdgeProviderCredential,cleanStaleRowsForSymbols,manualTestFlow,markSymbolRowsStale};`,
+      stdin: {contents: `${source}\nexport {executeSignal,executeBybitSignal,bybitRequest,syncTradeManagementTruthFromExposure,fetchProviderExposure,fetchNativeOpenProtection,activeExposurePositions,withEdgeProviderCredential,cleanStaleRowsForSymbols,manualTestFlow,markSymbolRowsStale};`,
         resolveDir: resolve('supabase/functions/binance-testnet-execution'), sourcefile: 'index.test.ts', loader: 'ts'},
       bundle: true, platform: 'node', format: 'cjs', write: false, logLevel: 'silent',
       plugins: [{name: 'platform-fixture', setup(builder) {
@@ -248,7 +248,7 @@ test('Bybit missing lists or unconsumed pagination cannot establish complete acc
     const f = await endpoint();
     f.network.respond = (url, init) => {
       assert.equal(init.headers['X-BAPI-API-KEY'], 'key-account-a');
-      return Response.json({retCode: 0, result: url.pathname === '/v5/order/realtime' ? incomplete : {list: []}});
+      return Response.json({retCode: 0, time: Date.now(), result: url.pathname === '/v5/order/realtime' ? incomplete : {list: []}});
     };
     const result = await f.owned(() => f.api.fetchProviderExposure('bybit'), 'bybit');
     assert.equal(result.wallet_reachable, false);
@@ -262,4 +262,20 @@ test('admin UI offers selected-account observation sync and no retired bulk clea
   assert.doesNotMatch(source, /clean_stale_execution_rows|Clean Stale Executions/);
   assert.match(source, /Sync Selected Account/);
   assert.match(source, /disabled=\{acting \|\| !canonicalAccount\}/);
+});
+
+test('legacy signal rows cannot submit on either provider and the certified Bybit reader retains exchange time',async()=>{
+ const f=await endpoint();
+ for(const result of [await f.api.executeSignal(f.client,'signal',true),await f.api.executeBybitSignal(f.client,{symbol:'BTCUSDT'},'group',true,'fixture')]){
+  assert.equal(result.blocked,true);
+  assert.equal(result.reason,'certified_execution_plan_required');
+ }
+ assert.equal(f.requests.length,0);
+ assert.equal(f.state.operations.length,0);
+ let time=Date.now();
+ f.network.respond=()=>Response.json({retCode:0,time,result:{list:[{symbol:'BTCUSDT',size:'0',positionIdx:0}]}});
+ const read=()=>f.owned(()=>f.api.bybitRequest('GET','/v5/position/list',{symbol:'BTCUSDT',category:'linear'}),'bybit');
+ assert.equal((await read())._bybit_response_time,time);
+ time-=60000;
+ await assert.rejects(read(),/BYBIT_RESPONSE_STALE/);
 });

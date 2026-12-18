@@ -41,7 +41,7 @@ export async function enqueueCustomPropDemo(db:any,now=Date.now(),request:typeof
    if(!rule||rule.mode!==demoPropMode(r)||at%steps[rule.tf]!==0)continue;
    for(const symbol of rule.symbols){
     if(!(CELL47_SYMBOLS as readonly string[]).includes(symbol))continue;
-    const k=id+':'+symbol;const job=jobs.get(k)??{id,symbol,accounts:[]};job.accounts.push(a);jobs.set(k,job);
+    const k=id+':'+symbol;const job=jobs.get(k);if(job)job.accounts.push(a);else jobs.set(k,{id,symbol,accounts:[a]});
    }
   }
  }

@@ -18,6 +18,9 @@ test('one strict analysis generates, classifies and ranks. Fresh reference and f
  assert.equal(watch.status,'WATCH');
  const future={...feed(b,t,[bar(t,100,103,98,102)],101),book:{...q,symbol:'ETHUSDT',bid:101,ask:101.01,mark:101,at:t}};
  assert.equal(advanceAiOpportunity(b,watch,future,t).state.status,'ACTIVE');
+ const retraced={...future,book:{...future.book,bid:100.9,ask:100.91}};
+ assert.equal(advanceAiOpportunity(b,watch,retraced,t).state.status,'ARMED');
+ assert.equal(advanceAiOpportunity(b,watch,{...future,currentOpen:{openedAt:new Date(t).toISOString(),price:100.9}},t).state.status,'INVALIDATED');
  assert.equal(advanceAiOpportunity(b,watch,{...future,book:undefined},t).state.status,'ARMED');
  assert.equal(advanceAiOpportunity(b,watch,future,t+90001).state.holdReason,'AI_OPPORTUNITY_SOURCE_UNAVAILABLE');
  assert.equal(advanceAiOpportunity(b,watch,{...future,observedAt:new Date(t+90001).toISOString()},t+90001).state.status,'EXPIRED');
@@ -26,7 +29,9 @@ test('one strict analysis generates, classifies and ranks. Fresh reference and f
  output.plans=[];output.classification='NO_OPPORTUNITY';assert.deepEqual(await opportunityPlansFromResponse(input,response,now),[]);
 });
 test('separate 48–72h swing on 1h evidence enforces accumulated funding and profile limits',async()=>{
- const {input,response,output}=await packet(),id=input.observations[2].id;
+ const {opportunityPolicy}=await import('./aiOpportunity.fixtures.ts');
+ const {input,response,output}=await packet({...opportunityPolicy(),bybit_first:true,swing_enabled:true,intraday_enabled:false}),id=input.observations[2].id;
+ assert.equal(input.observations[2].frame,'1h');
  const row=output.plans[0];Object.assign(row,{observationId:id,evidenceIds:[id],track:'SWING',maxHoldBars:48});
  const [s]=await opportunityPlansFromResponse(input,response,now);
  assert.equal(initialAiOpportunityState(s,input.bybit![0].book,now).status,'ACTIVE');

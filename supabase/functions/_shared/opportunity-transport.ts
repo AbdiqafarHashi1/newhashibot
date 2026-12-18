@@ -9,7 +9,7 @@ export class PublicMarketQueue{
  private updated:number;
  private active=0;
  private waiting:(()=>void)[]=[];
- private probe=false;
+ private probe:Promise<void>|null=null;
  constructor(readonly venue:Venue,readonly fetcher:typeof fetch,readonly clock:()=>number,prior?:Partial<MarketReceipt>,private wait=delay){
   this.updated=clock();
   this.receipt={blockedUntil:prior?.blockedUntil??0,failures:prior?.failures??0,reason:prior?.reason??null,lastGood:prior?.lastGood??0,calls:{},weight:0};
@@ -36,10 +36,12 @@ export class PublicMarketQueue{
  async read(path:string,params:URLSearchParams,weight=1){
   const root=this.venue==='BYBIT'?'https://api.bybit.com/v5/market/':'https://fapi.binance.com/fapi/v1/';
   if(this.active>=4)await new Promise<void>(resolve=>this.waiting.push(resolve));else this.active++;
-  const recovering=this.receipt.failures>=3;
+  let releaseProbe:(()=>void)|undefined;
   try{
-   if(recovering&&this.probe)throw Error('MARKET_CIRCUIT_OPEN');
-   if(recovering)this.probe=true;
+   // A half-open provider gets one read at a time. Other frames wait for
+   // its result and recheck the cooldown before touching the network.
+   while(this.probe)await this.probe;
+   if(this.receipt.failures>=3)this.probe=new Promise<void>(resolve=>{releaseProbe=resolve;});
    for(let attempt=0;attempt<3;attempt++){
     await this.token(weight);
     const r=this.receipt;r.calls[path]=(r.calls[path]??0)+1;r.weight+=weight;
@@ -61,11 +63,12 @@ export class PublicMarketQueue{
      if(e instanceof Error&&['MARKET_PUBLIC_RESPONSE_UNAVAILABLE','MARKET_REQUEST_INVALID'].includes(e.message))throw e;
     }
     this.failed(reason);
+    if(this.receipt.blockedUntil>this.clock())break;
     if(attempt<2)await this.wait(200*2**attempt+Math.floor(Math.random()*100));
    }
    throw Error('MARKET_PUBLIC_RESPONSE_UNAVAILABLE');
   }finally{
-   if(recovering)this.probe=false;
+   if(releaseProbe){this.probe=null;releaseProbe();}
    const next=this.waiting.shift();if(next)next();else this.active--;
   }
  }

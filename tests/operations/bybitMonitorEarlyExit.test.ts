@@ -25,6 +25,7 @@ test('actual Bybit monitor returns on lease contention or missing credentials be
   });
   const db={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{enabled:true}})})})})};
   const result=await monitor(db,{}, {account_id:'routing'}, {apiKey:'',apiSecret:''});
+  if(lease){assert.equal(result.monitor_health,'degraded');assert.equal(heartbeats[0].monitor_status,'degraded');}
   assert.equal(result.blocker,lease?'NO_API_KEYS':'MONITOR_ALREADY_RUNNING');assert.equal(result.success,false);assert.equal(heartbeats.length,1);assert.equal(released.length,lease?1:0);
  }
 });

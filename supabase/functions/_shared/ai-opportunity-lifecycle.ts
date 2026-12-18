@@ -35,7 +35,7 @@ export function validateBybitEntry(plan:AiOpportunityPlan,q:BybitBook|undefined,
  if(size<q.minQty||size*price<q.minValue||funding>d.maxFundingBps||risk<=0||sign*(plan.tp1-price)<=0
    ||Math.abs(price-plan.confirmation.price)>Math.abs(plan.confirmation.price-plan.stop)*plan.entry.maxChaseR
    ||(reward-cost)/(risk+cost)<1||Math.abs(q.mark-price)/price>0.005
-   ||(d.entryKind==='IMMEDIATE'&&sign*(price-plan.confirmation.price)<=0))throw Error('AI_BYBIT_PRICE_OR_COST_LIMIT');
+   ||sign*(price-plan.confirmation.price)<=0)throw Error('AI_BYBIT_PRICE_OR_COST_LIMIT');
  // Additional swing guard across the less liquid underlying weekend, even though the perpetual trades.
  if(plan.track==='SWING'&&plan.market==='forex'){
   for(let at=now;at<=now+hold;at+=3600000){
@@ -98,7 +98,7 @@ export function advanceAiOpportunity(plan:AiOpportunityPlan,previous:AiOpportuni
    catch{state.holdReason='AI_BYBIT_ENTRY_HELD';return;}
   }
   const entry=feed.currentOpen.price,risk=Math.abs(plan.confirmation.price-plan.stop);
-  if(!Number.isFinite(entry)||sign*(entry-plan.stop)<=0||sign*(plan.tp1-entry)<=0||Math.abs(entry-plan.confirmation.price)>risk*plan.entry.maxChaseR){close('INVALIDATED','INVALIDATED',now,null,'Observed next open failed the immutable entry/chase bounds.');return;}
+  if(!Number.isFinite(entry)||(plan.decision&&sign*(entry-plan.confirmation.price)<0)||sign*(entry-plan.stop)<=0||sign*(plan.tp1-entry)<=0||Math.abs(entry-plan.confirmation.price)>risk*plan.entry.maxChaseR){close('INVALIDATED','INVALIDATED',now,null,'Observed next open failed the immutable entry/chase bounds.');return;}
   state.status='ACTIVE';state.entryPrice=entry;state.entryObservedAt=iso(observed);event('ACTIVE',observed,entry,'Timely source next-open reference observed; this is not a broker fill.');
  };
  if(plan.decision&&state.status!=='ACTIVE'&&now>=aiTime(plan.decision.rankExpiresAt)){

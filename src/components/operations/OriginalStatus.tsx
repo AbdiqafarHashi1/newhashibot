@@ -4,19 +4,19 @@ import {BYBIT_TRADFI} from '../../../supabase/functions/_shared/bybit-opportunit
 
 type Worker={observed_at:string;status:string;reason:string|null;skipped:number};
 type Account={id:string;provider:string;account_mode:string;environment:string;provider_health:string;last_synchronized_at:string|null;
- runtime_control:string;locked:boolean;used:number;bonus:boolean;uncertain:number;occupied:number;permissions:Record<string,string>|null};
+ runtime_control:string;locked:boolean;used:number;bonus:boolean;bonusReady:boolean;uncertain:number;occupied:number;permissions:Record<string,string>|null};
 type Source={venue:string;licensed:boolean;observed:string|null;status:string|null;reason:string|null;lastGood:number;calls:number;weight:number;endpoints:Record<string,number>|null};
 type Status={model?:string;sources?:Source[];day:string;crypto:number;forex:number;accounts:Account[];workers:Record<string,Worker>|null;
- usage:{calls:number;unsettled:number;input:number;output:number;cached:number;settled:number;remaining:number;todayRemaining:number;end:string|null;enabled:boolean}};
-type Program={mode:string;version:number;swing_enabled?:boolean;event_cooldown_seconds?:number|null};
+ usage:{calls:number;unsettled:number;input:number;output:number;cached:number;settled:number;remaining:number;todayRemaining:number;todayTokens:number;periodTokens:number;end:string|null;enabled:boolean}};
+type Program={mode:string;version:number;min_interval_seconds?:number;swing_enabled?:boolean;event_cooldown_seconds?:number|null};
 const money=(n:number)=>(n/1000000).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:5});
 const stamp=(at:string|null|undefined)=>at?new Date(at).toLocaleString('en-GB',{timeZone:'Africa/Nairobi'})+' EAT':'Unavailable';
-const fresh=(at:string|null|undefined)=>at&&Date.parse(at)<=Date.now()&&Date.parse(at)>Date.now()-300000;
+const fresh=(at:string|null|undefined,maxAge=300000)=>at&&Date.parse(at)<=Date.now()&&Date.parse(at)>Date.now()-maxAge;
 const button='rounded-lg border border-teal-700 px-3 py-2 text-teal-200 disabled:opacity-40';
 
 export function OriginalStatus({program,demand,reload}:{program:Program;demand:boolean;reload:()=>Promise<unknown>}){
  const [data,setData]=useState<Status>(),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
- const [symbol,setSymbol]=useState(BYBIT_TRADFI[0]),[ref,setRef]=useState('');
+
  async function load(){
   const r=await supabase.rpc('admin_original_status');
   setData(!r.error&&r.data?.usage&&Array.isArray(r.data.accounts)?r.data:undefined);
@@ -26,14 +26,14 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
   setBusy(true);setMessage('');
   try{
    const r=await supabase.rpc(name,args);if(r.error)throw Error();
-   await reload();await load();setMessage('Policy saved. Activation controls are unchanged.');setRef('');
-  }catch{setMessage('Policy change unconfirmed. Check paused state, current evidence and administrator access.');}finally{setBusy(false);}
+   await reload();await load();setMessage('Policy saved. Activation controls are unchanged.');return true;
+  }catch{setMessage('Policy change unconfirmed. Check paused state, current evidence and administrator access.');return false;}finally{setBusy(false);}
  }
  if(!data)return <p className="text-sm text-amber-200">Live quota and model receipts unavailable.</p>;
  const {usage:u,workers}=data,w=workers?.watcher,g=workers?.discovery;
  const status=program.mode==='OFF'?'Paused':!data.sources?.find(s=>s.venue==='BYBIT')?.licensed?'Held · commercial permission unverified':!demand?'Sleeping · no eligible consumers':!u.enabled?'Sleeping · inactive budget':
-  !u.remaining||!u.todayRemaining?'Sleeping · allowance exhausted':!fresh(g?.observed_at)?'Configured · recent worker receipt unavailable':
-  g?.status==='COMPLETE'?'Last analysis complete':g?.reason?.replaceAll('_',' ')??g?.status;
+  !u.remaining||!u.todayRemaining||!u.todayTokens||!u.periodTokens?'Sleeping · allowance exhausted':!fresh(g?.observed_at,((program.min_interval_seconds??3600)+300)*1000)?'Configured · recent worker receipt unavailable':
+  g?.status==='COMPLETE'?'Running · last analysis complete':g?.reason?.replaceAll('_',' ')??g?.status;
  return <section aria-label="Original discovery status" className="space-y-3 rounded-xl border border-zinc-700 p-4 text-sm">
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">GPT discovery · {status}</h3><button className={button} onClick={()=>void load()}>Refresh receipts</button></div>
   <p className="text-xs text-zinc-400">Bybit model {data.model??'unavailable'} · Last pass {stamp(g?.observed_at)} · {g?.skipped??0} skipped passes · Watcher {fresh(w?.observed_at)?w?.status:'unverified'} · {stamp(w?.observed_at)}</p>
@@ -45,7 +45,8 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
   </div>)}
   <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
    {[[data.day+' · Nairobi VIP slots',data.crypto+'/5 Crypto · '+data.forex+'/5 Forex & Gold'],['Settled calls this period',u.calls+' successful · '+u.unsettled+' unsettled'],
-     ['Input / output tokens',u.input.toLocaleString()+' / '+u.output.toLocaleString()],['Settled spend',money(u.settled)],['Remaining today',money(u.todayRemaining)],['Remaining in period',money(u.remaining)]].map(([label,value])=>
+     ['Input / output tokens',u.input.toLocaleString()+' / '+u.output.toLocaleString()],['Settled spend',money(u.settled)],['Remaining today',money(u.todayRemaining)],['Remaining in period',money(u.remaining)],
+     ['Tokens remaining today',u.todayTokens?.toLocaleString()??'Unavailable'],['Tokens remaining in period',u.periodTokens?.toLocaleString()??'Unavailable']].map(([label,value])=>
     <div key={label} className="rounded-lg bg-zinc-900 p-3"><dt className="text-xs text-zinc-400">{label}</dt><dd className="mt-1 font-semibold">{value}</dd></div>)}
   </dl>
   <p className="text-xs text-zinc-400">Configured allowance through {stamp(u.end)}. Remaining limits include reservations. These figures do not establish an OpenAI credit balance. {u.cached.toLocaleString()} cached input tokens.</p>
@@ -59,16 +60,23 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
     <p className="break-all">{a.provider} · {a.environment} · {a.account_mode} · {a.id}</p>
     <p>{a.runtime_control} · {a.locked?'Risk lock active':'No objective stop recorded'} · {fresh(a.last_synchronized_at)?a.provider_health:'Provider health unverified'} · {stamp(a.last_synchronized_at)}</p>
     <p>{a.occupied} open or reserved · {a.uncertain} uncertain · {a.account_mode==='PERSONAL'?Math.min(3,a.used)+'/3 normal · '+(a.used>3?1:0)+'/1 bonus':'Firm policy applies'}</p>
-    {a.provider.toLowerCase()==='bybit'&&a.account_mode==='PERSONAL'&&<fieldset className="space-y-2" disabled={busy||['START','RESUME'].includes(a.runtime_control)}>
-     <button className={button} onClick={()=>void save('admin_bybit_policy',{p_account:a.id,p_bonus:!a.bonus})}>{a.bonus?'Disable':'Authorize'} conditional fourth entry</button>
-     <p>Record only verified agreement, account and region eligibility. Approval expires after seven days. Never enter credentials.</p>
-     <div className="flex flex-wrap gap-2"><select aria-label="Contract verification" className="bg-zinc-900" value={symbol} onChange={e=>{setSymbol(e.target.value);setRef('');}}>{BYBIT_TRADFI.map(s=><option key={s}>{s}</option>)}</select>
-      <input className="rounded bg-zinc-900 p-2" aria-label="Verification receipt ID" placeholder="Verification receipt ID" value={ref} onChange={e=>setRef(e.target.value)}/>
-      <button className={button} disabled={!a.permissions?.[symbol]&&!/^[a-zA-Z0-9._:-]{6,100}$/.test(ref)} onClick={()=>void save('admin_bybit_policy',{p_account:a.id,p_symbol:symbol,p_reference:a.permissions?.[symbol]?null:ref,p_bonus:a.bonus})}>{a.permissions?.[symbol]?'Revoke approval':'Record verification'}</button>
-     </div><p>{a.permissions?.[symbol]?'Verified until '+stamp(a.permissions[symbol]):'Permission unverified'}</p>
-    </fieldset>}
+    {a.provider.toLowerCase()==='bybit'&&a.account_mode==='PERSONAL'&&<AccountVerification account={a} busy={busy} save={save}/>}
    </article>)}
   </details>
   {message&&<p role="status" className="text-amber-200">{message}</p>}
  </section>;
+}
+
+/** Keep a receipt draft inside its own account row, including after a refresh. */
+function AccountVerification({account:a,busy,save}:{account:Account;busy:boolean;save:(name:string,args:Record<string,unknown>)=>Promise<boolean>}){
+ const [symbol,setSymbol]=useState(BYBIT_TRADFI[0]),[ref,setRef]=useState('');
+ return <fieldset className="space-y-2" disabled={busy||['START','RESUME'].includes(a.runtime_control)}>
+     <button className={button} onClick={()=>void save('admin_bybit_policy',{p_account:a.id,p_bonus:!a.bonus})}>{a.bonus?'Disable':'Authorize'} conditional fourth entry</button>
+     <p>{a.bonus?(a.bonusReady?'Daily prerequisites met. Final setup and risk review required.':'Fourth entry held pending daily prerequisites.'):'Fourth entry disabled.'}</p>
+     <p>Record only verified agreement, account and region eligibility. Approval expires after seven days. Never enter credentials.</p>
+     <div className="flex flex-wrap gap-2"><select aria-label="Contract verification" className="bg-zinc-900" value={symbol} onChange={e=>{setSymbol(e.target.value);setRef('');}}>{BYBIT_TRADFI.map(s=><option key={s}>{s}</option>)}</select>
+      <input className="rounded bg-zinc-900 p-2" aria-label="Verification receipt ID" placeholder="Verification receipt ID" value={ref} onChange={e=>setRef(e.target.value)}/>
+      <button className={button} disabled={!a.permissions?.[symbol]&&!/^[a-zA-Z0-9._:-]{6,100}$/.test(ref)} onClick={()=>void save('admin_bybit_policy',{p_account:a.id,p_symbol:symbol,p_reference:a.permissions?.[symbol]?null:ref,p_bonus:a.bonus}).then(ok=>{if(ok)setRef('');})}>{a.permissions?.[symbol]?'Revoke approval':'Record verification'}</button>
+     </div><p>{a.permissions?.[symbol]?'Verified until '+stamp(a.permissions[symbol]):'Permission unverified'}</p>
+    </fieldset>;
 }

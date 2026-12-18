@@ -131,3 +131,45 @@ test('Bybit absent or stale positions are not flat',async()=>{
   await assert.rejects(createAiCryptoNativeVenue('BYBIT',async()=>r).position('BTCUSDT'),/FRESH_POSITION/);
  }
 });
+
+test('Bybit manual reduction with a lost stop closes only the verified remainder once', async () => {
+ for (const stop of ['cancelled', 'missing']) {
+  const f = fixture(false, true, 'BYBIT');
+  const v = new Venue() as Venue & Pick<AiCryptoVenue,'externalExits'>;
+  await run(f,v);
+  v.pos!.quantity = .6;
+  v.externalExits = async () => [{
+   ...v.orders.get('entry')!, id:'manual', clientId:'user', fillOrderId:'manual', kind:'CLOSE',
+   side:'SELL', quantity:.4, filledQuantity:.4, reduceOnly:true, origin:'USER_INITIATED',
+   executionIds:['manual-fill'], fee:.02, netPnl:1.96,
+  }];
+  if (stop === 'missing') v.orders.delete('sl');
+  else v.orders.get('sl')!.status='CANCELED';
+  v.uncertain = true;
+  const state = await run(f,v,later(3000));
+  assert.equal(state.state,'SAFETY_CLOSING');
+  assert.equal(state.close_reason,'PROTECTION_FAILURE');
+  assert.equal(state.commands.sl.request.quantity,1);
+  await run(f,v,later(4000));
+  const close = [...v.orders.values()].find(o=>o.kind==='CLOSE')!;
+  assert.equal(close.quantity,.6);
+  assert.equal(close.reduceOnly,true);
+  assert.equal(v.calls.filter(x=>x.startsWith('place:CLOSE')).length,1);
+  assert.equal(v.calls.filter(x=>x.startsWith('place:STOP')).length,1);
+  v.fill(close.clientId);
+  assert.equal((await run(f,v,later(5000))).close_reason,'PROTECTION_FAILURE');
+  assert.equal(f.row.status,'synced_closed');
+ }
+});
+
+test('immediate and recurring management retain the signed V5 response clock and reject incomplete proofs',async()=>{
+ const {freshBybitResult}=await import('../../supabase/functions/_shared/bybit-account-observation.ts');
+ const now=Date.now();
+ const result={list:[{symbol:'BTCUSDT',positionIdx:0,size:'0'}],_bybit_response_time:0};
+ for(const time of [undefined,now-15001,now+1001])assert.throws(()=>freshBybitResult({time,result},now),/STALE/);
+ assert.throws(()=>freshBybitResult({time:now},now),/INCOMPLETE/);
+ const checked=freshBybitResult({result,time:now},now);
+ assert.equal(checked._bybit_response_time,now);
+ const position=await createAiCryptoNativeVenue('BYBIT',async()=>checked).position('BTCUSDT');
+ assert.equal(position,null);
+});

@@ -170,8 +170,8 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
       external.length>0&&near(external.reduce((v,x)=>v+x.filledQuantity,0),unaccounted),'AI_BYBIT_EXTERNAL_POSITION_CHANGED');
     exits.push(...external);
     state.external_exits=external.map(o=>({...receipt(o),origin:o.origin,net_pnl:o.netPnl,exit_fee:o.fee,execution_ids:o.executionIds}));
-    if(!pos)state.close_reason=external.every(x=>x.origin==='USER_INITIATED')?'USER_INITIATED_CLOSE':'EXTERNAL_CLOSE';
-    else await save({remaining_quantity:pos.quantity,remaining_qty:pos.quantity,status:'partially_closed'});
+    if(!pos && exits.length===external.length)state.close_reason??=external.every(x=>x.origin==='USER_INITIATED')?'USER_INITIATED_CLOSE':'EXTERNAL_CLOSE';
+    else if(pos) await save({remaining_quantity:pos.quantity,remaining_qty:pos.quantity,status:'partially_closed'});
   }
   state.exit_fills=exits.map(receipt);
   const exited = exits.reduce((sum,o)=>sum+o.filledQuantity,0);
@@ -222,7 +222,9 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   state.deadline_at=new Date(deadline).toISOString();
   if (input.forceCloseReason || at>=deadline || state.close_reason) {await close(input.forceCloseReason??state.close_reason??'MAXIMUM_HOLD');return state;}
   const reduced=!!state.external_exits?.length;
-  if (!working(sl) && !working(be)) sl=await protection('sl',p.stop,reduced?pos.quantity:p.stop.quantity);
+  // A prior stop's client ID and journal are immutable. A manual exit
+  // changes the quantity, so use the journaled reduce-only safety path.
+  if (!reduced && !working(sl) && !working(be)) sl=await protection('sl',p.stop);
   if (!working(sl) && !working(be)) {state.protection_error='AI_NATIVE_STOP_UNCONFIRMED';await close('PROTECTION_FAILURE');return state;}
   // Do not re-create previously placed targets after a customer reduction.
   if (!reduced && p.tp1 && !fullTp1 && !working(tp1)) tp1=await protection('tp1',p.tp1);

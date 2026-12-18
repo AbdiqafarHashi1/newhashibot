@@ -39,7 +39,7 @@ import { reviewScannerCandidates } from '../_shared/scanner-ai-review-runtime.ts
 import { scoutScannerOpportunities } from '../_shared/opportunity-scout-runtime.ts';
 import {loadAiOpportunityProgram,discoverAiOpportunities,aiOpportunityOccupiedSymbols} from '../_shared/ai-opportunity-runtime.ts';
 import { withScannerLease } from "../_shared/scanner-lease.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { vipChatId } from "../_shared/telegram-registry.ts";
@@ -493,7 +493,7 @@ function checkDistanceGuards(
 // score each and return the best one. Losers are marked arbitration_blocked.
 
 interface EvalEntry {
-  name: string;
+  name: StrategyName;
   result: EvalResult;
   cfg: StrategyConfig;
   guard: DistanceGuardResult;
@@ -890,7 +890,7 @@ function buildRiskLeverageRecommendation(
 // ─── Paper execution intent creator ──────────────────────────────────────────
 
 async function createPaperIntent(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   signalId: string, modeSlug: string, symbol: string, direction: string,
   entry_price: number, stop_loss: number, tp1: number, tp2: number,
   rp: RiskProfile, blockReason: string
@@ -1006,7 +1006,7 @@ async function fetchBybitTestnetSymbols(): Promise<Set<string>> {
   return new Set((data.result?.list ?? []).filter((s) => String(s.status) === "Trading" && (String(s.quoteCoin) === "USDT" || String(s.settleCoin) === "USDT")).map((s) => normalizeSymbol(String(s.symbol ?? ""))).filter(Boolean));
 }
 
-async function loadExecutionUniverse(supabase: ReturnType<typeof createClient>): Promise<ExecutionUniverse> {
+async function loadExecutionUniverse(supabase: SupabaseClient): Promise<ExecutionUniverse> {
   let binance = new Set<string>(), bybit = new Set<string>(), warning: string | null = null;
   try { [binance, bybit] = await Promise.all([fetchBinanceTestnetSymbols(), fetchBybitTestnetSymbols()]); }
   catch (e) { warning = `execution_universe_sync_failed: ${e instanceof Error ? e.message : String(e)}`; }
@@ -1109,7 +1109,7 @@ interface ForexScanBudgetState {
 }
 
 async function getForexThrottleState(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   currentRunId: string,
   forceForexScan: boolean,
 ): Promise<ForexScanThrottleState> {
@@ -1161,7 +1161,7 @@ function buildForexScanBudget(symbols: Array<Record<string, unknown>>, timeframe
 
 async function fetchForexCandles(
   symbol: string, tf: string,
-  supabase: ReturnType<typeof createClient>
+  supabase: SupabaseClient
 ): Promise<{ candles: Candle[]; source: string; data_source: string; providerError: string | null; statusClass?: ForexProviderStatusClass;spreadPrice?:number|null;spreadObservedAt?:string }> {
   const now = new Date().toISOString();
 
@@ -1444,7 +1444,7 @@ function hasFiniteNumber(value: unknown): boolean {
 }
 
 async function insertTelegramDelivery(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   signalId: string,
   deliveryType: string,
   chatId: string,
@@ -1471,7 +1471,7 @@ async function insertTelegramDelivery(
 }
 
 async function tryAutoSendTelegram(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   signalId: string,
   signalRecord: Record<string, unknown>,
   dataSource: string,
@@ -1548,7 +1548,7 @@ async function tryAutoSendTelegram(
 // ─── Heartbeat updater ────────────────────────────────────────────────────────
 
 async function updateHeartbeat(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   runType: string,
   scanIntervalMinutes: number,
   scheduleEnabled: boolean,
@@ -1580,7 +1580,7 @@ async function updateHeartbeat(
 // ─── Main scanner handler (shared logic) ─────────────────────────────────────
 
 async function runScanPipeline(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   config: ScannerConfig,
   runType: "manual" | "scheduled",
   existingRunId?: string | null,
@@ -1849,7 +1849,7 @@ async function runScanPipeline(
   const executionUniverse = await loadExecutionUniverse(supabase);
   if (executionUniverse.warning) errors.push(`[WARN] ${executionUniverse.warning}`);
 
-  let cryptoToScan = config.signal_enable_crypto
+  let cryptoToScan: {symbol:string;market_type:"crypto";is_active:true}[] = config.signal_enable_crypto
     ? dynamicUniverse.symbols
     : [];
 
@@ -1955,20 +1955,20 @@ async function runScanPipeline(
         continue;
       }
 
-      let candles: Candle[] | null = null;
+      let rawCandles: Candle[] | null = null;
       let dataSource = "PROVIDER_ERROR";
 
       try {
         if (marketType === "crypto") {
           const fetched = await fetchCryptoCandlesForRun(sym.symbol, tf);
-          if (fetched && fetched.length >= 55) { candles = fetched; dataSource = "REAL DATA"; binanceOk = true; }
+          if (fetched && fetched.length >= 55) { rawCandles = fetched; dataSource = "REAL DATA"; binanceOk = true; }
           else {
             binanceFailed = true;
             errors.push(`[SKIP] Binance failed ${sym.symbol} ${tf}`); continue;
           }
         } else {
           const result = await fetchForexCandlesForRun(sym.symbol, tf);
-          candles = result.candles;
+          rawCandles = result.candles;
           dataSource = result.data_source;
           forexProviderName = result.source || forexProviderName;
           if (result.providerError) {
@@ -1997,11 +1997,11 @@ async function runScanPipeline(
           }
         }
 
-        if (!candles || candles.length < 55) {
-          if (marketType === "forex") await recordForexRejection(normalizedSymbol, tf, "insufficient_candles", dataSource, `Only ${candles?.length ?? 0} candles returned`);
+        if (!rawCandles || rawCandles.length < 55) {
+          if (marketType === "forex") await recordForexRejection(normalizedSymbol, tf, "insufficient_candles", dataSource, `Only ${rawCandles?.length ?? 0} candles returned`);
           continue;
         }
-        const admitted = admitClosedRuntimeCandles(candles, timeframeMinutes(tf) ?? 5, Date.now());
+        const admitted = admitClosedRuntimeCandles(rawCandles, timeframeMinutes(tf) ?? 5, Date.now());
         if (admitted.rejection || admitted.candles.length < 55) {
           const reason = admitted.rejection ?? "insufficient_closed_candles";
           if (marketType === "forex") await recordForexRejection(normalizedSymbol, tf, reason, dataSource, `Closed-candle admission failed; mutable_dropped=${admitted.mutableDropped}`);
@@ -2009,7 +2009,7 @@ async function runScanPipeline(
           continue;
         }
         const teamCandles=marketType==="crypto"&&cryptoTeamEnabled&&tf==="15m"?admitted.candles.slice(-960):undefined;
-        candles = marketType === "crypto" ? admitted.candles.slice(-110) : admitted.candles;
+        const candles = marketType === "crypto" ? admitted.candles.slice(-110) : admitted.candles;
         candlesFetched += candles.length;
 
         if (!SCANNER_DISABLE_CANDLE_PERSISTENCE) {
@@ -2115,7 +2115,7 @@ async function runScanPipeline(
         const complementaryHigherTf=tf==='1h'?'4h':tf==='15m'?'1h':undefined;
         const complementaryHigher=complementary.some(d=>d.config.enabled&&d.config.allowed_timeframes.includes(tf))&&complementaryHigherTf
           ?marketType==='crypto'?await fetchCryptoCandlesForRun(normalizedSymbol,complementaryHigherTf):(await fetchForexCandlesForRun(normalizedSymbol,complementaryHigherTf)).candles:undefined;
-        const complementaryContext:StrategyEvaluationContext={symbol:normalizedSymbol,market:marketType as "crypto"|"forex",timeframe:tf,candles:admitted.candles,indicators:calculateActiveIndicators(admitted.candles),higher_timeframe_candles:complementaryHigher,evaluated_at:candleCloseTime};
+        const complementaryContext:StrategyEvaluationContext={symbol:normalizedSymbol,market:marketType as "crypto"|"forex",timeframe:tf,candles:admitted.candles,indicators:calculateActiveIndicators(admitted.candles),higher_timeframe_candles:complementaryHigher??undefined,evaluated_at:candleCloseTime};
         activeDefinitions.push(...costAwareResearchDefinitions().filter(definition=>definition.market===marketType));
         const strategyContext: StrategyEvaluationContext = { symbol: normalizedSymbol, market: marketType as "crypto" | "forex", timeframe: tf, candles, indicators: ind, evaluated_at: new Date().toISOString() };
         const registry = new ProfessionalStrategyRegistry(activeDefinitions, professionalStrategyDiagnostics);
@@ -2281,8 +2281,8 @@ async function runScanPipeline(
               RR: r.risk_reward,
               entry: (r.entry_low + r.entry_high) / 2,
               stop: r.stop_loss,
-              current_market_price: marketContext.current_price,
-              distance_percent: parseFloat(((Math.abs(marketContext.current_price - r.stop_loss) / marketContext.current_price) * 100).toFixed(4)),
+              current_market_price: lastCandle.close,
+              distance_percent: parseFloat(((Math.abs(lastCandle.close - r.stop_loss) / lastCandle.close) * 100).toFixed(4)),
               freshness: true,
               duplicate_state: "not_reached",
               primary_failed_gate: noTradeReason,
@@ -2761,9 +2761,10 @@ async function runScanPipeline(
     now, runStatus === "Failed",
   );
 
+  const diagnostics = professionalStrategyDiagnostics.snapshot();
   const runtimeExplainability = Object.fromEntries(strategyNames.map((name) => {
     const stats = strategyEvaluationSummary[name];
-    const diag = professionalStrategyDiagnostics.get(PROFESSIONAL_STRATEGY_IDS[name] || name);
+    const diag = diagnostics[PROFESSIONAL_STRATEGY_IDS[name] || name];
     const sortedRejections = Object.entries(stats?.rejection_reasons ?? {}).sort((a, b) => b[1] - a[1]);
     const topRejectionReason = sortedRejections.length > 0 ? sortedRejections[0][0] : "none";
     const evalCount = stats?.evaluated ?? 0;
@@ -2780,8 +2781,8 @@ async function runScanPipeline(
       closed: 0,
       success_pct: evalCount > 0 ? parseFloat(((pubCount / evalCount) * 100).toFixed(2)) : 0,
       runtime_failures: stats?.runtime_errors ?? 0,
-      last_candidate: diag?.last_evaluation_time ?? null,
-      last_signal: diag?.last_published_time ?? null,
+      last_candidate: diag?.last_candidate ?? null,
+      last_signal: diag?.last_publication ?? null,
       last_execution: null,
       last_rejection_reason: topRejectionReason,
     }];
@@ -3029,7 +3030,9 @@ Deno.serve(async (req: Request) => {
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID'), signalForexReader };
           const runCombined=async(mode:'SHADOW'|'PUBLISH')=>{
-            const {native,legacy:result,proposed,selected,review,scout,discovery}=await coordinateVipBatches(
+            const {native,legacy:result,proposed,selected,review,scout,discovery}=await coordinateVipBatches<
+              Awaited<ReturnType<typeof runNativeSignalBatch>>, Awaited<ReturnType<typeof runVipBatch>>
+            >(
               arbitration=>runNativeSignalBatch(supabase,{...settings,mode,now:passNow,arbitration}),
               (nativeOccupied,arbitration)=>runVipBatch(supabase,{...settings,mode,now:passNow,nativeOccupied,arbitration}),
               // Review only the primary VIP signal pass. The isolated forward pass and every

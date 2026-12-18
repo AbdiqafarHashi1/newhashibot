@@ -1,4 +1,10 @@
 -- Upgrade a paused installation only. Existing frozen plans retain their original feeds.
+-- Never report a successful upgrade with the original source still configured.
+do $paused$
+begin
+ perform 1 from public.ai_opportunity_program where id=1 and mode='OFF' for update;
+ if not found then raise exception 'PAUSE_AI_SOURCE_BEFORE_BYBIT_MIGRATION';end if;
+end$paused$;
 alter table public.ai_opportunity_program
  add column bybit_first boolean not null default false,
  add column swing_enabled boolean not null default false,

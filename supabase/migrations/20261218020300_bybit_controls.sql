@@ -4,7 +4,7 @@ create function public.my_bybit_watchlist(p_account uuid,p_scope text default nu
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public,hashibot_private as $$
 declare a connected_execution_accounts;pref ai_bybit_preferences;d date:=ai_day();actor uuid:=auth.uid();
 begin
- if actor is null or not public.is_hashibot_member() then raise exception 'HASHIBOT_ACCOUNT_REQUIRED';end if;
+ if actor is null or public.is_hashibot_member() is not true then raise exception 'HASHIBOT_ACCOUNT_REQUIRED';end if;
  select * into strict a from connected_execution_accounts where id=p_account and customer_id=actor
   and account_mode='PERSONAL' and lower(provider)='bybit' for update;
  if p_scope is not null or p_symbols is not null then
@@ -43,7 +43,7 @@ create function public.admin_bybit_policy(p_account uuid,p_bonus boolean,p_symbo
 returns void language plpgsql security definer set search_path=pg_catalog,public,hashibot_private as $$
 declare a connected_execution_accounts;
 begin
- if not public.is_hashibot_admin() or auth.uid() is null then raise exception 'HASHIBOT_ADMIN_REQUIRED';end if;
+ if public.is_hashibot_admin() is not true or auth.uid() is null then raise exception 'HASHIBOT_ADMIN_REQUIRED';end if;
  select * into strict a from connected_execution_accounts where id=p_account and lower(provider)='bybit' and account_mode='PERSONAL' for update;
  if a.runtime_control in('START','RESUME') then raise exception 'PAUSE_BEFORE_POLICY_CHANGE';end if;
  if p_symbol is not null then
@@ -69,7 +69,7 @@ grant execute on function public.admin_bybit_policy(uuid,boolean,text,text) to a
 create function public.admin_original_policy(p_version integer,p_swing boolean,p_cooldown integer)
 returns void language plpgsql security definer set search_path=pg_catalog,public as $$
 begin
- if not public.is_hashibot_admin() or auth.uid() is null then raise exception 'HASHIBOT_ADMIN_REQUIRED';end if;
+ if public.is_hashibot_admin() is not true or auth.uid() is null then raise exception 'HASHIBOT_ADMIN_REQUIRED';end if;
  update ai_opportunity_program set version=version+1,swing_enabled=p_swing,event_cooldown_seconds=p_cooldown,updated_at=clock_timestamp()
   where id=1 and version=p_version and mode='OFF' and bybit_first;
  if not found then raise exception 'PAUSED_CURRENT_SOURCE_REQUIRED';end if;
@@ -96,15 +96,21 @@ revoke all on function public.record_ai_pass(text,text,text) from public,anon,au
 grant execute on function public.record_ai_pass(text,text,text) to service_role;
 
 create function public.admin_original_status() returns jsonb language plpgsql security definer set search_path=pg_catalog,public,hashibot_private as $$
-declare d date:=ai_day();b ai_generation_budget_policy;usage_value jsonb;
+declare d date:=ai_day();b ai_generation_budget_policy;usage_value jsonb;day_cost bigint;day_units bigint;
 begin
- if not public.is_hashibot_admin() or auth.uid() is null then raise exception 'HASHIBOT_ADMIN_REQUIRED';end if;
+ if public.is_hashibot_admin() is not true or auth.uid() is null then raise exception 'HASHIBOT_ADMIN_REQUIRED';end if;
  select * into b from ai_generation_budget_policy where id=1;
+ -- Match the reservation gate. Changing credit periods during the Nairobi
+ -- day must not make today's usage disappear from the remaining allowance.
+ select coalesce(sum(charged_cost_microusd),0),coalesce(sum(charged_units),0)
+ into day_cost,day_units from ai_generation_requests where created_at>=d::timestamp at time zone 'Africa/Nairobi';
  select jsonb_build_object('calls',count(*) filter(where status='SUCCEEDED'),'unsettled',count(*) filter(where status in('UNKNOWN','RESERVED')),
   'input',coalesce(sum(input_tokens),0),'output',coalesce(sum(output_tokens),0),'cached',coalesce(sum(cached_input_tokens),0),
   'settled',coalesce(sum(charged_cost_microusd) filter(where status='SUCCEEDED'),0),
   'remaining',greatest(0,b.period_cost_cap_microusd-coalesce(sum(charged_cost_microusd),0)),
-  'todayRemaining',greatest(0,b.daily_cost_cap_microusd-coalesce(sum(charged_cost_microusd) filter(where created_at>=d::timestamp at time zone 'Africa/Nairobi'),0)),
+  'todayRemaining',greatest(0,b.daily_cost_cap_microusd-day_cost),
+  'todayTokens',greatest(0,b.daily_token_cap-day_units),
+  'periodTokens',greatest(0,b.period_token_cap-coalesce(sum(charged_units),0)),
   'end',b.credit_period_end,'enabled',b.enabled and clock_timestamp()>=b.credit_period_start and clock_timestamp()<b.credit_period_end)
  into usage_value from ai_generation_requests where credit_period_start=b.credit_period_start and credit_period_end=b.credit_period_end;
  return jsonb_build_object('day',d,'crypto',ai_slots('vip_crypto',d),'forex',ai_slots('vip_forex_gold',d),'usage',usage_value,
@@ -112,6 +118,7 @@ begin
   'accounts',(select coalesce(jsonb_agg(q),'[]'::jsonb) from
     (select a.id,a.account_mode,a.provider,a.environment,a.provider_health,a.last_synchronized_at,a.runtime_control,
       a.policy_overrides?'ai_objective_stop' as locked,ai_slots(a.id::text,d) used,coalesce(p.bonus,false) bonus,
+      (ai_slots(a.id::text,d)=3 and ai_bonus_ready(a)) as "bonusReady",
       (select count(*) from ai_execution_reservations r where r.execution_account_id=a.id and r.state='UNCERTAIN') uncertain,
       (select count(*) from ai_execution_reservations r where r.execution_account_id=a.id and r.state<>'RELEASED') occupied,
       (select jsonb_object_agg(symbol,valid_until) from ai_bybit_permissions v where v.account_id=a.id and v.customer_id=a.customer_id

@@ -75,3 +75,18 @@ select pg_temp.patch_original('public.admin_original_status()',
 select pg_temp.patch_original('public.reserve_ai_generation(text,text,text,text,text,text,text,integer,integer,uuid,uuid)',
  $s$p_model_tier='deep' and p_max_output_tokens<=program.max_output_tokens$s$,
  $s$p_model_tier=case when program.bybit_first then 'routine' else 'deep' end and p_max_output_tokens<=program.max_output_tokens$s$);
+
+-- A permission can expire while a conditional plan is watching. Keep
+-- existing management and delivered lifecycle threads independent of entry.
+select pg_temp.patch_original('public.ai_account_entry_current_before_profiles(uuid,uuid)',
+ $s$and o.mode='PUBLISH'$s$,
+ $s$and (not o.plan?'decision' or exists(select 1 from hashibot_private.ai_market_rights
+      where venue='BYBIT' and valid_until>clock_timestamp()))
+ and o.mode='PUBLISH'$s$);
+select pg_temp.patch_original('public.ai_opportunity_publication_truth(text,text)',
+ $s$if r->>'allowed' is distinct from 'true' or p_destination='free'$s$,
+ $s$if r->>'allowed'='true' and r#>>'{plan,decision,schema}'='bybit-decision/v1'
+   and (r#>>'{event,type}'='WATCH' or (r#>>'{event,type}'='ACTIVE' and r#>>'{plan,decision,entryKind}'='IMMEDIATE'))
+   and not exists(select 1 from ai_market_rights where venue='BYBIT' and valid_until>clock_timestamp())
+ then return jsonb_build_object('allowed',false,'reason','MARKET_COMMERCIAL_PERMISSION_REQUIRED');end if;
+ if r->>'allowed' is distinct from 'true' or p_destination='free'$s$);

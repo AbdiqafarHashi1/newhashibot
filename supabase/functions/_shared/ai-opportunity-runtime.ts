@@ -27,7 +27,7 @@ export async function loadAiOpportunityProgram(db:any):Promise<{program:AiOpport
  * Prefer one fresh 15m observation; shorter profile caps may select 5m instead. */
 export function aiOpportunityCandidates(program:AiOpportunityPolicy,roster:readonly AiRosterRow[],now:number,scopes:readonly AiConsumerScope[],catalog:AiConsumerCatalog):{row:AiRosterRow;frame:AiOpportunityFrame}[]{
  if(!activeAiOpportunityPolicy(program,now))return [];
- const frames=(['15m','5m','1h'] as const).filter(f=>program.frames.includes(f)&&(program.intraday_enabled||f!=='1h'));
+ const frames=(['15m','5m','1h'] as const).filter(f=>program.frames.includes(f)&&(program.intraday_enabled||program.bybit_first&&program.swing_enabled||f!=='1h'));
  const permittedFrames=(row:AiRosterRow)=>frames.filter(f=>aiDemandAllowsFrame(scopes,row.market,row.symbol,f,program,catalog));
  const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&(r.market==='crypto'||(program.bybit_first?BYBIT_TRADFI:AI_FOCUSED_FOREX_SYMBOLS).includes(r.symbol))&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
  return rows.map(row=>({row,frame:permittedFrames(row)[0]}));

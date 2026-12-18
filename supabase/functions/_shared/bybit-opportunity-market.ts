@@ -73,10 +73,16 @@ export function bybitMarketReader(fetcher:typeof fetch,clock:()=>number,queue=ne
   return {rows:result.list,time:body.time};
  }
  async function history(symbol:string,frame:keyof typeof intervals){
-  const rows=await windows.read('BYBIT:'+symbol+':'+frame,WIDTH[frame],clock(),
-   async n=>(await get('kline',symbol,frame,n)).rows,r=>bybitBars(r,frame,clock()));
-  const value=bybitBars(rows,frame,clock());
-  return value;
+  try{
+   const rows=await windows.read('BYBIT:'+symbol+':'+frame,WIDTH[frame],clock(),
+    async n=>(await get('kline',symbol,frame,n)).rows,r=>bybitBars(r,frame,clock()));
+   return bybitBars(rows,frame,clock());
+  }catch(error){
+   // A current HTTP envelope can still contain yesterday's latest bar.
+   if(error instanceof Error&&['MARKET_CANDLE_DELAY_OR_GAP','BYBIT_CANDLE_GAP'].includes(error.message))
+    queue.failed('MARKET_STALE');
+   throw error;
+  }
  }
  function contract(symbol:string){
   if(!contracts.has(symbol))contracts.set(symbol,get('instruments-info',symbol).then(r=>bybitContract(symbol,r.rows[0])));

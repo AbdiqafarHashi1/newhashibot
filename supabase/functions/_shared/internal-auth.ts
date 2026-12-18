@@ -1,7 +1,6 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {verifyAdminIdentity} from './verified-admin.ts';
 
-type SupabaseClient = ReturnType<typeof createClient>;
 
 export type InternalAuthResult = { ok: true; method: string } | { ok: false; status: number; error: string };
 

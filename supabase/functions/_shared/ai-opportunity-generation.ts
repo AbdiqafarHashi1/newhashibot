@@ -113,7 +113,9 @@ function consumerScopes(ids:readonly AiConsumerProfileId[],scopes:readonly AiCon
  return [...scopes].map(s=>({profileId:s.profileId,symbols:[...s.symbols].sort()})).sort((a,b)=>a.profileId.localeCompare(b.profileId));
 }
 
-function profileAcceptsObservation(profile:AiConsumerProfile,o:ScannerObservation,tracks:readonly ('SCALP'|'INTRADAY')[]):boolean {
+function profileAcceptsObservation(profile:AiConsumerProfile,o:ScannerObservation,tracks:readonly ('SCALP'|'INTRADAY')[],swing:boolean):boolean {
+ if(swing&&o.frame==='1h'&&o.source==='BYBIT_LINEAR_KLINES'&&['PERSONAL','SIGNAL'].includes(profile.mode))
+  return profile.market===(o.channel==='vip_crypto'?'crypto':'forex');
  return profile.market===(o.channel==='vip_crypto'?'crypto':'forex')&&profile.allowedTracks.some(track=>tracks.includes(track)&&aiTrackAllowsFrame(track,o.frame)
   &&(profile.maximumHoldingSeconds[track]??0)>=AI_FRAME_MS[o.frame as AiOpportunityFrame]/1000);
 }
@@ -228,9 +230,10 @@ export async function buildAiOpportunityInput(observations:readonly ScannerObser
   &&o.bars.every((b,i)=>!i||consecutiveMarketBars(o.symbol,o.bars[i-1].at-AI_FRAME_MS[o.frame as AiOpportunityFrame],b.at-AI_FRAME_MS[o.frame as AiOpportunityFrame],AI_FRAME_MS[o.frame as AiOpportunityFrame]))&&scannerObservation(o.sourceSymbol,o.channel,o.frame,o.bars,o,[],now)!==null);
  if(!observed.length||observed.length>AI_MAX_TRIGGER_OBSERVATIONS||new Set(observed.map(o=>o.channel+':'+o.symbol)).size>policy.max_symbols_per_pass
   ||new Set(observed.map(o=>o.id)).size!==observed.length||new Set(observed.map(o=>o.channel+':'+o.symbol+':'+o.frame)).size!==observed.length)throw Error('AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE');
- const valid=observed.filter(o=>profiles.some(p=>profileAcceptsObservation(p,o,tracks)&&scopes.find(s=>s.profileId===p.id)!.symbols.includes(o.symbol)));
+ const swing=policy.bybit_first===true&&policy.swing_enabled===true&&!options.analysisOnly;
+ const valid=observed.filter(o=>profiles.some(p=>profileAcceptsObservation(p,o,tracks,swing)&&scopes.find(s=>s.profileId===p.id)!.symbols.includes(o.symbol)));
  if(!valid.length)throw Error('AI_OPPORTUNITY_NO_ELIGIBLE_CONSUMERS');
- const selectedScopes=scopes.map(s=>({profileId:s.profileId,symbols:s.symbols.filter(symbol=>valid.some(o=>o.symbol===symbol&&profileAcceptsObservation(getAiConsumerProfile(s.profileId,catalog)!,o,tracks)))})).filter(s=>s.symbols.length);
+ const selectedScopes=scopes.map(s=>({profileId:s.profileId,symbols:s.symbols.filter(symbol=>valid.some(o=>o.symbol===symbol&&profileAcceptsObservation(getAiConsumerProfile(s.profileId,catalog)!,o,tracks,swing)))})).filter(s=>s.symbols.length);
  const selectedProfiles=selectedScopes.map(s=>getAiConsumerProfile(s.profileId,catalog)!);
  const rotating=(options.context??[]).filter(e=>e.kind==='AI_TREND_CANDIDATE'&&valid.some(o=>o.symbol===e.symbol));
  if(rotating.length>5||new Set(rotating.map(e=>e.symbol)).size!==rotating.length)throw Error('AI_OPPORTUNITY_TREND_CONTEXT_INVALID');
