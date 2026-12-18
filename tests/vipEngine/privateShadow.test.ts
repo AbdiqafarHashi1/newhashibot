@@ -23,7 +23,11 @@ test('private fixture stores the provider acknowledgement, drops same-batch watc
   await deliverBatch(db,scope,closes,send,()=>time+900001);
   await deliverBatch(db,scope,closes,send,()=>time+900002);
   assert.equal(messages.length,2);
-  assert.match(messages[0],/PRIVATE SHADOW[\s\S]*ENTRY CONFIRMED[\s\S]*SL 90/);
+  const confirmation=messages[0].replace(/<[^>]*>/g,'');
+  assert.match(confirmation,/PRIVATE SHADOW/);
+  assert.match(confirmation,/BTC\/USDT — BUY/);
+  assert.match(confirmation,/✅ CONFIRMED/);
+  assert.match(confirmation,/(?:^|\n)🛑 SL: 90(?:\n|$)/);
   assert.match(messages[1],/Stop reached/);
   assert.deepEqual(db.prepare("select message_id,acknowledged_at-at as elapsed from receipts order by at").all()
     .map(r=>[r.message_id,r.elapsed]),[['1',3000],['2',1]]);
