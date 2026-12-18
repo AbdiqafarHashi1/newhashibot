@@ -25,24 +25,39 @@ update public.ai_opportunity_program
 
 -- Keep the scheduled caller outside the 60s model budget and market fetches.
 -- Preserve the exact existing URL, authorization expression, body and schedule.
-do $$
+-- Production applied the original 90s-to-130s branch on 2026-12-18 at 17:13 UTC.
+-- Fresh-database portability amendment: migration 036 registers the legacy job
+-- without an explicit timeout. Accept that exact historical SQL shape too.
+-- Already-applied production history is not rewritten; its 130s job is unchanged.
+do $scanner_deadline$
 declare job record; next_command text;
+ timeout_suffix text := $pattern$timeout_milliseconds[[:space:]]*:=[[:space:]]*(90000|130000)([[:space:]]*\)[[:space:]]*(AS[[:space:]]+request_id)?[[:space:]]*;[[:space:]]*)$$pattern$;
+ legacy_shape text := $pattern$^[[:space:]]*SELECT[[:space:]]+net\.http_post\([[:space:]]*url[[:space:]]*:=[[:space:]]*'https://[a-z0-9.-]+/functions/v1/scheduled-market-scanner',[[:space:]]*headers[[:space:]]*:=[[:space:]]*jsonb_build_object\([[:space:]]*'Content-Type',[[:space:]]*'application/json',[[:space:]]*'Authorization',[[:space:]]*'Bearer '[[:space:]]*\|\|[[:space:]]*\(SELECT[[:space:]]+cron_pg_token[[:space:]]+FROM[[:space:]]+public\.scanner_config[[:space:]]+WHERE[[:space:]]+id[[:space:]]*=[[:space:]]*1\)[[:space:]]*\),[[:space:]]*body[[:space:]]*:=[[:space:]]*'\{"source":"pg_cron","run_type":"scheduled","market_mode":"crypto_only"\}'::jsonb[[:space:]]*\)[[:space:]]+AS[[:space:]]+request_id;[[:space:]]*$$pattern$;
 begin
  for job in select jobid,command from cron.job
   where jobname='hashibot_scheduled_market_scanner_5m'
  loop
-  if position('/functions/v1/scheduled-market-scanner' in job.command)=0 then
+  if job.command !~* '^[[:space:]]*select[[:space:]]+net\.http_post\('
+   or job.command !~* $pattern$url[[:space:]]*:=[[:space:]]*'https://[a-z0-9.-]+/functions/v1/scheduled-market-scanner'$pattern$ then
    raise exception 'SCANNER_CRON_COMMAND_UNEXPECTED';
   end if;
-  if job.command ~ 'timeout_milliseconds[[:space:]]*:=[[:space:]]*90000' then
+  if regexp_count(job.command,'timeout_milliseconds',1,'i')=1
+   and job.command ~* timeout_suffix then
+   next_command:=case when (regexp_match(job.command,timeout_suffix,'i'))[1]='130000'
+    then job.command else regexp_replace(job.command,timeout_suffix,
+     'timeout_milliseconds := 130000\2','i') end;
+  elsif job.command ~* legacy_shape then
+   -- Append only at the final http_post close, keeping its AS request_id alias.
    next_command:=regexp_replace(job.command,
-    'timeout_milliseconds[[:space:]]*:=[[:space:]]*90000',
-    'timeout_milliseconds := 130000');
-   perform cron.alter_job(job.jobid,command:=next_command);
-  elsif job.command !~ 'timeout_milliseconds[[:space:]]*:=[[:space:]]*130000' then
+    $pattern$(::jsonb)([[:space:]]*\)[[:space:]]+AS[[:space:]]+request_id;[[:space:]]*)$$pattern$,
+    '\1, timeout_milliseconds := 130000\2','i');
+  else
    raise exception 'SCANNER_CRON_TIMEOUT_UNEXPECTED';
   end if;
+  if next_command is distinct from job.command then
+   perform cron.alter_job(job.jobid,command:=next_command);
+  end if;
  end loop;
-end $$;
+end $scanner_deadline$;
 
 commit;
