@@ -109,7 +109,12 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
   const price = await db.from('ai_generation_model_prices').select('*').eq('provider', provider).eq('model', model).single();
   if (price.error || !price.data?.enabled || Date.parse(price.data.valid_until) <= (options.now ?? Date.now())) throw new AiGenerationError('AI_MODEL_PRICE_UNCONFIGURED');
   const maxOutputTokens = bounded(request.maxOutputTokens, request.modelTier === 'deep' ? 2200 : 1200, 128, 8192);
-  const timeoutMs = Math.min(bounded(request.timeoutMs, 15000, 1000, 30000), bounded(config.data.timeout_ms, 15000, 1000, 30000));
+  // A multi-market opportunity review has substantially more evidence than an
+  // editorial call. Give that one operation up to a minute when both the saved
+  // program and role authorize it. Other operations keep their 30-second cap;
+  // a timeout never causes another paid submission or a provider fallback.
+  const timeoutCap = request.operation === 'ai_opportunity_generation' ? 60000 : 30000;
+  const timeoutMs = Math.min(bounded(request.timeoutMs, 15000, 1000, timeoutCap), bounded(config.data.timeout_ms, 15000, 1000, timeoutCap));
   let serializedInput: string;
   let serializedReference: string | undefined;
   try {
@@ -194,6 +199,9 @@ export async function generateAi(db: any, request: AiGenerationRequest, options:
     });
     requestId = safeId(response.headers.get('x-request-id') ?? response.headers.get('x-goog-request-id'));
     const raw = await response.text();
+    // The deadline covers the entire HTTP body, not only response headers.
+    // Once it has arrived, usage settlement is a separate database operation.
+    clearTimeout(timer);
     if (raw.length > 1000000) throw new AiGenerationError('AI_RESPONSE_TOO_LARGE');
     let payload: any;
     try { payload = JSON.parse(raw); } catch { throw new AiGenerationError('AI_RESPONSE_INVALID'); }

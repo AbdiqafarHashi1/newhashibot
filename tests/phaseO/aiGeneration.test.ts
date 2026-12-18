@@ -4,9 +4,9 @@ import {generateAi,AiGenerationError,type AiGenerationRequest} from '../../supab
 
 const request:AiGenerationRequest={operation:'market_intelligence',requestKey:'intelligence:crypto:market:2026-12-13:08',modelTier:'deep',instructions:'Use supplied evidence only.',input:{facts:[{id:'candle-1',close:100}]},maxOutputTokens:2200};
 const payload=(extra:Record<string,unknown>={})=>({id:'resp_test',model:'gpt-6.2-sol',status:'completed',service_tier:'default',output:[{type:'reasoning',summary:[]},{type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:'A range remains unresolved.'}]}],usage:{input_tokens:120,output_tokens:35,total_tokens:155,input_tokens_details:{cached_tokens:20,cache_write_tokens:10},output_tokens_details:{reasoning_tokens:10}},...extra});
-function fixture(options:{provider?:'openai'|'gemini';reserveError?:string;disabled?:boolean;settleError?:boolean;cacheWriteRate?:number}={}){
+function fixture(options:{provider?:'openai'|'gemini';reserveError?:string;disabled?:boolean;settleError?:boolean;cacheWriteRate?:number;timeoutMs?:number}={}){
  const calls:{name:string;body:any}[]=[],provider=options.provider??'openai';let reserved=false;
- const db={from(table:string){const chain:any={select(){return chain},eq(){return chain},single:async()=>({data:table==='phase_o_agent_configurations'?{provider,model:provider==='openai'?'gpt-6-luna':'gemini-3.7-flash',analysis_model:provider==='openai'?'gpt-6.2-sol':'gemini-3.7-flash',timeout_ms:30000,enabled:!options.disabled,paused_at:null}:{enabled:true,valid_until:'2027-01-13T00:00:00Z',reasoning_effort:provider==='openai'?'low':null,cache_write_microusd_per_token:options.cacheWriteRate},error:null})};return chain},async rpc(name:string,body:any){calls.push({name,body});if(name==='reserve_ai_generation'){if(options.reserveError||reserved)return{error:{message:options.reserveError??'AI_REQUEST_ALREADY_RESERVED'}};reserved=true;return{data:{generation_id:'00000000-0000-0000-0000-000000000001',reservation_token:'00000000-0000-0000-0000-000000000002'}}}if(options.settleError)return{error:{message:'fixture persistence error'}};return{data:{state:body.p_status,charged_cost_microusd:540,charged_units:body.p_total_tokens}}}};
+ const db={from(table:string){const chain:any={select(){return chain},eq(){return chain},single:async()=>({data:table==='phase_o_agent_configurations'?{provider,model:provider==='openai'?'gpt-6-luna':'gemini-3.7-flash',analysis_model:provider==='openai'?'gpt-6.2-sol':'gemini-3.7-flash',timeout_ms:options.timeoutMs??30000,enabled:!options.disabled,paused_at:null}:{enabled:true,valid_until:'2027-01-13T00:00:00Z',reasoning_effort:provider==='openai'?'low':null,cache_write_microusd_per_token:options.cacheWriteRate},error:null})};return chain},async rpc(name:string,body:any){calls.push({name,body});if(name==='reserve_ai_generation'){if(options.reserveError||reserved)return{error:{message:options.reserveError??'AI_REQUEST_ALREADY_RESERVED'}};reserved=true;return{data:{generation_id:'00000000-0000-0000-0000-000000000001',reservation_token:'00000000-0000-0000-0000-000000000002'}}}if(options.settleError)return{error:{message:'fixture persistence error'}};return{data:{state:body.p_status,charged_cost_microusd:540,charged_units:body.p_total_tokens}}}};
  return {db,calls,env:(key:string)=>key.endsWith('_API_KEY')?'server-only-fixture-key':undefined};
 }
 
@@ -69,4 +69,59 @@ test('reference data is included in the pre-dispatch size bound and invalid refe
   await assert.rejects(generateAi(f.db,{...request,sharedReference},{env:f.env,fetcher:async()=>{sent++;return new Response('{}');}}),/AI_INPUT_(TOO_LARGE|INVALID)/);
   assert.equal(sent,0);assert.equal(f.calls.length,0);
  }
+});
+
+test('an authorized multi-market review can finish after 30 seconds with one paid request',async t=>{
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.parse('2026-12-18T17:00:00Z')});
+ const f=fixture({timeoutMs:60000});let sent=0,signal:AbortSignal|undefined,started!:()=>void;
+ const ready=new Promise<void>(resolve=>{started=resolve;});
+ const result=generateAi(f.db,{...request,operation:'ai_opportunity_generation',timeoutMs:60000},{env:f.env,fetcher:async(_url,init)=>{
+  sent++;signal=init!.signal!;started();
+  return new Promise<Response>((resolve,reject)=>{
+   signal!.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true});
+   setTimeout(()=>resolve(Response.json(payload())),35000);
+  });
+ }});
+ await ready;t.mock.timers.tick(30000);assert.equal(signal!.aborted,false);
+ t.mock.timers.tick(5000);const response=await result;
+ assert.equal(response.latencyMs,35000);assert.equal(sent,1);assert.equal(f.calls.at(-1)!.body.p_status,'SUCCEEDED');
+ t.mock.timers.tick(60000);assert.equal(signal!.aborted,false,'Completed response clears the HTTP deadline');
+});
+
+test('longer opportunity deadlines retain both configured limits and the 30-second cap for other work',async t=>{
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.parse('2026-12-18T17:00:00Z')});
+ for(const [operation,configured,requested,deadline] of [
+  ['market_intelligence',60000,60000,30000],
+  ['ai_opportunity_generation',12000,60000,12000],
+  ['ai_opportunity_generation',60000,12000,12000],
+  ['ai_opportunity_generation',120000,120000,60000],
+ ] as const){
+  const f=fixture({timeoutMs:configured});let sent=0,signal:AbortSignal|undefined,started!:()=>void;
+  const ready=new Promise<void>(resolve=>{started=resolve;});
+  const result=generateAi(f.db,{...request,operation,timeoutMs:requested},{env:f.env,fetcher:async(_url,init)=>{
+   sent++;signal=init!.signal!;started();
+   return new Promise<Response>((_resolve,reject)=>signal!.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true}));
+  }});
+  const rejected=assert.rejects(result,/AI_PROVIDER_TIMEOUT/);
+  await ready;t.mock.timers.tick(deadline-1);assert.equal(signal!.aborted,false);
+  t.mock.timers.tick(1);await rejected;
+  assert.equal(sent,1);assert.equal(f.calls.filter(c=>c.name==='reserve_ai_generation').length,1);
+  assert.equal(f.calls.at(-1)!.body.p_status,'UNKNOWN');assert.equal(f.calls.at(-1)!.body.p_latency_ms,deadline);
+ }
+});
+
+test('the opportunity deadline also cancels a stalled response body without a duplicate request',async t=>{
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.parse('2026-12-18T17:00:00Z')});
+ const f=fixture({timeoutMs:60000});let sent=0,started!:()=>void;
+ const ready=new Promise<void>(resolve=>{started=resolve;});
+ const result=generateAi(f.db,{...request,operation:'ai_opportunity_generation',timeoutMs:60000},{env:f.env,fetcher:async(_url,init)=>{
+  sent++;const body=new ReadableStream<Uint8Array>({start(controller){
+   controller.enqueue(new TextEncoder().encode('{"id":"resp_partial",'));
+   init!.signal!.addEventListener('abort',()=>controller.error(new DOMException('Aborted','AbortError')),{once:true});
+  }});started();return new Response(body,{headers:{'x-request-id':'req_partial'}});
+ }});
+ const rejected=assert.rejects(result,/AI_PROVIDER_TIMEOUT/);
+ await ready;t.mock.timers.tick(60000);await rejected;
+ assert.equal(sent,1);assert.equal(f.calls.at(-1)!.body.p_status,'UNKNOWN');
+ assert.equal(f.calls.at(-1)!.body.p_request_id,'req_partial');assert.equal(f.calls.at(-1)!.body.p_safe_error,'AI_PROVIDER_TIMEOUT');
 });

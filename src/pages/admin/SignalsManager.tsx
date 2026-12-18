@@ -170,7 +170,7 @@ export default function SignalsManager() {
     if(scanning||isOwnerPreview()||!session?.access_token)return;
     setScanning(true);setScanStatus('');
     try{
-      const result=await callEdgeFunction('admin-operator-action',{action:'run_scanner_now'},session.access_token,55000);
+      const result=await callEdgeFunction('admin-operator-action',{action:'run_scanner_now'},session.access_token,130000);
       const receipt=result.data as {success?:boolean;exact_error?:string;result_summary?:string}|null;
       if(!result.ok||receipt?.success!==true||receipt.exact_error)throw new Error('Scanner completion was not confirmed. Check the scanner run log.');
       if (tab === 'archive') await load();setScanStatus(receipt.result_summary??'Shared scanner run completed. Refresh the selected activity view to inspect new records.');

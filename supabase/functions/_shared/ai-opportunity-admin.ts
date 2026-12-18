@@ -48,7 +48,7 @@ export async function handleAiOpportunityAdminAction(db:any,actorId:string,body:
  if(body.action!=='SAVE_AI_OPPORTUNITY_PROGRAM')throw Error('UNKNOWN_AI_OPPORTUNITY_ACTION');
  const p=body.program,now=Date.now();
  const keys=['source_use','mode','enabled_markets','frames','scalp_enabled','intraday_enabled','max_symbols_per_pass','max_plans_per_run','daily_generation_limit','min_interval_seconds','timeout_ms','max_output_tokens','free_sample_every','valid_until'];
- const bounds:Record<string,[number,number]>={max_symbols_per_pass:[1,16],max_plans_per_run:[1,6],daily_generation_limit:[1,192],min_interval_seconds:[60,86400],timeout_ms:[1000,30000],max_output_tokens:[512,8192],free_sample_every:[1,20]};
+ const bounds:Record<string,[number,number]>={max_symbols_per_pass:[1,16],max_plans_per_run:[1,6],daily_generation_limit:[1,192],min_interval_seconds:[60,86400],timeout_ms:[1000,60000],max_output_tokens:[512,8192],free_sample_every:[1,20]};
  if(!Number.isSafeInteger(body.expected_version)||Number(body.expected_version)<1||!aiObject(p)||Object.keys(p).some(k=>!keys.includes(k))||!['OFF','SHADOW','PUBLISH'].includes(p.mode)
   ||typeof p.scalp_enabled!=='boolean'||typeof p.intraday_enabled!=='boolean'||(p.mode!=='OFF'&&!(p.scalp_enabled||p.intraday_enabled))
   ||!Array.isArray(p.enabled_markets)||!p.enabled_markets.length||p.enabled_markets.length>2||new Set(p.enabled_markets).size!==p.enabled_markets.length||p.enabled_markets.some((m:unknown)=>!['crypto','forex'].includes(String(m)))

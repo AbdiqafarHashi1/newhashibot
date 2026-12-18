@@ -23,19 +23,27 @@ export function validateBybitEntry(plan:AiOpportunityPlan,q:BybitBook|undefined,
  if(!d||d.schema!=='bybit-decision/v1'||!q||q.symbol!==plan.sourceSymbol||!Number.isFinite(now)||!Number.isSafeInteger(q.at)||now<q.at||now-q.at>15000
    ||q.at<aiTime(plan.provenance.generatedAt)||now>=aiTime(d.rankExpiresAt)||now>=aiTime(plan.expiresAt)
    ||![q.bid,q.ask,q.askSize,q.bidSize,q.turnover,q.openInterest,q.fundingMinutes,q.minQty,q.minValue,q.mark,q.tick].every(n=>Number.isFinite(n)&&n>0)
-   ||q.ask<q.bid||(q.ask-q.bid)/q.bid*10000>d.maxSpreadBps||!Number.isFinite(q.fundingRate)||!(q.nextFunding>now))
+   ||q.ask<q.bid||!Number.isFinite(q.fundingRate)||!(q.nextFunding>now))
    throw Error('AI_BYBIT_FRESH_BOOK_REQUIRED');
+ if((q.ask-q.bid)/q.bid*10000>d.maxSpreadBps)throw Error('AI_BYBIT_SPREAD_LIMIT');
  const sign=plan.side==='buy'?1:-1,price=sign===1?q.ask:q.bid;
  const hold=AI_FRAME_MS[plan.timeframe]*plan.maxHoldBars;
- const funding=Math.ceil(hold/(q.fundingMinutes*60000))*Math.abs(q.fundingRate)*10000;
+ // Charge only settlements that can occur before the declared exit. A short
+ // scalp ending hours before nextFunding does not incur one entire interval.
+ // Include a settlement exactly at the exit boundary conservatively.
+ const fundingEvents=now+hold<q.nextFunding?0:1+Math.floor((now+hold-q.nextFunding)/(q.fundingMinutes*60000));
+ const funding=fundingEvents*(Math.abs(q.fundingRate)*10000);
  const risk=sign*(price-plan.stop),f=plan.management.tp1Fraction;
  const reward=sign*(plan.tp1*f+plan.tp2*(1-f)-price);
  const cost=(q.ask-q.bid)+price*(16+funding)/10000;
  const size=sign===1?q.askSize:q.bidSize;
- if(size<q.minQty||size*price<q.minValue||funding>d.maxFundingBps||risk<=0||sign*(plan.tp1-price)<=0
-   ||Math.abs(price-plan.confirmation.price)>Math.abs(plan.confirmation.price-plan.stop)*plan.entry.maxChaseR
-   ||(reward-cost)/(risk+cost)<1||Math.abs(q.mark-price)/price>0.005
-   ||sign*(price-plan.confirmation.price)<=0)throw Error('AI_BYBIT_PRICE_OR_COST_LIMIT');
+ if(size<q.minQty||size*price<q.minValue)throw Error('AI_BYBIT_ENTRY_DEPTH_LIMIT');
+ if(funding>d.maxFundingBps)throw Error('AI_BYBIT_FUNDING_COST_LIMIT');
+ if(risk<=0||sign*(plan.tp1-price)<=0)throw Error('AI_BYBIT_ENTRY_BRACKET_INVALID');
+ if(Math.abs(price-plan.confirmation.price)>Math.abs(plan.confirmation.price-plan.stop)*plan.entry.maxChaseR)throw Error('AI_BYBIT_ENTRY_CHASE_LIMIT');
+ if((reward-cost)/(risk+cost)<1)throw Error('AI_BYBIT_NET_REWARD_COST_LIMIT');
+ if(Math.abs(q.mark-price)/price>0.005)throw Error('AI_BYBIT_MARK_PRICE_DIVERGENCE');
+ if(sign*(price-plan.confirmation.price)<=0)throw Error('AI_BYBIT_CONFIRMATION_RETRACE');
  // Additional swing guard across the less liquid underlying weekend, even though the perpetual trades.
  if(plan.track==='SWING'&&plan.market==='forex'){
   for(let at=now;at<=now+hold;at+=3600000){
@@ -94,8 +102,11 @@ export function advanceAiOpportunity(plan:AiOpportunityPlan,previous:AiOpportuni
   if(now-at>90000||now>aiTime(plan.expiresAt)){close('EXPIRED','EXPIRED',now,null,'Next-open observation window elapsed; no late entry inferred.');return;}
   if(!feed.currentOpen||aiTime(feed.currentOpen.openedAt)!==at||observed<at)return;
   if(plan.decision){
-   try{validateBybitEntry(plan,feed.book,now);if(feed.book!.at<at)throw Error();}
-   catch{state.holdReason='AI_BYBIT_ENTRY_HELD';return;}
+   try{validateBybitEntry(plan,feed.book,now);if(feed.book!.at<at)throw Error('AI_BYBIT_FRESH_BOOK_REQUIRED');}
+   catch(error){
+    const reason=error instanceof Error&&/^AI_(BYBIT|SWING)_[A-Z_]+$/.test(error.message)?error.message:'AI_BYBIT_ENTRY_CHECK_UNAVAILABLE';
+    state.holdReason='AI_BYBIT_ENTRY_HELD:'+reason;return;
+   }
   }
   const entry=feed.currentOpen.price,risk=Math.abs(plan.confirmation.price-plan.stop);
   if(!Number.isFinite(entry)||(plan.decision&&sign*(entry-plan.confirmation.price)<0)||sign*(entry-plan.stop)<=0||sign*(plan.tp1-entry)<=0||Math.abs(entry-plan.confirmation.price)>risk*plan.entry.maxChaseR){close('INVALIDATED','INVALIDATED',now,null,'Observed next open failed the immutable entry/chase bounds.');return;}

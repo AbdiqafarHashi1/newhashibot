@@ -86,7 +86,7 @@ type ActionRoute = { target: string; payload: Json; timeoutMs?: number; mutating
 
 function routeAction(action: Action, provider: string | undefined, actionId: string): ActionRoute | null {
   const common = { source: FUNCTION_NAME };
-  if (action === "run_scanner_now") return { target: "scheduled-market-scanner", payload: { ...common, run_type: "manual_operator" }, timeoutMs: 55000 };
+  if (action === "run_scanner_now") return { target: "scheduled-market-scanner", payload: { ...common, run_type: "manual_operator" }, timeoutMs: 120000 };
   if (action === "run_telegram_test") return { target: "telegram-test", payload: { ...common, action: "admin_digest", test_mode: true }, timeoutMs: 25000 };
   if (action === "run_news_brain") return { target: "intelligence-engine", payload: { ...common, kind: "news_digest" }, timeoutMs: 25000 };
   if (action === "run_supervisor_now") return { target: "binance-testnet-execution", payload: { ...common, action: "run_trade_supervisor_cycle", provider: provider ?? "all" }, timeoutMs: 25000 };
@@ -252,7 +252,7 @@ async function runAction(supabase: ReturnType<typeof createClient>, action: Acti
       payload: { source: FUNCTION_NAME, run_type: "manual_operator_start" },
       correlationId,
       actionId,
-      timeoutMs: 55000
+      timeoutMs: 120000
     });
 
     return {
