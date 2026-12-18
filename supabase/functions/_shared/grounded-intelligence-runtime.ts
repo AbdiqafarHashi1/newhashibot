@@ -13,8 +13,8 @@ export interface GroundedGenerationOptions { generate?: IntelligenceGenerator; n
 const hour = 3_600_000;
 
 /** Cache is evidence from a completed, validated generation, never a fabricated provider fallback. */
-export async function cachedIntelligence(db: any, market: IntelligenceMarket, kind: IntelligenceKind, now: number): Promise<IntelligenceOutput | null> {
-  const key = intelligenceRequestKey(market, kind, now);
+export async function cachedIntelligence(db: any, market: IntelligenceMarket, kind: IntelligenceKind, now: number, requestAt=now): Promise<IntelligenceOutput | null> {
+  const key = intelligenceRequestKey(market, kind, requestAt);
   const result = await db.from('intelligence_events').select('*').eq('market', market).eq('event_type', kind).eq('status', 'generated')
     .eq('metadata->analysis->>requestKey', key).order('created_at', { ascending: false }).limit(2);
   if (result.error || !Array.isArray(result.data)) throw Error('INTELLIGENCE_CACHE_UNAVAILABLE');
@@ -48,11 +48,14 @@ export function intelligenceEvidence(output: IntelligenceOutput, now: number): G
       timeframe: '1h', windowStart: s.windowStart ?? null,
       rangeHigh: s.rangeHigh ?? null, rangeLow: s.rangeLow ?? null, averageClose: s.averageClose ?? null,
       priceBasis: String(output.metadata.price_basis ?? 'Exchange candle reference price'),
+      ...(s.dataSource==='BYBIT_LINEAR_KLINES'?{nativeSymbol:s.sourceSymbol??s.symbol}:{}),
     };
     const candleEndpoint = s.dataSource === 'BINANCE_SPOT_KLINES' ? 'https://api.binance.com/api/v3/klines'
       : s.dataSource === 'BINANCE_USDM_KLINES' ? 'https://fapi.binance.com/fapi/v1/klines' : null;
     add({ id: `candles:${s.symbol}:${s.observedAt}`, kind: 'CLOSED_CANDLES', source: s.dataSource,
-      url: output.market === 'crypto' && candleEndpoint
+      url: s.dataSource === 'BYBIT_LINEAR_KLINES'
+        ? `https://api.bybit.com/v5/market/kline?category=linear&symbol=${encodeURIComponent(s.sourceSymbol??s.symbol)}&interval=60`
+        : output.market === 'crypto' && candleEndpoint
         ? `${candleEndpoint}?symbol=${encodeURIComponent(s.symbol)}&interval=1h` : null,
       symbol: s.symbol, observedAt: s.observedAt, facts }, 2 * hour);
   }
@@ -152,14 +155,17 @@ export async function groundIntelligence(db: any, output: IntelligenceOutput, op
         const started=Date.now();
         const researched=await(options.webResearch??researchWebNews)(db,output.market as IntelligenceMarket,{now,generate:options.generate});
         now+=Math.max(0,Date.now()-started);
-        output={...output,metadata:{...output.metadata,web_news_research:{state:researched.state,reason:researched.reason??null,generationId:researched.generationId??null},
-          ...(researched.evidence.length?{web_news_evidence:researched.evidence,source_evidence_ready:true}:{})}};
+        output={...output,...(researched.evidence.length?{data_sources:{...output.data_sources,news:'OPENAI_PRIMARY_SOURCE_WEB_RESEARCH'}}:{}),
+          metadata:{...output.metadata,web_news_research:{state:researched.state,reason:researched.reason??null,generationId:researched.generationId??null},
+          ...(researched.evidence.length?{web_news_evidence:researched.evidence,source_evidence_ready:true,news_available:true,news_content_scope:'SEARCH_ASSISTED_SUMMARY'}:{})}};
       }
     }catch{/* Missing/stale price evidence must never be repaired with web snippets. */}
   }
   const requestKey = intelligenceRequestKey(output.market as IntelligenceMarket, output.event_type, options.requestAt ?? now);
   const base = { ...output, summary: '', status: 'partial' as const,
-    metadata: { ...output.metadata, analysis: { status: 'HELD', requestKey, asOf: new Date(now).toISOString(), holdReason: 'INTELLIGENCE_REQUIRED_SOURCES_UNAVAILABLE' } } };
+    metadata: { ...output.metadata, analysis: { status: 'HELD', requestKey, asOf: new Date(now).toISOString(),
+      holdReason: typeof output.metadata.source_evidence_hold_reason==='string'&&/^INTELLIGENCE_[A-Z0-9_]+$/.test(output.metadata.source_evidence_hold_reason)
+        ? output.metadata.source_evidence_hold_reason : 'INTELLIGENCE_REQUIRED_SOURCES_UNAVAILABLE' } } };
   let response: AiGenerationResult | undefined;
   let evidence: GroundedEvidence[] = [];
   try {

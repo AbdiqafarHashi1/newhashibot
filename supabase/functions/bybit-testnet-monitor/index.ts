@@ -2,6 +2,7 @@ import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
 import {maintainAiNativeLedgerAfterProof} from '../_shared/ai-native-ledger-monitor.ts';
 import {compactSuccessfulMonitorMetadata} from '../_shared/execution-monitor-storage.ts';
+import {deferIdleBybitMonitor} from '../_shared/bybit-idle-monitor.ts';
 import {freshBybitResult,readBybitAccountObservation,refreshBybitAccountAfterManagement,bybitMonitorFleetStatus} from '../_shared/bybit-account-observation.ts';
 import {bybitNativeProtectionProof} from '../_shared/bybit-native-protection-proof.ts';
 import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
@@ -329,6 +330,7 @@ function ownershipFromMonitoredRow(row: Json): EdgeExecutionOwnership {
 
 async function writeMonitorHeartbeat(supabase: SupabaseClient, heartbeat: Json) {
   await supabase.from("execution_monitor_heartbeats").upsert({
+    ...runtimeOwnershipFields(currentEdgeProviderCredential('bybit').ownership),
     provider: "bybit",
     trigger_source: String(heartbeat.trigger_source ?? "unknown"),
     is_automatic: heartbeat.is_automatic === true,
@@ -785,14 +787,20 @@ Deno.serve(async (req: Request) => {
     }
   }
   if(Boolean(payload.customer_id)!==Boolean(payload.account_id))return json({success:false,error:"EXPLICIT_ACCOUNT_SCOPE_REQUIRED"},422);
+  const automaticFleet=['hashibot_cron_token_env','cron_pg_token_header','scanner_cron_secret'].includes(auth.method)
+    &&!payload.customer_id&&!payload.account_id&&!payload.action;
+  const monitorPayload=automaticFleet?{...payload,source:'pg_cron',is_automatic:true}:payload;
   const accounts = (await enumerateExecutionAccounts(supabase, "bybit")).filter((account) => ["demo","testnet","live"].includes(account.environment)&&(!payload.customer_id||(account.customer_id===payload.customer_id&&account.account_id===payload.account_id)));
   if (accounts.length === 0) {
     return json({ success: true, overall_status: "DEGRADED", provider: "bybit", credential_reachability: "UNKNOWN", account_configuration: "NOT CONFIGURED", execution_adoption: "EXECUTION DISABLED", monitor_status: "NOT CONFIGURED", configured_account: false, writes_skipped: true, first_blocker: "No canonical execution-account identity", accounts_total: 0, accounts_fulfilled: 0, accounts_rejected: 0, results: [] });
   }
   const settled = await settleExecutionAccounts(accounts, async (ownership) => {
+    const deferred=await deferIdleBybitMonitor(supabase,ownership,{automatic:automaticFleet,activeStatuses:ACTIVE_STATUSES});
+    if(deferred)return deferred;
     const credential = await resolveEdgeProviderCredential(supabase, ownership);
-    return withEdgeProviderCredential(credential,()=>monitorBybit(supabase, payload, ownership, credential));
+    return withEdgeProviderCredential(credential,()=>monitorBybit(supabase, monitorPayload, ownership, credential));
   });
   const fleet=bybitMonitorFleetStatus(settled);
-  return json({ success: true, ...fleet, provider: "bybit", account_configuration: "CONFIGURED", execution_adoption: "EXECUTION DISABLED", configured_account: true, writes_skipped: false, first_blocker: fleet.accounts_rejected ? "BYBIT_ACCOUNT_MONITOR_FAILED" : null, accounts_total: accounts.length, results: settled.map((result, index) => result.status === "fulfilled" ? result.value : { success: false, execution_scope_key: accounts[index]?.execution_scope_key, error: result.reason instanceof Error ? result.reason.message : String(result.reason) }) });
+  const deferred=settled.filter(result=>result.status==='fulfilled'&&result.value.state==='DEFERRED'&&result.value.writes_skipped===true).length;
+  return json({ success: true, ...fleet, provider: "bybit", account_configuration: "CONFIGURED", execution_adoption: "ACCOUNT_SCOPED", execution_adoption_message:"Entry status is set separately for each connected account.", configured_account: true, writes_skipped: deferred===accounts.length, accounts_deferred:deferred, first_blocker: fleet.accounts_rejected ? "BYBIT_ACCOUNT_MONITOR_FAILED" : null, accounts_total: accounts.length, results: settled.map((result, index) => result.status === "fulfilled" ? result.value : { success: false, execution_scope_key: accounts[index]?.execution_scope_key, error: result.reason instanceof Error ? result.reason.message : String(result.reason) }) });
 });

@@ -10,6 +10,8 @@ import {createConfiguredSignalForexReader} from './signal-forex-settings.ts';
 import { consecutiveMarketBars } from './conditional-market.ts';
 import { cachedIntelligence, groundIntelligence, type GroundedGenerationOptions } from './grounded-intelligence-runtime.ts';
 import { retrieveNewsEvidence, type AdmittedHeadline } from './intelligence-news-evidence.ts';
+import {selectBybitIntelligenceSource,acquireBybitIntelligence,bybitIntelligenceCacheEligible,type BybitIntelligenceSource} from './bybit-intelligence.ts';
+import {BYBIT_SOURCE,BYBIT_IDENTITY,BYBIT_BASIS} from './bybit-opportunity-market.ts';
 import {
   type MarketRegimeToken,
 } from "./hmm-regime-classifier.ts";
@@ -290,9 +292,41 @@ async function listingWatch():Promise<FeedResult>{
   }catch(e){return failed('listing_watch','binance_native_exchange_info',e);}
 }
 function feed(feeds: FeedResult[], type: string): FeedResult { return feeds.find((f) => f.feed_type === type) ?? unavailable(type); }
+
+/** The launch source is shared with AI signals, but editorial never promotes a
+ * private/old trading plan into evidence. News uses the existing cited research gate. */
+async function generateBybitIntelligence(supabase:SupabaseClient,market:'crypto'|'forex',kind:ContentKind,source:BybitIntelligenceSource,now:number,options:IntelligenceOptions,started:number):Promise<IntelligenceOutput>{
+  const clock=()=>now+Math.max(0,Date.now()-started);
+  if(!source.holdReason){
+    const cached=await cachedIntelligence(supabase,market,kind,clock(),options.requestAt??now);
+    if(cached&&bybitIntelligenceCacheEligible(cached,source))return cached;
+  }
+  const native=await acquireBybitIntelligence(supabase,source,clock,options.fetcher??fetch);
+  const snapshots=source.rows.map(row=>({...snapshotFromCandles(row.symbol,native.candles,clock()),sourceSymbol:row.source_symbol}));
+  const fresh=snapshots.filter(s=>s.dataSource===BYBIT_SOURCE);
+  const ready=!native.holdReason&&(market==='crypto'?['BTCUSDT','ETHUSDT'].every(symbol=>fresh.some(s=>s.symbol===symbol)):fresh.length>=2);
+  const output:IntelligenceOutput={
+    event_id:crypto.randomUUID(),event_type:kind,title:title(kind),summary:'',market,symbols:fresh.map(s=>s.symbol),
+    sentiment:{},regime:'neutral',confidence:source.rows.length?Math.round(fresh.length/source.rows.length*100):0,
+    data_sources:{candles:fresh.length?BYBIT_SOURCE:'unavailable',news:'unavailable'},
+    freshness:{generated_at:new Date(clock()).toISOString(),candles:Object.fromEntries(snapshots.map(s=>[s.symbol,s.observedAt??null]))},
+    output_channel:['admin','free','vip'],status:'partial',
+    metadata:{source_evidence_ready:ready,source_evidence_hold_reason:native.holdReason,
+      source_use:source.holdReason?null:{kind:'COMMERCIAL'},signal_feed:BYBIT_IDENTITY,signal_data_provider:'BYBIT',price_basis:BYBIT_BASIS,
+      snapshots,feed_health:[],headlines:[],news_evidence:[],news_content_scope:'UNAVAILABLE',high_impact_events:[],
+      calendar_available:false,news_available:false,confidence_meaning:'Internal data coverage only; not AI confidence or a forecast',
+      missing_symbols:snapshots.filter(s=>s.dataSource==='unavailable').map(s=>s.symbol),feed_failures:native.failures,
+      market_acquisition:native.acquisition,gold_evidence_present:fresh.some(s=>s.symbol==='XAUUSDT'),
+    },
+  };
+  return groundIntelligence(supabase,output,{...options,requestAt:options.requestAt??now,now:clock()});
+}
+
 export async function generateIntelligence(supabase: SupabaseClient, kind: ContentKind, options: IntelligenceOptions = {}): Promise<IntelligenceOutput> {
   const now = options.now ?? Date.now(), started = Date.now();
-  const cached = await cachedIntelligence(supabase, 'crypto', kind, now);
+  const bybit=await selectBybitIntelligenceSource(supabase,'crypto');
+  if(bybit)return generateBybitIntelligence(supabase,'crypto',kind,bybit,now,options,started);
+  const cached = await cachedIntelligence(supabase, 'crypto', kind, now, options.requestAt??now);
   if (cached) return cached;
   const [candles, candidates, signals,tracked] = await Promise.all([fetchCandles(supabase), fetchCandidates(supabase), fetchSignals(supabase),conditionalIntelligence(supabase,'crypto')]);
   const symbols = Array.from(new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT", ...candles.map((c) => c.symbol)])).slice(0, 20);
@@ -371,15 +405,17 @@ export async function generateIntelligence(supabase: SupabaseClient, kind: Conte
       primary_news_excerpt_available:newsEvidence.evidence.some(e=>e.kind==='ARTICLE_EXCERPT'),
     },
   };
-  return groundIntelligence(supabase, output, {...options, requestAt:now, now:now+Math.max(0,Date.now()-started)});
+  return groundIntelligence(supabase, output, {...options, requestAt:options.requestAt??now, now:now+Math.max(0,Date.now()-started)});
 }
 
 /** Uses exactly the same selected analysis reader as the signal scanner. Never switches providers after a failure. */
 export async function generateForexIntelligence(supabase: SupabaseClient, kind: ContentKind, now = Date.now(), options: IntelligenceOptions = {}): Promise<IntelligenceOutput> {
   const started = Date.now();
+  const bybit=await selectBybitIntelligenceSource(supabase,'forex');
+  if(bybit)return generateBybitIntelligence(supabase,'forex',kind,bybit,now,options,started);
   const env = options.env ?? signalForexEnv;
   const reader = options.forexReader ?? await createConfiguredSignalForexReader(supabase, {now, env, fetcher: options.fetcher});
-  const cached = await cachedIntelligence(supabase, 'forex', kind, now);
+  const cached = await cachedIntelligence(supabase, 'forex', kind, now, options.requestAt??now);
   if (cached && !reader.configurationError && cached.metadata.signal_feed === reader.identity) return cached;
   const tracked = await conditionalIntelligence(supabase, 'forex');
   const symbols = kind === 'watchlist_pattern_update' ? FOREX_UNIVERSE.filter(s => s !== 'XAGUSD') : ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'XAUUSD'];
@@ -427,7 +463,7 @@ export async function generateForexIntelligence(supabase: SupabaseClient, kind: 
       }),
     },
   };
-  return groundIntelligence(supabase, output, {...options, requestAt:now, now:now+Math.max(0,Date.now()-started)});
+  return groundIntelligence(supabase, output, {...options, requestAt:options.requestAt??now, now:now+Math.max(0,Date.now()-started)});
 }
 
 export async function storeIntelligenceEvent(supabase: SupabaseClient, output: IntelligenceOutput): Promise<void> {

@@ -1,4 +1,4 @@
-import {dueIntelligenceKinds} from "../_shared/intelligence-schedule.ts";
+import {dueIntelligenceKinds,settleIntelligenceMarkets,intelligenceAcquisitionTime} from "../_shared/intelligence-schedule.ts";
 import {deliverIntelligenceOutput} from "../_shared/intelligence-delivery.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -42,13 +42,16 @@ Deno.serve(async (req: Request) => {
       const results=[];
       for(const kind of dueIntelligenceKinds(new Date(now))) {
         // Both markets share the pass clock; a source failure in one cannot erase the other's receipt.
-        const markets = await Promise.allSettled((['crypto','forex'] as const).map(async market => {
-          const output = await generateIntelligenceWhenAllowed(supabase,{market,kind,at:new Date(now)},()=>market === 'forex' ? generateForexIntelligence(supabase,kind,now)
-            : generateIntelligence(supabase,kind,{now}));
+        const markets = await settleIntelligenceMarkets(now,async (market,time) => {
+          const output = await generateIntelligenceWhenAllowed(supabase,{market,kind,at:new Date(now)},()=>{
+            const acquired=intelligenceAcquisitionTime(time.requestAt);
+            return market === 'forex' ? generateForexIntelligence(supabase,kind,acquired.now,{requestAt:acquired.requestAt})
+              : generateIntelligence(supabase,kind,acquired);
+          });
           if(!output)return {kind,market,state:'SUPPRESSED',reason:'TELEGRAM_CONTENT_MUTED'};
           await storeIntelligenceEvent(supabase,output);
           return {kind,market,analysis:output.metadata.analysis,...await deliverIntelligenceOutput(output,{route:event=>routeTelegramEvent(supabase,event)})};
-        }));
+        });
         for (const [index, result] of markets.entries()) {
           if (result.status === 'fulfilled') results.push(result.value);
           else {

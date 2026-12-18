@@ -1,3 +1,4 @@
+import {signalDiscoveryCadence} from './signal-discovery-cadence.ts';
 import {loadSignalRuntimeSettings,parseSignalRuntimeDraft} from './signal-runtime-settings.ts';
 import {clearSignalConnectionCache, loadSignalConnections, resolveSignalEnvironment, SIGNAL_SERVICE_FIELDS, signalConnectionStatus, signalValuesForSave, type SignalEnv, type SignalService} from './signal-service-settings.ts';
 
@@ -36,7 +37,7 @@ export async function signalSetupOverview(db: any, fallback: SignalEnv) {
   const connections = await loadSignalConnections(db);
   const queries = [
     ['budget', () => db.from('ai_generation_budget_policy').select('enabled,daily_cost_cap_microusd,period_cost_cap_microusd,daily_token_cap,period_token_cap,credit_period_start,credit_period_end').eq('id', 1).maybeSingle()],
-    ['program', () => db.from('ai_opportunity_program').select('mode,version,enabled_markets,min_interval_seconds,daily_generation_limit,max_symbols_per_pass,max_plans_per_run,max_output_tokens,approved_at,valid_until').eq('id', 1).maybeSingle()],
+    ['program', () => db.from('ai_opportunity_program').select('mode,version,source_use,bybit_first,enabled_markets,min_interval_seconds,daily_generation_limit,max_symbols_per_pass,max_plans_per_run,max_output_tokens,approved_at,valid_until').eq('id', 1).maybeSingle()],
     ['model', () => db.from('phase_o_agent_configurations').select('provider,model,analysis_model,enabled,paused_at,monthly_budget_units,languages,permitted_tasks,content_mix,timeout_ms').eq('role', 'CONTENT_PROOF').maybeSingle()],
     ['scanner', () => db.from('scanner_config').select('is_enabled,schedule_enabled,scan_crypto_enabled,scan_forex_enabled,signal_enable_forex,scan_interval_minutes,updated_at').eq('id', 1).maybeSingle()],
     ['rooms', () => db.from('telegram_audience_configuration').select('audience,chat_id,enabled,bot_permission_verified_at').in('audience', ['FREE','VIP_CRYPTO','VIP_FOREX_GOLD','ADMIN'])],
@@ -64,6 +65,7 @@ export async function signalSetupOverview(db: any, fallback: SignalEnv) {
     connections: (Object.keys(SIGNAL_SERVICE_FIELDS) as SignalService[]).map(service => signalConnectionStatus(service, connections[service], fallback, data.model?.analysis_model ?? '')),
     ...data, runtime, budget_confirmed: budgetConfirmed,
     hourly_bounded: !!program && program.min_interval_seconds >= 3600 && program.daily_generation_limit <= 24,
+    discovery_cadence: signalDiscoveryCadence(program),
     minimum_jobs: ['hashibot_scheduled_market_scanner_5m', 'hashibot_conditional_watch_1m', 'hashibot_reporting_1m'],
     optional_jobs: {legacy_signal_outcomes: 'hashibot_outcomes_5m', briefs_and_news: 'hashibot_intelligence_5m', paid_membership: 'hashibot_telegram_membership_1m'},
   };
@@ -76,7 +78,7 @@ export async function handleSignalSetupAction(db: any, actor: string, body: Reco
     const result = await db.rpc('prepare_hashibot_signal_pilot', {p_actor: actor});
     if (result.error) {
       const message = String(result.error.message ?? '');
-      throw Error(['ONE_EXISTING_JOB_PER_SIGNAL_TASK_REQUIRED','PAUSE_SELECTED_SIGNAL_JOBS_FIRST','CONFIRMED_HASHIBOT_ADMIN_REQUIRED'].find(code => message.includes(code)) ?? 'SIGNAL_PILOT_PREPARATION_UNAVAILABLE');
+      throw Error(['ONE_EXISTING_JOB_PER_SIGNAL_TASK_REQUIRED','PAUSE_SELECTED_SIGNAL_JOBS_FIRST','CONFIRMED_HASHIBOT_ADMIN_REQUIRED','SIGNAL_DISCOVERY_CADENCE_REQUIRED'].find(code => message.includes(code)) ?? 'SIGNAL_PILOT_PREPARATION_UNAVAILABLE');
     }
     if (result.data?.state !== 'PREPARED_PAUSED' || !Array.isArray(result.data.jobs) || result.data.jobs.length !== 3 || result.data.jobs.some((job: any) => job.active !== false))
       throw Error('SIGNAL_PILOT_PREPARATION_UNCONFIRMED');

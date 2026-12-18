@@ -46,7 +46,7 @@ test('read-only status returns the exact saved authority and never invokes gener
 test('one-room AI-only readiness reports actual required evidence and rejects old schema or expired programme',()=>{
  const now=Date.now(),basis=standardProfileReadiness(now),snapshot:any={...basis,runtime:policy(),scanner:{is_enabled:false,schedule_enabled:true,scan_crypto_enabled:true,scan_forex_enabled:false},controls:[],
   channels:[{audience:'VIP_CRYPTO',chat_id:'-100111',enabled:true,bot_permission_verified_at:new Date(now).toISOString()}],
-  schedules:['scanner','watch','reporting'].map(key=>({name:SIGNAL_MODE_SCHEDULES[key as 'scanner'],active:true,actual_schedule:key==='scanner'?'0 * * * *':'* * * * *'})),
+  schedules:['scanner','watch','reporting'].map(key=>({name:SIGNAL_MODE_SCHEDULES[key as 'scanner'],active:true,actual_schedule:key==='scanner'?'*/5 * * * *':'* * * * *'})),
   scheduleAuth:{token_present:true,jobs:['scanner','watch','reporting'].map(key=>({name:SIGNAL_MODE_SCHEDULES[key as 'scanner'],uses_saved_token:true}))},
   roles:[{role:'CONTENT_PROOF',provider:'openai',analysis_model:'fixture-model',enabled:true,paused_at:null,permitted_tasks:['MARKET_CONTEXT']}],
   aiBudget:{enabled:true,credit_period_start:new Date(now-3600000).toISOString(),credit_period_end:new Date(now+3600000).toISOString(),daily_cost_cap_microusd:1,period_cost_cap_microusd:1,daily_token_cap:1,period_token_cap:1},

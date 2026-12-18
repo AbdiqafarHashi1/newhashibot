@@ -9,6 +9,9 @@ export const AI_CONTEXT_FRAME_MS=Object.freeze({'5m':300_000,'15m':900_000,'1h':
 export const AI_CONTEXT_FRAMES=Object.freeze(['5m','15m','1h','4h'] as const);
 export type AiContextFrame=keyof typeof AI_CONTEXT_FRAME_MS;
 export const AI_CONTEXT_RAW_BARS=8;
+/** Native short-horizon model view. The complete observation remains the
+ * immutable stored source; its 32-bar facts and 50-bar means remain supplied. */
+export const AI_NATIVE_TRIGGER_RAW_BARS=16;
 export const AI_MAX_TRIGGER_OBSERVATIONS=48;
 export const AI_MAX_STORED_INPUT_BYTES=393_216;
 
@@ -118,8 +121,8 @@ export const AI_TICK_CANDLE_COLUMNS=Object.freeze(['closeOffsetFrames','openOffs
 export const AI_FACT_COLUMNS=Object.freeze(['lastClose','previousClose','rangeHigh','rangeLow','mean20','mean50','atr14','windowChangePercent','volumeRatio','gapCount','meanAlignment'] as const);
 export type AiCandleTuple=[number,number,number,number,number,number];
 export function compactAiCandles(bars:readonly Bar[]):AiCandleTuple[]{return bars.map(b=>[b.at,b.open,b.high,b.low,b.close,b.volume]);}
-export function compactAiFrameCandles(bars:readonly Bar[],frame:AiContextFrame,closedAt:number):AiCandleTuple[]{
- const width=AI_CONTEXT_FRAME_MS[frame];
+export function compactAiFrameCandles(bars:readonly Bar[],frame:AiContextFrame|'1d',closedAt:number):AiCandleTuple[]{
+ const width=frame==='1d'?86_400_000:AI_CONTEXT_FRAME_MS[frame];
  return bars.map(b=>{const offset=(b.at-closedAt)/width;
   if(!Number.isSafeInteger(offset)||closedAt+offset*width!==b.at)throw Error('AI_MULTIFRAME_CANDLE_OFFSET_INVALID');
   return [offset,b.open,b.high,b.low,b.close,b.volume];
@@ -129,7 +132,7 @@ export function compactAiFacts(facts:ScannerObservation['facts']){return AI_FACT
 /** Repeated O/H/L price digits become tick offsets from each real close. Every
  * number must round-trip exactly, including low-priced coins and FX decimals.
  * A frame that cannot use safe integer ticks retains all absolute prices. */
-export function compactAiPriceCandles(bars:readonly Bar[],frame:AiContextFrame,closedAt:number):{priceScale?:number;bars:AiCandleTuple[]}{
+export function compactAiPriceCandles(bars:readonly Bar[],frame:AiContextFrame|'1d',closedAt:number):{priceScale?:number;bars:AiCandleTuple[]}{
  const absolute=compactAiFrameCandles(bars,frame,closedAt),prices=bars.flatMap(b=>[b.open,b.high,b.low,b.close]);
  const places=Math.max(...prices.map(p=>{const [significand,exp='0']=String(p).toLowerCase().split('e');return Math.max(0,(significand.split('.')[1]?.length??0)-Number(exp));}));
  if(places>15)return {bars:absolute};

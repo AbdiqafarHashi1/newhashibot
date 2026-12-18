@@ -57,13 +57,13 @@ assert.throws(()=>editorialDestinations({...editorial,market_scope:['unknown']})
 (globalThis as any).Deno={env:{get:(key:string)=>key==='MT5_MARKET_DATA_FEED_ID'?'owner':undefined}};
 const readTables:string[]=[];
 function database(healthy:boolean){return {rpc:async(name:string)=>{assert.equal(name,'load_hashibot_signal_forex_connection');return{data:null,error:null};},from(table:string){readTables.push(table);const q:any={};for(const method of ['select','eq','in','is','limit','order'])q[method]=()=>q;
- q.maybeSingle=async()=>({data:table==='mt5_scanner_feeds'?{bridge_id:'owner-bridge',feed_identity:'owner',status:healthy?'HEALTHY':'UNHEALTHY',last_heartbeat_at:new Date(asOf).toISOString()}:{last_update_at:new Date(asOf).toISOString(),stale:false,market_open:true}});
+ q.maybeSingle=async()=>({data:table==='ai_opportunity_program'?{bybit_first:false}:table==='mt5_scanner_feeds'?{bridge_id:'owner-bridge',feed_identity:'owner',status:healthy?'HEALTHY':'UNHEALTHY',last_heartbeat_at:new Date(asOf).toISOString()}:{last_update_at:new Date(asOf).toISOString(),stale:false,market_open:true}});
  q.then=(resolve:any)=>resolve({data:table==='intelligence_events'||table.startsWith('conditional_')?[]:Array.from({length:55},(_,i)=>({open_time:new Date(asOf-(i+1)*3600000).toISOString(),open:100,high:102,low:99,close:101,tick_volume:100})),error:null});return q;}};}
 const good=await generateForexIntelligence(database(true) as never,'morning_brief',asOf,{generate:fixtureIntelligenceGenerator});
 assert.equal(good.status,'generated');assert.equal(good.market,'forex');assert.equal(good.symbols.length,6);
 const bad=await generateForexIntelligence(database(false) as never,'morning_brief',asOf,{generate:fixtureIntelligenceGenerator});
 assert.equal(bad.status,'partial');assert.equal(bad.symbols.length,0);
-assert.ok(readTables.every(t=>['intelligence_events','mt5_scanner_feeds','mt5_market_data_latest','mt5_market_candles','conditional_signal_setups','conditional_free_samples'].includes(t)));
+assert.ok(readTables.every(t=>['ai_opportunity_program','intelligence_events','mt5_scanner_feeds','mt5_market_data_latest','mt5_market_candles','conditional_signal_setups','conditional_free_samples'].includes(t)));
 const instant=Date.now(),fresh=await fixtureGroundedOutput({now:instant,market:'forex'}),freshCrypto=await fixtureGroundedOutput({now:instant,market:'crypto'});
 const fxPublication=intelligencePublication(fresh,'vip',instant),cryptoPublication=intelligencePublication(freshCrypto,'vip',instant);
 assert.notEqual(fxPublication.dedupe_key,cryptoPublication.dedupe_key);

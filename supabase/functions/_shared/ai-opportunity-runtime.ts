@@ -1,7 +1,7 @@
 import {parseAiOpportunitySourceUse,sameAiOpportunitySourceUse} from './ai-source-use.ts';
 import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
 import {allowAlternate,alternateEvidence,compareSources,type AlternateContext} from './opportunity-fallback.ts';
-import {BYBIT_TRADFI} from './bybit-opportunity-market.ts';
+import {BYBIT_TRADFI,BYBIT_AI_MAX_SYMBOLS_PER_PASS} from './bybit-opportunity-market.ts';
 import {AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,buildAiOpportunityInput,generateAiOpportunities,aiOpportunityEvidenceScope,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import {loadAiConsumerDemand,aiDemandAllowsFrame} from './ai-consumer-demand.ts';
@@ -81,7 +81,7 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   const ordered=program.bybit_first?Array.from({length:Math.max(crypto.length,fx.length)},(_,i)=>
    (slot%2?[fx[i],crypto[i]]:[crypto[i],fx[i]]).filter(Boolean)).flat():unoccupied;
   const bounded=options.runtime?boundSignalCandidates(ordered,options.runtime):ordered;
-  const available=program.bybit_first?bounded.slice(0,Math.min(program.max_symbols_per_pass,8)):bounded;
+  const available=program.bybit_first?bounded.slice(0,Math.min(program.max_symbols_per_pass,BYBIT_AI_MAX_SYMBOLS_PER_PASS)):bounded;
   if(!available.length)return {status:'HELD',reason:candidates.length?'AI_OPPORTUNITY_ROSTER_OCCUPIED':'AI_OPPORTUNITY_NO_PROFILE_COMPATIBLE_SYMBOLS',created:0};
   const market=program.bybit_first?await data(db.rpc('ai_market_context',{p_symbols:available.map(x=>x.row.source_symbol)}),'AI_MARKET_CONTEXT_REQUIRED'):null;
   if(program.bybit_first&&!sameAiOpportunitySourceUse(program.source_use,market?.sourceUse))return {status:'HELD',reason:'AI_OPPORTUNITY_SOURCE_USE_MISMATCH',created:0};

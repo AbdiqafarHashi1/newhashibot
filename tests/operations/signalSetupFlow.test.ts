@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SIGNAL_PILOT_JOBS,signalSetupBlockers,startPreparedSignalMode,pauseSignalMode,runSignalSetupCheck,type SignalSetupApi,type SignalSetupSnapshot} from '../../src/lib/signalSetupFlow.ts';
+import {SIGNAL_PILOT_JOBS,signalDiscoveryCadence,signalServiceJobs,signalDiscoveryScheduled,signalSetupBlockers,startPreparedSignalMode,pauseSignalMode,runSignalSetupCheck,type SignalSetupApi,type SignalSetupSnapshot} from '../../src/lib/signalSetupFlow.ts';
 
 const now=Date.parse('2026-12-16T12:00:00Z');
 const iso=(days:number)=>new Date(now+days*86_400_000).toISOString();
@@ -115,7 +115,7 @@ test('delivery schedule failure never enables discovery and does not retry an un
  assert(!h.calls.some(call=>call.name==='scanner'||call.body.name===SIGNAL_PILOT_JOBS[2].name));
 });
 
-test('concurrent scanner changes stop before hourly job activation',async()=>{
+test('concurrent scanner changes stop before discovery job activation',async()=>{
  const h=harness();h.state.scannerConflict=true;
  await assert.rejects(startPreparedSignalMode(h.api,undefined,now),/Scanner changed/);
  assert(!h.calls.some(call=>call.body.name===SIGNAL_PILOT_JOBS[2].name));
@@ -150,4 +150,43 @@ test('follow-up checks stop at a held watcher; success only claims the queue was
  h.state.watcherResult={success:true,ai:{status:'OK'}};
  assert.match(await runSignalSetupCheck(h.api,'followups'),/queue were checked/);
  assert.equal(h.calls.at(-1)!.name,'canonical-reporting-worker');
+});
+
+
+test('Start respects each supported saved cadence and its request bound',async()=>{
+ for(const minutes of [15,30,60]){
+  const snapshot=fixture();Object.assign(snapshot.program!,{min_interval_seconds:minutes*60,daily_generation_limit:1440/minutes,source_use:{kind:'COMMERCIAL'}});
+  snapshot.schedules=signalServiceJobs(snapshot.program).map(job=>({name:job.name,actual_schedule:job.cadence,active:false}));
+  const h=harness(snapshot);assert.deepEqual(signalSetupBlockers(snapshot,now),[]);
+  const current=await startPreparedSignalMode(h.api,undefined,now);
+  assert.equal(current.scanner!.scan_interval_minutes,5);
+  const saved=h.calls.find(call=>call.name==='SAVE_AI_OPPORTUNITY_PROGRAM')!.body.program as Record<string,unknown>;
+  assert.deepEqual(saved.source_use,{kind:'COMMERCIAL'});assert.equal(saved.min_interval_seconds,minutes*60);assert.equal(saved.daily_generation_limit,1440/minutes);
+  assert(current.schedules!.every(job=>job.active));
+  assert.equal(current.schedules!.find(job=>job.name===SIGNAL_PILOT_JOBS[2].name)!.actual_schedule,'*/5 * * * *');
+ }
+});
+
+test('cadence mismatch, excessive daily count and private source block before startup mutations',async()=>{
+ const scenarios=[
+  (s:SignalSetupSnapshot)=>{s.schedules!.find(job=>job.name===SIGNAL_PILOT_JOBS[2].name)!.actual_schedule='*/30 * * * *';},
+  (s:SignalSetupSnapshot)=>{s.program!.daily_generation_limit=25;},
+  (s:SignalSetupSnapshot)=>{s.program!.source_use={kind:'PRIVATE_OWNER_DEMO',scopeId:'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'};},
+ ];
+ for(const alter of scenarios){const h=harness();alter(h.state.snapshot);await assert.rejects(startPreparedSignalMode(h.api,undefined,now));assert.deepEqual(mutations(h.calls),[]);}
+ const unknown=fixture().program;unknown!.min_interval_seconds=1200;assert.equal(signalDiscoveryCadence(unknown),null);
+});
+
+test('active schedules cannot make a paused, expired or private source available for review',async()=>{
+ const h=harness();assert.equal(signalDiscoveryScheduled(h.state.snapshot,now),false);
+ assert.deepEqual(signalSetupBlockers(h.state.snapshot,now),[],'a paused pre-Start draft remains startable');
+ const active=await startPreparedSignalMode(h.api,undefined,now);assert.equal(signalDiscoveryScheduled(active,now),true);
+ for(const alter of [
+  (s:SignalSetupSnapshot)=>{s.program!.mode='OFF';},
+  (s:SignalSetupSnapshot)=>{s.program!.mode='SHADOW';},
+  (s:SignalSetupSnapshot)=>{s.program!.valid_until=iso(-1);},
+  (s:SignalSetupSnapshot)=>{s.program!.source_use={kind:'PRIVATE_OWNER_DEMO',scopeId:'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'};},
+  (s:SignalSetupSnapshot)=>{s.model!.enabled=false;},
+  (s:SignalSetupSnapshot)=>{s.model!.paused_at=iso(0);},
+ ]){const state=clone(active);alter(state);assert.equal(signalDiscoveryScheduled(state,now),false);}
 });

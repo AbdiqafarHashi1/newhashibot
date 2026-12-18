@@ -9,7 +9,7 @@ const audienceLabels = { VIP_CRYPTO: 'Crypto VIP', VIP_FOREX_GOLD: 'Forex & Gold
 
 function readinessNextStep(key: string): { label: string; to: string } {
   if(key==='VIP_ARBITRATION_MODE'||key==='VIP_CRYPTO_SYMBOL_BUDGET'||key==='CONDITIONAL_SIGNALS_ENABLED'||key==='scanner_config.markets'||key==='unavailable.runtime')return {label:'Review Signal runtime',to:'/admin/telegram?tab=setup#signal-runtime-settings'};
-  if (key === 'ai.source.program' || key === 'ai.source.roster' || key === 'ai.source.consumers') return { label: 'Review original AI source', to: '/admin/telegram?tab=content#ai-opportunity-program' };
+  if (key.startsWith('ai.source.') || key==='BYBIT_NATIVE_MARKET_DATA') return { label: 'Review original AI source', to: '/admin/telegram?tab=content#ai-opportunity-program' };
   if (key === 'ai.strategy.review') return { label: 'Review hybrid GPT approval', to: '/admin/telegram?tab=content#scanner-review' };
   if (key === 'OPENAI_API_KEY') return {label:'Check the OpenAI connection',to:'/admin/telegram?tab=setup#signal-openai-connection'};
   if (key === 'TELEGRAM_BOT_TOKEN'||key === 'TELEGRAM_WORKER_SECRET'||key === 'TELEGRAM_WEBHOOK_SECRET') return {label:'Check the Telegram connection',to:'/admin/telegram?tab=setup#signal-telegram-connection'};
@@ -32,7 +32,7 @@ export function SignalModeReadinessPanel({ compact = false, market = 'ALL' }: { 
   const current = freshness === 'CURRENT';
   const strategies = data?.strategies.filter(strategy => market === 'ALL' || strategy.channel === market) ?? [];
   const pilot=data?.scope.source_mode==='AI_ONLY';
-  const channels = data?.channels.filter(channel => (!pilot||channel.audience==='VIP_CRYPTO'&&data.scope.markets.includes('crypto')||channel.audience==='VIP_FOREX_GOLD'&&data.scope.markets.includes('forex'))&&(market === 'ALL' || channel.audience === market || channel.audience === 'FREE' || channel.audience === 'ADMIN')) ?? [];
+  const channels = data?.channels.filter(channel => market === 'ALL' || channel.audience === market || channel.audience === 'FREE' || channel.audience === 'ADMIN') ?? [];
   const blockers = data?.checks.filter(check => !check.ready) ?? [];
   const title = freshness === 'LOADING' ? 'Checking configuration' : freshness === 'UNAVAILABLE' ? 'Configuration unavailable' : freshness === 'STALE' ? 'Last observation · refresh required' : data?.state === 'PREPARATION_REQUIRED' ? 'Preparation required' : data?.state === 'PREPARED_SCANNER_PAUSED' ? 'Prepared · scanner paused' : 'Configured · scanner switch on';
   const at = data ? new Date(data.observedAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' }) : null;
@@ -48,7 +48,7 @@ export function SignalModeReadinessPanel({ compact = false, market = 'ALL' }: { 
     {data && <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{Object.entries(featureLabels).map(([key, label]) => {
         const feature = data.features[key];
-        return <article key={key} className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-3"><h3 className="text-sm font-medium">{label}</h3><p className="mt-2 text-sm text-zinc-400">{!current ? 'Previous observation: ' : ''}{!feature.inScope?'Not selected for this pilot':feature.configured ? 'Configuration prepared' : `${feature.blockers.length} preparation item${feature.blockers.length === 1 ? '' : 's'}`}</p></article>;
+        return <article key={key} className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-3"><h3 className="text-sm font-medium">{label}</h3><p className="mt-2 text-sm text-zinc-400">{!current ? 'Previous observation: ' : ''}{!feature.inScope?'Not selected for this service':feature.configured ? 'Configuration prepared' : `${feature.blockers.length} preparation item${feature.blockers.length === 1 ? '' : 's'}`}</p></article>;
       })}</div>
       <div aria-label="Independent AI controls" className="rounded-xl border border-zinc-800 bg-zinc-950/50 p-3">
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
@@ -59,7 +59,7 @@ export function SignalModeReadinessPanel({ compact = false, market = 'ALL' }: { 
         <p className="mt-3 text-xs leading-5 text-zinc-400">The runtime lane and the approved source programme must agree. Off pauses new discovery; Shadow holds subscriber entries. Existing active plans continue their observed lifecycle. AI-only mode skips legacy discovery and its extra GPT strategy reviews.</p>
         <div className="mt-2 flex flex-wrap gap-4 text-sm text-blue-300"><Link to="/admin/telegram?tab=content#ai-opportunity-program">Review original AI source →</Link><Link to="/admin/telegram?tab=content#scanner-review">Review hybrid GPT approval →</Link></div>
       </div>
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-300"><span>{pilot?'AI-only pilot · ':''}{!pilot&&<>{strategies.filter(strategy => strategy.ready).length} / {strategies.length} {market === 'ALL' ? 'source-approved' : audienceLabels[market]} strategy controls prepared</>}</span><span>Scanner switch {data.finalSwitch.enabled ? 'on' : 'off'}{!current && ' at last observation'}</span></div>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-300"><span>{pilot?'GPT-only signals · ':''}{!pilot&&<>{strategies.filter(strategy => strategy.ready).length} / {strategies.length} {market === 'ALL' ? 'source-approved' : audienceLabels[market]} strategy controls prepared</>}</span><span>Scanner switch {data.finalSwitch.enabled ? 'on' : 'off'}{!current && ' at last observation'}</span></div>
       <p className="text-xs leading-5 text-zinc-400">Prepared strategy controls describe the saved source scope. Every new candidate still needs a compatible track, an actual bounded holding contract and current GPT approval. Source reapproval cannot override these checks.</p>
       <p className="text-xs leading-5 text-zinc-400">Configuration does not prove delivery. Verify current feeds, worker receipts, Telegram messages and membership fulfillment. {pilot?'Preparation checks only the selected runtime markets and their VIP rooms.':'The market selection narrows details; preparation checks the full hybrid service.'}</p>
       <details open={!compact && blockers.length > 0} className="rounded-xl border border-zinc-800 p-3">
