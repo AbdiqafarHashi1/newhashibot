@@ -35,6 +35,9 @@ async function fixture(page:Page,{missing=false,failReadback=false,credential,by
   if(body.action==='TELEGRAM_OVERVIEW')return route.fulfill({json:{state:'OK',data:{channels:[],secrets:{},health:[],observedAt:date(0)}}});
   if(body.action==='SIGNAL_MODE_READINESS')return route.fulfill({json:{state:'OK',data:{...assessSignalModeReadiness({scanner:null,controls:null,channels:null,schedules:null,roles:null,destinations:null,guides:null,campaigns:null,feeds:null},()=>undefined),checks:[],scannerOnlyConfigurationReady:snapshot.scanner.is_enabled&&!failReadback,finalSwitch:{key:'scanner_config.is_enabled',enabled:snapshot.scanner.is_enabled}}}});
   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:{...snapshot.program,frames:['5m','15m'],scalp_enabled:true,intraday_enabled:true,timeout_ms:25000,free_sample_every:5},profile_ready:true,roster:[{market:'crypto',symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true}]}});
+  if(body.action==='SIGNAL_FOREX_OVERVIEW')return route.fulfill({json:{connection:{source:'UNCONFIGURED',revision:0,provider:'oanda',environment:null,feed_id:'',
+   configured:false,state:'UNCONFIGURED',verified_at:null,last_error:null,available_symbols:[],missing_symbols:[],token_present:false,account_present:false},
+   owner_feeds:[],owner_feeds_unavailable:false}});
   if(body.action==='SAVE_SIGNAL_CONNECTION'){
    await credential?.saveGate;
    if(credential?.saveError)return route.fulfill({status:400,json:{error:credential.saveError}});
@@ -174,13 +177,22 @@ test('explicit service start does not turn a failed final readback into success'
 });
 
 
-test('Bybit source shows exact native Forex contracts without requesting a broker feed',async({page})=>{
+test('Bybit source preserves native contracts beside separate broker setup without changing settings',async({page})=>{
  const actions=await fixture(page,{bybitSource:true});await page.goto('/admin/telegram?tab=setup');
- await expect(page.getByRole('heading',{name:'Bybit Forex & Gold market data'})).toBeVisible();
- for(const symbol of ['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'])await expect(page.locator('#signal-forex-data-setup')).toContainText(symbol);
- await expect(page.getByLabel('OANDA personal access token')).toHaveCount(0);
- expect(actions.some(action=>action.action==='SIGNAL_FOREX_OVERVIEW')).toBe(false);
- expect(actions.some(action=>action.action.startsWith('SAVE_')||action.action==='scanner'||action.action==='set_release_schedule')).toBe(false);
+ const nativeHeading=page.getByRole('heading',{name:'Bybit Forex & Gold market data',exact:true});
+ await expect(nativeHeading).toBeVisible();
+ const native=nativeHeading.locator('..'),broker=page.locator('#signal-forex-data-setup');
+ for(const symbol of ['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'])await expect(native).toContainText(symbol);
+ await expect(native).toContainText('Bybit contracts keep their own source and costs.');
+ await expect(broker).not.toContainText('XAUUSDT');
+ await broker.locator('summary').click();
+ await expect(broker.getByLabel('Analysis price provider')).toHaveValue('oanda');
+ await expect(broker.getByRole('option',{name:'Existing owner MT5 feed',exact:true})).toHaveCount(1);
+ const token=broker.getByLabel('OANDA personal access token'),account=broker.getByLabel('OANDA account ID');
+ await expect(token).toBeVisible();await expect(token).toHaveValue('');await expect(token).toHaveAttribute('type','password');
+ await expect(account).toHaveValue('');await expect(account).toHaveAttribute('type','password');
+ await expect.poll(()=>actions.some(action=>action.action==='SIGNAL_FOREX_OVERVIEW')).toBe(true);
+ expect(actions.some(action=>action.action.startsWith('SAVE_')||action.action==='VERIFY_SIGNAL_FOREX_CONNECTION'||action.action==='scanner'||action.action==='set_release_schedule')).toBe(false);
 });
 
 
