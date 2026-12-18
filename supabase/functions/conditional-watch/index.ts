@@ -37,7 +37,7 @@ Deno.serve(async(req:Request)=>{
   const discovery={crypto:legacyDiscovery&&markets.includes('crypto'),forex:legacyDiscovery&&markets.includes('forex')};
   ai=await watchAiOpportunities(db,{runtime:trackingRuntime,drain:async()=>{
   const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');if(!url||!key)throw Error('AI_EXECUTION_DRAIN_CONFIGURATION_REQUIRED');
-  const response=await fetch(url+'/functions/v1/account-signal-authorization',{method:'POST',headers:{Authorization:'Bearer '+key,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'drain_ai',limit:10}),signal:AbortSignal.timeout(20000),redirect:'error'});
+  const response=await fetch(url+'/functions/v1/account-signal-authorization',{method:'POST',headers:{Authorization:'Bearer '+key,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'drain_ai'}),signal:AbortSignal.timeout(20000),redirect:'error'});
   if(!response.ok)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
   }}).catch(error=>({status:'HELD',reason:error instanceof Error&&/^[A-Z0-9_]+$/.test(error.message)?error.message:'AI_OPPORTUNITY_WATCH_UNAVAILABLE'}));
   const holds=ai?.results?.filter((r:any)=>r.hold||r.status==='HELD')??[];
