@@ -10,9 +10,10 @@ declare
   existing_view text;
 begin
   select count(*) into total_accounts from public.connected_execution_accounts;
-  if total_accounts <> 8 then
+  if total_accounts not in (0,8) then
     raise exception 'FRESH_LAUNCH_ACCOUNT_INVENTORY_CHANGED';
   end if;
+  if total_accounts=8 then
   select a.id into keep_account
   from public.connected_execution_accounts a
   join public.hashibot_profiles p on p.id=a.customer_id
@@ -33,13 +34,18 @@ begin
     where id<>keep_account and (execution_enabled or enabled or monitor_enabled or is_operational)) then
     raise exception 'LEGACY_ACTIVE_ACCOUNT_REQUIRES_MANUAL_REVIEW';
   end if;
+  end if;
   alter table public.connected_execution_accounts
     add column if not exists launch_archived_at timestamptz;
-  update public.connected_execution_accounts
-    set launch_archived_at=clock_timestamp()
-    where id<>keep_account and launch_archived_at is null;
-  get diagnostics archived_count = row_count;
-  if archived_count<>7 then
+  if total_accounts=8 then
+    update public.connected_execution_accounts
+      set launch_archived_at=clock_timestamp()
+      where id<>keep_account and launch_archived_at is null;
+    get diagnostics archived_count = row_count;
+  else
+    archived_count:=0;
+  end if;
+  if archived_count<>case when total_accounts=8 then 7 else 0 end then
     raise exception 'UNEXPECTED_ARCHIVED_ACCOUNT_COUNT';
   end if;
   select pg_get_viewdef('public.execution_accounts_safe'::regclass,true) into existing_view;
@@ -51,8 +57,8 @@ begin
   end if;
   execute 'create or replace view public.execution_accounts_safe as '
     || rtrim(existing_view,E' ;\n') || E'\n where launch_archived_at is null';
-  if (select count(*) from public.execution_accounts_safe)<>1 or
-     not exists(select 1 from public.execution_accounts_safe where id=keep_account) then
+  if (select count(*) from public.execution_accounts_safe) <> case when total_accounts=8 then 1 else 0 end or
+     (total_accounts=8 and not exists(select 1 from public.execution_accounts_safe where id=keep_account)) then
     raise exception 'ACTIVE_ACCOUNT_LISTING_POSTCHECK_FAILED';
   end if;
 end $archive$;
