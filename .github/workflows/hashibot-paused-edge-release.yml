@@ -1,0 +1,109 @@
+name: HashiBot paused Edge release (functions only)
+
+# This release is deliberately one-shot on merge, and manually repeatable.
+# It NEVER pushes migrations, enables schedules, or runs a business event.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hashibot-paused-edge-release.yml']
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Type DEPLOY_FUNCTIONS_PAUSED'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hashibot-supabase-production-release
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'push' || inputs.approval == 'DEPLOY_FUNCTIONS_PAUSED'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Confirm merged source and expected project
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor 994a61632f9c902e94802a27be2b7cb00a6a5ff4 HEAD
+          test -f supabase/config.toml
+          test -f supabase/migrations/20261218020100_bybit_originals.sql
+          test -f supabase/migrations/20261218020200_consumer_limits.sql
+          test -f supabase/migrations/20261218020300_bybit_controls.sql
+          test -f supabase/migrations/20261218020400_market_evidence.sql
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Verify source integrity and release gates
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check:edge-functions
+          npm run check:supabase-activation
+          npm run typecheck
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+
+      - name: Check linked hosted project, migration history and OFF state
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_YES: 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN:-}"
+          test -n "${SUPABASE_DB_PASSWORD:-}"
+          supabase link --project-ref uqiwbzfcntlcyyewawfc
+          supabase migration list --linked
+          supabase db query --linked --file .github/hashibot-edge-paused-preflight.sql
+          # Never call db push, schedule installers, or commercial/paid APIs.
+
+      - name: Protection-first coordinated function deployment
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Deploy only the impacted functions. Each is built from the checked-out
+          # repository including its real transitive imports, not partial MCP bundles.
+          functions=(
+            bybit-testnet-monitor
+            binance-testnet-execution
+            mt5-bridge
+            account-signal-authorization
+            phase-h-authority
+            phase-m-validation
+            telegram-send
+            conditional-watch
+            market-scanner
+            phase-o-agents
+          )
+          for fn in "${functions[@]}"; do
+            echo "::group::Deploy ${fn}"
+            supabase functions deploy "$fn" --project-ref uqiwbzfcntlcyyewawfc --use-api
+            echo "::endgroup::"
+          done
+          supabase functions list --project-ref uqiwbzfcntlcyyewawfc
+
+      - name: Reconfirm paused state after deployment
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_YES: 'true'
+        run: |
+          supabase db query --linked --file .github/hashibot-edge-paused-preflight.sql
+          echo "Edge deployment complete. GPT, Telegram publishing, schedules and execution remain OFF."
