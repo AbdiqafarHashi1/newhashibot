@@ -1,3 +1,4 @@
+import {BYBIT_TRADFI} from './bybit-opportunity-market.ts';
 import {AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,buildAiOpportunityInput,generateAiOpportunities,aiOpportunityEvidenceScope,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import {loadAiConsumerDemand,aiDemandAllowsFrame} from './ai-consumer-demand.ts';
@@ -26,7 +27,7 @@ export function aiOpportunityCandidates(program:AiOpportunityPolicy,roster:reado
  if(!activeAiOpportunityPolicy(program,now))return [];
  const frames=(['15m','5m','1h'] as const).filter(f=>program.frames.includes(f)&&(program.intraday_enabled||f!=='1h'));
  const permittedFrames=(row:AiRosterRow)=>frames.filter(f=>aiDemandAllowsFrame(scopes,row.market,row.symbol,f,program,catalog));
- const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&(r.market==='crypto'||AI_FOCUSED_FOREX_SYMBOLS.includes(r.symbol))&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
+ const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&(r.market==='crypto'||(program.bybit_first?BYBIT_TRADFI:AI_FOCUSED_FOREX_SYMBOLS).includes(r.symbol))&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
  return rows.map(row=>({row,frame:permittedFrames(row)[0]}));
 }
 /** Context coverage never expands executable permissions. Each distinct saved
@@ -64,11 +65,21 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   const occupied=program.mode==='PUBLISH'?await occupiedSymbols(db):new Set<string>();
   const candidates=aiOpportunityCandidates(program,roster,now,demand.scopes,catalog);
   const unoccupied=candidates.filter(x=>!occupied.has(x.row.market+':'+x.row.symbol));
-  const available=options.runtime?boundSignalCandidates(unoccupied,options.runtime):unoccupied;
+  // Rotate before applying the acquisition budget so the tail cannot starve.
+  const slot=Math.floor(now/(1000*program.min_interval_seconds));
+  const rotate=(market:string)=>{
+   const pool=unoccupied.filter(c=>c.row.market===market),start=slot%pool.length;
+   return pool.slice(start).concat(pool.slice(0,start));
+  };
+  const crypto=rotate('crypto'),fx=rotate('forex');
+  const ordered=program.bybit_first?Array.from({length:Math.max(crypto.length,fx.length)},(_,i)=>
+   (slot%2?[fx[i],crypto[i]]:[crypto[i],fx[i]]).filter(Boolean)).flat():unoccupied;
+  const bounded=options.runtime?boundSignalCandidates(ordered,options.runtime):ordered;
+  const available=program.bybit_first?bounded.slice(0,Math.min(program.max_symbols_per_pass,8)):bounded;
   if(!available.length)return {status:'HELD',reason:candidates.length?'AI_OPPORTUNITY_ROSTER_OCCUPIED':'AI_OPPORTUNITY_NO_PROFILE_COMPATIBLE_SYMBOLS',created:0};
-  const reader=createAiOpportunityFeed(db,{now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
+  const reader=createAiOpportunityFeed(db,{bybit:program.bybit_first,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const loaded=await Promise.all(available.map(async x=>({...x,result:await reader.load(x.row,x.frame)})));
-  const focused=focusedAiUniverse(loaded,program,clock()),selected=focused.selected;
+  const focused=program.bybit_first?{selected:loaded.filter(x=>x.result.observation),evidence:[]}:focusedAiUniverse(loaded,program,clock()),selected=focused.selected;
   if(!selected.length)return {status:'HELD',reason:loaded.some(x=>x.result.observation)?'AI_OPPORTUNITY_NO_ELIGIBLE_FOCUS':'AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE',created:0};
   // The per-pass reader reuses the screening frame. Every focused asset gets
   // genuine higher-timeframe history; four new15m bars are not substituted for

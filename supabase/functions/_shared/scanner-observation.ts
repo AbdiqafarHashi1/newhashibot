@@ -3,7 +3,7 @@ import {canonicalVipSymbol} from './vip-engine/unified-arbitration.ts';
 
 export interface ScannerObservation {
  id:string;symbol:string;sourceSymbol:string;channel:Channel;frame:Timeframe;
- source:'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';provider:string;identity:string;url:string|null;priceBasis:string;
+ source:'BYBIT_LINEAR_KLINES'|'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';provider:string;identity:string;url:string|null;priceBasis:string;
  closedAt:number;windowStart:number;bars:Bar[];strategyIds:string[];
  facts:{lastClose:number;previousClose:number;rangeHigh:number;rangeLow:number;mean20:number;mean50:number|null;atr14:number;
   windowChangePercent:number;volumeRatio:number|null;gapCount:number;meanAlignment:string};

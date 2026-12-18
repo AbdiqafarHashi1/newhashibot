@@ -1,0 +1,104 @@
+import {resolveBybitBaseUrl} from './bybit-v5-auth.ts';
+import {WIDTH,type Bar} from './vip-engine/types.ts';
+import {scannerObservation} from './scanner-observation.ts';
+import type {AiRosterRow,AiFeedResult} from './ai-opportunity-feed.ts';
+import type {AiContextFrame} from './ai-opportunity-multiframe.ts';
+
+const market=resolveBybitBaseUrl('live',()=>undefined)+'/v5/market/';
+export const BYBIT_SOURCE='BYBIT_LINEAR_KLINES';
+export const BYBIT_IDENTITY=market+'kline';
+export const BYBIT_BASIS='Bybit linear USDT perpetual · last trade';
+export const BYBIT_TRADFI=['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'];
+export const bybitSymbol=(symbol:string)=>symbol==='PEPEUSDT'?'1000PEPEUSDT':symbol;
+export function nativeMarket(symbol:string){
+ if(BYBIT_TRADFI.includes(symbol))return 'forex';
+ return /^[A-Z0-9]{2,16}USDT$/.test(symbol)&&!['EURUSDT','GBPUSDT','JPYUSDT'].includes(symbol)?'crypto':null;
+}
+const intervals={'5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'} as const;
+const requireData:(valid:unknown,reason:string)=>asserts valid=(valid,reason)=>{if(!valid)throw Error('BYBIT_'+reason);};
+function numeric(x:unknown,positive=true){
+ requireData(typeof x==='string'&&/^-?\d+(\.\d+)?$/.test(x)&&Number.isFinite(Number(x))&&(!positive||Number(x)>0),'INVALID_NUMBER');
+ return Number(x);
+}
+export function bybitContract(symbol:string,i:any){
+ const kind=nativeMarket(symbol);
+ requireData(kind&&i?.symbol===symbol&&i.status==='Trading'&&i.contractType==='LinearPerpetual'&&i.quoteCoin==='USDT'&&i.settleCoin==='USDT'
+  &&i.unifiedMarginTrade===true&&i.isPreListing===false&&i.symbolType===(kind==='crypto'?'':symbol==='XAUUSDT'?'commodity':'forex'),'UNSUPPORTED_LINEAR_CONTRACT');
+ const lots=i.lotSizeFilter;
+ const contract={symbol,tick:numeric(i.priceFilter?.tickSize),step:numeric(lots?.qtyStep),minQty:numeric(lots?.minOrderQty),
+  maxQty:numeric(lots?.maxMktOrderQty),minValue:numeric(lots?.minNotionalValue),maxLeverage:numeric(i.leverageFilter?.maxLeverage),fundingMinutes:i.fundingInterval as number};
+ requireData(contract.maxQty>=contract.minQty&&Number.isSafeInteger(contract.fundingMinutes)&&contract.fundingMinutes>=60&&contract.fundingMinutes<=1440,'CONTRACT_LIMITS_INVALID');
+ return contract;
+}
+type Contract=ReturnType<typeof bybitContract>;
+export function bybitBook(contract:Contract,ticker:any,at:number,now:number){
+ requireData(ticker?.symbol===contract.symbol&&Number.isSafeInteger(at)&&at<=now&&now-at<=15000,'STALE_BOOK');
+ const bid=numeric(ticker.bid1Price),ask=numeric(ticker.ask1Price),bidSize=numeric(ticker.bid1Size),askSize=numeric(ticker.ask1Size);
+ const nextFunding=numeric(ticker.nextFundingTime),fundingRate=numeric(ticker.fundingRate,false);
+ requireData(ask>=bid&&nextFunding>now&&nextFunding-at<=contract.fundingMinutes*60000&&Math.abs(fundingRate)<1,'MARKET_UNAVAILABLE');
+ return {...contract,at,bid,ask,bidSize,askSize,spreadBps:(ask-bid)/bid*10000,fundingRate,nextFunding,
+  turnover:numeric(ticker.turnover24h),openInterest:numeric(ticker.openInterest),mark:numeric(ticker.markPrice)};
+}
+export type BybitBook=ReturnType<typeof bybitBook>;
+export type BybitContext={book:BybitBook;daily:Bar[]};
+export function bybitBars(raw:any[],frame:keyof typeof intervals,now:number){
+ const w=WIDTH[frame],open=Math.floor(now/w)*w;
+ requireData(Array.isArray(raw)&&raw.length>=51&&raw.length<=500,'HISTORY_INCOMPLETE');
+ const bars=raw.map((r,i)=>{
+  requireData(Array.isArray(r)&&r.length===7&&numeric(r[0])===open-i*w,'CANDLE_GAP');
+  const o=numeric(r[1]),high=numeric(r[2]),low=numeric(r[3]),close=numeric(r[4]),volume=numeric(r[5],false);
+  requireData(high>=Math.max(o,close)&&low<=Math.min(o,close)&&volume>=0&&numeric(r[6],false)>=0,'CANDLE_INVALID');
+  return {at:open+(1-i)*w,open:o,high,low,close,volume};
+ });
+ const currentOpen={openedAt:new Date(open).toISOString(),price:bars.shift()!.open};
+ return {bars:bars.reverse(),currentOpen};
+}
+
+/** Pass-local bounded reads. Never forward credentials, accept redirects or switch venue. */
+export function bybitMarketReader(fetcher:typeof fetch,clock:()=>number){
+ const contracts=new Map<string,Promise<Contract>>(),books=new Map<string,Promise<BybitBook>>();
+ let active=0;
+ const waiters:(()=>void)[]=[];
+ async function get(path:'instruments-info'|'tickers'|'kline',symbol:string,frame?:keyof typeof intervals){
+  requireData(nativeMarket(symbol),'SYMBOL_INVALID');
+  if(active>=4)await new Promise<void>(resolve=>waiters.push(resolve));else active++;
+  try{
+   const params=new URLSearchParams({category:'linear',symbol,...(frame?{interval:intervals[frame],limit:'61'}:{})});
+   const response=await fetcher(market+path+'?'+params,{method:'GET',redirect:'error',signal:AbortSignal.timeout(6000)});
+   requireData(response.ok,'PUBLIC_HTTP_ERROR');
+   const body=await response.json(),result=body?.result,now=clock();
+   requireData(body?.retCode===0&&result?.category==='linear'&&Array.isArray(result.list)&&
+    (frame?result.symbol===symbol:result.list.length===1)&&Number.isSafeInteger(body.time)&&body.time<=now&&now-body.time<=15000,'PUBLIC_RESPONSE_UNAVAILABLE');
+   return {rows:result.list,time:body.time};
+  }finally{const next=waiters.shift();if(next)next();else active--;}
+ }
+ function contract(symbol:string){
+  if(!contracts.has(symbol))contracts.set(symbol,get('instruments-info',symbol).then(r=>bybitContract(symbol,r.rows[0])));
+  return contracts.get(symbol)!;
+ }
+ function quote(symbol:string,fresh=false){
+  if(fresh||!books.has(symbol))books.set(symbol,Promise.all([contract(symbol),get('tickers',symbol)]).then(([c,r])=>bybitBook(c,r.rows[0],r.time,clock())));
+  return books.get(symbol)!;
+ }
+ async function context(symbol:string):Promise<BybitContext>{
+  const [book,r]=await Promise.all([quote(symbol),get('kline',symbol,'1d')]);
+  return {book,daily:bybitBars(r.rows,'1d',clock()).bars.slice(-8)};
+ }
+ async function load(row:AiRosterRow,frame:AiContextFrame):Promise<AiFeedResult>{
+  const symbol=row.source_symbol;
+  const source={source:BYBIT_SOURCE,provider:'BYBIT',identity:BYBIT_IDENTITY,url:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS} as const;
+  const feed={...source,sourceSymbol:symbol,observedAt:new Date(clock()).toISOString(),bars:[]};
+  try{
+   requireData(symbol===bybitSymbol(row.symbol)&&row.market===nativeMarket(symbol),'ROSTER_MISMATCH');
+   const r=await get('kline',symbol,frame),now=clock();
+   const candles=bybitBars(r.rows,frame,now);
+   const observation=scannerObservation(symbol,row.market==='crypto'?'vip_crypto':'vip_forex_gold',frame,candles.bars,source,[],now);
+   requireData(observation&&observation.symbol===row.symbol,'OBSERVATION_INVALID');
+   return {observation,feed:{...feed,...candles,observedAt:new Date(r.time).toISOString()},error:null};
+  }catch(e){
+   const error=e instanceof Error&&/^BYBIT_[A-Z_]+$/.test(e.message)?e.message:'BYBIT_EVIDENCE_UNAVAILABLE';
+   return {observation:null,feed:{...feed,error},error};
+  }
+ }
+ return {context,quote,load};
+}

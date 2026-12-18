@@ -7,7 +7,7 @@ export interface AiOpportunityManagement {kind:'FULL_TARGET'|'TP1_THEN_RUNNER';t
 export interface AiOpportunityPlan {
  schema:typeof AI_OPPORTUNITY_CONTRACT;origin:'AI_ORIGIN';id:string;policyVersion:number;
  market:'crypto'|'forex';symbol:string;sourceSymbol:string;timeframe:AiOpportunityFrame;track:'SCALP'|'INTRADAY';side:'buy'|'sell';
- source:{source:'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';provider:string;identity:string;priceBasis:string;instrumentType:'SPOT'|'USDT_PERPETUAL'|'FOREX_CFD';observationId:string;closedAt:string};
+ source:{source:'BYBIT_LINEAR_KLINES'|'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';provider:string;identity:string;priceBasis:string;instrumentType:'SPOT'|'USDT_PERPETUAL'|'FOREX_CFD';observationId:string;closedAt:string};
  confirmation:{kind:'CLOSED_CANDLE';operator:'ABOVE'|'BELOW';price:number};
  entry:{kind:'NEXT_OBSERVED_OPEN';maxChaseR:number};stop:number;tp1:number;tp2:number;
  management:AiOpportunityManagement;expiresAt:string;maxHoldBars:number;setupFamily:string;thesis:string;invalidationReason:string;evidenceIds:string[];

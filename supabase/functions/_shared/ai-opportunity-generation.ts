@@ -12,7 +12,7 @@ export const AI_OPPORTUNITY_DECISION_POLICY=Object.freeze({minimumPlans:0,defaul
 export const AI_OPPORTUNITY_MAX_INPUT_BYTES=110_000;
 export interface AiOpportunityContextOmission {id:string;kind:string;reason:'STALE_CONTEXT'|'DUPLICATE_CONTEXT'|'SUPERSEDED_MARKET_REPORT'|'CONTEXT_RECORD_LIMIT'|'CONTEXT_BYTE_BUDGET'}
 export interface AiOpportunityPolicy {
- id:number;version:number;mode:'OFF'|'SHADOW'|'PUBLISH';enabled_markets:('crypto'|'forex')[];frames:AiOpportunityFrame[];scalp_enabled:boolean;intraday_enabled:boolean;
+ bybit_first?:boolean;swing_enabled?:boolean;id:number;version:number;mode:'OFF'|'SHADOW'|'PUBLISH';enabled_markets:('crypto'|'forex')[];frames:AiOpportunityFrame[];scalp_enabled:boolean;intraday_enabled:boolean;
  max_symbols_per_pass:number;max_plans_per_run:number;daily_generation_limit:number;min_interval_seconds:number;
  timeout_ms:number;max_output_tokens:number;free_sample_every:number;approved_by:string|null;approved_at:string|null;valid_until:string|null;
 }
