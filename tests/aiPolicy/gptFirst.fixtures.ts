@@ -12,7 +12,7 @@ export const publicMock:typeof fetch=async url=>{
   :[u.pathname.endsWith('tickers')?ticker(symbol,now):instrument(symbol)];
  return Response.json({retCode:0,time:now,result:{category:'linear',symbol,list}});
 };
-export async function packet(policy:AiOpportunityPolicy={...opportunityPolicy(),bybit_first:true,swing_enabled:true}){
+export async function packet(policy:AiOpportunityPolicy={...opportunityPolicy(),bybit_first:true,swing_enabled:true},signalOnly=false){
  const reader=bybitMarketReader(publicMock,()=>now);
  const assets=await Promise.all(symbols.map(async symbol=>{
   const acquired=await Promise.all(AI_CONTEXT_FRAMES.map(async frame=>{
@@ -22,7 +22,7 @@ export async function packet(policy:AiOpportunityPolicy={...opportunityPolicy(),
   const triggers=acquired.flatMap(x=>x.observation&&x.observation.frame!=='4h'?[x.observation]:[]);
   return {triggers,context:buildAiMultiTimeframeContext(acquired,triggers,now),bybit:await reader.context(symbol)};
  }));
- const input=await buildAiOpportunityInput(assets.flatMap(x=>x.triggers),policy,now,{requested:2,failed:[],...opportunityConsumerOptions(symbols),multiTimeframe:assets.map(x=>x.context),bybit:assets.map(x=>x.bybit)});
+ const input=await buildAiOpportunityInput(assets.flatMap(x=>x.triggers),policy,now,{requested:2,failed:[],...opportunityConsumerOptions(symbols,signalOnly?['SIGNAL_CRYPTO']:undefined),multiTimeframe:assets.map(x=>x.context),bybit:assets.map(x=>x.bybit)});
  const response=await opportunityResponse(input),output=response.structured as any;
  const row={...output.plans[0],rank:1,rankReason:'Strongest support and tighter spread with fresh evidence.',entryKind:'IMMEDIATE',confirmationPrice:99.9,stop:94.9,tp1:104.9,tp2:109.9,rewardR:1.5,maxSpreadBps:5,maxFundingBps:20,watchBars:1};
  const second=input.observations[3].id;

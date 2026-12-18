@@ -10,7 +10,7 @@ export interface AiOpportunityPlan {
  market:'crypto'|'forex';symbol:string;sourceSymbol:string;timeframe:AiOpportunityFrame;track:'SCALP'|'INTRADAY'|'SWING';side:'buy'|'sell';
  source:{source:'BYBIT_LINEAR_KLINES'|'BINANCE_SPOT_KLINES'|'BINANCE_USDM_KLINES'|'SIGNAL_FOREX_READER';provider:string;identity:string;priceBasis:string;instrumentType:'SPOT'|'USDT_PERPETUAL'|'FOREX_CFD';observationId:string;closedAt:string};
  confirmation:{kind:'CLOSED_CANDLE';operator:'ABOVE'|'BELOW';price:number};
- decision?:{schema:'bybit-decision/v1';entryKind:'IMMEDIATE'|'CONDITIONAL';rank:number;rankReason:string;rewardR:number;
+ decision?:{schema:'bybit-decision/v1'|'binance-analysis/v1';entryKind:'IMMEDIATE'|'CONDITIONAL';rank:number;rankReason:string;rewardR:number;
   maxSpreadBps:number;maxFundingBps:number;confirmedClose:number;rankExpiresAt:string};
  entry:{kind:'NEXT_OBSERVED_OPEN'|'CURRENT_QUOTE';maxChaseR:number};stop:number;tp1:number;tp2:number;
  management:AiOpportunityManagement;expiresAt:string;maxHoldBars:number;setupFamily:string;thesis:string;invalidationReason:string;evidenceIds:string[];
@@ -51,12 +51,15 @@ export function validateAiOpportunityPlan(value:unknown):asserts value is AiOppo
  if(p.schema!==AI_OPPORTUNITY_CONTRACT||p.origin!=='AI_ORIGIN'||!uuid(p.id)||!Number.isInteger(p.policyVersion)||p.policyVersion<1||!['crypto','forex'].includes(p.market)||!w||!['SCALP','INTRADAY','SWING'].includes(p.track)||!['buy','sell'].includes(p.side)||!/^[A-Z0-9]{3,24}$/.test(p.symbol)||!/^[A-Za-z0-9_.-]{3,40}$/.test(p.sourceSymbol))throw Error('AI_OPPORTUNITY_SCOPE_INVALID');
  if(!exact(s,['source','provider','identity','priceBasis','instrumentType','observationId','closedAt'])||!text(s.provider,80)||!text(s.identity,500)||!text(s.priceBasis,160)||!text(s.observationId,240)||!Number.isFinite(aiTime(s.closedAt))||aiTime(s.closedAt)%w!==0)throw Error('AI_OPPORTUNITY_SOURCE_INVALID');
  const d=p.decision;
- if(s.source===BYBIT_SOURCE){
+ const analysis=d?.schema==='binance-analysis/v1';
+ if(s.source===BYBIT_SOURCE||analysis){
   if(!profiled||!ranked||!exact(d,['schema','entryKind','rank','rankReason','rewardR','maxSpreadBps','maxFundingBps','confirmedClose','rankExpiresAt'])
-   ||d.schema!=='bybit-decision/v1'||!['IMMEDIATE','CONDITIONAL'].includes(d.entryKind)||!Number.isInteger(d.rank)||d.rank<1||d.rank>6||!text(d.rankReason,400)||d.rankReason.length<8
+   ||(!analysis&&d.schema!=='bybit-decision/v1')||!['IMMEDIATE','CONDITIONAL'].includes(d.entryKind)||!Number.isInteger(d.rank)||d.rank<1||d.rank>6||!text(d.rankReason,400)||d.rankReason.length<8
    ||!price(d.rewardR)||!price(d.confirmedClose)||!price(d.maxSpreadBps)||d.maxSpreadBps>10||!price(d.maxFundingBps)||d.maxFundingBps>30
    ||!Number.isFinite(aiTime(d.rankExpiresAt))||aiTime(d.rankExpiresAt)>aiTime(p.expiresAt)||aiTime(d.rankExpiresAt)<=aiTime(v?.generatedAt)
-   ||s.provider!=='BYBIT'||s.identity!==BYBIT_IDENTITY||s.priceBasis!==BYBIT_BASIS||s.instrumentType!=='USDT_PERPETUAL'||nativeMarket(p.sourceSymbol)!==p.market||bybitSymbol(p.symbol)!==p.sourceSymbol)
+   ||(analysis?s.provider!=='BINANCE'||s.source!=='BINANCE_USDM_KLINES'||p.market!=='crypto'||p.track==='SWING'||
+     s.identity!=='https://fapi.binance.com/fapi/v1/klines'||s.priceBasis!=='Binance USDT perpetual trade price · reference':
+     s.provider!=='BYBIT'||s.identity!==BYBIT_IDENTITY||s.priceBasis!==BYBIT_BASIS)||s.instrumentType!=='USDT_PERPETUAL'||nativeMarket(p.sourceSymbol)!==p.market||bybitSymbol(p.symbol)!==p.sourceSymbol)
    throw Error('AI_BYBIT_DECISION_INVALID');
  }else if(ranked||p.track==='SWING'||(p.market==='crypto'&&!((s.source==='BINANCE_SPOT_KLINES'&&s.instrumentType==='SPOT')||(s.source==='BINANCE_USDM_KLINES'&&s.instrumentType==='USDT_PERPETUAL')))||(p.market==='forex'&&(s.source!=='SIGNAL_FOREX_READER'||s.instrumentType!=='FOREX_CFD')))throw Error('AI_OPPORTUNITY_INSTRUMENT_INVALID');
  if(!exact(p.confirmation,['kind','operator','price'])||p.confirmation.kind!=='CLOSED_CANDLE'||p.confirmation.operator!==(p.side==='buy'?'ABOVE':'BELOW')||!price(p.confirmation.price)||!exact(p.entry,['kind','maxChaseR'])||p.entry.kind!==(d?.entryKind==='IMMEDIATE'?'CURRENT_QUOTE':'NEXT_OBSERVED_OPEN')||!price(p.entry.maxChaseR)||p.entry.maxChaseR>1||![p.stop,p.tp1,p.tp2].every(price))throw Error('AI_OPPORTUNITY_GEOMETRY_INVALID');
@@ -86,7 +89,7 @@ export function validateAiExecutionManagement(value:unknown):asserts value is Ai
  if(!exact(value,['schema','opportunityId','planHash','kind','tp1Fraction','breakEvenAfterTp1','maxHoldingSeconds'])||value.schema!=='ai-execution-management/v1'||!uuid(value.opportunityId)||!hash(value.planHash)||!Number.isInteger(value.maxHoldingSeconds)||value.maxHoldingSeconds<300||value.maxHoldingSeconds>259200||typeof value.breakEvenAfterTp1!=='boolean'||(value.kind==='FULL_TARGET'?(value.tp1Fraction!==1||value.breakEvenAfterTp1):(value.kind!=='TP1_THEN_RUNNER'||!price(value.tp1Fraction)||value.tp1Fraction>=1)))throw Error('AI_IMMUTABLE_MANAGEMENT_REQUIRED');
 }
 export function aiManagementForOpportunity(plan:AiOpportunityPlan):AiExecutionManagement {
- validateAiOpportunityPlan(plan);
+ validateAiOpportunityPlan(plan);if(plan.decision?.schema==='binance-analysis/v1')throw Error('AI_ANALYSIS_ONLY');
  return {schema:'ai-execution-management/v1',opportunityId:plan.id,planHash:plan.provenance.planHash,...plan.management,maxHoldingSeconds:plan.maxHoldBars*AI_FRAME_MS[plan.timeframe]/1000};
 }
 export function aiMappedPrice(plan:AiOpportunityPlan,value:number,role:'STOP'|'TP1'|'TP2',mapping:AiPriceMapping):number {

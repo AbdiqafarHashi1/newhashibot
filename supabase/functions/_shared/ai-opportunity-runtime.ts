@@ -1,3 +1,5 @@
+import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
+import {allowAlternate,alternateEvidence,compareSources,type AlternateContext} from './opportunity-fallback.ts';
 import {BYBIT_TRADFI} from './bybit-opportunity-market.ts';
 import {AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,buildAiOpportunityInput,generateAiOpportunities,aiOpportunityEvidenceScope,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
@@ -78,14 +80,18 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   const bounded=options.runtime?boundSignalCandidates(ordered,options.runtime):ordered;
   const available=program.bybit_first?bounded.slice(0,Math.min(program.max_symbols_per_pass,8)):bounded;
   if(!available.length)return {status:'HELD',reason:candidates.length?'AI_OPPORTUNITY_ROSTER_OCCUPIED':'AI_OPPORTUNITY_NO_PROFILE_COMPATIBLE_SYMBOLS',created:0};
-  const reader=createAiOpportunityFeed(db,{bybit:program.bybit_first,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
+  const market=program.bybit_first?await data(db.rpc('ai_market_context',{p_symbols:available.map(x=>x.row.source_symbol)}),'AI_MARKET_CONTEXT_REQUIRED'):null;
+  if(program.bybit_first&&market?.rights?.BYBIT!==true)return {status:'HELD',reason:'MARKET_COMMERCIAL_PERMISSION_REQUIRED',created:0};
+  const windows=new CandleWindows(market?.windows??{}),queue=new PublicMarketQueue('BYBIT',options.fetcher??fetch,clock,market?.health?.BYBIT);
+  const reader=createAiOpportunityFeed(db,{queue,windows,bybit:program.bybit_first,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const loaded=await Promise.all(available.map(async x=>({...x,result:await reader.load(x.row,x.frame)})));
   const focused=program.bybit_first?{selected:loaded.filter(x=>x.result.observation),evidence:[]}:focusedAiUniverse(loaded,program,clock()),selected=focused.selected;
-  if(!selected.length)return {status:'HELD',reason:loaded.some(x=>x.result.observation)?'AI_OPPORTUNITY_NO_ELIGIBLE_FOCUS':'AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE',created:0};
+  if(!program.bybit_first&&!selected.length)return {status:'HELD',reason:loaded.some(x=>x.result.observation)?'AI_OPPORTUNITY_NO_ELIGIBLE_FOCUS':'AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE',created:0};
   // The per-pass reader reuses the screening frame. Every focused asset gets
   // genuine higher-timeframe history; four new15m bars are not substituted for
   // the1h/4h series. An incomplete asset is held without poisoning other assets.
-  const histories=await Promise.all(selected.map(async x=>{
+  type History=typeof selected[number]&{acquired:AiContextAcquisition[];triggers:ScannerObservation[];context?:Awaited<ReturnType<typeof reader.bybit.context>>;error:string|null};
+  let histories:History[]=await Promise.all(selected.map(async x=>{
    const acquired:AiContextAcquisition[]=await Promise.all(AI_CONTEXT_FRAMES.map(async frame=>{const r=await reader.load(x.row,frame);return {observation:r.observation,bars:r.feed.bars,error:r.error};}));
    const permitted=aiOpportunityTriggerFrames(program,x.row,demand.scopes,catalog);
    const triggers=acquired.flatMap(r=>r.observation&&permitted.includes(r.observation.frame as AiOpportunityFrame)?[r.observation]:[]);
@@ -95,6 +101,30 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
     buildAiMultiTimeframeContext(acquired,triggers,clock());return {...x,acquired,triggers,context,error:null};}
    catch(error){return {...x,acquired,triggers:[] as ScannerObservation[],error:code(error)};}
   }));
+  let analysisOnly:AlternateContext|undefined;
+  const backup=new PublicMarketQueue('BINANCE',options.fetcher??fetch,clock,market?.health?.BINANCE);
+  if(program.bybit_first){
+   const good=histories.flatMap(x=>x.triggers);
+   if(good.length)queue.healthy(Math.max(...good.map(o=>o.closedAt)));
+   // A single alternate crypto instrument is the entire shadow batch. No
+   // extra paid call and no blending, even if some primary assets failed.
+   const target=loaded.find(x=>x.row.market==='crypto');
+   if(!good.length&&target&&allowAlternate(program.mode,market.rights?.BINANCE===true,queue.receipt)){
+    try{
+     const {acquired,context}=await alternateEvidence(target.row,backup,windows);
+     const primary=target.result.observation;
+     const same=acquired.find(x=>x.observation.frame===primary?.frame)?.observation;
+     if(primary&&same&&primary.closedAt===same.closedAt)compareSources(primary.facts.lastClose,same.facts.lastClose);
+     const permitted=aiOpportunityTriggerFrames(program,target.row,demand.scopes,catalog);
+     const triggers=acquired.map(x=>x.observation).filter(o=>permitted.includes(o.frame as AiOpportunityFrame));
+     buildAiMultiTimeframeContext(acquired,triggers,clock());
+     histories=[{...target,acquired,triggers,error:null}];analysisOnly=context;
+    }catch(err){backup.failed(code(err));}
+   }
+   const health={BYBIT:{...queue.receipt,status:good.length?(histories.length===loaded.length&&histories.every(h=>!h.error)?'PRIMARY_HEALTHY':'DEGRADED'):'UNAVAILABLE'},
+    ...(backup.receipt.weight?{BINANCE:{...backup.receipt,status:analysisOnly?'FALLBACK_HEALTHY':'UNAVAILABLE'}}:{})};
+   await data(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:health}),'AI_MARKET_RECEIPT_FAILED');
+  }
   const observations=histories.flatMap(x=>x.triggers);
   if(!observations.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MULTIFRAME_EVIDENCE_UNAVAILABLE',created:0,
    coverage:{requested:selected.length,available:0,failed:histories.map(x=>x.row.symbol+':'+x.error)}};
@@ -107,15 +137,21 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   const multiTimeframe=histories.filter(x=>x.triggers.some(o=>unreviewed.includes(o.id)))
    .map(x=>buildAiMultiTimeframeContext(x.acquired,x.triggers.filter(o=>unreviewed.includes(o.id)),clock()));
   const news=await db.from('intelligence_events').select('metadata,created_at,event_type').gte('created_at',new Date(now-6*3600000).toISOString()).order('created_at',{ascending:false}).limit(12);
-  const context=await loadAiOpportunityContext(db,[...new Set(selected.map(x=>x.row.market))],clock());
+  const context=await loadAiOpportunityContext(db,[...new Set(histories.map(x=>x.row.market))],clock());
   const trendContext=focused.evidence.filter(e=>freshObservations.some(o=>o.symbol===e.symbol));
-  input=await buildAiOpportunityInput(freshObservations,program,clock(),{requested:selected.length,failed:[...loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),...histories.filter(x=>x.error).map(x=>x.row.symbol+':'+x.error),...observations.filter(o=>!unreviewed.includes(o.id)).map(o=>o.symbol+':'+o.frame+':ALREADY_REVIEWED_EVIDENCE')],newsRows:news.error?[]:news.data,
+  input=await buildAiOpportunityInput(freshObservations,program,clock(),{analysisOnly,requested:program.bybit_first?available.length:selected.length,failed:[...loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),...histories.filter(x=>x.error).map(x=>x.row.symbol+':'+x.error),...observations.filter(o=>!unreviewed.includes(o.id)).map(o=>o.symbol+':'+o.frame+':ALREADY_REVIEWED_EVIDENCE')],newsRows:news.error?[]:news.data,
    bybit:histories.flatMap(x=>'context' in x&&x.context&&x.triggers.some(o=>unreviewed.includes(o.id))?[x.context]:[]),context:[...trendContext,...context],multiTimeframe,ownerGuidance,consumerCatalog:catalog,
    consumerProfileIds:demand.scopes.map(scope=>scope.profileId),consumerScopes:demand.scopes.map(({profileId,symbols})=>({profileId,symbols}))});
   const sourceScope=aiOpportunityEvidenceScope(input),inputHash=await aiOpportunityHash(input),sourceKey=await aiOpportunityHash(sourceScope);
   const claim=await data(db.rpc('begin_ai_opportunity_generation',{p_input_hash:inputHash,p_source_key:sourceKey,p_input:input,p_input_canonical:canonicalAiValue(input),p_policy_version:program.version,p_source_canonical:canonicalAiValue(sourceScope)}),'AI_OPPORTUNITY_CLAIM_UNAVAILABLE');
   if(claim?.state!=='CLAIMED')return {status:claim?.state??'HELD',reason:claim?.reason??'AI_OPPORTUNITY_ALREADY_CLAIMED',created:0};run=claim.run;
   const result=await (options.generate??generateAiOpportunities)(db,input,program,undefined,clock);
+  if(input.analysisOnly){
+   // Archive the hashed research alongside the single paid receipt only.
+   await data(db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:result.response.generationId,
+    p_plans:[],p_response:{...result.response,analysisOnly:result.plans},p_reason:null}),'AI_OPPORTUNITY_COMMIT_UNAVAILABLE');
+   return {status:'HELD',reason:'BINANCE_ANALYSIS_ONLY',created:0,coverage:input.coverage};
+  }
   const admitted=await Promise.all(result.plans.map(async plan=>{
    const unsigned=structuredClone(plan);unsigned.provenance.planHash='';
    const source=input.observations.find((o:ScannerObservation)=>o.id===plan.source.observationId);

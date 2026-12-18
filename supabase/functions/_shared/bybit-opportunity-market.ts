@@ -1,3 +1,4 @@
+import {PublicMarketQueue,CandleWindows} from './opportunity-transport.ts';
 import {resolveBybitBaseUrl} from './bybit-v5-auth.ts';
 import {WIDTH,type Bar} from './vip-engine/types.ts';
 import {scannerObservation} from './scanner-observation.ts';
@@ -55,22 +56,27 @@ export function bybitBars(raw:any[],frame:keyof typeof intervals,now:number){
 }
 
 /** Pass-local bounded reads. Never forward credentials, accept redirects or switch venue. */
-export function bybitMarketReader(fetcher:typeof fetch,clock:()=>number){
+const warm=new WeakMap<typeof fetch,CandleWindows>();
+export function bybitMarketReader(fetcher:typeof fetch,clock:()=>number,queue=new PublicMarketQueue('BYBIT',fetcher,clock),windows=warm.get(fetcher)??new CandleWindows()){
+ warm.set(fetcher,windows);
  const contracts=new Map<string,Promise<Contract>>(),books=new Map<string,Promise<BybitBook>>();
- let active=0;
- const waiters:(()=>void)[]=[];
- async function get(path:'instruments-info'|'tickers'|'kline',symbol:string,frame?:keyof typeof intervals){
+ async function get(path:'instruments-info'|'tickers'|'kline',symbol:string,frame?:keyof typeof intervals,limit=61){
   requireData(nativeMarket(symbol),'SYMBOL_INVALID');
-  if(active>=4)await new Promise<void>(resolve=>waiters.push(resolve));else active++;
-  try{
-   const params=new URLSearchParams({category:'linear',symbol,...(frame?{interval:intervals[frame],limit:'61'}:{})});
-   const response=await fetcher(market+path+'?'+params,{method:'GET',redirect:'error',signal:AbortSignal.timeout(6000)});
-   requireData(response.ok,'PUBLIC_HTTP_ERROR');
-   const body=await response.json(),result=body?.result,now=clock();
-   requireData(body?.retCode===0&&result?.category==='linear'&&Array.isArray(result.list)&&
-    (frame?result.symbol===symbol:result.list.length===1)&&Number.isSafeInteger(body.time)&&body.time<=now&&now-body.time<=15000,'PUBLIC_RESPONSE_UNAVAILABLE');
-   return {rows:result.list,time:body.time};
-  }finally{const next=waiters.shift();if(next)next();else active--;}
+  const params=new URLSearchParams({category:'linear',symbol,...(frame?{interval:intervals[frame],limit:String(limit)}:{})});
+  const body=await queue.read(path,params),result=body?.result,now=clock();
+  requireData(body?.retCode===0&&result?.category==='linear'&&Array.isArray(result.list)&&
+    (frame?result.symbol===symbol:result.list.length===1)&&Number.isSafeInteger(body.time),'PUBLIC_RESPONSE_UNAVAILABLE');
+  if(body.time>now||now-body.time>15000){
+   queue.failed(body.time>now?'MARKET_CLOCK_SKEW':'MARKET_STALE');
+   throw Error(body.time>now?'BYBIT_CLOCK_SKEW':'BYBIT_STALE_RESPONSE');
+  }
+  return {rows:result.list,time:body.time};
+ }
+ async function history(symbol:string,frame:keyof typeof intervals){
+  const rows=await windows.read('BYBIT:'+symbol+':'+frame,WIDTH[frame],clock(),
+   async n=>(await get('kline',symbol,frame,n)).rows,r=>bybitBars(r,frame,clock()));
+  const value=bybitBars(rows,frame,clock());
+  return value;
  }
  function contract(symbol:string){
   if(!contracts.has(symbol))contracts.set(symbol,get('instruments-info',symbol).then(r=>bybitContract(symbol,r.rows[0])));
@@ -81,8 +87,8 @@ export function bybitMarketReader(fetcher:typeof fetch,clock:()=>number){
   return books.get(symbol)!;
  }
  async function context(symbol:string):Promise<BybitContext>{
-  const [book,r]=await Promise.all([quote(symbol),get('kline',symbol,'1d')]);
-  return {book,daily:bybitBars(r.rows,'1d',clock()).bars.slice(-8)};
+  const [book,r]=await Promise.all([quote(symbol),history(symbol,'1d')]);
+  return {book,daily:r.bars.slice(-8)};
  }
  async function load(row:AiRosterRow,frame:AiContextFrame):Promise<AiFeedResult>{
   const symbol=row.source_symbol;
@@ -90,15 +96,14 @@ export function bybitMarketReader(fetcher:typeof fetch,clock:()=>number){
   const feed={...source,sourceSymbol:symbol,observedAt:new Date(clock()).toISOString(),bars:[]};
   try{
    requireData(symbol===bybitSymbol(row.symbol)&&row.market===nativeMarket(symbol),'ROSTER_MISMATCH');
-   const r=await get('kline',symbol,frame),now=clock();
-   const candles=bybitBars(r.rows,frame,now);
+   const candles=await history(symbol,frame),now=clock();
    const observation=scannerObservation(symbol,row.market==='crypto'?'vip_crypto':'vip_forex_gold',frame,candles.bars,source,[],now);
    requireData(observation&&observation.symbol===row.symbol,'OBSERVATION_INVALID');
-   return {observation,feed:{...feed,...candles,observedAt:new Date(r.time).toISOString()},error:null};
+   return {observation,feed:{...feed,...candles,observedAt:new Date(now).toISOString()},error:null};
   }catch(e){
    const error=e instanceof Error&&/^BYBIT_[A-Z_]+$/.test(e.message)?e.message:'BYBIT_EVIDENCE_UNAVAILABLE';
    return {observation:null,feed:{...feed,error},error};
   }
  }
- return {context,quote,load};
+ return {context,quote,load,queue,windows};
 }

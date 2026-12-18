@@ -20,7 +20,7 @@ const iso=(n:number)=>new Date(n).toISOString();
 // Independent market admission. Account sizing, signed costs and fills remain separate.
 export function validateBybitEntry(plan:AiOpportunityPlan,q:BybitBook|undefined,now:number){
  const d=plan.decision;
- if(!d||!q||q.symbol!==plan.sourceSymbol||!Number.isFinite(now)||!Number.isSafeInteger(q.at)||now<q.at||now-q.at>15000
+ if(!d||d.schema!=='bybit-decision/v1'||!q||q.symbol!==plan.sourceSymbol||!Number.isFinite(now)||!Number.isSafeInteger(q.at)||now<q.at||now-q.at>15000
    ||q.at<aiTime(plan.provenance.generatedAt)||now>=aiTime(d.rankExpiresAt)||now>=aiTime(plan.expiresAt)
    ||![q.bid,q.ask,q.askSize,q.bidSize,q.turnover,q.openInterest,q.fundingMinutes,q.minQty,q.minValue,q.mark,q.tick].every(n=>Number.isFinite(n)&&n>0)
    ||q.ask<q.bid||(q.ask-q.bid)/q.bid*10000>d.maxSpreadBps||!Number.isFinite(q.fundingRate)||!(q.nextFunding>now))
@@ -46,7 +46,7 @@ export function validateBybitEntry(plan:AiOpportunityPlan,q:BybitBook|undefined,
  return price;
 }
 export function initialAiOpportunityState(plan:AiOpportunityPlan,book?:BybitBook,now=Date.now()):AiOpportunityState {
- validateAiOpportunityPlan(plan);
+ validateAiOpportunityPlan(plan);if(plan.decision?.schema==='binance-analysis/v1')throw Error('AI_ANALYSIS_ONLY');
  const state:AiOpportunityState={schema:'ai-opportunity-state/v1',opportunityId:plan.id,planHash:plan.provenance.planHash,version:1,status:'WATCH',
   lastClosedAt:plan.source.closedAt,confirmedAt:null,entryObservedAt:null,entryPrice:null,tp1Reached:false,tp1ReachedAt:null,
   closedAt:null,closeReason:null,evaluatedAt:plan.provenance.generatedAt,holdReason:null};
@@ -58,7 +58,7 @@ export function initialAiOpportunityState(plan:AiOpportunityPlan,book?:BybitBook
  return state;
 }
 export function validateAiOpportunityState(plan:AiOpportunityPlan,value:unknown):asserts value is AiOpportunityState {
- validateAiOpportunityPlan(plan);
+ validateAiOpportunityPlan(plan);if(plan.decision?.schema==='binance-analysis/v1')throw Error('AI_ANALYSIS_ONLY');
  if(!aiObject(value)||value.schema!=='ai-opportunity-state/v1'||value.opportunityId!==plan.id||value.planHash!==plan.provenance.planHash||!Number.isInteger(value.version)||value.version<1||!['WATCH','ARMED','ACTIVE','CLOSED','INVALIDATED','EXPIRED'].includes(value.status)||typeof value.tp1Reached!=='boolean')throw Error('AI_OPPORTUNITY_STATE_INVALID');
  const s=value as AiOpportunityState,w=AI_FRAME_MS[plan.timeframe],last=aiTime(s.lastClosedAt),evaluated=aiTime(s.evaluatedAt),source=aiTime(plan.source.closedAt),confirmation=aiTime(s.confirmedAt),observed=aiTime(s.entryObservedAt);
  if(!Number.isFinite(last)||last<source||last%w!==0||!Number.isFinite(evaluated)||evaluated<aiTime(plan.provenance.generatedAt)||last>evaluated||!(s.holdReason===null||typeof s.holdReason==='string'))throw Error('AI_OPPORTUNITY_STATE_CLOCK_INVALID');

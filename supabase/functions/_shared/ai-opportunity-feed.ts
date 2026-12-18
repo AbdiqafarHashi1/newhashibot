@@ -1,3 +1,5 @@
+import type {PublicMarketQueue,CandleWindows} from './opportunity-transport.ts';
+import {validateBybitEntry} from './ai-opportunity-lifecycle.ts';
 import {bybitMarketReader,BYBIT_SOURCE,BYBIT_BASIS,BYBIT_IDENTITY} from './bybit-opportunity-market.ts';
 import {aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {AI_CONTEXT_FRAME_MS,type AiContextFrame} from './ai-opportunity-multiframe.ts';
@@ -15,9 +17,9 @@ export interface AiFeedResult {observation:ScannerObservation|null;feed:AiOpport
 export interface AiOpportunitySourceQuote {provider:string;identity:string;symbol:string;instrumentType:AiOpportunityPlan['source']['instrumentType'];priceBasis:string;quoteCurrency:string;price:number;observedAt:string;expiresAt:string}
 const safeError=(error:unknown)=>error instanceof Error&&/^[A-Z][A-Z0-9_]{3,160}$/.test(error.message)?error.message:'AI_OPPORTUNITY_FEED_UNAVAILABLE';
 /** Fixed read-only feed endpoints; a configured source never silently switches during tracking. */
-export function createAiOpportunityFeed(db:any,options:{bybit?:boolean;now?:number;clock?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader}={}){
+export function createAiOpportunityFeed(db:any,options:{queue?:PublicMarketQueue;windows?:CandleWindows;bybit?:boolean;now?:number;clock?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader}={}){
  const now=options.now??Date.now(),fetcher=options.fetcher??fetch,cache=new Map<string,Promise<AiFeedResult>>();
- const bybit=bybitMarketReader(fetcher,options.clock??(()=>now));
+ const bybit=bybitMarketReader(fetcher,options.clock??(()=>now),options.queue,options.windows);
  let forexPending:Promise<SignalForexReader>|undefined;
  const forexReader=()=>forexPending??=options.forexReader?Promise.resolve(options.forexReader):createConfiguredSignalForexReader(db,{now,fetcher,clock:options.clock});
  function load(row:AiRosterRow,frame:AiContextFrame,source?:AiOpportunityPlan['source']):Promise<AiFeedResult>{
@@ -66,7 +68,7 @@ export async function loadAiOpportunitySourceQuote(db:any,plan:AiOpportunityPlan
  if(plan.source.source===BYBIT_SOURCE){
   const q=await bybitMarketReader(fetcher,clock).quote(plan.sourceSymbol);
   return {provider:'BYBIT',identity:BYBIT_IDENTITY,symbol:q.symbol,instrumentType:'USDT_PERPETUAL',priceBasis:BYBIT_BASIS,quoteCurrency:'USDT',
-   price:plan.side==='buy'?q.ask:q.bid,observedAt:new Date(q.at).toISOString(),expiresAt:new Date(q.at+15000).toISOString()};
+   price:validateBybitEntry(plan,q,clock()),observedAt:new Date(q.at).toISOString(),expiresAt:new Date(q.at+15000).toISOString()};
  }
  if(plan.market==='crypto'){
   const spot=plan.source.instrumentType==='SPOT',identity=spot?AI_SPOT_IDENTITY:AI_PERP_IDENTITY,basis=spot?AI_SPOT_BASIS:AI_PERP_BASIS;

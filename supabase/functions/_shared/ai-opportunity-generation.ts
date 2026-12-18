@@ -1,3 +1,4 @@
+import type {AlternateContext} from './opportunity-fallback.ts';
 import {BYBIT_SOURCE,type BybitContext} from './bybit-opportunity-market.ts';
 import {generateAi,type AiGenerationResult} from './ai-generation.ts';
 import {AI_OPPORTUNITY_CONTRACT,AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
@@ -18,14 +19,14 @@ export interface AiOpportunityPolicy {
  timeout_ms:number;max_output_tokens:number;free_sample_every:number;approved_by:string|null;approved_at:string|null;valid_until:string|null;
 }
 export interface AiOpportunityInput {
- bybit?:BybitContext[];swing?:boolean;schema:'ai-opportunity-input/v1'|'ai-opportunity-input/v2';policyVersion:number;policyHash:string;tracks:('SCALP'|'INTRADAY')[];
+ analysisOnly?:AlternateContext;bybit?:BybitContext[];swing?:boolean;schema:'ai-opportunity-input/v1'|'ai-opportunity-input/v2';policyVersion:number;policyHash:string;tracks:('SCALP'|'INTRADAY')[];
  consumerProfileRevision:number;consumerProfiles:AiConsumerProfile[];consumerScopes:AiConsumerScope[];
  entryQuality:typeof AI_PROFILE_ENTRY_QUALITY;decisionPolicy:typeof AI_OPPORTUNITY_DECISION_POLICY;
  observations:ScannerObservation[];multiTimeframe?:AiMultiTimeframeContext[];ownerGuidance:OwnerGuidanceSnapshot;evidence:ReviewEvidence[];asOf:string;expiresAt:string;maxPlans:number;
  coverage:{requested:number;available:number;failed:string[];news:string;calendar:string;optionalContext?:{requested:number;available:number;omittedCount:number;omitted:AiOpportunityContextOmission[]}};
 }
 export interface AiOpportunityInputOptions {
- bybit?:BybitContext[];
+ analysisOnly?:AlternateContext;bybit?:BybitContext[];
  requested:number;failed:string[];newsRows?:unknown;context?:ReviewEvidence[];
  multiTimeframe?:AiMultiTimeframeContext[];ownerGuidance:OwnerGuidanceSnapshot;
  consumerCatalog:AiConsumerCatalog;consumerProfileIds:readonly AiConsumerProfileId[];consumerScopes:readonly AiConsumerScope[];
@@ -88,6 +89,8 @@ export const BYBIT_SCHEMA={name:'hashibot_ranked_opportunities_v1',schema:{...ba
  plans:{...baseSchema.properties.plans,items:rankedProposal}}}};
 export const BYBIT_PROMPT='bybit-original/v1';
 export const BYBIT_INSTRUCTIONS=AI_OPPORTUNITY_INSTRUCTIONS
+ .replace('eligible conditional plan','eligible immediate or conditional plan')
+ .replace('Execution reference is the next observed bar open','For CONDITIONAL, execution reference is the next observed bar open')
  .replace('SWING is unsupported.', 'Only when input.swing is true, a separate SWING profile allows 48–72 completed 1h bars for SIGNAL or PERSONAL only. It has its own holding limit.')
  .replace('Specify buy with a future','For CONDITIONAL specify buy with a future')
  .replace('Existing last-close evidence cannot confirm your plan retroactively.', 'Never confirm a conditional retrospectively.')
@@ -123,7 +126,14 @@ function assertConsumerInput(input:AiOpportunityInput):AiConsumerCatalog {
   ||!Array.isArray(input.observations)||input.observations.length<1||input.observations.length>AI_MAX_TRIGGER_OBSERVATIONS
   ||new Set(input.observations.map(o=>o.channel+':'+o.symbol)).size>16
   ||new Set(input.observations.map(o=>o.channel+':'+o.symbol+':'+o.frame)).size!==input.observations.length)throw Error('AI_OPPORTUNITY_CONSUMER_INPUT_INVALID');
- if(input.observations.some(o=>o.source===BYBIT_SOURCE)){
+ if(input.analysisOnly){
+  const {book,daily,usage,provider}=input.analysisOnly,at=aiTime(input.asOf);
+  if(input.bybit||input.swing||!input.multiTimeframe||usage!=='ANALYSIS_ONLY'||provider!=='BINANCE'||!book||
+    input.observations.some(o=>o.source!=='BINANCE_USDM_KLINES'||o.sourceSymbol!==book.symbol||o.provider!==provider)||
+    !(book.at<=at&&at-book.at<=15000&&book.nextFunding>at&&book.ask>=book.bid&&book.bid>0)||
+    daily.length!==8||daily.some((b,i)=>b.at!==(Math.floor(at/86400000)-7+i)*86400000))
+   throw Error('AI_ALTERNATE_INVALID');
+ }else if(input.observations.some(o=>o.source===BYBIT_SOURCE)){
   const at=aiTime(input.asOf),symbols=new Set(input.observations.map(o=>o.sourceSymbol));
   if(!input.multiTimeframe||!input.bybit||input.bybit.length!==symbols.size||new Set(input.bybit.map(m=>m.book.symbol)).size!==symbols.size||
    input.observations.some(o=>o.source!==BYBIT_SOURCE)||input.bybit.some(({book:q,daily})=>!symbols.has(q.symbol)||
@@ -232,7 +242,7 @@ export async function buildAiOpportunityInput(observations:readonly ScannerObser
  const optionalContext=[...admittedScannerNews(options.newsRows,now),...(options.context??[]).filter(e=>e.kind!=='AI_TREND_CANDIDATE')];
  const asOf=new Date(now).toISOString(),expiry=Math.min(now+120000,aiTime(policy.valid_until),...valid.map(o=>o.closedAt+AI_FRAME_MS[o.frame as AiOpportunityFrame]+120000));
  if(expiry<=now+policy.timeout_ms)throw Error('AI_OPPORTUNITY_EVIDENCE_EXPIRING');
- const input:AiOpportunityInput={...(policy.bybit_first?{bybit:options.bybit,swing:policy.swing_enabled===true}:{}),schema:options.multiTimeframe?'ai-opportunity-input/v2':'ai-opportunity-input/v1',policyVersion:policy.version,policyHash:await aiOpportunityHash(policy),tracks,
+ const input:AiOpportunityInput={...(options.analysisOnly?{analysisOnly:options.analysisOnly,swing:false}:policy.bybit_first?{bybit:options.bybit,swing:policy.swing_enabled===true}:{}),schema:options.multiTimeframe?'ai-opportunity-input/v2':'ai-opportunity-input/v1',policyVersion:policy.version,policyHash:await aiOpportunityHash(policy),tracks,
   consumerProfileRevision:catalog.revision,consumerProfiles:structuredClone(selectedProfiles),consumerScopes:structuredClone(selectedScopes),
   entryQuality:structuredClone(AI_PROFILE_ENTRY_QUALITY),decisionPolicy:structuredClone(AI_OPPORTUNITY_DECISION_POLICY),observations:structuredClone(valid),evidence,
   ...(options.multiTimeframe?{multiTimeframe:structuredClone(options.multiTimeframe)}:{}),ownerGuidance:structuredClone(parseOwnerGuidanceSnapshot(options.ownerGuidance)),
@@ -252,7 +262,7 @@ export async function opportunityPlansFromResponse(input:AiOpportunityInput,resp
  const plans:AiOpportunityPlan[]=[],seen=new Set<string>();
  for(const row of raw.plans){
   const o=input.observations.find(o=>o.id===row?.observationId);
-  const ranked=!!input.bybit;
+  const ranked=!!(input.bybit||input.analysisOnly);
   if(!o||seen.has(o.symbol)||!aiObject(row)||!(input.tracks.includes(row.track)||ranked&&input.swing&&row.track==='SWING')||!aiTrackAllowsFrame(row.track,o.frame)
    ||Object.keys(row).sort().join(',')!==[...(ranked?rankedProposal:proposal).required].sort().join(',')||!Number.isInteger(row.watchBars)||row.watchBars<1||row.watchBars>8)throw Error('AI_OPPORTUNITY_OUTPUT_SCOPE_INVALID');
   if(!Array.isArray(row.profileIds)||!row.profileIds.length||row.profileIds.length>10||new Set(row.profileIds).size!==row.profileIds.length
@@ -269,7 +279,7 @@ export async function opportunityPlansFromResponse(input:AiOpportunityInput,resp
   const source:AiOpportunityPlan['source']={source:o.source,provider:o.provider,identity:o.identity,priceBasis:o.priceBasis,instrumentType:o.source==='BINANCE_SPOT_KLINES'?'SPOT':o.source==='BINANCE_USDM_KLINES'||o.source===BYBIT_SOURCE?'USDT_PERPETUAL':'FOREX_CFD',observationId:o.id,closedAt:new Date(o.closedAt).toISOString()};
   const immediate=ranked&&row.entryKind==='IMMEDIATE';
   const expiry=o.closedAt+(immediate?90000:w*row.watchBars);
-  const plan:AiOpportunityPlan={...(ranked?{decision:{schema:'bybit-decision/v1' as const,rank:row.rank,rankReason:row.rankReason,entryKind:row.entryKind,
+  const plan:AiOpportunityPlan={...(ranked?{decision:{schema:input.analysisOnly?'binance-analysis/v1' as const:'bybit-decision/v1' as const,rank:row.rank,rankReason:row.rankReason,entryKind:row.entryKind,
     confirmedClose:o.facts.lastClose,rewardR:row.rewardR,maxSpreadBps:row.maxSpreadBps,maxFundingBps:row.maxFundingBps,
     rankExpiresAt:new Date(Math.min(expiry,o.closedAt+(row.track==='SCALP'?3600000:row.track==='SWING'?28800000:14400000))).toISOString()}}:{}),schema:AI_OPPORTUNITY_CONTRACT,origin:'AI_ORIGIN',id:crypto.randomUUID(),policyVersion:input.policyVersion,market:o.channel==='vip_crypto'?'crypto':'forex',symbol:o.symbol,sourceSymbol:o.sourceSymbol,timeframe:o.frame as AiOpportunityFrame,track:row.track,side:row.side,source,
    confirmation:{kind:'CLOSED_CANDLE',operator:row.side==='buy'?'ABOVE':'BELOW',price:row.confirmationPrice},entry:{kind:immediate?'CURRENT_QUOTE':'NEXT_OBSERVED_OPEN',maxChaseR:row.maxChaseR},stop:row.stop,tp1:row.tp1,tp2:row.tp2,management:row.management,expiresAt:new Date(expiry).toISOString(),maxHoldBars:row.maxHoldBars,setupFamily:row.setupFamily,thesis:row.thesis,invalidationReason:row.invalidationReason,evidenceIds:row.evidenceIds,
@@ -283,6 +293,6 @@ export async function generateAiOpportunities(db:any,input:AiOpportunityInput,po
  assertConsumerInput(input);
  const requestKey='ai-opportunity:'+await aiOpportunityHash(input);
  const wire=aiOpportunityWirePayload(input);
- const response=await generate(db,{operation:'ai_opportunity_generation',requestKey,modelTier:'deep',role:'CONTENT_PROOF',task:'MARKET_CONTEXT',instructions:input.bybit?BYBIT_INSTRUCTIONS:AI_OPPORTUNITY_INSTRUCTIONS,...wire,schema:input.bybit?BYBIT_SCHEMA:AI_OPPORTUNITY_SCHEMA,maxOutputTokens:policy.max_output_tokens,timeoutMs:policy.timeout_ms});
+ const response=await generate(db,{operation:'ai_opportunity_generation',requestKey,modelTier:'deep',role:'CONTENT_PROOF',task:'MARKET_CONTEXT',instructions:input.analysisOnly?BYBIT_INSTRUCTIONS.replace('actual Bybit book','actual Binance USD-M book')+' Analysis only. No distribution, execution or swing. Use only Binance evidence.':input.bybit?BYBIT_INSTRUCTIONS:AI_OPPORTUNITY_INSTRUCTIONS,...wire,schema:input.bybit||input.analysisOnly?BYBIT_SCHEMA:AI_OPPORTUNITY_SCHEMA,maxOutputTokens:policy.max_output_tokens,timeoutMs:policy.timeout_ms});
  return {plans:await opportunityPlansFromResponse(input,response,now()),response};
 }
