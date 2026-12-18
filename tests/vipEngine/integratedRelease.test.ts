@@ -203,10 +203,11 @@ test('native daily stop takes effect on the next bar, with target-free trade and
   assert.equal(final.results[0].outcome,'TRAIL_STOP');assert.equal(final.results[0].exitPrice,stop);assert.ok(final.results[0].netR!>0);
   assert.equal(positions[symbol],undefined);
   const copy=renderCanonicalTruth(truth('VIP_SPOT_MANAGEMENT',{channel:'vip_crypto',symbol,direction:'LONG',setup_id:e.parent_conditional_id,
-    strategy_version:'1.0.0',outcome:'TRAIL_STOP',level:stop,entry:321,initial_stop:e.sl}),'vip_crypto')[0].text;
+    strategy_version:'1.0.0',outcome:'TRAIL_STOP',level:stop,entry:321,initial_stop:e.sl}),'admin')[0].text;
   assert.match(copy,/TRAILING STOP HIT/);assert.doesNotMatch(copy,/loss|A\+\+/i);
-  const locked=renderCanonicalTruth(truth('VIP_FREE_SAMPLE',{kind:'RESULT',reference:'abcd12345678',outcome:'TRAIL_STOP',symbol}),'free')[0].text;
-  assert.doesNotMatch(locked,/321|Protective stop|Entry zone/);
+  const freeStop=truth('VIP_FREE_SAMPLE',{kind:'RESULT',reference:'abcd12345678',outcome:'TRAIL_STOP',symbol});
+  assert.throws(()=>renderCanonicalTruth(freeStop,'free'),/STOP_OUTCOME_ADMIN_ONLY/);
+  assert.throws(()=>renderCanonicalTruth(freeStop,'admin'),/FREE_STOP_PRIMARY_SOURCE_REQUIRED/);
   assert.equal(cryptoWatchlist.length,15);assert.equal(forexWatchlist(false).length,13);assert.equal(forexWatchlist(true).length,14);
   assert.deepEqual(liquidCryptoWatchlist([{symbol,quoteVolume:1e9}],new Set([symbol])),[symbol]);
 });

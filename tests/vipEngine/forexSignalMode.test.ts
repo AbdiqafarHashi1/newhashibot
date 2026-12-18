@@ -200,7 +200,9 @@ test('queued Forex entries and Free samples need an eligible strategy or an ackn
   partAcknowledged=false;
   assert.equal((await store.loadTruth(resultClaim))!.payload._publication_hold,'FOREX_CONFIRMATION_UNDELIVERED');
   partAcknowledged=true;
-  assert.match(renderCanonicalTruth((await store.loadTruth(resultClaim))!,'vip_forex_gold')[0].text,/STOP HIT/);
+  const stopped=await store.loadTruth(resultClaim);
+  assert.match(renderCanonicalTruth(stopped!,'admin')[0].text,/STOP HIT/);
+  assert.throws(()=>renderCanonicalTruth(stopped!,'vip_forex_gold'),/STOP_OUTCOME_ADMIN_ONLY/);
   origin.event_type='VIP_CONDITIONAL';
   origin.event_key=base+':CONFIRMED';
   origin.payload={channel:'vip_forex_gold',lifecycle:{symbol:'XAUUSD',strategy_id:goldMomentumSignal.id,signal_status:'CONFIRMED'}};

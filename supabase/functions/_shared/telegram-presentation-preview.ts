@@ -55,7 +55,10 @@ function demoSnapshot(plan:AiOpportunityPlan,type:'TP1'|'TP2'|'SL'):MediaSnapsho
  const active=demoLifecycle(plan,'ACTIVE'),result=demoLifecycle(plan,type);
  const envelope=(item:ReturnType<typeof demoLifecycle>,id:string)=>({id,event_key:'ai-opportunity:'+item.event.id,event_type:'AI_OPPORTUNITY',event_version:item.state.version,occurred_at:item.event.at,
   payload:{event_id:item.event.id,event_type:item.event.type,opportunity_id:plan.id,plan_hash:plan.provenance.planHash,symbol:plan.symbol,market:plan.market}});
- return{parent:envelope(active,'d1111111-1111-4111-8111-111111111111'),event:envelope(result,'e1111111-1111-4111-8111-111111111111'),ai_origin:{plan,state:result.state,event:result.event,free_sampled:true}};
+ return{parent:envelope(active,'d1111111-1111-4111-8111-111111111111'),event:envelope(result,'e1111111-1111-4111-8111-111111111111'),ai_origin:{plan,state:result.state,event:result.event,free_sampled:true},
+  ...(type==='SL'?{admin_stop_delivery:{schema:'admin-stop-delivery/v1' as const,publication_work_id:'f1111111-1111-4111-8111-111111111111',text_delivery_id:'f2222222-2222-4222-8222-222222222222',chat_id:'-1000000000001',message_id:'2'},
+    source_signal_receipt:{destination:plan.market==='crypto'?'vip_crypto' as const:'vip_forex_gold' as const,chat_id:'-1000000000002',message_id:'1'}}:{}),
+ };
 }
 
 export async function buildTelegramPresentationPreview(audience:HubAudience,now=Date.now()):Promise<PresentationCase[]>{
@@ -65,11 +68,14 @@ export async function buildTelegramPresentationPreview(audience:HubAudience,now=
   ['watch','WATCH',undefined],['signal','ACTIVE','watch'],['tp1','TP1','signal'],['tp2','TP2','signal'],['stop','SL','signal'],
   ['breakeven','BREAK_EVEN','signal'],['time_exit','TIMEOUT','signal'],['cancelled','INVALIDATED','watch'],['expired','EXPIRED','watch'],
  ] as const){
-  const item=demoLifecycle(plan,type);cases.push({key,kind:'text',text:DEMO+renderAiOpportunity(item.payload,target,item.at),...(parentKey?{parentKey}:{})});
+  const adminStop=type==='SL'||type==='BREAK_EVEN';
+  if(adminStop&&audience!=='ADMIN')continue;
+  const item=demoLifecycle(plan,type);cases.push({key,kind:'text',text:DEMO+renderAiOpportunity(item.payload,adminStop?'admin':target,item.at),...(parentKey&&!adminStop?{parentKey}:{})});
  }
  for(const type of ['TP1','TP2','SL'] as const){
-  const source=demoSnapshot(plan,type),card=projectSubscriberMediaCard(source,target,target==='free'?source:undefined);
-  cases.push({key:type==='SL'?'stop_image':type.toLowerCase()+'_image',kind:'photo',text:DEMO+subscriberPhotoCaption(card),parentKey:'signal',card});
+  if(type==='SL'&&audience!=='ADMIN')continue;
+  const source=demoSnapshot(plan,type),destination=type==='SL'?'admin':target,card=projectSubscriberMediaCard(source,destination,destination==='free'?source:undefined);
+  cases.push({key:type==='SL'?'stop_image':type.toLowerCase()+'_image',kind:'photo',text:DEMO+subscriberPhotoCaption(card),parentKey:type==='SL'?'stop':'signal',card});
  }
  const titles:Partial<Record<EditorialContentType,string>>={MORNING_BRIEF:market==='forex'?'FOREX & GOLD BRIEF':'CRYPTO BRIEF',NEWS_DIGEST:'NEWS FORMAT',EDUCATION:'QUICK LESSON',DAILY_RECAP:'DAILY RECAP',WEEKLY_RECAP:'WEEKLY RECAP',VIP_INVITATION:'VIP PREVIEW'};
  const rows:[string,EditorialContentType,{heading?:string;body:string}[]][]=[
@@ -105,7 +111,7 @@ const messageLink=(chat:string,id:string)=>chat.startsWith('-100')?`https://t.me
 /** Auth is enforced by telegram-test. Only fixed demo templates and verified configured rooms are accepted. */
 export async function runTelegramPresentationPreview(db:any,body:Record<string,unknown>,fetcher:typeof fetch=fetch,pause:(ms:number)=>Promise<void>=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
  const audience=hubAudience(body.audience??'ADMIN'),all=await buildTelegramPresentationPreview(audience);
- const smoke=new Set(audience==='FREE'?['signal','tp1_image','brief','vip_preview']:['signal','tp1_image','stop_image']);
+ const smoke=new Set(audience==='FREE'?['signal','tp1_image','brief','vip_preview']:audience==='ADMIN'?['signal','tp1_image','stop','stop_image']:['signal','tp1_image','tp2_image']);
  const selected=body.suite==='smoke'?all.filter(c=>smoke.has(c.key)):all;
  const cases=selected.map(c=>({...c,parentKey:selected.some(p=>p.key===c.parentKey)?c.parentKey:undefined}));
  if(body.send!==true)return{success:true,mode:'preview',version:PRESENTATION_TEST_VERSION,audience,cases:cases.map(({card,...c})=>({...c,image:card?{symbol:card.symbol,outcome:card.outcome}:null}))};

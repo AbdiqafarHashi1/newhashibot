@@ -6,10 +6,14 @@ const names:Record<string,string>={DATA_GAP:'Source data gap',WATCH:'Conditional
 export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):string {
  const p=payload?.plan as AiOpportunityPlan,s=payload?.state as AiOpportunityState,e=payload?.event as AiOpportunityEvent;
  validateAiOpportunityPlan(p);validateAiOpportunityState(p,s);
- if(payload.allowed!==true||payload.opportunity_id!==p.id||payload.plan_hash!==p.provenance.planHash||payload.event_id!==e?.id||e.opportunityId!==p.id||e.planHash!==p.provenance.planHash||e.stateVersion!==s.version||!Object.hasOwn(names,e.type)||!Number.isFinite(aiTime(e.at))||aiTime(e.at)>now||!(e.type==='DATA_GAP'?['admin']:['free',p.market==='crypto'?'vip_crypto':'vip_forex_gold']).includes(audience)||audience==='free'&&payload.free_sampled!==true)throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
+ const adminOnly=['DATA_GAP','SL','BREAK_EVEN'].includes(e?.type);
+ if(payload.allowed!==true||payload.opportunity_id!==p.id||payload.plan_hash!==p.provenance.planHash||payload.event_id!==e?.id||e.opportunityId!==p.id||e.planHash!==p.provenance.planHash||e.stateVersion!==s.version||!Object.hasOwn(names,e.type)||!Number.isFinite(aiTime(e.at))||aiTime(e.at)>now||!(adminOnly?['admin']:['free',p.market==='crypto'?'vip_crypto':'vip_forex_gold']).includes(audience)||audience==='free'&&payload.free_sampled!==true)throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  if(['WATCH','ACTIVE'].includes(e.type)&&(now>=aiTime(p.expiresAt)||payload.current_status!==e.type||e.type==='ACTIVE'&&now>=aiTime(s.confirmedAt)+90000))throw Error('AI_OPPORTUNITY_ENTRY_SUPERSEDED_OR_EXPIRED');
  if(e.type==='DATA_GAP')return '<b>⚠️ MARKET DATA GAP · '+esc(p.sourceSymbol)+'</b>\n'+esc(p.source.provider)+' · '+esc(p.timeframe)+' · '+subscriberDisplayTime(e.at,true)+'\nCheck source continuity. Reference '+esc(p.id);
  if(['TP1','TP2','SL','BREAK_EVEN','TIMEOUT'].includes(e.type)&&(s.entryPrice===null||!Number.isFinite(aiTime(s.entryObservedAt))||aiTime(e.at)<aiTime(s.entryObservedAt)))throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
+ if(['SL','BREAK_EVEN'].includes(e.type)&&(s.status!=='CLOSED'||s.closeReason!==e.type||aiTime(s.closedAt)!==aiTime(e.at)
+   ||e.price!==(e.type==='SL'?p.stop:s.entryPrice)||e.type==='SL'&&s.tp1Reached&&p.management.breakEvenAfterTp1
+   ||e.type==='BREAK_EVEN'&&(!s.tp1Reached||!p.management.breakEvenAfterTp1)))throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  const holdMinutes=p.maxHoldBars*AI_FRAME_MS[p.timeframe]/60000;
  const holding=holdMinutes%60===0?`${holdMinutes/60}h`:`${holdMinutes}m`;
  const symbol=esc(subscriberSymbol(p.sourceSymbol)),side=p.side==='buy'?'BUY':'SELL';

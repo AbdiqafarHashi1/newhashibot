@@ -94,7 +94,8 @@ export async function saveTelegramContentPolicy(db:RpcClient,actor:string,body:R
   const content=body.content;
   if(!TELEGRAM_POLICY_AUDIENCES.includes(body.audience as TelegramPolicyAudience)||!Number.isSafeInteger(body.expected_version)||Number(body.expected_version)<1||
     typeof body.enabled!=='boolean'||!record(content)||Object.keys(content).length!==TELEGRAM_CONTENT_KEYS.length||
-    TELEGRAM_CONTENT_KEYS.some(key=>typeof content[key]!=='boolean')||!Number.isInteger(body.tp1_image_daily_cap)||Number(body.tp1_image_daily_cap)<0||Number(body.tp1_image_daily_cap)>3)
+    TELEGRAM_CONTENT_KEYS.some(key=>typeof content[key]!=='boolean')||body.audience!=='ADMIN'&&content.stop_loss!==false||
+    !Number.isInteger(body.tp1_image_daily_cap)||Number(body.tp1_image_daily_cap)<0||Number(body.tp1_image_daily_cap)>3)
     throw Error('TELEGRAM_CONTENT_POLICY_INVALID');
   const r=await db.rpc('save_telegram_content_policy',{p_actor:actor,p_audience:body.audience,p_expected_version:body.expected_version,
     p_enabled:body.enabled,p_content:content,p_tp1_image_daily_cap:body.tp1_image_daily_cap});

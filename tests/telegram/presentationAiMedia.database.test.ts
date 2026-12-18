@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readFileSync} from 'node:fs';
 import type {PGlite} from '@electric-sql/pglite';
 import {createAiOpportunityDatabase,preProfileAiOpportunityEvidenceScope} from '../aiPolicy/aiOpportunity.database.fixtures.ts';
 import {iso,bar,feed,opportunityResponse,opportunityConsumerOptions} from '../aiPolicy/aiOpportunity.fixtures.ts';
@@ -11,14 +10,13 @@ import {scannerObservation} from '../../supabase/functions/_shared/scanner-obser
 import {AI_SPOT_IDENTITY,AI_SPOT_BASIS} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
 import {projectSubscriberMediaCard} from '../../supabase/functions/_shared/subscriber-media-card.ts';
 import {owner} from './contentPolicy.database.fixtures.ts';
+import {installAdminStopPresentation} from './adminStopPolicy.database.fixtures.ts';
 
 const row=async(db:PGlite,sql:string,args:unknown[]=[]) => (await db.query<any>(sql,args)).rows[0];
 for(const terminal of ['TP2','SL'] as const)test(`AI ${terminal} image uses actual source/activation SQL with public watches disabled`,async()=>{
  const base=Math.floor(Date.now()/300_000)*300_000-1_200_000,initial=base+10_000;
  const db=await createAiOpportunityDatabase({now:iso(initial)});try{
-  const migration=readFileSync('supabase/migrations/20261218132000_telegram_presentation_policy.sql','utf8')
-   .replace(/\b(?:clock_timestamp|now)\(\)/g,'fixture_ai_now()');
-  await db.exec(migration);
+  await installAdminStopPresentation(db,{frozenClock:true});
   await db.exec('update phase_o_agent_configurations set enabled=true,monthly_budget_units=40000000;');
   await db.query('update ai_generation_model_prices set valid_until=$1',[iso(initial+86_400_000)]);
   await db.query('select save_ai_generation_budget($1,true,5000000,80000000,2000000,40000000,$2,$3)',[owner,iso(initial-86_400_000),iso(initial+2_592_000_000)]);
@@ -43,10 +41,13 @@ for(const terminal of ['TP2','SL'] as const)test(`AI ${terminal} image uses actu
    await db.query('select advance_ai_opportunity($1,$2,$3,$4,$5)',[plan.id,plan.provenance.planHash,prior.version,JSON.stringify(next.state),JSON.stringify(next.events)]);
    await db.query('select publish_ai_opportunity_events($1)',[plan.id]);return next;
   }
-  async function delivered(eventId:string,message:string){
-   const work=await row(db,'select * from signal_publication_work where event_key=$1',['ai-opportunity:'+eventId+':vip_crypto']);
+  async function delivered(eventId:string,message:string,destination='vip_crypto'){
+   const work=await row(db,'select * from signal_publication_work where event_key=$1',['ai-opportunity:'+eventId+':'+destination]);
    assert.notEqual(work.status,'suppressed',work.last_error);
-   await db.query("insert into canonical_telegram_delivery_parts(publication_work_id,message_part,state,telegram_message_id,telegram_chat_id) values($1,0,'DELIVERED',$2,'-1001234567890')",[work.id,message]);
+   await db.query("update signal_publication_work set status='processing',lease_token=gen_random_uuid(),lease_expires_at=fixture_ai_now()+interval '5 minutes' where id=$1",[work.id]);
+   const checked=(await row(db,'select hashibot_private.telegram_work_content_policy(w,true) r from signal_publication_work w where id=$1',[work.id])).r;
+   assert.equal(checked.allowed,true,JSON.stringify(checked));
+   await db.query("insert into canonical_telegram_delivery_parts(publication_work_id,message_part,state,telegram_message_id,telegram_chat_id) values($1,0,'DELIVERED',$2,$3)",[work.id,message,destination==='admin'?'-1009876543210':'-1001234567890']);
    await db.query("update signal_publication_work set status='sent' where id=$1",[work.id]);return work;
   }
   const active=await advance(initialAiOpportunityState(plan),base+310_000,bar(base+300_000),101);
@@ -58,13 +59,24 @@ for(const terminal of ['TP2','SL'] as const)test(`AI ${terminal} image uses actu
    end=await advance(first.state,base+910_000,bar(base+900_000,106,111,105,110));
   }else end=await advance(active.state,base+610_000,bar(base+600_000,101,102,94,95));
   const result=end.events.find(e=>e.type===terminal)!;assert(result);
-  const resultWork=await delivered(result.id,'702');
+  const destination=terminal==='SL'?'admin':'vip_crypto';
+  const resultWork=await delivered(result.id,'702',destination);
+  if(terminal==='SL'){
+   const publicWork=(await db.query<any>('select destination,status,last_error from signal_publication_work where entity_id=$1 and destination<>\'admin\'',[resultWork.entity_id])).rows;
+   assert(publicWork.length>0);assert(publicWork.every(w=>w.status==='suppressed'&&w.last_error==='TELEGRAM_STOP_OUTCOME_ADMIN_ONLY'));
+   const proof=(await row(db,'select canonical_admin_stop_source($1) r',[resultWork.id])).r;
+   assert.equal(proof.allowed,true,JSON.stringify(proof));assert.equal(proof.source_signal_receipt.message_id,'700');
+   const truth=(await row(db,"select ai_opportunity_publication_truth($1,'admin') r",[result.id])).r;
+   assert.equal(truth.allowed,true,JSON.stringify(truth));assert.equal(truth.plan.id,plan.id);assert.equal(truth.event.type,'SL');
+  }
   const image=await row(db,'select * from subscriber_lifecycle_media where publication_work_id=$1',[resultWork.id]);
-  assert(image?.id,resultWork.subscriber_media_error);assert.equal(image.state,'PENDING');assert.equal(image.parent_message_id,'700');
-  assert.equal(projectSubscriberMediaCard(image.source_snapshot,'vip_crypto').outcome,terminal==='SL'?'STOP':'TP2');
+  assert(image?.id,JSON.stringify(await row(db,'select subscriber_media_error from signal_publication_work where id=$1',[resultWork.id])));assert.equal(image.state,'PENDING');assert.equal(image.parent_message_id,terminal==='SL'?'702':'700');
+  assert.equal(image.destination,destination);
+  if(terminal==='SL'){assert.equal(image.parent_delivery_id,image.text_delivery_id);assert.equal(image.source_snapshot.source_signal_receipt.message_id,'700');}
+  assert.equal(projectSubscriberMediaCard(image.source_snapshot,destination).outcome,terminal==='SL'?'STOP':'TP2');
   const forged=structuredClone(image.source_snapshot);forged.ai_origin.event.price+=1;
-  assert.equal((await row(db,"select hashibot_private.subscriber_tp1_media_eligible($1,'vip_crypto',null) r",[JSON.stringify(forged)])).r,false);
-  await db.exec("update telegram_audience_configuration set chat_id='-1009999999999' where audience='VIP_CRYPTO'");
-  assert.equal((await row(db,"select hashibot_private.subscriber_tp1_media_eligible($1,'vip_crypto',null) r",[JSON.stringify(image.source_snapshot)])).r,false);
+  assert.equal((await row(db,"select hashibot_private.subscriber_tp1_media_eligible($1,$2,null) r",[JSON.stringify(forged),destination])).r,false);
+  await db.query("update telegram_audience_configuration set chat_id='-1009999999999' where audience=$1",[terminal==='SL'?'ADMIN':'VIP_CRYPTO']);
+  assert.equal((await row(db,"select hashibot_private.subscriber_tp1_media_eligible($1,$2,null) r",[JSON.stringify(image.source_snapshot),destination])).r,false);
  }finally{await db.close();}
 });

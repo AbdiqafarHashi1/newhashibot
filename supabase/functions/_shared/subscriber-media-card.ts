@@ -4,13 +4,21 @@ import {aiObject,aiTime,canonicalAiValue,validateAiOpportunityPlan} from './ai-o
 import {validateAiOpportunityState} from './ai-opportunity-lifecycle.ts';
 import {escapeSubscriberHtml,subscriberPrice,subscriberSymbol,subscriberDisplayTime,subscriberSourceLabel} from './subscriber-copy.ts';
 export const SUBSCRIBER_MEDIA_TEMPLATE = 'lifecycle-png/v2';
-export type MediaAudience = 'vip_crypto' | 'vip_forex_gold';
+export type MediaAudience = 'vip_crypto' | 'vip_forex_gold' | 'admin';
+type SourceMediaAudience = Exclude<MediaAudience,'admin'>;
 export type MediaOutcome = 'TP1' | 'TP2' | 'STOP';
 export interface MediaEvent {
   id: string; event_key: string; event_type: string; event_version: number; occurred_at: string;
   payload: Record<string, unknown>;
 }
-export interface MediaSnapshot { event: MediaEvent; parent: MediaEvent; qualification?: MediaSnapshot; ai_origin?: unknown }
+export interface AdminStopDeliveryProof {
+  schema:'admin-stop-delivery/v1';publication_work_id:string;text_delivery_id:string;chat_id:string;message_id:string;
+}
+export interface SourceSignalReceipt {destination:SourceMediaAudience;chat_id:string;message_id:string}
+export interface MediaSnapshot {
+  event: MediaEvent; parent: MediaEvent; qualification?: MediaSnapshot; ai_origin?: unknown;
+  admin_stop_delivery?:AdminStopDeliveryProof;source_signal_receipt?:SourceSignalReceipt;
+}
 export interface RecordedBar { at: number; open: number; high: number; low: number; close: number }
 export interface LifecycleCard {
   symbol: string; direction: 'LONG' | 'SHORT'; audience: MediaAudience | 'free'; title: string;
@@ -50,6 +58,17 @@ function assertOutcomeCard(card:SubscriberMediaCard){
   if(!['TP1','TP2','STOP'].includes(card.outcome)||card.title!==OUTCOME_TITLES[card.outcome]||!verifiedCards.has(card))throw Error('VERIFIED_OUTCOME_IMAGE_REQUIRED');
 }
 
+/** The SQL queue supplies independently verified original-signal and same-room Admin text receipts. */
+function adminStopReceiptProof(snapshot:MediaSnapshot,sourceAudience:SourceMediaAudience):void {
+  const delivered=snapshot.admin_stop_delivery,source=snapshot.source_signal_receipt;
+  const id=(value:unknown)=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  const chat=(value:unknown)=>typeof value==='string'&&/^-?\d{1,20}$/.test(value);
+  const message=(value:unknown)=>typeof value==='string'&&/^\d+$/.test(value)&&Number.isSafeInteger(Number(value))&&Number(value)>0;
+  if(delivered?.schema!=='admin-stop-delivery/v1'||!id(delivered.publication_work_id)||!id(delivered.text_delivery_id)
+    ||!chat(delivered.chat_id)||!message(delivered.message_id)||source?.destination!==sourceAudience||!chat(source.chat_id)||!message(source.message_id)
+    ||source.chat_id===delivered.chat_id&&source.message_id===delivered.message_id)throw Error('ADMIN_STOP_DELIVERY_PROOF_REQUIRED');
+}
+
 /** Only an original named target or stop; never an internal native/full/trailing exit alias. */
 function lifecycleOutcomeProof(snapshot:MediaSnapshot,audience:string){
   if(audience!=='vip_crypto'&&audience!=='vip_forex_gold')throw Error('MEDIA_OUTCOME_MARKET_REQUIRED');
@@ -80,13 +99,19 @@ function lifecycleOutcomeProof(snapshot:MediaSnapshot,audience:string){
   if(!positive(expected)||!positive(level)||!same(level,expected))throw Error('MEDIA_MILESTONE_LEVEL_MISMATCH');
   const at=time(event.occurred_at);
   if(at<time(parent.occurred_at)||!Number.isInteger(event.event_version)||Number(event.event_version)<1)throw Error('MEDIA_EVENT_ORDER_INVALID');
-  return{event,parent,p,plan,setupId,symbol,outcome,direction:direction as 'LONG'|'SHORT',entry,stop,first,second,level,at,audience:audience as MediaAudience};
+  return{event,parent,p,plan,setupId,symbol,outcome,direction:direction as 'LONG'|'SHORT',entry,stop,first,second,level,at,audience:audience as SourceMediaAudience};
 }
 
 /** Explicit projection of canonical TP1, TP2 and stop observations. Entries/native exits stay text-only. */
 export function projectLifecycleCard(snapshot:MediaSnapshot,audience:string):LifecycleCard {
-  if(audience!=='vip_crypto'&&audience!=='vip_forex_gold')throw Error('FREE_MEDIA_REQUIRES_SEPARATE_REDACTION');
-  const {event,parent,p,plan,setupId,symbol,outcome,direction,entry,stop,first,second,level,at}=lifecycleOutcomeProof(snapshot,audience);
+  if(!['vip_crypto','vip_forex_gold','admin'].includes(audience))throw Error('FREE_MEDIA_REQUIRES_SEPARATE_REDACTION');
+  const sourceAudience=audience==='admin'?String(snapshot?.event?.payload?.channel):audience;
+  const {event,parent,p,plan,setupId,symbol,outcome,direction,entry,stop,first,second,level,at}=lifecycleOutcomeProof(snapshot,sourceAudience);
+  if(outcome==='STOP'&&audience!=='admin')throw Error('STOP_OUTCOME_ADMIN_ONLY');
+  if(audience==='admin'){
+    if(outcome!=='STOP')throw Error('ADMIN_STOP_MEDIA_ONLY');
+    adminStopReceiptProof(snapshot,sourceAudience as SourceMediaAudience);
+  }
   const basis=text(plan.price_basis,160);if(p.price_basis!=null&&p.price_basis!==plan.price_basis)throw Error('MEDIA_PRICE_BASIS_MISMATCH');
   const levels:LifecycleCard['levels']=[{label:'ENTRY',value:entry},{label:'INITIAL STOP',value:stop},{label:'TP1',value:first}];
   if(positive(second))levels.push({label:'TP2',value:second});
@@ -119,6 +144,7 @@ export function projectFreeLifecycleCard(snapshot:MediaSnapshot,qualification:Me
   const event=object(snapshot?.event),parent=object(snapshot?.parent),p=object(event.payload),preview=object(parent.payload);
   if(!['TP1','TP2','STOP'].includes(String(p.outcome)))throw Error('NAMED_OUTCOME_IMAGE_ONLY');
   const outcome=p.outcome as MediaOutcome;
+  if(outcome==='STOP')throw Error('STOP_OUTCOME_ADMIN_ONLY');
   if(event.event_type!=='VIP_FREE_SAMPLE'||parent.event_type!=='VIP_FREE_SAMPLE'||p.kind!=='RESULT'||preview.kind!=='PREVIEW'
     ||typeof event.event_key!=='string'||!event.event_key.endsWith(':FREE_RESULT')
     ||parent.event_key!==event.event_key.slice(0,-':FREE_RESULT'.length)+':FREE_PREVIEW'
@@ -146,9 +172,14 @@ function projectAiOpportunityOutcomeCard(snapshot:MediaSnapshot,audience:string,
   ||p.event_id!==event.id||p.event_type!==event.type||p.opportunity_id!==plan.id||p.plan_hash!==plan.provenance.planHash||p.symbol!==plan.symbol||p.market!==plan.market||aiTime(snapshot.event.occurred_at)!==aiTime(event.at)
   ||parent.event_type!=='AI_OPPORTUNITY'||parent.payload.event_type!=='ACTIVE'||parent.payload.opportunity_id!==plan.id||parent.payload.plan_hash!==plan.provenance.planHash||parent.payload.symbol!==plan.symbol||parent.payload.market!==plan.market||aiTime(parent.occurred_at)!==aiTime(state.entryObservedAt)
   ||snapshot.event.event_key!=='ai-opportunity:'+event.id||parent.event_key!=='ai-opportunity:'+parent.payload.event_id||!Number.isInteger(snapshot.event.event_version)||snapshot.event.event_version<1
-  ||!Number.isFinite(aiTime(event.at))||aiTime(event.at)<aiTime(state.entryObservedAt)||aiTime(event.at)>aiTime(state.evaluatedAt)
-  ||!['free',plan.market==='crypto'?'vip_crypto':'vip_forex_gold'].includes(audience))throw Error('AI_OUTCOME_SOURCE_MISMATCH');
+  ||!Number.isFinite(aiTime(event.at))||aiTime(event.at)<aiTime(state.entryObservedAt)||aiTime(event.at)>aiTime(state.evaluatedAt))throw Error('AI_OUTCOME_SOURCE_MISMATCH');
  const outcome:MediaOutcome=event.type==='SL'?'STOP':event.type as 'TP1'|'TP2';
+ const sourceAudience=plan.market==='crypto'?'vip_crypto':'vip_forex_gold';
+ if(outcome==='STOP'&&audience!=='admin')throw Error('STOP_OUTCOME_ADMIN_ONLY');
+ if(audience==='admin'){
+  if(outcome!=='STOP')throw Error('ADMIN_STOP_MEDIA_ONLY');
+  adminStopReceiptProof(snapshot,sourceAudience);
+ }else if(!['free',sourceAudience].includes(audience))throw Error('AI_OUTCOME_SOURCE_MISMATCH');
  const expected=outcome==='STOP'?plan.stop:outcome==='TP2'?plan.tp2:plan.tp1;
  if(event.price!==expected
    ||outcome==='TP1'&&(!state.tp1Reached||aiTime(event.at)!==aiTime(state.tp1ReachedAt))
@@ -209,7 +240,7 @@ function brandHeader(r:MediaRaster,audience:MediaAudience|'free',demo:boolean) {
   drawHashibotLogo(r,57,43,82);
   r.line(150,47,150,122,2,C.gold);
   r.text('HASHIBOT',174,50,34,C.paleGold,'bold',2);
-  r.text(audience==='free'?'FREE SIGNAL':audience==='vip_crypto'?'CRYPTO VIP':'FOREX / GOLD VIP',176,105,13,C.white,'regular',3);
+  r.text(audience==='admin'?'ADMIN REVIEW':audience==='free'?'FREE SIGNAL':audience==='vip_crypto'?'CRYPTO VIP':'FOREX / GOLD VIP',176,105,13,C.white,'regular',3);
   const badge=demo?'DESIGN TEST':'SIGNAL UPDATE',width=252,x=r.width-56-width;
   r.roundRect(x,58,width,45,22,C.gold,.85);r.roundRect(x+2,60,width-4,41,20,C.navy);
   r.text(badge,x+(width-r.measure(badge,13,'bold',2))/2,74,13,C.paleGold,'bold',2);

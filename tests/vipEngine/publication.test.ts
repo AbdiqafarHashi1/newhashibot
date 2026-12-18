@@ -123,8 +123,9 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const fact = (await db.query<{payload:Record<string,unknown>}>('select payload from canonical_lifecycle_events where event_key=$1',
       [setupId+':PRIMARY_RESULT'])).rows[0];
     const outcomeTruth = {...truth,eventType:'VIP_CRYPTO_REFERENCE_OUTCOME',payload:fact.payload};
-    assert.match(renderCanonicalTruth(outcomeTruth,'vip_crypto')[0].text,/STOP HIT[\s\S]*Price: <b>90<\/b>/);
-    assert.throws(()=>renderCanonicalTruth(outcomeTruth,'free'),/INVALID/);
+    assert.match(renderCanonicalTruth(outcomeTruth,'admin')[0].text,/STOP HIT[\s\S]*Price: <b>90<\/b>/);
+    assert.throws(()=>renderCanonicalTruth(outcomeTruth,'vip_crypto'),/STOP_OUTCOME_ADMIN_ONLY/);
+    assert.throws(()=>renderCanonicalTruth(outcomeTruth,'free'),/STOP_OUTCOME_ADMIN_ONLY/);
     assert.equal(audienceAllows({...claim,eventType:outcomeTruth.eventType,destination:'free'},outcomeTruth),false);
     const before = await db.query('select count(*) from signal_publication_work');
     const privateCommit=()=>db.query<{ok:boolean}>('select commit_vip_shadow_batch(0,$1::jsonb,$2::jsonb,$3::jsonb) as ok',
@@ -141,8 +142,9 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     assert.equal(result.length, 2);
     assert.deepEqual(result[1].payload, { kind: 'RESULT', symbol: 'BTCUSDT', outcome: 'STOP', reference: preview[0].payload.reference });
     const resultTruth = { ...truth, eventType: 'VIP_FREE_SAMPLE', payload: result[1].payload };
-    assert.match(renderCanonicalTruth(resultTruth, 'free')[0].text, /Stop reached/);
-    assert.throws(() => renderCanonicalTruth(resultTruth, 'vip_crypto'), /SCOPE/);
+    assert.throws(() => renderCanonicalTruth(resultTruth, 'free'), /STOP_OUTCOME_ADMIN_ONLY/);
+    assert.throws(() => renderCanonicalTruth(resultTruth, 'vip_crypto'), /STOP_OUTCOME_ADMIN_ONLY/);
+    assert.throws(() => renderCanonicalTruth(resultTruth, 'admin'), /FREE_STOP_PRIMARY_SOURCE_REQUIRED/);
 
     const freeLegacy = { ...truth, eventType: 'CONDITIONAL_SETUP', payload: {
       market_type: 'crypto', policy: 'conditional-signals/v1', free_sample: true,

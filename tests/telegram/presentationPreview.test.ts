@@ -36,12 +36,14 @@ function environment(options:{mismatchAt?:number}={}){
 test('catalogue uses real escaped renderers and covers every promised text/result template',async()=>{
  for(const audience of ['ADMIN','VIP_CRYPTO','VIP_FOREX_GOLD','FREE'] as const){
   const cases=await buildTelegramPresentationPreview(audience);
-  assert.deepEqual(cases.map(c=>c.key),['watch','signal','tp1','tp2','stop','breakeven','time_exit','cancelled','expired','tp1_image','tp2_image','stop_image','brief','news','education','daily_recap','weekly_recap','vip_preview']);
+  const expected=['watch','signal','tp1','tp2','stop','breakeven','time_exit','cancelled','expired','tp1_image','tp2_image','stop_image','brief','news','education','daily_recap','weekly_recap','vip_preview'];
+  assert.deepEqual(cases.map(c=>c.key),audience==='ADMIN'?expected:expected.filter(key=>!['stop','breakeven','stop_image'].includes(key)));
   for(const c of cases){assert.match(c.text,/DESIGN TEST · NOT LIVE/);assert(c.text.length<(c.kind==='photo'?1024:1600),c.key);assert.doesNotMatch(c.text,/&lt;b&gt;|api\.bybit|Ref [a-f0-9-]{30}|T\d\d:\d\d:\d\d/);}
   assert.match(cases[0].text,/WAIT/);assert.doesNotMatch(cases[0].text,/<b>[^<]*(?:BUY|SELL)[^<]*<\/b>/);
   assert.match(cases.find(c=>c.key==='signal')!.text,/Entry/);
   assert.match(cases.find(c=>c.key==='signal')!.text,audience==='VIP_FOREX_GOLD'?/2,610/:/95,400/);
-  for(const key of ['tp1_image','tp2_image','stop_image'])assert.equal(cases.find(c=>c.key===key)!.parentKey,'signal');
+  for(const key of ['tp1_image','tp2_image'])assert.equal(cases.find(c=>c.key===key)!.parentKey,'signal');
+  if(audience==='ADMIN'){assert.equal(cases.find(c=>c.key==='stop_image')!.parentKey,'stop');assert.equal(cases.find(c=>c.key==='stop')!.parentKey,undefined);}
  }
 });
 
@@ -56,7 +58,7 @@ test('live-format smoke records native reply/photo receipts once and only in aud
  const result=await runTelegramPresentationPreview(e.db,request,e.fetcher,async(ms)=>{pauses.push(ms);});
  assert.equal(result.success,true);assert.equal(result.status,'SENT');assert.equal(e.calls.length,3);
  assert.deepEqual(pauses,[1100,1100]);
- assert.deepEqual(result.receipts.map((r:any)=>r.key),['signal','tp1_image','stop_image']);
+ assert.deepEqual(result.receipts.map((r:any)=>r.key),['signal','tp1_image','tp2_image']);
  assert.equal(result.receipts[1].reply_to_message_id,result.receipts[0].message_id);
  assert.equal(result.receipts[2].reply_to_message_id,result.receipts[0].message_id);
  for(const r of result.receipts.filter((r:any)=>r.kind==='photo')){assert.match(r.image_sha256,/^[a-f0-9]{64}$/);assert(r.image_bytes>1000);assert(r.file_unique_id);}
@@ -69,6 +71,14 @@ test('a mismatched Telegram receipt stops the suite and never resends on a repea
  const result=await runTelegramPresentationPreview(e.db,request,e.fetcher,noWait);
  assert.equal(result.success,false);assert.equal(result.status,'STOPPED_REVIEW_REQUIRED');assert.match(result.error,/RECEIPT_UNCONFIRMED/);assert.equal(result.receipts.length,1);
  await runTelegramPresentationPreview(e.db,request,e.fetcher,noWait);assert.equal(e.calls.length,2);
+});
+
+test('Admin smoke keeps labelled stop previews and replies the stop image to its actual Admin text',async()=>{
+ const e=environment(),result=await runTelegramPresentationPreview(e.db,{audience:'ADMIN',suite:'smoke',send:true,run_id:RUN},e.fetcher,noWait);
+ assert.equal(result.success,true);assert.equal(e.calls.length,4);
+ const stop=result.receipts.find((r:any)=>r.key==='stop'),photo=result.receipts.find((r:any)=>r.key==='stop_image');
+ assert.ok(stop&&photo);assert.equal(stop.reply_to_message_id,null);assert.equal(photo.reply_to_message_id,stop.message_id);
+ assert.equal(photo.chat_id,stop.chat_id);assert.match(photo.text,/DESIGN TEST · NOT LIVE[\s\S]*STOP HIT/);
 });
 
 test('the complete demo catalogue is restricted to the configured admin review channel',async()=>{

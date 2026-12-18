@@ -1,4 +1,5 @@
 /** Phase M server-only consumer of canonical truth. It never creates lifecycle facts. */
+import {isSubscriberAudience,isTerminalStopOutcome} from './telegram-stop-outcome-policy.ts';
 export type PublicationAudience = "free" | "vip" | "vip_forex_gold" | "vip_crypto" | "customer" | "admin" | "owner";
 export type SendResult = { kind: "accepted"; messageId: string; chatId?: string } | { kind: "retry"; retryAfterMs: number; reason: string } | { kind: "permanent"; reason: string } | {kind:"suppressed";reason:string} | { kind: "uncertain"; reason: string } | {kind:"missing_original";reason:string};
 export interface PublicationClaim { id:string; entityType:string; entityId:string; eventType:string; eventVersion:number; destination:PublicationAudience; customerId:string|null; attemptCount:number; leaseToken:string }
@@ -19,25 +20,27 @@ const CUSTOMER_EVENTS=new Set(["SUBMISSION","SUBMISSION_UNCERTAIN","RECONCILIATI
 const ADMIN_EVENTS=new Set(["CERTIFICATION","OPERATIONAL_INCIDENT","PROTECTION_INCIDENT"]);
 export function audienceAllows(claim:PublicationClaim,truth:CanonicalPublicationTruth):boolean {
   if(claim.entityId!==truth.entityId||claim.entityType!==truth.entityType||claim.eventType!==truth.eventType||claim.eventVersion!==truth.eventVersion)return false;
+  const stop=isTerminalStopOutcome(truth.eventType,truth.payload),adminStop=stop&&claim.destination==='admin';
+  if(stop&&isSubscriberAudience(claim.destination))return false;
   if(claim.eventType==='AI_OPPORTUNITY')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&truth.payload.source==='AI_ORIGIN'&&
-    (claim.destination==='free'&&truth.payload.free_sampled===true||claim.destination===(truth.payload.market==='crypto'?'vip_crypto':'vip_forex_gold'));
-  if(claim.eventType==='VIP_FREE_SAMPLE')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&claim.destination==='free';
+    (stop||truth.payload.event_type==='DATA_GAP'?claim.destination==='admin':claim.destination==='free'&&truth.payload.free_sampled===true||claim.destination===(truth.payload.market==='crypto'?'vip_crypto':'vip_forex_gold'));
+  if(claim.eventType==='VIP_FREE_SAMPLE')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&!stop&&claim.destination==='free';
   if(claim.eventType==='VIP_FX_REFERENCE_RESULT')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
-    claim.destination==='vip_forex_gold'&&truth.payload.channel===claim.destination&&truth.payload.kind==='BID_CHART_REFERENCE';
+    (adminStop||claim.destination==='vip_forex_gold')&&truth.payload.channel==='vip_forex_gold'&&truth.payload.kind==='BID_CHART_REFERENCE';
   if(['VIP_CRYPTO_REFERENCE_OUTCOME','VIP_SPOT_MANAGEMENT'].includes(claim.eventType))return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
-    claim.destination==='vip_crypto'&&truth.payload.channel==='vip_crypto';
+    (adminStop||claim.destination==='vip_crypto')&&truth.payload.channel==='vip_crypto';
   if(claim.eventType==='VIP_NATIVE_REFERENCE_RESULT')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
-    (claim.destination==='vip_crypto'||claim.destination==='vip_forex_gold')&&truth.payload.channel===claim.destination;
+    ['vip_crypto','vip_forex_gold'].includes(String(truth.payload.channel))&&(adminStop||truth.payload.channel===claim.destination);
   if(claim.eventType==='VIP_CONDITIONAL')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&
     (claim.destination==='vip_crypto'||claim.destination==='vip_forex_gold')&&truth.payload.channel===claim.destination;
   if(claim.eventType==="CONDITIONAL_SETUP"){
    const state=truth.payload.state as {status?:string}|undefined;
    return truth.entityType==="lifecycle_event"&&!truth.customerId&&!claim.customerId&&["crypto","forex"].includes(String(truth.payload.market_type))&&truth.payload.policy==="conditional-signals/v1"&&
-    (state?.status==='DATA_GAP'?claim.destination==='admin':claim.destination===(truth.payload.market_type==='crypto'?'vip_crypto':'vip_forex_gold')||claim.destination==='free'&&truth.payload.free_sample===true);
+    (stop||state?.status==='DATA_GAP'?claim.destination==='admin':claim.destination===(truth.payload.market_type==='crypto'?'vip_crypto':'vip_forex_gold')||claim.destination==='free'&&truth.payload.free_sample===true);
   }
   if(claim.destination==="free"||claim.destination==="vip"||claim.destination==="vip_forex_gold"||claim.destination==="vip_crypto")return PUBLIC_EVENTS.has(claim.eventType)&&!truth.customerId&&!claim.customerId;
   if(claim.destination==="customer")return CUSTOMER_EVENTS.has(claim.eventType)&&!!claim.customerId&&claim.customerId===truth.customerId;
-  if(claim.destination==="admin")return ADMIN_EVENTS.has(claim.eventType)||CUSTOMER_EVENTS.has(claim.eventType);
+  if(claim.destination==="admin")return stop&&truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId||ADMIN_EVENTS.has(claim.eventType)||CUSTOMER_EVENTS.has(claim.eventType);
   return claim.destination==="owner";
 }
 export const publicationIdentity=(c:PublicationClaim,part:number)=>`${c.entityType}:${c.entityId}:v${c.eventVersion}:${c.destination}:p${part}`.toLowerCase();

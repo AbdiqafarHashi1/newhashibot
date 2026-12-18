@@ -61,10 +61,12 @@ test('acknowledged FX updates, all primary results and the preselected Free loss
     const truth = {entityType:'lifecycle_event',entityId:payload.id,eventType:'VIP_FX_REFERENCE_RESULT',eventVersion:1,
       occurredAt:new Date(closed).toISOString(),payload:payload.payload};
     const claim = {id:'fixture',...truth,customerId:null,attemptCount:1,leaseToken:'test',destination:'vip_forex_gold' as const};
-    assert.equal(audienceAllows(claim,truth),true);
+    assert.equal(audienceAllows(claim,truth),false);
+    assert.equal(audienceAllows({...claim,destination:'admin'},truth),true);
     assert.equal(audienceAllows({...claim,destination:'free'},truth),false);
-    assert.match(renderCanonicalTruth(truth,'vip_forex_gold')[0].text,/STOP HIT[\s\S]*broker BID chart/);
-    assert.throws(()=>renderCanonicalTruth(truth,'vip_crypto'),/INVALID/);
+    assert.match(renderCanonicalTruth(truth,'admin')[0].text,/STOP HIT[\s\S]*broker BID chart/);
+    assert.throws(()=>renderCanonicalTruth(truth,'vip_forex_gold'),/STOP_OUTCOME_ADMIN_ONLY/);
+    assert.throws(()=>renderCanonicalTruth(truth,'vip_crypto'),/STOP_OUTCOME_ADMIN_ONLY/);
     for (const row of await work()) await ack(row.event_key);
     assert.deepEqual((await paid()).map(r=>r.detail.signal_status).sort(),['STOP','TP1']);
     const freeResultCount = async (setup: string) => (await db.query(

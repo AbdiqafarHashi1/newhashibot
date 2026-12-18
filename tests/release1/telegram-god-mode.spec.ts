@@ -40,10 +40,11 @@ test('busy-day preset preserves saved essential permissions and image limits rej
   await panel.getByRole('tab', {name: /^Crypto VIP/}).click();
   await panel.getByRole('button', {name: 'Stage busy-day preset'}).click();
   await expect(panel.getByRole('status')).toContainText('Busy-day preset staged');
-  for (const label of ['Market briefs', 'News', 'Market analysis', 'AI opportunity watchlists', 'Education', 'Daily recaps', 'Promotions', 'TP1 images', 'TP2 and stop images']) await expect(panel.getByRole('switch', {name: `${label} — Crypto VIP`})).not.toBeChecked();
+  for (const label of ['Market briefs', 'News', 'Market analysis', 'AI opportunity watchlists', 'Education', 'Daily recaps', 'Promotions', 'TP1 images', 'TP2 images']) await expect(panel.getByRole('switch', {name: `${label} — Crypto VIP`})).not.toBeChecked();
   await expect(panel.getByRole('switch', {name: 'Confirmed signals — Crypto VIP'})).toBeChecked();
   await expect(panel.getByRole('switch', {name: 'TP2 reached — Crypto VIP'})).toBeChecked();
-  await expect(panel.getByRole('switch', {name: 'Stop loss — Crypto VIP'})).not.toBeChecked();
+  await expect(panel.getByRole('switch', {name: 'Stop loss — Crypto VIP'})).toHaveCount(0);
+  await expect(panel.getByText('Stop outcomes go to Private admin for your personal follow-up.', {exact: false})).toBeVisible();
   expect(fixture.actions.filter(a => a.action === 'SAVE_TELEGRAM_CONTENT_POLICY')).toHaveLength(0);
   const cap = panel.getByLabel('TP1 image daily cap — Crypto VIP');
   await cap.fill('4'); await expect(panel.getByText('Choose a whole-number image cap from 0 to 3.')).toBeVisible();
@@ -70,6 +71,8 @@ test('immediate master pause uses saved content without silently applying a chan
   await expect(panel.getByTestId('tp1-image-effective-state')).toContainText('Blocked by this channel');
   await panel.getByRole('tab', {name: /^Private admin/}).click();
   await expect(panel.getByRole('switch', {name: 'Operational alerts — Private admin'})).toBeEnabled();
+  await expect(panel.getByRole('switch', {name: 'SL outcome text — Private admin'})).toBeChecked();
+  await expect(panel.getByRole('switch', {name: 'SL outcome images — Private admin'})).toBeChecked();
   await expect(panel.getByRole('switch', {name: /TP1 images — Private admin/})).toHaveCount(0);
 });
 
