@@ -20,7 +20,7 @@ import {assessAiExecutionCapacity,resolveAiCapacityPolicy} from '../../supabase/
 const initialNow=SOURCE_AT+10000,activeNow=SOURCE_AT+310000;
 async function row<T=any>(db:PGlite,sql:string,args:any[]=[]):Promise<T>{return (await db.query<T>(sql,args)).rows[0];}
 const fixtureTerms=(accountId:string,revision:string,phase:string)=>({schema:'ai-execution-program-terms/v1',sourceReference:'https://provider.example/fixture-terms',profileRevision:revision,phase,dailyLossPct:5,totalLossPct:10,targetPct:phase==='FUNDED'?null:10,minimumTradingDays:4,tradingDayBasis:'ENTRY_DAY',profitableDayMinimumPct:null,newsTradingAllowed:true,weekendHoldingAllowed:true,accountId,customerId:owner,policyVersion:'opaque-v7',accountCurrency:'USD',verifiedBy:owner,verifiedAt:iso(activeNow)});
-async function activeOpportunities(db:PGlite,symbols=['BTCUSDT']){
+async function activeOpportunities(db:PGlite,symbols=['BTCUSDT'],fullTarget=false){
  await db.exec("update phase_o_agent_configurations set enabled=true,monthly_budget_units=40000000;update ai_generation_model_prices set valid_until='2031-01-01';");
  await db.query("select save_ai_generation_budget($1,true,5000000,80000000,2000000,40000000,'2030-01-01T00:00:00Z','2030-01-31T00:00:00Z')",[owner]);
  await db.query('select save_ai_opportunity_program($1,1,$2)',[owner,JSON.stringify({mode:'PUBLISH',valid_until:iso(initialNow+86400000),min_interval_seconds:60,timeout_ms:8000,max_output_tokens:512})]);
@@ -32,6 +32,7 @@ async function activeOpportunities(db:PGlite,symbols=['BTCUSDT']){
  const reserved=(await row(db,"select reserve_ai_generation($1,'ai_opportunity_generation','CONTENT_PROOF','MARKET_CONTEXT','openai','gpt-6.2-sol','deep',20000,512) result",['ai-opportunity:'+inputHash])).result;
  const response=await opportunityResponse(input,{generationId:reserved.generation_id});
  if(symbols.length>1){const output=response.structured as {plans:Record<string,unknown>[]};output.plans=input.observations.map(o=>({...output.plans[0],observationId:o.id,evidenceIds:[o.id]}));response.text=JSON.stringify(output);}
+ if(fullTarget){const output=response.structured as {plans:Record<string,unknown>[]};output.plans=output.plans.map(p=>({...p,tp1:p.tp2,management:{kind:'FULL_TARGET',tp1Fraction:1,breakEvenAfterTp1:false}}));response.text=JSON.stringify(output);}
  await db.query("select settle_ai_generation($1,$2,'SUCCEEDED','gpt-6.2-sol','resp-fixture','req-fixture',100,250,350,0,0,0,500,null)",[reserved.generation_id,reserved.reservation_token]);
  const plans=await opportunityPlansFromResponse(input,response,initialNow),items=plans.map(plan=>{const unsigned=structuredClone(plan);unsigned.provenance.planHash='';return {plan,canonical:canonicalAiValue(unsigned),source_canonical:canonicalAiValue(input.observations.find(o=>o.id===plan.source.observationId))};});
  await db.query('select finish_ai_opportunity_generation($1,$2,$3,$4,$5,null)',[claimed.run.id,claimed.run.claim_token,reserved.generation_id,JSON.stringify(items),JSON.stringify(response)]);
@@ -61,11 +62,11 @@ async function executionAccount(db:PGlite,start=true){
  return {id,native,bridge,entitlement,policy};
 }
 
-async function fixture(provider: 'MT5_PERSONAL'|'BINANCE'|'BYBIT'='MT5_PERSONAL',maximum=2) {
+async function fixture(provider: 'MT5_PERSONAL'|'BINANCE'|'BYBIT'='MT5_PERSONAL',maximum=2,fullTarget=false) {
  const db=await createAiExecutionDatabase({now:iso(initialNow)});
  try {
   await db.exec((await readFile('supabase/migrations/20261213150000_execution_capacity_guards.sql','utf8')).replace(/\b(?:clock_timestamp|now)\(\)/g,'fixture_ai_now()'));
-  const plans=await activeOpportunities(db,['BTCUSDT','ETHUSDT','SOLUSDT']),a=await executionAccount(db);
+  const plans=await activeOpportunities(db,['BTCUSDT','ETHUSDT','SOLUSDT'],fullTarget),a=await executionAccount(db);
   const f=await authorizationFixture(provider,'crypto');
   const replacements:Record<string,string>={[f.evidence.account.id]:a.id,[f.evidence.account.customer_id]:owner,[f.evidence.account.policy_version]:'opaque-v7','2026-12-14T12:00:15.000Z':iso(activeNow),'2026-12-14T12:00:20.000Z':iso(activeNow)};
   const replace=(v:any):any=>typeof v==='string'?(replacements[v]??v):Array.isArray(v)?v.map(replace):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,value])=>[k,replace(value)])):v;
@@ -159,6 +160,104 @@ test('SQL per-symbol and shared currency exposure include pending reservations a
   assert.equal(observed.reservedPhysicalPositions,0);
   const other=await f.load(second.source),stale=(await row(f.db,"select ai_execution_capacity_state($1,'TP1_THEN_RUNNER') result",[JSON.stringify(other)])).result;
   assert.equal(stale.reservedPhysicalPositions,1);
+ }finally{await f.db.close();}
+});
+
+const reconciledMigration='supabase/migrations/20261218131000_ai_crypto_reconciled_capacity.sql';
+async function installCryptoSubmission(db:PGlite){
+ await db.exec(`alter table crypto_account_execution_truth add provider text,add environment text,add signal_id uuid,add decision_id text,add intent_id text,add deterministic_client_order_id text,add provider_order_id text,add provider_position_id text,add symbol text,add requested_quantity numeric,add submitted_quantity numeric,add requested_price numeric,add submitted_price numeric,add authorized_risk_pct numeric,add normalization jsonb,add lineage jsonb,add last_provider_evidence jsonb,add entry_observed_at timestamptz,add updated_at timestamptz;
+ create unique index fixture_crypto_intent on crypto_account_execution_truth(execution_account_id,intent_id);
+ alter table execution_orders add id uuid default gen_random_uuid(),add direction text,add execution_scope_key text,add execution_provider text,add environment text,add raw_exchange_response jsonb,add native_protection_verified boolean,add sl_confirmed boolean,add tp1_confirmed boolean,add tp2_confirmed boolean,add tp1_status text,add tp2_order_id text,add remaining_quantity numeric;
+ create table canonical_monitor_observations(id text primary key,customer_id uuid,execution_account_id uuid,execution_plan_id text,observed_at timestamptz,evidence jsonb);
+ alter table customer_system_certification_runs add execution_plan_id text,add last_provider_evidence jsonb,add updated_at timestamptz;`);
+ const sql=await readFile('supabase/migrations/20261030172615_bounded_live_execution.sql','utf8');
+ for(const name of ['record_phase_f_crypto_submission','record_canonical_monitor_observation']){
+  const start=sql.indexOf('create or replace function public.'+name+'('),open=sql.indexOf('$$',start),end=sql.indexOf('$$;',open+2);
+  assert.ok(start>=0&&end>open);await db.exec(sql.slice(start,end+3).replace(/\b(?:clock_timestamp|now)\(\)/g,'fixture_ai_now()'));
+ }
+}
+const installReconciled=(db:PGlite)=>readFile(reconciledMigration,'utf8').then(sql=>db.exec(sql.replace(/\b(?:clock_timestamp|now)\(\)/g,'fixture_ai_now()')));
+type CapacityFixture=Awaited<ReturnType<typeof fixture>>;
+type Proposal=Awaited<ReturnType<CapacityFixture['proposal']>>;
+const submitCrypto=(f:CapacityFixture,p:Proposal)=>row(f.db,'select record_phase_f_crypto_submission($1,$2,$3,$4,1,1,101,101,\'[]\') id',[p.decision.decisionId,p.plan.execution_plan_id,p.plan.orders[0].client_order_id,p.source.symbol]);
+async function trackedCrypto(f:CapacityFixture,p:Proposal){
+ const a=await row(f.db,'select * from connected_execution_accounts where id=$1',[f.a.id]);
+ const scope=[owner,a.provider,a.account_id,a.execution_instance_id].join(':'),id=crypto.randomUUID(),full=p.source.management.kind==='FULL_TARGET';
+ const raw={certified_execution_plan_id:p.plan.execution_plan_id,certified_execution_account_id:f.a.id,ai_management:p.plan.ai_management,ai_monitor:{schema:'ai-crypto-monitor/v1',state:'PROTECTED',opportunity_id:p.source.id,plan_hash:p.source.provenance.planHash,observed_at:iso(activeNow)}};
+ await f.db.query("insert into execution_orders(id,customer_id,account_id,symbol,direction,status,execution_scope_key,execution_provider,environment,raw_exchange_response,native_protection_verified,sl_confirmed,tp1_confirmed,tp2_confirmed,tp1_status,tp2_order_id,remaining_quantity) values($1,$2,$3,$4,'buy','protected_native',$5,$6,$7,$8,true,true,$9,true,$10,'native-target',1)",[id,owner,a.account_id,p.source.symbol,scope,a.provider,a.environment,JSON.stringify(raw),!full,full?'not_applicable':'working']);
+ const observation=(at=activeNow)=>({schema_version:'canonical-monitor-observation/v1',observed_at:iso(at),execution_scope_key:scope,execution_order_id:id,entry_verified:true,entry_provider_order_id:'native-entry',entry_evidence:{id:'native-entry',symbol:p.source.symbol,status:'FILLED',filledQuantity:1,side:'BUY'},position_quantity:1,position_side:'BUY',open_order_count:full?2:3,protection_verified:true,safety_close_pending:false});
+ const observe=(at=activeNow)=>row(f.db,'select record_canonical_monitor_observation($1,$2,$3,$4) state',[owner,f.a.id,p.plan.execution_plan_id,JSON.stringify(observation(at))]);
+ return {id,raw,observation,observe};
+}
+async function occupiedEvidence(f:CapacityFixture,p:Proposal,symbol=p.source.symbol,at=activeNow+1000){
+ const fresh=await f.load(f.plans[1]),e=await row(f.db,'select * from account_policy_evidence where id=$1',[fresh.provider_evidence_id]);
+ const context=structuredClone(e.account_context),native=structuredClone(e.ai_evidence);
+ context.open_positions=[{ticket_or_id:symbol,symbol,side:'BUY',quantity:1,entry_price:101,stop_loss:95,open_risk_amount:6,open_risk_pct:6/context.balance*100}];
+ context.exposure={...context.exposure,active_position_count:1,total_open_risk_usd:6};context.updated_at=iso(at);
+ native.personalCapital.snapshot.observedAt=iso(at);if(native.personalCapital.settledProfit)native.personalCapital.settledProfit.through=iso(at);
+ if(native.personalCapital.snapshot.principalEvidence)native.personalCapital.snapshot.principalEvidence.observedAt=iso(at);
+ await f.db.query("select set_config('fixture.ai.now',$1,false)",[iso(at)]);
+ const proof=await row(f.db,"insert into account_policy_evidence(customer_id,execution_account_id,execution_instance_id,credential_ref,provider,symbol,observed_at,account_context,contract_specification,routing_policy,capabilities,pending_orders,source_reference,ai_evidence) select customer_id,execution_account_id,execution_instance_id,credential_ref,provider,symbol,fixture_ai_now(),$2,contract_specification,routing_policy,capabilities,0,'fresh-occupied-native',$3 from account_policy_evidence where id=$1 returning id",[e.id,JSON.stringify(context),JSON.stringify(native)]);
+ await f.db.query("update ai_execution_reservations set state='SUBMITTED' where decision_id=$1",[p.decision.decisionId]);
+ await f.db.query('select mark_ai_execution_reservations_observed($1,$2,$3,$4)',[owner,f.a.id,[p.decision.decisionId],proof.id]);
+ return {id:proof.id,priorId:e.id};
+}
+async function rollbackCase(db:PGlite,run:()=>Promise<void>){await db.exec('begin');try{await run();}finally{await db.exec('rollback');}}
+
+test('actual crypto submission permits a second freshly reconciled protected AI position and keeps all native capacity limits',async()=>{
+ const f=await fixture('BYBIT');try{
+  await installCryptoSubmission(f.db);const first=await f.proposal(0);await first.commit();await submitCrypto(f,first);
+  const tracked=await trackedCrypto(f,first);assert.equal((await tracked.observe()).state,'PROTECTION_VERIFIED');
+  const proof=await occupiedEvidence(f,first),second=await f.proposal(1);await second.commit();
+  await assert.rejects(submitCrypto(f,second),/CRYPTO_ACCOUNT_RECONCILIATION_REQUIRED/,'reproduce the old lifetime singleton gate');
+  await installReconciled(f.db);
+  const capacity=(await row(f.db,'select assert_ai_reserved_entry_capacity($1,$2) result',[f.a.id,second.plan.execution_plan_id])).result;
+  assert.equal(capacity.openPhysicalPositions,1);assert.equal(capacity.reservedPhysicalPositions,0);assert.equal(capacity.maximumPositions,2);
+  await rollbackCase(f.db,async()=>{assert.ok((await submitCrypto(f,second)).id);await assert.rejects((await f.proposal(2)).commit(),/AI_PHYSICAL_POSITION_CAPACITY_REACHED/);});
+  for(const state of ['ENTRY_SUBMITTED','SUBMISSION_UNCERTAIN','RECONCILING','PARTIALLY_FILLED','PROTECTION_PENDING','PROTECTION_INCIDENT','SAFETY_CLOSING'])await rollbackCase(f.db,async()=>{
+   await f.db.query('update crypto_account_execution_truth set lifecycle_state=$1 where decision_id=$2',[state,first.decision.decisionId]);await assert.rejects(submitCrypto(f,second),/CRYPTO_ACCOUNT_RECONCILIATION_REQUIRED/);
+  });
+  for(const sql of [
+   "update ai_execution_reservations set state='SUBMITTED' where decision_id='capacity-decision-0'",
+   "update ai_execution_reservations set state='UNCERTAIN' where decision_id='capacity-decision-0'",
+   "delete from ai_execution_reservations where decision_id='capacity-decision-1'",
+   `update ai_execution_reservations set observed_evidence_id='${proof.priorId}' where decision_id='capacity-decision-0'`,
+   "update execution_orders set native_protection_verified=false",
+   "update execution_orders set raw_exchange_response=jsonb_set(raw_exchange_response,'{ai_monitor,state}','\"RECONCILING\"')",
+   "update execution_orders set raw_exchange_response=jsonb_set(raw_exchange_response,'{ai_monitor,observed_at}','\"2030-01-01T09:00:00Z\"')",
+   `update crypto_account_execution_truth set customer_id='${other}'`,
+   `update certified_runtime_artifacts set account_id='${other}' where execution_plan->>'execution_plan_id'='capacity-plan-0'`,
+  ])await rollbackCase(f.db,async()=>{await f.db.exec(sql);await assert.rejects(submitCrypto(f,second),/RECONCILIATION_REQUIRED|CAPACITY_REACHED/);});
+  await rollbackCase(f.db,async()=>{await f.db.query("update connected_execution_accounts set policy_overrides=jsonb_set(policy_overrides,'{policy_configuration,maxConcurrentPositions}','1') where id=$1",[f.a.id]);await assert.rejects(submitCrypto(f,second),/AI_PHYSICAL_POSITION_CAPACITY_REACHED/);});
+  await rollbackCase(f.db,async()=>{await f.db.query("update connected_execution_accounts set policy_overrides=jsonb_set(policy_overrides,'{policy_configuration,maxOpenRiskPct}','0.01') where id=$1",[f.a.id]);await assert.rejects(submitCrypto(f,second),/PORTFOLIO_RISK_CAPACITY_EXCEEDED/);});
+  await rollbackCase(f.db,async()=>{await occupiedEvidence(f,first,second.source.symbol,activeNow+2000);await assert.rejects(submitCrypto(f,second),/AI_SYMBOL_POSITION_CAPACITY_REACHED/);});
+  await rollbackCase(f.db,async()=>{await f.db.query("select set_config('fixture.ai.now',$1,false)",[iso(activeNow+32000)]);await assert.rejects(submitCrypto(f,second),/RECONCILIATION_REQUIRED|CURRENT_|ADMISSIBLE/);});
+  for(const role of ['anon','authenticated'])assert.equal((await row(f.db,"select has_function_privilege($1,'public.assert_ai_crypto_prior_positions(uuid,text,text,text)','EXECUTE') allowed",[role])).allowed,false);
+  assert.equal((await row(f.db,'select count(*)::int n from crypto_account_execution_truth')).n,1);
+ }finally{await f.db.close();}
+});
+
+test('canonical SQL admits only immutable account-bound FULL_TARGET protection and retains missing-protection incidents',async()=>{
+ const f=await fixture('BYBIT',2,true);try{
+  await installCryptoSubmission(f.db);const p=await f.proposal(0);await p.commit();await submitCrypto(f,p);
+  const tracked=await trackedCrypto(f,p);assert.equal((await tracked.observe()).state,'PROTECTION_INCIDENT','reproduce the optional TP1 mismatch');
+  await installReconciled(f.db);await f.db.query("select set_config('fixture.ai.now',$1,false)",[iso(activeNow+1000)]);
+  assert.equal((await tracked.observe(activeNow+1000)).state,'PROTECTION_VERIFIED');
+  for(const sql of [
+   "update execution_orders set sl_confirmed=false",
+   "update execution_orders set tp2_confirmed=false",
+   "update execution_orders set native_protection_verified=false",
+   "update execution_orders set tp2_order_id=null",
+   "update execution_orders set raw_exchange_response=jsonb_set(raw_exchange_response,'{ai_management,planHash}','\"other\"')",
+   "update execution_orders set raw_exchange_response=jsonb_set(raw_exchange_response,'{ai_monitor,plan_hash}','\"other\"')",
+   "update execution_orders set raw_exchange_response=jsonb_set(raw_exchange_response,'{ai_monitor,state}','\"PROTECTION_PENDING\"')",
+   `update certified_runtime_artifacts set account_id='${other}'`,
+   `update certified_runtime_artifacts set execution_plan=jsonb_set(execution_plan,'{risk_decision,account,customer_id}','\"${other}\"')`,
+   "update certified_runtime_artifacts set execution_plan=jsonb_set(execution_plan,'{strategy_plan,evidence,strategy_specific,ai_origin,plan,management,kind}','\"TP1_THEN_RUNNER\"')",
+  ])await rollbackCase(f.db,async()=>{
+   await f.db.exec(sql);await f.db.query("select set_config('fixture.ai.now',$1,false)",[iso(activeNow+2000)]);
+   assert.equal((await tracked.observe(activeNow+2000)).state,'PROTECTION_INCIDENT');
+  });
  }finally{await f.db.close();}
 });
 

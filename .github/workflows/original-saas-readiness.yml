@@ -46,6 +46,8 @@ jobs:
           tests/telegram/scoutEditorialCapacity.database.test.ts
           tests/telegram/subscriberMedia.test.ts
           tests/telegram/subscriberMedia.database.test.ts
+          tests/telegram/mediaBucket.database.test.ts
+          tests/execution/customerCryptoReadiness.test.ts
       - run: npm run test:mission2
       - run: npm run typecheck:mission2
       - run: npm run test:operations-readiness
