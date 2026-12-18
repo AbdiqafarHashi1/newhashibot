@@ -57,20 +57,10 @@ jobs:
         with:
           version: 2.120.0
 
-      - name: Check linked hosted project, migration history and OFF state
+      - name: Check migration history and all OFF switches using read-only Management API
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          SUPABASE_YES: 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "${SUPABASE_ACCESS_TOKEN:-}"
-          test -n "${SUPABASE_DB_PASSWORD:-}"
-          supabase link --project-ref uqiwbzfcntlcyyewawfc
-          supabase migration list --linked
-          supabase db query --linked --file .github/hashibot-edge-paused-preflight.sql
-          # Never call db push, schedule installers, or commercial/paid APIs.
+        run: node .github/verify-paused-edge-release.mjs
 
       - name: Protection-first coordinated function deployment
         env:
@@ -99,11 +89,9 @@ jobs:
           done
           supabase functions list --project-ref uqiwbzfcntlcyyewawfc
 
-      - name: Reconfirm paused state after deployment
+      - name: Reconfirm all OFF switches after deployment
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          SUPABASE_YES: 'true'
         run: |
-          supabase db query --linked --file .github/hashibot-edge-paused-preflight.sql
-          echo "Edge deployment complete. GPT, Telegram publishing, schedules and execution remain OFF."
+          node .github/verify-paused-edge-release.mjs
+          echo "Function release deployed with production discovery, schedules, sends, spending and execution still paused."
