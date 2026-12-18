@@ -84,14 +84,21 @@ test('single USD-M shadow batch remains analysis only and cannot initialize a li
  const response=await opportunityResponse(input),p=(response.structured as any).plans[0];
  Object.assign(p,{rank:1,rankReason:'Comparative structure given the supplied evidence',entryKind:'CONDITIONAL',rewardR:1.5,maxFundingBps:10,maxSpreadBps:5});
  let calls=0;
- const result=await generateAiOpportunities({},input,policy,async()=>{calls++;return response;},()=>now);
+ const result=await generateAiOpportunities({},input,policy,async(_db,request)=>{
+  calls++;const wire=request.input as any;
+  assert.equal(wire.bybit,undefined);assert.deepEqual(wire.analysisOnly.daily,context.daily);
+  assert(wire.analysisOnly.daily.every((bar:any)=>!Array.isArray(bar)&&typeof bar.at==='number'&&typeof bar.close==='number'));
+  assert.match(request.instructions,/When input\.bybit is present, daily history/);
+  assert.match(request.instructions,/analysisOnly\.daily remains original absolute OHLCV candle objects/);
+  return response;
+ },()=>now);
  assert.equal(calls,1);assert.equal(result.plans[0].source.provider,'BINANCE');
  assert.throws(()=>initialAiOpportunityState(result.plans[0]),/ANALYSIS_ONLY/);
  const primary=await packet();
  assert.ok(JSON.stringify(aiOpportunityWirePayload(primary.input)).length<50000);
 });
 
-test('maximum rotation covers 8 assets and 40 series in one bounded input',async t=>{
+test('an eight-asset rotation still covers all 40 series in one bounded input',async t=>{
  const {publicMock}=await import('./gptFirst.fixtures.ts');
  const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','LINKUSDT','TRXUSDT'];
  let reads=0;

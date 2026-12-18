@@ -8,11 +8,14 @@ import {admittedScannerNews,type ReviewEvidence} from './scanner-ai-review.ts';
 import {consecutiveMarketBars} from './conditional-market.ts';
 import {AI_CONSUMER_PROFILE_BINDING_SCHEMA,AI_PROFILE_ENTRY_QUALITY,aiTrackAllowsFrame,aiConsumerProfilePlanReasons,getAiConsumerProfile,type AiConsumerCatalog,type AiConsumerProfile,type AiConsumerProfileId,type AiConsumerScope} from './ai-consumer-profiles.ts';
 import {parseAiConsumerCatalog,parseAiConsumerProfileSelection} from './ai-consumer-catalog.ts';
-import {AI_CANDLE_COLUMNS,AI_OFFSET_CANDLE_COLUMNS,AI_TICK_CANDLE_COLUMNS,AI_FACT_COLUMNS,AI_CONTEXT_FRAME_MS,AI_MAX_TRIGGER_OBSERVATIONS,AI_MAX_STORED_INPUT_BYTES,compactAiCandles,compactAiPriceCandles,compactAiFacts,contextObservation,validateAiMultiTimeframeContexts,type AiMultiTimeframeContext,type AiContextFrame} from './ai-opportunity-multiframe.ts';
+import {AI_CANDLE_COLUMNS,AI_OFFSET_CANDLE_COLUMNS,AI_TICK_CANDLE_COLUMNS,AI_FACT_COLUMNS,AI_CONTEXT_FRAME_MS,AI_MAX_TRIGGER_OBSERVATIONS,AI_MAX_STORED_INPUT_BYTES,AI_NATIVE_TRIGGER_RAW_BARS,compactAiCandles,compactAiPriceCandles,compactAiFacts,contextObservation,validateAiMultiTimeframeContexts,type AiMultiTimeframeContext,type AiContextFrame} from './ai-opportunity-multiframe.ts';
 import {parseOwnerGuidanceSnapshot,type OwnerGuidanceSnapshot} from './owner-weekly-review.ts';
 export const AI_OPPORTUNITY_PROMPT='ai-opportunity-discovery/v4';
 export const AI_OPPORTUNITY_DECISION_POLICY=Object.freeze({minimumPlans:0,defaultDecision:null,noOpportunityIsSuccess:true,missingEvidence:'ABSTAIN',conflictingEvidence:'ABSTAIN',retryForTrade:false} as const);
 export const AI_OPPORTUNITY_MAX_INPUT_BYTES=110_000;
+/** Native ranked instructions/schema need additional room inside the same
+ * 131,072-byte gateway bound. Optional context uses the remaining space. */
+export const AI_NATIVE_MAX_INPUT_BYTES=106_000;
 export interface AiOpportunityContextOmission {id:string;kind:string;reason:'STALE_CONTEXT'|'DUPLICATE_CONTEXT'|'SUPERSEDED_MARKET_REPORT'|'CONTEXT_RECORD_LIMIT'|'CONTEXT_BYTE_BUDGET'}
 export interface AiOpportunityPolicy {
  source_use?:AiOpportunitySourceUse;event_cooldown_seconds?:number|null;bybit_first?:boolean;swing_enabled?:boolean;id:number;version:number;mode:'OFF'|'SHADOW'|'PUBLISH';enabled_markets:('crypto'|'forex')[];frames:AiOpportunityFrame[];scalp_enabled:boolean;intraday_enabled:boolean;
@@ -88,15 +91,20 @@ const rankedProposal={...proposal,required:[...proposal.required,...Object.keys(
 const baseSchema=AI_OPPORTUNITY_SCHEMA.schema;
 export const BYBIT_SCHEMA={name:'hashibot_ranked_opportunities_v1',schema:{...baseSchema,properties:{...baseSchema.properties,
  plans:{...baseSchema.properties.plans,items:rankedProposal}}}};
-export const BYBIT_PROMPT='bybit-original/v1';
+export const BYBIT_PROMPT='bybit-original/v2';
 export const BYBIT_INSTRUCTIONS=AI_OPPORTUNITY_INSTRUCTIONS
+ .replace('The hourly packet', 'The scheduled packet')
+ .replace('and full 32-candle trigger windows.', 'and an explicitly bounded raw-candle view. For input.bybit only, each trigger declares observedBars for its complete immutable source window, rawBars for the recent rows actually supplied, rawWindowStart for those rows, and windowStart for the full facts window. Never infer unseen individual candles. The supplied facts still cover the full observed window; mean20/mean50 retain their genuine longer observed history.')
+ .replace('Hourly discovery cannot capture every transient scalp;', 'Periodic discovery cannot capture every transient scalp;')
  .replace('eligible conditional plan','eligible immediate or conditional plan')
  .replace('Execution reference is the next observed bar open','For CONDITIONAL, execution reference is the next observed bar open')
  .replace('SWING is unsupported.', 'Only when input.swing is true, a separate SWING profile allows 48–72 completed 1h bars for SIGNAL or PERSONAL only. It has its own holding limit.')
  .replace('Specify buy with a future','For CONDITIONAL specify buy with a future')
  .replace('Existing last-close evidence cannot confirm your plan retroactively.', 'Never confirm a conditional retrospectively.')
  +`
-Generate original opportunities, classify and comparatively rank all markets in this ONE request. No legacy signals are required. Consider structure, pullbacks, trends, sweeps, breakouts, retests, reversals, momentum, volatility and alternative interpretations. Use daily history and the actual Bybit book, depth, spread, turnover, funding and competing risks. Book times are UTC ms. A profile's conditional guidance also applies to already confirmed entries.
+Generate original opportunities, classify and comparatively rank every supplied market in this ONE request. No legacy signals are required. Consider structure, pullbacks, trends, sweeps, breakouts, retests, reversals, momentum, volatility and alternative interpretations. Use daily history and the actual Bybit book, depth, spread, turnover, funding and competing risks. Book times are UTC ms. When input.bybit is present, daily history uses the same lossless candleColumns/absoluteCandleColumns and priceScale convention as other frames, with its own closedAt anchor and frameMilliseconds['1d']; all eight native observed daily candles are supplied. For analysisOnly, analysisOnly.daily remains original absolute OHLCV candle objects with at UTC candle-close timestamps, not tick rows. A profile's conditional guidance also applies to already confirmed entries.
+Prefer actionable SCALP and INTRADAY opportunities whose targets fit nearby observed structure, recent ATR, liquidity and the declared holding window. Do not use a fixed percentage goal such as a 10% price move, or automatically choose the maximum holding limit. A maxHoldBars value is an expiry, not a prediction that the target will be reached. Rank cost-adjusted opportunity quality together with realistic time to resolution; a distant target is not better merely because its reward ratio is larger. Preserve the original structural stop and never tighten it or extend a target to manufacture an eligible ratio. SWING remains unavailable unless input.swing explicitly enables it.
+For each candidate compare the best supported thesis with a plausible opposing interpretation, and reject it only when the explicit requirements or observed evidence do not support the proposed entry. Distinguish a missing mandatory price/contract input from optional news/calendar context: missing optional context alone does not invalidate a technically supported plan, but it must remain described as unknown. Use supplied session and calendar facts; do not invent market-session liquidity, news, calendar clearance or confidence scores. Give the main opportunity and the main unresolved risk in concise assessment/uncertainty fields. A currently observed pullback need not align with every higher timeframe to become a valid conditional setup.
 Use IMMEDIATE only when the supplied latest completed trigger candle itself closed strictly above (buy) or below (sell) confirmationPrice within 90 seconds and the fresh executable ask/bid still supports entry. It expires 90s from that close, watchBars=1. Otherwise use CONDITIONAL only for a genuinely future close. Set watchBars from 2 through 8. Entry must occur strictly before the last boundary. The immutable stop is also the pre-entry invalidation price. Never invent fills.
 Return best first, unique consecutive rank from 1, rankReason explaining comparative evidence quality, costs and risks, no confidence estimates. observationId binds the native instrument, market and timestamp. Include it in evidenceIds. rewardR is weighted target reward divided by confirmation-to-stop distance rounded to 2 decimals. Declare maxSpreadBps and total absolute maxFundingBps for the entire hold. Include a 16 bps modeled round-trip fee and slippage reserve separately from observed spread and projected funding. Abstain if uncertain.`;
 export function activeAiOpportunityPolicy(p:unknown,now:number):p is AiOpportunityPolicy {
@@ -160,23 +168,28 @@ function assertConsumerInput(input:AiOpportunityInput):AiConsumerCatalog {
  return catalog;
 }
 
-/** The full typed input is hashed and saved for deterministic admission. The
- * model sees the same numbers in lossless rows, with each source/context and
- * shared profile appearing once. Size overflow holds the request; no candles
- * or profiles are dropped to make a paid request fit. */
+/** The full typed input is hashed and saved for deterministic admission. Native
+ * short-horizon triggers explicitly show the most recent 16 completed rows and
+ * full-window facts; historical source candles are never changed or re-hashed.
+ * All supplied numbers serialize losslessly, with each source/profile once.
+ * This fixed projection is not a size-dependent truncation: overflow holds. */
 export function aiOpportunityWirePayload(input:AiOpportunityInput){
  assertConsumerInput(input);
- const {consumerProfileRevision,consumerProfiles,entryQuality,decisionPolicy,ownerGuidance,multiTimeframe,observations,sourceUse:_sourceUse,...dynamic}=input;
+ const {consumerProfileRevision,consumerProfiles,entryQuality,decisionPolicy,ownerGuidance,multiTimeframe,observations,sourceUse:_sourceUse,bybit,...dynamic}=input;
  const sharedReference={consumerProfileRevision,consumerProfiles,entryQuality,decisionPolicy,ownerGuidance,
-  candleColumns:multiTimeframe?AI_TICK_CANDLE_COLUMNS:AI_CANDLE_COLUMNS,...(multiTimeframe?{absoluteCandleColumns:AI_OFFSET_CANDLE_COLUMNS,frameMilliseconds:AI_CONTEXT_FRAME_MS,factColumns:AI_FACT_COLUMNS}:{})};
+  candleColumns:multiTimeframe?AI_TICK_CANDLE_COLUMNS:AI_CANDLE_COLUMNS,...(multiTimeframe?{absoluteCandleColumns:AI_OFFSET_CANDLE_COLUMNS,frameMilliseconds:{...AI_CONTEXT_FRAME_MS,...(bybit?{'1d':86_400_000}:{})},factColumns:AI_FACT_COLUMNS}:{})};
  const evidence=multiTimeframe?{assets:multiTimeframe.map(c=>({...c,frames:c.frames.map(f=>{
   if(f.kind==='CONTEXT')return {...f,...compactAiPriceCandles(f.bars,f.frame,f.closedAt),facts:compactAiFacts(f.facts)};
   const o=observations.find(o=>o.id===f.observationId)!;
-  return {kind:'TRIGGER',frame:o.frame,observationId:o.id,closedAt:o.closedAt,windowStart:o.windowStart,...compactAiPriceCandles(o.bars,o.frame as AiContextFrame,o.closedAt),facts:compactAiFacts(o.facts),strategyIds:o.strategyIds};
+  const bars=input.bybit&&!input.swing?o.bars.slice(-AI_NATIVE_TRIGGER_RAW_BARS):o.bars;
+  return {kind:'TRIGGER',frame:o.frame,observationId:o.id,closedAt:o.closedAt,windowStart:o.windowStart,
+   ...(input.bybit?{observedBars:o.bars.length,rawBars:bars.length,rawWindowStart:bars[0].at}:{}),
+   ...compactAiPriceCandles(bars,o.frame as AiContextFrame,o.closedAt),facts:compactAiFacts(o.facts),strategyIds:o.strategyIds};
  })}))}:{observations:observations.map(o=>({...o,bars:compactAiCandles(o.bars)}))};
- const wire={sharedReference,input:{...dynamic,wireFormat:multiTimeframe?'lossless-tick-ohlcv-and-fact-rows/v1':'lossless-ohlcv-rows/v1',...evidence}};
+ const nativeBooks=bybit?bybit.map(({book,daily})=>({book,daily:{frame:'1d' as const,closedAt:daily.at(-1)!.at,...compactAiPriceCandles(daily,'1d',daily.at(-1)!.at)}})):undefined;
+ const wire={sharedReference,input:{...dynamic,...(nativeBooks?{bybit:nativeBooks}:{}),wireFormat:multiTimeframe?'lossless-tick-ohlcv-and-fact-rows/v1':'lossless-ohlcv-rows/v1',...evidence}};
  const bytes=new TextEncoder().encode(JSON.stringify(wire)).length;
- if(bytes>AI_OPPORTUNITY_MAX_INPUT_BYTES)throw Error('AI_OPPORTUNITY_INPUT_TOO_LARGE:'+bytes);
+ if(bytes>(input.bybit?AI_NATIVE_MAX_INPUT_BYTES:AI_OPPORTUNITY_MAX_INPUT_BYTES))throw Error('AI_OPPORTUNITY_INPUT_TOO_LARGE:'+bytes);
  return wire;
 }
 

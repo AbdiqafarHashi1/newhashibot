@@ -47,9 +47,9 @@ test('professional program makes budget dates explicit, saves bounded controls a
  const program=page.getByRole('region',{name:'Professional Signal Mode program'});
  await expect(program.getByRole('heading',{name:'Analysis, education and measured delivery'})).toBeVisible();
  await expect(program.getByLabel('Daily AI dollar limit')).toHaveValue('5');
- await expect(program.getByLabel('Credit period AI dollar limit')).toHaveValue('100');
+ await expect(program.getByLabel('Spending window AI dollar limit')).toHaveValue('100');
  await expect(program.getByRole('button',{name:'Save and enable within allowance'})).toBeDisabled();
- await program.getByLabel('API credit period start').fill('2026-12-13T00:00');await program.getByLabel('API credit period end').fill('2027-01-09T00:00');
+ await program.getByLabel('HashiBot spending window start').fill('2026-12-13T00:00');await program.getByLabel('HashiBot spending window end').fill('2027-01-09T00:00');
  await program.getByRole('button',{name:'Save and enable within allowance'}).click();
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_BUDGET'&&x.daily_cost_cap_microusd===5_000_000&&x.period_cost_cap_microusd===100_000_000&&x.daily_token_cap===2_000_000&&x.period_token_cap===40_000_000&&x.credit_period_end==='2027-01-09T00:00:00.000Z')).toBe(true);
  await program.getByRole('button',{name:'Approve program for 30 days'}).click();await expect.poll(()=>actions.some(x=>x.p_enabled===true&&x.p_vip_limit===4&&x.p_free_limit===3)).toBe(true);
@@ -70,8 +70,8 @@ test('unavailable backend cannot enable AI, editorial or media through default f
 test('the application refuses an allowance draft above the shared 100 dollar ceiling',async({page})=>{
  const actions=await fixture(page);await page.goto('/admin/telegram?tab=content');
  const program=page.getByRole('region',{name:'Professional Signal Mode program'});
- await program.getByLabel('API credit period start').fill('2026-12-13T00:00');await program.getByLabel('API credit period end').fill('2027-01-09T00:00');
- await program.getByLabel('Credit period AI dollar limit').fill('101');
+ await program.getByLabel('HashiBot spending window start').fill('2026-12-13T00:00');await program.getByLabel('HashiBot spending window end').fill('2027-01-09T00:00');
+ await program.getByLabel('Spending window AI dollar limit').fill('101');
  await expect(program.getByRole('button',{name:'Save and enable within allowance'})).toBeDisabled();
  await expect(program.getByText(/cannot exceed \$100/)).toBeVisible();
  expect(actions.some(action=>action.action==='SAVE_AI_BUDGET')).toBe(false);
@@ -80,7 +80,7 @@ test('the application refuses an allowance draft above the shared 100 dollar cei
 test('missing verified task allocation blocks spending activation while pause stays available',async({page})=>{
  const actions=await fixture(page,false,true,[],false);await page.goto('/admin/telegram?tab=content');
  const program=page.getByRole('region',{name:'Professional Signal Mode program'});
- await program.getByLabel('API credit period start').fill('2026-12-13T00:00');await program.getByLabel('API credit period end').fill('2027-01-09T00:00');
+ await program.getByLabel('HashiBot spending window start').fill('2026-12-13T00:00');await program.getByLabel('HashiBot spending window end').fill('2027-01-09T00:00');
  await expect(program.getByRole('button',{name:'Save and enable within allowance'})).toBeDisabled();
  await program.getByRole('button',{name:'Pause API generation'}).click();
  await expect(program.getByText('New API generation paused and reloaded. Existing signal updates remain independent.')).toBeVisible();
@@ -107,15 +107,15 @@ test('scanner AI starts paused and comparison mode records an explicit bounded p
 
 test('shared AI source keeps drafts local and pauses the saved roster without applying unsaved changes',async({page})=>{
  const actions=await fixture(page);await page.goto('/admin/telegram?tab=content');const source=page.getByRole('region',{name:'AI opportunity source program'});
- await expect(source.getByText('OFF',{exact:true})).toBeVisible();await expect(source.getByLabel('Watch BTCUSDT')).toBeChecked();
- await source.getByRole('radio',{name:/Publish qualified AI plans/}).check();await source.getByLabel('Watch BTCUSDT').uncheck();
+ await expect(source.getByLabel('Saved source status')).toHaveText('Paused');await expect(source.getByLabel('Watch BTCUSDT')).toBeChecked();
+ await source.getByRole('radio',{name:/Signal Mode on/}).check();await source.getByLabel('Watch BTCUSDT').uncheck();
  expect(actions.filter(x=>x.action==='SAVE_AI_OPPORTUNITY_PROGRAM')).toHaveLength(0);
  await source.getByRole('button',{name:'Save AI source program'}).click();
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_OPPORTUNITY_PROGRAM'&&x.expected_version===1&&(x.program as {mode:string}).mode==='PUBLISH'&&(x.roster as {symbol:string;enabled:boolean}[]).some(a=>a.symbol==='BTCUSDT'&&!a.enabled))).toBe(true);
- await expect(source.getByText('PUBLISH',{exact:true})).toBeVisible();
+ await expect(source.getByLabel('Saved source status')).toHaveText('Signal Mode on');
  await source.getByLabel('Watch ETHUSDT').uncheck();await source.getByRole('button',{name:'Pause new AI discovery'}).click();
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_OPPORTUNITY_PROGRAM'&&x.expected_version===2&&(x.program as {mode:string}).mode==='OFF'&&(x.roster as {symbol:string;enabled:boolean}[]).some(a=>a.symbol==='ETHUSDT'&&a.enabled))).toBe(true);
- await expect(source.getByText('OFF',{exact:true})).toBeVisible();await expect(source.getByLabel('Watch ETHUSDT')).toBeChecked();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await expect(source.getByLabel('Saved source status')).toHaveText('Paused');await expect(source.getByLabel('Watch ETHUSDT')).toBeChecked();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 test('standard profiles are visible and missing deployment blocks enablement without disabling pause',async({page})=>{
  const actions=await fixture(page,false,false);await page.goto('/admin/telegram?tab=content');
@@ -124,7 +124,7 @@ test('standard profiles are visible and missing deployment blocks enablement wit
  await expect(source.getByRole('region',{name:'Shared trading profiles'}).getByRole('table')).toHaveCount(0);
  await expect(source.getByRole('region',{name:'Shared trading profiles'}).getByRole('status')).toContainText('AI_CONSUMER_PROFILE_EDIT_STATE_UNAVAILABLE');
  await expect(source.getByText(/Standard profiles need matching backend deployment/)).toBeVisible();
- await source.getByRole('radio',{name:/Publish qualified AI plans/}).check();
+ await source.getByRole('radio',{name:/Signal Mode on/}).check();
  await expect(source.getByRole('button',{name:'Save AI source program'})).toBeDisabled();
  await expect(source.getByRole('button',{name:'Pause new AI discovery'})).toBeEnabled();
  await source.getByRole('button',{name:'Pause new AI discovery'}).click();
@@ -167,7 +167,7 @@ test('paused owner profile edits save a shared revision, read it back and keep s
  expect(writes[0]).toMatchObject({expected_revision:1,profile_id:'PERSONAL_CRYPTO',changes:{maximumHoldingSeconds:{SCALP:1800,INTRADAY:null},preferredManagement:'FULL_TARGET'}});
  await expect(editor.getByRole('row').filter({hasText:'Crypto personal standard'})).toContainText('30 min');
  await expect(editor.getByRole('row').filter({hasText:'Crypto personal standard'})).toContainText('Off');
- await expect(page.getByRole('region',{name:'AI opportunity source program'}).getByText('OFF',{exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'AI opportunity source program'}).getByLabel('Saved source status')).toHaveText('Paused');
  expect(actions.some(a=>a.action==='SAVE_AI_OPPORTUNITY_PROGRAM')).toBe(false);
  await editor.getByRole('button',{name:'Refresh profiles'}).click();await expect(editor.getByLabel('Scalp maximum hold minutes')).toHaveValue('30');
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
@@ -193,7 +193,7 @@ test('private demo program preserves scope, labels execution accurately, and exc
  const actions=await fixture(page,false,true,[],true,'valid');await page.goto('/admin/telegram?tab=content');
  const source=page.getByRole('region',{name:'AI opportunity source program'});
  await expect(source.getByRole('heading',{name:'Private demo GPT opportunities'})).toBeVisible();
- await expect(source.getByRole('radio',{name:/Publish qualified AI plans/})).toHaveCount(0);
+ await expect(source.getByRole('radio',{name:/Signal Mode on/})).toHaveCount(0);
  await expect(source.getByRole('checkbox',{name:'Forex & gold'})).toHaveCount(0);
  await expect(source.getByRole('checkbox',{name:'Crypto',exact:true})).toBeDisabled();
  await expect(source).not.toContainText('aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa');

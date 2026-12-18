@@ -4,15 +4,15 @@ import {SIGNAL_PILOT_JOBS} from '../../src/lib/signalSetupFlow';
 import {assessSignalModeReadiness} from '../../supabase/functions/_shared/signal-mode-readiness';
 
 type CredentialFixture={saveGate?:Promise<void>;saveError?:string;failReadback?:boolean;verificationError?:string};
-async function fixture(page:Page,{missing=false,failReadback=false,credential}:{missing?:boolean;failReadback?:boolean;credential?:CredentialFixture}={}){
+async function fixture(page:Page,{missing=false,failReadback=false,credential,bybitSource=false,sourceMode='AI_ONLY'}:{missing?:boolean;failReadback?:boolean;credential?:CredentialFixture;bybitSource?:boolean;sourceMode?:'AI_ONLY'|'AI_PLUS_APPROVED'}={}){
  await authenticateAdministrator(page);
  const date=(days:number)=>new Date(Date.now()+days*86400000).toISOString(),actions:Record<string,any>[]=[];
  let credentialSaved=false;
  const snapshot:any={state:'OK',observed_at:date(0),unavailable:[],connections:['OPENAI','TELEGRAM'].map(service=>({service,source:'VAULT',state:missing?'PRESENT_UNVERIFIED':'AUTH_VERIFIED',revision:1,configured:!missing,verified_at:missing?null:date(0),identity:{},last_error:null,fields:{}})),
-  runtime:{lane:'OFF',source_mode:'AI_ONLY',markets:['crypto'],crypto_symbol_budget:5,revision:1,source:'SAVED',explicit_budget:true},
+  runtime:{lane:'OFF',source_mode:sourceMode,markets:['crypto'],crypto_symbol_budget:5,revision:1,source:'SAVED',explicit_budget:true},
   scanner:{is_enabled:false,schedule_enabled:false,scan_crypto_enabled:false,scan_forex_enabled:false,signal_enable_forex:false,scan_interval_minutes:5,updated_at:date(0)},budget_confirmed:true,hourly_bounded:true,
   budget:{enabled:true,daily_cost_cap_microusd:500000,period_cost_cap_microusd:5000000,daily_token_cap:100000,period_token_cap:1000000,credit_period_start:date(-1),credit_period_end:date(10)},
-  program:{mode:'OFF',version:1,min_interval_seconds:3600,daily_generation_limit:24,max_symbols_per_pass:5,max_plans_per_run:1,max_output_tokens:2000,enabled_markets:['crypto'],valid_until:null},
+  program:{bybit_first:bybitSource,source_use:{kind:'COMMERCIAL'},mode:'OFF',version:1,min_interval_seconds:3600,daily_generation_limit:24,max_symbols_per_pass:5,max_plans_per_run:1,max_output_tokens:2000,enabled_markets:['crypto'],valid_until:null},
   model:{provider:'openai',model:'routine-test',analysis_model:'analysis-test',enabled:false,paused_at:null,monthly_budget_units:40000000,languages:['en'],permitted_tasks:['MARKET_CONTEXT'],content_mix:{MARKET_CONTEXT:1},timeout_ms:25000},
   model_prices:['routine-test','analysis-test'].map(model=>({provider:'openai',model,enabled:true,valid_until:date(20),input_microusd_per_token:2,output_microusd_per_token:10,cached_input_microusd_per_token:.1,cache_write_microusd_per_token:5,reasoning_effort:'low',source_url:'https://developers.openai.com/api/docs/pricing'})),
   rooms:[{audience:'VIP_CRYPTO',chat_id:'-100123',enabled:false,bot_permission_verified_at:date(0)}],content:[{audience:'VIP_CRYPTO',enabled:false,content:{new_signals:true,conditional_setups:false,outcomes:true},tp1_image_daily_cap:2,version:1}],
@@ -165,10 +165,30 @@ test('explicit service start does not turn a failed final readback into success'
  const setup=page.getByRole('region',{name:'Signal Mode setup',exact:true});
  await setup.getByRole('button',{name:'Start Signal Mode',exact:true}).click();
  await expect(setup.getByRole('status').filter({hasText:'final readback did not confirm'})).toBeVisible();
- await expect(setup.getByText(/Signal Mode started\. Hourly reviews/)).toHaveCount(0);
+ await expect(setup.getByText(/Signal Mode started\. Market reviews/)).toHaveCount(0);
  const jobs=actions.filter(action=>action.action==='set_release_schedule');
  expect(jobs.map(job=>job.name)).toEqual(SIGNAL_PILOT_JOBS.map(job=>job.name));
  expect(actions.filter(action=>action.action==='scanner')).toHaveLength(1);
  expect(actions.some(action=>action.action==='SAVE_CONFIG'&&action.resume_paused_role===true)).toBe(true);
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+
+test('Bybit source shows exact native Forex contracts without requesting a broker feed',async({page})=>{
+ const actions=await fixture(page,{bybitSource:true});await page.goto('/admin/telegram?tab=setup');
+ await expect(page.getByRole('heading',{name:'Bybit Forex & Gold market data'})).toBeVisible();
+ for(const symbol of ['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'])await expect(page.locator('#signal-forex-data-setup')).toContainText(symbol);
+ await expect(page.getByLabel('OANDA personal access token')).toHaveCount(0);
+ expect(actions.some(action=>action.action==='SIGNAL_FOREX_OVERVIEW')).toBe(false);
+ expect(actions.some(action=>action.action.startsWith('SAVE_')||action.action==='scanner'||action.action==='set_release_schedule')).toBe(false);
+});
+
+
+test('hybrid mode retains its broker feed controls even when original discovery is Bybit-first',async({page})=>{
+ const actions=await fixture(page,{bybitSource:true,sourceMode:'AI_PLUS_APPROVED'});await page.goto('/admin/telegram?tab=setup');
+ await expect(page.getByRole('heading',{name:'Bybit Forex & Gold market data'})).toHaveCount(0);
+ await page.getByText('Forex & Gold data connection',{exact:true}).click();
+ await expect(page.getByLabel('OANDA personal access token')).toBeVisible();
+ await expect.poll(()=>actions.some(action=>action.action==='SIGNAL_FOREX_OVERVIEW')).toBe(true);
+ expect(actions.some(action=>action.action.startsWith('SAVE_')||action.action==='scanner'||action.action==='set_release_schedule')).toBe(false);
 });

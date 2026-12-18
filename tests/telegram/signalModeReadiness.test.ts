@@ -11,6 +11,8 @@ import { nativeSignalCatalog } from '../../supabase/functions/_shared/vip-engine
 import {standardProfileReadiness} from '../aiPolicy/standardProfileReadiness.fixtures.ts';
 import {AI_DEFAULT_CONSUMER_CATALOG} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
 import {applyAiConsumerProfileChanges} from '../../supabase/functions/_shared/ai-consumer-profile-editing.ts';
+import {resolveSignalRuntimeSettings} from '../../supabase/functions/_shared/signal-runtime-settings.ts';
+import {BYBIT_TRADFI} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
 import {parseSignalModeReadiness} from '../../src/hooks/useSignalModeReadiness.ts';
 
 const now=Date.now();
@@ -183,4 +185,60 @@ test('readiness accepts the validated saved revision and exposes it without assu
  assert.throws(()=>parseSignalModeReadiness({state:'OK',data:{...readiness,ai:{...readiness.ai,profileRevision:0}}}),/readiness response/);
  snapshot.aiCatalog=undefined;
  const missing=assessSignalModeReadiness(snapshot,key=>environment[key],now);assert.equal(missing.ai.profileRevision,null);assert.equal(missing.features.signals.configured,false);
+});
+
+
+function nativePrepared():SignalReadinessSnapshot {
+ const snapshot=prepared();
+ snapshot.runtime=resolveSignalRuntimeSettings({revision:1,lane:'PUBLISH',source_mode:'AI_ONLY',markets:['crypto','forex'],crypto_symbol_budget:10},()=>undefined);
+ Object.assign(snapshot.aiSource!,{bybit_first:true,source_use:{kind:'COMMERCIAL'},min_interval_seconds:1800,daily_generation_limit:48,max_symbols_per_pass:14,frames:['5m','15m'],swing_enabled:false});
+ snapshot.aiRoster=[{market:'crypto',symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true,position:0},...BYBIT_TRADFI.map((symbol,i)=>({market:'forex',symbol,source_symbol:symbol,enabled:true,position:i+1}))];
+ snapshot.aiDemand={revision:1,shadow:false,sourceUse:{kind:'COMMERCIAL'},scopes:[{profileId:'SIGNAL_CRYPTO',symbols:['BTCUSDT'],consumerCount:1,audienceCount:1,accountCount:0},{profileId:'SIGNAL_FOREX',symbols:[...BYBIT_TRADFI],consumerCount:1,audienceCount:1,accountCount:0}]};
+ snapshot.schedules!.find(row=>row.name===SIGNAL_MODE_SCHEDULES.scanner)!.actual_schedule='*/5 * * * *';
+ snapshot.nativeMarketContext={sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:true},health:{BYBIT:{status:'PRIMARY_HEALTHY',lastGood:now-900000,blockedUntil:0}}};
+ return snapshot;
+}
+
+test('Bybit-first readiness uses native contract and permission evidence independently of an unavailable broker feed',()=>{
+ const snapshot=nativePrepared();snapshot.forexConfigurationError='SIGNAL_FOREX_SETTINGS_UNAVAILABLE';snapshot.unavailable=['forexConnection','feeds'];snapshot.feeds=null;
+ const report=assessSignalModeReadiness(snapshot,key=>['MT5_MARKET_DATA_FEED_ID','VIP_MARKET_DATA','SIGNAL_FOREX_PROVIDER'].includes(key)?undefined:environment[key],now);
+ assert.equal(report.scannerOnlyConfigurationReady,true,JSON.stringify(report.checks.filter(check=>!check.ready)));
+ assert.equal(report.signalForexFeed.provider,'bybit');assert.equal(report.signalForexFeed.source,'BYBIT_LINEAR_KLINES');
+ assert.deepEqual(report.signalForexFeed.nativeContracts,BYBIT_TRADFI);assert.equal(report.signalForexFeed.connectedProven,false);
+ assert.equal(report.connectedDeliveryProven,false);assert.equal(report.ai.accountExecutionProven,false);
+ assert.equal(report.checks.some(check=>['SIGNAL_FOREX_PROVIDER','OANDA_SIGNAL_CONFIGURATION','MT5_MARKET_DATA_FEED_ID','unavailable.forexConnection'].includes(check.key)),false);
+ assert.equal(report.checks.find(check=>check.key==='schedule.scanner')!.ready,true);
+ assert.equal(report.checks.find(check=>check.key==='ai.discovery.bounds')!.ready,true);
+ // No old receipt is upgraded to current per-contract proof.
+ snapshot.nativeMarketContext!.health={};
+ const firstReview=assessSignalModeReadiness(snapshot,key=>environment[key],now);
+ assert.equal(firstReview.signalForexFeed.nativeHealth!.status,'NOT_OBSERVED');assert.equal(firstReview.signalForexFeed.connectedProven,false);
+ assert.equal(firstReview.scannerOnlyConfigurationReady,true);
+});
+
+test('native permission, source identity, exact contracts, provider hold and cadence remain required',()=>{
+ const mutations:[(snapshot:SignalReadinessSnapshot)=>void,string][]=[
+  [s=>{s.nativeMarketContext!.rights.BYBIT=false;},'ai.source.bybit.permission'],
+  [s=>{s.nativeMarketContext!.sourceUse={kind:'PRIVATE_OWNER_DEMO',scopeId:'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'};},'ai.source.bybit.permission'],
+  [s=>{s.aiRoster![1].source_symbol='XAUUSD';},'ai.source.bybit.roster'],
+  [s=>{s.nativeMarketContext!.health.BYBIT.blockedUntil=now+60000;},'ai.source.bybit.access'],
+  [s=>{s.nativeMarketContext!.health.BYBIT.status='UNAVAILABLE';},'ai.source.bybit.access'],
+  [s=>{s.aiSource!.daily_generation_limit=49;},'ai.discovery.bounds'],
+  [s=>{s.schedules!.find(row=>row.name===SIGNAL_MODE_SCHEDULES.scanner)!.actual_schedule='0 * * * *';},'schedule.scanner'],
+ ];
+ for(const [mutate,key] of mutations){const snapshot=nativePrepared();mutate(snapshot);const report=assessSignalModeReadiness(snapshot,name=>environment[name],now);assert.equal(report.checks.find(check=>check.key===key)?.ready,false,key);assert.equal(report.scannerOnlyConfigurationReady,false,key);}
+});
+
+test('native readiness loader never reads OANDA or MT5 settings and only reads permission metadata',async()=>{
+ const calls:{name:string;args?:unknown}[]=[],snapshot=nativePrepared();
+ const db={from(table:string){calls.push({name:'read:'+table});const result={data:table==='ai_opportunity_program'?snapshot.aiSource:[],error:null};const query:any={select:()=>query,eq:()=>query,limit:async()=>result,maybeSingle:async()=>result};return query;},rpc:async(name:string,args?:unknown)=>{
+  calls.push({name,args});if(name==='load_hashibot_signal_forex_connection')throw Error('Foreign broker service is unavailable');
+  return {data:name==='load_hashibot_signal_runtime_settings'?snapshot.runtime:name==='ai_market_context'?snapshot.nativeMarketContext:[],error:null};
+ }};
+ const report=await loadSignalModeReadiness(db,key=>environment[key],now);
+ assert.equal(report.signalForexFeed.provider,'bybit');assert.equal(report.signalForexFeed.connectedProven,false);
+ assert.equal(calls.some(call=>call.name==='load_hashibot_signal_forex_connection'||call.name==='read:mt5_scanner_feeds'),false);
+ assert.deepEqual(calls.find(call=>call.name==='ai_market_context')!.args,{p_symbols:[]});
+ assert.equal(calls.filter(call=>call.name==='read:ai_opportunity_program').length,1);
+ assert.doesNotMatch(JSON.stringify(report),/secret-token|cron-secret|agent-secret/);
 });

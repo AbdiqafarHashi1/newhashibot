@@ -192,3 +192,32 @@ test('pilot reuses exactly three paused jobs with hourly discovery and leaves ot
  await assert.rejects(db.query('select prepare_hashibot_signal_pilot($1)',[actor]),/PAUSE_SELECTED_SIGNAL_JOBS_FIRST/);
  }finally{await db.close()}
 });
+
+
+test('launch schedule preparation separates worker wakes from paid cadence and preserves monitor commands atomically',async()=>{
+ const db=await fixture();try{
+  const actor=crypto.randomUUID();await db.query('insert into auth.users values($1,now(),null,null)',[actor]);await db.query("insert into hashibot_profiles values($1,'admin')",[actor]);
+  await db.exec("create table public.ai_opportunity_program(id integer primary key,version bigint,min_interval_seconds integer,daily_generation_limit integer);insert into ai_opportunity_program values(1,9,1800,48);insert into cron.job values(1,'hashibot_scheduled_market_scanner_5m','0 * * * *',false,'existing_scanner_auth'),(2,'hashibot_conditional_watch_1m','* * * * *',false,'existing_watcher_auth'),(3,'hashibot_reporting_1m','* * * * *',false,'existing_reporting_auth'),(4,'hashibot_bybit_monitor_1m','* * * * *',true,'protected_native_monitor')");
+  await db.exec(await readFile('supabase/migrations/20261218124000_signal_launch_schedules.sql','utf8'));
+  const before=(await db.query('select jobid,command from cron.job order by jobid')).rows;
+  for(const [seconds,limit] of [[1800,48],[900,96],[3600,24]]){
+   await db.query('update ai_opportunity_program set min_interval_seconds=$1,daily_generation_limit=$2 where id=1',[seconds,limit]);
+   const result=(await db.query('select prepare_hashibot_signal_pilot($1) result',[actor])).rows[0].result;
+   assert.equal(result.state,'PREPARED_PAUSED');assert.equal(result.review_interval_seconds,seconds);assert.equal(result.worker_wake_seconds,300);assert.equal(result.jobs.length,3);assert(result.jobs.every(job=>job.active===false));
+   assert.equal((await db.query('select schedule from cron.job where jobid=1')).rows[0].schedule,'*/5 * * * *');
+  }
+  assert.deepEqual((await db.query('select jobid,command from cron.job order by jobid')).rows,before);
+  assert.equal((await db.query('select active from cron.job where jobid=4')).rows[0].active,true);
+  const snapshot=async()=>(await db.query('select jobid,schedule,active from cron.job order by jobid')).rows;
+  const prepare=()=>db.query('select prepare_hashibot_signal_pilot($1)',[actor]);
+  for(const [seconds,limit] of [[1200,72],[1800,49],[1800,0]]){
+   await db.query('update ai_opportunity_program set min_interval_seconds=$1,daily_generation_limit=$2 where id=1',[seconds,limit]);const saved=await snapshot();
+   await assert.rejects(prepare(),/SIGNAL_DISCOVERY_CADENCE_REQUIRED/);assert.deepEqual(await snapshot(),saved);
+  }
+  await db.exec('update ai_opportunity_program set min_interval_seconds=1800,daily_generation_limit=48 where id=1;update cron.job set active=true where jobid=2');
+  const active=await snapshot();await assert.rejects(prepare(),/PAUSE_SELECTED_SIGNAL_JOBS_FIRST/);assert.deepEqual(await snapshot(),active);
+  await db.exec("update cron.job set active=false where jobid=2;insert into cron.job values(5,'hashibot_reporting_1m','* * * * *',false,'duplicate_must_not_enable')");
+  const duplicate=await snapshot();await assert.rejects(prepare(),/ONE_EXISTING_JOB_PER_SIGNAL_TASK_REQUIRED/);assert.deepEqual(await snapshot(),duplicate);
+  await db.exec("set request.jwt.claim.role='authenticated'");await assert.rejects(prepare(),/CONFIRMED_HASHIBOT_ADMIN_REQUIRED/);
+ }finally{await db.close()}
+});

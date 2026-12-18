@@ -139,7 +139,7 @@ test('verified calendar times render from source fields without accepting model-
 
 test('Forex editorial uses the selected OANDA GET reader, source labels and fresh quotes, with no MT5 fallback',async()=>{
   const tables:string[]=[],requests:string[]=[];
-  const db={from(table:string){tables.push(table);const q:any={};for(const method of ['select','eq','order','limit','in'])q[method]=()=>q;q.then=(resolve:any)=>resolve({data:[],error:null});return q;}};
+  const db={from(table:string){tables.push(table);const q:any={};for(const method of ['select','eq','order','limit','in'])q[method]=()=>q;q.then=(resolve:any)=>resolve({data:[],error:null});q.maybeSingle=async()=>({data:table==='ai_opportunity_program'?{bybit_first:false}:null,error:null});return q;}};
   const symbols=['EURUSD','GBPUSD','USDJPY','AUDUSD','USDCAD','XAUUSD'];
   const env=(key:string)=>({SIGNAL_FOREX_PROVIDER:'oanda',OANDA_SIGNAL_ENVIRONMENT:'practice',OANDA_SIGNAL_FEED_ID:'editorial-owner',OANDA_SIGNAL_TOKEN:'fixture-secret',OANDA_SIGNAL_ACCOUNT_ID:'fixture-account'} as Record<string,string>)[key];
   // The injected reader uses the real fixed-path OANDA implementation; time-spacing is handled by its transport test.
@@ -155,7 +155,7 @@ test('Forex editorial uses the selected OANDA GET reader, source labels and fres
   assert.equal(output.status,'generated');assert.equal(output.metadata.signal_feed,'oanda:practice:editorial-owner');
   assert.match(String(output.metadata.price_basis),/OANDA practice bid/);
   assert.ok((output.metadata.analysis as any).evidence.some((e:any)=>e.source==='oanda_practice_bid:editorial-owner'));
-  assert.ok(requests.length>0);assert.ok(tables.every(t=>['intelligence_events','conditional_signal_setups','conditional_free_samples'].includes(t)));
+  assert.ok(requests.length>0);assert.ok(tables.every(t=>['ai_opportunity_program','intelligence_events','conditional_signal_setups','conditional_free_samples'].includes(t)));
   assert.doesNotMatch(JSON.stringify(output),/fixture-secret|fixture-account/);
   let modelCalled=false;
   const unavailable={...reader,load:async()=>({candles:[],error:'OANDA_SIGNAL_MARKET_CLOSED',source:'oanda_practice_bid:editorial-owner'})};

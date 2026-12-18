@@ -10,6 +10,8 @@ export const BYBIT_SOURCE='BYBIT_LINEAR_KLINES';
 export const BYBIT_IDENTITY=market+'kline';
 export const BYBIT_BASIS='Bybit linear USDT perpetual · last trade';
 export const BYBIT_TRADFI=['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'];
+/** One shared launch assessment: ten configured crypto contracts and four TradFi contracts. */
+export const BYBIT_AI_MAX_SYMBOLS_PER_PASS=14;
 export const bybitSymbol=(symbol:string)=>symbol==='PEPEUSDT'?'1000PEPEUSDT':symbol;
 export function nativeMarket(symbol:string){
  if(BYBIT_TRADFI.includes(symbol))return 'forex';

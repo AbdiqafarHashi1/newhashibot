@@ -1,3 +1,6 @@
+import {signalDiscoveryCadence,SIGNAL_DISCOVERY_WAKE_SCHEDULE} from '../../supabase/functions/_shared/signal-discovery-cadence';
+export {signalDiscoveryCadence};
+import {parseAiOpportunitySourceUse,type AiOpportunitySourceUse} from '../../supabase/functions/_shared/ai-source-use';
 export type SignalService = 'OPENAI' | 'TELEGRAM';
 export type SignalRuntimeDraft = {lane:'OFF'|'SHADOW'|'PUBLISH';source_mode:'AI_ONLY'|'AI_PLUS_APPROVED';markets:('crypto'|'forex')[];crypto_symbol_budget:number};
 export type SignalSetupConnection = {service:SignalService;source:string;state:string;revision:number;configured:boolean;verified_at:string|null;identity:Record<string,string>;last_error:string|null;fields:Record<string,{present:boolean}>};
@@ -9,7 +12,7 @@ export type SignalSetupSnapshot = {
  runtime:(SignalRuntimeDraft&{revision:number;source:string;explicit_budget:boolean})|null;
  scanner:SignalSetupScanner|null;budget_confirmed:boolean;hourly_bounded:boolean;
  budget:{enabled:boolean;daily_cost_cap_microusd:number;period_cost_cap_microusd:number;daily_token_cap:number;period_token_cap:number;credit_period_start:string|null;credit_period_end:string|null}|null;
- program:{mode:string;version:number;min_interval_seconds:number;daily_generation_limit:number;max_symbols_per_pass:number;max_plans_per_run:number;max_output_tokens:number;enabled_markets:string[];valid_until:string|null}|null;
+ program:{bybit_first?:boolean;source_use?:AiOpportunitySourceUse;mode:string;version:number;min_interval_seconds:number;daily_generation_limit:number;max_symbols_per_pass:number;max_plans_per_run:number;max_output_tokens:number;enabled_markets:string[];valid_until:string|null}|null;
  model:SignalSetupModel|null;model_prices:SignalModelPrice[]|null;
  rooms:{audience:string;chat_id:string;enabled:boolean;bot_permission_verified_at:string|null}[]|null;
  content:{audience:string;enabled:boolean;content:Record<string,boolean>;tp1_image_daily_cap:number;version:number}[]|null;
@@ -24,8 +27,20 @@ export type SignalSetupBlocker = {message:string;to:string};
 export const SIGNAL_PILOT_JOBS = [
  {name:'hashibot_conditional_watch_1m',cadence:'* * * * *',label:'Follow saved plans'},
  {name:'hashibot_reporting_1m',cadence:'* * * * *',label:'Deliver messages and updates'},
- {name:'hashibot_scheduled_market_scanner_5m',cadence:'0 * * * *',label:'Review markets each hour'},
+ {name:'hashibot_scheduled_market_scanner_5m',cadence:SIGNAL_DISCOVERY_WAKE_SCHEDULE,label:'Check the review clock every five minutes'},
 ] as const;
+export function signalServiceJobs(program:SignalSetupSnapshot['program']) {
+ const cadence=signalDiscoveryCadence(program);
+ return SIGNAL_PILOT_JOBS.map(job=>job.name===SIGNAL_PILOT_JOBS[2].name?{...job,cadence:cadence?.schedule??''}:job);
+}
+/** Scheduled eligibility is separate from the editable pre-Start draft. A live
+ * cron alone cannot make a paused or expired source available for review. */
+export function signalDiscoveryScheduled(data:SignalSetupSnapshot|null,now=Date.now()) {
+ return !!data&&data.scanner?.is_enabled===true&&data.scanner.schedule_enabled===true&&data.runtime?.lane==='PUBLISH'
+  &&data.program?.mode==='PUBLISH'&&data.program.source_use?.kind!=='PRIVATE_OWNER_DEMO'&&Date.parse(data.program.valid_until??'')>now
+  &&data.model?.enabled===true&&!data.model.paused_at&&!!signalDiscoveryCadence(data.program)
+  &&signalServiceJobs(data.program).every(job=>data.schedules?.filter(row=>row.name===job.name&&row.active&&row.actual_schedule===job.cadence).length===1);
+}
 const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const object=(value:unknown)=>{if(!record(value))throw Error('Setup returned an incomplete response. Refresh before continuing.');return value;};
 export function readSignalSetup(value:unknown):SignalSetupSnapshot {
@@ -70,12 +85,11 @@ export function signalSetupBlockers(data:SignalSetupSnapshot,now=Date.now(),requ
   add('Review the prepared analysis model and its token allowance.',`${setup}#signal-model-settings`);
  else if(![model.model,model.analysis_model].every(name=>data.model_prices?.some(price=>price.provider==='openai'&&price.model===name&&price.enabled&&Date.parse(price.valid_until)>now)))
   add('The saved model prices need a current verified price record.',`${setup}#signal-model-settings`);
- if(!data.program||!Number.isSafeInteger(data.program.min_interval_seconds)||data.program.min_interval_seconds<3600
-  ||!Number.isSafeInteger(data.program.daily_generation_limit)||data.program.daily_generation_limit>24||data.program.daily_generation_limit<1)
-  add('Prepare the hourly source settings: no more than 24 reviews per day.',`${content}#ai-opportunity-program`);
- for(const job of SIGNAL_PILOT_JOBS){
+ if(!signalDiscoveryCadence(data.program))add('Choose a bounded 15, 30 or 60 minute review cadence with its matching daily request limit.',`${content}#ai-opportunity-program`);
+ if(data.program?.source_use?.kind==='PRIVATE_OWNER_DEMO')add('Channel delivery needs the shared Signal Mode source. Review its source settings first.',`${content}#ai-opportunity-program`);
+ for(const job of signalServiceJobs(data.program)){
   const rows=data.schedules?.filter(row=>row.name===job.name)??[];
-  if(rows.length!==1||rows[0].actual_schedule!==job.cadence)add('Prepare the three signal schedules below. They remain paused until Start.',`${setup}#signal-service-start`);
+  if(rows.length!==1||rows[0].actual_schedule!==job.cadence)add('Prepare the three service schedules with five-minute discovery checks. Paid reviews keep their separate saved interval; jobs remain paused until Start.',`${setup}#signal-service-start`);
  }
  if(!data.scanner||typeof data.scanner.is_enabled!=='boolean'||!data.scanner.updated_at)add('Refresh the scanner settings before starting.',setup);
  return blockers.filter((blocker,index,all)=>all.findIndex(other=>other.message===blocker.message)===index);
@@ -103,8 +117,11 @@ export async function startPreparedSignalMode(api:SignalSetupApi,progress:(messa
  if(initial.scanner!.is_enabled)throw Error('New discovery is already enabled. Refresh its current state, or pause it before changing the startup settings.');
  const source=object(await api.phase('AI_OPPORTUNITY_OVERVIEW')),program=object(source.program);
  if(source.profile_ready!==true||!Array.isArray(source.roster)||!Number.isSafeInteger(program.version))throw Error('The saved trading profiles could not be verified. Refresh the source settings.');
- if(typeof program.min_interval_seconds!=='number'||program.min_interval_seconds<3600||typeof program.daily_generation_limit!=='number'||program.daily_generation_limit<1||program.daily_generation_limit>24)
-  throw Error('The source settings changed. Prepare the hourly review limits before starting.');
+ const cadence=signalDiscoveryCadence(program as SignalSetupSnapshot['program']);
+ if(!cadence||program.min_interval_seconds!==initial.program?.min_interval_seconds||program.daily_generation_limit!==initial.program?.daily_generation_limit)
+  throw Error('The source cadence changed. Refresh its review limits and schedules before starting.');
+ if(parseAiOpportunitySourceUse(program.source_use).kind!=='COMMERCIAL')throw Error('Channel delivery needs the shared Signal Mode source. Review its source settings first.');
+ const jobs=signalServiceJobs(initial.program);
  const markets=initial.runtime!.markets,roster=source.roster;
  if(!markets.every(market=>roster.some(row=>record(row)&&row.market===market&&row.enabled===true)))throw Error('Enable at least one watch asset for each selected market.');
  progress('Checking the current OpenAI and Telegram connections…');
@@ -125,7 +142,7 @@ export async function startPreparedSignalMode(api:SignalSetupApi,progress:(messa
   if(!room.enabled)acknowledgement(await api.phase('SAVE_CHANNEL',{audience,chat_id:room.chat_id,expected_chat_id:room.chat_id,enabled:true}),'SAVED_VERIFY_REQUIRED');
  }
  const keys=['frames','scalp_enabled','intraday_enabled','max_symbols_per_pass','max_plans_per_run','daily_generation_limit','min_interval_seconds','timeout_ms','max_output_tokens','free_sample_every'];
- const desired={...Object.fromEntries(keys.map(key=>[key,program[key]])),mode:'PUBLISH',enabled_markets:markets,valid_until:until};
+ const desired={...Object.fromEntries(keys.map(key=>[key,program[key]])),source_use:{kind:'COMMERCIAL'},mode:'PUBLISH',enabled_markets:markets,valid_until:until};
  acknowledgement(await api.phase('SAVE_AI_OPPORTUNITY_PROGRAM',{expected_version:program.version,program:desired,
   roster:roster.map(value=>{const row=object(value);return {market:row.market,symbol:row.symbol,source_symbol:row.source_symbol,enabled:row.enabled};})}),'SAVED');
  acknowledgement(await api.phase('SAVE_SIGNAL_RUNTIME_SETTINGS',{settings:{lane:'PUBLISH',source_mode:'AI_ONLY',markets,crypto_symbol_budget:initial.runtime!.crypto_symbol_budget},expected_revision:initial.runtime!.revision,override_environment:true}),'SAVED');
@@ -134,17 +151,17 @@ export async function startPreparedSignalMode(api:SignalSetupApi,progress:(messa
  const pendingControls=new Set(['scanner_config.schedule_enabled','scanner_config.markets','schedule.scanner','schedule.watch','schedule.reporting']);
  const unmet=readiness.checks.find(check=>!record(check)||check.ready!==true&&!pendingControls.has(String(check.key)));
  if(unmet)throw Error(record(unmet)&&typeof unmet.reason==='string'?unmet.reason:'A required service check did not pass. Refresh setup.');
- progress('Starting plan tracking and delivery before hourly discovery…');
- for(const job of SIGNAL_PILOT_JOBS.slice(0,2))checkSchedules(await api.invoke('admin-scheduler-action',{action:'set_release_schedule',name:job.name,enabled:true}),job.name,true);
- const scanner=await api.saveScanner(initial.scanner!,{is_enabled:true,schedule_enabled:true,scan_crypto_enabled:markets.includes('crypto'),scan_forex_enabled:markets.includes('forex'),signal_enable_forex:markets.includes('forex'),scan_interval_minutes:60});
- if(scanner.is_enabled!==true||scanner.schedule_enabled!==true||scanner.scan_crypto_enabled!==markets.includes('crypto')||scanner.scan_forex_enabled!==markets.includes('forex')||scanner.signal_enable_forex!==markets.includes('forex')||scanner.scan_interval_minutes!==60)
+ progress('Starting plan tracking and delivery before scheduled discovery…');
+ for(const job of jobs.slice(0,2))checkSchedules(await api.invoke('admin-scheduler-action',{action:'set_release_schedule',name:job.name,enabled:true}),job.name,true);
+ const scanner=await api.saveScanner(initial.scanner!,{is_enabled:true,schedule_enabled:true,scan_crypto_enabled:markets.includes('crypto'),scan_forex_enabled:markets.includes('forex'),signal_enable_forex:markets.includes('forex'),scan_interval_minutes:cadence.wakeMinutes});
+ if(scanner.is_enabled!==true||scanner.schedule_enabled!==true||scanner.scan_crypto_enabled!==markets.includes('crypto')||scanner.scan_forex_enabled!==markets.includes('forex')||scanner.signal_enable_forex!==markets.includes('forex')||scanner.scan_interval_minutes!==cadence.wakeMinutes)
   throw Error('The scanner settings did not match the selected markets. Refresh before continuing.');
- const scannerJob=SIGNAL_PILOT_JOBS[2];
+ const scannerJob=jobs[2];
  checkSchedules(await api.invoke('admin-scheduler-action',{action:'set_release_schedule',name:scannerJob.name,enabled:true}),scannerJob.name,true);
  const current=readSignalSetup(await api.phase('SIGNAL_SETUP_OVERVIEW'));
  const final=object(object(await api.phase('SIGNAL_MODE_READINESS')).data);
- if(final.scannerOnlyConfigurationReady!==true||object(final.finalSwitch).enabled!==true||current.scanner?.is_enabled!==true||current.scanner.schedule_enabled!==true
-  ||SIGNAL_PILOT_JOBS.some(job=>current.schedules?.filter(row=>row.name===job.name&&row.active&&row.actual_schedule===job.cadence).length!==1))
+ if(final.scannerOnlyConfigurationReady!==true||object(final.finalSwitch).enabled!==true||current.scanner?.is_enabled!==true||current.scanner.schedule_enabled!==true||current.scanner.scan_interval_minutes!==cadence.wakeMinutes
+  ||jobs.some(job=>current.schedules?.filter(row=>row.name===job.name&&row.active&&row.actual_schedule===job.cadence).length!==1))
   throw Error('Some startup settings were saved, but the final readback did not confirm the complete service. Refresh setup; no automatic retry was sent.');
  return current;
 }

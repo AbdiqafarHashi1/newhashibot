@@ -24,7 +24,7 @@ export function educationPublication(audience:'free'|'vip', at=new Date(), progr
  return {
   content_id:contentId, content_type:'EDUCATION', audience, title:`HASHIBOT ACADEMY · ${title}`,
   sections:[{body}, {body:'Educational guidance. Apply your own loss budget and the original signal’s management instructions.'},
-   ...(audience==='free'?[{heading:'Explore VIP',body:'Crypto and Forex & Gold analysis, published plans and linked updates. View the current plan at https://hashibot.app/vip'}]:[])],
+   ...(audience==='free'?[{heading:'Explore VIP',body:'Crypto and Forex & Gold analysis, published plans and linked updates. View the current plan at https://hashibot.netlify.app/vip'}]:[])],
   source_type:'HUMAN_APPROVED', source_ids:[`${EDUCATION_VERSION}:${id}`,`signal-program:${programVersion}`],
   generated_at:editionAt.toISOString(), expires_at:new Date(editionAt.getTime()+90*60000).toISOString(),
   market_scope:['all'], evidence_class:'RESEARCH', author_type:'ADMIN', requires_approval:true,
