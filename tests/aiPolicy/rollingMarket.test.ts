@@ -1,0 +1,130 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {CandleWindows,PublicMarketQueue} from '../../supabase/functions/_shared/opportunity-transport.ts';
+import {allowAlternate,alternateContract,alternateRows,compareSources,alternateEvidence} from '../../supabase/functions/_shared/opportunity-fallback.ts';
+import {bybitMarketReader} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
+import {buildAiMultiTimeframeContext} from '../../supabase/functions/_shared/ai-opportunity-multiframe.ts';
+import {aiOpportunityWirePayload,buildAiOpportunityInput,generateAiOpportunities} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
+import {initialAiOpportunityState} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
+import {now,packet} from './gptFirst.fixtures.ts';
+import {opportunityConsumerOptions,opportunityPolicy,opportunityResponse} from './aiOpportunity.fixtures.ts';
+import {instrument,ticker} from './bybitMarket.fixtures.ts';
+const symbol='BTCUSDT',row={symbol,source_symbol:symbol,market:'crypto' as const,position:0,enabled:true};
+const widths:Record<string,number>={'5':300000,'15':900000,'60':3600000,'240':14400000,D:86400000};
+const bars=(n:number,w:number,t:number)=>Array.from({length:n},(_,i)=>[String((Math.floor(t/w)-i)*w),'100','102','98','100','55','5500']);
+test('cold restore, inflight dedupe, unchanged 4h and 1D, 5m incremental and UTC rollover',async()=>{
+ let t=Math.floor(now/86400000)*86400000+1000,late=false;
+ const requests:string[]=[];
+ const fetcher:typeof fetch=async url=>{
+  const u=new URL(String(url)),interval=u.searchParams.get('interval'),n=Number(u.searchParams.get('limit'));
+  if(interval)requests.push(interval+':'+n);
+  const list=interval?bars(n,widths[interval],t-(late?widths[interval]:0)):[u.pathname.endsWith('tickers')?ticker(symbol,t):instrument(symbol)];
+  return Response.json({retCode:0,time:t,result:{category:'linear',symbol,list}});
+ };
+ const r=bybitMarketReader(fetcher,()=>t);
+ await Promise.all([r.load(row,'5m'),r.load(row,'5m'),r.load(row,'4h'),r.context(symbol)]);
+ assert.deepEqual(requests.sort(),['240:61','5:61','D:61']);
+ requests.length=0;t+=300000;
+ const cache=new CandleWindows(structuredClone(r.windows.changed));
+ const restored=bybitMarketReader(fetcher,()=>t,undefined,cache);
+ assert.equal((await restored.load(row,'5m')).observation?.closedAt,t-1000);
+ await restored.load(row,'4h');await restored.context(symbol);
+ assert.deepEqual(requests,['5:2']);
+ t+=86400000;late=true;
+ const next=bybitMarketReader(fetcher,()=>t,undefined,cache);
+ assert.equal((await next.load(row,'4h')).observation,null);
+ await assert.rejects(next.context(symbol),/GAP/);
+ late=false;
+ assert.ok((await next.load(row,'4h')).observation);
+ assert.equal((await next.context(symbol)).daily.at(-1)?.at,Math.floor(t/86400000)*86400000);
+ assert.deepEqual(requests.slice(-2),['240:7','D:2']);
+});
+test('429 honors Retry-After, sustained failures require permission, no switching in PUBLISH, breaker recovers',async()=>{
+ let t=now,calls=0;
+ const q=new PublicMarketQueue('BYBIT',async()=>++calls<=3?new Response('',{status:429,headers:{'Retry-After':'120'}}):Response.json({ok:true}),()=>t);
+ const read=()=>q.read('kline',new URLSearchParams());
+ for(let i=0;i<3;i++){
+  await assert.rejects(read());t+=119000;await assert.rejects(read(),/CIRCUIT/);t+=1000;
+ }
+ assert.equal(calls,3);
+ assert.equal(allowAlternate('SHADOW',false,q.receipt),false);
+ assert.equal(allowAlternate('PUBLISH',true,q.receipt),false);
+ assert.equal(allowAlternate('SHADOW',true,q.receipt),true);
+ assert.ok((await read()).ok);q.healthy(now);assert.equal(allowAlternate('SHADOW',true,q.receipt),false);
+ const waits:number[]=[];
+ const timeout=new PublicMarketQueue('BYBIT',async()=>{throw Error();},()=>t,{},async ms=>{waits.push(ms);t+=ms;});
+ await assert.rejects(timeout.read('kline',new URLSearchParams()));assert.equal(waits.length,2);assert.ok(waits[1]>waits[0]);
+ assert.equal(allowAlternate('SHADOW',true,timeout.receipt),true);
+ const limiter=new PublicMarketQueue('BINANCE',async()=>Response.json({}),()=>t,{},async ms=>{t+=ms;});
+ const start=t;for(let i=0;i<9;i++)await limiter.read('klines',new URLSearchParams(),2);
+ assert.equal(limiter.receipt.weight,18);assert.ok(t-start>=125);
+});
+const info={timezone:'UTC',symbols:[{symbol,baseAsset:'BTC',quoteAsset:'USDT',marginAsset:'USDT',status:'TRADING',contractType:'PERPETUAL',underlyingType:'COIN',filters:[{filterType:'PRICE_FILTER',tickSize:'0.1'}]}]};
+test('foreign contracts, shifted UTC, different currencies, alias FX and divergence are quarantined',()=>{
+ for(const bad of ['EURUSDUSDT','XAUUSDT','BTCUSD'])assert.throws(()=>alternateContract(info,bad));
+ for(const patch of [{marginAsset:'USD'},{contractType:'SPOT'},{status:'HALTED'}])
+  assert.throws(()=>alternateContract({...info,symbols:[{...info.symbols[0],...patch}]},symbol));
+ assert.throws(()=>alternateRows([[1,2,3,4,5,6,300000]],'5m'));
+ assert.throws(()=>compareSources(101,100));compareSources(100.01,100);
+});
+test('single USD-M shadow batch remains analysis only and cannot initialize a lifecycle',async()=>{
+ const q=new PublicMarketQueue('BINANCE',async url=>{
+  const u=new URL(String(url)),frame=u.searchParams.get('interval')!;
+  if(u.pathname.endsWith('exchangeInfo'))return Response.json(info);
+  if(frame){
+   const w=widths[({'1d':'D','4h':'240','1h':'60','15m':'15','5m':'5'} as Record<string,string>)[frame]];
+   return Response.json(bars(61,w,now).reverse().map(([t,...r])=>[Number(t),...r.slice(0,5),Number(t)+w-1,r[5]]));
+  }
+  return Response.json({symbol,time:now,closeTime:now,bidPrice:'100',askPrice:'100.01',bidQty:'1',askQty:'2',
+   markPrice:'100',lastFundingRate:'0.0001',nextFundingTime:now+3600000,openInterest:'120',quoteVolume:'56000'});
+ },()=>now);
+ const {acquired,context}=await alternateEvidence(row,q,new CandleWindows());
+ const triggers=acquired.slice(0,3).map(x=>x.observation),policy={...opportunityPolicy(),bybit_first:true,mode:'SHADOW' as const};
+ const input=await buildAiOpportunityInput(triggers,policy,now,{...opportunityConsumerOptions(),analysisOnly:context,requested:1,failed:[],multiTimeframe:[buildAiMultiTimeframeContext(acquired,triggers,now)]});
+ const response=await opportunityResponse(input),p=(response.structured as any).plans[0];
+ Object.assign(p,{rank:1,rankReason:'Comparative structure given the supplied evidence',entryKind:'CONDITIONAL',rewardR:1.5,maxFundingBps:10,maxSpreadBps:5});
+ let calls=0;
+ const result=await generateAiOpportunities({},input,policy,async()=>{calls++;return response;},()=>now);
+ assert.equal(calls,1);assert.equal(result.plans[0].source.provider,'BINANCE');
+ assert.throws(()=>initialAiOpportunityState(result.plans[0]),/ANALYSIS_ONLY/);
+ const primary=await packet();
+ assert.ok(JSON.stringify(aiOpportunityWirePayload(primary.input)).length<50000);
+});
+
+test('maximum rotation covers 8 assets and 40 series in one bounded input',async t=>{
+ const {publicMock}=await import('./gptFirst.fixtures.ts');
+ const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','LINKUSDT','TRXUSDT'];
+ let reads=0;
+ const assets=await Promise.all(symbols.map(async s=>{
+  const reader=bybitMarketReader(async url=>{reads++;return publicMock(url);},()=>now);
+  const acquired=await Promise.all((['5m','15m','1h','4h'] as const).map(async frame=>{
+   const r=await reader.load({...row,symbol:s,source_symbol:s},frame);
+   return {observation:r.observation!,error:r.error,bars:r.feed.bars};
+  }));
+  const triggers=acquired.slice(0,3).map(a=>a.observation);
+  return {triggers,multi:buildAiMultiTimeframeContext(acquired,triggers,now),context:await reader.context(s)};
+ }));
+ const input=await buildAiOpportunityInput(assets.flatMap(a=>a.triggers),{...opportunityPolicy(),bybit_first:true},now,
+  {...opportunityConsumerOptions(symbols),requested:8,failed:[],multiTimeframe:assets.map(a=>a.multi),bybit:assets.map(a=>a.context)});
+ const bytes=new TextEncoder().encode(JSON.stringify(aiOpportunityWirePayload(input))).length;
+ t.diagnostic(reads+' GETs in a cold fixture. '+bytes+' wire bytes.');
+ assert.equal(reads,56);assert.ok(bytes<110000);assert.equal(input.observations.length,24);
+});
+
+test('a single half-open probe protects parallel timeframe reads and delayed candles count as stale',async()=>{
+ let active=0,peak=0;
+ const q=new PublicMarketQueue('BYBIT',async()=>{
+  peak=Math.max(peak,++active);
+  await new Promise<void>(resolve=>setTimeout(resolve,1));
+  active--;
+  return Response.json({retCode:0,time:now,result:{category:'linear',symbol,list:bars(61,300000,now-300000)}});
+ },()=>now,{failures:3,blockedUntil:now-1});
+ await Promise.all(Array.from({length:6},()=>q.read('kline',new URLSearchParams())));
+ assert.equal(peak,1);
+ q.healthy(now-300000);
+ const reader=bybitMarketReader(q.fetcher,()=>now,q);
+ for(let i=0;i<3;i++)assert.equal((await reader.load(row,'5m')).observation,null);
+ assert.equal(q.receipt.reason,'MARKET_STALE');
+ assert.equal(allowAlternate('SHADOW',true,q.receipt),true);
+ assert.equal(allowAlternate('PUBLISH',true,q.receipt),false);
+});

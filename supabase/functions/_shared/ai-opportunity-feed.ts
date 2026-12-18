@@ -1,3 +1,6 @@
+import type {PublicMarketQueue,CandleWindows} from './opportunity-transport.ts';
+import {validateBybitEntry} from './ai-opportunity-lifecycle.ts';
+import {bybitMarketReader,BYBIT_SOURCE,BYBIT_BASIS,BYBIT_IDENTITY} from './bybit-opportunity-market.ts';
 import {aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {AI_CONTEXT_FRAME_MS,type AiContextFrame} from './ai-opportunity-multiframe.ts';
 import type {SignalForexReader} from './signal-forex-feed.ts';
@@ -14,14 +17,16 @@ export interface AiFeedResult {observation:ScannerObservation|null;feed:AiOpport
 export interface AiOpportunitySourceQuote {provider:string;identity:string;symbol:string;instrumentType:AiOpportunityPlan['source']['instrumentType'];priceBasis:string;quoteCurrency:string;price:number;observedAt:string;expiresAt:string}
 const safeError=(error:unknown)=>error instanceof Error&&/^[A-Z][A-Z0-9_]{3,160}$/.test(error.message)?error.message:'AI_OPPORTUNITY_FEED_UNAVAILABLE';
 /** Fixed read-only feed endpoints; a configured source never silently switches during tracking. */
-export function createAiOpportunityFeed(db:any,options:{now?:number;clock?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader}={}){
+export function createAiOpportunityFeed(db:any,options:{queue?:PublicMarketQueue;windows?:CandleWindows;bybit?:boolean;now?:number;clock?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader}={}){
  const now=options.now??Date.now(),fetcher=options.fetcher??fetch,cache=new Map<string,Promise<AiFeedResult>>();
+ const bybit=bybitMarketReader(fetcher,options.clock??(()=>now),options.queue,options.windows);
  let forexPending:Promise<SignalForexReader>|undefined;
  const forexReader=()=>forexPending??=options.forexReader?Promise.resolve(options.forexReader):createConfiguredSignalForexReader(db,{now,fetcher,clock:options.clock});
  function load(row:AiRosterRow,frame:AiContextFrame,source?:AiOpportunityPlan['source']):Promise<AiFeedResult>{
   const perp=source?.instrumentType==='USDT_PERPETUAL';
   const key=[row.market,row.source_symbol,frame,source?.identity,source?.provider,source?.priceBasis,source?.instrumentType].join(':');let pending=cache.get(key);if(pending)return pending;
   pending=(async()=>{
+   if(source?source.source===BYBIT_SOURCE:options.bybit)return bybit.load(row,frame);
    const forex=row.market==='forex'?await forexReader():undefined;
    const identity=forex?forex.identity:perp?AI_PERP_IDENTITY:AI_SPOT_IDENTITY;
    const provider=forex?forex.provider:'BINANCE',priceBasis=forex?forex.priceBasis??'':perp?AI_PERP_BASIS:AI_SPOT_BASIS;
@@ -55,11 +60,16 @@ export function createAiOpportunityFeed(db:any,options:{now?:number;clock?:()=>n
    }catch(error){const reason=safeError(error);return {observation:null,feed:{...feed,error:reason},error:reason};}
   })();cache.set(key,pending);return pending;
  }
- return {load};
+ return {load,bybit};
 }
 /** Actual last-trade / broker BID quote for account basis checks. No candle open is re-timestamped as a quote. */
 export async function loadAiOpportunitySourceQuote(db:any,plan:AiOpportunityPlan,now:number,options:{fetcher?:typeof fetch;forexReader?:SignalForexReader;clock?:()=>number}={}):Promise<AiOpportunitySourceQuote>{
  validateAiOpportunityPlan(plan);const fetcher=options.fetcher??fetch,clock=options.clock??Date.now;let observed:number,price:number;
+ if(plan.source.source===BYBIT_SOURCE){
+  const q=await bybitMarketReader(fetcher,clock).quote(plan.sourceSymbol);
+  return {provider:'BYBIT',identity:BYBIT_IDENTITY,symbol:q.symbol,instrumentType:'USDT_PERPETUAL',priceBasis:BYBIT_BASIS,quoteCurrency:'USDT',
+   price:validateBybitEntry(plan,q,clock()),observedAt:new Date(q.at).toISOString(),expiresAt:new Date(q.at+15000).toISOString()};
+ }
  if(plan.market==='crypto'){
   const spot=plan.source.instrumentType==='SPOT',identity=spot?AI_SPOT_IDENTITY:AI_PERP_IDENTITY,basis=spot?AI_SPOT_BASIS:AI_PERP_BASIS;
   if(plan.source.provider!=='BINANCE'||plan.source.identity!==identity||plan.source.priceBasis!==basis||!/^[A-Z0-9]{3,20}USDT$/.test(plan.sourceSymbol))throw Error('AI_OPPORTUNITY_SOURCE_CHANGED');

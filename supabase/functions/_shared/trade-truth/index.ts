@@ -1,5 +1,5 @@
 type SupabaseLike = {
-  rpc: (fn: string, args: Record<string, unknown>) => Promise<unknown>;
+  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<unknown>;
   from: (table: string) => any;
 };
 

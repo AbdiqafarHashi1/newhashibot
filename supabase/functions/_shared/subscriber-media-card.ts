@@ -144,11 +144,11 @@ function projectAiOpportunityTp1Card(snapshot:MediaSnapshot,audience:string,qual
   ||!['free',plan.market==='crypto'?'vip_crypto':'vip_forex_gold'].includes(audience))throw Error('AI_TP1_SOURCE_MISMATCH');
  if(audience==='free'){
   if(proof.free_sampled!==true||!qualification||canonicalAiValue(qualification)!==canonicalAiValue(snapshot))throw Error('FREE_AI_TP1_QUALIFICATION_REQUIRED');
-  return verifiedCard({audience:'free',symbol:plan.symbol,title:'TP1 reached',outcome:'TP1',asOf:event.at,reference:publicSignalReference('ai-v1:'+plan.id)});
+  return verifiedCard({audience:'free',symbol:plan.decision?plan.sourceSymbol:plan.symbol,title:'TP1 reached',outcome:'TP1',asOf:event.at,reference:publicSignalReference('ai-v1:'+plan.id)});
  }
  const levels:LifecycleCard['levels']=[{label:'SOURCE ENTRY',value:state.entryPrice},{label:'INITIAL STOP',value:plan.stop},{label:'TP1',value:plan.tp1}];
  if(plan.management.kind==='TP1_THEN_RUNNER')levels.push({label:'TP2',value:plan.tp2});
- return verifiedCard({symbol:plan.symbol,direction:plan.side==='buy'?'LONG':'SHORT',audience:audience as MediaAudience,title:'TP1 reached',outcome:'TP1',level:plan.tp1,levelLabel:'OBSERVED REFERENCE LEVEL',asOf:event.at,priceBasis:plan.source.priceBasis,
+ return verifiedCard({symbol:plan.decision?plan.sourceSymbol:plan.symbol,direction:plan.side==='buy'?'LONG':'SHORT',audience:audience as MediaAudience,title:'TP1 reached',outcome:'TP1',level:plan.tp1,levelLabel:'OBSERVED REFERENCE LEVEL',asOf:event.at,priceBasis:plan.source.priceBasis,
   setupId:'ai-v1:'+plan.id,eventId:snapshot.event.id,eventVersion:snapshot.event.event_version,parentId:parent.id,timeframe:plan.timeframe,levels,observedBar:null,
   managementNote:plan.management.kind==='FULL_TARGET'?'The declared full target was reached.':plan.management.breakEvenAfterTp1?'The declared runner remains tracked with its reference stop at entry.':'The declared runner retains its original stop.',caution:'Price observation only. Check your own fills and costs.'});
 }

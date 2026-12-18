@@ -2,7 +2,7 @@ import { FOREX_UNIVERSE } from './vip-engine/forex-universe.ts';
 import { readSpotContext, type SpotContext } from './spot-market-context.ts';
 import {verifiedCalendarEvents} from './watched-market-context.ts';
 import {conditionalIntelligence} from './conditional-intelligence.ts';
-import { createClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {freshListingObservations,type NativeExchangeSymbol} from './opportunity-universe.ts';
 import {fetchCryptoCatalystEvidence,type CatalystHeadline,type CatalystEvidence} from './crypto-catalyst-watch.ts';
 import { signalForexEnv, type SignalForexReader } from './signal-forex-feed.ts';
@@ -14,7 +14,6 @@ import {
   type MarketRegimeToken,
 } from "./hmm-regime-classifier.ts";
 
-type SupabaseClient = ReturnType<typeof createClient>;
 type ContentKind = "morning_brief" | "news_digest" | "watchlist_pattern_update" | "market_wrap";
 export interface IntelligenceOptions extends GroundedGenerationOptions {
   forexReader?: SignalForexReader;

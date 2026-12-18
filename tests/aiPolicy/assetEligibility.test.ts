@@ -318,3 +318,18 @@ test('multiple restrictions remain visible without mutating policy, receipts or 
   for (const reason of ['OWNER_ASSET_NOT_WATCHED', 'AI_HORIZON_DISABLED', 'ACCOUNT_ASSET_NOT_ALLOWED', 'PROVIDER_RULES_DENY_ASSET']) assert.ok(result.reasons.includes(reason as AiAssetEligibilityReason));
   assert.deepEqual(x, before); assert.equal(result.executionAuthorized, false);
 });
+
+test('swing requires its own switch and a native Bybit holding contract',()=>{
+ const x=fixture();
+ Object.assign(x.candidate,{track:'SWING',timeframe:'1h',maxHoldBars:48});
+ Object.assign(x.candidate.source,{provider:'BYBIT',source:'BYBIT_LINEAR_KLINES',instrumentType:'USDT_PERPETUAL'});
+ Object.assign(x.providerReceipt!,{provider:'BYBIT',source:x.candidate.source,executionInstrumentType:'USDT_PERPETUAL'});
+ x.program!.assets![0].source='BYBIT_LINEAR_KLINES';
+ x.account!.provider='BYBIT';
+ denied(x,'AI_HORIZON_DISABLED');
+ x.program!.swing_enabled=true;
+ x.program!.intraday_enabled=false;
+ denied(x,'PROVIDER_HOLDING_HORIZON_UNSUPPORTED');
+ x.providerReceipt!.management!.maximumHoldingSeconds=259200;
+ assert.deepEqual(resolveAiAccountAssetEligibility(x).reasons,[]);
+});

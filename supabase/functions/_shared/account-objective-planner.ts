@@ -152,7 +152,7 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
   const candidates = Array.isArray(x.candidates) ? x.candidates.slice(0, 64) : [];
   const counts = new Map<string, number>();
   for (const c of candidates) if (text(c?.plan?.id)) counts.set(c.plan.id, (counts.get(c.plan.id) ?? 0) + 1);
-  const rows: { receipt: AccountObjectivePlan; score: number; risk: number }[] = [];
+  const rows: { receipt: AccountObjectivePlan; score: number; risk: number; generation?:string; sourceRank?:number }[] = [];
   for (const c of candidates) {
     let management: AiExecutionManagement | null = null, validPlan = false;
     try { validateAiOpportunityPlan(c.plan); validPlan = await verifyAiOpportunityPlanHash(c.plan); if (validPlan) management = aiManagementForOpportunity(c.plan); } catch { /* malformed source is held */ }
@@ -168,7 +168,7 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
       riskHeadroomAmount: e?.riskHeadroomAmount ?? null, authorizedRiskAmount: 0, authorizedRiskPct: 0, rank: null, rankedOpportunityIds: [], plannedNetRewardToRisk: null,
       management, evidence: null, observedAt: x.now, expiresAt: Number.isFinite(now) ? new Date(Math.min(now + 30_000, e ? aiTime(e.expiresAt) : now + 30_000, validPlan ? aiTime(p.expiresAt) : now + 30_000)).toISOString() : x.now,
     };
-    const row = { receipt, score: -Infinity, risk: 0 }; rows.push(row);
+    const row = { receipt, score: -Infinity, risk: 0, generation:p?.provenance?.generationId, sourceRank:p?.decision?.rank }; rows.push(row);
     const hold = (decision: AccountObjectiveDecision, reasons: readonly string[]) => { receipt.decision = decision; receipt.reasonCodes = reasons; };
     if (state.decision) continue;
     if (!validPlan || !p || !management) { hold('WAIT', ['ACCOUNT_OBJECTIVE_IMMUTABLE_SOURCE_REQUIRED']); continue; }
@@ -178,7 +178,9 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
     if ((counts.get(p.id) ?? 0) !== 1) { hold('WAIT', ['ACCOUNT_OBJECTIVE_DUPLICATE_CANDIDATE']); continue; }
     if (c.lifecycleState !== 'ACTIVE') { hold(['INVALIDATED', 'EXPIRED', 'CLOSED'].includes(c.lifecycleState) ? 'SKIP' : 'WAIT', ['ACCOUNT_OBJECTIVE_ACTIVE_SOURCE_REQUIRED']); continue; }
     if (aiTime(p.expiresAt) <= now || aiTime(p.provenance.generatedAt) > now) { hold('SKIP', ['ACCOUNT_OBJECTIVE_SOURCE_EXPIRED']); continue; }
-    if (p.market !== x.scope.market || !sameAccountObjectiveScope(c.scope, x.scope) || c.accountSnapshotId !== e!.snapshotId ||
+    if (p.decision && aiTime(p.decision.rankExpiresAt)<=now) { hold('SKIP',['AI_COMPARISON_EXPIRED']);continue; }
+    const personalBybit=x.scope.accountMode==='PERSONAL'&&x.scope.provider==='BYBIT'&&p.source.source==='BYBIT_LINEAR_KLINES';
+    if ((!personalBybit && p.market !== x.scope.market) || !sameAccountObjectiveScope(c.scope, x.scope) || c.accountSnapshotId !== e!.snapshotId ||
       !text(c.signalId) || !text(c.providerEvidenceId) || !text(c.costEvidenceId) || !fresh(c.observedAt, now)) { hold('WAIT', ['ACCOUNT_OBJECTIVE_SCOPED_PROVIDER_COST_EVIDENCE_REQUIRED']); continue; }
     if (c.assetEligible !== true) { hold('SKIP', c.assetReasonCodes?.length ? c.assetReasonCodes : ['ACCOUNT_OBJECTIVE_ASSET_NOT_ELIGIBLE']); continue; }
     // Keep every candidate review, including account-wide PAUSE/target latches above.
@@ -227,7 +229,15 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
     receipt.decision = available + 1e-10 < c.proposedRiskAmount ? 'REDUCE' : 'TAKE';
     receipt.reasonCodes = [receipt.decision === 'REDUCE' ? 'ACCOUNT_OBJECTIVE_RISK_REDUCED_TO_CURRENT_LIMIT' : 'ACCOUNT_OBJECTIVE_PLAN_FITS_CURRENT_LIMITS'];
   }
-  const ranked = rows.filter(r => Number.isFinite(r.score)).sort((a, b) => b.score - a.score || a.receipt.opportunityId.localeCompare(b.receipt.opportunityId));
+  // Ranks are ordinal within one request. Compare the best eligible member
+  // of each batch on current account geometry and costs, then merge the queues.
+  const eligible=rows.filter(r=>Number.isFinite(r.score));
+  const ranked:typeof rows=[];
+  const compare=(a:typeof rows[number],b:typeof rows[number])=>b.score-a.score||a.receipt.opportunityId.localeCompare(b.receipt.opportunityId);
+  while(eligible.length){
+    const heads=eligible.filter(a=>!eligible.some(b=>a.generation===b.generation&&a.sourceRank&&b.sourceRank&&b.sourceRank<a.sourceRank));
+    const best=heads.sort(compare)[0];ranked.push(best);eligible.splice(eligible.indexOf(best),1);
+  }
   const rankedIds = ranked.map(r => r.receipt.opportunityId);
   ranked.forEach((r, index) => {
     r.receipt.rank = index + 1;

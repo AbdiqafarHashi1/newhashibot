@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=='POST')return new Response(JSON.stringify({error:'METHOD_NOT_ALLOWED'}),{status:405,headers});
  const db=createClient(Deno.env.get('SUPABASE_URL')??'',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'');
  const auth=await authorizeInternalOrAdmin(req,db);if(!auth.ok)return authJsonResponse(auth,headers);
- let ai:unknown={status:'NOT_STARTED'};
+ let ai:{status?:string;reason?:string;results?:any[];projected?:number}={status:'NOT_STARTED'};
  try{
   const cfg=await db.from('scanner_config').select('is_enabled,scan_crypto_enabled,scan_forex_enabled,signal_enable_forex').eq('id',1).single();
   if(cfg.error||!cfg.data)throw Error('SCANNER_CONFIGURATION_UNAVAILABLE');
@@ -40,6 +40,13 @@ Deno.serve(async(req:Request)=>{
   const response=await fetch(url+'/functions/v1/account-signal-authorization',{method:'POST',headers:{Authorization:'Bearer '+key,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'drain_ai',limit:10}),signal:AbortSignal.timeout(20000),redirect:'error'});
   if(!response.ok)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
   }}).catch(error=>({status:'HELD',reason:error instanceof Error&&/^[A-Z0-9_]+$/.test(error.message)?error.message:'AI_OPPORTUNITY_WATCH_UNAVAILABLE'}));
+  const holds=ai?.results?.filter((r:any)=>r.hold||r.status==='HELD')??[];
+  // Health reporting is best effort. Continue observing all previously opened lifecycles.
+  try{
+   const receipt=await db.rpc('record_ai_pass',{p_worker:'watcher',p_status:ai?.status==='HELD'||holds.length?'DEGRADED':'RUNNING',
+     p_reason:ai?.reason??holds[0]?.hold??holds[0]?.reason??null});
+   if(receipt.error)console.warn('AI_WATCHER_STATUS_UNAVAILABLE');
+  }catch{console.warn('AI_WATCHER_STATUS_UNAVAILABLE');}
   const open=await db.from('conditional_signal_setups').select('symbol,timeframe,state').in('status',['WAITING','ARMED','ACTIVE']);
   if(open.error)throw Error('WATCH_OPEN_LIFECYCLES_UNAVAILABLE');
   if(!legacyDiscovery&&!open.data?.length)return new Response(JSON.stringify({success:true,ai,status:'LIFECYCLE_ONLY',reason:savedRuntime?'NEW_LEGACY_DISCOVERY_PAUSED':'SIGNAL_RUNTIME_SETTINGS_UNAVAILABLE',assets:0,streams:0}),{headers});

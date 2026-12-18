@@ -13,7 +13,7 @@ import {editorialDestinations} from './telegram-product.ts';
  * customer eligibility checks, Free channel publisher, and incentive rate limiter.
  */
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   categorizeEvent,
   TelegramEventSeverity,
@@ -52,7 +52,6 @@ import {
   validateEditorialPublication,
 } from "./telegram-product.ts";
 
-type SupabaseClient = ReturnType<typeof createClient>;
 
 export type DeliveryStatus =
   | "queued"

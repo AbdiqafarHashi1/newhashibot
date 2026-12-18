@@ -111,7 +111,7 @@ function runMt5PropBrainTests() {
 
   const brain = new Mt5PropBrain();
   assert.equal(brain.provider, "MT5_PROP");
-  assert.equal(brain.brain_version, "1.1.3");
+  assert.equal(brain.brain_version, "1.2.0");
 
   const challengePolicy: AccountPolicy = DEFAULT_MT5_PROP_EVALUATION_POLICY;
   const fundedPolicy: AccountPolicy = DEFAULT_MT5_PROP_FUNDED_POLICY;
@@ -175,6 +175,26 @@ function runMt5PropBrainTests() {
   assert.equal(dailyBreachDecision.decision_code, "LOCKED_DAILY_LOSS_BREACH");
   assert.ok(dailyBreachDecision.lock_details !== null);
   assert.equal(dailyBreachDecision.lock_details?.reason, "DAILY_LOSS_BREACH");
+
+  // A lagging breach flag must not leave capacity at the exact daily floor.
+  for (const [context, policy] of [[challengeCtx, challengePolicy], [fundedCtx, fundedPolicy]] as const) {
+    const loss = context.daily_drawdown.starting_balance * policy.max_daily_drawdown_pct / 100;
+    const atFloor = createTestContext({
+      ...context,
+      equity: context.daily_drawdown.starting_balance - loss,
+      daily_drawdown: {
+        ...context.daily_drawdown,
+        current_drawdown_amount: loss,
+        current_drawdown_pct: policy.max_daily_drawdown_pct,
+        is_violated: false,
+      },
+    });
+    const decision = brain.evaluateSignal(signal1, atFloor, policy);
+    assert.equal(decision.decision, "LOCK_ACCOUNT");
+    assert.equal(decision.decision_code, "LOCKED_DAILY_LOSS_BREACH");
+    assert.equal(decision.authorized_risk_pct, 0);
+    assert.equal(brain.createPositionPlan(decision, signal1, atFloor, policy), null);
+  }
 
   // Test 4: Trailing / Total Drawdown Breach
   console.log("Test 4: Evaluating trailing drawdown breach...");

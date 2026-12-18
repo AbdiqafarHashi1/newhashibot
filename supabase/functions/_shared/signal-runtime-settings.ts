@@ -60,7 +60,7 @@ export function signalPublicationHold(settings:SignalRuntimeSettings,event:strin
  const market=payload.market??payload.market_type??(destination==='vip_crypto'?'crypto':destination==='vip_forex_gold'?'forex':String(payload.symbol??payload.lifecycle?.symbol??'').endsWith('USDT')?'crypto':'forex');
  return settings.markets.includes(market)?null:'SIGNAL_RUNTIME_MARKET_PAUSED';
 }
-export async function runSignalDiscoveryLane<T>(settings:SignalRuntimeSettings,run:{aiOnly:()=>Promise<T>;hybrid:(mode:'SHADOW'|'PUBLISH')=>Promise<T>}):Promise<T|null>{
+export async function runSignalDiscoveryLane<T,H=T>(settings:SignalRuntimeSettings,run:{aiOnly:()=>Promise<T>;hybrid:(mode:'SHADOW'|'PUBLISH')=>Promise<H>}):Promise<T|H|null>{
  if(settings.lane==='OFF')return null;
  return settings.source_mode==='AI_ONLY'?run.aiOnly():run.hybrid(settings.lane);
 }

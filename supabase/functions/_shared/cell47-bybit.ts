@@ -56,7 +56,7 @@ export async function prepareCell47BybitOrder(venue:Venue,intentId:string,entry:
    marginPerUnit=liveFill/leverage+2*.0006*liveFill;
   }
   const safeUnits=Math.min(entry.quantity,entry.quantity*stressedDistance(entry.fill,entry.stop)/liveDistance,maximumNotional===undefined?Infinity:.9*maximumNotional/liveFill,marginPerUnit===undefined?Infinity:.9*maximumInitialMargin!/marginPerUnit);
-  const qty=cell47VenueQuantity(safeUnits,1,step,min,Number(lot.maxMktOrderQty),entry.runner||entry.partial);
+  const qty=cell47VenueQuantity(safeUnits,1,step,min,Number(lot.maxMktOrderQty),entry.runner===true||entry.partial===true);
   const minNotional=Number(lot.minNotionalValue);
   if(!(minNotional>0)||qty*price<minNotional||(entry.runner||entry.partial)&&qty*price/2<minNotional)throw Error('CELL47_BYBIT_MIN_NOTIONAL');
   const tp=cell47TickPrice(liveFill+entry.side*(entry.reward??(entry.runner?1.5:1.35))*Math.abs(liveFill-stop),tick,side==='Sell');

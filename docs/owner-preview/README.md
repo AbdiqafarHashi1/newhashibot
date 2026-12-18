@@ -1,6 +1,21 @@
 # Owner Preview
 
-Owner Preview is a production-visible, local UI demonstration. Enter from desktop navigation, the phone header/menu, the public footer, or Login. It does not authenticate a user. The persistent banner says **OWNER PREVIEW — simulated data; no real actions.**
+The public preview login has been retired. Production requires an authenticated user and a current, matching HashiBot profile. Only the server-confirmed admin role opens owner controls. Storage flags confer no access. The fixture client remains available to isolated unit tests.
+
+The [release checks](../../playwright.release1.config.ts) include the Owner Preview browser suite. To exercise only these screens, use the following commands in a disposable local checkout. The build uses a test key and the browser intercepts the service calls. Never deploy the resulting test assets.
+
+```bash
+npm ci
+node --import tsx --test tests/ownerPreview/*.test.ts
+npx playwright install chromium
+npm run test:owner-preview:browser
+```
+
+Set `CHROMIUM_PATH` to select an existing Chromium. The tests exercise login redirects across the private route inventory, missing and mismatched identity, role revocation, dashboard recovery, account-scoped controls and the Bybit watchlist on desktop and phone. The fixture-based checks establish no real entitlements or account performance.
+
+## Archived demonstration record
+
+The sections below describe the old demonstration and its historical test results. Its navigation, setup, access model and screenshots no longer represent production.
 
 ## Connected screens
 
@@ -38,7 +53,7 @@ No routed screen is hidden or replaced with a second dashboard. Some existing sc
 
 The browser isolation layer is installed before the app. It denies all fetch/XHR API calls (including same-origin `/api`), beacons, provider sockets, EventSource and workers; a restrictive CSP also blocks external resources, embedded checkouts and form navigation. Static local application assets are allowed. Service-worker registration is skipped during preview; existing registrations and real browser preferences are preserved. An authenticated backend operation outside preview still uses its existing authorization/RLS. Preview is not a security boundary for the database: the server remains the authority.
 
-## Validation
+## Historical validation
 
 ```bash
 npm ci
@@ -57,7 +72,7 @@ Existing failures reproduced against current-main baseline:
 - `npm run test:operator-actions`: its first test expects `DEFAULT_OPERATOR_TIMEOUT_MS = 12000`, absent from current main. Later tests in that chained command were not run; credential resolution was run separately and passed.
 - `npm run test:public-site`: expects `8,500 KES` while current pricing returns `$100 USD`. Public pricing was preserved.
 
-## Screenshots
+## Historical screenshots
 
 | Desktop | Phone |
 | --- | --- |

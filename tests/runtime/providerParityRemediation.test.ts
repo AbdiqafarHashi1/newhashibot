@@ -5,18 +5,20 @@ const execution = readFileSync('supabase/functions/binance-testnet-execution/ind
 const bybitMonitor = readFileSync('supabase/functions/bybit-testnet-monitor/index.ts', 'utf8');
 const operator = readFileSync('supabase/functions/admin-operator-action/index.ts', 'utf8');
 
-const bybitStart = execution.indexOf('async function executeBybitSignal');
-const bybitEnd = execution.indexOf('async function routeSignalToEnabledProviders');
-const bybit = execution.slice(bybitStart, bybitEnd);
-const entrySubmit = bybit.indexOf('entry LIMIT order submitted');
-const positionFetch = bybit.indexOf('/v5/position/list');
-const positionConfirmed = bybit.indexOf('position_confirmed: true');
-const slSubmit = bybit.indexOf("createBybitOrderLinkId(sig.id, 'sl')");
-assert.ok(entrySubmit > 0 && positionFetch > entrySubmit && positionConfirmed > positionFetch && slSubmit > positionConfirmed, 'Bybit must confirm a real position before protection');
-assert.match(bybit, /submitted_order: entryAccepted/);
-assert.match(bybit, /protection_status: unsafeAfterEntry \? "protection_failed"/);
-assert.ok(!bybit.includes('p_environment: "demo"'), 'execution truth must use resolved Bybit environment');
-assert.match(bybit, /p_environment: bybitExecutionEnvironment\(\)/);
+// Both SignalRow transports have been retired. Exercise protection ordering
+// against the shared position manager used by immediate and recurring monitoring.
+const blocked = execution.slice(execution.indexOf('async function executeBybitSignal'), execution.indexOf('async function routeSignalToEnabledProviders'));
+assert.match(blocked,/certified_execution_plan_required/);
+assert.doesNotMatch(blocked,/bybitRequest|order\/create/);
+const manager=readFileSync('supabase/functions/_shared/ai-crypto-position-manager.ts','utf8');
+const position=manager.indexOf('let pos = await venue.position');
+const protection=manager.indexOf("await protection('sl',");
+const verified=manager.indexOf('positionOwned();',position);
+assert.ok(position>0 && verified>position && protection>verified);
+assert.match(manager,/AI_NATIVE_STOP_UNCONFIRMED/);
+assert.match(execution,/monitorAiCryptoRow/);
+assert.match(bybitMonitor,/monitorAiCryptoRow/);
+assert.match(execution,/environment:String\(account.environment\).toUpperCase/);
 assert.ok(!execution.includes('providerName === "binance" ? "testnet" : "demo"'), 'shared truth/heartbeat environment must remain canonical');
 assert.match(execution, /resolveOperatorProviderCredential\(supabase, providerName, environment, selection\)/);
 assert.match(execution, /withEdgeProviderCredential\(resolved\.credential/);

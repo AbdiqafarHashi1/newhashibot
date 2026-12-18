@@ -62,10 +62,10 @@ export function observedAiReservationIds(context:AccountExecutionContext,proof:A
           &&j?.schema==='ai-crypto-monitor/v1'&&j.opportunity_id===m!.opportunityId&&j.plan_hash===m!.planHash&&['PROTECTED','TP1_PROTECTED','BREAKEVEN'].includes(j.state)
           &&o.native_protection_verified===true&&entry?.status==='FILLED'&&entry.fill_order_id&&entry.order_id&&near(entry.quantity,p.capital_allocation_plan.allocation.quantity)
           &&positive(entry.price)&&positive(o.remaining_quantity)&&o.remaining_quantity<=entry.quantity&&o.symbol===symbol&&String(o.direction).toUpperCase()===side);
-        observed=j.observed_at;requireValue(fresh(entry.observed_at,Date.parse(observed),86_400_000));
+        observed=j.observed_at;requireValue(fresh(entry.observed_at,Date.parse(observed),Math.max(86_400_000,p.ai_management.maxHoldingSeconds*1000)));
         const exits=j.exit_fills??[];
         requireValue(Array.isArray(exits)&&new Set(exits.map((e:Row)=>e.fill_order_id)).size===exits.length
-          &&exits.every((e:Row)=>e.fill_order_id&&positive(e.quantity)&&positive(e.price)&&fresh(e.observed_at,Date.parse(proof.observedAt),86_400_000))
+          &&exits.every((e:Row)=>e.fill_order_id&&positive(e.quantity)&&positive(e.price)&&fresh(e.observed_at,Date.parse(proof.observedAt),Math.max(86_400_000,p.ai_management.maxHoldingSeconds*1000)))
           &&Date.parse(entry.observed_at)<=Date.parse(proof.observedAt)&&near(entry.quantity-exits.reduce((n:number,e:Row)=>n+e.quantity,0),o.remaining_quantity));
         positions=[{id:null,symbol,side,quantity:o.remaining_quantity,entryPrice:entry.price}];
       }else{

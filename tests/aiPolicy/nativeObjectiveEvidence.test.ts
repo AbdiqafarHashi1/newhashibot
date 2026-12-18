@@ -244,3 +244,50 @@ test('internal native evidence cannot become live, another provider, a real firm
  for(const mutate of [(x:any)=>{x.account.environment='live';x.proof.environment='live';},(x:any)=>x.account.customer_id='foreign',(x:any)=>x.account.policy_overrides.approved_prop_rules.firm_issued=true,(x:any)=>x.account.policy_overrides.approved_prop_rules.firm_profile='CFT_BYBIT_2STEP',(x:any)=>x.account.policy_overrides.approved_prop_rules.total_loss_cap_pct=99]){const x=internalBybit();mutate(x);assert.throws(()=>assembleFlatBybitEvidence(x,NOW),/INTERNAL_DEMO/);}
  const x=internalBybit();x.account.policy_overrides.internal_demo_phase.provider_confirmed=true;const r=assembleFlatBybitEvidence(x,NOW);assert.ok('ai_evidence' in r);assert.equal(deriveAccountObjectiveEvidence(r.ai_evidence!.objective,new Date(NOW).toISOString()).state,'WAIT');
 });
+
+test('one Bybit Personal budget compares Gold and crypto, skips blocked or stale ranks and permits no trade',async()=>{
+ const {packet}=await import('./gptFirst.fixtures.ts');
+ const {opportunityPlansFromResponse}=await import('../../supabase/functions/_shared/ai-opportunity-generation.ts');
+ const {aiOpportunityHash}=await import('../../supabase/functions/_shared/ai-opportunity-contract.ts');
+ const {planAccountObjective}=await import('../../supabase/functions/_shared/account-objective-planner.ts');
+ const {input,response}=await packet();
+ const plans=await opportunityPlansFromResponse(input,response,Date.parse(input.asOf));
+ const x=fixture(),snapshot=assembleFlatBybitEvidence(x,NOW);
+ assert.ok('ai_evidence' in snapshot&&snapshot.ai_evidence);
+ const native=snapshot.ai_evidence;
+ const now=new Date(NOW).toISOString(),evidence=deriveAccountObjectiveEvidence(native.objective,now);
+ assert.equal(evidence.state,'VERIFIED');
+ const capital=evaluatePersonalCapitalEnvelope(native.personalCapital,NOW);
+ const {scope,policy,snapshotId}=native.objective;
+ const candidates=await Promise.all(plans.map(async(plan,i)=>{
+  const symbol=i?'ETHUSDT':'XAUUSDT';
+  plan.symbol=plan.sourceSymbol=symbol;
+  plan.market=i?'crypto':'forex';
+  Object.assign(plan.decision!,{entryKind:"IMMEDIATE",confirmedClose:plan.confirmation.price+.01});
+  plan.entry.kind="CURRENT_QUOTE";
+  plan.consumerProfile!.profileIds=[i?'PERSONAL_CRYPTO':'PERSONAL_FOREX'];
+  plan.source.closedAt='2026-12-14T12:00:00.000Z';
+  plan.provenance.generatedAt=AT;
+  plan.decision!.rankExpiresAt=plan.expiresAt='2026-12-14T12:01:30.000Z';
+  plan.provenance.planHash='';
+  plan.provenance.planHash=await aiOpportunityHash(plan);
+  return {plan,scope,signalId:plan.id,lifecycleState:'ACTIVE' as const,accountSnapshotId:snapshotId,observedAt:AT,
+    providerEvidenceId:'fixture-quote',costEvidenceId:'fixture-cost',assetEligible:true,assetReasonCodes:[],
+    preflight:{eligible:true,reasonCodes:[]},entryPrice:plan.confirmation.price+.01,proposedRiskAmount:1,
+    minimumRiskAmount:.05,costRiskFraction:i ? .01 : .08,correlatedOpenRiskAmount:0,correlatedRiskLimitAmount:5,personalCapital:capital};
+ }));
+ const compare=()=>planAccountObjective({scope,policy,evidence,candidates,now});
+ const a=candidates[0],b=candidates[1],first=await compare();
+ assert.equal(first.selectedOpportunityId,a.plan.id,JSON.stringify(first.decisions.map(d=>d.reasonCodes)));
+ a.assetEligible=false;
+ assert.equal((await compare()).selectedOpportunityId,b.plan.id);
+ a.assetEligible=true;
+ a.plan.decision!.rankExpiresAt=now;
+ a.plan.provenance.planHash='';
+ a.plan.provenance.planHash=await aiOpportunityHash(a.plan);
+ const stale=await compare();
+ assert.equal(stale.selectedOpportunityId,b.plan.id);
+ assert.ok(stale.decisions[0].reasonCodes.includes('AI_COMPARISON_EXPIRED'));
+ b.correlatedOpenRiskAmount=b.correlatedRiskLimitAmount;
+ assert.equal((await compare()).selectedOpportunityId,null);
+});

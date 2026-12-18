@@ -126,7 +126,7 @@
     "plan:deployment": "node scripts/phase-p/plan-deployment.mjs",
     "inspect:deployment": "node scripts/phase-p/inspect-deployment.mjs",
     "test:owner-preview": "node --import tsx --test tests/ownerPreview/adapter.test.ts",
-    "test:owner-preview:browser": "npm run build && playwright test -c playwright.owner-preview.config.ts",
+    "test:owner-preview:browser": "VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_hashibot_browser_fixture npm run build:web && playwright test -c playwright.owner-preview.config.ts",
     "typecheck:account-authorization": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --lib ES2022,DOM --skipLibCheck --strict --types node supabase/functions/_shared/production-account-authorization.ts supabase/functions/_shared/observed-account-policy-evidence.ts supabase/functions/_shared/phase-d-execution-plan.ts",
     "check:edge-bundles": "node scripts/check-edge-bundles.mjs",
     "build:web": "vite build",
@@ -151,6 +151,7 @@
     "research:part1": "node --import tsx scripts/part1/generate-activation.ts && python3 scripts/part1/extract-ledgers.py && node --import tsx scripts/part1/simulate.ts",
     "test:part1": "node --import tsx --test tests/operations/part1Risk.test.ts && node --test tests/operations/houseMoneyState.database.test.mjs tests/operations/part1Activation.database.test.mjs tests/operations/weekendRotation.database.test.mjs tests/operations/legacyRiskAuthority.database.test.mjs",
     "test:ai-execution": "node --import tsx --test --test-concurrency=2 tests/aiPolicy/*.test.ts tests/aiProvider/*.test.ts",
+    "typecheck:ai-edge": "deno check --node-modules-dir=none --no-lock supabase/functions/market-scanner/index.ts supabase/functions/conditional-watch/index.ts supabase/functions/account-signal-authorization/index.ts supabase/functions/binance-testnet-execution/index.ts supabase/functions/bybit-testnet-monitor/index.ts supabase/functions/telegram-orchestrator/index.ts",
     "typecheck:ai-execution": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --lib ES2022,DOM --skipLibCheck --strict --types node tests/aiPolicy/edge-runtime.d.ts tests/aiPolicy/*.test.ts tests/aiProvider/*.test.ts supabase/functions/_shared/ai-execution-admin.ts"
   },
   "dependencies": {

@@ -1,3 +1,6 @@
+import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
+import {allowAlternate,alternateEvidence,compareSources,type AlternateContext} from './opportunity-fallback.ts';
+import {BYBIT_TRADFI} from './bybit-opportunity-market.ts';
 import {AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,buildAiOpportunityInput,generateAiOpportunities,aiOpportunityEvidenceScope,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import {loadAiConsumerDemand,aiDemandAllowsFrame} from './ai-consumer-demand.ts';
@@ -5,7 +8,7 @@ import {getAiConsumerProfile,type AiConsumerScope,type AiConsumerCatalog} from '
 import {boundSignalCandidates,type SignalRuntimeSettings} from './signal-runtime-settings.ts';
 import {loadAiConsumerCatalog} from './ai-consumer-catalog.ts';
 import {AI_FOCUSED_FOREX_SYMBOLS,focusedAiUniverse} from './ai-opportunity-universe.ts';
-import {advanceAiOpportunity,validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
+import {initialAiOpportunityState,advanceAiOpportunity,validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
 import {createAiOpportunityFeed,type AiRosterRow} from './ai-opportunity-feed.ts';
 import type {SignalForexReader} from './signal-forex-feed.ts';
 import {loadAiOpportunityContext} from './ai-opportunity-context.ts';
@@ -24,9 +27,9 @@ export async function loadAiOpportunityProgram(db:any):Promise<{program:AiOpport
  * Prefer one fresh 15m observation; shorter profile caps may select 5m instead. */
 export function aiOpportunityCandidates(program:AiOpportunityPolicy,roster:readonly AiRosterRow[],now:number,scopes:readonly AiConsumerScope[],catalog:AiConsumerCatalog):{row:AiRosterRow;frame:AiOpportunityFrame}[]{
  if(!activeAiOpportunityPolicy(program,now))return [];
- const frames=(['15m','5m','1h'] as const).filter(f=>program.frames.includes(f)&&(program.intraday_enabled||f!=='1h'));
+ const frames=(['15m','5m','1h'] as const).filter(f=>program.frames.includes(f)&&(program.intraday_enabled||program.bybit_first&&program.swing_enabled||f!=='1h'));
  const permittedFrames=(row:AiRosterRow)=>frames.filter(f=>aiDemandAllowsFrame(scopes,row.market,row.symbol,f,program,catalog));
- const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&(r.market==='crypto'||AI_FOCUSED_FOREX_SYMBOLS.includes(r.symbol))&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
+ const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&(r.market==='crypto'||(program.bybit_first?BYBIT_TRADFI:AI_FOCUSED_FOREX_SYMBOLS).includes(r.symbol))&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
  return rows.map(row=>({row,frame:permittedFrames(row)[0]}));
 }
 /** Context coverage never expands executable permissions. Each distinct saved
@@ -46,7 +49,7 @@ export async function aiOpportunityOccupiedSymbols(db:any):Promise<ReadonlySet<s
  const rows=await data(db.from('ai_opportunity_plans').select('plan').eq('mode','PUBLISH').in('status',['WATCH','ARMED','ACTIVE']),'AI_OPPORTUNITY_OCCUPANCY_UNAVAILABLE');
  return new Set((rows??[]).map((r:any)=>r.plan?.market+':'+r.plan?.symbol));
 }
-export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;generate?:typeof generateAiOpportunities;runtime?:SignalRuntimeSettings}={}){
+export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;generate?:typeof generateAiOpportunities;drain?:(projected:number)=>Promise<void>;runtime?:SignalRuntimeSettings}={}){
  const clock=options.now??Date.now,now=clock();let run:any;let input:any;
  try{
   const {program,roster}=await loadAiOpportunityProgram(db);
@@ -58,28 +61,70 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   // saved programme/version and canonical input hash remain authoritative.
   const demand={...originalDemand,scopes:originalDemand.scopes.filter(scope=>!options.runtime||options.runtime.markets.includes(getAiConsumerProfile(scope.profileId,catalog)!.market))};
   if(!demand.scopes.length)return {status:'HELD',reason:'AI_OPPORTUNITY_NO_ELIGIBLE_CONSUMERS',created:0};
-  const prior=await data(db.from('ai_opportunity_runs').select('created_at').gt('created_at',new Date(now-program.min_interval_seconds*1000).toISOString()).limit(1),'AI_OPPORTUNITY_RECENT_RUN_UNAVAILABLE');
-  if(prior?.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MIN_INTERVAL',created:0};
+  const cooldown=program.bybit_first&&program.event_cooldown_seconds&&program.event_cooldown_seconds>=900?Math.min(program.min_interval_seconds,program.event_cooldown_seconds):program.min_interval_seconds;
+  const prior=await data(db.from('ai_opportunity_runs').select('created_at').gt('created_at',new Date(now-program.min_interval_seconds*1000).toISOString()).order('created_at',{ascending:false}).limit(1),'AI_OPPORTUNITY_RECENT_RUN_UNAVAILABLE');
+  if(prior?.length&&(!(aiTime(prior[0].created_at)<=now-cooldown*1000)||cooldown===program.min_interval_seconds))return {status:'HELD',reason:'AI_OPPORTUNITY_MIN_INTERVAL',created:0};
   const ownerGuidance=await loadActiveOwnerGuidance(db);
   const occupied=program.mode==='PUBLISH'?await occupiedSymbols(db):new Set<string>();
   const candidates=aiOpportunityCandidates(program,roster,now,demand.scopes,catalog);
   const unoccupied=candidates.filter(x=>!occupied.has(x.row.market+':'+x.row.symbol));
-  const available=options.runtime?boundSignalCandidates(unoccupied,options.runtime):unoccupied;
+  // Rotate before applying the acquisition budget so the tail cannot starve.
+  const slot=Math.floor(now/(1000*program.min_interval_seconds));
+  const rotate=(market:string)=>{
+   const pool=unoccupied.filter(c=>c.row.market===market),start=slot%pool.length;
+   return pool.slice(start).concat(pool.slice(0,start));
+  };
+  const crypto=rotate('crypto'),fx=rotate('forex');
+  const ordered=program.bybit_first?Array.from({length:Math.max(crypto.length,fx.length)},(_,i)=>
+   (slot%2?[fx[i],crypto[i]]:[crypto[i],fx[i]]).filter(Boolean)).flat():unoccupied;
+  const bounded=options.runtime?boundSignalCandidates(ordered,options.runtime):ordered;
+  const available=program.bybit_first?bounded.slice(0,Math.min(program.max_symbols_per_pass,8)):bounded;
   if(!available.length)return {status:'HELD',reason:candidates.length?'AI_OPPORTUNITY_ROSTER_OCCUPIED':'AI_OPPORTUNITY_NO_PROFILE_COMPATIBLE_SYMBOLS',created:0};
-  const reader=createAiOpportunityFeed(db,{now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
+  const market=program.bybit_first?await data(db.rpc('ai_market_context',{p_symbols:available.map(x=>x.row.source_symbol)}),'AI_MARKET_CONTEXT_REQUIRED'):null;
+  if(program.bybit_first&&market?.rights?.BYBIT!==true)return {status:'HELD',reason:'MARKET_COMMERCIAL_PERMISSION_REQUIRED',created:0};
+  const windows=new CandleWindows(market?.windows??{}),queue=new PublicMarketQueue('BYBIT',options.fetcher??fetch,clock,market?.health?.BYBIT);
+  const reader=createAiOpportunityFeed(db,{queue,windows,bybit:program.bybit_first,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const loaded=await Promise.all(available.map(async x=>({...x,result:await reader.load(x.row,x.frame)})));
-  const focused=focusedAiUniverse(loaded,program,clock()),selected=focused.selected;
-  if(!selected.length)return {status:'HELD',reason:loaded.some(x=>x.result.observation)?'AI_OPPORTUNITY_NO_ELIGIBLE_FOCUS':'AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE',created:0};
+  const focused=program.bybit_first?{selected:loaded.filter(x=>x.result.observation),evidence:[]}:focusedAiUniverse(loaded,program,clock()),selected=focused.selected;
+  if(!program.bybit_first&&!selected.length)return {status:'HELD',reason:loaded.some(x=>x.result.observation)?'AI_OPPORTUNITY_NO_ELIGIBLE_FOCUS':'AI_OPPORTUNITY_EVIDENCE_UNAVAILABLE',created:0};
   // The per-pass reader reuses the screening frame. Every focused asset gets
   // genuine higher-timeframe history; four new15m bars are not substituted for
   // the1h/4h series. An incomplete asset is held without poisoning other assets.
-  const histories=await Promise.all(selected.map(async x=>{
+  type History=typeof selected[number]&{acquired:AiContextAcquisition[];triggers:ScannerObservation[];context?:Awaited<ReturnType<typeof reader.bybit.context>>;error:string|null};
+  let histories:History[]=await Promise.all(selected.map(async x=>{
    const acquired:AiContextAcquisition[]=await Promise.all(AI_CONTEXT_FRAMES.map(async frame=>{const r=await reader.load(x.row,frame);return {observation:r.observation,bars:r.feed.bars,error:r.error};}));
    const permitted=aiOpportunityTriggerFrames(program,x.row,demand.scopes,catalog);
    const triggers=acquired.flatMap(r=>r.observation&&permitted.includes(r.observation.frame as AiOpportunityFrame)?[r.observation]:[]);
-   try{buildAiMultiTimeframeContext(acquired,triggers,clock());return {...x,acquired,triggers,error:null};}
+   try{
+    const context=program.bybit_first?await reader.bybit.context(x.row.source_symbol):undefined;
+    if(context&&context.book.spreadBps>10)throw Error('BYBIT_SPREAD_LIMIT');
+    buildAiMultiTimeframeContext(acquired,triggers,clock());return {...x,acquired,triggers,context,error:null};}
    catch(error){return {...x,acquired,triggers:[] as ScannerObservation[],error:code(error)};}
   }));
+  let analysisOnly:AlternateContext|undefined;
+  const backup=new PublicMarketQueue('BINANCE',options.fetcher??fetch,clock,market?.health?.BINANCE);
+  if(program.bybit_first){
+   const good=histories.flatMap(x=>x.triggers);
+   if(good.length)queue.healthy(Math.max(...good.map(o=>o.closedAt)));
+   // A single alternate crypto instrument is the entire shadow batch. No
+   // extra paid call and no blending, even if some primary assets failed.
+   const target=loaded.find(x=>x.row.market==='crypto');
+   if(!good.length&&target&&allowAlternate(program.mode,market.rights?.BINANCE===true,queue.receipt)){
+    try{
+     const {acquired,context}=await alternateEvidence(target.row,backup,windows);
+     const primary=target.result.observation;
+     const same=acquired.find(x=>x.observation.frame===primary?.frame)?.observation;
+     if(primary&&same&&primary.closedAt===same.closedAt)compareSources(primary.facts.lastClose,same.facts.lastClose);
+     const permitted=aiOpportunityTriggerFrames(program,target.row,demand.scopes,catalog);
+     const triggers=acquired.map(x=>x.observation).filter(o=>permitted.includes(o.frame as AiOpportunityFrame));
+     buildAiMultiTimeframeContext(acquired,triggers,clock());
+     histories=[{...target,acquired,triggers,error:null}];analysisOnly=context;
+    }catch(err){backup.failed(code(err));}
+   }
+   const health={BYBIT:{...queue.receipt,status:good.length?(histories.length===loaded.length&&histories.every(h=>!h.error)?'PRIMARY_HEALTHY':'DEGRADED'):'UNAVAILABLE'},
+    ...(backup.receipt.weight?{BINANCE:{...backup.receipt,status:analysisOnly?'FALLBACK_HEALTHY':'UNAVAILABLE'}}:{})};
+   await data(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:health}),'AI_MARKET_RECEIPT_FAILED');
+  }
   const observations=histories.flatMap(x=>x.triggers);
   if(!observations.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MULTIFRAME_EVIDENCE_UNAVAILABLE',created:0,
    coverage:{requested:selected.length,available:0,failed:histories.map(x=>x.row.symbol+':'+x.error)}};
@@ -87,20 +132,52 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   if(!Array.isArray(unreviewed)||new Set(unreviewed).size!==unreviewed.length||unreviewed.some(id=>typeof id!=='string'||!observations.some(o=>o.id===id)))throw Error('AI_OPPORTUNITY_EVIDENCE_HISTORY_INVALID');
   const freshObservations=observations.filter(o=>unreviewed.includes(o.id));
   if(!freshObservations.length)return {status:'CACHED',reason:'AI_MARKET_EVIDENCE_ALREADY_REVIEWED',created:0};
+  if(prior?.length&&!freshObservations.some(o=>o.frame==='5m'&&Math.abs(o.facts.lastClose-o.facts.previousClose)>=2*o.facts.atr14))
+   return {status:'HELD',reason:'AI_NO_FRESH_MARKET_EVENT',created:0};
   const multiTimeframe=histories.filter(x=>x.triggers.some(o=>unreviewed.includes(o.id)))
    .map(x=>buildAiMultiTimeframeContext(x.acquired,x.triggers.filter(o=>unreviewed.includes(o.id)),clock()));
   const news=await db.from('intelligence_events').select('metadata,created_at,event_type').gte('created_at',new Date(now-6*3600000).toISOString()).order('created_at',{ascending:false}).limit(12);
-  const context=await loadAiOpportunityContext(db,[...new Set(selected.map(x=>x.row.market))],clock());
+  const context=await loadAiOpportunityContext(db,[...new Set(histories.map(x=>x.row.market))],clock());
   const trendContext=focused.evidence.filter(e=>freshObservations.some(o=>o.symbol===e.symbol));
-  input=await buildAiOpportunityInput(freshObservations,program,clock(),{requested:selected.length,failed:[...loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),...histories.filter(x=>x.error).map(x=>x.row.symbol+':'+x.error),...observations.filter(o=>!unreviewed.includes(o.id)).map(o=>o.symbol+':'+o.frame+':ALREADY_REVIEWED_EVIDENCE')],newsRows:news.error?[]:news.data,context:[...trendContext,...context],multiTimeframe,ownerGuidance,consumerCatalog:catalog,
+  input=await buildAiOpportunityInput(freshObservations,program,clock(),{analysisOnly,requested:program.bybit_first?available.length:selected.length,failed:[...loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),...histories.filter(x=>x.error).map(x=>x.row.symbol+':'+x.error),...observations.filter(o=>!unreviewed.includes(o.id)).map(o=>o.symbol+':'+o.frame+':ALREADY_REVIEWED_EVIDENCE')],newsRows:news.error?[]:news.data,
+   bybit:histories.flatMap(x=>'context' in x&&x.context&&x.triggers.some(o=>unreviewed.includes(o.id))?[x.context]:[]),context:[...trendContext,...context],multiTimeframe,ownerGuidance,consumerCatalog:catalog,
    consumerProfileIds:demand.scopes.map(scope=>scope.profileId),consumerScopes:demand.scopes.map(({profileId,symbols})=>({profileId,symbols}))});
   const sourceScope=aiOpportunityEvidenceScope(input),inputHash=await aiOpportunityHash(input),sourceKey=await aiOpportunityHash(sourceScope);
   const claim=await data(db.rpc('begin_ai_opportunity_generation',{p_input_hash:inputHash,p_source_key:sourceKey,p_input:input,p_input_canonical:canonicalAiValue(input),p_policy_version:program.version,p_source_canonical:canonicalAiValue(sourceScope)}),'AI_OPPORTUNITY_CLAIM_UNAVAILABLE');
   if(claim?.state!=='CLAIMED')return {status:claim?.state??'HELD',reason:claim?.reason??'AI_OPPORTUNITY_ALREADY_CLAIMED',created:0};run=claim.run;
   const result=await (options.generate??generateAiOpportunities)(db,input,program,undefined,clock);
-  const plans=await Promise.all(result.plans.map(async plan=>{const unsigned=structuredClone(plan);unsigned.provenance.planHash='';return {plan,canonical:canonicalAiValue(unsigned),source_canonical:canonicalAiValue(input.observations.find((o:any)=>o.id===plan.source.observationId))};}));
+  if(input.analysisOnly){
+   // Archive the hashed research alongside the single paid receipt only.
+   await data(db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:result.response.generationId,
+    p_plans:[],p_response:{...result.response,analysisOnly:result.plans},p_reason:null}),'AI_OPPORTUNITY_COMMIT_UNAVAILABLE');
+   return {status:'HELD',reason:'BINANCE_ANALYSIS_ONLY',created:0,coverage:input.coverage};
+  }
+  const admitted=await Promise.all(result.plans.map(async plan=>{
+   const unsigned=structuredClone(plan);unsigned.provenance.planHash='';
+   const source=input.observations.find((o:ScannerObservation)=>o.id===plan.source.observationId);
+   if(!source||await aiOpportunityHash(source)!==plan.provenance.sourceHash||!await verifyAiOpportunityPlanHash(plan))throw Error('AI_SOURCE_BINDING_INVALID');
+   const item={plan,canonical:canonicalAiValue(unsigned),source_canonical:canonicalAiValue(source)};
+   if(!plan.decision)return item;
+   try{
+    const book=await reader.bybit.quote(plan.sourceSymbol,true);
+    if(plan.decision.entryKind==='CONDITIONAL'){
+     if((plan.side==='buy'?book.bid<=plan.stop:book.ask>=plan.stop)||clock()>=aiTime(plan.decision.rankExpiresAt))return null;
+     return item;
+    }
+    return {...item,book,initial:initialAiOpportunityState(plan,book,clock())};
+   }catch{return null;} // A failed fresh quote excludes only this candidate.
+  }));
+  const plans=admitted.filter(x=>x!==null);
   const finished=await data(db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:result.response.generationId,p_plans:plans,p_response:result.response,p_reason:null}),'AI_OPPORTUNITY_COMMIT_UNAVAILABLE');
-  for(const id of finished?.opportunity_ids??[])await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+  let projected=0;
+  for(const id of finished?.opportunity_ids??[]){
+   const plan=plans.find(x=>x.plan.id===id)?.plan;
+   if(plan?.decision?.entryKind==='IMMEDIATE'&&program.mode==='PUBLISH'){
+    projected+=Number(await data(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:id,p_plan_hash:plan.provenance.planHash}),'AI_OPPORTUNITY_EXECUTION_PROJECTION_UNAVAILABLE'));
+   }
+   await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+  }
+  if(projected>0&&options.drain)await options.drain(projected);
   return {status:finished.state,created:finished?.opportunity_ids?.length??0,coverage:input.coverage,generationId:result.response.generationId};
  }catch(error){const reason=code(error);if(run)await db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:null,p_plans:[],p_response:null,p_reason:reason});return {status:'HELD',reason,created:0,...(input?{coverage:input.coverage}:{})};}
 }
@@ -119,16 +196,19 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
    advanced={state:{...state,version:row.version+1,status:'INVALIDATED',closedAt:at,closeReason:'INVALIDATED',evaluatedAt:at,holdReason:null},events:[event]};
   }else{
    const loaded=await reader.load({market:plan.market,symbol:plan.symbol,source_symbol:plan.sourceSymbol,enabled:true,position:0},plan.timeframe,plan.source);
+   if(plan.decision&&state.status!=='ACTIVE'&&!loaded.error&&(state.status==='ARMED'||loaded.feed.bars.at(-1)!.at>aiTime(state.lastClosedAt))){
+    loaded.feed.book=await reader.bybit.quote(plan.sourceSymbol,true).catch(()=>undefined);
+   }
    advanced=advanceAiOpportunity(plan,state,loaded.feed,clock());
   }
   // Keep evaluating the feed on every pass, but an unchanged conditional watch
   // does not need another database version/WAL record just for its check time.
   // ARMED/ACTIVE retain their existing freshness and entry/management behavior.
   // Publication is still retried so a failed initial enqueue cannot lose a watch.
-  if(state.status==='WATCH'&&advanced.state.status==='WATCH'&&advanced.events.length===0&&
+  if(rows.length<100&&(state.status==='WATCH'||state.status==='ACTIVE'&&now>aiTime(state.entryObservedAt)+90000)&&advanced.state.status===state.status&&advanced.events.length===0&&
    canonicalAiValue({...state,version:0,evaluatedAt:''})===canonicalAiValue({...advanced.state,version:0,evaluatedAt:''})){
    await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
-   results.push({id:row.id,status:'WATCH',events:[],hold:state.holdReason,persistence:'UNCHANGED'});continue;
+   results.push({id:row.id,status:state.status,events:[],hold:state.holdReason,persistence:'UNCHANGED'});continue;
   }
   const saved=await data(db.rpc('advance_ai_opportunity',{p_opportunity_id:row.id,p_plan_hash:row.plan_hash,p_expected_version:row.version,p_state:advanced.state,p_events:advanced.events}),'AI_OPPORTUNITY_STATE_COMMIT_UNAVAILABLE');
   if(saved?.state!=='SAVED'){results.push({id:row.id,status:saved?.state??'HELD'});continue;}

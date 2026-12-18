@@ -149,12 +149,12 @@ assert.match(xpSql, /CREATE OR REPLACE VIEW public\.scheduler_truth_view/, 'X-P 
 assert.match(xpSql, /CREATE OR REPLACE VIEW public\.clean_trade_audit_view/, 'X-P creates clean trade audit view');
 assert.match(xpSql, /CREATE OR REPLACE VIEW public\.provider_100_trade_readiness_view/, 'X-P creates provider 100-trade readiness view');
 assert.match(xpSql, /execution_settings_live_trading_false_xp_check/, 'X-P reasserts live trading disabled');
-assert.match(executionFn, /activeQuarantine\(supabase, "binance"[\s\S]*"execution"/, 'X-P Binance execution checks quarantine before submit');
-assert.match(executionFn, /activeQuarantine\(supabase, "bybit"[\s\S]*"execution"/, 'X-P Bybit execution checks quarantine before submit');
+const transport = executionFn.slice(executionFn.indexOf('function exactTransport'));
+const quarantine = transport.indexOf("activeQuarantine(db,plan.provider==='BYBIT'?'bybit':'binance',symbol,'execution')");
+assert.ok(quarantine>0 && quarantine<transport.indexOf('record_phase_f_crypto_submission'), 'Both certified entry providers must check quarantine before submission');
 assert.match(executionFn, /activeQuarantine\(supabase, providerName[\s\S]*"repair"/, 'X-P supervisor checks quarantine before repair');
-assert.match(executionFn, /recordSymbolFailure\(supabase, "binance"/, 'X-P Binance failures are recorded for quarantine');
-assert.match(executionFn, /recordSymbolFailure\(supabase, "bybit"/, 'X-P Bybit failures are recorded for quarantine');
-assert.match(executionFn, /verifyBybitProtectionSet/, 'X-P Bybit protection uses strict verification helper');
+assert.ok(transport.includes("recordSymbolFailure(db,plan.provider==='BYBIT'?'bybit':'binance'"),'Both provider failures feed quarantine');
+assert.match(bybitMonitorFn, /bybitNativeProtectionProof/, 'X-P Bybit supervision verifies native protection');
 assert.doesNotMatch(executionFn, /linkText\.includes\("sl"\)/, 'X-P Bybit protection no longer verifies by link-text string matching');
 
 assert.match(phase5cSql, /connected_execution_accounts/, 'Phase 5C persists connected account ownership');
