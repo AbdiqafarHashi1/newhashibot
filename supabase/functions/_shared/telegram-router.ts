@@ -454,7 +454,9 @@ export async function routeTelegramEvent(supabase: SupabaseClient, event: Telegr
           body: JSON.stringify({
             chat_id: chatId,
             text: chunk,
-            parse_mode: event.parse_mode || "Markdown",
+            // Shared formatters emit escaped HTML. Explicit caller text keeps its
+            // existing declared mode; never render <b> tags as literal Markdown.
+            parse_mode: event.parse_mode || (event.text && !event.editorial ? "Markdown" : "HTML"),
             disable_web_page_preview: event.disable_web_page_preview ?? true,
           }),
           signal: AbortSignal.timeout(8000),

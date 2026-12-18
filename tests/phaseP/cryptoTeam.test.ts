@@ -69,8 +69,8 @@ test('measured runtime recognizes the four role identities but configuration alo
   for(const strategy of [role.id,role.legacyName])assert.throws(()=>renderCanonicalVipSignal({...preview,strategy}),/VIP_STRATEGY_NOT_ADMITTED/);
  }
  const message=renderCanonicalVipSignal({...preview,strategy:'crypto.launch-trend-pullback-48-1.5-5'});
- assert.match(message,/PAPER PREVIEW/);assert.match(message,/Full target:/);assert.doesNotMatch(message,/TP1|TP2|breakeven/);
- assert.match(message,/Paper reference plan only/);assert.doesNotMatch(message,/PnL|realized|net.*R|paper (?:balance|equity)/i);
+ assert.match(message,/PAPER PREVIEW/);assert.match(message,/Target:/);assert.doesNotMatch(message,/TP1|TP2|breakeven/);
+ assert.match(message,/no execution confirmed/);assert.doesNotMatch(message,/PnL|realized|net.*R|paper (?:balance|equity)/i);
  const subscriber=renderCanonicalVipSignal({...preview,paper_policy:undefined,management_policy:CRYPTO_VIP_SOURCE_POLICY,strategy:'crypto.launch-trend-pullback-48-1.5-5'});
  assert.doesNotMatch(subscriber,/PAPER PREVIEW|Paper reference plan only/);
 });

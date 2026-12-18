@@ -24,10 +24,10 @@ test('Admin onboarding and mutation authority remain Admin-only; customer report
  const edge=readFileSync('supabase/functions/execution-account-onboarding/index.ts','utf8');assert.match(edge,/requireTradingAdmin\(admin\?\.role\)/);
  const authority=readFileSync('supabase/functions/phase-h-authority/index.ts','utf8');assert.match(authority,/profile\?\.role!=='admin'/);assert.match(authority,/admin_apply_tier_preset/);
 });
-test('VIP filter has eight audited configs, exact source targets, no raw historical rates and exact footer',()=>{
+test('VIP filter has eight audited configs, exact source targets and no raw historical rates or repeated footer',()=>{
  assert.equal(VIP_CONFIG_IDS.length,8);assert.throws(()=>assertVipStrategy('forex.native-sweep-retest-60-16-2-5-usdjpy-h72'));
  const card=renderCanonicalVipSignal({signal_id:'test',symbol:'XAUUSD',market:'forex',direction:'BUY',entry_low:100,entry_high:100,stop_loss:90,targets:[115,115],strategy:'gold.native-momentum-15-48-2-5',occurred_at:new Date().toISOString()});
- assert.ok(card.includes(VIP_RISK_FOOTER));assert.match(card,/Full target: 115\.00/);assert.doesNotMatch(card,/TP2|checkpoint|1\.50R|win.?rate|40\.54%/i);
+ assert.ok(!card.includes(VIP_RISK_FOOTER));assert.match(card,/Target: <b>115\.00[\s\S]*full target/);assert.doesNotMatch(card,/TP2|checkpoint|1\.50R|win.?rate|40\.54%/i);
  assert.match(vipSetupTag('crypto.launch-trend-pullback-48-1.5-5'),/TREND RUNNER/);
 });
 test('mock executes the real authorization/dispatch functions completely offline',async()=>{
@@ -72,7 +72,7 @@ test('canonical worker defers editorial claims but never applies content cooldow
  assert.ok(!calls.some(c=>c.name==='reserve_editorial_channel_slot'));
 });
 
-test('canonical VIP rendering filters conditional broadcasts and preserves risk footer on each alert',async()=>{
+test('canonical VIP rendering preserves conditional eligibility and a compact WAIT message',async()=>{
  (globalThis as any).Deno={env:{get:()=>undefined}};
  const {renderCanonicalTruth}=await import('../../supabase/functions/_shared/canonical-publication-runtime.ts');
  const at=Date.now(),stamp=new Date(at).toISOString();
@@ -80,8 +80,9 @@ test('canonical VIP rendering filters conditional broadcasts and preserves risk 
   strategy:'gold.native-momentum-15-48-2-5',variant:'STRATEGY',policy:'conditional-signals/v1',sourceClose:stamp,source:'ISOLATED_TEST',
   trigger:100,stop:90,tp1:115,tp2:130,expiresAt:new Date(at+900000).toISOString(),holdBars:48,score:85,reason:'Wait for the original close confirmation.',status:'WAITING',version:1,lastBar:stamp};
  const truth:any={entityType:'lifecycle_event',entityId:'e',eventType:'CONDITIONAL_SETUP',eventVersion:1,occurredAt:stamp,payload:{market_type:'forex',policy:'conditional-signals/v1',message:'Watchlist WR: 65% — condition pending',state:originalPlan}};
- const parts=await renderCanonicalTruth(truth,'vip_forex_gold');assert.ok(parts[0].text.includes('Standard Account:'));assert.ok(!parts[0].text.includes('65%'));
- assert.match(parts[0].text,/Stop: 90[\s\S]*TP1: 115[\s\S]*TP2: 130/);
+ const parts=await renderCanonicalTruth(truth,'vip_forex_gold');assert.ok(!parts[0].text.includes('Standard Account:'));assert.ok(!parts[0].text.includes('65%'));
+ assert.match(parts[0].text,/WAIT · no entry[\s\S]*Cancel level: <b>90<\/b>/);
+ assert.doesNotMatch(parts[0].text,/TP1:|TP2:|Entry:/);
  for(const state of [{status:'WAITING',strategy:originalPlan.strategy},{...originalPlan,trigger:undefined},{...originalPlan,expiresAt:'invalid'}])
   assert.throws(()=>renderCanonicalTruth({...truth,payload:{...truth.payload,state}},'vip_forex_gold'),/CONDITIONAL_SIGNAL_TERMS_INVALID/);
  truth.payload.state.strategy='gold.frontier-compression-15-24-1.5-5-h96';assert.throws(()=>renderCanonicalTruth(truth,'vip_forex_gold'),/VIP_STRATEGY_NOT_ADMITTED/);

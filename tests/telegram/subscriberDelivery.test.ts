@@ -18,15 +18,15 @@ const message={type:'TP1_HIT' as const,signal_reference:'HS-ABCD',market:'forex'
   strategy_display_name:'Published plan',timeframe:'15m',event_price:110,realized_r:550,occurred_at:new Date(at).toISOString()};
 test('subscriber output uses canonical levels and observed milestones without money, paper equity or synthetic targets',()=>{
   const text=renderProfessionalTelegramMessage(message);
-  assert.match(text,/TP1 REACHED/);assert.match(text,/Observed price: 110/);assert.match(text,/EAT/);
+  assert.match(text,/TP1 REACHED/);assert.match(text,/Observed price: <b>110/);assert.match(text,/EAT/);
   assert.doesNotMatch(text,/550|Result:|Realized|PnL|Profit|PT-/);
   const signal=renderCanonicalVipSignal({signal_id:'S1',market:'forex',symbol:'EURUSD',direction:'buy',occurred_at:message.occurred_at,
     entry_low:100,entry_high:100,stop_loss:90,targets:[110,130],strategy:'forex.native-band-reentry-60-12-2-5'});
-  assert.match(signal,/TP1: 110/);assert.match(signal,/TP2: 130/);assert.doesNotMatch(signal,/115|1\.5R|subscriber checkpoint/);
+  assert.match(signal,/TP1: <b>110/);assert.match(signal,/TP2: <b>130/);assert.doesNotMatch(signal,/115|1\.5R|subscriber checkpoint/);
   const expiry=renderVipLifecycle({...plan,signal_status:'CONDITIONAL',conditional_id:'watch',trigger_condition:'Close above 100',projected_entry:100,expiry_candles:2,expires_at:new Date(at+2*step).toISOString()});
-  assert.match(expiry,/wait for confirmation/);assert.match(expiry,/12:30 EAT/);assert.match(expiry,/OANDA practice bid/);
+  assert.match(expiry,/WAIT · no entry/);assert.match(expiry,/12:30 EAT/);assert.match(expiry,/OANDA practice bid/);
   const confirmed=renderVipLifecycle({...plan,signal_status:'CONFIRMED',parent_conditional_id:'watch',entry_price:100,atr:1,regime_tag:'trend',ranking_reason:'source'});
-  assert.match(confirmed,/Entry deadline .*12:15 EAT/);assert.match(confirmed,/does not confirm a fill/);
+  assert.match(confirmed,/Entry until .*12:15 EAT/);assert.match(confirmed,/✅ CONFIRMED/);assert.match(confirmed,/OANDA practice bid/);
   const free=renderFreeConditionalSample({symbol:'EURUSD',side:'buy',status:'CLOSED',result:'TP2',netR:550});
   assert.match(free,/TP2 reached/);assert.doesNotMatch(free,/550|Positive result|Negative result/);
   for(const channel of ['vip','vip_crypto','vip_forex_gold','customer']){

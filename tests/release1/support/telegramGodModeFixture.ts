@@ -5,7 +5,7 @@ import {authenticateAdministrator, fulfillAdministratorIdentity} from './authFix
 import type {TelegramContentPolicy} from '../../../src/lib/telegramContentPolicy';
 import {assessSignalModeReadiness} from '../../../supabase/functions/_shared/signal-mode-readiness';
 const TELEGRAM_AUDIENCES = ['FREE', 'VIP_CRYPTO', 'VIP_FOREX_GOLD', 'ADMIN'] as const;
-const TELEGRAM_CONTENT_KEYS = ['new_signals', 'conditional_setups', 'tp1', 'tp2', 'stop_loss', 'break_even', 'trailing_updates', 'management_updates', 'expiry', 'cancellation', 'briefs', 'news', 'market_analysis', 'opportunity_watchlist', 'education', 'daily_recap', 'promotions', 'tp1_images', 'admin_alerts'] as const;
+const TELEGRAM_CONTENT_KEYS = ['new_signals', 'conditional_setups', 'tp1', 'tp2', 'stop_loss', 'break_even', 'trailing_updates', 'management_updates', 'expiry', 'cancellation', 'briefs', 'news', 'market_analysis', 'opportunity_watchlist', 'education', 'daily_recap', 'promotions', 'tp1_images', 'result_images', 'admin_alerts'] as const;
 
 export async function telegramGodModeFixture(page: Page) {
   await authenticateAdministrator(page);

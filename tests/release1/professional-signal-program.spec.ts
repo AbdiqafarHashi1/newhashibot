@@ -53,7 +53,7 @@ test('professional program makes budget dates explicit, saves bounded controls a
  await program.getByRole('button',{name:'Save and enable within allowance'}).click();
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_AI_BUDGET'&&x.daily_cost_cap_microusd===5_000_000&&x.period_cost_cap_microusd===100_000_000&&x.daily_token_cap===2_000_000&&x.period_token_cap===40_000_000&&x.credit_period_end==='2027-01-09T00:00:00.000Z')).toBe(true);
  await program.getByRole('button',{name:'Approve program for 30 days'}).click();await expect.poll(()=>actions.some(x=>x.p_enabled===true&&x.p_vip_limit===4&&x.p_free_limit===3)).toBe(true);
- await program.getByRole('button',{name:'Enable TP1 images'}).click();await expect(program.getByRole('button',{name:'Pause TP1 images'})).toBeVisible();
+ await program.getByRole('button',{name:'Enable result images'}).click();await expect(program.getByRole('button',{name:'Pause result images'})).toBeVisible();
  await program.getByText('Review the 14 reusable lessons',{exact:true}).click();await expect(program.getByRole('heading',{name:'14. Confidence needs a definition'})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

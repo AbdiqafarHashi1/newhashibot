@@ -65,8 +65,8 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
       eventVersion: 1, occurredAt: arms.timestamp_utc, payload: events.rows[0].payload };
     assert.equal(audienceAllows(claim, truth), true);
     assert.equal(audienceAllows({ ...claim, destination: 'vip_forex_gold' }, truth), false);
-    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Projected entry 100/);
-    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Expires .* EAT/);
+    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /WATCH[\s\S]*WAIT · no entry/);
+    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Watch expires .* EAT/);
     assert.throws(() => renderCanonicalTruth(truth, 'vip_forex_gold'), /SCOPE/);
     const next = at + 900_000;
     const nextTime = new Date(next).toISOString();
@@ -123,7 +123,7 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const fact = (await db.query<{payload:Record<string,unknown>}>('select payload from canonical_lifecycle_events where event_key=$1',
       [setupId+':PRIMARY_RESULT'])).rows[0];
     const outcomeTruth = {...truth,eventType:'VIP_CRYPTO_REFERENCE_OUTCOME',payload:fact.payload};
-    assert.match(renderCanonicalTruth(outcomeTruth,'vip_crypto')[0].text,/Stop reached · 90/);
+    assert.match(renderCanonicalTruth(outcomeTruth,'vip_crypto')[0].text,/STOP HIT[\s\S]*Price: <b>90<\/b>/);
     assert.throws(()=>renderCanonicalTruth(outcomeTruth,'free'),/INVALID/);
     assert.equal(audienceAllows({...claim,eventType:outcomeTruth.eventType,destination:'free'},outcomeTruth),false);
     const before = await db.query('select count(*) from signal_publication_work');
@@ -218,7 +218,7 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const timed = (await db.query<any>('select * from my_crypto_vip_channel() where setup_id=$1', [freshId])).rows[0];
     assert.deepEqual([timed.status, +timed.entry_low, +timed.entry_high, +timed.outcome_price], ['TIME_EXIT',98,102,102.5]);
     assert.match(renderCanonicalTruth({ ...outcomeTruth, payload: { ...fact.payload, setup_id: freshId,
-      outcome: 'TIME_EXIT', level: 102.5 } }, 'vip_crypto')[0].text, /Published time exit · 102.5/);
+      outcome: 'TIME_EXIT', level: 102.5 } }, 'vip_crypto')[0].text, /TIME EXIT[\s\S]*Price: <b>102.5<\/b>/);
     const stillReleased = async () => (await db.query<{ok:boolean}>(
       "select vip_crypto_entry_released($1,'CONFIRMED') as ok", [freshId])).rows[0].ok;
     assert.equal(await stillReleased(), true);

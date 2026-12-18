@@ -170,7 +170,7 @@ test('all 109 approved strategy/instrument cells have an arbitration-to-canonica
   let acknowledged=false;
   const results=await processCanonicalPublicationBatch({workerId:'offline-contract',render:renderCanonicalTruth,
    store:{claim:async()=>[claim],loadTruth:async()=>truth,reservePart:async()=>({state:'SEND',deliveryId:id}),finishPart:async part=>{assert.equal(part.state,'DELIVERED');assert.equal(part.messageId,'fixture-receipt');acknowledged=true;},finishClaim:async result=>{assert.equal(result.state,'SENT');assert.equal(acknowledged,true);}},
-   transport:{send:async request=>{assert.equal(request.destination,channel);assert.match(request.text,/ENTRY CONFIRMED/);receipts++;return {kind:'accepted',messageId:'fixture-receipt'};}}});
+   transport:{send:async request=>{assert.equal(request.destination,channel);assert.match(request.text,/✅ CONFIRMED/);assert.equal(request.parseMode,'HTML');receipts++;return {kind:'accepted',messageId:'fixture-receipt'};}}});
   assert.equal(results[0].state,'SENT');
  }
  assert.equal(receipts,109);

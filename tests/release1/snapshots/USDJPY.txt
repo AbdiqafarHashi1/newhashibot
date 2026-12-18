@@ -1,16 +1,10 @@
-HASHIBOT VIP · FOREX
-🎯 TREND RUNNER · Overnight/multi-day holding possible · Follow SL/TP updates
-USDJPY · BUY / LONG
-Entry zone: 150.000 – 150.015
-Stop loss: 148.500
-TP1: 151.500
-TP2: 153.000
-Enter only while the original conditions and price levels remain valid. Skip a missed entry; do not chase.
-Follow the published strategy management and subsequent price updates.
-Time: 9:00 AM EAT
-Reference: sig_1
-Choose your own position size and maximum loss before entering. A signal update does not confirm a fill in your account.
-Risk & Discipline
-• Standard Account: Risk 0.5%–1.5% max per trade (Max 3 open trades total; max 1 per symbol)
-• Prop Firm Account: Risk 0.25%–0.50% max per trade (Max 2 open trades total; max 1 per symbol)
-• Never stack same-direction trades or over-leverage.
+<b>🟢 USD/JPY — BUY</b>
+✅ CONFIRMED
+
+📍 Entry: <b>150.000</b> – <b>150.015</b>
+🛑 SL: <b>148.500</b>
+🎯 TP1: <b>151.500</b>
+🎯 TP2: <b>153.000</b>
+
+<i>09:00 EAT</i>
+Skip a missed entry.

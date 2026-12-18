@@ -6,6 +6,7 @@ import {watchWidth,type WatchTimeframe,type WatchTrack} from './conditional-cont
 import {strategyContextDecision,watchedMarketContext,type WatchedIntelligence,type StrategyThesis} from './watched-market-context.ts';
 import type {StrategyRuntimeConfig} from './professional-strategies.ts';
 import type {DeepReadonly,StrategyPlan} from './strategy-plan.ts';
+import {escapeSubscriberHtml as html,subscriberPrice,subscriberSymbol,subscriberDisplayTime,subscriberSourceLabel} from './subscriber-copy.ts';
 /** Conditional signal service: deterministic candle authority, no account or order access. */
 import { atrRootV1, emaRootV1 } from './indicator-engine.ts';
 import { closedAggregate } from './regime-opportunities.ts';
@@ -181,16 +182,32 @@ export function conditionalMessage(s:ConditionalSetup):string {
    !['WAITING','ARMED','ACTIVE','CLOSED','EXPIRED','INVALIDATED','DATA_GAP'].includes(s.status) ||
    ![s.trigger,s.stop,s.tp1,s.tp2].every(positive) || ['ACTIVE','CLOSED'].includes(s.status)&&!positive(s.fill) ||
    s.status==='CLOSED'&&!positive(s.exit))throw Error('CONDITIONAL_SIGNAL_TERMS_INVALID');
- const price=(v:number)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<0)throw Error('CONDITIONAL_SIGNAL_TERMS_INVALID');return Number(v.toPrecision(8)).toString();};
- const time=(iso:string)=>{if(typeof iso!=='string'||!Number.isFinite(Date.parse(iso)))throw Error('CONDITIONAL_SIGNAL_TERMS_INVALID');return new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(iso))+' EAT';};
- const headline=s.status==='WAITING'?'SETUP WATCH':s.status==='ARMED'?'CONDITION CONFIRMED':s.status==='ACTIVE'?(s.partial?'TP1 REACHED · RUNNER TRACKED':'ENTRY TRACKED'):s.status==='CLOSED'?'SETUP CLOSED':s.status==='EXPIRED'?'WATCH EXPIRED':s.status==='INVALIDATED'?'SETUP CANCELLED':'TRACKING PAUSED';
- const rows=[`HASHIBOT · ${s.track} · ${s.symbol} · ${s.side==='buy'?'LONG':'SHORT'}`,headline];
- if(s.status==='WAITING')rows.push('',s.reason,`Confirmation: ${s.timeframe} candle close ${s.side==='buy'?'above':'below'} ${price(s.trigger)}. Entry tracked at the next open, within ${price((s.management?.maximumChaseR??.25)*Math.abs(s.trigger-s.stop))} of the trigger on the chase side.`,`Stop: ${price(s.stop)}`,s.tp1===s.tp2?`Target: ${price(s.tp2)} · full tracked position`:`TP1: ${price(s.tp1)} · take ${(s.management?.partialFraction??.5)*100}% | TP2: ${price(s.tp2)} · remainder`,`Valid until ${time(s.expiresAt)} · maximum hold ${s.holdBars} ${s.timeframe} bars`,'Choose position size from your own maximum acceptable loss and the published stop.');
- else if(s.status==='ARMED')rows.push(`Confirmed ${time(s.armedAt!)}. Next open must respect the original stop and chase limit.`);
- else if(s.status==='ACTIVE')rows.push(`Signal entry reference: ${price(s.fill!)}.`,s.partial?`TP1 ${price(s.tp1)} reached. ${(1-(s.management?.partialFraction??.5))*100}% remains toward ${price(s.tp2)}; stop ${s.management?.breakEvenAfterTp1?'at entry':'stays'} ${price(s.management?.breakEvenAfterTp1?s.fill!:s.stop)}.`:`Stop ${price(s.stop)} · TP1 ${price(s.tp1)} · TP2 ${price(s.tp2)}.`);
- else if(s.status==='CLOSED')rows.push(`Signal entry reference ${price(s.fill!)} → exit ${price(s.exit!)}.`,`${s.result==='TP2'?(s.tp1===s.tp2?'Full target reached':'TP2 reached'):s.result==='TIME_STOP'?'Holding period completed':s.result==='TP1_THEN_BREAKEVEN_CONSERVATIVE'?'TP1 reached; runner stop at entry reached':['STOP','STOP_FIRST_AMBIGUOUS_BAR','TRAIL_OR_INITIAL_STOP'].includes(s.result??'')?'Stop reached':'Price tracking closed; exit reason unavailable'}.`,`Observed market prices. Subscriber fills and costs may differ.${s.result==='STOP_FIRST_AMBIGUOUS_BAR'?' The stop is reported first because candle order is unknown.':''}`);
- else rows.push(s.status==='DATA_GAP'?'Outcome unknown.':s.status==='EXPIRED'?'The confirmation window closed without an entry.':'Original entry conditions no longer valid; entry was not confirmed.');
- if(s.intelligence&&s.status==='WAITING')rows.push(`Context: ${s.intelligence.session} · higher timeframe ${s.intelligence.higherDirection>0?'up':s.intelligence.higherDirection<0?'down':'balanced'} · volume ${s.intelligence.volumeRatio.toFixed(2)}× recent average.`,s.intelligence.news==='SOURCE_AVAILABLE'?'News sources recorded alongside the setup.':s.intelligence.news==='HIGH_IMPACT_WINDOW'?'High-impact event window is being monitored.':'Price and market-structure evidence recorded.');
- if(s.origin?.plan.management_intent?.trailing_policy)rows.push('Management: full 5R target; after 2R, trail by one closed M15 ATR, never loosen; maximum hold 24h.',...(s.trailingState?[`Tracked protection: ${price(s.trailingState.stop)}.`]:[]));
- rows.push('',`Strategy: ${s.strategy} · ${s.variant}`,`Ref: ${s.id}`);if(s.status!=='CLOSED')rows.push('Signal tracking');return rows.join('\n');
+ const price=(value:number)=>`<b>${subscriberPrice(value)}</b>`;
+ const time=(iso:string|number)=>{if(typeof iso==='string'&&!Number.isFinite(Date.parse(iso)))throw Error('CONDITIONAL_SIGNAL_TERMS_INVALID');return subscriberDisplayTime(iso,true);};
+ const side=s.side==='buy'?'BUY':'SELL',symbol=html(subscriberSymbol(s.symbol));
+ const stopped=['STOP','STOP_FIRST_AMBIGUOUS_BAR','TRAIL_OR_INITIAL_STOP'].includes(s.result??'');
+ const headline=s.status==='WAITING'?`👀 ${symbol} — WATCH`:s.status==='ARMED'?`✅ CONDITION CONFIRMED · ${symbol}`:s.status==='ACTIVE'?(s.partial?`🎯 TP1 REACHED · ${symbol}`:`${s.side==='buy'?'🟢':'🔴'} ${symbol} — ${side}`):s.status==='CLOSED'?(s.result==='TP2'?(s.tp1===s.tp2?'🏁 TARGET REACHED':'🏁 TP2 REACHED'):s.result==='TIME_STOP'?'⌛ HOLDING WINDOW ENDED':s.result==='TP1_THEN_BREAKEVEN_CONSERVATIVE'?'🛡 RUNNER STOP REACHED':stopped?'🛑 STOP REACHED':'🏁 SIGNAL CLOSED')+` · ${symbol}`:(s.status==='EXPIRED'?'⌛ WATCH EXPIRED':s.status==='INVALIDATED'?'🚫 WATCH CANCELLED':'⚠️ TRACKING PAUSED')+` · ${symbol}`;
+ const rows=[`<b>${headline}</b>`];
+ if(s.status==='ACTIVE'&&!s.partial)rows.push(`✅ CONFIRMED · ${html(s.track)} · ${html(s.timeframe)}`);
+ rows.push('');
+ if(s.status==='WAITING')rows.push('⏳ WAIT · no entry',`Confirm: ${html(s.timeframe)} close ${s.side==='buy'?'above':'below'} ${price(s.trigger)}.`,`Cancel level: ${price(s.stop)}`,'',`Watch expires ${time(s.expiresAt)}`);
+ else if(s.status==='ARMED')rows.push('⏳ WAIT · entry pending',`Condition confirmed ${time(s.armedAt!)}.`,'Next open must respect the original stop and chase limit.');
+ else if(s.status==='ACTIVE'){
+  if(s.partial)rows.push(`Observed price: ${price(s.tp1)}`,`Next target: ${price(s.tp2)}`,`Stop ${s.management?.breakEvenAfterTp1?'at entry':'remains'}: ${price(s.management?.breakEvenAfterTp1?s.fill!:s.trailingState?.stop??s.stop)}`);
+  else {
+   const holdMinutes=s.holdBars*width(s.timeframe)/60000;
+   rows.push(`📍 Entry reference: ${price(s.fill!)}`,`🛑 SL: ${price(s.stop)}`,s.tp1===s.tp2?`🎯 Target: ${price(s.tp1)} · full target`:`🎯 TP1: ${price(s.tp1)}`,
+    ...(s.tp1!==s.tp2?[`🎯 TP2: ${price(s.tp2)}`]:[]),'',
+    `${s.armedAt?`⏳ Entry until ${time(Math.min(Date.parse(s.expiresAt),Date.parse(s.armedAt)+90000))} · `:'⏱ '}Max hold: ${holdMinutes%60===0?`${holdMinutes/60}h`:`${holdMinutes}m`}`);
+   if(s.tp1!==s.tp2)rows.push(`Plan: ${(s.management?.partialFraction??.5)*100}% at TP1; ${s.management?.breakEvenAfterTp1?'runner stop to entry after TP1.':'original stop stays.'}`);
+   if(s.origin?.plan.management_intent?.trailing_policy)rows.push('Trail after 2R: one closed M15 ATR; never loosen.');
+  }
+ }else if(s.status==='CLOSED'){
+  rows.push(`Observed exit: ${price(s.exit!)}`,s.result==='TP1_THEN_BREAKEVEN_CONSERVATIVE'?'Closed after TP1; runner stop at entry reached.':stopped&&s.partial?'Signal closed after TP1.':'Signal closed.');
+  if(s.result==='STOP_FIRST_AMBIGUOUS_BAR')rows.push('Stop first: candle order unknown.');
+ }else rows.push(s.status==='DATA_GAP'?'Outcome unknown · price data incomplete.':'No entry activated.');
+ const source=subscriberSourceLabel(s.source);
+ const eventAt=s.observedAt??(s.status==='WAITING'?s.sourceClose:s.status==='ARMED'?s.armedAt!:s.status==='ACTIVE'&&!s.partial?s.fillAt??s.armedAt??s.sourceClose:Date.parse(s.lastBar)+width(s.timeframe));
+ rows.push('',`<i>${source?html(source)+' · ':''}${subscriberDisplayTime(eventAt)}</i>`);
+ return rows.join('\n');
 }

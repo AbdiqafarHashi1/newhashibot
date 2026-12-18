@@ -63,7 +63,7 @@ test('acknowledged FX updates, all primary results and the preselected Free loss
     const claim = {id:'fixture',...truth,customerId:null,attemptCount:1,leaseToken:'test',destination:'vip_forex_gold' as const};
     assert.equal(audienceAllows(claim,truth),true);
     assert.equal(audienceAllows({...claim,destination:'free'},truth),false);
-    assert.match(renderCanonicalTruth(truth,'vip_forex_gold')[0].text,/Stop reached[\s\S]*Price basis: broker BID chart/);
+    assert.match(renderCanonicalTruth(truth,'vip_forex_gold')[0].text,/STOP HIT[\s\S]*broker BID chart/);
     assert.throws(()=>renderCanonicalTruth(truth,'vip_crypto'),/INVALID/);
     for (const row of await work()) await ack(row.event_key);
     assert.deepEqual((await paid()).map(r=>r.detail.signal_status).sort(),['STOP','TP1']);
@@ -105,7 +105,7 @@ test('acknowledged FX updates, all primary results and the preselected Free loss
     assert.equal((await paid())[0].detail.signal_status,'TIME');
     assert.equal((await paid())[0].detail.exit_price,100.25);
     const timedPayload=(await db.query<any>("select payload from canonical_lifecycle_events where event_key=$1",[setup+':PRIMARY_RESULT'])).rows[0].payload;
-    assert.match(renderCanonicalTruth({...truth,payload:timedPayload},'vip_forex_gold')[0].text,/time exit at 100.25[\s\S]*Price basis: broker BID chart/);
+    assert.match(renderCanonicalTruth({...truth,payload:timedPayload},'vip_forex_gold')[0].text,/TIME EXIT[\s\S]*Price: <b>100.25<\/b>[\s\S]*broker BID chart/);
     assert.equal(await freeResultCount(setup),1);
     await ack(setup+':FREE_RESULT:free');
     const timed=(await db.query<any>('select * from my_forex_free_sample()')).rows[0];

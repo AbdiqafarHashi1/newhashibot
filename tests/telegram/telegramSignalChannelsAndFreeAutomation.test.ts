@@ -192,8 +192,8 @@ async function runPhase7A2ATests() {
     strategyName: "LondonBreakout",
     timestamp: new Date().toISOString(),
   });
-  assert(previewRender.includes("HASHIBOT FREE SETUP PREVIEW"), "Preview mode header rendered correctly");
-  assert(previewRender.includes("locked in Free Preview"), "Preview mode lock note rendered correctly");
+  assert(previewRender.includes("VIP PREVIEW</b>"), "Preview mode HTML header rendered correctly");
+  assert(previewRender.includes("Preview only · no entry instruction."), "Preview mode remains distinct from an actionable signal");
 
   const fullFreeRender = renderFreeChannelSignalTemplate({
     eventType: "FREE_SELECTED_SIGNAL",
@@ -222,7 +222,7 @@ async function runPhase7A2ATests() {
     keyLevels: ["$67,000", "$68,500"],
     timestamp: new Date().toISOString(),
   });
-  assert(outlookRender.includes("HASHIBOT MARKET OUTLOOK"), "Market outlook header rendered correctly");
+  assert(outlookRender.includes("MARKET BRIEF"), "Market outlook header rendered correctly");
 
   const noTradeRender = renderNoTradeTemplate({
     eventType: "NO_TRADE_EXPLANATION",
@@ -230,7 +230,7 @@ async function runPhase7A2ATests() {
     details: "Low liquidity before FOMC announcement.",
     timestamp: new Date().toISOString(),
   });
-  assert(noTradeRender.includes("HASHIBOT NO-TRADE GUIDANCE"), "No-trade header rendered correctly");
+  assert(noTradeRender.includes("NO CONFIRMED SIGNAL"), "No-trade header rendered correctly");
 
   console.log("   ✅ Template Engine Rendering passed.");
 

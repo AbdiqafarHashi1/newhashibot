@@ -26,7 +26,8 @@ test('partial accounting is independently calculated, cost applied once, stop wi
  s=advanceConditionalSetup(s,bar(3,110,121,105,120));assert.equal(s.status,'CLOSED');assert.equal(s.netR,1.5-.025);
  const ambiguous=advanceConditionalSetup(advanceConditionalSetup(setup(),bar(1)),bar(2,100,121,89,100));
  assert.equal(ambiguous.result,'STOP_FIRST_AMBIGUOUS_BAR');assert.equal(ambiguous.netR,-1.025);
- assert.match(conditionalMessage(s),/Observed market prices\. Subscriber fills and costs may differ\./);
+ assert.match(conditionalMessage(s),/TP2 REACHED[\s\S]*Observed exit: <b>120<\/b>/);
+ assert.doesNotMatch(conditionalMessage(s),/profit|PnL|net.*R|Ref:/i);
 });
 test('existing arbitrator blocks opposing directions and chooses strongest track',()=>{
  const a=setup(),b={...a,id:'swing',track:'SWING' as const,timeframe:'1h' as const,score:90};
@@ -57,13 +58,14 @@ test('closed-candle multi-timeframe evaluator produces a conditional hypothesis,
 });
 
 
-test('changed source is unknown; independent tracks survive batch arbitration; messages keep exact setup reference',async()=>{
+test('changed source is unknown; independent tracks and exact references remain in records, not subscriber text',async()=>{
  const initial=setup();const changed=advanceConditionalSetup(initial,{...bar(1),source:'OTHER_VENUE'});
  assert.equal(changed,initial);assert.equal(changed.fill,undefined);assert.equal(advanceConditionalSetup(changed,bar(1)).status,'ARMED');
  const saved:ConditionalSetup[]=[];const store={save:async(s:ConditionalSetup)=>{saved.push(s);return true;}} as ConditionalSignalStore;
  const swing={...initial,id:'swing',track:'SWING' as const,timeframe:'1h' as const};
  await admitConditionalBatch(store,[initial,swing],t+900001);assert.equal(saved.length,2);assert.deepEqual(new Set(saved.map(s=>s.track)),new Set(['INTRADAY','SWING']));
- for(const s of saved){const msg=conditionalMessage(s);assert.match(msg,new RegExp(s.id));assert.doesNotMatch(msg,/Rule score|backend|manual review/);}
+ assert.deepEqual(saved.map(s=>s.id).sort(),['swing','test']);
+ for(const s of saved){const msg=conditionalMessage(s);assert.match(msg,/WATCH[\s\S]*WAIT · no entry/);assert.doesNotMatch(msg,/Ref:|Rule score|backend|manual review/);}
 });
 
 

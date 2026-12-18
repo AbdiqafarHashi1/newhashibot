@@ -1,6 +1,7 @@
 import { subscriberCopySafe } from './subscriber-copy.ts';
 import { spotContextSection } from './spot-market-context.ts';
 import { groundedSourceSections, requireGroundedAnalysis, renderGroundedAnalysis } from './grounded-intelligence.ts';
+import { groundedSubscriberSections } from './grounded-subscriber-sections.ts';
 import type { IntelligenceOutput } from './intelligence-engine.ts';
 import type { EditorialPublication } from './telegram-product.ts';
 
@@ -21,7 +22,9 @@ export function intelligencePublication(output: IntelligenceOutput, audience: 'f
       : output.event_type === 'watchlist_pattern_update' ? 'WATCHLIST_UPDATE' : 'MORNING_BRIEF',
     audience, title: output.title,
     sections: [
-      { body: output.summary },
+      // The complete source-bound summary and every scenario remain in the
+      // stored IntelligenceOutput. Subscriber copy selects whole claims only.
+      ...groundedSubscriberSections(analysis, now),
       ...(audience === 'vip' && output.market === 'crypto' && output.event_type === 'watchlist_pattern_update' && Array.isArray(output.metadata.spot_context)
         ? spotContextSection(output.metadata.spot_context, now) : []),
       // Raw tracked_setups remain Admin metadata. Their status alone does not

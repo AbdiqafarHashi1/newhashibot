@@ -9,7 +9,7 @@ const run=(bars:any[],prior?:any,p=plan,at=5)=>runVipPaperSubscriber(p,policy,{p
 const first=bar(0,100,105,99,102),partial=bar(1,104,111,102,109);
 test('subscriber preview, checkpoint restart and terminal receipt use source TP1',()=>{
  const a=run([first,partial],undefined,plan,2);
- assert.match(a.preview,/50%.*110/);
+ assert.match(a.preview,/50% at TP1/);assert.match(a.preview,/TP1: <b>110/);
  assert.equal(a.trade.status,'BREAK_EVEN');
  const b=run([partial,bar(2,105,106,99,101)],JSON.parse(JSON.stringify(a.trade)));
  assert.equal(b.trade.realized_r,0.48975);
@@ -54,7 +54,7 @@ test('conflicting observations block evaluation; old paper checkpoint cannot opt
 test('one source target closes the full paper position without moving to breakeven',()=>{
  const single={...plan,tp1:110,tp2:110};
  const r=run([first,partial],undefined,single,2);
- assert.match(r.preview,/Full target: 110\.00/);
+ assert.match(r.preview,/Target: <b>110\.00[\s\S]*full target/);
  assert.doesNotMatch(r.preview,/TP1:|TP2:/);
  assert.equal(r.trade.closure_reason,'TP2');
  assert.equal(r.trade.realized_r,0.9895);

@@ -8,7 +8,7 @@ export const TELEGRAM_CHANNEL_NAMES: Record<TelegramAudience, string> = {
 export const TELEGRAM_CONTENT_KEYS = [
   'new_signals', 'conditional_setups', 'tp1', 'tp2', 'stop_loss', 'break_even', 'trailing_updates',
   'management_updates', 'expiry', 'cancellation', 'briefs', 'news', 'market_analysis',
-  'opportunity_watchlist', 'education', 'daily_recap', 'promotions', 'tp1_images', 'admin_alerts',
+  'opportunity_watchlist', 'education', 'daily_recap', 'promotions', 'tp1_images', 'result_images', 'admin_alerts',
 ] as const;
 export type TelegramContentKey = typeof TELEGRAM_CONTENT_KEYS[number];
 export type TelegramContentPolicy = {
@@ -79,6 +79,6 @@ export function sameTelegramPolicy(a: TelegramContentPolicy, b: TelegramContentP
 
 export function telegramBusyDayPolicy(saved: TelegramContentPolicy): TelegramContentPolicy {
   const content = {...saved.content};
-  for (const key of ['briefs', 'news', 'market_analysis', 'opportunity_watchlist', 'education', 'daily_recap', 'promotions', 'tp1_images'] as const) content[key] = false;
+  for (const key of ['briefs', 'news', 'market_analysis', 'opportunity_watchlist', 'education', 'daily_recap', 'promotions', 'tp1_images', 'result_images'] as const) content[key] = false;
   return {...saved, content};
 }

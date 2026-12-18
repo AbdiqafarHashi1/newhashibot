@@ -4,6 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { vipChatId } from "../_shared/telegram-registry.ts";
 import { authJsonResponse, authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
+import {runTelegramPresentationPreview} from '../_shared/telegram-presentation-preview.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -129,6 +130,7 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
     const action = String(body.action ?? "vip_test");
+    if (action === 'presentation_preview') return json(await runTelegramPresentationPreview(supabase,body));
     if (action === "admin_alert") {
       const deliveries = await routeTelegramEvent(supabase, { event_id: `admin_test_alert:${Date.now()}`, event_type: "admin_test_error_alert", text: [`🧪 HashiBot Admin Test Alert`, `Status: HEALTHY`, `Time: ${eatTimestamp()}`, "", "Summary:", "• Critical errors: 0", "• Unsafe positions: 0", "• Open positions: 0", "• Open orders: 0", "• Protected positions: 0", "• Duplicate conditionals: 0", "• Stale/orphan orders: 0", "• Cleanup cancelled: 0", "", "Latest Error:", shortText("None"), "", "Operator Note:", "Full reconciliation is stored in Execution UI / DB logs."].join("\n"), source: "telegram-test", channels: ["admin"], dedupe: false });
       return json({ success: deliveries.some((delivery) => delivery.status === "sent"), deliveries });

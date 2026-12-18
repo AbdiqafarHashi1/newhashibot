@@ -95,7 +95,7 @@ console.log("3. Verifying Template Engine & Formatting...");
 const testDate = new Date("2026-07-23T10:45:00Z"); // 10:45 UTC = 13:45 EAT (1:45 PM EAT)
 const eatStr = formatEastAfricaTime(testDate);
 assert.match(eatStr, /EAT$/, "Formatted timestamp must end with EAT suffix");
-assert.match(eatStr, /1:45 PM EAT/, "10:45 UTC must convert to 1:45 PM EAT");
+assert.match(eatStr, /13:45 EAT/, "10:45 UTC must convert to 13:45 EAT");
 
 // Instrument precision tests
 assert.equal(formatInstrumentPrice(1.08542, "forex", "EURUSD"), "1.08542", "Standard Forex must have 5 decimals");
@@ -125,8 +125,8 @@ const renderedSignal = renderTelegramTemplate({
   timestamp: "2026-07-23T10:00:00Z",
 }, "vip");
 
-assert.match(renderedSignal, /HASHIBOT VIP A\+ FOREX SIGNAL/);
-assert.match(renderedSignal, /EURUSD/);
+assert.match(renderedSignal, /<b>🟢 EUR\/USD — BUY<\/b>/);
+assert.match(renderedSignal, /✅ CONFIRMED/);
 assert.match(renderedSignal, /1\.08500/);
 assert.match(renderedSignal, /1\.08200/);
 assert.match(renderedSignal, /EAT/);

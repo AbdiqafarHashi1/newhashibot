@@ -1,5 +1,6 @@
 import {assertAiExecutionLineage} from '../../supabase/functions/_shared/ai-execution-admission.ts';
 import {renderAiOpportunity} from '../../supabase/functions/_shared/ai-opportunity-publication.ts';
+import {subscriberSymbol} from '../../supabase/functions/_shared/subscriber-copy.ts';
 import {exposureFactors} from '../../supabase/functions/_shared/portfolio-exposure.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,7 +87,8 @@ for(const [mode,alias] of [['PUBLISH',false],['SHADOW',false],['PUBLISH',true]] 
   assert.equal((await truth('ACTIVE')).allowed,true);assert.equal((await truth('ACTIVE')).allowed,true);
   const active=await truth('ACTIVE');
   const message=renderAiOpportunity({...active,opportunity_id:first.id,plan_hash:first.provenance.planHash,event_id:active.event.id},'vip_crypto',now);
-  assert.ok(message.startsWith('<b>HASHIBOT · '+first.sourceSymbol+' · '));
+  assert.ok(message.startsWith('<b>'+(first.side==='buy'?'🟢':'🔴')+' '+subscriberSymbol(first.sourceSymbol)+' — '+(first.side==='buy'?'BUY':'SELL')+'</b>'));
+  assert.match(message,/✅ CONFIRMED/);
   assert.equal((await truth('WATCH')).allowed,true);
   assert.equal((await row(db,"select count(*) n from hashibot_private.ai_daily_admissions where consumer='vip_crypto'")).n,2);
   await db.exec("select hashibot_private.ai_take_slot('vip_crypto',gen_random_uuid(),null,false) from generate_series(1,3)");

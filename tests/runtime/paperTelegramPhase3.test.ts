@@ -65,10 +65,10 @@ assert.equal(certifyPaperTrade(tp2.trade, ['same', 'same']).failures.includes('d
 const transition = tp2.events[0];
 const lifecycleMessage = messageFromPaperTransition({ signalId: base.signal_id, tradeId: tp2.trade.paper_trade_id, market: base.market, symbol: base.symbol, side: base.side, strategyName: 'Micro Scalper', strategyVersion: base.strategy_version, timeframe: base.timeframe, event: transition, closureReason: tp2.trade.closure_reason, realizedR: tp2.trade.realized_r });
 const rendered = renderProfessionalTelegramMessage(lifecycleMessage);
-assert.match(rendered, /Reference: HS-/); assert.doesNotMatch(rendered, /signal-internal-123/); assert.match(rendered, /Not financial advice/);
+assert.match(rendered, /TP2 REACHED/); assert.doesNotMatch(rendered, /signal-internal-123|Reference:|Not financial advice/); assert.match(lifecycleMessage.signal_reference, /^HS-/);
 assert.equal(telegramTypeForSignalStatus('tp1_hit'), 'TP1_HIT'); assert.deepEqual(channelsForProfessionalMessage('TP1_HIT'), ['vip']); assert.deepEqual(channelsForProfessionalMessage('OPERATIONAL_WARNING'), ['admin']);
 const initialText = renderProfessionalTelegramMessage({ type: 'NEW_SIGNAL', signal_reference: publicSignalReference(base.signal_id), market: base.market, symbol: base.symbol, side: base.side, strategy_display_name: 'Micro Scalper', strategy_version: base.strategy_version, timeframe: base.timeframe, grade: 'A', confidence: 82, entry_low: base.entry_low, entry_high: base.entry_high, stop_loss: base.stop_loss, tp1: base.tp1, tp2: base.tp2, risk_reward: base.risk_reward, expires_at: base.expires_at, evidence: ['closed-candle confirmation'], occurred_at: at });
-assert.match(initialText, /NEW SIGNAL/); assert.match(initialText, /Entry:/); assert.match(initialText, /Stop Loss:/); assert.match(initialText, /TP1:/); assert.match(initialText, /TP2:/);
+assert.match(initialText, /— BUY/); assert.match(initialText, /✅ CONFIRMED/); assert.match(initialText, /Entry:/); assert.match(initialText, /SL:/); assert.match(initialText, /TP1:/); assert.match(initialText, /TP2:/);
 
 const ledger = new TelegramDeliveryLedger(), intent = ledger.enqueue(lifecycleMessage, transition.lifecycle_version, 'vip'), duplicateIntent = ledger.enqueue(lifecycleMessage, transition.lifecycle_version, 'vip');
 assert.equal(intent.idempotency_key, duplicateIntent.idempotency_key); assert.equal(ledger.snapshot().length, 1);

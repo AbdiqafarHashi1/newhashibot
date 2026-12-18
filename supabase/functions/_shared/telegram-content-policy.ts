@@ -3,7 +3,7 @@ import {freeIntelligenceSlot} from './professional-signal-program.ts';
 export const TELEGRAM_CONTENT_KEYS = [
   'new_signals','conditional_setups','tp1','tp2','stop_loss','break_even','trailing_updates','management_updates',
   'expiry','cancellation','briefs','news','market_analysis','opportunity_watchlist','education','daily_recap',
-  'promotions','tp1_images','admin_alerts',
+  'promotions','tp1_images','result_images','admin_alerts',
 ] as const;
 export type TelegramContentCategory = typeof TELEGRAM_CONTENT_KEYS[number];
 export const TELEGRAM_POLICY_AUDIENCES = ['FREE','VIP_CRYPTO','VIP_FOREX_GOLD','ADMIN'] as const;

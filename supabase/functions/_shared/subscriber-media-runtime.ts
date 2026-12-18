@@ -1,9 +1,10 @@
 import {signalBotToken} from './signal-service-settings.ts';
-import { subscriberPhotoCaption, projectSubscriberMediaCard, renderSubscriberMediaPng, sha256Hex, type MediaSnapshot } from './subscriber-media-card.ts';
+import { subscriberPhotoCaption, projectSubscriberMediaCard, renderSubscriberMediaPng, sha256Hex, SUBSCRIBER_MEDIA_TEMPLATE, type MediaSnapshot } from './subscriber-media-card.ts';
 import {aiObject,validateAiOpportunityPlan,verifyAiOpportunityPlanHash} from './ai-opportunity-contract.ts';
 
 export interface MediaJob {
   id: string; lease_token: string; destination: string; telegram_chat_id: string;
+  template_version?: string;
   parent_message_id: string; text_message_id: string; source_snapshot: MediaSnapshot;
   tp1_qualification?: MediaSnapshot | null;
   artifact_bucket?: string | null; artifact_path?: string | null; artifact_sha256?: string | null;
@@ -24,6 +25,7 @@ export interface PhotoTransport { send(job: MediaJob, artifact: MediaArtifact, c
 const safeReason = (error: unknown) => String(error instanceof Error ? error.message : error)
   .replace(/https?:\/\/\S+/g, '[redacted]').replace(/bot\d+:[A-Za-z0-9_-]+/g, 'bot[redacted]').slice(0, 240);
 async function verifyAiMediaSource(job:MediaJob){
+ if(job.template_version&&job.template_version!==SUBSCRIBER_MEDIA_TEMPLATE)throw Error('MEDIA_TEMPLATE_RETIRED');
  if(job.source_snapshot?.event?.event_type!=='AI_OPPORTUNITY')return;
  const proof=job.source_snapshot.ai_origin;if(!aiObject(proof))throw Error('AI_TP1_SOURCE_REQUIRED');validateAiOpportunityPlan(proof.plan);
  if(!await verifyAiOpportunityPlanHash(proof.plan))throw Error('AI_TP1_SOURCE_HASH_INVALID');
@@ -80,7 +82,7 @@ export class TelegramSubscriberPhotoTransport implements PhotoTransport {
     try{
       await verifyAiMediaSource(job);
       const approved=subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined));
-      if(caption!==approved)return{kind:'SUPPRESSED',reason:'TP1_PHOTO_CAPTION_MISMATCH'};
+      if(caption!==approved)return{kind:'SUPPRESSED',reason:'OUTCOME_PHOTO_CAPTION_MISMATCH'};
     }catch(error){return{kind:'SUPPRESSED',reason:safeReason(error)};}
     if(!this.token)return{kind:'DEAD',reason:'TELEGRAM_BOT_TOKEN_MISSING'};
     if(!/^-?\d{1,20}$/.test(job.telegram_chat_id)||!/^\d+$/.test(job.parent_message_id)
@@ -90,6 +92,7 @@ export class TelegramSubscriberPhotoTransport implements PhotoTransport {
     const form=new FormData();form.set('chat_id',job.telegram_chat_id);
     form.set('photo',new Blob([artifact.bytes as Uint8Array<ArrayBuffer>],{type:'image/png'}),'hashibot-lifecycle.png');
     form.set('caption',caption);
+    form.set('parse_mode','HTML');
     form.set('reply_parameters',JSON.stringify({message_id:Number(job.parent_message_id),allow_sending_without_reply:false}));
     try {
       const response=await this.fetcher(`https://api.telegram.org/bot${this.token}/sendPhoto`,{method:'POST',body:form,signal:AbortSignal.timeout(8000)});

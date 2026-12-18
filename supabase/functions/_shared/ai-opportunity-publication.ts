@@ -1,28 +1,48 @@
 import {AI_FRAME_MS,aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
-const esc=(s:unknown)=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const price=(n:number)=>Number(n.toPrecision(9)).toString();
+import {escapeSubscriberHtml as esc,subscriberPrice as price,subscriberDisplayTime,subscriberSymbol,subscriberSourceLabel} from './subscriber-copy.ts';
 const names:Record<string,string>={DATA_GAP:'Source data gap',WATCH:'Conditional watch',ACTIVE:'Entry condition confirmed',TP1:'TP1 reached',TP2:'TP2 reached',SL:'Stop level reached',BREAK_EVEN:'Runner stop at entry reached',TIMEOUT:'Declared holding window ended',INVALIDATED:'Conditional plan cancelled',EXPIRED:'Conditional plan expired'};
-/** Free copy deliberately ignores the private setup thesis, trigger, stop and remaining targets. */
+/** Only database-qualified free samples share the complete plan; publication guards remain authoritative. */
 export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):string {
  const p=payload?.plan as AiOpportunityPlan,s=payload?.state as AiOpportunityState,e=payload?.event as AiOpportunityEvent;
  validateAiOpportunityPlan(p);validateAiOpportunityState(p,s);
  if(payload.allowed!==true||payload.opportunity_id!==p.id||payload.plan_hash!==p.provenance.planHash||payload.event_id!==e?.id||e.opportunityId!==p.id||e.planHash!==p.provenance.planHash||e.stateVersion!==s.version||!Object.hasOwn(names,e.type)||!Number.isFinite(aiTime(e.at))||aiTime(e.at)>now||!(e.type==='DATA_GAP'?['admin']:['free',p.market==='crypto'?'vip_crypto':'vip_forex_gold']).includes(audience)||audience==='free'&&payload.free_sampled!==true)throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  if(['WATCH','ACTIVE'].includes(e.type)&&(now>=aiTime(p.expiresAt)||payload.current_status!==e.type||e.type==='ACTIVE'&&now>=aiTime(s.confirmedAt)+90000))throw Error('AI_OPPORTUNITY_ENTRY_SUPERSEDED_OR_EXPIRED');
- if(e.type==='DATA_GAP')return '<b>Market data gap · '+esc(p.sourceSymbol)+'</b>\n'+esc(p.source.provider)+' · '+esc(p.timeframe)+' · '+esc(e.at)+'\nCheck source continuity. Reference '+esc(p.id);
+ if(e.type==='DATA_GAP')return '<b>⚠️ MARKET DATA GAP · '+esc(p.sourceSymbol)+'</b>\n'+esc(p.source.provider)+' · '+esc(p.timeframe)+' · '+subscriberDisplayTime(e.at,true)+'\nCheck source continuity. Reference '+esc(p.id);
+ if(['TP1','TP2','SL','BREAK_EVEN','TIMEOUT'].includes(e.type)&&(s.entryPrice===null||!Number.isFinite(aiTime(s.entryObservedAt))||aiTime(e.at)<aiTime(s.entryObservedAt)))throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  const holdMinutes=p.maxHoldBars*AI_FRAME_MS[p.timeframe]/60000;
- const holding=holdMinutes%60===0?`${holdMinutes/60} hours`:`${holdMinutes} minutes`;
- const heading=`<b>HASHIBOT · ${esc(p.decision?p.sourceSymbol:p.symbol)} · ${p.side==='buy'?'BUY':'SELL'}</b>\n${p.track} · ${p.timeframe} · AI-origin analysis\nMaximum hold from entry: ${holding}\n<b>${e.type==='ACTIVE'&&p.decision?.entryKind==='IMMEDIATE'?'Immediate entry reference':names[e.type]}</b>`;
- const reference=`\nSource: ${esc(p.source.provider)} · ${esc(p.sourceSymbol)} · ${esc(p.source.instrumentType)} · ${esc(p.source.priceBasis)}\nRef ${p.id}\nPrice observations only. Your fills, spread and fees can differ.`;
- if(audience==='free'){
-  const body=e.type==='WATCH'?'A conditional market setup is being tracked. Confirmation is still required; this is not an entry.':e.type==='ACTIVE'?'The published condition and timely source entry reference were observed. This free sample is part of the same tracked lifecycle.':`The tracked sample has a new price milestone: ${names[e.type].toLowerCase()}.`;
-  return heading+'\n'+body+reference+'\nProtect your capital and use your own risk limits. The complete active plan is available to VIP subscribers.';
+ const holding=holdMinutes%60===0?`${holdMinutes/60}h`:`${holdMinutes}m`;
+ const symbol=esc(subscriberSymbol(p.sourceSymbol)),side=p.side==='buy'?'BUY':'SELL';
+ const basis=subscriberSourceLabel(p.source.priceBasis),provider=subscriberSourceLabel(p.source.provider);
+ const product={SPOT:'Spot',USDT_PERPETUAL:'USDT perpetual',FOREX_CFD:'Forex CFD'}[p.source.instrumentType];
+ const productPattern={SPOT:/\bspot\b/i,USDT_PERPETUAL:/\bperpetual\b/i,FOREX_CFD:/\b(?:forex|CFD|bid|ask)\b/i}[p.source.instrumentType];
+ const source=esc([basis.toLowerCase().includes(provider.toLowerCase())?'':provider,productPattern.test(basis)?'':product,basis].filter(Boolean).join(' · '));
+ const stamp=`<i>${source} · ${subscriberDisplayTime(e.at)}</i>`;
+ const level=(v:number)=>`<b>${price(v)}</b>`;
+ const targets=[`🎯 ${p.management.kind==='FULL_TARGET'?'Target':'TP1'}: ${level(p.tp1)}${p.management.kind==='FULL_TARGET'?' · full target':''}`,
+  ...(p.management.kind==='TP1_THEN_RUNNER'?[`🎯 TP2: ${level(p.tp2)}`]:[])];
+ if(e.type==='WATCH')return [
+  `<b>👀 ${symbol} — WATCH</b>`,'','⏳ WAIT · no entry',
+  `Confirm: ${esc(p.timeframe)} close ${p.side==='buy'?'above':'below'} ${level(p.confirmation.price)}.`,
+  `Cancel level: ${level(p.stop)}`,'',`Watch expires ${subscriberDisplayTime(p.expiresAt,true)}`,stamp,
+ ].join('\n');
+ if(e.type==='ACTIVE')return [
+  `<b>${p.side==='buy'?'🟢':'🔴'} ${symbol} — ${side}</b>`,
+  `✅ CONFIRMED · ${esc(p.track)} · ${esc(p.timeframe)}`,
+  ...(audience==='free'?['Selected free signal']:[]),'',
+  `📍 Entry reference: ${level(s.entryPrice!)}`,`🛑 SL: ${level(p.stop)}`,...targets,'',
+  `⏳ Entry until ${subscriberDisplayTime(Math.min(aiTime(p.expiresAt),aiTime(s.confirmedAt)+90000,p.decision?aiTime(p.decision.rankExpiresAt):Infinity),true)} · max hold ${holding}`,
+  ...(p.management.kind==='TP1_THEN_RUNNER'?[`Plan: ${Math.round(p.management.tp1Fraction*10000)/100}% at TP1; ${p.management.breakEvenAfterTp1?'runner stop to entry after TP1.':'original stop stays.'}`]:[]),
+  stamp,
+ ].join('\n');
+ const heading:Record<string,string>={TP1:'🎯 TP1 REACHED',TP2:'🏁 TP2 REACHED',SL:'🛑 STOP REACHED',BREAK_EVEN:'🛡 RUNNER STOP REACHED',TIMEOUT:'⌛ HOLDING WINDOW ENDED',INVALIDATED:'🚫 WATCH CANCELLED',EXPIRED:'⌛ WATCH EXPIRED'};
+ const rows=[`<b>${heading[e.type]} · ${symbol}</b>`,''];
+ if(e.type==='INVALIDATED'||e.type==='EXPIRED')rows.push('No entry activated.');
+ else {
+  if(e.price!==null)rows.push(`Observed price: ${level(e.price)}`);
+  if(e.type==='TP1'&&p.management.kind==='TP1_THEN_RUNNER')rows.push(`Next target: ${level(p.tp2)}`,`Stop ${p.management.breakEvenAfterTp1?'at entry':'remains'}: ${level(p.management.breakEvenAfterTp1?s.entryPrice!:p.stop)}`);
+  if(s.status==='CLOSED')rows.push(e.type==='SL'&&s.tp1Reached?'Signal closed after TP1.':e.type==='BREAK_EVEN'?'Runner closed at entry after TP1.':'Signal closed.');
  }
- let body:string;
- if(e.type==='WATCH')body=`Condition: a future ${p.timeframe} candle must close ${p.side==='buy'?'above':'below'} ${price(p.confirmation.price)}.\nEntry: timely next candle open, within the published chase bound.\nStop: ${price(p.stop)}\nTP1: ${price(p.tp1)}${p.management.kind==='TP1_THEN_RUNNER'?' · TP2: '+price(p.tp2):' · full target'}\nValid until ${esc(p.expiresAt)}\n\nSetup: ${esc(p.setupFamily)}\nReasoning: ${esc(p.thesis)}\nInvalidation: ${esc(p.invalidationReason)}`;
- else if(e.type==='ACTIVE')body=`Source entry reference: ${price(s.entryPrice!)}\nStop: ${price(p.stop)}\nTP1: ${price(p.tp1)}${p.management.kind==='TP1_THEN_RUNNER'?' · TP2: '+price(p.tp2):' · full target'}\n${p.management.kind==='FULL_TARGET'?'Full position target; no runner.':`${Math.round(p.management.tp1Fraction*10000)/100}% at TP1; remainder at TP2. ${p.management.breakEvenAfterTp1?'The runner protection moves to the source entry reference after TP1.':'Original stop remains.'}`}\nDo not chase an expired entry; broker execution still needs its own risk and price checks.`;
- else body=(e.price==null?'':`Price observed: ${price(e.price)}\n`)+(e.type==='TP1'&&p.management.kind==='TP1_THEN_RUNNER'?'The declared runner remains tracked. '+(p.management.breakEvenAfterTp1?'Its reference stop is now the original observed entry.':'Its original stop remains unchanged.'):e.type==='INVALIDATED'||e.type==='EXPIRED'?'No new entry remains authorized by this plan.':'This milestone follows the original published plan.');
- if(p.decision&&['WATCH','ACTIVE'].includes(e.type))body+='\nBybit '+esc(p.sourceSymbol)+' · weighted reward/risk '+price(p.decision.rewardR)+'R · max spread '+price(p.decision.maxSpreadBps)+' bps';
- if(s.status==='CLOSED'&&s.closeReason===e.type)body+='\nFinal reference outcome · '+names[e.type];
- return heading+'\n'+body+reference+'\nKeep risk within your own limits. No outcome is guaranteed.';
+ rows.push('',stamp);
+ return rows.join('\n');
 }

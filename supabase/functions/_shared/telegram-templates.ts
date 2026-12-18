@@ -1,41 +1,17 @@
-import { containsAccountResult, PRICE_OBSERVATION, SUBSCRIBER_RISK } from './subscriber-delivery.ts';
+import { containsAccountResult } from './subscriber-delivery.ts';
+import {escapeSubscriberHtml as html,compactSubscriberText,subscriberDisplayTime,subscriberSymbol,subscriberSourceLabel,subscriberSourceLink} from './subscriber-copy.ts';
 /**
  * HashiBot Phase 7A-2A Centralized Message Template Engine
  * Renders normalized, provider-aware, market-aware, HTML/Markdown safe Telegram messages.
  */
 
-export const TEMPLATE_VERSION = "v2.0.0";
+export const TEMPLATE_VERSION = "v3.0.0";
 
 /**
- * Format timestamp into East Africa Time (EAT, UTC+3) in 12-hour format.
- * Example: "10:45 AM EAT" or "Jul 23, 10:45 AM EAT"
+ * Format subscriber display timestamps in East Africa Time; UTC payloads are unchanged.
  */
 export function formatEastAfricaTime(dateInput: string | number | Date = new Date(), includeDate = true): string {
-  const date = typeof dateInput === "object" ? dateInput : new Date(dateInput);
-  if (isNaN(date.getTime())) return "—";
-
-  try {
-    const options: Intl.DateTimeFormatOptions = {
-      timeZone: "Africa/Nairobi",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    };
-    if (includeDate) {
-      options.month = "short";
-      options.day = "numeric";
-    }
-
-    const formatted = new Intl.DateTimeFormat("en-US", options).format(date);
-    return `${formatted} EAT`;
-  } catch {
-    const utcHours = date.getUTCHours();
-    const eatHours = (utcHours + 3) % 24;
-    const ampm = eatHours >= 12 ? "PM" : "AM";
-    const h12 = eatHours % 12 || 12;
-    const mins = String(date.getUTCMinutes()).padStart(2, "0");
-    return `${h12}:${mins} ${ampm} EAT`;
-  }
+  try { return subscriberDisplayTime(dateInput, includeDate); } catch { return "—"; }
 }
 
 /**
@@ -126,6 +102,11 @@ export interface TemplateMessagePayload {
   details?: string;
   timestamp?: string;
   warning?: string;
+  expiresAt?: string;
+  holdUntil?: string;
+  sourceUrls?: readonly string[];
+  track?: string;
+  timeframe?: string;
 
   // Phase 7A-2A Fields
   publicationMode?: "preview" | "delayed" | "full";
@@ -146,351 +127,163 @@ export interface TemplateMessagePayload {
   educationalMilestones?: string[];
 }
 
-export const FREE_UPGRADE_BANNER = [
-  `━━━━━━━━━━━━━━━━━━━━━━`,
-  `💎 *UPGRADE TO HASHIBOT VIP*`,
-  `• Qualified Crypto & Forex/Gold setups when available`,
-  `• Entry zones, stop loss and supported targets`,
-  `• Signal lifecycle updates and verified recaps`,
-  ``,
-  `🔗 *Instant Upgrade:* [hashibot.app/vip](https://hashibot.app/vip)`,
-  `💬 *Manual Access & Inquiries:* Text @Abdihashi1 on Telegram`,
-  `━━━━━━━━━━━━━━━━━━━━━━`,
-].join("\n");
+export const FREE_UPGRADE_BANNER = '💎 VIP: full plans and reply-linked updates.';
 
-/**
- * Render Free Channel Signal (Preview, Delayed, Full)
- */
+const text = (value: unknown, words = 24, chars = 210) => html(compactSubscriberText(value, words, chars));
+const stamp = (payload: TemplateMessagePayload) => `🕒 ${formatEastAfricaTime(payload.timestamp ?? new Date(), false)}`;
+const sources = (payload: TemplateMessagePayload) => subscriberSourceLink([...(payload.sourceUrls ?? []), payload.details, payload.reason, ...(payload.keyLevels ?? [])]);
+const present = (value: number | undefined): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
+const displayPrice = (value: number, payload: TemplateMessagePayload) => `<b>${formatInstrumentPrice(value, payload.market, payload.symbol)}</b>`;
+const invitation = (payload: TemplateMessagePayload) => payload.cta ? subscriberSourceLink([payload.cta], 'VIP details') || text(payload.cta, 14) : '';
+
+/** Legacy free previews remain redacted. Selected complete AI samples have their own qualified renderer. */
 export function renderFreeChannelSignalTemplate(payload: TemplateMessagePayload): string {
-  const timeStr = formatEastAfricaTime(payload.timestamp ? new Date(payload.timestamp) : new Date());
   const symbol = payload.symbol?.toUpperCase();
   if (!symbol || !/^[A-Z0-9]{3,20}$/.test(symbol)) throw Error('FREE_SIGNAL_SYMBOL_INVALID');
-  const direction = /^(buy|long)$/i.test(payload.direction ?? '') ? 'BUY / LONG' : /^(sell|short)$/i.test(payload.direction ?? '') ? 'SELL / SHORT' : undefined;
+  const direction = /^(buy|long)$/i.test(payload.direction ?? '') ? 'LONG' : /^(sell|short)$/i.test(payload.direction ?? '') ? 'SHORT' : '';
   return [
-    '*HASHIBOT FREE · SETUP PREVIEW*', '',
-    `*Symbol:* ${escapeMarkdown(symbol)}${payload.market ? ' · '+escapeMarkdown(payload.market.toUpperCase()) : ''}`,
-    direction ? `*Direction:* ${direction}` : null,
-    payload.strategyName ? `*Strategy:* ${escapeMarkdown(payload.strategyName)}` : null,
-    payload.regime ? `*Market context:* ${escapeMarkdown(payload.regime)}` : null,
-    'Entry, stop-loss and target levels are available in VIP. A preview is not an entry instruction.',
-    payload.cta ?? FREE_UPGRADE_BANNER,
-    `*Published:* ${timeStr}`,
+    `<b>🔎 ${html(subscriberSymbol(symbol))} · VIP PREVIEW</b>`,
+    direction ? `Bias: ${direction}` : '',
+    'Preview only · no entry instruction.',
+    'Entry, stop and targets are available in VIP.',
+    invitation(payload), stamp(payload),
   ].filter(Boolean).join('\n');
 }
 
-/**
- * Render Market Outlook Template
- */
+/** At most three observations and one short takeaway; missing context is never invented. */
 export function renderMarketOutlookTemplate(payload: TemplateMessagePayload): string {
-  const timeStr = formatEastAfricaTime(payload.timestamp ? new Date(payload.timestamp) : new Date());
-  const market = payload.market ?? "Crypto & Forex";
-  const session = payload.session ?? "London / New York";
-  const levels = payload.keyLevels?.map((l) => `• ${escapeMarkdown(l)}`).join("\n") ?? "• Key pivot levels identified";
-
+  const observations = [payload.regime, payload.details, ...(payload.keyLevels ?? [])]
+    .filter((value): value is string => Boolean(value?.trim())).slice(0, 3);
   return [
-    `🌐 *HASHIBOT MARKET OUTLOOK: ${escapeMarkdown(market.toUpperCase())}*`,
-    `*Session Context:* ${escapeMarkdown(session)}`,
-    ``,
-    `*Market Regime:* ${escapeMarkdown(payload.regime ?? "Ranging / Neutral")}`,
-    `*Volatility Context:* ${escapeMarkdown(payload.details ?? "Normal volatility")}`,
-    ``,
-    `*Key Structural Levels:*`,
-    levels,
-    ``,
-    `💡 *Trading Guidance:* Focus on A/A+ qualified setups. Quality over quantity.`,
-    payload.cta ?? `👉 *Join HashiBot VIP Signals* to receive real-time signal dispatches.`,
-    ``,
-    `*Published:* ${timeStr}`,
-  ].join("\n");
+    `<b>🗞 MARKET BRIEF${payload.market ? ' · '+text(payload.market.toUpperCase(), 4, 35) : ''}</b>`,
+    ...observations.map(value => `• ${text(value, 18, 160)}`),
+    observations.length ? '' : 'No approved market observations supplied.',
+    `💡 ${text(payload.keyTakeaway ?? payload.reason ?? 'Wait for a confirmed signal before considering entry.', 18, 170)}`,
+    sources(payload), stamp(payload),
+  ].filter(Boolean).join('\n');
 }
 
-/**
- * Render No-Trade Explanation Template
- */
 export function renderNoTradeTemplate(payload: TemplateMessagePayload): string {
-  const timeStr = formatEastAfricaTime(payload.timestamp ? new Date(payload.timestamp) : new Date());
-  const market = payload.market ?? "Global Markets";
-
   return [
-    `☕ *HASHIBOT NO-TRADE GUIDANCE: ${escapeMarkdown(market.toUpperCase())}*`,
-    ``,
-    `*Reason:* ${escapeMarkdown(payload.details ?? "No setup met our institutional A/A+ threshold today.")}`,
-    payload.warning ? `*Macro Context:* ${escapeMarkdown(payload.warning)}` : null,
-    ``,
-    `🛡️ *Capital Preservation:* Staying out of poor-quality or choppy markets is an essential edge in professional trading.`,
-    ``,
-    `*Published:* ${timeStr}`,
-  ].filter(Boolean).join("\n");
+    '<b>☕ NO CONFIRMED SIGNAL</b>',
+    text(payload.details ?? 'No qualifying setup is available.'),
+    payload.warning ? `⚠️ ${text(payload.warning, 18)}` : '',
+    'Wait for confirmation.', stamp(payload),
+  ].filter(Boolean).join('\n');
 }
 
-/**
- * Render Educational Post Template
- */
 export function renderEducationalTemplate(payload: TemplateMessagePayload): string {
-  const timeStr = formatEastAfricaTime(payload.timestamp ? new Date(payload.timestamp) : new Date());
-  const topic = payload.topic ?? "Trading Discipline";
-
   return [
-    `📚 *HASHIBOT TRADING INTELLIGENCE: ${escapeMarkdown(topic.toUpperCase())}*`,
-    ``,
-    `*Key Takeaway:*`,
-    `${escapeMarkdown(payload.keyTakeaway ?? "Always respect risk parameters and position sizing.")}`,
-    ``,
-    payload.exampleScenario ? `*Scenario Example:*\n${escapeMarkdown(payload.exampleScenario)}\n` : null,
-    `*Practice:* Check how this lesson applies to your own entry conditions, position size and stop before trading.`,
-    ``,
-    `*Published:* ${timeStr}`,
-  ].filter(Boolean).join("\n");
+    `<b>📚 ${text(payload.topic ?? 'Trading discipline', 8, 75)}</b>`,
+    text(payload.keyTakeaway ?? 'Choose your maximum acceptable loss before entering.', 30, 260),
+    payload.exampleScenario ? `Example: ${text(payload.exampleScenario, 30, 260)}` : '',
+    sources(payload), stamp(payload),
+  ].filter(Boolean).join('\n');
 }
 
-/**
- * Render Weekly Summary Template
- */
 export function renderWeeklySummaryTemplate(payload: TemplateMessagePayload): string {
-  const timeStr = formatEastAfricaTime(payload.timestamp ? new Date(payload.timestamp) : new Date());
-  const highlights = payload.keyHighlights?.map((h) => `• ${escapeMarkdown(h)}`).join("\n") ?? "• No verified highlights supplied for this period.";
-
   return [
-    `📊 *HASHIBOT WEEKLY MARKET INTELLIGENCE RECAP*`,
-    ``,
-    payload.totalSignalsCount != null ? `*Published signals:* ${payload.totalSignalsCount}` : null,
-    payload.qualifiedFreeSignalsCount != null ? `*Free previews:* ${payload.qualifiedFreeSignalsCount}` : null,
-    payload.topPerformingStrategy ? `*Strategy focus:* ${escapeMarkdown(payload.topPerformingStrategy)}` : null,
-    payload.topPerformingMarket ? `*Market focus:* ${escapeMarkdown(payload.topPerformingMarket)}` : null,
-    ``,
-    `*Price and market highlights:*`,
-    highlights,
-    ``,
-    payload.cta ?? `🚀 *Upgrade to HashiBot VIP* for full real-time coverage in the week ahead.`,
-    ``,
-    `*Published:* ${timeStr}`,
-  ].join("\n");
+    '<b>🧾 WEEKLY RECAP</b>',
+    payload.totalSignalsCount != null ? `Published signals: ${html(payload.totalSignalsCount)}` : '',
+    payload.qualifiedFreeSignalsCount != null ? `Free previews: ${html(payload.qualifiedFreeSignalsCount)}` : '',
+    ...(payload.keyHighlights ?? []).slice(0, 3).map(value => `• ${text(value, 18, 160)}`),
+    !payload.keyHighlights?.length ? 'No verified outcome highlights supplied.' : '',
+    invitation(payload), sources(payload), stamp(payload),
+  ].filter(Boolean).join('\n');
 }
 
-/**
- * Render Monthly Summary Template
- */
 export function renderMonthlySummaryTemplate(payload: TemplateMessagePayload): string {
-  const timeStr = formatEastAfricaTime(payload.timestamp ? new Date(payload.timestamp) : new Date());
-  const month = payload.monthName ?? "Current Month";
-  const upgrades = payload.platformUpgrades?.map((u) => `• ${escapeMarkdown(u)}`).join("\n") ?? "• No verified platform updates supplied for this period.";
-
   return [
-    `🗓️ *HASHIBOT MONTHLY SUMMARY: ${escapeMarkdown(month.toUpperCase())}*`,
-    ``,
-    payload.totalSignalsCount != null ? `*Published signals:* ${payload.totalSignalsCount}` : null,
-    ``,
-    `*Platform & System Improvements:*`,
-    upgrades,
-    ``,
-    `Review the recorded changes and published signals before deciding how to use them.`,
-    ``,
-    `*Published:* ${timeStr}`,
-  ].join("\n");
+    `<b>🗓 MONTHLY SUMMARY${payload.monthName ? ' · '+text(payload.monthName, 4, 40) : ''}</b>`,
+    payload.totalSignalsCount != null ? `Published signals: ${html(payload.totalSignalsCount)}` : '',
+    ...(payload.platformUpgrades ?? []).slice(0, 3).map(value => `• ${text(value, 18, 160)}`),
+    !payload.platformUpgrades?.length ? 'No verified platform updates supplied.' : '',
+    sources(payload), stamp(payload),
+  ].filter(Boolean).join('\n');
 }
 
-/**
- * Main Template Renderer
- */
-export function renderTelegramTemplate(payload: TemplateMessagePayload, channelKey = "vip"): string {
+/** All returns are trusted Telegram HTML; dynamic values are escaped before interpolation. */
+export function renderTelegramTemplate(payload: TemplateMessagePayload, channelKey = 'vip'): string {
   const eventType = payload.eventType.toUpperCase();
-  if (channelKey !== 'admin' && containsAccountResult([payload.details, payload.reason, payload.warning, payload.keyTakeaway, payload.exampleScenario, ...(payload.keyHighlights ?? [])].filter(Boolean).join(' '))) throw Error('SUBSCRIBER_ACCOUNT_RESULT_BLOCKED');
-  const timeStr = formatEastAfricaTime(payload.timestamp ? new Date(payload.timestamp) : new Date());
-  const symbol = payload.symbol?.toUpperCase() ?? "GLOBAL";
-  const market = payload.market?.toUpperCase() ?? "CRYPTO";
-  const provider = payload.provider?.toUpperCase() ?? "HASHIBOT";
-  const execMode = payload.executionMode ? `[${payload.executionMode.toUpperCase()}]` : "";
+  const subscriber = channelKey !== 'admin';
+  if (subscriber && containsAccountResult([payload.details, payload.reason, payload.warning, payload.keyTakeaway, payload.exampleScenario,
+    payload.cta, ...(payload.keyHighlights ?? []), ...(payload.keyLevels ?? [])].filter(Boolean).join(' '))) throw Error('SUBSCRIBER_ACCOUNT_RESULT_BLOCKED');
+  const symbol = html(subscriberSymbol(payload.symbol ?? 'GLOBAL'));
+  const direction = /^(buy|long)$/i.test(payload.direction ?? '') ? 'BUY' : /^(sell|short)$/i.test(payload.direction ?? '') ? 'SELL' : '';
 
-  // Dedicated Phase 7A-2A Content Types
-  if (eventType === "MARKET_OUTLOOK") return renderMarketOutlookTemplate(payload);
-  if (eventType === "NO_TRADE_EXPLANATION") return renderNoTradeTemplate(payload);
-  if (eventType === "EDUCATIONAL_POST") return renderEducationalTemplate(payload);
-  if (eventType === "WEEKLY_SUMMARY") return renderWeeklySummaryTemplate(payload);
-  if (eventType === "MONTHLY_SUMMARY") return renderMonthlySummaryTemplate(payload);
-  if (eventType === "FREE_SELECTED_SIGNAL" || (eventType.startsWith("SIGNAL_") && channelKey === "free")) {
-    return renderFreeChannelSignalTemplate(payload);
+  if (eventType === 'MARKET_OUTLOOK') return renderMarketOutlookTemplate(payload);
+  if (eventType === 'NO_TRADE_EXPLANATION') return renderNoTradeTemplate(payload);
+  if (eventType === 'EDUCATIONAL_POST') return renderEducationalTemplate(payload);
+  if (eventType === 'WEEKLY_SUMMARY') return renderWeeklySummaryTemplate(payload);
+  if (eventType === 'MONTHLY_SUMMARY') return renderMonthlySummaryTemplate(payload);
+  if (['MORNING_BRIEF','NEWS_DIGEST','MARKET_WRAP','AI_ANALYSIS','WATCHLIST_PATTERN_UPDATE'].includes(eventType) || eventType.startsWith('INTELLIGENCE_')) {
+    const title = eventType === 'MORNING_BRIEF' ? '🌅 MORNING BRIEF' : eventType === 'NEWS_DIGEST' ? '📰 NEWS BRIEF' : eventType === 'MARKET_WRAP' ? '🌙 MARKET WRAP' : '🗞 MARKET BRIEF';
+    return renderMarketOutlookTemplate(payload).replace('<b>🗞 MARKET BRIEF', `<b>${title}`);
   }
 
-  // AI Analysis, Daily News & Intelligence Digest (Sent to both Free & VIP channels)
-  if (
-    eventType === "MORNING_BRIEF" ||
-    eventType === "NEWS_DIGEST" ||
-    eventType === "MARKET_WRAP" ||
-    eventType === "AI_ANALYSIS" ||
-    eventType === "WATCHLIST_PATTERN_UPDATE" ||
-    eventType.startsWith("INTELLIGENCE_")
-  ) {
-    const isFree = channelKey === "free";
-    const headerTitle =
-      eventType.includes("MORNING_BRIEF") ? "🌅 HASHIBOT AI MORNING BRIEF" :
-      eventType.includes("NEWS_DIGEST") ? "📰 HASHIBOT AI DAILY NEWS & MACRO DIGEST" :
-      eventType.includes("MARKET_WRAP") ? "🌙 HASHIBOT AI EVENING MARKET WRAP" :
-      eventType.includes("WATCHLIST_PATTERN") ? "📡 HASHIBOT AI WATCHLIST & PATTERN SCAN" :
-      "🧠 HASHIBOT AI QUANTITATIVE MARKET INTELLIGENCE";
-
-    const banner = isFree ? `\n\n${FREE_UPGRADE_BANNER}` : "";
-
+  // Resolve lifecycle events before the generic SIGNAL_ prefix so an expiry cannot become an entry.
+  const terminal = /(?:SIGNAL|WATCH)_(?:EXPIRED|CANCELLED|INVALIDATED)$/.test(eventType);
+  const target = /(?:^|_)TP[12](?:_HIT|_REACHED)?$/.test(eventType);
+  const protection = eventType.startsWith('PROTECTION_') || eventType.includes('BREAK_EVEN') || eventType.includes('TRAILING_STOP');
+  const stopped = /(?:^|_)(?:STOP|SL)(?:_HIT|_REACHED)?$/.test(eventType);
+  if (subscriber && (terminal || target || protection || stopped || eventType.startsWith('EXECUTION_') || eventType.startsWith('POSITION_'))) {
+    const terminalLabel=eventType.startsWith('WATCH_')?'WATCH':'SIGNAL';
+    const title = terminal ? (/EXPIRED/.test(eventType) ? `⌛ ${terminalLabel} EXPIRED` : `🚫 ${terminalLabel} CANCELLED`)
+      : target ? (eventType.includes('TP1') ? '🎯 TP1 REACHED' : '🏁 TP2 REACHED')
+      : stopped ? '🛑 STOP REACHED' : protection ? '🛡 STOP UPDATE' : '📍 PRICE UPDATE';
     return [
-      `*${headerTitle}*`,
-      `*Market Focus:* ${escapeMarkdown(market)} & Global Macro`,
-      payload.regime ? `*Market context:* ${escapeMarkdown(payload.regime)}` : null,
-      payload.confidence ? `*AI Confidence Score:* ${payload.confidence}%` : null,
-      ``,
-      payload.details ? `${escapeMarkdown(payload.details)}` : null,
-      payload.reason ? `\n*AI Key Insight:* ${escapeMarkdown(payload.reason)}` : null,
-      banner,
-      ``,
-      `*Timestamp:* ${timeStr}`,
-      `Market analysis describes current evidence. It is not a confirmed trade entry.`,
-    ].filter(Boolean).join("\n");
+      `<b>${title} · ${symbol}</b>`,
+      terminal ? 'No new entry authorized.' : present(payload.eventPrice) ? `Observed price: ${displayPrice(payload.eventPrice, payload)}` : '',
+      target && eventType.includes('TP1') && present(payload.tp2) ? `Next target: ${displayPrice(payload.tp2, payload)}` : '',
+      !terminal && present(payload.stopLoss) ? `SL: ${displayPrice(payload.stopLoss, payload)}` : '',
+      stamp(payload),
+    ].filter(Boolean).join('\n').replace('</b>\n','</b>\n\n');
   }
 
-  // 1. SIGNALS GROUP TEMPLATES (VIP & Default)
-  if (eventType.startsWith("SIGNAL_") || eventType === "NEW_SIGNAL") {
-    const isFree = channelKey === "free";
-    if (isFree) return renderFreeChannelSignalTemplate(payload);
+  if (eventType === 'WATCH' || eventType.includes('CONDITIONAL') || ['SIGNAL_WAITING','SIGNAL_ARMED'].includes(eventType)) {
+    return [`<b>👀 ${symbol} — WATCH</b>`, '⏳ WAIT · no entry',
+      text(payload.reason ?? payload.details ?? 'Confirmation pending.', 24, 220),
+      present(payload.stopLoss)?`Cancel level: ${displayPrice(payload.stopLoss,payload)}`:'',
+      payload.expiresAt ? `Watch expires ${formatEastAfricaTime(payload.expiresAt)}` : '', stamp(payload),
+    ].filter(Boolean).join('\n').replace('</b>\n','</b>\n\n');
+  }
 
-    const assetEmoji = market === "FOREX" ? "💱" : market === "METALS" ? "🥇" : "⚡";
-    const title = `${assetEmoji} HASHIBOT VIP ${payload.grade ?? "A+"} ${escapeMarkdown(market)} SIGNAL`;
-    const directionEmoji = payload.direction?.toLowerCase() === "buy" ? "🟢 BUY" : "🔴 SELL";
-    const entryRange = payload.entryLow && payload.entryHigh
-      ? `${formatInstrumentPrice(payload.entryLow, payload.market, payload.symbol)} – ${formatInstrumentPrice(payload.entryHigh, payload.market, payload.symbol)}`
-      : formatInstrumentPrice(payload.entryHigh ?? payload.entryLow, payload.market, payload.symbol);
-
+  if (eventType === 'FREE_SELECTED_SIGNAL' || (channelKey === 'free' && (eventType.startsWith('SIGNAL_') || eventType === 'NEW_SIGNAL'))) return renderFreeChannelSignalTemplate(payload);
+  if (eventType.startsWith('SIGNAL_') || ['NEW_SIGNAL','INITIAL_SIGNAL','AUTO_SIGNAL','SIGNAL'].includes(eventType)) {
+    const low = present(payload.entryLow) ? payload.entryLow : payload.entryHigh;
+    const high = present(payload.entryHigh) ? payload.entryHigh : payload.entryLow;
+    const entry = present(low) && present(high) ? `${displayPrice(low, payload)}${high !== low ? '–'+displayPrice(high, payload) : ''}` : '';
+    const levels=[entry ? `📍 Entry: ${entry}` : '',
+      present(payload.stopLoss) ? `🛑 SL: ${displayPrice(payload.stopLoss, payload)}` : '',
+      present(payload.tp1) ? `🎯 ${!present(payload.tp2) || payload.tp1 === payload.tp2 ? 'Target' : 'TP1'}: ${displayPrice(payload.tp1, payload)}` : '',
+      present(payload.tp2) && payload.tp2 !== payload.tp1 ? `🎯 TP2: ${displayPrice(payload.tp2, payload)}` : '',
+    ].filter(Boolean);
     return [
-      `*${title}*`,
-      ``,
-      `*Symbol:* ${escapeMarkdown(symbol)} [${escapeMarkdown(market)}]`,
-      `*Direction:* ${directionEmoji}`,
-      `*Entry Range:* ${entryRange}`,
-      `*Stop Loss:* ${formatInstrumentPrice(payload.stopLoss, payload.market, payload.symbol)}`,
-      `*TP1:* ${formatInstrumentPrice(payload.tp1, payload.market, payload.symbol)}`,
-      `*TP2:* ${formatInstrumentPrice(payload.tp2, payload.market, payload.symbol)}`,
-      payload.tp3 ? `*TP3:* ${formatInstrumentPrice(payload.tp3, payload.market, payload.symbol)}` : null,
-      `*Risk/Reward:* ${payload.riskReward ? payload.riskReward.toFixed(2) : "—"}R`,
-      ``,
-      `*Strategy:* ${escapeMarkdown(payload.strategyName ?? "Institutional Structure")}`,
-      `*Regime:* ${escapeMarkdown(payload.regime ?? "Trending")}`,
-      `*Confidence:* ${payload.confidence ? `${payload.confidence}%` : "—"}`,
-      payload.reason ? `*Analysis:* ${escapeMarkdown(payload.reason)}` : null,
-      ``,
-      SUBSCRIBER_RISK,
-      ``,
-      `*Time:* ${timeStr}`,
-      PRICE_OBSERVATION,
-    ].filter(Boolean).join("\n");
+      `<b>${direction === 'SELL' ? '🔴' : direction === 'BUY' ? '🟢' : '📍'} ${symbol} — ${direction||'SIGNAL'}</b>`,
+      `✅ CONFIRMED${payload.track?' · '+text(payload.track,2,30):''}${payload.timeframe?' · '+text(payload.timeframe,1,10):''}`,'',...levels,'',
+      ...(payload.expiresAt ? [`⏳ Entry until ${formatEastAfricaTime(payload.expiresAt)}`] : []),
+      ...(payload.holdUntil ? [`⏱ Exit by ${formatEastAfricaTime(payload.holdUntil)}`] : []),
+      ...(payload.provider ? [`📊 ${html(subscriberSourceLabel(payload.provider))}`] : []),
+      stamp(payload), 'Skip a missed entry.',
+    ].join('\n');
   }
 
-  // 2. EXECUTION GROUP TEMPLATES (Admin & VIP Real-time Trade Updates)
-  if (eventType.startsWith("EXECUTION_") || eventType.startsWith("POSITION_")) {
-    const statusLabel = eventType.replace("EXECUTION_", "").replace("POSITION_", "");
-    const isVip = ["vip", "vip_crypto", "vip_forex_gold", "free", "customer"].includes(channelKey);
-
-    if (isVip) {
-      return [
-        `*HASHIBOT · PRICE UPDATE · ${escapeMarkdown(symbol)}*`,
-        ``,
-        `*Observed event:* ${escapeMarkdown(statusLabel)}`,
-        `*Market:* ${escapeMarkdown(market)}`,
-        `*Direction:* ${escapeMarkdown(payload.direction?.toUpperCase() ?? "—")}`,
-        payload.eventPrice ? `*Price:* ${formatInstrumentPrice(payload.eventPrice, payload.market, payload.symbol)}` : null,
-        payload.details ? `*Status:* ${escapeMarkdown(payload.details)}` : null,
-        ``,
-        `*Time:* ${timeStr}`,
-      ].filter(Boolean).join("\n");
-    }
-
+  if (!subscriber) {
     return [
-      `⚡ *EXECUTION NOTIFICATION (BACKEND)* ${execMode}`,
-      ``,
-      `*Status:* ${escapeMarkdown(statusLabel)}`,
-      `*Provider:* ${escapeMarkdown(provider)}`,
-      `*Symbol:* ${escapeMarkdown(symbol)} [${escapeMarkdown(market)}]`,
-      `*Direction:* ${escapeMarkdown(payload.direction?.toUpperCase() ?? "—")}`,
-      payload.eventPrice ? `*Execution Price:* ${formatInstrumentPrice(payload.eventPrice, payload.market, payload.symbol)}` : null,
-      payload.realizedR !== undefined ? `*Realized PnL:* ${payload.realizedR >= 0 ? "+" : ""}${payload.realizedR.toFixed(2)}R` : null,
-      payload.accountRef ? `*Account Ref:* ${escapeMarkdown(payload.accountRef)}` : null,
-      payload.customerRef ? `*Customer Ref:* ${escapeMarkdown(maskCustomerRef(payload.customerRef))}` : null,
-      payload.details ? `*Details:* ${escapeMarkdown(payload.details)}` : null,
-      ``,
-      `*Time:* ${timeStr}`,
-      `_Verified execution backend truth event._`,
-    ].filter(Boolean).join("\n");
+      `<b>⚙️ ${html(eventType.replace(/_/g, ' '))}</b>`,
+      payload.symbol ? `Symbol: ${symbol}` : '',
+      payload.provider ? `Provider: ${html(safeSanitize(payload.provider))}` : '',
+      payload.executionMode ? `Mode: ${html(safeSanitize(payload.executionMode))}` : '',
+      payload.direction ? `Direction: ${html(payload.direction.toUpperCase())}` : '',
+      present(payload.eventPrice) ? `Execution price: ${displayPrice(payload.eventPrice, payload)}` : '',
+      payload.realizedR !== undefined ? `Realized PnL: ${html(payload.realizedR.toFixed(2))}R` : '',
+      payload.accountRef ? `Account: ${html(safeSanitize(payload.accountRef))}` : '',
+      payload.customerRef ? `Customer: ${html(maskCustomerRef(payload.customerRef))}` : '',
+      payload.details ? html(safeSanitize(payload.details)) : '',
+      payload.warning ? html(safeSanitize(payload.warning)) : '', stamp(payload),
+    ].filter(Boolean).join('\n');
   }
-
-  // 3. PROTECTION GROUP TEMPLATES (BE Locks & Trailing Stops for VIP & Admin)
-  if (eventType.startsWith("PROTECTION_") || eventType.includes("BREAK_EVEN") || eventType.includes("TRAILING_STOP") || eventType.includes("TP1_HIT") || eventType.includes("TP2_HIT")) {
-    const isVip = ["vip", "vip_crypto", "vip_forex_gold", "free", "customer"].includes(channelKey);
-    if (isVip) {
-      return [
-        `🛡️ *VIP TRADE MANAGEMENT ALERT: ${escapeMarkdown(symbol)}*`,
-        ``,
-        `*Update:* ${escapeMarkdown(eventType.replace(/_/g, " "))}`,
-        payload.eventPrice ? `*Trigger Price:* ${formatInstrumentPrice(payload.eventPrice, payload.market, payload.symbol)}` : null,
-        payload.stopLoss ? `*New Protected Stop:* ${formatInstrumentPrice(payload.stopLoss, payload.market, payload.symbol)}` : null,
-        payload.details ? `*Action:* ${escapeMarkdown(payload.details)}` : `Review the verified stop update; market risk remains.`,
-        ``,
-        `*Time:* ${timeStr}`,
-      ].filter(Boolean).join("\n");
-    }
-
-    return [
-      `🛡️ *PROTECTION & RISK MANAGEMENT (BACKEND)*`,
-      ``,
-      `*Event:* ${escapeMarkdown(eventType)}`,
-      `*Symbol:* ${escapeMarkdown(symbol)}`,
-      payload.eventPrice ? `*Trigger Price:* ${formatInstrumentPrice(payload.eventPrice, payload.market, payload.symbol)}` : null,
-      payload.stopLoss ? `*New SL Price:* ${formatInstrumentPrice(payload.stopLoss, payload.market, payload.symbol)}` : null,
-      payload.accountRef ? `*Account:* ${escapeMarkdown(payload.accountRef)}` : null,
-      payload.details ? `*Status:* ${escapeMarkdown(payload.details)}` : null,
-      ``,
-      `*Time:* ${timeStr}`,
-    ].filter(Boolean).join("\n");
-  }
-
-  // 4. RECOVERY & SUPERVISOR TEMPLATES
-  if (eventType.startsWith("RECOVERY_") || eventType.startsWith("SUPERVISOR_") || eventType.includes("ORPHAN_")) {
-    return [
-      `🚨 *HASHISUPERVISOR ALERT*`,
-      ``,
-      `*Event:* ${escapeMarkdown(eventType)}`,
-      `*Severity:* ${escapeMarkdown(payload.severity ?? "HIGH")}`,
-      `*Symbol:* ${escapeMarkdown(symbol)}`,
-      `*Provider:* ${escapeMarkdown(provider)}`,
-      payload.details ? `*Details:* ${escapeMarkdown(payload.details)}` : null,
-      payload.warning ? `*Action Taken:* ${escapeMarkdown(payload.warning)}` : null,
-      ``,
-      `*Time:* ${timeStr}`,
-      `_Operator attention required if marked CRITICAL._`,
-    ].filter(Boolean).join("\n");
-  }
-
-  // 5. RISK LOCK & CAPITAL TEMPLATES
-  if (eventType.startsWith("RISK_") || eventType.includes("LOCK") || eventType.includes("DRAWDOWN")) {
-    return [
-      `🛑 *RISK ENGINE INTERVENTION*`,
-      ``,
-      `*Event:* ${escapeMarkdown(eventType)}`,
-      `*Provider / Account:* ${escapeMarkdown(provider)} ${payload.accountRef ? `(${escapeMarkdown(payload.accountRef)})` : ""}`,
-      payload.details ? `*Reason:* ${escapeMarkdown(payload.details)}` : null,
-      ``,
-      `*Time:* ${timeStr}`,
-      `_Risk controls applied automatically._`,
-    ].filter(Boolean).join("\n");
-  }
-
-  // 6. DEFAULT OPERATIONAL DIGEST / GENERIC TEMPLATE
-  return [
-    `ℹ️ *HASHIBOT OPERATIONAL EVENT*`,
-    ``,
-    `*Event Type:* ${escapeMarkdown(eventType)}`,
-    `*Source:* ${escapeMarkdown(provider)}`,
-    payload.symbol ? `*Symbol:* ${escapeMarkdown(symbol)}` : null,
-    payload.details ? `*Message:* ${escapeMarkdown(payload.details)}` : null,
-    payload.warning ? `*Warning:* ${escapeMarkdown(payload.warning)}` : null,
-    ``,
-    `*Time:* ${timeStr}`,
-  ].filter(Boolean).join("\n");
+  return [`<b>ℹ️ UPDATE${payload.symbol ? ' · '+symbol : ''}</b>`, text(payload.details ?? payload.reason ?? 'Status updated.'), stamp(payload)].join('\n');
 }
 
 /**

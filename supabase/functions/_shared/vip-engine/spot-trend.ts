@@ -1,4 +1,4 @@
-import { PRICE_OBSERVATION, SUBSCRIBER_RISK, subscriberTime } from '../subscriber-delivery.ts';
+import {escapeSubscriberHtml as html,compactSubscriberText,subscriberPrice,subscriberSymbol,subscriberDisplayTime as displayTime,subscriberSourceLabel} from '../subscriber-copy.ts';
 import { calculateActiveIndicators } from '../active-validation-runtime.ts';
 import { admitDailyRows, dailySeries, evaluateDailyTrend } from '../daily-trend.ts';
 import { DAILY_TREND_ID, DAILY_SYMBOLS } from '../daily-trend-contract.ts';
@@ -133,12 +133,18 @@ export function advanceSpotTrend(positions: SpotPositions, symbol:string, histor
 export function renderSpotTrend(e: SpotEvent) {
   if (!DAILY_SYMBOLS.includes(e.symbol) || e.strategy_id!==DAILY_TREND_ID || e.direction!=='LONG' ||
       !(e.sl>0 && e.sl<e.entry_low && e.entry_low<=e.entry_high)) throw Error('SPOT_TRAIL_TERMS_INVALID');
-  const p=(v:number)=>Number(v.toPrecision(9));
-  const heading='HASHIBOT · '+e.symbol+' · LONG · SWING · Binance Spot';
-  if (e.signal_status==='CANCELLED') return heading+'\nSetup cancelled. Ref '+e.parent_conditional_id;
-  if (e.signal_status==='CONDITIONAL') return heading+'\nSETUP WATCH\n'+e.trigger_condition+'\nWatch expires '+subscriberTime(e.expires_at)+'. Wait for confirmation.\nRef '+e.conditional_id;
-  return [heading,'ENTRY CONFIRMED · Daily spot trend',
-    'Entry zone '+p(e.entry_low)+'–'+p(e.entry_high)+' until '+subscriberTime(e.entry_expires_at)+'. Skip if the stop has traded.',
-    'Protective stop '+p(e.sl)+'. Raise it on the next daily candle to the greater of the current stop and the last close minus 3 ATR.',
-    'Hold for days to weeks. Exit on a stop or the next daily open following a trend reversal. No fixed TP1/TP2 targets.',PRICE_OBSERVATION,SUBSCRIBER_RISK,'Ref '+e.parent_conditional_id].join('\n');
+  const symbol=html(subscriberSymbol(e.symbol));
+  const price=(value:number)=>`<b>${subscriberPrice(value)}</b>`;
+  const basis=html(subscriberSourceLabel(e.price_basis,'Binance Spot'));
+  const finish=(rows:string[])=>[...rows,'',`<i>${basis} · ${displayTime(e.timestamp_utc)}</i>`].join('\n').replace(/\n{3,}/g,'\n\n');
+  if(e.signal_status==='CANCELLED')return finish([`<b>⌛ WATCH EXPIRED · ${symbol}</b>`,'','No entry activated.']);
+  if(e.signal_status==='CONDITIONAL')return finish([`<b>👀 ${symbol} — WATCH</b>`,'','⏳ WAIT · no entry',html(compactSubscriberText(e.trigger_condition,25,230)),`Cancel level: ${price(e.sl)}`,'',`Watch expires ${displayTime(e.expires_at,true)}`]);
+  return finish([`<b>🟢 ${symbol} — BUY</b>`,'✅ CONFIRMED · SWING · 1d','',
+    `📍 Entry: ${price(e.entry_low)}${e.entry_low!==e.entry_high?'–'+price(e.entry_high):''}`,`🛑 SL: ${price(e.sl)}`,'',
+    `⏳ Entry until ${displayTime(e.entry_expires_at,true)}`,
+    `⏱ Hold: ${html(compactSubscriberText(e.expected_holding,10,85))}`,
+    'Daily trail: previous close − 3 ATR; never lower the stop.',
+    'Exit on a stop or next daily open after trend reversal. No fixed targets.',
+    'Skip if the zone is missed or the stop has traded.',
+  ]);
 }

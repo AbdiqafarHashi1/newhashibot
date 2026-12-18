@@ -95,7 +95,7 @@ test('one admitted Gold fixture carries its entry contract through VIP, masked F
   assert.equal(confirmed.sl,98);
   assert.equal(confirmed.tp1,101.5);
   assert.equal(confirmed.tp2,confirmed.tp1);
-  assert.match(renderVipLifecycle(confirmed),/Entry zone 99.3 to 100.7.*15:16 EAT[\s\S]*Full target 101.5[\s\S]*17:00 EAT/);
+  assert.match(renderVipLifecycle(confirmed).replace(/<[^>]*>/g,''),/Entry: 99.3–100.7[\s\S]*Target: 101.5 · full target[\s\S]*15:16 EAT[\s\S]*17:00 EAT/);
   const masked=renderFreeVipSample({kind:'PREVIEW',symbol:'XAUUSD',direction:'LONG',reference:'abc123456789',...win},iso(at),at);
   assert.doesNotMatch(masked,/99\.3|100\.7|101\.5|12:16|14:00/);
   const injected={...confirmed,entry_window:{...win,id:'forged',side:'sell',source:'wrong'}};
@@ -200,7 +200,7 @@ test('queued Forex entries and Free samples need an eligible strategy or an ackn
   partAcknowledged=false;
   assert.equal((await store.loadTruth(resultClaim))!.payload._publication_hold,'FOREX_CONFIRMATION_UNDELIVERED');
   partAcknowledged=true;
-  assert.match(renderCanonicalTruth((await store.loadTruth(resultClaim))!,'vip_forex_gold')[0].text,/Stop reached/);
+  assert.match(renderCanonicalTruth((await store.loadTruth(resultClaim))!,'vip_forex_gold')[0].text,/STOP HIT/);
   origin.event_type='VIP_CONDITIONAL';
   origin.event_key=base+':CONFIRMED';
   origin.payload={channel:'vip_forex_gold',lifecycle:{symbol:'XAUUSD',strategy_id:goldMomentumSignal.id,signal_status:'CONFIRMED'}};

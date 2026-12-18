@@ -164,7 +164,7 @@ test('both PR migration chains preserve gated target-free plans, receipts and im
     assert.equal(gapOutcome.outcome,'UNRESOLVED');assert.equal(gapOutcome.level,undefined);assert.equal(gapOutcome.net_r,undefined);
     const rendered=renderCanonicalTruth({entityId:'fixture',entityType:'lifecycle_event',eventType:'VIP_NATIVE_REFERENCE_RESULT',eventVersion:1,
       occurredAt:new Date(unresolved.closedAt).toISOString(),payload:gapOutcome} as Parameters<typeof renderCanonicalTruth>[0],'vip_crypto')[0].text;
-    assert.match(rendered,/No verified exit price or scored result/);
+    assert.match(rendered,/Price history is incomplete; the result is unverified/);assert.doesNotMatch(rendered,/Price:|net.*R|PnL/);
     assert.ok((await vip()).some(r=>r.setup_id===gapSetup&&r.status==='UNRESOLVED'&&r.outcome_price===null));
     const gapStats=(await rows('select * from vip_signal_forward_performance() where strategy_id=$1',[nativeId]))[0];
     assert.equal(Number(gapStats.unresolved),1);assert.equal(Number(gapStats.customer_scored),1);assert.equal(Number(gapStats.customer_outcomes),1);
@@ -192,7 +192,7 @@ test('native daily stop takes effect on the next bar, with target-free trade and
   assert.ok(e.sl<e.entry_low);assert.equal('tp1' in e,false);assert.equal('grade' in e,false);
   const truth=(eventType:string,payload:any)=>({entityId:'event',entityType:'lifecycle_event',eventVersion:1,eventType,occurredAt:new Date().toISOString(),payload});
   const now=Date.now(), fresh={...e,timestamp_utc:new Date(now-15.5*60000).toISOString(),entry_expires_at:new Date(now+.5*60000).toISOString()};
-  assert.match(renderCanonicalTruth(truth('VIP_CONDITIONAL',{channel:'vip_crypto',lifecycle:fresh}),'vip_crypto')[0].text,/Protective stop/);
+  assert.match(renderCanonicalTruth(truth('VIP_CONDITIONAL',{channel:'vip_crypto',lifecycle:fresh}),'vip_crypto')[0].text,/SL: <b>/);
   assert.throws(()=>renderCanonicalTruth(truth('VIP_CONDITIONAL',{channel:'vip_crypto',lifecycle:{...fresh,entry_expires_at:new Date(now-1000).toISOString()}}),'vip_crypto'),/STALE/);
   const newCandle=(when:number,o:number,h:number,l:number,c:number)=>({...candles[0],open_time:new Date(when).toISOString(),open:o,high:h,low:l,close:c});
   candles.push(newCandle(at,321,365,315,360));
@@ -204,7 +204,7 @@ test('native daily stop takes effect on the next bar, with target-free trade and
   assert.equal(positions[symbol],undefined);
   const copy=renderCanonicalTruth(truth('VIP_SPOT_MANAGEMENT',{channel:'vip_crypto',symbol,direction:'LONG',setup_id:e.parent_conditional_id,
     strategy_version:'1.0.0',outcome:'TRAIL_STOP',level:stop,entry:321,initial_stop:e.sl}),'vip_crypto')[0].text;
-  assert.match(copy,/Trailing stop reached/);assert.doesNotMatch(copy,/loss|A\+\+/i);
+  assert.match(copy,/TRAILING STOP HIT/);assert.doesNotMatch(copy,/loss|A\+\+/i);
   const locked=renderCanonicalTruth(truth('VIP_FREE_SAMPLE',{kind:'RESULT',reference:'abcd12345678',outcome:'TRAIL_STOP',symbol}),'free')[0].text;
   assert.doesNotMatch(locked,/321|Protective stop|Entry zone/);
   assert.equal(cryptoWatchlist.length,15);assert.equal(forexWatchlist(false).length,13);assert.equal(forexWatchlist(true).length,14);
