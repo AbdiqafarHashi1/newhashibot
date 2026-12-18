@@ -94,3 +94,38 @@ test('real discovery acquires all ten crypto plus four TradFi markets in one bou
  assert.equal(new Set(requests.map(url=>new URL(url).searchParams.get('symbol'))).size,14);
  assert.equal(requests.length,98);assert.equal(new Set(requests).size,requests.length);
 });
+
+test('a rate-limited fourteen-market pass reports failed screens and histories without paying for incomplete evidence',async()=>{
+ const {at,fetcher,policy}=await launchCoverageInput(undefined,['5m','15m']);
+ const program={...policy,min_interval_seconds:1800,daily_generation_limit:48};
+ const roster=launchSymbols.map((symbol,position)=>({symbol,source_symbol:symbol,market:nativeMarket(symbol)!,enabled:true,position}));
+ const scopes=AI_DEFAULT_CONSUMER_CATALOG.profiles.filter(p=>p.mode==='SIGNAL').map(p=>({profileId:p.id,
+  symbols:launchSymbols.filter(s=>nativeMarket(s)===p.market),consumerCount:1,audienceCount:1,accountCount:0}));
+ const requests:URL[]=[],contextSymbols:string[]=[];let receipt:any,paid=0;
+ const db={from(table:string){const q:any={};for(const name of ['select','eq','in','gt','order','limit','single','maybeSingle'])q[name]=()=>q;
+  q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?program:table==='ai_opportunity_roster'?roster:[],error:null}).then(resolve);return q;},
+  async rpc(name:string,args:any){switch(name){
+   case 'ai_consumer_profile_catalog':return {data:AI_DEFAULT_CONSUMER_CATALOG.profiles};
+   case 'ai_consumer_profile_demand':return {data:{revision:1,shadow:false,sourceUse:{kind:'COMMERCIAL'},scopes}};
+   case 'load_ai_owner_guidance':return {data:{revision:1,active:null}};
+   case 'ai_market_context':contextSymbols.push(...args.p_symbols);return {data:{rights:{BYBIT:true},sourceUse:{kind:'COMMERCIAL'}}};
+   case 'save_ai_market_context':receipt=args;return {data:null};
+   default:throw Error('UNEXPECTED_RPC:'+name);
+  }}};
+ const runtime=resolveSignalRuntimeSettings({revision:1,lane:'PUBLISH',source_mode:'AI_ONLY',markets:['crypto','forex'],crypto_symbol_budget:10},()=>undefined);
+ const result=await discoverAiOpportunities(db,{now:()=>at,runtime,fetcher:async(url,init)=>{
+  requests.push(new URL(String(url)));
+  return requests.length===4?new Response('rate limited',{status:429}):fetcher(url,init);
+ },generate:async()=>{paid++;throw Error('UNEXPECTED_PAID_REQUEST');}});
+ assert.equal(result.reason,'AI_OPPORTUNITY_MULTIFRAME_EVIDENCE_UNAVAILABLE');assert.equal(result.status,'HELD');assert.equal(result.created,0);
+ assert.equal(paid,0);assert.deepEqual(new Set(contextSymbols),new Set(launchSymbols));
+ assert.equal(requests.length,4);assert.ok(requests.every(url=>url.pathname.endsWith('/kline')&&url.searchParams.get('interval')==='15'));
+ assert.equal(Object.keys(receipt.p_windows).length,3,'The three successful screening windows remain recorded');
+ assert.equal(receipt.p_health.BYBIT.reason,'MARKET_RATE_LIMIT');assert.equal(receipt.p_health.BYBIT.blockedUntil,at+60_000);
+ assert.equal(result.coverage!.requested,14);assert.equal(result.coverage!.available,0);assert.equal(result.coverage!.failed.length,14);
+ assert.deepEqual(new Set(result.coverage!.failed.map((failure:string)=>failure.split(':')[0])),new Set(launchSymbols));
+ const rejected=requests[3].searchParams.get('symbol');
+ assert.ok(result.coverage!.failed.includes(rejected+':BYBIT_EVIDENCE_UNAVAILABLE'));
+ assert.equal(result.coverage!.failed.filter((failure:string)=>failure.endsWith(':BYBIT_EVIDENCE_UNAVAILABLE')).length,11);
+ for(const url of requests.slice(0,3))assert.ok(result.coverage!.failed.includes(url.searchParams.get('symbol')+':MARKET_CIRCUIT_OPEN'));
+});

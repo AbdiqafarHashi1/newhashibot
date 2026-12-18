@@ -132,7 +132,8 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   }
   const observations=histories.flatMap(x=>x.triggers);
   if(!observations.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MULTIFRAME_EVIDENCE_UNAVAILABLE',created:0,
-   coverage:{requested:selected.length,available:0,failed:histories.map(x=>x.row.symbol+':'+x.error)}};
+   coverage:{requested:program.bybit_first?available.length:selected.length,available:0,
+    failed:[...loaded.filter(x=>x.result.error).map(x=>x.row.symbol+':'+x.result.error),...histories.filter(x=>x.error).map(x=>x.row.symbol+':'+x.error)]}};
   const unreviewed=await data(db.rpc('ai_unreviewed_opportunity_observations',{p_observations:observations.map(({id,identity,bars})=>({id,identity,bars}))}),'AI_OPPORTUNITY_EVIDENCE_HISTORY_UNAVAILABLE');
   if(!Array.isArray(unreviewed)||new Set(unreviewed).size!==unreviewed.length||unreviewed.some(id=>typeof id!=='string'||!observations.some(o=>o.id===id)))throw Error('AI_OPPORTUNITY_EVIDENCE_HISTORY_INVALID');
   const freshObservations=observations.filter(o=>unreviewed.includes(o.id));
