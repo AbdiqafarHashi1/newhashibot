@@ -149,15 +149,16 @@ export function resolveAiAccountAssetEligibility(input: AiAccountAssetEligibilit
     deny('INPUT_INVALID'); return result();
   }
   const {candidate: c, program: p, account: a, providerReceipt: r, now, freshness} = input;
+  const native=c?.source?.source==='BYBIT_LINEAR_KLINES'&&c.source.provider==='BYBIT'&&c.source.instrumentType==='USDT_PERPETUAL';
   if (!asset(c) || c.origin !== 'AI_ORIGIN' || !text(c.sourceSymbol, 100) || !source(c.source)
     || !['SCALP', 'INTRADAY','SWING'].includes(c.track) || !Object.hasOwn(frames, c.timeframe)
     || !aiNewOpportunityHorizonAllowed(c.track,c.timeframe,c.maxHoldBars)
     || !object(c.management) || !['FULL_TARGET', 'TP1_THEN_RUNNER'].includes(c.management.kind)
     || typeof c.management.breakEvenAfterTp1 !== 'boolean' || !positive(c.management.tp1Fraction)
     || (c.management.kind === 'FULL_TARGET' ? c.management.tp1Fraction !== 1 || c.management.breakEvenAfterTp1 : c.management.tp1Fraction >= 1)
-    || (c.market === 'crypto' && !((c.source.source === 'BINANCE_SPOT_KLINES' && c.source.instrumentType === 'SPOT')
+    || (!native && c.market === 'crypto' && !((c.source.source === 'BINANCE_SPOT_KLINES' && c.source.instrumentType === 'SPOT')
       || (c.source.source === 'BINANCE_USDM_KLINES' && c.source.instrumentType === 'USDT_PERPETUAL')))
-    || (c.market === 'forex' && (c.source.source !== 'SIGNAL_FOREX_READER' || ['SPOT', 'USDT_PERPETUAL', 'CRYPTO_CFD'].includes(c.source.instrumentType)))) {
+    || (!native && c.market === 'forex' && (c.source.source !== 'SIGNAL_FOREX_READER' || ['SPOT', 'USDT_PERPETUAL', 'CRYPTO_CFD'].includes(c.source.instrumentType)))) {
     deny('CANDIDATE_INVALID'); return result();
   }
   if (!assetList(input.ownerWatched)) deny('OWNER_WATCHLIST_UNAVAILABLE');
@@ -196,7 +197,8 @@ export function resolveAiAccountAssetEligibility(input: AiAccountAssetEligibilit
   }
   if (!fresh(r.observedAt, r.expiresAt, now, freshness.providerMaxAgeMs)) deny('PROVIDER_RECEIPT_STALE');
   if (r.verified !== true || r.supported !== true || !text(r.providerSymbol, 100) || !text(r.executionInstrumentType, 100)
-    || (c.market === 'forex' && (['BINANCE', 'BYBIT'].includes(a.provider) || ['SPOT', 'USDT_PERPETUAL', 'CRYPTO_CFD'].includes(r.executionInstrumentType)))
+    || (native && (a.provider!=='BYBIT'||r.executionInstrumentType!=='USDT_PERPETUAL'||r.providerSymbol!==c.sourceSymbol))
+    || (!native && c.market === 'forex' && (['BINANCE', 'BYBIT'].includes(a.provider) || ['SPOT', 'USDT_PERPETUAL', 'CRYPTO_CFD'].includes(r.executionInstrumentType)))
     || (c.market === 'crypto' && ['BINANCE', 'BYBIT'].includes(a.provider) && !['SPOT', 'USDT_PERPETUAL'].includes(r.executionInstrumentType))
     || (c.market === 'crypto' && a.provider.startsWith('MT5') && r.executionInstrumentType !== 'CRYPTO_CFD')) deny('PROVIDER_INSTRUMENT_UNVERIFIED');
   if (!source(r.source) || !sameSource(r.source, c.source) || r.sourceSymbol !== c.sourceSymbol) deny('PROVIDER_SOURCE_MAPPING_MISMATCH');

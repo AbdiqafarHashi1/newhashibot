@@ -3035,7 +3035,11 @@ Deno.serve(async (req: Request) => {
           };
           const batch = await runSignalDiscoveryLane(scopedRuntime, {
             aiOnly:async()=>{
-              const discovery=await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime});
+              const discovery=await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,
+                drain:async()=>{
+                  const {error}=await supabase.functions.invoke('account-signal-authorization',{body:{action:'drain_ai',limit:25}});
+                  if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
+                }});
               // This path performs one bounded AI discovery. No legacy/native
               // coordinator, strategy review, scout or second shadow pass.
               return {symbols:discovery.coverage?.requested??0,candles:0,events:discovery.created,confirmed:0,

@@ -15,7 +15,8 @@ import {parseAiConsumerCatalog} from './ai-consumer-catalog.ts';
 export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{policy:AiExecutionAccountPolicy;plan:AiOpportunityPlan}> {
  const policy=parseAiExecutionAccountPolicy(x?.account?.policy_overrides?.ai_execution);assertAiPolicyAccountScope(policy,x.account);
  const row=x.ai_opportunity,plan=row?.plan;validateAiOpportunityPlan(plan);validateAiOpportunityState(plan,row?.state);
- if(!await verifyAiOpportunityPlanHash(plan)||row.id!==plan.id||row.plan_hash!==plan.provenance.planHash||row.policy_version!==plan.policyVersion||x.admission!=='AI_ORIGIN'||x.signal?.source!=='ai_origin'||x.signal.id!==plan.id||x.signal.status!=='active'||row.status!=='ACTIVE'||row.state.status!=='ACTIVE'||row.mode!=='PUBLISH'||x.ai_entry_current!==true||!policy.enabled||policy.market!==plan.market)throw Error('CURRENT_AI_ORIGIN_ENTRY_REQUIRED');
+ if(!await verifyAiOpportunityPlanHash(plan)||row.id!==plan.id||row.plan_hash!==plan.provenance.planHash||row.policy_version!==plan.policyVersion||x.admission!=='AI_ORIGIN'||x.signal?.source!=='ai_origin'||x.signal.id!==plan.id||x.signal.status!=='active'||row.status!=='ACTIVE'||row.state.status!=='ACTIVE'||row.mode!=='PUBLISH'||x.ai_entry_current!==true||!policy.enabled||
+  (policy.market!==plan.market&&!(x.account.account_mode==='PERSONAL'&&String(x.account.provider).toUpperCase()==='BYBIT'&&plan.source.source==='BYBIT_LINEAR_KLINES')))throw Error('CURRENT_AI_ORIGIN_ENTRY_REQUIRED');
  const program=x.ai_program,approved=aiTime(program?.approved_at),validUntil=aiTime(program?.valid_until);
  if(program?.mode!=='PUBLISH'||program?.version!==plan.policyVersion||typeof program?.approved_by!=='string'||!program.approved_by.trim()||!Number.isFinite(approved)||approved>now||!Number.isFinite(validUntil)||validUntil<=now)throw Error('CURRENT_AI_SOURCE_PROGRAM_REQUIRED');
  const mapping=x.strategy_plan?.provenance?.ai_origin?.priceMapping,rate=mapping?.rate??1;
@@ -23,6 +24,7 @@ export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{po
  immutableAiManagement({strategy_plan:x.strategy_plan,ai_management:aiManagementForOpportunity(plan)});
  if(mapping&&(!fresh(mapping.observedAt,now)||mapping.tickSize!==x.contract?.tick_size||mapping.executionCurrency!==x.ai_evidence?.quote?.quoteCurrency))throw Error('AI_PRICE_MAPPING_STALE_OR_CHANGED');
  const observed=aiTime(row.state.entryObservedAt),expiry=aiTime(x.signal.expires_at);
+ if(plan.decision&&(now>=aiTime(plan.decision.rankExpiresAt)||row.state.holdReason||row.state.tp1Reached))throw Error('AI_COMPARISON_EXPIRED');
  if(!Number.isFinite(now)||observed>now||now-observed>90000||expiry<=now||!Number.isFinite(expiry)||!close(x.signal.entry_low,row.state.entryPrice*rate)||!close(x.signal.entry_high,row.state.entryPrice*rate)||x.signal.stop_loss!==x.strategy_plan.risk_proposal.initial_stop||x.signal.tp1!==x.strategy_plan.risk_proposal.tp1||x.signal.tp2!==x.strategy_plan.risk_proposal.tp2)throw Error('AI_ENTRY_REFERENCE_EXPIRED_OR_CHANGED');
  const sp=x.strategy_plan,source=sp?.evidence?.strategy_specific?.ai_origin;
  if(sp?.provenance?.ai_origin?.opportunityId!==plan.id||sp?.provenance?.ai_origin?.planHash!==plan.provenance.planHash||sp?.provenance?.ai_origin?.sourcePolicyVersion!==plan.policyVersion||canonicalAiValue(source?.plan)!==canonicalAiValue(plan)||canonicalAiValue(source?.management)!==canonicalAiValue(plan.management))throw Error('AI_EXECUTION_SOURCE_PLAN_CHANGED');
@@ -84,11 +86,23 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   // This is a new-entry suitability check; existing source levels and position
   // management are never rewritten to fit another mode after generation.
   const catalog=parseAiConsumerCatalog(x.consumer_profile_catalog);
-  const profile=aiConsumerProfileForAccount(scope.accountMode,scope.market,catalog);
+  const profile=aiConsumerProfileForAccount(scope.accountMode,plan.market,catalog);
   const profileReasons=profile?aiConsumerProfilePlanReasons(plan,profile.id,catalog):['AI_ACCOUNT_STANDARD_PROFILE_REQUIRED'];
   out.profileSuitability={profileId:profile?.id??null,revision:profile?.revision??null,eligible:profileReasons.length===0,reasonCodes:profileReasons};
   out.reasons.push(...profileReasons);
-  const sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
+  let sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
+  if(plan.decision){
+   if(provider!=='BYBIT'||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
+      (quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps||plan.track==='SWING'&&(scope.accountMode!=='PERSONAL'||x.ai_program?.swing_enabled!==true))
+    throw Error('AI_BYBIT_EXECUTION_INELIGIBLE');
+   // Exact same contract only. The public and account environments still
+   // require independent fresh quotes and a bounded basis comparison.
+   if(!sourceBridge&&x.capabilities?.provider_symbol===plan.sourceSymbol&&quote.identity==='BYBIT:'+x.account.environment+':'+plan.sourceSymbol+':USDT_PERPETUAL'&&quote.priceBasis==='BID_ASK'){
+    sourceBridge={sourceProvider:'BYBIT',sourceIdentity:plan.source.identity,sourcePriceBasis:plan.source.priceBasis,sourceInstrumentType:'USDT_PERPETUAL',
+      executionProvider:'BYBIT',executionIdentity:quote.identity,executionPriceBasis:quote.priceBasis,executionInstrumentType:'USDT_PERPETUAL',
+      sourceCurrency:'USDT',executionCurrency:'USDT',sourceSymbol:plan.sourceSymbol,providerSymbol:plan.sourceSymbol,maximumBasisBps:5};
+   }
+  }
   const g=x.ai_program,roster=x.ai_roster;
   if(!g||!Array.isArray(roster))throw Error('AI_PROGRAM_ROSTER_REQUIRED');
   const supported=provider.startsWith('MT5')?raw.management?.schema==='ai-execution-management/v1'&&raw.management?.version==='1':true;
@@ -96,7 +110,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   const input:AiAccountAssetEligibilityInput={purpose:'NEW_ENTRY',candidate:plan,ownerWatched:roster.filter((r:any)=>r.enabled).map((r:any)=>({market:r.market,symbol:r.symbol})),
    program:{mode:g.mode==='PUBLISH'?'ACTIVE':g.mode,valid_until:g.valid_until,crypto_symbols:roster.filter((r:any)=>r.enabled&&r.market==='crypto').map((r:any)=>r.symbol),forex_symbols:roster.filter((r:any)=>r.enabled&&r.market==='forex').map((r:any)=>r.symbol),scalp_enabled:g.scalp_enabled===true,intraday_enabled:g.intraday_enabled===true,timeframes:g.frames,assets:roster.filter((r:any)=>r.enabled).map((r:any)=>({market:r.market.toUpperCase(),symbol:r.symbol,source_symbol:r.source_symbol,source:r.source??(r.symbol===plan.symbol&&r.market===plan.market?plan.source.source:''),feed_state:r.symbol===plan.symbol&&sourceQuote?'CONFIGURED':'UNAVAILABLE'}))},
    account:{executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,source:'AI_ONLY',enabled:policy.enabled,assetSelection:policy.asset_selection,executionSourceMapping:sourceBridge},
-   providerReceipt:{schema:'ai-provider-asset-support/v1',receiptId:x.provider_evidence_id,executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,market:plan.market,symbol:plan.symbol,observedAt:x.observed_at,expiresAt:new Date(Date.parse(x.observed_at)+60000).toISOString(),verified:true,supported:spec.symbol===plan.symbol,source:plan.source,sourceSymbol:plan.sourceSymbol,providerSymbol:x.capabilities.provider_symbol,executionInstrumentType:quote.instrumentType,rulesAllowed:evidence.state==='VERIFIED'?evidence.evidence.providerEntryAllowed:null,quoteComparison:{sourceCurrency:sourceQuote.quoteCurrency,executionCurrency:quoteCurrency,executionIdentity:quote.identity,executionPriceBasis:quote.priceBasis},management:supported?(provider.startsWith('MT5')?{kinds:raw.management.kinds,breakEven:raw.management.breakEven,maximumHoldingSeconds:raw.management.maximumHoldingSeconds}:{kinds:['FULL_TARGET','TP1_THEN_RUNNER'],breakEven:true,maximumHoldingSeconds:86400}):null},
+   providerReceipt:{schema:'ai-provider-asset-support/v1',receiptId:x.provider_evidence_id,executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,market:plan.market,symbol:plan.symbol,observedAt:x.observed_at,expiresAt:new Date(Date.parse(x.observed_at)+60000).toISOString(),verified:true,supported:spec.symbol===plan.symbol,source:plan.source,sourceSymbol:plan.sourceSymbol,providerSymbol:x.capabilities.provider_symbol,executionInstrumentType:quote.instrumentType,rulesAllowed:evidence.state==='VERIFIED'?evidence.evidence.providerEntryAllowed:null,quoteComparison:{sourceCurrency:sourceQuote.quoteCurrency,executionCurrency:quoteCurrency,executionIdentity:quote.identity,executionPriceBasis:quote.priceBasis},management:supported?(provider.startsWith('MT5')?{kinds:raw.management.kinds,breakEven:raw.management.breakEven,maximumHoldingSeconds:raw.management.maximumHoldingSeconds}:{kinds:['FULL_TARGET','TP1_THEN_RUNNER'],breakEven:true,maximumHoldingSeconds:plan.track==='SWING'&&provider==='BYBIT'?259200:86400}):null},
    quotes:{source:sourceQuote,execution:{provider,identity:quote.identity,symbol:x.capabilities.provider_symbol,instrumentType:quote.instrumentType,priceBasis:quote.priceBasis,quoteCurrency,price:quote.price,observedAt:quote.observedAt,expiresAt:new Date(Date.parse(quote.observedAt)+30000).toISOString(),executionAccountId:scope.accountId,customerId:scope.customerId,environment:scope.environment},conversion:raw.quoteConversion??null},now,freshness:{providerMaxAgeMs:60000,quoteMaxAgeMs:30000,quoteMaxSkewMs:30000}};
   out.assetEligibility=resolveAiAccountAssetEligibility(input);
   if(!out.assetEligibility.eligible)out.reasons.push(...out.assetEligibility.reasons);

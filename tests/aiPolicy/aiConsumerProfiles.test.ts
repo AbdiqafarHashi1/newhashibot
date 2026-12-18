@@ -33,8 +33,8 @@ test('each supported mode resolves one immutable shared profile without customer
 });
 
 test('new track/frame rules agree while historical unprofiled 5m intraday remains manageable',async()=>{
-  for(const [track,frame,allowed] of [['SCALP','5m',true],['SCALP','15m',true],['SCALP','1h',false],['INTRADAY','5m',false],['INTRADAY','15m',true],['INTRADAY','1h',true],['SWING','1h',false]] as const){
-    assert.equal(aiTrackAllowsFrame(track,frame),allowed);assert.equal(aiNewOpportunityHorizonAllowed(track,frame,1),allowed);
+  for(const [track,frame,allowed] of [['SCALP','5m',true],['SCALP','15m',true],['SCALP','1h',false],['INTRADAY','5m',false],['INTRADAY','15m',true],['INTRADAY','1h',true],['SWING','1h',true]] as const){
+    assert.equal(aiTrackAllowsFrame(track,frame),allowed);assert.equal(aiNewOpportunityHorizonAllowed(track,frame,1),track==='SWING'?false:allowed);
   }
   assert.equal(aiNewOpportunityHorizonAllowed('SCALP','5m',49),false);
   assert.equal(aiNewOpportunityHorizonAllowed('INTRADAY','1h',25),false);

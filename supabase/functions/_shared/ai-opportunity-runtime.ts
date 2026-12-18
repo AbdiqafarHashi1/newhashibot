@@ -59,8 +59,9 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   // saved programme/version and canonical input hash remain authoritative.
   const demand={...originalDemand,scopes:originalDemand.scopes.filter(scope=>!options.runtime||options.runtime.markets.includes(getAiConsumerProfile(scope.profileId,catalog)!.market))};
   if(!demand.scopes.length)return {status:'HELD',reason:'AI_OPPORTUNITY_NO_ELIGIBLE_CONSUMERS',created:0};
-  const prior=await data(db.from('ai_opportunity_runs').select('created_at').gt('created_at',new Date(now-program.min_interval_seconds*1000).toISOString()).limit(1),'AI_OPPORTUNITY_RECENT_RUN_UNAVAILABLE');
-  if(prior?.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MIN_INTERVAL',created:0};
+  const cooldown=program.bybit_first&&program.event_cooldown_seconds&&program.event_cooldown_seconds>=900?Math.min(program.min_interval_seconds,program.event_cooldown_seconds):program.min_interval_seconds;
+  const prior=await data(db.from('ai_opportunity_runs').select('created_at').gt('created_at',new Date(now-program.min_interval_seconds*1000).toISOString()).order('created_at',{ascending:false}).limit(1),'AI_OPPORTUNITY_RECENT_RUN_UNAVAILABLE');
+  if(prior?.length&&(!(aiTime(prior[0].created_at)<=now-cooldown*1000)||cooldown===program.min_interval_seconds))return {status:'HELD',reason:'AI_OPPORTUNITY_MIN_INTERVAL',created:0};
   const ownerGuidance=await loadActiveOwnerGuidance(db);
   const occupied=program.mode==='PUBLISH'?await occupiedSymbols(db):new Set<string>();
   const candidates=aiOpportunityCandidates(program,roster,now,demand.scopes,catalog);
@@ -101,6 +102,8 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
   if(!Array.isArray(unreviewed)||new Set(unreviewed).size!==unreviewed.length||unreviewed.some(id=>typeof id!=='string'||!observations.some(o=>o.id===id)))throw Error('AI_OPPORTUNITY_EVIDENCE_HISTORY_INVALID');
   const freshObservations=observations.filter(o=>unreviewed.includes(o.id));
   if(!freshObservations.length)return {status:'CACHED',reason:'AI_MARKET_EVIDENCE_ALREADY_REVIEWED',created:0};
+  if(prior?.length&&!freshObservations.some(o=>o.frame==='5m'&&Math.abs(o.facts.lastClose-o.facts.previousClose)>=2*o.facts.atr14))
+   return {status:'HELD',reason:'AI_NO_FRESH_MARKET_EVENT',created:0};
   const multiTimeframe=histories.filter(x=>x.triggers.some(o=>unreviewed.includes(o.id)))
    .map(x=>buildAiMultiTimeframeContext(x.acquired,x.triggers.filter(o=>unreviewed.includes(o.id)),clock()));
   const news=await db.from('intelligence_events').select('metadata,created_at,event_type').gte('created_at',new Date(now-6*3600000).toISOString()).order('created_at',{ascending:false}).limit(12);
