@@ -185,7 +185,8 @@ export default function MissionControl() {
 
     try {
       let token = session?.access_token ?? null;
-      const timeoutMs = action === 'run_scanner_now' ? 55000 : 30000;
+      // Allow the 60-second model review plus market reads and durable results.
+      const timeoutMs = action === 'run_scanner_now' ? 130000 : 30000;
       let result = await callEdgeFunction(functionName, { action, provider, ...extraParams, ...(highRisk ? { confirm: action } : {}) }, token, timeoutMs);
 
       // Part 8: JWT Refresh once if 401 encountered

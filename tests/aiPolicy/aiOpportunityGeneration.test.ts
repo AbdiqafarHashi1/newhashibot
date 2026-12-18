@@ -13,13 +13,14 @@ test('one independent market batch uses real candles, admitted evidence and one 
  const policy=opportunityPolicy(),input=await buildAiOpportunityInput([observation()],policy,now,{requested:2,failed:['EURUSD:FEED_UNAVAILABLE'],...opportunityConsumerOptions()});
  assert.equal(input.observations[0].strategyIds.length,0);assert.equal(input.coverage.available,1);assert.match(input.coverage.news,/unavailable/i);
  assert.deepEqual(input.consumerProfiles.map(p=>p.id),['PERSONAL_CRYPTO','SIGNAL_CRYPTO']);assert.deepEqual(input.decisionPolicy,AI_OPPORTUNITY_DECISION_POLICY);
- assert.equal(input.entryQuality.maximumChaseR,0.25);assert.equal(input.entryQuality.minimumWeightedRewardR,1.5);
+ assert.deepEqual(input.entryQuality,{minimumWeightedRewardR:1.5,minimumTp1RewardR:1,minimumRunnerTp2RewardR:2,maximumChaseR:0.25,minimumStopAtr:0.5,maximumStopAtr:4,maximumTargetAtr:12,minimumNetRewardR:1});
  let calls=0;const response=await opportunityResponse(input);const r=await generateAiOpportunities({},input,policy,async(_db,request)=>{calls++;assert.equal(request.operation,'ai_opportunity_generation');assert.equal(request.requestKey,response.requestKey);assert.equal(request.modelTier,'deep');assert.equal(request.timeoutMs,8000);return response;},()=>now);
  assert.equal(calls,1);assert.equal(r.plans.length,1);assert(await verifyAiOpportunityPlanHash(r.plans[0]));assert.equal(r.plans[0].provenance.sourceHash,await aiOpportunityHash(observation()));assert.equal(r.plans[0].expiresAt,iso(SOURCE_AT+6*300000));
  assert.deepEqual(r.plans[0].consumerProfile,{schema:'ai-consumer-profile-binding/v1',revision:1,profileIds:['PERSONAL_CRYPTO','SIGNAL_CRYPTO']});
 });
 test('OFF, missing approvals, disabled tracks, future/stale evidence and forged responses never become plans',async()=>{
  const policy=opportunityPolicy();for(const altered of [{...policy,mode:'OFF'}, {...policy,valid_until:'garbage'}, {...policy,scalp_enabled:false,intraday_enabled:false}])assert.equal(activeAiOpportunityPolicy(altered,now),false);
+ assert.equal(activeAiOpportunityPolicy({...policy,timeout_ms:60000},now),true);assert.equal(activeAiOpportunityPolicy({...policy,timeout_ms:60001},now),false);
  const stale=observation();stale.bars=stale.bars.slice(0,-1);await assert.rejects(buildAiOpportunityInput([stale],policy,now,{requested:1,failed:[],...opportunityConsumerOptions()}),/EVIDENCE_UNAVAILABLE/);
  const input=await buildAiOpportunityInput([observation()],policy,now,{requested:1,failed:[],...opportunityConsumerOptions()});const response=await opportunityResponse(input);
  await assert.rejects(opportunityPlansFromResponse(input,{...response,provider:'gemini'},now),/RECEIPT_OR_EXPIRY/);
