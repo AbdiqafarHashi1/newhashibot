@@ -35,13 +35,21 @@ test('subscriber output uses canonical levels and observed milestones without mo
   }
 });
 test('both-market outcomes retain source basis, native semantics and strict scope',()=>{
-  const setup='vip-v1:FX-1:EURUSD:LONG:'+at;
-  const base={entityType:'lifecycle_event' as const,entityId:'e',eventType:'VIP_FX_REFERENCE_RESULT',eventVersion:1,occurredAt:message.occurred_at,customerId:null};
-  for(const outcome of ['TP1','TP2','RUNNER_STOP','STOP']){
-    const payload={...plan,channel:'vip_forex_gold',kind:'BID_CHART_REFERENCE',setup_id:setup,outcome,level:outcome==='TP2'?120:100,net_r:500};
-    const text=renderCanonicalTruth({...base,payload},'vip_forex_gold')[0].text;
-    assert.match(text,/OANDA practice bid/);assert.doesNotMatch(text,/500|profit|PnL|net.*R/);
-    assert.throws(()=>renderCanonicalTruth({...base,payload},'vip_crypto'),/FX_REFERENCE_RESULT_INVALID/);
+  for(const source of [
+    {eventType:'VIP_FX_REFERENCE_RESULT',channel:'vip_forex_gold',other:'vip_crypto',symbol:'EURUSD',strategy:'FX-1',basis:'OANDA practice bid · reference price',invalid:/FX_REFERENCE_RESULT_INVALID/},
+    {eventType:'VIP_CRYPTO_REFERENCE_OUTCOME',channel:'vip_crypto',other:'vip_forex_gold',symbol:'BTCUSDT',strategy:'CR-1',basis:'Binance Spot · reference price',invalid:/VIP_REFERENCE_OUTCOME_INVALID/},
+  ])for(const outcome of ['TP1','TP2','RUNNER_STOP','STOP']){
+    const stop=outcome==='RUNNER_STOP'||outcome==='STOP';
+    const payload={...plan,channel:source.channel,symbol:source.symbol,price_basis:source.basis,kind:'BID_CHART_REFERENCE',
+      setup_id:`vip-v1:${source.strategy}:${source.symbol}:LONG:${at}`,outcome,level:outcome==='TP2'?120:outcome==='TP1'?110:outcome==='STOP'?90:100,net_r:500};
+    const truth={entityType:'lifecycle_event' as const,entityId:'e',eventType:source.eventType,eventVersion:1,occurredAt:message.occurred_at,customerId:null,payload};
+    const text=renderCanonicalTruth(truth,stop?'admin':source.channel)[0].text;
+    assert(text.includes(source.basis));assert.doesNotMatch(text,/500|profit|PnL|net.*R/);
+    assert.match(text,new RegExp(`Price: <b>${payload.level}</b>`));
+    if(stop){
+      for(const audience of ['free','vip','vip_crypto','vip_forex_gold'])assert.throws(()=>renderCanonicalTruth(truth,audience),/STOP_OUTCOME_ADMIN_ONLY/);
+      assert.throws(()=>renderCanonicalTruth({...truth,payload:{...payload,channel:source.other}},'admin'),source.invalid);
+    }else assert.throws(()=>renderCanonicalTruth(truth,source.other),source.invalid);
   }
 });
 test('observed TP1 and optional TP2 do not alter primary accounting; stop-first and missing bars stay conservative',()=>{
