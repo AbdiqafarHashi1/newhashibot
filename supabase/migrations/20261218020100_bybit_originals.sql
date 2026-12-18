@@ -124,3 +124,10 @@ select pg_temp.patch_original('public.ai_opportunity_publication_truth_before_pr
    return jsonb_build_object('allowed',true,'plan',a.plan,'event',e.event,'state',e.state,'current_status',a.status,'free_sampled',false);
  end if;
  if p_destination not in('free'$s$);
+
+select pg_temp.patch_original('public.ai_capacity_exposure_factors(text)',
+ $s$if s like '%USDT'$s$,
+ $s$if s in('XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT') then
+  return array['USD_QUOTE','CURRENCY_USD','CURRENCY_'||case when s='USDJPYUSDT' then 'JPY' else left(s,3) end];
+ end if;
+ if s like '%USDT'$s$);

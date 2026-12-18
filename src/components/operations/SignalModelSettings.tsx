@@ -27,12 +27,12 @@ export function SignalModelSettings({model,prices,onSaved}:{model:SignalSetupMod
  return <details id="signal-model-settings" className="rounded-xl border border-zinc-800 p-5">
   <summary className="cursor-pointer font-semibold">Advanced · analysis model and verified prices</summary>
   <p className="mt-3 text-sm leading-6 text-zinc-400">Normal setup uses the prepared models. Your key, channel IDs and spending allowance are entered in the main setup. These controls are for later model changes and price maintenance.</p>
-  <p className="mt-2 text-sm text-zinc-300">Analysis: {model?.analysis_model??'Unavailable'} · routine content: {model?.model??'Unavailable'}.</p>
+  <p className="mt-2 text-sm text-zinc-300">Analysis: {model?.analysis_model??'Unavailable'} · routine content and Bybit discovery: {model?.model??'Unavailable'}.</p>
   {notice&&<p role="status" className="mt-3 text-sm text-amber-200">{notice}</p>}
   {!draft?<p className="mt-3 text-sm text-amber-200">The prepared model settings could not be read. Refresh setup.</p>:<fieldset disabled={busy} className="mt-4 space-y-4">
    <div className="grid gap-3 md:grid-cols-3">
     <label className="text-sm">Analysis model<input aria-label="Signal analysis model" className={field} value={draft.analysis_model} onChange={e=>setDraft({...draft,analysis_model:e.target.value.trim()})}/></label>
-    <label className="text-sm">Routine content model<input aria-label="Signal routine model" className={field} value={draft.model} onChange={e=>setDraft({...draft,model:e.target.value.trim()})}/></label>
+    <label className="text-sm">Routine content and Bybit discovery model<input aria-label="Signal routine model" className={field} value={draft.model} onChange={e=>setDraft({...draft,model:e.target.value.trim()})}/></label>
     <label className="text-sm">Monthly token ceiling<input aria-label="Signal monthly token ceiling" type="number" min={1} max={100_000_000} className={field} value={draft.monthly_budget_units} onChange={e=>setDraft({...draft,monthly_budget_units:Number(e.target.value)})}/></label>
    </div>
    <p className="text-xs leading-6 text-zinc-400">A model change requires a new access check. The separate dollar allowance remains the spending limit. Start Signal Mode enables the prepared analysis role when the other checks pass.</p>

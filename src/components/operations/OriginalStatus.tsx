@@ -6,7 +6,7 @@ type Worker={observed_at:string;status:string;reason:string|null;skipped:number}
 type Account={id:string;provider:string;account_mode:string;environment:string;provider_health:string;last_synchronized_at:string|null;
  runtime_control:string;locked:boolean;used:number;bonus:boolean;uncertain:number;occupied:number;permissions:Record<string,string>|null};
 type Source={venue:string;licensed:boolean;observed:string|null;status:string|null;reason:string|null;lastGood:number;calls:number;weight:number;endpoints:Record<string,number>|null};
-type Status={sources?:Source[];day:string;crypto:number;forex:number;accounts:Account[];workers:Record<string,Worker>|null;
+type Status={model?:string;sources?:Source[];day:string;crypto:number;forex:number;accounts:Account[];workers:Record<string,Worker>|null;
  usage:{calls:number;unsettled:number;input:number;output:number;cached:number;settled:number;remaining:number;todayRemaining:number;end:string|null;enabled:boolean}};
 type Program={mode:string;version:number;swing_enabled?:boolean;event_cooldown_seconds?:number|null};
 const money=(n:number)=>(n/1000000).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:5});
@@ -36,7 +36,7 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
   g?.status==='COMPLETE'?'Last analysis complete':g?.reason?.replaceAll('_',' ')??g?.status;
  return <section aria-label="Original discovery status" className="space-y-3 rounded-xl border border-zinc-700 p-4 text-sm">
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">GPT discovery · {status}</h3><button className={button} onClick={()=>void load()}>Refresh receipts</button></div>
-  <p className="text-xs text-zinc-400">Last pass {stamp(g?.observed_at)} · {g?.skipped??0} skipped passes · Watcher {fresh(w?.observed_at)?w?.status:'unverified'} · {stamp(w?.observed_at)}</p>
+  <p className="text-xs text-zinc-400">Bybit model {data.model??'unavailable'} · Last pass {stamp(g?.observed_at)} · {g?.skipped??0} skipped passes · Watcher {fresh(w?.observed_at)?w?.status:'unverified'} · {stamp(w?.observed_at)}</p>
   {data.sources?.map(s=><div key={s.venue} className="rounded-lg bg-zinc-900 p-3 text-xs">
    <strong>{s.venue} · {s.venue==='BYBIT'?'Primary':'Shadow analysis only'}</strong> · {s.licensed?'Permission recorded':'Commercial use disabled'}
    <p>Last discovery check {stamp(s.observed)} · {s.status?.replaceAll('_',' ')??'Unavailable'} · {s.reason?.replaceAll('_',' ')}</p>

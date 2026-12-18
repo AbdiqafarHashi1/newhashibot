@@ -1,10 +1,12 @@
+import {exposureFactors} from '../../supabase/functions/_shared/portfolio-exposure.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createStandardProfileDatabase,configuredProfileAccount,setupProfileSource,profileRow as row} from '../aiProvider/standardProfiles.database.fixtures.ts';
 import {aiOpportunityHash,canonicalAiValue} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {aiOpportunityEvidenceScope,opportunityPlansFromResponse} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
-import {initialAiOpportunityState} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
+import {bar,feed,SOURCE_AT} from './aiOpportunity.fixtures.ts';
+import {advanceAiOpportunity,initialAiOpportunityState} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
 import {packet,now} from './gptFirst.fixtures.ts';
 const migrations=['20261214082340_hourly_multi_timeframe_ai_discovery','20261218020100_bybit_originals','20261218020200_consumer_limits','20261218020300_bybit_controls','20261218020400_market_evidence'];
 async function fixture(){
@@ -28,16 +30,26 @@ for(const mode of ['PUBLISH','SHADOW'] as const)test(mode+' paused migration and
   await db.query("insert into phase_h_entitlements select gen_random_uuid(),customer_id,'ACTIVE','OWNER_DEMO',fixture_ai_now()+interval '1 day',id,'FOUNDING_AUTO_EXECUTION',null from connected_execution_accounts where id=$1",[account]);
   await db.query("insert into execution_entitlement_bindings select customer_id,execution_account_id,id,'ACTIVE' from phase_h_entitlements where execution_account_id=$1",[account]);
  }
+ if(mode==='PUBLISH'){
+  assert.equal((await row(db,"select hashibot_private.ai_baseline_ready(a) ok from connected_execution_accounts a where id=$1",[account])).ok,false);
+  await db.query("insert into risk_acknowledgements select customer_id,id from connected_execution_accounts where id=$1",[account]);
+  await db.query(`update connected_execution_accounts set policy_overrides=jsonb_set(policy_overrides,'{ai_execution,personal_capital}',
+   jsonb_build_object('baselineId','test','baselineAt',fixture_ai_now(),'baselineCashBalanceAmount',5000))||
+   jsonb_build_object('provider_credit_confirmation',jsonb_build_object('verified',true,'execution_account_id',id,'customer_id',customer_id,
+   'provider_account_identity',provider_account_identity,'policy_version',policy_version,'baseline_id','test','baseline_at',fixture_ai_now(),'baseline_credit_amount',0))
+   where id=$1`,[account]);
+  assert.equal((await row(db,"select hashibot_private.ai_baseline_ready(a) ok from connected_execution_accounts a where id=$1",[account])).ok,true);
+ }
  const p=await row(db,'select * from ai_opportunity_program');
  const {input,response}=await packet({...p,approved_at:p.approved_at.toISOString(),valid_until:p.valid_until.toISOString()},mode==='SHADOW');
  const scope=aiOpportunityEvidenceScope(input),hash=await aiOpportunityHash(input);
  const begin=async()=>(await row(db,'select begin_ai_opportunity_generation($1,$2,$3,$4,$5,$6) result',[hash,await aiOpportunityHash(scope),JSON.stringify(input),canonicalAiValue(input),input.policyVersion,canonicalAiValue(scope)])).result;
  const claim=await begin();assert.equal(claim.state,'CLAIMED');
- await assert.rejects(row(db,"select reserve_ai_generation($1,'ai_opportunity_generation','CONTENT_PROOF','MARKET_CONTEXT','openai','gpt-6.2-sol','deep',20000,512) result",['ai-opportunity:'+hash]),/MARKET_COMMERCIAL_PERMISSION_REQUIRED/);
+ await assert.rejects(row(db,"select reserve_ai_generation($1,'ai_opportunity_generation','CONTENT_PROOF','MARKET_CONTEXT','openai','gpt-6-luna','routine',20000,512) result",['ai-opportunity:'+hash]),/MARKET_COMMERCIAL_PERMISSION_REQUIRED/);
  await db.exec("insert into hashibot_private.ai_market_rights values('BYBIT','fixture-only','2030-01-02',gen_random_uuid())");
- const reserved=(await row(db,"select reserve_ai_generation($1,'ai_opportunity_generation','CONTENT_PROOF','MARKET_CONTEXT','openai','gpt-6.2-sol','deep',20000,512) result",['ai-opportunity:'+hash])).result;
- await db.query("select settle_ai_generation($1,$2,'SUCCEEDED','gpt-6.2-sol','resp-fixture','req-fixture',100,250,350,0,0,0,500,null)",[reserved.generation_id,reserved.reservation_token]);
- response.generationId=reserved.generation_id;
+ const reserved=(await row(db,"select reserve_ai_generation($1,'ai_opportunity_generation','CONTENT_PROOF','MARKET_CONTEXT','openai','gpt-6-luna','routine',20000,512) result",['ai-opportunity:'+hash])).result;
+ await db.query("select settle_ai_generation($1,$2,'SUCCEEDED','gpt-6-luna','resp-fixture','req-fixture',100,250,350,0,0,0,500,null)",[reserved.generation_id,reserved.reservation_token]);
+ response.generationId=reserved.generation_id;response.model='gpt-6-luna';
  const plans=await opportunityPlansFromResponse(input,response,now);
  const items=plans.map((plan,i)=>{
   const unsigned=structuredClone(plan);unsigned.provenance.planHash='';
@@ -63,11 +75,34 @@ for(const mode of ['PUBLISH','SHADOW'] as const)test(mode+' paused migration and
   await db.query("select hashibot_private.ai_take_slot($1,gen_random_uuid(),gen_random_uuid()::text,false) from generate_series(1,3)",[account]);
   assert.deepEqual(await profiles(),[]);
   assert.equal((await truth('WATCH')).allowed,true);
+  await db.exec(`insert into canonical_telegram_delivery_parts(publication_work_id,message_part,state,telegram_message_id,telegram_chat_id)
+   select w.id,0,'DELIVERED','999','12345' from signal_publication_work w join canonical_lifecycle_events c on c.id=w.entity_id
+   where w.destination='vip_crypto' and c.payload->>'event_type'='ACTIVE'`);
+  const advance=async(s:typeof items[0]['initial'],f:ReturnType<typeof feed>,t:number)=>{
+   await db.query("select set_config('fixture.ai.now',$1,false)",[new Date(t).toISOString()]);
+   const {state,events}=advanceAiOpportunity(first,s,f,t);
+   const receipt=await row(db,"select advance_ai_opportunity($1,$2,$3,$4,$5) v",[first.id,first.provenance.planHash,s.version,JSON.stringify(state),JSON.stringify(events)]);
+   assert.equal(receipt.v.state,'SAVED');
+   await row(db,"select publish_ai_opportunity_events($1)",[first.id]);
+   return state;
+  };
+  const held=await advance(items[0].initial,{...feed(first,now+1000,[]),error:'UNAVAILABLE'},now+1000);
+  const alert=await row(db,"select ai_opportunity_publication_truth(id,'admin') a,ai_opportunity_publication_truth(id,'vip_crypto') v from ai_opportunity_events where event_type='DATA_GAP'");
+  assert.equal(alert.a.allowed,true);assert.equal(alert.v.allowed,false);
+  const t=SOURCE_AT+300000;
+  await advance(held,feed(first,t,[bar(t,100,107,99,106)]),t);
+  assert.equal((await truth('TP1')).allowed,true);
+  assert.equal((await row(db,"select count(*) n from hashibot_private.ai_daily_admissions where consumer='vip_crypto'")).n,5);
  }else assert.equal((await row(db,"select count(*) n from signal_publication_work where event_type='AI_OPPORTUNITY'")).n,0);
  }finally{await db.close();}
 });
 test('Nairobi slot locks are per room/account, retry safe, persist after closure and have no client grants',async()=>{
  const db=await fixture();try{
+ for(const s of ['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT','BTCUSDT']){
+  const factors=exposureFactors(s);
+  assert.deepEqual((await row(db,'select ai_capacity_exposure_factors($1) f',[s])).f,factors);
+  assert.ok(factors.includes('CURRENCY_USD'));
+ }
  const claim=async(k:string,id:string,bonus=false)=>(await row(db,'select hashibot_private.ai_take_slot($1,$2,$3,$4) ok',[k,id,k.startsWith('vip')?null:'decision'+id,bonus])).ok;
  const ids=Array.from({length:7},()=>crypto.randomUUID());
  for(const id of ids.slice(0,5))assert.equal(await claim('vip_crypto',id),true);
@@ -107,6 +142,11 @@ test('user-scoped watchlists cannot approve permissions or budget, stale proof b
  const permitted=async(m:string,s:string)=>(await row(db,'select hashibot_private.ai_market_allowed(a,$2,$3) v from connected_execution_accounts a where id=$1',[a,m,s])).v;
  assert.equal(await permitted('forex','GBPUSDUSDT'),false);
  assert.equal(await permitted('crypto','BTCUSDT'),true);assert.equal(await permitted('crypto','ETHUSDT'),false);
+ await row(db,"select admin_bybit_policy($1,true,'GBPUSDUSDT','fixture-verified')",[a]);
+ assert.equal(await permitted('forex','GBPUSDUSDT'),true);
+ await db.query("update connected_execution_accounts set credential_ref='different-fixture' where id=$1",[a]);
+ assert.equal(await permitted('forex','GBPUSDUSDT'),false);
+ assert.equal((await row(db,'select my_bybit_watchlist($1) v',[a])).v.bonus,false);
  }finally{await db.close();}
 });
 test('free alone cannot keep paid discovery awake and a new day restores VIP demand',async()=>{
@@ -121,5 +161,35 @@ test('free alone cannot keep paid discovery awake and a new day restores VIP dem
  assert.equal((await demand()).length,0);
  await db.exec("select set_config('fixture.ai.now','2030-01-01T21:00:00Z',false)");
  assert.ok((await demand()).length>0);
+ }finally{await db.close();}
+});
+test('reservation trigger keeps manual exits counted and requires verified daily trading cash flows for bonus readiness',async()=>{
+ const db=await fixture();try{
+ const id=await configuredProfileAccount(db,{running:false});
+ // Simulate the output of the existing execution commit without placing an order.
+ await db.exec(`create temp table fixture_slots(decision_id text,execution_account_id uuid,customer_id uuid,signal_id uuid,
+ execution_plan_id text,state text,risk_amount numeric);
+ create trigger test_reservation after insert or update of state on fixture_slots for each row execute function hashibot_private.ai_entry_slot();`);
+ const insert=async()=>db.query("insert into fixture_slots select gen_random_uuid()::text,id,customer_id,gen_random_uuid(),gen_random_uuid()::text,'RESERVED',5 from connected_execution_accounts where id=$1",[id]);
+ for(let i=0;i<3;i++)await insert();
+ await db.exec("update fixture_slots set state='OBSERVED';update fixture_slots set state='RELEASED'");
+ await assert.rejects(insert(),/DAILY_LIMIT/);
+ await db.query(`update connected_execution_accounts set policy_overrides=jsonb_set(policy_overrides,'{ai_execution,personal_capital}',
+ '{"baselineId":"fixture","baselineAt":"2029-12-31T00:00:00Z"}') where id=$1`,[id]);
+ const ledger=(await row(db,`insert into ai_native_ledger_archives(scope_key,customer_id,execution_account_id,provider,environment,provider_account_id,
+  provider_account_identity,execution_instance_id,credential_ref,baseline_id,baseline_at,baseline_balance,currency,covered_through,reconciled_through,high_water_through)
+  select 'fixture',customer_id,id,'BYBIT','DEMO',account_id,provider_account_identity,execution_instance_id,credential_ref,'personal:fixture',
+  '2029-12-31T00:00:00Z',5000,'USDT',fixture_ai_now(),fixture_ai_now(),fixture_ai_now() from connected_execution_accounts where id=$1 returning id`,[id])).id;
+ const cash=async(k:string,v:number)=>db.query("insert into ai_native_ledger_events values($1,'CASH',gen_random_uuid()::text,fixture_ai_now(),$2,$3,false,'{}','fixture',fixture_ai_now())",[ledger,k,v]);
+ await db.exec("set request.jwt.claim.sub='11111111-1111-4111-8111-111111111111'");
+ const status=async()=>(await row(db,"select my_bybit_watchlist($1) v",[id])).v;
+ await cash('DEPOSIT',1000);await cash('TRADING',-3);
+ assert.equal((await status()).confirmed,3);assert.equal((await status()).net,-3);
+ await cash('TRADING',8);assert.equal((await status()).bonusReady,false);
+ await row(db,'select admin_bybit_policy($1,true)',[id]);
+ assert.equal((await status()).bonusReady,true);
+ await assert.rejects(insert(),/DAILY_LIMIT/); // no ranked plan or objective receipt
+ await db.exec("select set_config('fixture.ai.now','2030-01-01T09:10:00Z',false)");
+ assert.equal((await status()).bonusReady,false);
  }finally{await db.close();}
 });

@@ -2,6 +2,10 @@ export interface RiskPosition {symbol:string;open_risk_pct:number;}
 /** Conservative shared risk factors, not estimated correlation coefficients or synthetic hedges. */
 export function exposureFactors(symbol:string):string[]{
  const s=symbol.toUpperCase().replace(/[^A-Z0-9]/g,'');
+ // The underlying currency or metal and the common dollar settlement
+ // both contribute to correlated exposure across a Personal account.
+ if(['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'].includes(s))
+  return ['USD_QUOTE','CURRENCY_USD','CURRENCY_'+(s==='USDJPYUSDT'?'JPY':s.slice(0,3))];
  if(s.endsWith('USDT'))return ['CRYPTO_MARKET','USD_QUOTE','CURRENCY_USD'];
  const pair=/^([A-Z]{3})([A-Z]{3})/.exec(s);
  const currencies=new Set(['USD','EUR','GBP','JPY','AUD','CAD','NZD','CHF','XAU','XAG']);

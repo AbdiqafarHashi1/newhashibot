@@ -63,8 +63,15 @@ select pg_temp.patch_original('hashibot_private.ai_paid_demand_guard()',
  d:=public.ai_consumer_profile_demand$s$);
 select pg_temp.patch_original('public.admin_original_status()',
  $s$'workers',(select$s$,
- $s$'sources',(select jsonb_agg(jsonb_build_object('venue',k,'licensed',coalesce(r.valid_until>clock_timestamp(),false),
+ $s$'model',(select model from phase_o_agent_configurations where role='CONTENT_PROOF' and provider='openai'),
+ 'sources',(select jsonb_agg(jsonb_build_object('venue',k,'licensed',coalesce(r.valid_until>clock_timestamp(),false),
  'status',h.status,'observed',h.observed,'calls',h.calls,'weight',h.weight,'reason',h.receipt->>'reason',
  'lastGood',h.receipt->'lastGood','endpoints',h.receipt->'calls')) from unnest(array['BYBIT','BINANCE']) k
  left join ai_market_health h on h.venue=k left join ai_market_rights r on r.venue=k),
  'workers',(select$s$);
+
+-- Use the owner's lower-cost configured OpenAI model for Bybit discovery only.
+-- Other operations keep their existing tier. No automatic escalation on errors.
+select pg_temp.patch_original('public.reserve_ai_generation(text,text,text,text,text,text,text,integer,integer,uuid,uuid)',
+ $s$p_model_tier='deep' and p_max_output_tokens<=program.max_output_tokens$s$,
+ $s$p_model_tier=case when program.bybit_first then 'routine' else 'deep' end and p_max_output_tokens<=program.max_output_tokens$s$);

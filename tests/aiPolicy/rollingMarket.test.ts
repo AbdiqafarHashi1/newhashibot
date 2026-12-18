@@ -90,3 +90,23 @@ test('single USD-M shadow batch remains analysis only and cannot initialize a li
  const primary=await packet();
  assert.ok(JSON.stringify(aiOpportunityWirePayload(primary.input)).length<50000);
 });
+
+test('maximum rotation covers 8 assets and 40 series in one bounded input',async t=>{
+ const {publicMock}=await import('./gptFirst.fixtures.ts');
+ const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','LINKUSDT','TRXUSDT'];
+ let reads=0;
+ const assets=await Promise.all(symbols.map(async s=>{
+  const reader=bybitMarketReader(async url=>{reads++;return publicMock(url);},()=>now);
+  const acquired=await Promise.all((['5m','15m','1h','4h'] as const).map(async frame=>{
+   const r=await reader.load({...row,symbol:s,source_symbol:s},frame);
+   return {observation:r.observation!,error:r.error,bars:r.feed.bars};
+  }));
+  const triggers=acquired.slice(0,3).map(a=>a.observation);
+  return {triggers,multi:buildAiMultiTimeframeContext(acquired,triggers,now),context:await reader.context(s)};
+ }));
+ const input=await buildAiOpportunityInput(assets.flatMap(a=>a.triggers),{...opportunityPolicy(),bybit_first:true},now,
+  {...opportunityConsumerOptions(symbols),requested:8,failed:[],multiTimeframe:assets.map(a=>a.multi),bybit:assets.map(a=>a.context)});
+ const bytes=new TextEncoder().encode(JSON.stringify(aiOpportunityWirePayload(input))).length;
+ t.diagnostic(reads+' GETs in a cold fixture. '+bytes+' wire bytes.');
+ assert.equal(reads,56);assert.ok(bytes<110000);assert.equal(input.observations.length,24);
+});

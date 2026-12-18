@@ -53,6 +53,7 @@ set search_path=pg_catalog,public,hashibot_private as $$
  select sum(e.amount) from ai_native_ledger_archives h join ai_native_ledger_events e on e.archive_id=h.id
  where h.customer_id=a.customer_id and h.execution_account_id=a.id and h.execution_instance_id=a.execution_instance_id
  and h.credential_ref=a.credential_ref and h.provider='BYBIT' and h.environment=upper(a.environment)
+ and h.baseline_id='personal:'||(a.policy_overrides#>>'{ai_execution,personal_capital,baselineId}')
  and h.baseline_at=(a.policy_overrides#>>'{ai_execution,personal_capital,baselineAt}')::timestamptz
  and h.baseline_at<=ai_day()::timestamp at time zone 'Africa/Nairobi'
  and not h.reconciliation_required and h.reconciled_through=h.covered_through and h.high_water_through=h.covered_through
@@ -140,9 +141,21 @@ begin
  and exists(select 1 from ai_bybit_permissions p where p.account_id=a.id and p.customer_id=a.customer_id and p.instance_id=a.execution_instance_id
   and p.environment=a.environment and p.symbol=s and p.valid_until>clock_timestamp());
 end$$;
+-- Reuse the ledger's account/credential/phase baseline verification. A bad
+-- connection can remove only its own demand, never another customer's.
+create function hashibot_private.ai_baseline_ready(a public.connected_execution_accounts) returns boolean
+ language plpgsql stable set search_path=pg_catalog,public as $$
+begin
+ if lower(a.provider)<>'bybit' then return true;end if;
+ if not exists(select 1 from risk_acknowledgements k where k.customer_id=a.customer_id and k.execution_account_id=a.id) then return false;end if;
+ perform public.ai_native_ledger_scope(a.id,a.customer_id);
+ return true;
+exception when others then return false;
+end$$;
+revoke all on function hashibot_private.ai_baseline_ready(public.connected_execution_accounts) from public,anon,authenticated,service_role;
 create function hashibot_private.ai_remaining(a public.connected_execution_accounts) returns boolean language sql stable
 set search_path=pg_catalog,public,hashibot_private as $$
- select a.monitor_enabled and a.last_synchronized_at<=clock_timestamp()
+ select a.monitor_enabled and ai_baseline_ready(a) and a.last_synchronized_at<=clock_timestamp()
  and not exists(select 1 from ai_execution_reservations where execution_account_id=a.id and state='UNCERTAIN')
  and (select coalesce(sum(position_slots),0) from ai_execution_reservations where execution_account_id=a.id and state<>'RELEASED')
  < least(coalesce((a.policy_overrides#>>'{policy_configuration,maxConcurrentPositions}')::int,1),
