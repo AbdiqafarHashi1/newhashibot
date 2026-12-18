@@ -4,6 +4,7 @@ import {PERSONAL_RISK_PROFILES,personalRiskProfile,validatePersonalGrowthScope,c
 import {houseMoneyRisk,equityMode,topHourlyConfig,type HouseMoneyFacts} from './house-money-risk.ts';
 import {rotationEntry} from './conditional-market.ts';
 import {portfolioRiskGate} from './portfolio-exposure.ts';
+import {AI_PERSONAL_DEMO_RISK_BOUNDS,assertAiPersonalDemoRiskAuthority,type AiPersonalDemoRiskAuthority,type AiPersonalDemoRiskPolicy} from './ai-personal-demo-risk.ts';
 /** Phase D multi-tenant authority. Pure decision code only; it never submits orders. */
 import {accountPerformanceGate,type LossResponsePolicy,type AccountPerformanceEvidence} from "./account-performance-policy.ts";
 import { decideAccountExecution, type AccountRuntimeControl } from "./account-execution-controller.ts";
@@ -53,6 +54,8 @@ export interface PolicyConfiguration {
 }
 
 export interface AccountEvaluationInput {
+  /** Canonical saved AI approval; scope is checked against the actual observed context. */
+  readonly aiPersonalDemoRiskPolicy?: AiPersonalDemoRiskPolicy;
   readonly historicalResearch?: true;
   readonly liveAuthorization?: {execution_account_id:string;customer_id:string;expires_at:string;maximum_equity:number;maximum_risk_pct:number;consent_version?:string};
   /** A separate, validated account trial may only tighten the resulting risk. */
@@ -75,6 +78,7 @@ export interface AccountEvaluationInput {
 }
 
 export interface AccountDecisionRecord {
+  readonly aiPersonalRisk?: Readonly<{profile:string;approvalId:string;capitalPolicyVersion:number}>;
   readonly aiAdmission?: ReturnType<typeof import("./ai-execution-admission.ts").aiAdmissionReceipt>;
   readonly authorityVersion: typeof ACCOUNT_POLICY_AUTHORITY_VERSION;
   readonly decisionId: string;
@@ -120,12 +124,16 @@ function bounded(name: string, value: number, maximum: number): number {
   return value;
 }
 
-export function resolveVersionedAccountPolicy(account: OwnedExecutionAccount, base: AccountPolicy, config: PolicyConfiguration, historicalResearch=false): AccountPolicy {
+export function resolveVersionedAccountPolicy(account: OwnedExecutionAccount, base: AccountPolicy, config: PolicyConfiguration, historicalResearch=false, aiDemoRisk?:AiPersonalDemoRiskAuthority): AccountPolicy {
   if (account.policyProfileId !== base.policy_id || account.policyVersion !== base.policy_version) throw new Error("POLICY_LINEAGE_MISMATCH");
   if (account.provider !== base.provider || account.accountType !== base.account_type) throw new Error("POLICY_ACCOUNT_MISMATCH");
   if(historicalResearch&&(account.customerId!=='isolated-research-customer'||!account.immutableIdentity?.startsWith('historical:')))throw Error('ISOLATED_RESEARCH_POLICY_REQUIRED');
   if((config.historicalPropStudy||config.historicalStaticBasis||base.historical_static_loss_basis)&&!historicalResearch)throw Error("ISOLATED_RESEARCH_POLICY_REQUIRED");
   if(config.historicalStaticBasis&&!config.historicalPropStudy)throw Error("EXPLICIT_PROP_STUDY_REQUIRED");
+  if(aiDemoRisk){
+   assertAiPersonalDemoRiskAuthority(aiDemoRisk,account);
+   if(historicalResearch||config.houseMoney||personalRiskProfile(config.personalRiskProfile)!=='STANDARD'||config.preset!=='GROWTH')throw Error('AI_ACCOUNT_RISK_PROFILE_CONFIGURATION_REQUIRED');
+  }
   const declaredLimit = presetBounds[config.preset];
   const instant=account.accountType==='PROP_INSTANT';
   const limit=instant?{...declaredLimit,risk:.35,open:.7,daily:1.5,total:5,positions:2}:historicalResearch&&config.preset==='PROP_SAFE'?{...declaredLimit,risk:1,leverage:10}:declaredLimit;
@@ -133,12 +141,12 @@ export function resolveVersionedAccountPolicy(account: OwnedExecutionAccount, ba
   const dynamic=config.houseMoney==='house-money/v1';
   const growth=personalRiskProfile(config.personalRiskProfile);if(growth!=='STANDARD'&&(account.accountType!=='PERSONAL'||!dynamic))throw Error('PERSONAL_GROWTH_DYNAMIC_PERSONAL_REQUIRED');
   const growthBounds=growth==='STANDARD'?null:{...PERSONAL_RISK_PROFILES[growth],leverage:account.provider.startsWith('MT5')?100:15};
-  const cap=instant?limit:growthBounds?{...limit,open:growthBounds.open,risk:growthBounds.risk,daily:growthBounds.daily,total:growthBounds.peak,leverage:growthBounds.leverage}:dynamic?{...limit,open:account.accountType==='PERSONAL'?6:2,risk:account.accountType==='PERSONAL'?2.25:1,daily:4,total:account.accountType==='PERSONAL'?18:account.accountType==='PROP_FUNDED'?8:7.5}:study?{risk:2,open:3,leverage:30,positions:3,daily:4.5,total:9}:limit;
+  const cap=aiDemoRisk?{risk:Math.min(AI_PERSONAL_DEMO_RISK_BOUNDS.risk,base.max_risk_per_trade_pct),open:Math.min(AI_PERSONAL_DEMO_RISK_BOUNDS.open,base.max_portfolio_risk_pct),daily:Math.min(AI_PERSONAL_DEMO_RISK_BOUNDS.daily,base.max_daily_drawdown_pct),total:Math.min(AI_PERSONAL_DEMO_RISK_BOUNDS.total,base.max_total_drawdown_pct),positions:Math.min(AI_PERSONAL_DEMO_RISK_BOUNDS.positions,base.max_open_positions_total),leverage:Math.min(AI_PERSONAL_DEMO_RISK_BOUNDS.leverage,base.max_leverage_allowed)}:instant?limit:growthBounds?{...limit,open:growthBounds.open,risk:growthBounds.risk,daily:growthBounds.daily,total:growthBounds.peak,leverage:growthBounds.leverage}:dynamic?{...limit,open:account.accountType==='PERSONAL'?6:2,risk:account.accountType==='PERSONAL'?2.25:1,daily:4,total:account.accountType==='PERSONAL'?18:account.accountType==='PROP_FUNDED'?8:7.5}:study?{risk:2,open:3,leverage:30,positions:3,daily:4.5,total:9}:limit;
   const risk = bounded("riskPerTradePct", config.riskPerTradePct ?? (growthBounds?.risk??limit.risk), cap.risk);
   const open = bounded("maxOpenRiskPct", config.maxOpenRiskPct ?? (dynamic?cap.open:limit.open), cap.open);
   bounded("maxCorrelatedRiskPct",config.maxCorrelatedRiskPct??open,open);
   const leverage = bounded("maxLeverage", config.maxLeverage ?? (growthBounds?.leverage??(config.preset === "PROP_SAFE" ? 5 : limit.leverage)), cap.leverage);
-  const positions = bounded("maxConcurrentPositions", config.maxConcurrentPositions ?? (growthBounds?3:config.preset === "PROP_SAFE" ? 2 : limit.positions), growthBounds?3:limit.positions);
+  const positions = bounded("maxConcurrentPositions", config.maxConcurrentPositions ?? (aiDemoRisk?cap.positions:growthBounds?3:config.preset === "PROP_SAFE" ? 2 : limit.positions), aiDemoRisk?cap.positions:growthBounds?3:limit.positions);
   if (!Number.isSafeInteger(positions)) throw new Error('POLICY_BOUND_VIOLATION:maxConcurrentPositions');
   const daily = bounded("maxDailyDrawdownPct", dynamic?Math.min(config.maxDailyDrawdownPct??cap.daily,cap.daily):(config.maxDailyDrawdownPct ?? limit.daily), cap.daily);
   const total = bounded("maxTotalDrawdownPct", dynamic?Math.min(config.maxTotalDrawdownPct??cap.total,cap.total):(config.maxTotalDrawdownPct ?? limit.total), cap.total);
@@ -157,7 +165,7 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
   const growthBounds=growth==='STANDARD'?null:PERSONAL_RISK_PROFILES[growth];
   const performance=accountPerformanceGate({policy:dynamic?undefined:input.configuration.lossResponse,evidence:input.performanceEvidence,customerId:input.account.customerId,accountId:input.account.id,provider:input.account.provider,evaluatedAt:input.evaluatedAt,dailyDrawdownPct:input.context.daily_drawdown.current_drawdown_pct});
   if(input.historicalResearch&&(input.account.customerId!=='isolated-research-customer'||!input.account.immutableIdentity.startsWith('historical:')||input.context.environment!=='DEMO'))throw Error('ISOLATED_RESEARCH_POLICY_REQUIRED');
-  const approvedPolicy = resolveVersionedAccountPolicy(input.account, input.basePolicy, input.configuration,input.historicalResearch===true);
+  const approvedPolicy = resolveVersionedAccountPolicy(input.account, input.basePolicy, input.configuration,input.historicalResearch===true,input.aiPersonalDemoRiskPolicy?{policy:input.aiPersonalDemoRiskPolicy,context:input.context}:undefined);
   let policy=performance.riskMultiplier>0&&performance.riskMultiplier<1?composeAccountPolicy(approvedPolicy,{max_risk_per_trade_pct:approvedPolicy.max_risk_per_trade_pct*performance.riskMultiplier}):approvedPolicy;
   if(input.product.endsWith('PROP'))policy=composeAccountPolicy(policy,{max_daily_drawdown_pct:Math.min(policy.max_daily_drawdown_pct,4)});
   const rotation=rotationEntry(input.signal.symbol,input.evaluatedAt,input.account.provider.startsWith('MT5')&&input.configuration.allowedSymbols?.includes(input.signal.symbol)===true,growth!=='STANDARD',input.signal.ai_management?input.signal.ai_market:undefined);
@@ -200,7 +208,7 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
   const positionPlan = decision === "ALLOW" || decision === "REDUCE" ? brain.createPositionPlan(brainDecision, input.signal, brainContext, policy) : null;
   if(growthBounds&&positionPlan&&(!Number.isFinite(positionPlan.required_margin)||(positionPlan.required_margin+input.context.used_margin)>input.context.equity*.5)){decision='BLOCK';reasons=Object.freeze([...reasons,'PERSONAL_GROWTH_MARGIN_BUDGET']);}
   if((decision==="ALLOW"||decision==="REDUCE")&&(!positionPlan||!Number.isFinite(positionPlan.quantity)||positionPlan.quantity<=0)){decision='BLOCK';reasons=Object.freeze([...reasons,'APPROVED_POSITION_PLAN_UNAVAILABLE']);}
-  return Object.freeze({ ...(house?{...house,applied_risk_pct:decision==='ALLOW'||decision==='REDUCE'?brainDecision.authorized_risk_pct:0,block_reason:house.block_reason??(decision==='BLOCK'||decision==='LOCK'?reasons.join(','):null)}:{}),authorityVersion: ACCOUNT_POLICY_AUTHORITY_VERSION, decisionId: `decision_${stableId(lineage)}`, customerId: input.account.customerId, accountId: input.account.id, immutableAccountIdentity: input.account.immutableIdentity, signalId: input.signal.signal_id, decision, reasonCodes: reasons, ruleDiagnostics: Object.freeze(brainDecision.rule_violations.map(v=>Object.freeze({ruleId:v.rule_id,category:v.rule_category,severity:v.severity,message:v.message}))), authorizedRiskPct: decision === "ALLOW" || decision === "REDUCE" ? brainDecision.authorized_risk_pct : 0, brainFamily: input.account.accountType === "PERSONAL" ? "PERSONAL" : "PROP", brainProvider: brain.provider, brainVersion: brain.brain_version, policyProfileId: policy.policy_id, policyVersion: policy.policy_version, configuration: freezeConfig(input.configuration), evaluatedAt: input.evaluatedAt, executionIntent: positionPlan && (decision==="ALLOW"||decision==="REDUCE") ? Object.freeze({ intentId: `intent_${stableId([...lineage, "intent"])}`, accountId: input.account.id, customerId: input.account.customerId, signalId: input.signal.signal_id, approvedQuantity: positionPlan.quantity, positionPlan }) : null });
+  return Object.freeze({ ...(input.aiPersonalDemoRiskPolicy?{aiPersonalRisk:{profile:input.aiPersonalDemoRiskPolicy.risk_profile!,approvalId:input.aiPersonalDemoRiskPolicy.personal_capital!.approvalId,capitalPolicyVersion:input.aiPersonalDemoRiskPolicy.personal_capital!.scope.capitalPolicyVersion}}:{}),...(house?{...house,applied_risk_pct:decision==='ALLOW'||decision==='REDUCE'?brainDecision.authorized_risk_pct:0,block_reason:house.block_reason??(decision==='BLOCK'||decision==='LOCK'?reasons.join(','):null)}:{}),authorityVersion: ACCOUNT_POLICY_AUTHORITY_VERSION, decisionId: `decision_${stableId(lineage)}`, customerId: input.account.customerId, accountId: input.account.id, immutableAccountIdentity: input.account.immutableIdentity, signalId: input.signal.signal_id, decision, reasonCodes: reasons, ruleDiagnostics: Object.freeze(brainDecision.rule_violations.map(v=>Object.freeze({ruleId:v.rule_id,category:v.rule_category,severity:v.severity,message:v.message}))), authorizedRiskPct: decision === "ALLOW" || decision === "REDUCE" ? brainDecision.authorized_risk_pct : 0, brainFamily: input.account.accountType === "PERSONAL" ? "PERSONAL" : "PROP", brainProvider: brain.provider, brainVersion: brain.brain_version, policyProfileId: policy.policy_id, policyVersion: policy.policy_version, configuration: freezeConfig(input.configuration), evaluatedAt: input.evaluatedAt, executionIntent: positionPlan && (decision==="ALLOW"||decision==="REDUCE") ? Object.freeze({ intentId: `intent_${stableId([...lineage, "intent"])}`, accountId: input.account.id, customerId: input.account.customerId, signalId: input.signal.signal_id, approvedQuantity: positionPlan.quantity, positionPlan }) : null });
 }
 
 /** Safe customer/admin projection; credentials can never enter a read model. */

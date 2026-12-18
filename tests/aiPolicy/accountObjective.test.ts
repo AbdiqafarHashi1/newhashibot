@@ -6,6 +6,7 @@ import { aiOpportunityHash, type AiOpportunityPlan } from '../../supabase/functi
 import { deriveAccountObjectiveEvidence, type AccountObjectiveEvidenceInput } from '../../supabase/functions/_shared/account-objective-evidence.ts';
 import { decideAccountObjective, planAccountObjective, type AccountObjectiveCandidate, type AccountObjectivePlannerInput } from '../../supabase/functions/_shared/account-objective-planner.ts';
 import { parseAiExecutionAccountPolicy } from '../../supabase/functions/_shared/ai-execution-account-policy.ts';
+import {evaluatePersonalCapitalEnvelope,type PersonalCapitalApproval} from '../../supabase/functions/_shared/personal-capital-envelope.ts';
 
 const NOW = '2026-12-14T12:00:20.000Z';
 const OBSERVED = '2026-12-14T12:00:15.000Z';
@@ -76,6 +77,21 @@ test('funded 2/3/4/5 percent harvest pauses new entries separately from unconfir
     const x = facts('FUNDED'); x.policy.harvest_target_pct = pct; profit(x, pct * 100);
     const r = await planAccountObjective(await input(x)); assert.equal(r.accountDecision, 'PAUSE'); assert.deepEqual(r.reasonCodes, ['HARVEST_TARGET_REACHED_STOP_NEW_ENTRIES']); assert.equal(r.decisions[0].harvestProgressPct, 100); assert.equal(r.decisions[0].providerRewardConfirmed, null); assert.equal(r.decisions[0].existingManagementAffected, false);
   }
+});
+test('Personal realized profit above five percent keeps qualifying entries available without a funded harvest stop',async()=>{
+ const x=facts();Object.assign(x.scope,{accountMode:'PERSONAL',provider:'MT5_PERSONAL'});Object.assign(x.policy,{objective:'PERSONAL_GROWTH'});
+ x.context={...x.context,provider:'MT5_PERSONAL',account_type:'PERSONAL'};x.program=null;
+ Object.assign(x.phase,{scope:{...x.scope},phase:'PERSONAL',programId:'PERSONAL'});x.ledger!.scope={...x.scope};x.risk.scope={...x.scope};
+ profit(x,600);
+ const cs={accountId:x.scope.accountId,customerId:x.scope.customerId,accountType:'PERSONAL' as const,provider:'MT5_PERSONAL' as const,environment:'DEMO' as const,accountCurrency:'USD' as const,accountPolicyVersion:x.scope.accountPolicyVersion,capitalPolicyVersion:1};
+ const approval:PersonalCapitalApproval={scope:cs,approvalId:'personal-approval',approvedBy:'owner',approvedAt:x.phase.startedAt,baselineId:'baseline-1',baselineAt:x.phase.startedAt,baselineCashBalanceAmount:10000,approvedPrincipalAmount:10000,riskPerTradePct:1,profitReinvestmentFraction:1,maximumTradingCapitalAmount:100000,hardPerTradeRiskAmount:1000,hardPortfolioRiskAmount:5000,hardDailyLossAmount:6000,maximumMarginUtilizationPct:30,minimumFreeMarginReservePct:25,maximumCryptoLeverage:20,maximumGrossExposureMultiple:6,maximumConcurrentPositions:2};
+ x.policy.personal_capital=approval;
+ const capital=evaluatePersonalCapitalEnvelope({scope:cs,approval,snapshot:{scope:cs,snapshotId:x.snapshotId,observedAt:OBSERVED,balance:10600,equity:10600,balanceCreditAmount:0,equityCreditAmount:0,freeMargin:10600,usedMargin:0,reservedMarginAmount:0,openRiskAmount:0,pendingRiskAmount:0,uncertainRiskAmount:0,dailyLossUsedAmount:0,grossNotionalAmount:0,reservedNotionalAmount:0,activeOrReservedPositionCount:0,supportedMaximumPositions:2,exposureComplete:true,accountLeverage:20,accountToUsdRate:1,conversionEvidenceId:'native-usd'},settledProfit:{scope:cs,receiptId:'ledger-1',baselineId:approval.baselineId,baselineAt:approval.baselineAt,through:OBSERVED,complete:true,cashflowsReconciled:true,feesIncluded:true,fundingAndSwapIncluded:true,netTradingPnlAmount:600,depositsAmount:0,withdrawalsAmount:0,nonTradingAdjustmentsAmount:0}},Date.parse(NOW));
+ const plannerInput=await input(x);plannerInput.candidates[0].personalCapital=capital;
+ const result=await planAccountObjective(plannerInput);
+ assert.ok(['TAKE','REDUCE'].includes(result.accountDecision),JSON.stringify(result));assert.equal(result.decisions[0].phase,'PERSONAL');
+ assert.equal(result.decisions[0].harvestProgressPct,null);assert.equal(result.decisions[0].remainingTargetAmount,null);
+ x.context={...x.context,equity:x.risk.maximumFloorAmount!};assert.equal((await planAccountObjective(await input(x))).accountDecision,'PAUSE','loss protections still bind');
 });
 test('Instant default five percent does not silently reuse the old three percent objective', async () => {
   const x = facts('INSTANT'); profit(x, 300); const before = await planAccountObjective(await input(x)); assert.ok(['TAKE', 'REDUCE'].includes(before.accountDecision)); assert.equal(before.decisions[0].remainingTargetAmount, 200);

@@ -11,6 +11,7 @@ import type {EligibilityDecision} from './trading-domain/production-eligibility-
 import {assessAiExecutionCapacity,resolveAiCapacityPolicy,type AiCapacityReceipt} from './ai-execution-capacity.ts';
 import {aiConsumerProfileForAccount,aiConsumerProfilePlanReasons,type AiConsumerProfileId} from './ai-consumer-profiles.ts';
 import {parseAiConsumerCatalog} from './ai-consumer-catalog.ts';
+import {assessAiAPlusEntry,type AiEntryQualityReceipt} from './ai-entry-quality.ts';
 
 export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{policy:AiExecutionAccountPolicy;plan:AiOpportunityPlan}> {
  const policy=parseAiExecutionAccountPolicy(x?.account?.policy_overrides?.ai_execution);assertAiPolicyAccountScope(policy,x.account);
@@ -53,6 +54,7 @@ export interface AiExecutionAdmission {
  personalInput:PersonalCapitalInput|null;candidate:PersonalCapitalCandidate|null;
  cost:any;minimumQuantity:number;observedEntry:number;
  evaluatedAt:string;
+ entryQuality?:AiEntryQualityReceipt;
  objectiveCandidate?:AccountObjectiveCandidate;objectiveEvidence?:ReturnType<typeof deriveAccountObjectiveEvidence>;
 }
 /** Bound server evidence -> account objective -> sole Capital Manager constraints. No order is sent here. */
@@ -128,6 +130,11 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   const perQuantity=slDistance*riskPerPriceUnit+cost.costPerQuantity,step=(spec.kind==='MT5'?spec.lot_step:spec.quantity_step)*aiExitQuantityMultiplier(plan),minQty=spec.kind==='MT5'?spec.minimum_lot:spec.minimum_quantity,notionalPerQuantity=price*(spec.kind==='MT5'?spec.contract_size:spec.contract_multiplier)*(spec.quote_to_account_conversion??(spec.account_currency===spec.quote_currency?1:NaN));
   const minEntryNotional=spec.kind==='MT5'?0:spec.minimum_notional*(spec.quote_to_account_conversion??1),minExit=Number(cost.minimumClosingQuantity),minExitNotional=Number(cost.minimumClosingNotionalAmount);
   if(!positive(step)||!positive(notionalPerQuantity)||![minExit,minExitNotional].every(n=>finite(n)&&n>=0))throw Error('AI_WHOLE_PLAN_PROVIDER_MINIMUMS_REQUIRED');
+  if(policy.quality_profile==='A_PLUS_V1'){
+   out.entryQuality=assessAiAPlusEntry({plan,entryPrice:price,stopPrice:x.signal.stop_loss,tp1Price:x.signal.tp1,tp2Price:x.signal.tp2,
+    bid:quote.bid,ask:quote.ask,sourceToExecutionRate:rate,riskPerPriceUnit,costPerQuantity:cost.costPerQuantity});
+   out.reasons.push(...out.entryQuality.reasonCodes);
+  }
   const fractions=plan.management.kind==='FULL_TARGET'?[1]:[plan.management.tp1Fraction,1-plan.management.tp1Fraction];
   const minimum=Math.ceil(Math.max(minQty,minEntryNotional/notionalPerQuantity,...fractions.map(f=>Math.max(minExit,minExitNotional/notionalPerQuantity)/f))/step-1e-10)*step;out.minimumQuantity=minimum;
   let riskAmount=Math.min(c.balance*Number(x.assignment?.risk_preference??x.policy?.max_risk_per_trade_pct)/100,Number(evidence.state==='VERIFIED'?evidence.evidence.riskHeadroomAmount:0));
@@ -154,7 +161,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
  return out;
 }
 
-export function aiAdmissionReceipt(a:AiExecutionAdmission){return {schema:'ai-execution-admission/v1',opportunityId:a.plan?.id,planHash:a.plan?.provenance.planHash,sourceVersion:a.policy?.version,assetEligibility:a.assetEligibility,profileSuitability:a.profileSuitability,objective:a.objective,capital:a.capital,capacity:a.capacity,personalCapital:a.personalCapital};}
+export function aiAdmissionReceipt(a:AiExecutionAdmission){return {schema:'ai-execution-admission/v1',opportunityId:a.plan?.id,planHash:a.plan?.provenance.planHash,sourceVersion:a.policy?.version,assetEligibility:a.assetEligibility,profileSuitability:a.profileSuitability,...(a.entryQuality?{entryQuality:a.entryQuality}:{}),objective:a.objective,capital:a.capital,capacity:a.capacity,personalCapital:a.personalCapital};}
 
 /** Independently checks the sized whole-plan proposal against the Personal capital envelope. */
 export function validateAiPersonalPosition(a:AiExecutionAdmission,x:any,p:PositionPlan,now=Date.now()){

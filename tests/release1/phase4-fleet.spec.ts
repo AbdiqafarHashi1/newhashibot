@@ -33,7 +33,7 @@ async function ordinaryReply(route: Route, url: URL) {
     if (body.action === 'admin_strategy_choices') return route.fulfill({json: {state: 'LOADED', data: [], released_ids: [], owner_approved_ids: []}});
     if (body.action === 'admin_account_detail') return route.fulfill({json: {state: 'LOADED', data: {
       observedAt: new Date().toISOString(), source: 'Browser fixture only', finance: {balance: 1000, equity: 1000},
-      positions: [], orders: [], outcomes: [], entitlements: [], decisions: [],
+      positions: [], orders: [], outcomes: [], entitlements: [], decisions: [], incidents: [],
     }}});
     return route.fulfill({json: {state: 'LOADED', data: {}}});
   }
@@ -234,6 +234,8 @@ test('AI account drafts save with a scoped revision and baseline confirmation ke
   const controls = page.getByRole('region', {name: 'AI account execution controls'});
   await expect(controls.getByText('Source: AI-generated only', {exact: true})).toBeVisible();
   await expect(controls.getByText('Policy revision 2', {exact: true})).toBeVisible();
+  await expect(controls.getByLabel('Entry quality filter', {exact: true})).toHaveCount(0);
+  await expect(controls.getByLabel('Demo capital profile', {exact: true})).toHaveCount(0);
   await controls.getByLabel('Watched assets', {exact: true}).selectOption('ALLOWLIST');
   await controls.getByLabel('Account assets', {exact: true}).fill('xauusd, eurusd');
   await controls.getByLabel('Funded / Instant stopping rule', {exact: true}).selectOption('PROVIDER_MINIMUM');
@@ -301,10 +303,10 @@ test('accepted AI policy without a verified readback does not claim success or s
   expect(writes).toHaveLength(1);
 });
 
-test('CFT Bybit programme uses its connected exchange and reloads scoped Prop terms without guessed clock defaults',async({page})=>{
+test('CFT Bybit programme uses an explicitly requested Prop setup and reloads scoped terms without guessed clock defaults',async({page})=>{
  let policy=initialAiPolicy(true),rules:Record<string,unknown>|null=null;
  const writes:Record<string,any>[]=[];
- const current=()=>({...aiAccount(policy),provider:'BYBIT',account_mode:rules?'PROP_EVALUATION':'PERSONAL',phase_h_asset_class:'CRYPTO',policy_overrides:{ai_execution:policy,...(rules?{approved_prop_rules:rules}:{})}});
+ const current=()=>({...aiAccount(policy),provider:'BYBIT',account_mode:rules?'PROP_EVALUATION':'PERSONAL',phase_h_asset_class:'CRYPTO',policy_overrides:{ai_execution:policy,requested_execution_setup:{mode:'PROP'},...(rules?{approved_prop_rules:rules}:{})}});
  const overview=()=>({...aiOverview(policy),account:current(),roster:[{market:'crypto',symbol:'BTCUSDT',enabled:true}]});
  await adminFixture(page,async(route,url)=>{
   if(url.pathname.endsWith('/execution_accounts_safe'))return route.fulfill({json:[current()]});
@@ -361,7 +363,7 @@ test('CFT Bybit programme uses its connected exchange and reloads scoped Prop te
 test('CFT Bybit configure with failed saved-state verification never claims success or starts entries',async({page})=>{
  const policy=initialAiPolicy(true);let accepted=false;const writes:Record<string,unknown>[]=[];
  await adminFixture(page,async(route,url)=>{
-  if(url.pathname.endsWith('/execution_accounts_safe'))return route.fulfill({json:[aiAccount(policy)]});
+  if(url.pathname.endsWith('/execution_accounts_safe'))return route.fulfill({json:[{...aiAccount(policy),policy_overrides:{...aiAccount(policy).policy_overrides,requested_execution_setup:{mode:'PROP'}}}]});
   if(url.pathname.endsWith('/phase-o-agents'))return route.fulfill({json:accepted?{state:'BLOCKED',reason:'READBACK_UNAVAILABLE'}:aiOverview(policy)});
   if(url.pathname.endsWith('/phase-h-authority')){
    const body=route.request().postDataJSON();
@@ -376,4 +378,163 @@ test('CFT Bybit configure with failed saved-state verification never claims succ
  await expect(selected.getByRole('status').filter({hasText:'saved paused state could not be verified'})).toBeVisible();
  await expect(selected.getByText('CFT Bybit programme saved and paused.',{exact:false})).toHaveCount(0);
  expect(writes).toHaveLength(1);expect(writes[0]).toMatchObject({expected_ai_version:2,firm_profile:'CFT_BYBIT_2STEP'});
+});
+
+test('Personal baseline preserves reviewed drafts across refresh and policy save, and clears failed or foreign evidence',async({page})=>{
+ let policy=initialAiPolicy(true),previews=0;
+ let releaseFirstPreview!:()=>void;
+ const firstPreview=new Promise<void>(resolve=>{releaseFirstPreview=resolve;});
+ const writes:Record<string,any>[]=[];
+ const selectedPolicy=(id=accountId)=>id===accountId?policy:initialAiPolicy(true);
+ const selectedAccount=(id=accountId)=>({...aiAccount(selectedPolicy(id)),id,environment:id===accountId?'demo':'live',display_label:id===accountId?'Family demo account':'Second AI account'});
+ await adminFixture(page,async(route,url)=>{
+  if(url.pathname.endsWith('/execution_accounts_safe')){
+   const id=url.searchParams.get('id')?.replace(/^eq\./,'');
+   const rows=id?[selectedAccount(id)]:[selectedAccount(),selectedAccount(secondAccountId)];
+   return route.fulfill({json:route.request().headers().accept?.includes('vnd.pgrst.object')?rows[0]:rows});
+  }
+  if(url.pathname.endsWith('/phase-o-agents')){
+   const body=route.request().postDataJSON();
+   expect(body.customer_id).toBe(customerId);
+   if(body.action==='AI_EXECUTION_OVERVIEW')return route.fulfill({json:{...aiOverview(selectedPolicy(body.execution_account_id)),account:selectedAccount(body.execution_account_id)}});
+   expect(body.execution_account_id).toBe(accountId);
+   if(body.action==='AI_EXECUTION_BASELINE_PREVIEW'){
+    previews++;
+    if(previews===1)await firstPreview;
+    if(previews===3)return route.fulfill({json:{state:'BLOCKED',reason:'CURRENT_PROVIDER_BASELINE_REFRESH_FAILED'}});
+    return route.fulfill({json:{state:'LOADED',snapshot:{balance:10000,equity:10000,credit:0,currency:'USDT',observed_at:new Date().toISOString()}}});
+   }
+   if(body.action==='SAVE_AI_EXECUTION_POLICY'){
+    writes.push(body);expect(body.expected_version).toBe(2);expect(body.policy.enabled).toBe(false);expect(body.policy.quality_profile).toBe('A_PLUS_V1');
+    policy=structuredClone(body.policy);
+    return route.fulfill({json:{state:'SAVED',policy}});
+   }
+   throw Error(`Unexpected account write: ${body.action}`);
+  }
+  return ordinaryReply(route,url);
+ });
+ await page.goto(`/admin/risk?customer=${customerId}&account=${accountId}`);
+ const controls=page.getByRole('region',{name:'AI account execution controls'});
+ const baseline=controls.getByRole('group',{name:'Provider baseline setup'});
+ const principal=baseline.getByLabel('Capital allocated to trading',{exact:true});
+ const risk=baseline.getByLabel('Risk per trade ceiling %',{exact:true});
+ const reviewed=baseline.getByLabel('I checked the provider statement and these account-specific limits.',{exact:true});
+ const confirm=baseline.getByRole('button',{name:'Confirm baseline and keep entries paused',exact:true});
+ await expect(controls).toBeVisible();
+ await expect(page.getByText('Crypto Prop · provider program',{exact:true})).toHaveCount(0);
+ await expect(page.getByLabel('Friday-close exits for weekend-restricted Prop accounts',{exact:true})).toHaveCount(0);
+ await expect(page.getByLabel('Daily drawdown ceiling %',{exact:true})).toBeVisible();
+ await expect(controls.getByText(/Original Bybit opportunities match this account/)).toBeVisible();
+ await expect(controls.getByLabel('Entry quality filter',{exact:true})).toHaveValue('STANDARD');
+ await expect(principal).toHaveValue('');
+ await baseline.getByRole('button',{name:'Read current provider baseline',exact:true}).click();
+ await expect(baseline.getByRole('button',{name:'Refreshing provider balance…',exact:true})).toBeDisabled();
+ await expect(reviewed).toBeDisabled();
+ releaseFirstPreview();
+ await expect(principal).toHaveValue('10000');
+ await principal.fill('1500');await risk.fill('0.5');
+ await baseline.getByLabel('Provider statement or account-portal reference',{exact:true}).fill('Bybit Demo account portal');
+ await reviewed.check();await principal.fill('2000');
+ await expect(reviewed).not.toBeChecked();
+ await reviewed.check();
+ await baseline.getByRole('button',{name:'Read current provider baseline',exact:true}).click();
+ await expect(baseline.getByRole('status')).toContainText('Current provider balance loaded');
+ await expect(principal).toHaveValue('2000');await expect(risk).toHaveValue('0.5');
+ await expect(reviewed).not.toBeChecked();
+ await principal.fill('2500');await reviewed.check();
+ await controls.getByLabel('Entry quality filter',{exact:true}).selectOption('A_PLUS_V1');
+ await expect(reviewed).not.toBeChecked();
+ await expect(controls.getByText(/A\+ requires one of the top 2 ranked setups/)).toBeVisible();
+ await controls.getByRole('button',{name:'Save AI account policy',exact:true}).click();
+ await expect(controls.getByText('Policy revision 3',{exact:true})).toBeVisible();
+ await expect(controls.getByRole('status')).toContainText('AI controls saved.');
+ await expect(controls.getByLabel('Entry quality filter',{exact:true})).toHaveValue('A_PLUS_V1');
+ await expect(principal).toHaveValue('2500');await expect(risk).toHaveValue('0.5');
+ await expect(reviewed).not.toBeChecked();
+ await reviewed.check();
+ await baseline.getByRole('button',{name:'Read current provider baseline',exact:true}).click();
+ await expect(baseline.getByRole('alert')).toContainText('The provider balance could not be refreshed');
+ await expect(baseline.getByText(/Observed balance/)).toHaveCount(0);
+ await expect(confirm).toBeDisabled();await expect(reviewed).not.toBeChecked();
+ await expect(principal).toHaveValue('2500');
+ expect(writes.map(w=>w.action)).toEqual(['SAVE_AI_EXECUTION_POLICY']);
+ await page.getByRole('button',{name:/Second AI account/}).click();
+ await expect(controls.getByLabel('Entry quality filter',{exact:true})).toHaveCount(0);
+ await expect(controls.getByLabel('Demo capital profile',{exact:true})).toHaveCount(0);
+ await expect(principal).toHaveValue('');
+ await expect(baseline.getByLabel('Provider statement or account-portal reference',{exact:true})).toHaveValue('');
+ await expect(reviewed).not.toBeChecked();await expect(confirm).toBeDisabled();
+});
+
+test('Demo aggressive capital profile requires separate baseline confirmation and keeps entries paused',async({page})=>{
+ let policy=initialAiPolicy(true);
+ const writes:Record<string,any>[]=[];
+ await adminFixture(page,async(route,url)=>{
+  if(url.pathname.endsWith('/execution_accounts_safe'))return route.fulfill({json:route.request().headers().accept?.includes('vnd.pgrst.object')?aiAccount(policy):[aiAccount(policy)]});
+  if(url.pathname.endsWith('/phase-o-agents')){
+   const body=route.request().postDataJSON();
+   expect(body.customer_id).toBe(customerId);expect(body.execution_account_id).toBe(accountId);
+   if(body.action==='AI_EXECUTION_OVERVIEW')return route.fulfill({json:aiOverview(policy)});
+   if(body.action==='AI_EXECUTION_BASELINE_PREVIEW')return route.fulfill({json:{state:'LOADED',snapshot:{balance:10000,equity:10000,credit:0,currency:'USDT',observed_at:new Date().toISOString()}}});
+   writes.push(body);
+   if(body.action==='SAVE_AI_EXECUTION_POLICY'){
+    expect(body.expected_version).toBe(2);expect(body.policy.quality_profile).toBe('A_PLUS_V1');
+    expect(body.policy.risk_profile??'STANDARD').toBe('STANDARD');expect(body.policy.personal_capital).toBeNull();
+    policy=structuredClone(body.policy);return route.fulfill({json:{state:'SAVED',policy}});
+   }
+   if(body.action==='CONFIRM_AI_EXECUTION_BASELINE'){
+    expect(body.expected_version).toBe(3);
+    expect(body.setup).toMatchObject({risk_profile:'DEMO_AGGRESSIVE_COMPOUND_V1',reviewed:true,reference:'Reviewed Bybit demo balance',baseline_credit_amount:0,personal_capital:{
+     approvedPrincipalAmount:10000,maximumTradingCapitalAmount:100000,riskPerTradePct:3,profitReinvestmentFraction:1,
+     hardPerTradeRiskAmount:3000,hardPortfolioRiskAmount:5000,hardDailyLossAmount:6000,maximumPortfolioRiskPct:5,maximumDailyLossPct:6,
+     maximumMarginUtilizationPct:50,minimumFreeMarginReservePct:25,maximumCryptoLeverage:20,maximumGrossExposureMultiple:6,maximumConcurrentPositions:2,
+    }});
+    const observedAt=new Date().toISOString();
+    policy={...policy,version:4,enabled:false,risk_profile:'DEMO_AGGRESSIVE_COMPOUND_V1',personal_capital:{...body.setup.personal_capital,
+     scope:{accountId,customerId,accountType:'PERSONAL',provider:'BYBIT',environment:'DEMO',accountCurrency:'USDT',accountPolicyVersion:'provider-policy-v2',capitalPolicyVersion:1},
+     approvalId:'reviewed-demo-approval',approvedBy:'fixture-owner',approvedAt:observedAt,baselineId:'reviewed-demo-baseline',baselineAt:observedAt,baselineCashBalanceAmount:10000,
+    }};
+    const rawPolicy={...policy};delete rawPolicy.day_completion_enabled;
+    return route.fulfill({json:{state:'SAVED_PAUSED',policy:rawPolicy}});
+   }
+   throw Error(`Unexpected demo account write: ${body.action}`);
+  }
+  return ordinaryReply(route,url);
+ });
+ await page.goto(`/admin/risk?customer=${customerId}&account=${accountId}`);
+ const controls=page.getByRole('region',{name:'AI account execution controls'});
+ const baseline=controls.getByRole('group',{name:'Provider baseline setup'});
+ const profile=baseline.getByLabel('Demo capital profile',{exact:true});
+ const reviewed=baseline.getByLabel('I checked the provider statement and these account-specific limits.',{exact:true});
+ const confirm=baseline.getByRole('button',{name:'Confirm baseline and keep entries paused',exact:true});
+ await expect(profile).toHaveValue('STANDARD');await expect(profile).toBeDisabled();
+ await baseline.getByRole('button',{name:'Read current provider baseline',exact:true}).click();
+ await baseline.getByLabel('Maximum trading capital',{exact:true}).fill('100000');
+ await baseline.getByLabel('Provider statement or account-portal reference',{exact:true}).fill('Reviewed Bybit demo balance');
+ await reviewed.check();await profile.selectOption('DEMO_AGGRESSIVE_COMPOUND_V1');
+ await expect(reviewed).not.toBeChecked();
+ await expect(baseline.getByLabel('Risk per trade ceiling %',{exact:true})).toHaveValue('3');
+ await expect(baseline.getByLabel('Risk per trade ceiling %',{exact:true})).not.toBeEditable();
+ await expect(baseline.getByLabel('Maximum combined open risk %',{exact:true})).toHaveValue('5');
+ await expect(baseline.getByLabel('Daily loss ceiling %',{exact:true})).toHaveValue('6');
+ await baseline.getByLabel('Maximum trading capital',{exact:true}).fill('5000');
+ await expect(baseline.getByRole('alert')).toContainText('maximum trading capital at least as large');
+ await reviewed.check();await expect(confirm).toBeDisabled();
+ await baseline.getByLabel('Maximum trading capital',{exact:true}).fill('100000');
+ await expect(reviewed).not.toBeChecked();
+ await controls.getByLabel('Entry quality filter',{exact:true}).selectOption('A_PLUS_V1');
+ await controls.getByRole('button',{name:'Save AI account policy',exact:true}).click();
+ await expect(controls.getByText('Policy revision 3',{exact:true})).toBeVisible();
+ await expect(profile).toHaveValue('DEMO_AGGRESSIVE_COMPOUND_V1');
+ await expect(baseline.getByLabel('Maximum trading capital',{exact:true})).toHaveValue('100000');
+ await expect(baseline.getByText(/Recorded capital profile: Not confirmed/)).toBeVisible();
+ await reviewed.check();await confirm.click();
+ await expect(baseline.getByRole('status')).toContainText('Native baseline and account limits recorded. The account remains paused');
+ await expect(baseline.getByText(/Recorded capital profile: Aggressive demo compounding/)).toBeVisible();
+ await expect(controls.getByText('Policy revision 4',{exact:true})).toBeVisible();
+ await expect(page.getByText(/This account’s aggressive demo limits are managed through the AI capital baseline/)).toBeVisible();
+ await expect(page.getByRole('button',{name:'Save account execution limits',exact:true})).toHaveCount(0);
+ await expect(controls.getByLabel('Allow this account to consider new AI opportunities',{exact:true})).not.toBeChecked();
+ await expect(reviewed).not.toBeChecked();await expect(confirm).toBeDisabled();
+ expect(writes.map(w=>w.action)).toEqual(['SAVE_AI_EXECUTION_POLICY','CONFIRM_AI_EXECUTION_BASELINE']);
 });

@@ -33,6 +33,9 @@ export interface PersonalCapitalApproval {
   hardPerTradeRiskAmount: number;
   hardPortfolioRiskAmount: number;
   hardDailyLossAmount: number;
+  /** Optional percentage caps tighten fixed cash ceilings as approved capital changes. */
+  maximumPortfolioRiskPct?: number;
+  maximumDailyLossPct?: number;
   maximumMarginUtilizationPct: number;
   minimumFreeMarginReservePct: number;
   maximumCryptoLeverage: number;
@@ -265,6 +268,7 @@ function validateInput(value: unknown, now: number): asserts value is PersonalCa
     && positive(a.maximumCryptoLeverage) && a.maximumCryptoLeverage >= 1 && a.maximumCryptoLeverage <= 1000
     && positive(a.maximumGrossExposureMultiple) && a.maximumGrossExposureMultiple <= 100
     && integer(a.maximumConcurrentPositions, 1, 20), "CAPITAL_APPROVED_LIMITS_INVALID");
+  requireCondition([a.maximumPortfolioRiskPct,a.maximumDailyLossPct].every(v=>v===undefined||(positive(v)&&v<=100)), "CAPITAL_APPROVED_LIMITS_INVALID");
   requireCondition(text(s.snapshotId) && fresh(s.observedAt, now, MAX_ACCOUNT_AGE_MS)
     && time(s.observedAt) >= time(a.approvedAt), "CAPITAL_ACCOUNT_SNAPSHOT_STALE_OR_INVALID");
   requireCondition(nonnegative(s.balance) && finite(s.equity)
@@ -321,9 +325,11 @@ export function evaluatePersonalCapitalEnvelope(value: unknown, nowMs: number): 
   const eligibleUsd = eligible * s.accountToUsdRate;
   const tier = PERSONAL_CAPITAL_TIERS.find(t => t.upperUsd === null || eligibleUsd <= t.upperUsd)!;
   const reservedRisk = s.openRiskAmount + s.pendingRiskAmount + s.uncertainRiskAmount;
-  const portfolioRemaining = moneyDown(a.hardPortfolioRiskAmount - reservedRisk);
+  const portfolioLimit = Math.min(a.hardPortfolioRiskAmount,a.maximumPortfolioRiskPct===undefined?Infinity:eligible*a.maximumPortfolioRiskPct/100);
+  const dailyLimit = Math.min(a.hardDailyLossAmount,a.maximumDailyLossPct===undefined?Infinity:eligible*a.maximumDailyLossPct/100);
+  const portfolioRemaining = moneyDown(portfolioLimit - reservedRisk);
   // Full committed residual risk is conservative even if dailyLossUsed already includes part of a floating loss.
-  const dailyRemaining = moneyDown(a.hardDailyLossAmount - s.dailyLossUsedAmount - reservedRisk);
+  const dailyRemaining = moneyDown(dailyLimit - s.dailyLossUsedAmount - reservedRisk);
   const risk = moneyDown(Math.min(eligible * a.riskPerTradePct / 100, a.hardPerTradeRiskAmount, portfolioRemaining, dailyRemaining));
   const marginPct = Math.min(a.maximumMarginUtilizationPct, tier.maximumMarginPct);
   const freeReserve = eligible * a.minimumFreeMarginReservePct / 100;
