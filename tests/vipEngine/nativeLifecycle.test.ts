@@ -12,7 +12,7 @@ test('native Spot entry keeps source stop, no made-up target, and original fee-a
  const at=Date.UTC(2026,1,3,12),bars=Array.from({length:40},(_,i)=>bar(at-(39-i)*five,.1,.001));
  const a=advanceNative(emptyNativeState(),{at,series:[spotSeries(bars,.1)],allows:(id,s)=>id===spot&&s===symbol});
  const e=a.events.find(x=>x.signal_status==='CONFIRMED');assert.ok(e);
- assert.ok(Math.abs(e.sl-.0712)<1e-12);assert.equal(e.tp1,undefined);assert.match(renderNativeSignal(e),/Strategy exit schedule/);
+ assert.ok(Math.abs(e.sl-.0712)<1e-12);assert.equal(e.tp1,undefined);assert.match(renderNativeSignal(e),/Exit schedule/);
  assert.equal(Object.keys(a.state.positions).length,1);
  const b=advanceNative(a.state,{at:at+five,series:[spotSeries([...bars,bar(at+five,.13,.001)])],allows:()=>false});
  assert.equal(b.events.length,0);assert.equal(b.results.length,1);assert.equal(b.results[0].outcome,'TP1');assert.equal(Object.keys(b.state.positions).length,0);

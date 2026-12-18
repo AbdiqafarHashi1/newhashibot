@@ -19,3 +19,14 @@ export function freeMediaSnapshot(at = Date.parse('2026-12-13T09:00:00.000Z')): 
 export function mediaJob(source=mediaSnapshot()):MediaJob {
   return{id:'33333333-3333-4333-8333-333333333333',lease_token:'44444444-4444-4444-8444-444444444444',destination:source.event.event_type==='VIP_FREE_SAMPLE'?'free':'vip_crypto',telegram_chat_id:'-1001234567890',parent_message_id:'700',text_message_id:'701',source_snapshot:source};
 }
+export function adminStopSnapshot(source:MediaSnapshot):MediaSnapshot {
+  const snapshot=structuredClone(source),market=(snapshot.ai_origin as any)?.plan?.market;
+  snapshot.admin_stop_delivery={schema:'admin-stop-delivery/v1',publication_work_id:'55555555-5555-4555-8555-555555555555',text_delivery_id:'66666666-6666-4666-8666-666666666666',chat_id:'-1009876543210',message_id:'701'};
+  snapshot.source_signal_receipt={destination:market?market==='crypto'?'vip_crypto':'vip_forex_gold':snapshot.event.payload.channel as 'vip_crypto'|'vip_forex_gold',chat_id:'-1001234567890',message_id:'700'};
+  return snapshot;
+}
+export function adminStopJob(source:MediaSnapshot):MediaJob {
+  const snapshot=adminStopSnapshot(source),proof=snapshot.admin_stop_delivery!;
+  return{...mediaJob(snapshot),destination:'admin',telegram_chat_id:proof.chat_id,publication_work_id:proof.publication_work_id,
+    parent_delivery_id:proof.text_delivery_id,text_delivery_id:proof.text_delivery_id,parent_message_id:proof.message_id,text_message_id:proof.message_id};
+}

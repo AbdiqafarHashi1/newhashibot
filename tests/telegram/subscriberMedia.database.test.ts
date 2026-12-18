@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { projectSubscriberMediaCard, renderSubscriberMediaPng, subscriberPhotoCaption } from '../../supabase/functions/_shared/subscriber-media-card.ts';
+import { projectSubscriberMediaCard, renderSubscriberMediaPng, subscriberPhotoCaption, SUBSCRIBER_MEDIA_TEMPLATE } from '../../supabase/functions/_shared/subscriber-media-card.ts';
 import { mediaSnapshot, freeMediaSnapshot } from './subscriberMedia.fixtures.ts';
 import { processSubscriberMedia, SupabaseSubscriberMediaStore, TelegramSubscriberPhotoTransport } from '../../supabase/functions/_shared/subscriber-media-runtime.ts';
+import { createAiOpportunityDatabase } from '../aiPolicy/aiOpportunity.database.fixtures.ts';
+import { installAdminStopPresentation } from './adminStopPolicy.database.fixtures.ts';
 
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',customer='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const migration=readFileSync('supabase/migrations/20261213014035_subscriber_lifecycle_media.sql','utf8');
@@ -143,18 +145,22 @@ test('crash after SENDING becomes UNCERTAIN, never an automatic duplicate; accep
   }finally{await db.close();}
 });
 
-test('actual new SQL, source renderer, PNG photo transport and receipt persistence complete one lifecycle without production calls',async()=>{
-  const db=await createDb();try{
+test('current presentation SQL, source renderer, PNG photo transport and receipt persistence complete one lifecycle without production calls',async()=>{
+  const db=await createAiOpportunityDatabase();try{
+    await installAdminStopPresentation(db);
     await enabled(db);const seeded=await seed(db);const calls:string[]=[],files=new Map<string,Uint8Array>();let posts=0;
+    const queued=(await db.query<any>('select * from subscriber_lifecycle_media')).rows[0];
+    assert.equal(queued?.state,'PENDING');assert.equal(queued.template_version,SUBSCRIBER_MEDIA_TEMPLATE);
     const rpc={rpc:async(name:string,args:Record<string,unknown>)=>{
       calls.push(name);try{const pairs=Object.entries(args),params=pairs.map(([,v])=>v&&typeof v==='object'?JSON.stringify(v):v);const sql=`select * from ${name}(${pairs.map(([k],i)=>`${k} => $${i+1}`).join(',')})`;const {rows}=await db.query<any>(sql,params);return{data:name==='claim_subscriber_lifecycle_media'?rows:rows[0]?.[name],error:null};}catch(error){return{data:null,error};}
     }};
     const result=await processSubscriberMedia({store:new SupabaseSubscriberMediaStore(rpc),workerId:'integration-fixture',artifacts:{save:async(job,bytes,sha256)=>{const path=`subscriber-media/${job.id}/${sha256}.png`;files.set(path,bytes);return{bytes,sha256,bucket:'phase-o-artifacts',path};}},transport:new TelegramSubscriberPhotoTransport('isolated-test',async(url,options)=>{
-      posts++;assert.match(String(url),/\/sendPhoto$/);const form=options?.body as FormData;assert.equal(form.get('chat_id'),seeded.room);assert.equal(JSON.parse(String(form.get('reply_parameters'))).message_id,700);assert.match(String(form.get('caption')),/TP1 reached/);
+      posts++;assert.match(String(url),/\/sendPhoto$/);const form=options?.body as FormData;assert.equal(form.get('chat_id'),seeded.room);assert.deepEqual(JSON.parse(String(form.get('reply_parameters'))),{message_id:700,allow_sending_without_reply:false});
+      assert.equal(form.get('parse_mode'),'HTML');assert.equal(form.get('caption'),subscriberPhotoCaption(projectSubscriberMediaCard(queued.source_snapshot,queued.destination,queued.tp1_qualification)));assert.match(String(form.get('caption')),/TP1 HIT<\/b>/);
       const uploaded=new Uint8Array(await (form.get('photo') as Blob).arrayBuffer());assert.deepEqual(uploaded,[...files.values()][0]);
       return new Response(JSON.stringify({ok:true,result:{message_id:702,reply_to_message:{message_id:700},chat:{id:Number(seeded.room)},photo:[{file_id:'integration-file',file_unique_id:'integration-unique'}]}}),{status:200});
     })});
-    assert.equal(result.jobs[0].state,'SENT');assert.equal(posts,1);assert.deepEqual(calls,['claim_subscriber_lifecycle_media','begin_subscriber_media_send','finish_subscriber_media']);
+    assert.equal(result.jobs[0].state,'SENT',JSON.stringify(result));assert.equal(posts,1);assert.deepEqual(calls,['claim_subscriber_lifecycle_media','begin_subscriber_media_send','finish_subscriber_media']);
     const row=(await db.query<any>('select * from subscriber_lifecycle_media')).rows[0];assert.equal(row.telegram_message_id,'702');assert.equal(row.telegram_file_id,'integration-file');assert.equal(files.has(row.artifact_path),true);
     assert.equal((await db.query<any>('select status from signal_publication_work where id=$1',[seeded.work])).rows[0].status,'sent');assert.equal((await claimed(db)).length,0);
   }finally{await db.close();}

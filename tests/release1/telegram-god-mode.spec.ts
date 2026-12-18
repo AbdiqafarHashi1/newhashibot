@@ -6,7 +6,7 @@ test('channel drafts, individual follow-up controls and confirmed saves stay sco
   await page.goto('/admin/telegram?tab=content');
   const panel = page.getByRole('region', {name: 'Telegram per-channel controls'});
   await panel.getByRole('tab', {name: /^Crypto VIP/}).click();
-  await expect(panel.getByRole('switch', {name: 'New signals — Crypto VIP'})).toBeEnabled();
+  await expect(panel.getByRole('switch', {name: 'Confirmed signals — Crypto VIP'})).toBeEnabled();
   await panel.getByRole('switch', {name: 'TP2 reached — Crypto VIP'}).uncheck();
   await panel.getByRole('switch', {name: 'Expiry — Crypto VIP'}).uncheck();
   await expect(panel.getByRole('switch', {name: 'Cancellation — Crypto VIP'})).toBeChecked();
@@ -40,10 +40,11 @@ test('busy-day preset preserves saved essential permissions and image limits rej
   await panel.getByRole('tab', {name: /^Crypto VIP/}).click();
   await panel.getByRole('button', {name: 'Stage busy-day preset'}).click();
   await expect(panel.getByRole('status')).toContainText('Busy-day preset staged');
-  for (const label of ['Market briefs', 'News', 'Market analysis', 'AI opportunity watchlists', 'Education', 'Daily recaps', 'Promotions', 'TP1 images']) await expect(panel.getByRole('switch', {name: `${label} — Crypto VIP`})).not.toBeChecked();
-  await expect(panel.getByRole('switch', {name: 'New signals — Crypto VIP'})).toBeChecked();
+  for (const label of ['Market briefs', 'News', 'Market analysis', 'AI opportunity watchlists', 'Education', 'Daily recaps', 'Promotions', 'TP1 images', 'TP2 images']) await expect(panel.getByRole('switch', {name: `${label} — Crypto VIP`})).not.toBeChecked();
+  await expect(panel.getByRole('switch', {name: 'Confirmed signals — Crypto VIP'})).toBeChecked();
   await expect(panel.getByRole('switch', {name: 'TP2 reached — Crypto VIP'})).toBeChecked();
-  await expect(panel.getByRole('switch', {name: 'Stop loss — Crypto VIP'})).not.toBeChecked();
+  await expect(panel.getByRole('switch', {name: 'Stop loss — Crypto VIP'})).toHaveCount(0);
+  await expect(panel.getByText('Stop outcomes go to Private admin for your personal follow-up.', {exact: false})).toBeVisible();
   expect(fixture.actions.filter(a => a.action === 'SAVE_TELEGRAM_CONTENT_POLICY')).toHaveLength(0);
   const cap = panel.getByLabel('TP1 image daily cap — Crypto VIP');
   await cap.fill('4'); await expect(panel.getByText('Choose a whole-number image cap from 0 to 3.')).toBeVisible();
@@ -70,6 +71,8 @@ test('immediate master pause uses saved content without silently applying a chan
   await expect(panel.getByTestId('tp1-image-effective-state')).toContainText('Blocked by this channel');
   await panel.getByRole('tab', {name: /^Private admin/}).click();
   await expect(panel.getByRole('switch', {name: 'Operational alerts — Private admin'})).toBeEnabled();
+  await expect(panel.getByRole('switch', {name: 'SL outcome text — Private admin'})).toBeChecked();
+  await expect(panel.getByRole('switch', {name: 'SL outcome images — Private admin'})).toBeChecked();
   await expect(panel.getByRole('switch', {name: /TP1 images — Private admin/})).toHaveCount(0);
 });
 
@@ -93,7 +96,7 @@ test('unavailable backend leaves policy, image quota and mutation controls expli
   await page.goto('/admin/telegram?tab=content');
   const panel = page.getByRole('region', {name: 'Telegram per-channel controls'});
   await expect(panel.getByRole('alert')).toContainText('Controls stay disabled');
-  await expect(panel.getByRole('switch', {name: 'New signals — Free community'})).toBeDisabled();
+  await expect(panel.getByRole('switch', {name: 'Confirmed signals — Free community'})).toBeDisabled();
   await expect(panel.getByLabel('TP1 image daily cap — Free community')).toBeDisabled();
   await expect(panel.getByLabel('TP1 image daily cap — Free community')).toHaveValue('');
   await expect(panel.getByRole('button', {name: 'Stage busy-day preset'})).toBeDisabled();
@@ -268,6 +271,6 @@ test('missing web usage is unavailable while independent channel controls remain
   await expect(panel.getByLabel('Web research daily request limit')).toBeDisabled();
   await expect(panel.getByText(/Current usage unavailable/)).toBeVisible();
   await expect(panel.getByText(/Today: 0 requests/)).toHaveCount(0);
-  await expect(page.getByRole('region', {name: 'Telegram per-channel controls'}).getByRole('switch', {name: 'New signals — Free community'})).toBeEnabled();
+  await expect(page.getByRole('region', {name: 'Telegram per-channel controls'}).getByRole('switch', {name: 'Confirmed signals — Free community'})).toBeEnabled();
   expect(fixture.actions.some(a => a.action === 'SAVE_WEB_NEWS_POLICY')).toBe(false);
 });

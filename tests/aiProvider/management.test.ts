@@ -86,6 +86,97 @@ test('Bybit falls back to native order history and validates order/account mode 
   const o=await venue.lookup('BTCUSDT','target','TARGET');assert.equal(o!.status,'FILLED');assert.equal(o!.fillOrderId,'native-tp');
   await assert.rejects(venue.lookup('ETHUSDT','target','TARGET'),/SCOPE/);
 });
+
+const bybitLookupOrder=(patch:Record<string,unknown>={})=>({orderId:'native-entry',orderLinkId:'entry',symbol:'ETHUSDT',positionIdx:0,
+ side:'Buy',orderType:'Limit',orderStatus:'Filled',qty:'0.02',cumExecQty:'0.02',avgPrice:'1500',reduceOnly:false,
+ triggerPrice:'0',triggerDirection:0,triggerBy:'',createdTime:String(Date.parse(at)-1000),updatedTime:String(Date.parse(at)),...patch});
+
+test('Bybit exact lookup consumes every cursor page and collapses only the unchanged boundary order',async()=>{
+ for(const kind of ['ENTRY','STOP','TARGET','CLOSE'] as const){
+  const conditional=kind==='STOP'||kind==='TARGET',record=bybitLookupOrder(kind==='ENTRY'?{}:{side:'Sell',orderType:'Market',reduceOnly:true,
+   ...(conditional?{triggerPrice:kind==='STOP'?'1490':'1510',triggerDirection:kind==='STOP'?2:1,triggerBy:'MarkPrice'}:{})});
+  const calls:{path:string;params:Record<string,string|number|boolean>}[]=[];
+  const venue=createAiCryptoNativeVenue('BYBIT',async(method,path,params)=>{
+   assert.equal(method,'GET');calls.push({path,params});assert.equal(path,'/v5/order/realtime');
+   if(!params.cursor)return {list:[record],nextPageCursor:'boundary'};
+   assert.equal(params.cursor,'boundary');
+   return {list:[{...record,updatedTime:String(Date.parse(at)+1000),cumExecValue:'30.0000'}],nextPageCursor:''};
+  });
+  const order=await venue.lookup('ETHUSDT','entry',kind,'native-entry');
+  assert.equal(calls.length,2);assert.deepEqual(calls.map(c=>c.params),[
+   {category:'linear',symbol:'ETHUSDT',orderId:'native-entry',limit:50},
+   {category:'linear',symbol:'ETHUSDT',orderId:'native-entry',limit:50,cursor:'boundary'},
+  ]);
+  assert.equal(order?.id,'native-entry');assert.equal(order?.kind,kind);assert.equal(order?.filledQuantity,.02);
+  assert.equal(order?.averagePrice,1500);assert.equal(order?.status,'FILLED');assert.equal(order?.fillOrderId,'native-entry');
+ }
+});
+
+test('Bybit history fallback waits for complete empty realtime pages and retains the client-order scope',async()=>{
+ const record=bybitLookupOrder(),calls:string[]=[];
+ const venue=createAiCryptoNativeVenue('BYBIT',async(method,path,params)=>{
+  assert.equal(method,'GET');assert.equal(params.orderLinkId,'entry');assert.equal(params.orderId,undefined);
+  assert.equal(params.symbol,'ETHUSDT');calls.push(path+':'+String(params.cursor??''));
+  if(path.endsWith('realtime'))return params.cursor?{list:[],nextPageCursor:''}:{list:[],nextPageCursor:'realtime-end'};
+  return params.cursor?{list:[{...record}],nextPageCursor:''}:{list:[record],nextPageCursor:'history-end'};
+ });
+ assert.equal((await venue.lookup('ETHUSDT','entry','ENTRY'))?.id,'native-entry');
+ assert.deepEqual(calls,['/v5/order/realtime:','/v5/order/realtime:realtime-end','/v5/order/history:','/v5/order/history:history-end']);
+});
+
+test('Bybit page-boundary fill, quantity, side and protection conflicts never become a confirmed order',async()=>{
+ const record=bybitLookupOrder({side:'Sell',orderType:'Market',reduceOnly:true,triggerPrice:'1490',triggerDirection:2,triggerBy:'MarkPrice'});
+ for(const patch of [
+  {orderStatus:'PartiallyFilled'},{cumExecQty:'0.01'},{qty:'0.03'},{avgPrice:'1499'},
+  {side:'Buy'},{orderType:'Limit'},{reduceOnly:false},{triggerPrice:'1480'},{triggerDirection:1},{triggerBy:'LastPrice'},
+ ]){
+  let reads=0;
+  const venue=createAiCryptoNativeVenue('BYBIT',async(method,path,params)=>{
+   reads++;assert.equal(method,'GET');assert.equal(path,'/v5/order/realtime');
+   return params.cursor?{list:[{...record,...patch}],nextPageCursor:''}:{list:[record],nextPageCursor:'boundary'};
+  });
+  await assert.rejects(venue.lookup('ETHUSDT','entry','STOP','native-entry'),/AI_NATIVE_ORDER_PAGE_CONFLICT/,JSON.stringify(patch));
+  assert.equal(reads,2);
+ }
+});
+
+test('Bybit exact lookup rejects foreign identity and hedge mode on later pages without history fallback',async()=>{
+ for(const patch of [{symbol:'BTCUSDT'},{orderLinkId:'other'},{orderId:'other'},{positionIdx:1},{positionIdx:2}]){
+  let reads=0;const record=bybitLookupOrder();
+  const venue=createAiCryptoNativeVenue('BYBIT',async(method,path,params)=>{
+   reads++;assert.equal(method,'GET');assert.equal(path,'/v5/order/realtime');
+   return params.cursor?{list:[{...record,...patch}],nextPageCursor:''}:{list:[record],nextPageCursor:'boundary'};
+  });
+  await assert.rejects(venue.lookup('ETHUSDT','entry','ENTRY','native-entry'),/AI_NATIVE_ORDER_QUERY_SCOPE_MISMATCH/);
+  assert.equal(reads,2);
+ }
+});
+
+test('Bybit duplicate orders within a page or distinct IDs across pages remain ambiguous',async()=>{
+ const record=bybitLookupOrder();
+ for(const samePage of [true,false]){
+  const venue=createAiCryptoNativeVenue('BYBIT',async(method,path,params)=>{
+   assert.equal(method,'GET');assert.equal(path,'/v5/order/realtime');
+   return samePage?{list:[record,{...record}],nextPageCursor:''}:params.cursor?
+    {list:[{...record,orderId:'second-native-id'}],nextPageCursor:''}:{list:[record],nextPageCursor:'boundary'};
+  });
+  await assert.rejects(venue.lookup('ETHUSDT','entry','ENTRY'),/AI_NATIVE_ORDER_LOOKUP_AMBIGUOUS/);
+ }
+});
+
+test('Bybit missing lists, repeated cursors and unfinished page budgets fail closed before any fallback or write',async()=>{
+ for(const scenario of ['malformed','repeated','limit'] as const){
+  let reads=0;
+  const venue=createAiCryptoNativeVenue('BYBIT',async(method,path)=>{
+   reads++;assert.equal(method,'GET');assert.equal(path,'/v5/order/realtime');
+   if(scenario==='malformed')return {nextPageCursor:'missing-list'};
+   return {list:[bybitLookupOrder()],nextPageCursor:scenario==='repeated'?'repeat':'page-'+reads};
+  });
+  await assert.rejects(venue.lookup('ETHUSDT','entry','ENTRY','native-entry'),scenario==='malformed'?/AI_NATIVE_ORDER_LOOKUP_INCOMPLETE/:
+   scenario==='repeated'?/PROVIDER_CURSOR_REPEATED/:/PROVIDER_SNAPSHOT_PAGE_LIMIT/);
+  assert.equal(reads,scenario==='malformed'?1:scenario==='repeated'?2:5);
+ }
+});
 test('unfilled entry expires by its original entry deadline and a dropped cancel retries only that observed order',async()=>{
   const f=fixture(),v=new Venue();Object.assign(v.orders.get('entry')!,{filledQuantity:0,status:'OPEN',averagePrice:null,fillOrderId:null});v.pos=null;
   let attempts=0;v.cancel=async(o)=>{v.calls.push(`cancel:${o.clientId}`);if(++attempts===1)throw Error('cancel response lost before native acceptance');v.orders.get(o.clientId)!.status='CANCELED';};
@@ -128,7 +219,7 @@ test('Bybit manual partial and full exits require complete scoped execution and 
 });
 test('Bybit absent or stale positions are not flat',async()=>{
  for(const r of [{list:[],_bybit_response_time:Date.now()},{list:[{symbol:'BTCUSDT',size:'0',positionIdx:0}],_bybit_response_time:Date.now()-60000}]){
-  await assert.rejects(createAiCryptoNativeVenue('BYBIT',async()=>r).position('BTCUSDT'),/FRESH_POSITION/);
+  await assert.rejects(createAiCryptoNativeVenue('BYBIT',async()=>r).position('BTCUSDT'),r.list.length?/BYBIT_POSITION_RESPONSE_STALE/:/AI_BYBIT_FRESH_POSITION_REQUIRED/);
  }
 });
 

@@ -1,16 +1,10 @@
-HASHIBOT VIP · GOLD / METALS
-🎯 TREND RUNNER · Overnight/multi-day holding possible · Follow SL/TP updates
-XAUUSD · BUY / LONG
-Entry zone: 2700.00 – 2700.27
-Stop loss: 2673.00
-TP1: 2727.00
-TP2: 2754.00
-Enter only while the original conditions and price levels remain valid. Skip a missed entry; do not chase.
-Follow the published strategy management and subsequent price updates.
-Time: 9:00 AM EAT
-Reference: sig_1
-Choose your own position size and maximum loss before entering. A signal update does not confirm a fill in your account.
-Risk & Discipline
-• Standard Account: Risk 0.5%–1.5% max per trade (Max 3 open trades total; max 1 per symbol)
-• Prop Firm Account: Risk 0.25%–0.50% max per trade (Max 2 open trades total; max 1 per symbol)
-• Never stack same-direction trades or over-leverage.
+<b>🟢 XAU/USD — BUY</b>
+✅ CONFIRMED
+
+📍 Entry: <b>2700.00</b> – <b>2700.27</b>
+🛑 SL: <b>2673.00</b>
+🎯 TP1: <b>2727.00</b>
+🎯 TP2: <b>2754.00</b>
+
+<i>09:00 EAT</i>
+Skip a missed entry.

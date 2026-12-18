@@ -5,17 +5,16 @@ import {authenticateAdministrator, fulfillAdministratorIdentity} from './authFix
 import type {TelegramContentPolicy} from '../../../src/lib/telegramContentPolicy';
 import {assessSignalModeReadiness} from '../../../supabase/functions/_shared/signal-mode-readiness';
 const TELEGRAM_AUDIENCES = ['FREE', 'VIP_CRYPTO', 'VIP_FOREX_GOLD', 'ADMIN'] as const;
-const TELEGRAM_CONTENT_KEYS = ['new_signals', 'conditional_setups', 'tp1', 'tp2', 'stop_loss', 'break_even', 'trailing_updates', 'management_updates', 'expiry', 'cancellation', 'briefs', 'news', 'market_analysis', 'opportunity_watchlist', 'education', 'daily_recap', 'promotions', 'tp1_images', 'admin_alerts'] as const;
+const TELEGRAM_CONTENT_KEYS = ['new_signals', 'conditional_setups', 'tp1', 'tp2', 'stop_loss', 'break_even', 'trailing_updates', 'management_updates', 'expiry', 'cancellation', 'briefs', 'news', 'market_analysis', 'opportunity_watchlist', 'education', 'daily_recap', 'promotions', 'tp1_images', 'result_images', 'admin_alerts'] as const;
 
 export async function telegramGodModeFixture(page: Page) {
   await authenticateAdministrator(page);
   const actions: Record<string, any>[] = [];
   const future = () => new Date(Date.now() + 7 * 86400_000).toISOString();
   const policies: TelegramContentPolicy[] = TELEGRAM_AUDIENCES.map(audience => ({audience, version: 1, enabled: true,
-    content: Object.fromEntries(TELEGRAM_CONTENT_KEYS.map(key => [key, true])) as TelegramContentPolicy['content'],
+    content: Object.fromEntries(TELEGRAM_CONTENT_KEYS.map(key => [key, key !== 'stop_loss' || audience === 'ADMIN'])) as TelegramContentPolicy['content'],
     tp1_image_daily_cap: 3, updated_at: '2026-12-13T08:00:00Z', updated_by: '11111111-1111-4111-8111-111111111111'}));
   policies[0].content.news = false;
-  policies[1].content.stop_loss = false;
   const control = {unavailable: false, saveFailure: '' as '' | 'DENIED' | 'READBACK_ERROR' | 'READBACK_STALE',
     failBudgetReadback: false, failScannerReadback: false, failSourceReadback: false, mismatchedWebReadback: false, deniedWebSave: false, malformedWebUsage: false, holdSave: false, releaseSave: () => {}};
   let policySaved = false, oldPolicies = structuredClone(policies), media = true, budgetSaved = false, scannerSaved = false, sourceSaved = false;

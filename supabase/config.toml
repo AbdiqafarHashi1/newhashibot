@@ -128,3 +128,7 @@ verify_jwt = true
 
 [functions.runtime-truth]
 verify_jwt = true
+
+# Manual owner-only DEMO diagnostic; cron credentials also need a single-use operator ticket.
+[functions.owner-bybit-demo-lifecycle]
+verify_jwt = false

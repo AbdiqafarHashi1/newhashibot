@@ -86,9 +86,12 @@ const result=await runCanonicalPublicationWorker(db,{workerId:'worker-a',transpo
  sent.push(input.identity);
  assert.equal(input.destination,'vip_crypto');
  assert.equal(input.parseMode,'HTML');
- assert.match(input.text,/Conditional watch/);
- assert.match(input.text,/Stop: 95/);
- assert.ok(input.text.includes(plan.id));
+ assert.match(input.text,/<b>👀 BTC\/USDT — WATCH<\/b>/);
+ assert.match(input.text,/⏳ WAIT · no entry/);
+ assert.match(input.text,/Confirm: 5m close above <b>100<\/b>\./);
+ assert.match(input.text,/Cancel level: <b>95<\/b>/);
+ assert.doesNotMatch(input.text,/🎯|TP1:|TP2:|Entry reference:/);
+ assert.ok(!input.text.includes(plan.id));
  return {kind:'accepted',messageId:'42'};
 }}});
 assert.equal(result[0].state,'SENT');

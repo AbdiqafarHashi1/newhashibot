@@ -1,5 +1,6 @@
 import {classifyAiCryptoOrders} from './crypto-ai-objective-evidence.ts';
 import type {AiNativeRequest} from './ai-crypto-native-venue.ts';
+import {readBybitPositionPages} from './bybit-position-pages.ts';
 
 type Row = Record<string, any>;
 const number = (v: unknown) => typeof v === 'number' || typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
@@ -29,18 +30,31 @@ export async function assertAiCryptoNativeEntryCapacity(input: {
     requireValue(Array.isArray(p) && Array.isArray(regular) && Array.isArray(conditional) && !algo?.nextPageCursor, 'AI_NATIVE_CAPACITY_INVENTORY_INCOMPLETE');
     positions=p;orders=[...regular,...conditional];
   } else {
+    const readPage = async(path:string, limit:number, cursor?:string) => {
+      assertAiNativeCapacityFresh(r,clock());
+      const data=await request('GET',path,{category:'linear',settleCoin:'USDT',limit,...(path.includes('/order/')?{openOnly:0}:{}),...(cursor?{cursor}:{})});
+      requireValue(Array.isArray(data?.list) && data.list.length<=limit && (data.nextPageCursor===undefined || data.nextPageCursor===null || typeof data.nextPageCursor==='string'),'AI_NATIVE_CAPACITY_INVENTORY_INCOMPLETE');
+      return data;
+    };
     const pages = async(path:string, limit:number) => {
       const rows: Row[] = [], seen = new Set<string>();let cursor='';
       for(let page=0;page<4;page++) {
-        assertAiNativeCapacityFresh(r,clock());
-        const data=await request('GET',path,{category:'linear',settleCoin:'USDT',limit,...(path.includes('/order/')?{openOnly:0}:{}),...(cursor?{cursor}:{})});
-        requireValue(Array.isArray(data?.list) && data.list.length<=limit && (data.nextPageCursor===undefined || data.nextPageCursor===null || typeof data.nextPageCursor==='string'),'AI_NATIVE_CAPACITY_INVENTORY_INCOMPLETE');
+        const data=await readPage(path,limit,cursor);
         rows.push(...data.list);const next=data.nextPageCursor??'';if(!next)return rows;
         requireValue(!seen.has(next),'AI_NATIVE_CAPACITY_PAGINATION_REPEATED');seen.add(next);cursor=next;
       }
       throw Error('AI_NATIVE_CAPACITY_INVENTORY_INCOMPLETE');
     };
-    [positions,orders]=await Promise.all([pages('/v5/position/list',200),pages('/v5/order/realtime',50)]);
+    const positionPages=readBybitPositionPages(cursor=>readPage('/v5/position/list',200,cursor),{now:clock,maxPages:4})
+      .catch(error=>{
+        if(error instanceof Error&&error.message==='PROVIDER_CURSOR_REPEATED')throw Error('AI_NATIVE_CAPACITY_PAGINATION_REPEATED');
+        if(error instanceof Error&&error.message==='PROVIDER_SNAPSHOT_PAGE_LIMIT')throw Error('AI_NATIVE_CAPACITY_INVENTORY_INCOMPLETE');
+        throw error;
+      });
+    const [snapshot,orderRows]=await Promise.all([positionPages,pages('/v5/order/realtime',50)]);
+    const observedNow=clock();
+    requireValue(snapshot._bybit_response_time>=observedNow-15000&&snapshot._bybit_response_time<=observedNow+1000,'BYBIT_POSITION_RESPONSE_STALE');
+    positions=snapshot.list;orders=orderRows;
   }
   assertAiNativeCapacityFresh(r,clock());
   requireValue(positions.length<=1000,'AI_NATIVE_CAPACITY_INVENTORY_INCOMPLETE');

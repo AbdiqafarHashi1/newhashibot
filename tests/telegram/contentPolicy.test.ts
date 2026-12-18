@@ -33,10 +33,13 @@ test('old Phase O jobs remain discarded after re-enable while a newly requested 
 });
 test('invalid content switches never reach a privileged save and unavailable sources never grant permission',async()=>{
  let writes=0;const db={async rpc(){writes++;return {data:{state:'SAVED'},error:null};}};
- const body={audience:'FREE',expected_version:1,enabled:false,content:Object.fromEntries(TELEGRAM_CONTENT_KEYS.map(k=>[k,true])),tp1_image_daily_cap:3};
+ const body={audience:'FREE',expected_version:1,enabled:false,content:Object.fromEntries(TELEGRAM_CONTENT_KEYS.map(k=>[k,k!=='stop_loss'])),tp1_image_daily_cap:3};
  await assert.rejects(saveTelegramContentPolicy(db,'actor',{...body,tp1_image_daily_cap:3.5}),/POLICY_INVALID/);
  await assert.rejects(saveTelegramContentPolicy(db,'actor',{...body,content:{...body.content,tp1:'true'}}),/POLICY_INVALID/);
+ for(const audience of ['FREE','VIP_CRYPTO','VIP_FOREX_GOLD'])
+  await assert.rejects(saveTelegramContentPolicy(db,'actor',{...body,audience,content:{...body.content,stop_loss:true}}),/POLICY_INVALID/);
  assert.equal(writes,0);await saveTelegramContentPolicy(db,'actor',body);assert.equal(writes,1);
+ await saveTelegramContentPolicy(db,'actor',{...body,audience:'ADMIN',content:{...body.content,stop_loss:true}});assert.equal(writes,2);
  assert.equal((await checkTelegramContentPolicy(db,{audience:'OTHER' as never,category:'news'})).allowed,false);
 });
 test('current transport refuses muted or unproven canonical sends and edits before touching Telegram',async()=>{

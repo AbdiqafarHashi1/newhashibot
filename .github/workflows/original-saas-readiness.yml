@@ -38,6 +38,13 @@ jobs:
           tests/telegram/signalModeReadiness.test.ts
           tests/telegram/contentPolicy.test.ts
           tests/telegram/contentPolicy.database.test.ts
+          tests/telegram/adminStopPolicy.database.test.ts
+          tests/telegram/adminStopRouting.test.ts
+          tests/telegram/presentationPolicy.database.test.ts
+          tests/telegram/presentationAiMedia.database.test.ts
+          tests/telegram/concisePresentation.test.ts
+          tests/telegram/intelligencePresentation.test.ts
+          tests/telegram/presentationPreview.test.ts
           tests/telegram/editorialDeferral.database.test.ts
           tests/telegram/subscriberDelivery.test.ts
           tests/telegram/subscriberDelivery.database.test.ts
@@ -46,6 +53,12 @@ jobs:
           tests/telegram/scoutEditorialCapacity.database.test.ts
           tests/telegram/subscriberMedia.test.ts
           tests/telegram/subscriberMedia.database.test.ts
+          tests/telegram/subscriberMediaOutcomes.test.ts
+          tests/telegram/watchStatus.database.test.ts
+          tests/telegram/watchStatusTransport.test.ts
+          tests/telegram/telegramCoreInfrastructure.test.ts
+          tests/telegram/telegramProductEcosystem.test.ts
+          tests/telegram/telegramSignalChannelsAndFreeAutomation.test.ts
           tests/telegram/mediaBucket.database.test.ts
           tests/execution/customerCryptoReadiness.test.ts
       - run: npm run test:mission2

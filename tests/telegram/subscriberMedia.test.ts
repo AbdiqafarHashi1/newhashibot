@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { projectLifecycleCard, projectFreeLifecycleCard, projectSubscriberMediaCard, renderLifecyclePng, renderFreeLifecyclePng, renderSubscriberMediaPng, lifecyclePhotoCaption, subscriberPhotoCaption, lifecycleLevelLayout } from '../../supabase/functions/_shared/subscriber-media-card.ts';
+import { projectLifecycleCard, projectFreeLifecycleCard, projectSubscriberMediaCard, renderLifecyclePng, renderFreeLifecyclePng, renderSubscriberMediaPng, lifecyclePhotoCaption, subscriberPhotoCaption, lifecycleLevelLayout, lifecycleCardPresentation } from '../../supabase/functions/_shared/subscriber-media-card.ts';
 import { processSubscriberMedia, publishTextThenOptionalMedia, TelegramSubscriberPhotoTransport, SupabaseSubscriberMediaArtifacts, type MediaArtifact, type PhotoResult, type MediaStore } from '../../supabase/functions/_shared/subscriber-media-runtime.ts';
 import { SupabasePublicationStore } from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
 import { mediaSnapshot, freeMediaSnapshot, mediaJob } from './subscriberMedia.fixtures.ts';
-import { mediaGlyph } from '../../supabase/functions/_shared/subscriber-media-font.ts';
+import { mediaDisplayGlyph } from '../../supabase/functions/_shared/subscriber-media-display-font.ts';
 import { runNativeSignalBatch } from '../../supabase/functions/_shared/vip-engine/native-runtime.ts';
 import { emptyNativeState } from '../../supabase/functions/_shared/vip-engine/native-reference.ts';
 
@@ -24,32 +24,33 @@ function decodePng(bytes:Uint8Array) {
   return{width,height,raw};
 }
 
-test('VIP cards use original declared levels, one actual candle, source and time; ignore PnL and arbitrary copy',async()=>{
+test('VIP cards use original declared levels, source and time; ignore PnL and arbitrary copy',async()=>{
   const source=mediaSnapshot(),card=projectLifecycleCard(source,'vip_crypto');
   assert.equal(card.title,'TP1 reached');assert.deepEqual(card.levels.map(x=>x.value),[100,90,110,120]);assert.equal(card.observedBar?.close,110);
-  const caption=lifecyclePhotoCaption(card);assert.match(caption,/Binance spot reference/);assert.match(caption,/2026-12-13T09:00:00 UTC/);assert.match(caption,/^Ref HB-[A-Z0-9]{13}$/m);assert.doesNotMatch(caption,/3\.7|999999|profit|vip-v1:|Event /i);
+  const caption=lifecyclePhotoCaption(card);assert.match(caption,/Binance spot reference/);assert.match(caption,/13 Dec, 12:00 EAT/);assert.match(caption,/<b>BTC\/USDT · TP1 HIT<\/b>/);assert.doesNotMatch(caption,/3\.7|999999|profit|vip-v1:|Event |Ref HB-/i);
   assert.equal(card.setupId,source.event.payload.setup_id);assert.equal(card.eventId,source.event.id);assert.ok(!caption.includes(card.eventId),'full provenance stays internal');
   const revised=structuredClone(source);revised.event.event_version=2;
-  assert.equal(lifecyclePhotoCaption(projectLifecycleCard(revised,'vip_crypto')),caption,'public reference is stable across event revisions');
-  assert.match(caption,/TP1 is a milestone, not a guarantee of the final result/);
+  assert.equal(lifecyclePhotoCaption(projectLifecycleCard(revised,'vip_crypto')),caption,'public presentation is stable across event revisions');
+  assert.match(caption,/Next target <b>120<\/b>/);assert.equal(lifecycleCardPresentation(card).nextTarget,'120');
   const first=await renderLifecyclePng(card),second=await renderLifecyclePng(projectLifecycleCard({...source,event:{...source.event,payload:{...source.event.payload,net_r:999_000,customer_profit:'SECRET 12345',caption:'Made up profit'}}},'vip_crypto'));
   assert.deepEqual(first.bytes,second.bytes);assert.equal(first.sha256,second.sha256);assert.ok(first.bytes.length<250_000);
-  const decoded=decodePng(first.bytes);assert.equal(decoded.width,900);assert.equal(decoded.height,1120);
-  assert.deepEqual([...decoded.raw.subarray(1,4)],[71,222,181]);assert.ok(new Set(decoded.raw).size>12,'actual raster has multiple drawn layers');
+  const decoded=decodePng(first.bytes);assert.equal(decoded.width,1200);assert.equal(decoded.height,900);
+  assert.deepEqual([...decoded.raw.subarray(1,4)],[5,13,26]);assert.ok(new Set(decoded.raw).size>12,'actual raster has multiple drawn layers');
+  assert.notDeepEqual((await renderLifecyclePng(card,{demo:true})).bytes,first.bytes,'design fixtures carry a visible watermark');
 });
 
-test('only a genuine named first-target hit is eligible; second target is optional, native/trailing/full exits are excluded',()=>{
+test('only genuine named target and stop observations are eligible; native/trailing/full aliases remain excluded',()=>{
   const single=mediaSnapshot();delete (single.parent.payload.lifecycle as Record<string,unknown>).tp2;
   assert.equal(projectLifecycleCard(single,'vip_crypto').title,'TP1 reached');
-  for(const outcome of ['TP2','STOP','RUNNER_STOP','TRAIL_STOP','TRAIL_UPDATE','TIME','TIME_EXIT','REGIME_EXIT','UNRESOLVED']){
-    const source=mediaSnapshot();source.event.payload.outcome=outcome;assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/TP1_IMAGE_ONLY/);
+  for(const outcome of ['RUNNER_STOP','TRAIL_STOP','TRAIL_UPDATE','TIME','TIME_EXIT','REGIME_EXIT','UNRESOLVED']){
+    const source=mediaSnapshot();source.event.payload.outcome=outcome;assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/NAMED_OUTCOME_IMAGE_ONLY/);
   }
   for(const management of ['NATIVE_REFERENCE','DAILY_SPOT_TRAIL','FULL_TARGET']){
     const source=mediaSnapshot();(source.parent.payload.lifecycle as Record<string,unknown>).management=management;
     assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/NAMED_TP1_REQUIRED/);
   }
   for(const eventType of ['VIP_NATIVE_REFERENCE_RESULT','VIP_SPOT_MANAGEMENT','VIP_CONDITIONAL']){
-    const source=mediaSnapshot();source.event.event_type=eventType;assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/TP1_IMAGE_ONLY/);
+    const source=mediaSnapshot();source.event.event_type=eventType;assert.throws(()=>projectLifecycleCard(source,'vip_crypto'),/NAMED_OUTCOME_IMAGE_ONLY/);
   }
   const collapsed=mediaSnapshot();(collapsed.parent.payload.lifecycle as Record<string,unknown>).tp2=110;
   assert.throws(()=>projectLifecycleCard(collapsed,'vip_crypto'),/NAMED_TP1_REQUIRED/);
@@ -92,7 +93,7 @@ test('Free is a separate whitelist: injecting private levels, candles, account d
   const safe=projectSubscriberMediaCard(injected,'free'),rendered=await renderSubscriberMediaPng(safe);
   assert.deepEqual(safe,publicCard);assert.deepEqual(rendered.bytes,baseline.bytes);assert.equal(subscriberPhotoCaption(safe),subscriberPhotoCaption(publicCard));
   assert.doesNotMatch(JSON.stringify(safe)+subscriberPhotoCaption(safe),/98123|78654|123456|234567|PRIVATE|vip-v1/);
-  assert.equal(decodePng(rendered.bytes).height,720);
+  assert.equal(decodePng(rendered.bytes).height,760);
   injected.parent.payload.reference='wrong0000000';assert.throws(()=>projectFreeLifecycleCard(injected),/PARENT_MISMATCH/);
   assert.throws(()=>projectFreeLifecycleCard(mediaSnapshot()),/PARENT_MISMATCH/);
 });
@@ -113,18 +114,18 @@ test('Free TP1 needs its genuine canonical first-target proof and never upgrades
   assert.deepEqual((await renderFreeLifecyclePng(projectFreeLifecycleCard(privateChange))).bytes,original.bytes);
 });
 
-test('direct renderer and transport boundaries refuse initial, TP2, stop and forged card requests',async()=>{
+test('direct renderer and transport boundaries refuse initial and unproved or forged outcome requests',async()=>{
   const card=projectLifecycleCard(mediaSnapshot(),'vip_crypto');
-  for(const outcome of ['CONFIRMED','TP2','STOP','TIME_EXIT'])await assert.rejects(renderLifecyclePng({...card,outcome}),/TP1_IMAGE_REQUIRED/);
-  await assert.rejects(renderLifecyclePng({...card}),/TP1_IMAGE_REQUIRED/,'unverified card objects cannot bypass canonical projection');
-  const free=projectFreeLifecycleCard(freeMediaSnapshot());await assert.rejects(renderFreeLifecyclePng({...free,outcome:'TP2'}),/TP1_IMAGE_REQUIRED/);
+  for(const outcome of ['CONFIRMED','TP2','STOP','TIME_EXIT'])await assert.rejects(renderLifecyclePng({...card,outcome} as typeof card),/VERIFIED_OUTCOME_IMAGE_REQUIRED/);
+  await assert.rejects(renderLifecyclePng({...card}),/VERIFIED_OUTCOME_IMAGE_REQUIRED/,'unverified card objects cannot bypass canonical projection');
+  const free=projectFreeLifecycleCard(freeMediaSnapshot());await assert.rejects(renderFreeLifecyclePng({...free,outcome:'TP2'}),/VERIFIED_OUTCOME_IMAGE_REQUIRED/);
   let sent=0;const transport=new TelegramSubscriberPhotoTransport('test',async()=>{sent++;throw Error('must not post');});
   const artifact:MediaArtifact={bytes:new Uint8Array([1]),sha256:'a'.repeat(64),bucket:'phase-o-artifacts',path:'test'};
   for(const outcome of ['TP2','STOP','TRAIL_UPDATE','TIME_EXIT']){const job=mediaJob();job.source_snapshot.event.payload.outcome=outcome;assert.equal((await transport.send(job,artifact,'TP1 reached')).kind,'SUPPRESSED');}
   assert.equal((await transport.send(mediaJob(),artifact,'Guaranteed winner')).kind,'SUPPRESSED');assert.equal(sent,0);
 });
 
-test('a legacy claimed non-TP1 row is suppressed before PNG storage, send reservation or HTTP',async()=>{
+test('a legacy claimed row without exact outcome proof is suppressed before storage, reservation or HTTP',async()=>{
   for(const outcome of ['TP2','STOP','TRAIL_UPDATE','REGIME_EXIT']){
     const job=mediaJob();job.source_snapshot.event.payload.outcome=outcome;const states:string[]=[];
     const result=await processSubscriberMedia({workerId:'legacy-fixture',store:{claim:async()=>[job],begin:async()=>{throw Error('must not reserve');},finish:async(_job,r)=>{states.push(r.kind);}},
@@ -134,21 +135,25 @@ test('a legacy claimed non-TP1 row is suppressed before PNG storage, send reserv
 });
 
 test('licensed antialiased glyphs remain complete and longest accepted symbols/statuses fit without clipping',async()=>{
-  for(const char of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'){
-    const glyph=mediaGlyph(char);assert.ok(glyph.width>0&&glyph.height>0&&glyph.advance>0);assert.ok(glyph.alpha.some(a=>a>0));assert.ok(glyph.alpha.some(a=>a>0&&a<255),'coverage has smooth edges for '+char);
+  for(const weight of ['regular','bold'] as const)for(const char of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'){
+    const glyph=mediaDisplayGlyph(char,weight);assert.ok(glyph.width>0&&glyph.height>0&&glyph.advance>0);assert.ok(glyph.alpha.some(a=>a>0));assert.ok(glyph.alpha.some(a=>a>0&&a<255),'coverage has smooth edges for '+weight+' '+char);
   }
   const source=mediaSnapshot(),symbol='W'.repeat(16)+'USDT';
   source.parent.event_key=source.parent.event_key.replaceAll('BTCUSDT',symbol);source.event.event_key=source.event.event_key.replaceAll('BTCUSDT',symbol);
   const setup=String(source.event.payload.setup_id).replaceAll('BTCUSDT',symbol);
   Object.assign(source.event.payload,{symbol,setup_id:setup});source.parent.payload.setup_id=setup;Object.assign(source.parent.payload.lifecycle as Record<string,unknown>,{symbol,parent_conditional_id:setup});
-  const png=await renderLifecyclePng(projectLifecycleCard(source,'vip_crypto'));assert.equal(decodePng(png.bytes).width,900);
+  const png=await renderLifecyclePng(projectLifecycleCard(source,'vip_crypto'));assert.equal(decodePng(png.bytes).width,1200);
   const free=freeMediaSnapshot();Object.assign(free.event.payload,{symbol});free.parent.payload.symbol=symbol;
   for(const node of [free,free.qualification!]){node.parent.event_key=node.parent.event_key.replaceAll('BTCUSDT',symbol);node.event.event_key=node.event.event_key.replaceAll('BTCUSDT',symbol);}
   const q=free.qualification!,qualifiedSetup=String(q.event.payload.setup_id).replaceAll('BTCUSDT',symbol);
   q.event.payload.symbol=symbol;q.event.payload.setup_id=qualifiedSetup;q.parent.payload.setup_id=qualifiedSetup;
   Object.assign(q.parent.payload.lifecycle as Record<string,unknown>,{symbol,parent_conditional_id:qualifiedSetup});
   const freePng=await renderFreeLifecyclePng(projectFreeLifecycleCard(free));const decoded=decodePng(freePng.bytes);
-  for(let y=180;y<260;y++)for(let x=855;x<900;x++)assert.deepEqual([...decoded.raw.subarray(y*(900*3+1)+1+x*3,y*(900*3+1)+1+x*3+3)],[7,20,33],'symbol respects right margin');
+  const baseline=decodePng((await renderFreeLifecyclePng(projectFreeLifecycleCard(freeMediaSnapshot()))).bytes);
+  for(let y=185;y<285;y++){
+    const start=y*(1200*3+1)+1+1152*3,end=y*(1200*3+1)+1+1200*3;
+    assert.deepEqual(decoded.raw.subarray(start,end),baseline.raw.subarray(start,end),'long symbol respects the reserved right margin');
+  }
 });
 
 test('actual native scanner records the Binance Spot source on canonical confirmations using an isolated candle feed',async()=>{

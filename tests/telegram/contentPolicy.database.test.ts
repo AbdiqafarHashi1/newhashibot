@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type {PGlite} from '@electric-sql/pglite';
-import {createDb,owner,enabled,seed,claimed,begin} from './contentPolicy.database.fixtures.ts';
+import {createDb as createHistoricalDb,owner,enabled,seed,claimed,begin} from './contentPolicy.database.fixtures.ts';
 import {TELEGRAM_CONTENT_KEYS} from '../../supabase/functions/_shared/telegram-content-policy.ts';
 
 const rows=async(db:PGlite,sql:string,args:unknown[]=[]) => (await db.query<any>(sql,args)).rows;
+const createDb=()=>createHistoricalDb({presentation:true});
 const policy=async(db:PGlite,audience='VIP_CRYPTO')=>(await rows(db,'select * from telegram_channel_content_policy where audience=$1',[audience]))[0];
 async function save(db:PGlite,changes:Record<string,unknown>,audience='VIP_CRYPTO'){
  const p={...await policy(db,audience),...changes};
@@ -23,7 +24,7 @@ const dispatch=async(db:PGlite,w:Awaited<ReturnType<typeof work>>,chat='-1001234
 test('only current admin can CAS-save exact controls; customers have no read/write or RPC grants',async()=>{
  const db=await createDb();try{
   const p=await policy(db);assert.deepEqual(Object.keys(p.content).sort(),[...TELEGRAM_CONTENT_KEYS].sort());assert.equal(p.tp1_image_daily_cap,3);
-  const saved=await save(db,{enabled:false});assert.equal(saved.state,'SAVED');assert.equal(saved.policy.version,2);
+  const saved=await save(db,{enabled:false});assert.equal(saved.state,'SAVED');assert.equal(saved.policy.version,p.version+1);
   await assert.rejects(rows(db,'select save_telegram_content_policy($1,$2,1,true,$3,3)',[owner,'VIP_CRYPTO',JSON.stringify(p.content)]),/CHANGED_RELOAD/);
   await assert.rejects(save(db,{tp1_image_daily_cap:4}),/POLICY_INVALID/);
   await assert.rejects(save(db,{content:{...p.content,unknown:true}}),/POLICY_INVALID/);

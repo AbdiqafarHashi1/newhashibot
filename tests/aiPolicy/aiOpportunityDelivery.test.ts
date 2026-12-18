@@ -19,19 +19,22 @@ async function media(full=false){
 }
 test('AI TP1 card requires its original active source, exact target and exact immutable management',async()=>{
  for(const full of [false,true]){
-  const {snap,p}=await media(full),card=projectSubscriberMediaCard(snap,'vip_crypto');assert.equal(card.outcome,'TP1');assert.notEqual(card.audience,'free');assert.match(subscriberPhotoCaption(card),/Price observation only/);
+  const {snap,p}=await media(full),card=projectSubscriberMediaCard(snap,'vip_crypto');assert.equal(card.outcome,'TP1');assert.notEqual(card.audience,'free');assert.match(subscriberPhotoCaption(card),/Spot trade candles/);
   if(card.audience!=='free'){assert.equal(card.level,p.tp1);assert.equal(card.levels.length,full?3:4);assert.equal(card.observedBar,null);assert.equal(card.setupId,'ai-v1:'+p.id);}
-  for(const change of [(s:MediaSnapshot)=>s.event.payload.event_type='TP2',(s:MediaSnapshot)=>s.parent.payload.event_type='WATCH',(s:MediaSnapshot)=>s.event.payload.plan_hash='0'.repeat(64),(s:MediaSnapshot)=>(s.ai_origin as any).event.price++]){const bad=structuredClone(snap);change(bad);assert.throws(()=>projectSubscriberMediaCard(bad,'vip_crypto'),/AI_TP1/);}
-  assert.throws(()=>projectSubscriberMediaCard(snap,'vip_forex_gold'),/AI_TP1/);
+  for(const change of [(s:MediaSnapshot)=>s.event.payload.event_type='TP2',(s:MediaSnapshot)=>s.parent.payload.event_type='WATCH',(s:MediaSnapshot)=>s.event.payload.plan_hash='0'.repeat(64),(s:MediaSnapshot)=>(s.ai_origin as any).event.price++]){const bad=structuredClone(snap);change(bad);assert.throws(()=>projectSubscriberMediaCard(bad,'vip_crypto'),/AI_OUTCOME/);}
+  assert.throws(()=>projectSubscriberMediaCard(snap,'vip_forex_gold'),/AI_OUTCOME/);
  }
 });
-test('AI Free image and text retain the linked milestone while dropping private levels and thesis',async()=>{
+test('selected AI Free image and text retain the full linked signal while hiding internal provenance and thesis',async()=>{
  const {p,snap,state,tp1,now}=await media();assert.throws(()=>projectSubscriberMediaCard(snap,'free'),/QUALIFICATION/);
  const card=projectSubscriberMediaCard(snap,'free',structuredClone(snap));assert.equal(card.audience,'free');
- const serialized=JSON.stringify(card);for(const key of ['levels','priceBasis','stop','entryPrice','thesis','setupFamily'])assert(!serialized.includes(key));assert(!serialized.includes(p.thesis));
- const text=renderAiOpportunity({allowed:true,opportunity_id:p.id,plan_hash:p.provenance.planHash,event_id:tp1.id,plan:p,state,event:tp1,free_sampled:true,current_status:'ACTIVE'},'free',now);
- assert.match(text,/TP1 reached/);assert(!text.includes(p.thesis));assert.doesNotMatch(text,/Stop:|TP2:|Source entry reference:/);
- assert.match(text,/Maximum hold from entry: 30 minutes/);
+ assert.ok('level' in card);assert.equal(card.level,p.tp1);assert.equal(card.levels.find(level=>level.label==='TP2')?.value,p.tp2);
+ const serialized=JSON.stringify(card);for(const key of ['thesis','setupFamily'])assert(!serialized.includes(key));assert(!serialized.includes(p.thesis));
+ assert.doesNotMatch(subscriberPhotoCaption(card),/ai-v1:|11111111|22222222|Ref /);
+ const text=renderAiOpportunity({allowed:true,opportunity_id:p.id,plan_hash:p.provenance.planHash,event_id:tp1.id,plan:p,state,event:tp1,free_sampled:true,current_status:'ACTIVE'},'free',now).replace(/<[^>]*>/g,'');
+ assert.match(text,/TP1 REACHED/);assert(!text.includes(p.thesis));assert.match(text,/Next target: 110/);assert.match(text,/Stop at entry: 101/);
+ assert.doesNotMatch(text,/Ref |No outcome is guaranteed|Maximum hold from entry/);
+ assert.throws(()=>renderAiOpportunity({allowed:true,opportunity_id:p.id,plan_hash:p.provenance.planHash,event_id:tp1.id,plan:p,state,event:tp1,free_sampled:false,current_status:'ACTIVE'},'free',now),/AI_OPPORTUNITY_PUBLICATION_INVALID/);
 });
 test('cached web context needs the successful matching paid receipt and remains labelled as a cited summary',()=>{
  const row={generation_id:'g',market:'crypto',request_key:'web-news:crypto:slot',report:'A sourced research summary. It is not a candle or independently verified article.',sources:[{url:'https://www.federalreserve.gov/newsevents/pressreleases/test.htm'}],as_of:iso(SOURCE_AT),expires_at:iso(SOURCE_AT+1800000)},receipt={id:'g',operation:'web_news_research',status:'SUCCEEDED',provider:'openai',request_key:row.request_key,response_id:'resp'};

@@ -65,8 +65,8 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
       eventVersion: 1, occurredAt: arms.timestamp_utc, payload: events.rows[0].payload };
     assert.equal(audienceAllows(claim, truth), true);
     assert.equal(audienceAllows({ ...claim, destination: 'vip_forex_gold' }, truth), false);
-    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Projected entry 100/);
-    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Expires .* EAT/);
+    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /WATCH[\s\S]*WAIT · no entry/);
+    assert.match(renderCanonicalTruth(truth, 'vip_crypto')[0].text, /Watch expires .* EAT/);
     assert.throws(() => renderCanonicalTruth(truth, 'vip_forex_gold'), /SCOPE/);
     const next = at + 900_000;
     const nextTime = new Date(next).toISOString();
@@ -123,8 +123,9 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const fact = (await db.query<{payload:Record<string,unknown>}>('select payload from canonical_lifecycle_events where event_key=$1',
       [setupId+':PRIMARY_RESULT'])).rows[0];
     const outcomeTruth = {...truth,eventType:'VIP_CRYPTO_REFERENCE_OUTCOME',payload:fact.payload};
-    assert.match(renderCanonicalTruth(outcomeTruth,'vip_crypto')[0].text,/Stop reached · 90/);
-    assert.throws(()=>renderCanonicalTruth(outcomeTruth,'free'),/INVALID/);
+    assert.match(renderCanonicalTruth(outcomeTruth,'admin')[0].text,/STOP HIT[\s\S]*Price: <b>90<\/b>/);
+    assert.throws(()=>renderCanonicalTruth(outcomeTruth,'vip_crypto'),/STOP_OUTCOME_ADMIN_ONLY/);
+    assert.throws(()=>renderCanonicalTruth(outcomeTruth,'free'),/STOP_OUTCOME_ADMIN_ONLY/);
     assert.equal(audienceAllows({...claim,eventType:outcomeTruth.eventType,destination:'free'},outcomeTruth),false);
     const before = await db.query('select count(*) from signal_publication_work');
     const privateCommit=()=>db.query<{ok:boolean}>('select commit_vip_shadow_batch(0,$1::jsonb,$2::jsonb,$3::jsonb) as ok',
@@ -141,8 +142,9 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     assert.equal(result.length, 2);
     assert.deepEqual(result[1].payload, { kind: 'RESULT', symbol: 'BTCUSDT', outcome: 'STOP', reference: preview[0].payload.reference });
     const resultTruth = { ...truth, eventType: 'VIP_FREE_SAMPLE', payload: result[1].payload };
-    assert.match(renderCanonicalTruth(resultTruth, 'free')[0].text, /Stop reached/);
-    assert.throws(() => renderCanonicalTruth(resultTruth, 'vip_crypto'), /SCOPE/);
+    assert.throws(() => renderCanonicalTruth(resultTruth, 'free'), /STOP_OUTCOME_ADMIN_ONLY/);
+    assert.throws(() => renderCanonicalTruth(resultTruth, 'vip_crypto'), /STOP_OUTCOME_ADMIN_ONLY/);
+    assert.throws(() => renderCanonicalTruth(resultTruth, 'admin'), /FREE_STOP_PRIMARY_SOURCE_REQUIRED/);
 
     const freeLegacy = { ...truth, eventType: 'CONDITIONAL_SETUP', payload: {
       market_type: 'crypto', policy: 'conditional-signals/v1', free_sample: true,
@@ -218,7 +220,7 @@ test('the actual VIP CAS and outbox preserve exact JSON, channel scope, cancella
     const timed = (await db.query<any>('select * from my_crypto_vip_channel() where setup_id=$1', [freshId])).rows[0];
     assert.deepEqual([timed.status, +timed.entry_low, +timed.entry_high, +timed.outcome_price], ['TIME_EXIT',98,102,102.5]);
     assert.match(renderCanonicalTruth({ ...outcomeTruth, payload: { ...fact.payload, setup_id: freshId,
-      outcome: 'TIME_EXIT', level: 102.5 } }, 'vip_crypto')[0].text, /Published time exit · 102.5/);
+      outcome: 'TIME_EXIT', level: 102.5 } }, 'vip_crypto')[0].text, /TIME EXIT[\s\S]*Price: <b>102.5<\/b>/);
     const stillReleased = async () => (await db.query<{ok:boolean}>(
       "select vip_crypto_entry_released($1,'CONFIRMED') as ok", [freshId])).rows[0].ok;
     assert.equal(await stillReleased(), true);

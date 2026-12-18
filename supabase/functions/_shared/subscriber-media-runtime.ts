@@ -1,9 +1,11 @@
 import {signalBotToken} from './signal-service-settings.ts';
-import { subscriberPhotoCaption, projectSubscriberMediaCard, renderSubscriberMediaPng, sha256Hex, type MediaSnapshot } from './subscriber-media-card.ts';
+import { subscriberPhotoCaption, projectSubscriberMediaCard, renderSubscriberMediaPng, sha256Hex, SUBSCRIBER_MEDIA_TEMPLATE, type MediaSnapshot } from './subscriber-media-card.ts';
 import {aiObject,validateAiOpportunityPlan,verifyAiOpportunityPlanHash} from './ai-opportunity-contract.ts';
 
 export interface MediaJob {
   id: string; lease_token: string; destination: string; telegram_chat_id: string;
+  publication_work_id?:string;parent_delivery_id?:string;text_delivery_id?:string;
+  template_version?: string;
   parent_message_id: string; text_message_id: string; source_snapshot: MediaSnapshot;
   tp1_qualification?: MediaSnapshot | null;
   artifact_bucket?: string | null; artifact_path?: string | null; artifact_sha256?: string | null;
@@ -23,7 +25,14 @@ export interface PhotoTransport { send(job: MediaJob, artifact: MediaArtifact, c
 
 const safeReason = (error: unknown) => String(error instanceof Error ? error.message : error)
   .replace(/https?:\/\/\S+/g, '[redacted]').replace(/bot\d+:[A-Za-z0-9_-]+/g, 'bot[redacted]').slice(0, 240);
-async function verifyAiMediaSource(job:MediaJob){
+async function verifyMediaSource(job:MediaJob){
+ if(job.template_version&&job.template_version!==SUBSCRIBER_MEDIA_TEMPLATE)throw Error('MEDIA_TEMPLATE_RETIRED');
+ if(job.destination==='admin'){
+  const proof=job.source_snapshot.admin_stop_delivery;
+  if(!proof||proof.chat_id!==job.telegram_chat_id||proof.message_id!==job.text_message_id||proof.message_id!==job.parent_message_id
+    ||proof.publication_work_id!==job.publication_work_id||proof.text_delivery_id!==job.text_delivery_id||proof.text_delivery_id!==job.parent_delivery_id)
+    throw Error('ADMIN_STOP_TEXT_PARENT_REQUIRED');
+ }
  if(job.source_snapshot?.event?.event_type!=='AI_OPPORTUNITY')return;
  const proof=job.source_snapshot.ai_origin;if(!aiObject(proof))throw Error('AI_TP1_SOURCE_REQUIRED');validateAiOpportunityPlan(proof.plan);
  if(!await verifyAiOpportunityPlanHash(proof.plan))throw Error('AI_TP1_SOURCE_HASH_INVALID');
@@ -78,18 +87,19 @@ export class TelegramSubscriberPhotoTransport implements PhotoTransport {
   constructor(private token: string,private fetcher: typeof fetch=fetch) {}
   async send(job: MediaJob, artifact: MediaArtifact, caption: string): Promise<PhotoResult> {
     try{
-      await verifyAiMediaSource(job);
+      await verifyMediaSource(job);
       const approved=subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined));
-      if(caption!==approved)return{kind:'SUPPRESSED',reason:'TP1_PHOTO_CAPTION_MISMATCH'};
+      if(caption!==approved)return{kind:'SUPPRESSED',reason:'OUTCOME_PHOTO_CAPTION_MISMATCH'};
     }catch(error){return{kind:'SUPPRESSED',reason:safeReason(error)};}
     if(!this.token)return{kind:'DEAD',reason:'TELEGRAM_BOT_TOKEN_MISSING'};
     if(!/^-?\d{1,20}$/.test(job.telegram_chat_id)||!/^\d+$/.test(job.parent_message_id)
       || !Number.isSafeInteger(Number(job.parent_message_id))||Number(job.parent_message_id)<=0
-      || !['free','vip_crypto','vip_forex_gold'].includes(job.destination)||caption.length>1024)
+      || !['free','vip_crypto','vip_forex_gold','admin'].includes(job.destination)||caption.length>1024)
       return{kind:'DEAD',reason:'MEDIA_EXACT_ROOM_PARENT_AND_CAPTION_REQUIRED'};
     const form=new FormData();form.set('chat_id',job.telegram_chat_id);
     form.set('photo',new Blob([artifact.bytes as Uint8Array<ArrayBuffer>],{type:'image/png'}),'hashibot-lifecycle.png');
     form.set('caption',caption);
+    form.set('parse_mode','HTML');
     form.set('reply_parameters',JSON.stringify({message_id:Number(job.parent_message_id),allow_sending_without_reply:false}));
     try {
       const response=await this.fetcher(`https://api.telegram.org/bot${this.token}/sendPhoto`,{method:'POST',body:form,signal:AbortSignal.timeout(8000)});
@@ -119,7 +129,7 @@ export async function processSubscriberMedia(input:{store:MediaStore;artifacts:M
   for(const job of jobs.slice(0,1)){
     let png: Awaited<ReturnType<typeof renderSubscriberMediaPng>>,caption: string;
     let card:ReturnType<typeof projectSubscriberMediaCard>;
-    try{await verifyAiMediaSource(job);card=projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined);caption=subscriberPhotoCaption(card);}
+    try{await verifyMediaSource(job);card=projectSubscriberMediaCard(job.source_snapshot,job.destination,job.tp1_qualification??undefined);caption=subscriberPhotoCaption(card);}
     catch(error){const reason=safeReason(error);await input.store.finish(job,{kind:'SUPPRESSED',reason});results.push({id:job.id,state:'SUPPRESSED',reason});continue;}
     try{png=await renderSubscriberMediaPng(card);}
     catch(error){const reason=safeReason(error);await input.store.finish(job,{kind:'DEAD',reason});results.push({id:job.id,state:'DEAD',reason});continue;}

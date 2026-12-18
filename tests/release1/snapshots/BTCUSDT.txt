@@ -1,16 +1,10 @@
-HASHIBOT VIP · CRYPTO
-🎯 TREND RUNNER · Overnight/multi-day holding possible · Follow SL/TP updates
-BTCUSDT · BUY / LONG
-Entry zone: 67000.00 – 67006.70
-Stop loss: 66330.00
-TP1: 67670.00
-TP2: 68340.00
-Enter only while the original conditions and price levels remain valid. Skip a missed entry; do not chase.
-Follow the published strategy management and subsequent price updates.
-Time: 9:00 AM EAT
-Reference: sig_1
-Choose your own position size and maximum loss before entering. A signal update does not confirm a fill in your account.
-Risk & Discipline
-• Standard Account: Risk 0.5%–1.5% max per trade (Max 3 open trades total; max 1 per symbol)
-• Prop Firm Account: Risk 0.25%–0.50% max per trade (Max 2 open trades total; max 1 per symbol)
-• Never stack same-direction trades or over-leverage.
+<b>🟢 BTC/USDT — BUY</b>
+✅ CONFIRMED
+
+📍 Entry: <b>67000.00</b> – <b>67006.70</b>
+🛑 SL: <b>66330.00</b>
+🎯 TP1: <b>67670.00</b>
+🎯 TP2: <b>68340.00</b>
+
+<i>09:00 EAT</i>
+Skip a missed entry.

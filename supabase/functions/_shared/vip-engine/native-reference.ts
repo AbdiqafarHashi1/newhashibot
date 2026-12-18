@@ -7,7 +7,7 @@ import { WIDTH,type Bar,type Direction,type Channel } from './types.ts';
 import { vipCandidate,type CandidateGate } from './unified-arbitration.ts';
 import { signalProfileTermsFit } from '../signal-consumer-profile.ts';
 
-import { PRICE_OBSERVATION, SUBSCRIBER_RISK, subscriberPriceBasis, subscriberTime } from '../subscriber-delivery.ts';
+import {escapeSubscriberHtml as html,compactSubscriberText,subscriberPrice,subscriberSymbol,subscriberDisplayTime as displayTime,subscriberSourceLabel} from '../subscriber-copy.ts';
 
 const FIVE=WIDTH['5m'], fee=.001;
 export const NATIVE_GAP_GRACE_MS=60*60_000;
@@ -240,21 +240,24 @@ export function advanceNative(previous:NativeState,input:NativeInput){
 export function renderNativeSignal(e:NativeEvent){
   const spec=nativeSpec(e.strategy_id);
   if(!spec||!spec.symbols.includes(e.symbol)||e.instrument!==spec.venue||e.strategy_version!==NATIVE_VERSION||e.channel!==channel(e.strategy_id))throw Error('NATIVE_SIGNAL_SCOPE');
-  const price=(x:number)=>Number(x.toPrecision(9));
-  if(e.signal_status==='CANCELLED')return 'HASHIBOT · '+e.symbol+' · '+spec.label+'\nSetup closed without entry.\nRef '+e.parent_conditional_id;
+  const symbol=html(subscriberSymbol(e.symbol));
+  const price=(value:number)=>`<b>${subscriberPrice(value)}</b>`;
+  if(e.signal_status==='CANCELLED')return [`<b>${e.cancel_reason==='EXPIRED'?'⌛ WATCH EXPIRED':'🚫 WATCH CANCELLED'} · ${symbol}</b>`,'','No entry activated.',`🕒 ${displayTime(e.timestamp_utc)}`].join('\n');
   const reference=e.entry_price??e.projected_entry;
   if(!finite(reference)||!validPlan(reference,e.sl,e.tp1??null,e.direction)||!(e.entry_low<=reference&&reference<=e.entry_high))throw Error('NATIVE_SIGNAL_TERMS');
-  const plan=['HASHIBOT · '+e.symbol+' · '+(e.direction==='LONG'?'BUY':'SELL')+' · '+spec.track,spec.label+' · '+subscriberPriceBasis(e.price_basis,spec.venue==='SPOT'?'Binance Spot reference':'Forex broker BID reference'),
-    e.signal_status==='CONDITIONAL'?'SETUP WATCH':'ENTRY CONFIRMED',e.trigger_condition??'',
-    'Entry zone '+price(e.entry_low)+'–'+price(e.entry_high)+' · SL '+price(e.sl),
-    e.tp1!==undefined?'Target '+price(e.tp1):'No fixed target. Follow this strategy’s indicator, ROI schedule and trailing-stop updates where applicable.',
-    e.exit_by?'Time exit '+subscriberTime(e.exit_by):'',e.entry_expires_at?'Entry expires '+subscriberTime(e.entry_expires_at):e.expires_at?'Watch expires '+subscriberTime(e.expires_at):'',
-    'Ref '+(e.parent_conditional_id??e.conditional_id)];
+  const basis=html(subscriberSourceLabel(e.price_basis,spec.venue==='SPOT'?'Binance Spot reference':'Forex broker BID reference'));
+  const finish=(rows:string[])=>[...rows,'',`<i>${basis} · ${displayTime(e.timestamp_utc)}</i>`].join('\n').replace(/\n{3,}/g,'\n\n');
+  if(e.signal_status==='CONDITIONAL')return finish([`<b>👀 ${symbol} — WATCH</b>`,'','⏳ WAIT · no entry',html(compactSubscriberText(e.trigger_condition??'Confirmation pending.',25,230)),`Cancel level: ${price(e.sl)}`,'',e.expires_at?'Watch expires '+displayTime(e.expires_at,true):'']);
+  const plan=[`<b>${e.direction==='LONG'?'🟢':'🔴'} ${symbol} — ${e.direction==='LONG'?'BUY':'SELL'}</b>`,`✅ CONFIRMED · ${html(e.track)} · ${html(e.setup_frame)}`,'',
+    `📍 Entry: ${price(e.entry_low)}${e.entry_low!==e.entry_high?'–'+price(e.entry_high):''}`,`🛑 SL: ${price(e.sl)}`,
+    e.tp1!==undefined?`🎯 Target: ${price(e.tp1)}`:'No fixed target · follow strategy exit updates.','',
+    e.entry_expires_at?'⏳ Entry until '+displayTime(e.entry_expires_at,true):'',
+    e.exit_by?'⏱ Exit by '+displayTime(e.exit_by,true):e.expected_holding?'⏱ Hold: '+html(compactSubscriberText(e.expected_holding,10,85)):''];
   if(spec.source){
     const p=externalSpotRules[spec.source];
-    plan.splice(5,0,'Strategy exit schedule (minutes / price change from reference): '+p.roi.map(([m,r])=>m+'m / '+(r*100).toFixed(1)+'%').join(', '));
-    if('trailing' in p)plan.splice(6,0,'Trailing protection follows the native strategy schedule.');
+    plan.push('Exit schedule (time / price change): '+p.roi.map(([m,r])=>m+'m / '+(r*100).toFixed(1)+'%').join(' · '));
+    if('trailing' in p)plan.push('Trailing protection follows the strategy schedule.');
   }
-  plan.push(e.signal_status==='CONDITIONAL'?'Wait for a confirmed entry update.':'Skip entry if the zone is missed or the stop/target has already traded.',PRICE_OBSERVATION,SUBSCRIBER_RISK);
-  return plan.filter(Boolean).join('\n');
+  plan.push('Skip if the zone is missed or SL/target already traded.');
+  return finish(plan);
 }

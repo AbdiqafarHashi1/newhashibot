@@ -1,4 +1,6 @@
 import {bybitExternalExits} from './bybit-exit-history.ts';
+import {readBybitPositionPages} from './bybit-position-pages.ts';
+import {collectBybitPages} from './bybit-managed-protection.ts';
 import type {AiCryptoOrder, AiCryptoOrderKind, AiCryptoVenue} from './ai-crypto-position-manager.ts';
 
 type Row = Record<string, any>;
@@ -19,12 +21,35 @@ const state = (v:unknown):AiCryptoOrder['status']=>{
 };
 const absent = (error:unknown)=>/(?:^|[^0-9])-(?:2013|2011)(?:[^0-9]|$)/.test(String(error));
 
+/** An exact order filter may still be paginated. Only an unchanged, scoped
+ * boundary order may overlap pages; changing fills/status require a fresh read. */
+async function readExactBybitOrders(request:AiNativeRequest,path:string,params:Record<string,string|number|boolean>,symbol:string,clientId:string,id?:string){
+  let previous:Row|undefined;
+  const material=(r:Row)=>JSON.stringify([r.symbol,String(r.orderId),r.orderLinkId,number(r.positionIdx),r.side,r.orderType,
+    number(r.qty),number(r.cumExecQty),number(r.cumExecQty)>0?number(r.avgPrice):null,truth(r.reduceOnly),
+    number(r.triggerPrice)>0?number(r.triggerPrice):null,number(r.triggerPrice)>0?number(r.triggerDirection):null,
+    number(r.triggerPrice)>0?r.triggerBy:null,state(r.orderStatus)]);
+  return collectBybitPages(async cursor=>{
+    const response=await request('GET',path,{...params,...(cursor?{cursor}:{})});
+    requireValue(Array.isArray(response.list),'AI_NATIVE_ORDER_LOOKUP_INCOMPLETE');
+    const list=response.list as Row[];
+    requireValue(list.every(r=>r&&r.symbol===symbol&&r.orderLinkId===clientId&&r.orderId&&(!id||String(r.orderId)===id)&&number(r.positionIdx)===0),'AI_NATIVE_ORDER_QUERY_SCOPE_MISMATCH');
+    let admitted=list;
+    if(cursor&&previous&&list[0]&&String(previous.orderId)===String(list[0].orderId)){
+      requireValue(material(previous)===material(list[0]),'AI_NATIVE_ORDER_PAGE_CONFLICT');
+      admitted=list.slice(1);
+    }
+    previous=list.at(-1);return {...response,list:admitted};
+  });
+}
+
 /** Authenticated requests are supplied by the existing account-scoped monitor. */
 export function createAiCryptoNativeVenue(provider:'BINANCE'|'BYBIT',request:AiNativeRequest):AiCryptoVenue {
   return {
     ...(provider==='BYBIT'?{externalExits:(entry:AiCryptoOrder,known:AiCryptoOrder[],remaining:number,at:number)=>bybitExternalExits(request,entry,known,remaining,at)}:{}),
     async position(symbol){
-      const response=await request('GET',provider==='BINANCE'?'/fapi/v2/positionRisk':'/v5/position/list',provider==='BINANCE'?{symbol}:{category:'linear',symbol});
+      const response=provider==='BINANCE'?await request('GET','/fapi/v2/positionRisk',{symbol}):
+        await readBybitPositionPages(cursor=>request('GET','/v5/position/list',{category:'linear',symbol,...(cursor?{cursor}:{})}),{symbol,oneWay:true});
       const rows=provider==='BINANCE'?response:response.list;
       requireValue(Array.isArray(rows),'AI_NATIVE_POSITION_SNAPSHOT_REQUIRED');
       requireValue(rows.every((r:Row)=>r.symbol===symbol&&Number.isFinite(number(provider==='BINANCE'?r.positionAmt:r.size))),'AI_NATIVE_POSITION_SNAPSHOT_INVALID');
@@ -70,12 +95,11 @@ export function createAiCryptoNativeVenue(provider:'BINANCE'|'BYBIT',request:AiN
           updatedAt:iso(execution?.updateTime??r.updateTime),fillOrderId:execution&&number(execution.executedQty)>0?String(execution.orderId):null};
       }
       const params={category:'linear',symbol,...(id?{orderId:id}:{orderLinkId:clientId}),limit:50};
-      let response=await request('GET','/v5/order/realtime',params);
-      requireValue(Array.isArray(response.list)&&!response.nextPageCursor,'AI_NATIVE_ORDER_LOOKUP_INCOMPLETE');
-      if(!response.list.length)response=await request('GET','/v5/order/history',params);
-      requireValue(Array.isArray(response.list)&&response.list.length<=1&&!response.nextPageCursor,'AI_NATIVE_ORDER_LOOKUP_AMBIGUOUS');
-      if(!response.list.length)return null;
-      r=response.list[0];
+      let rows=await readExactBybitOrders(request,'/v5/order/realtime',params,symbol,clientId,id);
+      if(!rows.length)rows=await readExactBybitOrders(request,'/v5/order/history',params,symbol,clientId,id);
+      requireValue(rows.length<=1,'AI_NATIVE_ORDER_LOOKUP_AMBIGUOUS');
+      if(!rows.length)return null;
+      r=rows[0];
       requireValue(r.symbol===symbol&&r.orderLinkId===clientId&&r.orderId&&(!id||String(r.orderId)===id)&&number(r.positionIdx)===0,'AI_NATIVE_ORDER_QUERY_SCOPE_MISMATCH');
       requireValue(!conditional||r.orderType==='Market'&&number(r.triggerPrice)>0,'AI_NATIVE_CONDITIONAL_TYPE_MISMATCH');
       requireValue(!conditional||number(r.triggerDirection)===(kind==='STOP'?(r.side==='Sell'?2:1):(r.side==='Sell'?1:2)),'AI_NATIVE_TRIGGER_DIRECTION_MISMATCH');

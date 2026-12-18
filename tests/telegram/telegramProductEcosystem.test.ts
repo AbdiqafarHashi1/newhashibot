@@ -23,7 +23,7 @@ assert.deepEqual(registry.getChannelsForVisibility("VIP_SIGNAL"), ["vip"]);
 assert.equal(registry.getDestination("test")?.chatId, "", "Tests require an explicit test destination");
 
 const signal = renderCanonicalVipSignal({ signal_id: "SIG-1", market: "forex", symbol: "EURUSD", direction: "buy", occurred_at: "2026-09-12T07:35:00Z", entry_low: 1.1842, entry_high: 1.1845, stop_loss: 1.1818, targets: [1.1866, 1.1892], risk_reward: 2.1, strategy: "forex.native-band-reentry-60-12-2-5", grade: "A", confidence: 82, session: "London" });
-assert.match(signal, /HASHIBOT VIP · FOREX/); assert.match(signal, /10:35 AM EAT/); assert.match(signal, /1\.18420 – 1\.18450/);
+assert.match(signal, /<b>🟢 EUR\/USD — BUY<\/b>/); assert.match(signal, /10:35 EAT/); assert.match(signal.replace(/<[^>]*>/g,''), /1\.18420 – 1\.18450/);
 assert.throws(() => renderCanonicalVipSignal({ signal_id: "SIG-2", market: "crypto", symbol: "BTCUSDT", direction: "long", strategy: "crypto.launch-trend-pullback-48-1.5-5", occurred_at: "2026-09-12T07:35:00Z" }), /VIP_PLAN_GEOMETRY_REQUIRED/);
 
 const outcomes = [
