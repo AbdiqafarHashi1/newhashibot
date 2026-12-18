@@ -16,6 +16,7 @@ import { persistTradeManagementTruth as upsertTradeManagementTruth, persistTrade
 import { currentEdgeProviderCredential, withEdgeProviderCredential, acquireExecutionLease, enumerateExecutionAccounts, ownershipFields, releaseExecutionLease, resolveEdgeProviderCredential, runtimeOwnershipFields, settleExecutionAccounts, type EdgeExecutionOwnership, type EdgeProviderCredential } from "../_shared/execution-ownership.ts";
 import {collectBybitPages,confirmedBybitTp1,reconcileBybitStop} from "../_shared/bybit-managed-protection.ts";
 import {canonicalLifecycleType,enqueueCanonicalLifecycle,lifecycleAudience} from "../_shared/canonical-lifecycle-publication.ts";
+import {BYBIT_BASELINE_REFRESH_ACTION,BYBIT_BASELINE_REFRESH_CAPABILITY,BYBIT_BASELINE_REFRESH_HEADER,bybitBaselineOwnership} from '../_shared/ai-baseline-refresh.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -342,6 +343,7 @@ async function updateProvider(supabase: SupabaseClient, fields: Json) {
 }
 
 async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: EdgeExecutionOwnership, credential: EdgeProviderCredential): Promise<Json> {
+  const baselineOnly = payload.action === BYBIT_BASELINE_REFRESH_ACTION;
   const startedAt = new Date().toISOString();
   const runId = crypto.randomUUID();
   const triggerSource = String(payload.source ?? payload.triggered_by ?? "manual");
@@ -358,6 +360,7 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
 
   const leaseAcquired = await withStage(stageTimings, "lease_acquire", startedMs, () => acquireExecutionLease(supabase, ownership, runId));
   if (!leaseAcquired) {
+    if (baselineOnly) return { success: false, error_code: 'CURRENT_PROVIDER_BASELINE_REFRESH_BUSY' };
     const completedAt = new Date().toISOString();
     const result = releaseBybitMonitorLease({ success: false, provider: "bybit", run_id: runId, last_monitor_run_at: startedAt, monitor_health: "rejected", latest_error: "MONITOR_ALREADY_RUNNING", blocker: "MONITOR_ALREADY_RUNNING", stage_timings: stageTimings }, "rejected", runId, startedAt);
     await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: false, monitor_status: "rejected", latest_recovery_action: null, errors: ["MONITOR_ALREADY_RUNNING"], metadata: result });
@@ -368,6 +371,10 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
   if(providerControl&&!providerControl.enabled)(stats.warnings as unknown[]).push({warning:"NEW_ENTRIES_DISABLED_PROTECTION_MONITORING_CONTINUES"});
 
   if (!hasKeys) {
+    if (baselineOnly) {
+      await releaseExecutionLease(supabase, ownership, runId, 'failed');
+      return { success: false, error_code: 'CURRENT_PROVIDER_BASELINE_REFRESH_FAILED' };
+    }
     const completedAt = new Date().toISOString();
     const result = releaseBybitMonitorLease({ success: false, provider: "bybit", last_monitor_run_at: startedAt, monitor_health: "degraded", latest_error: "NO_API_KEYS", blocker: "NO_API_KEYS", stage_timings: stageTimings }, "completed", runId, startedAt);
     await writeMonitorHeartbeat(supabase, { run_id: runId, trigger_source: triggerSource, is_automatic: isAutomatic, started_at: startedAt, completed_at: completedAt, success: false, monitor_status: "degraded", latest_recovery_action: null, errors: ["NO_API_KEYS"], metadata: result });
@@ -395,6 +402,29 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
       Object.assign(stats,{account_sync:true,balance_sync:true,open_positions_sync:true,open_orders_sync:true,wallet_balance:observedNumber(usdt.walletBalance),available_balance:observedNumber(walletTotals.totalAvailableBalance),equity:observedNumber(usdt.equity),unrealized_pnl:activePositions.reduce((sum,p)=>sum+Number(p.unrealisedPnl??0),0),bybit_positions_count:activePositions.length,bybit_open_orders_count:orderList.length,active_symbols:Array.from(new Set([...positionSymbols,...orderSymbols])),positions:activePositions.map(p=>({symbol:p.symbol,side:p.side,size:p.size,leverage:p.leverage,margin_mode:p.tradeMode??p.marginMode,entry_price:p.avgPrice,mark_price:p.markPrice,liquidation_price:p.liqPrice,unrealized_pnl:p.unrealisedPnl,stop_loss:p.stopLoss,take_profit:p.takeProfit,position_idx:p.positionIdx,updated_time:p.updatedTime})),open_orders:orderList.map(o=>({symbol:o.symbol,order_id:o.orderId,side:o.side,type:o.orderType??o.stopOrderType,qty:o.qty,price:o.price,trigger_price:o.triggerPrice,reduce_only:o.reduceOnly}))});
     };
     recordNativeObservation();
+
+    // Baseline setup observes the selected paused account only. It must return
+    // before order reconciliation, protection repair, exits or Telegram work.
+    // A non-flat observation never certifies a new starting balance.
+    if (baselineOnly) {
+      if (activePositions.length !== 0 || orderList.length !== 0) throw Error('CURRENT_FLAT_NATIVE_BASELINE_REQUIRED');
+      const proof = {
+        ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: 'healthy',
+        account_state: { ...stats, wallet, monitor_health: 'healthy', baseline_observation_only: true,
+          native_reads: { positions: true, orders: true }, flat_verified: true },
+        observed_at: snapshotObservedAt, updated_at: new Date().toISOString(),
+      };
+      const { error } = await supabase.from('execution_account_runtime_proof').upsert(proof, { onConflict: 'execution_scope_key' });
+      if (error) throw Error('PROVIDER_SNAPSHOT_NOT_PERSISTED');
+      await releaseExecutionLease(supabase, ownership, runId, 'completed');
+      return {
+        success: true, baseline_refresh_capability: BYBIT_BASELINE_REFRESH_CAPABILITY,
+        execution_account_id: payload.execution_account_id, customer_id: ownership.customer_id,
+        account_id: ownership.account_id, execution_instance_id: ownership.execution_instance_id,
+        environment: ownership.environment, monitor_health: 'healthy', observed_at: snapshotObservedAt,
+        provider_mutations: 0,
+      };
+    }
 
     const { data: rows, error: rowError } = await supabase.from("execution_orders").select("*").eq("execution_scope_key", ownership.execution_scope_key).eq("exchange", `bybit_usdt_${bybitEnvironment()}`).eq("environment", bybitEnvironment() === "live" ? "live" : bybitEnvironment()).in("status", ACTIVE_STATUSES).order("updated_at", { ascending: true }).limit(MONITOR_ROW_LIMIT);
     if(rowError||!Array.isArray(rows))throw Error('BYBIT_EXECUTION_ROWS_UNAVAILABLE');
@@ -709,6 +739,11 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     await releaseExecutionLease(supabase, ownership, runId, "completed");
     return { success: true, provider: "bybit", ownership: ownershipFields(ownership), last_monitor_run_at: startedAt, last_successful_sync_at: result.last_successful_sync_at, monitor_health: "healthy", latest_error: null, ...stats };
   } catch (e) {
+    if (baselineOnly) {
+      await releaseExecutionLease(supabase, ownership, runId, 'failed').catch(() => null);
+      return { success: false, error_code: e instanceof Error && e.message === 'CURRENT_FLAT_NATIVE_BASELINE_REQUIRED'
+        ? e.message : 'CURRENT_PROVIDER_BASELINE_REFRESH_FAILED' };
+    }
     latestError = e instanceof Error ? e.message : String(e);
     try {
       // A failed provider read means UNKNOWN, not proof that every account lost protection.
@@ -727,11 +762,28 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: { ...corsHeaders, [BYBIT_BASELINE_REFRESH_HEADER]: BYBIT_BASELINE_REFRESH_CAPABILITY } });
   const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
   const payload = await req.clone().json().catch(() => ({})) as Json;
   const auth = await authorizeInternalOrAdmin(req, supabase);
   if (!auth.ok) return authJsonResponse(auth, corsHeaders);
+  if (payload.action === BYBIT_BASELINE_REFRESH_ACTION) {
+    try {
+      const uuid = (value: unknown) => typeof value === 'string' && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(value);
+      if (!uuid(payload.execution_account_id) || !uuid(payload.customer_id)) throw Error('ACCOUNT_BASELINE_SCOPE_REQUIRED');
+      const { data: account, error } = await supabase.from('connected_execution_accounts')
+        .select('id,customer_id,provider,account_id,credential_ref,environment,execution_instance_id,enabled,monitor_enabled,execution_enabled,runtime_control,credentials_verified_at,launch_archived_at')
+        .eq('id', payload.execution_account_id).eq('customer_id', payload.customer_id).maybeSingle();
+      if (error || !account) throw Error('ACCOUNT_BASELINE_SCOPE_REQUIRED');
+      const ownership = bybitBaselineOwnership(account, payload);
+      const credential = await resolveEdgeProviderCredential(supabase, ownership);
+      return json(await withEdgeProviderCredential(credential, () => monitorBybit(supabase, payload, ownership, credential)));
+    } catch (error) {
+      const known = ['ACCOUNT_BASELINE_SCOPE_REQUIRED', 'ACCOUNT_PAUSED_BASELINE_REQUIRED', 'PROVIDER_BASELINE_MONITORING_REQUIRED'];
+      const code = error instanceof Error && known.includes(error.message) ? error.message : 'CURRENT_PROVIDER_BASELINE_REFRESH_FAILED';
+      return json({ success: false, error_code: code }, 400);
+    }
+  }
   if(Boolean(payload.customer_id)!==Boolean(payload.account_id))return json({success:false,error:"EXPLICIT_ACCOUNT_SCOPE_REQUIRED"},422);
   const accounts = (await enumerateExecutionAccounts(supabase, "bybit")).filter((account) => ["demo","testnet","live"].includes(account.environment)&&(!payload.customer_id||(account.customer_id===payload.customer_id&&account.account_id===payload.account_id)));
   if (accounts.length === 0) {

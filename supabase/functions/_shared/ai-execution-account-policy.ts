@@ -2,6 +2,8 @@ import {internalDemoPropForAccount} from './internal-demo-prop.ts';
 import type {AiAccountAssetSelection,AiAssetSourceBridge} from './ai-account-asset-eligibility.ts';
 import type {PersonalCapitalApproval} from './personal-capital-envelope.ts';
 import {isAccountObjectiveProgramTerms,type AccountObjectiveProgramTerms} from './account-objective-evidence.ts';
+import type {AiEntryQualityProfile} from './ai-entry-quality.ts';
+import {assertAiPersonalDemoRiskScope} from './ai-personal-demo-risk.ts';
 
 /** Versioned owner controls. Source changes affect admission, never an existing position. */
 export interface AiExecutionAccountPolicy {
@@ -10,6 +12,9 @@ export interface AiExecutionAccountPolicy {
  harvest_mode:'PERCENT_TARGET'|'PROVIDER_MINIMUM';harvest_target_pct:2|3|4|5;
  /** Optional genuine-opportunity continuation for missing evaluation days; atomic one/day guard remains mandatory. */
  day_completion_enabled?:boolean;
+ /** Missing profiles retain STANDARD behavior for existing accounts. */
+ quality_profile?:AiEntryQualityProfile;
+ risk_profile?:'STANDARD'|'DEMO_AGGRESSIVE_COMPOUND_V1';
  asset_selection:AiAccountAssetSelection;
  source_mappings:readonly AiAssetSourceBridge[];
  personal_capital:PersonalCapitalApproval|null;
@@ -28,6 +33,8 @@ export function parseAiExecutionAccountPolicy(value:unknown):AiExecutionAccountP
  if(value.personal_capital!==null&&!object(value.personal_capital))throw Error('AI_PERSONAL_CAPITAL_APPROVAL_INVALID');
  if(value.program_terms!==undefined&&value.program_terms!==null&&!isAccountObjectiveProgramTerms(value.program_terms))throw Error('AI_ACCOUNT_OFFICIAL_PROGRAM_TERMS_REQUIRED');
  if(value.day_completion_enabled!==undefined&&typeof value.day_completion_enabled!=='boolean')throw Error('AI_ACCOUNT_DAY_COMPLETION_POLICY_INVALID');
+ if(value.quality_profile!==undefined&&!['STANDARD','A_PLUS_V1'].includes(value.quality_profile))throw Error('AI_ACCOUNT_QUALITY_PROFILE_INVALID');
+ if(value.risk_profile!==undefined&&!['STANDARD','DEMO_AGGRESSIVE_COMPOUND_V1'].includes(value.risk_profile))throw Error('AI_ACCOUNT_RISK_PROFILE_INVALID');
  return {...structuredClone(value),day_completion_enabled:value.day_completion_enabled===true} as AiExecutionAccountPolicy;
 }
 export function assertAiPolicyAccountScope(policy:AiExecutionAccountPolicy,account:any){
@@ -37,7 +44,11 @@ export function assertAiPolicyAccountScope(policy:AiExecutionAccountPolicy,accou
  if(personal?(policy.objective!=='PERSONAL_GROWTH'):(account.account_mode==='PROP_INSTANT'?policy.objective!=='PROP_INSTANT':!['PROP_EVALUATION','PROP_FUNDED'].includes(account.account_mode)||policy.objective!=='PROP_TWO_STEP'))throw Error('AI_ACCOUNT_OBJECTIVE_MODE_MISMATCH');
  const provider=String(account.provider).toUpperCase();
  if(!['BINANCE','BYBIT','MT5_PERSONAL','MT5_PROP'].includes(provider)||(['BINANCE','BYBIT'].includes(provider)&&policy.market!=='crypto')||(provider==='MT5_PERSONAL'&&!personal)||(provider==='MT5_PROP'&&personal))throw Error('AI_ACCOUNT_PROVIDER_MODE_MISMATCH');
+ const personalBybitDemo=personal&&provider==='BYBIT'&&String(account.environment).toLowerCase()==='demo'&&policy.source==='AI_ONLY';
+ if(policy.quality_profile==='A_PLUS_V1'&&!personalBybitDemo)throw Error('AI_ACCOUNT_QUALITY_PROFILE_SCOPE_REQUIRED');
+ if(policy.risk_profile==='DEMO_AGGRESSIVE_COMPOUND_V1'&&(!personalBybitDemo||!policy.personal_capital))throw Error('AI_ACCOUNT_RISK_PROFILE_SCOPE_REQUIRED');
  if(policy.personal_capital && (!personal||policy.personal_capital.scope.accountId!==account.id||policy.personal_capital.scope.customerId!==account.customer_id||policy.personal_capital.scope.provider!==provider||policy.personal_capital.scope.environment!==String(account.environment).toUpperCase()||policy.personal_capital.scope.accountPolicyVersion!==account.policy_version))throw Error('AI_PERSONAL_CAPITAL_APPROVAL_SCOPE_MISMATCH');
+ if(policy.risk_profile==='DEMO_AGGRESSIVE_COMPOUND_V1')assertAiPersonalDemoRiskScope(policy,account);
 }
 /** Also recognizes malformed selected policies: malformed authority must never fall back. */
 export const isAiExecutionSelected=(account:any):boolean=>account?.policy_overrides?.ai_execution!==undefined&&account?.policy_overrides?.ai_execution!==null;

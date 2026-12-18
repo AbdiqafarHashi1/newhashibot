@@ -7,6 +7,7 @@ import {readBybitAccountObservation,refreshBybitAccountAfterManagement} from '..
 import {compactSuccessfulMonitorMetadata} from '../../supabase/functions/_shared/execution-monitor-storage.ts';
 import {runtimeOwnershipFields} from '../../supabase/functions/_shared/execution-ownership.ts';
 import {bybitNativeProtectionProof} from '../../supabase/functions/_shared/bybit-native-protection-proof.ts';
+import {BYBIT_BASELINE_REFRESH_ACTION,BYBIT_BASELINE_REFRESH_CAPABILITY} from '../../supabase/functions/_shared/ai-baseline-refresh.ts';
 
 test('actual Bybit monitor returns on lease contention or missing credentials before using snapshots',async()=>{
  const source=await readFile('supabase/functions/bybit-testnet-monitor/index.ts','utf8');
@@ -17,7 +18,7 @@ test('actual Bybit monitor returns on lease contention or missing credentials be
  for(const lease of [false,true]){
   const heartbeats:any[]=[],released:any[]=[];
   const monitor=runInNewContext(compiled.code+'\nmonitorBybit',{
-   crypto:{randomUUID:()=> 'run'},MONITOR_TIMEOUT_MS:100,MONITOR_ROW_LIMIT:100,MONITOR_CANCEL_LIMIT:10,MONITOR_REPAIR_LIMIT:10,
+   crypto:{randomUUID:()=> 'run'},MONITOR_TIMEOUT_MS:100,MONITOR_ROW_LIMIT:100,MONITOR_CANCEL_LIMIT:10,MONITOR_REPAIR_LIMIT:10,BYBIT_BASELINE_REFRESH_ACTION,
    markStage:()=>{},withStage:async(_s:any,_name:any,_at:any,fn:any)=>fn(),acquireExecutionLease:async()=>lease,
    releaseBybitMonitorLease:(value:any)=>value,writeMonitorHeartbeat:async(_db:any,value:any)=>{heartbeats.push(value)},
    updateProvider:async()=>{},releaseExecutionLease:async(...args:any[])=>{released.push(args)},bybitEnvironment:()=> 'demo',
@@ -71,7 +72,7 @@ test('actual Bybit monitor persists post-close balance and exact live environmen
   return q;
  }};
  const monitor=runInNewContext(compiled.code+'\nmonitorBybit',{
-  crypto:{randomUUID:()=> 'run'},MONITOR_TIMEOUT_MS:25000,MONITOR_ROW_LIMIT:25,MONITOR_CANCEL_LIMIT:25,MONITOR_REPAIR_LIMIT:30,ACTIVE_STATUSES:['protected_native'],
+  crypto:{randomUUID:()=> 'run'},MONITOR_TIMEOUT_MS:25000,MONITOR_ROW_LIMIT:25,MONITOR_CANCEL_LIMIT:25,MONITOR_REPAIR_LIMIT:30,ACTIVE_STATUSES:['protected_native'],BYBIT_BASELINE_REFRESH_ACTION,
   markStage:()=>{},assertMonitorBudget:()=>{},withStage:async(_s:any,_name:any,_at:any,fn:any)=>fn(),
   acquireExecutionLease:async()=>true,releaseExecutionLease:async()=>{},releaseBybitMonitorLease:(value:any)=>value,
   writeMonitorHeartbeat:async(_db:any,value:any)=>heartbeats.push(structuredClone(value)),updateProvider:async(_db:any,value:any)=>providerUpdates.push(structuredClone(value)),
@@ -99,5 +100,53 @@ test('actual Bybit monitor persists post-close balance and exact live environmen
  for(const compact of [heartbeats[0].metadata,providerUpdates[0].metadata.bybit_monitor,settings[0].bybit_latest_monitor_result]){
   assert.equal(compact.account_wallet_balance,1008);assert.equal(compact.bybit_snapshot,undefined);assert.equal(compact.positions,undefined);
   assert.equal(compact.native_snapshot_reference.executionScopeKey,owner.execution_scope_key);
+ }
+});
+
+test('actual baseline refresh makes only native reads and persists one flat scoped observation',async()=>{
+ const source=await readFile('supabase/functions/bybit-testnet-monitor/index.ts','utf8');
+ const begin=source.indexOf('async function monitorBybit('),end=source.indexOf('\nDeno.serve',begin);
+ const compiled=await transform(source.slice(begin,end),{loader:'ts',target:'es2022'});
+ for(const scenario of ['flat','position','order','failed_read','failed_write','busy','missing_keys'] as const){
+  const proofs:any[]=[],reads:string[]=[],released:any[]=[],unexpected:string[]=[];
+  const owner={customer_id:'customer',provider:'bybit',account_id:'native',execution_instance_id:'instance',credential_ref:'vault-ref',execution_scope_key:'customer:bybit:native:instance',environment:'demo'};
+  const db={from(table:string){
+   if(table==='execution_provider_controls')return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{enabled:false},error:null})})})};
+   if(table==='execution_account_runtime_proof')return {upsert:async(proof:any)=>{proofs.push(structuredClone(proof));return {error:scenario==='failed_write'?{message:'write failed'}:null}}};
+   unexpected.push(table);throw Error('UNEXPECTED_DATABASE_MUTATION');
+  }};
+  const forbidden=(name:string)=>()=>{unexpected.push(name);throw Error(name)};
+  const monitor=runInNewContext(compiled.code+'\nmonitorBybit',{
+   crypto:{randomUUID:()=> 'run'},BYBIT_BASELINE_REFRESH_ACTION,BYBIT_BASELINE_REFRESH_CAPABILITY,
+   MONITOR_TIMEOUT_MS:25000,MONITOR_ROW_LIMIT:25,MONITOR_CANCEL_LIMIT:25,MONITOR_REPAIR_LIMIT:30,
+   markStage:()=>{},withStage:async(_s:any,_name:any,_at:any,fn:any)=>fn(),acquireExecutionLease:async()=>scenario!=='busy',
+   releaseExecutionLease:async(...args:any[])=>{released.push(args)},bybitEnvironment:()=> 'demo',runtimeOwnershipFields,
+   readBybitAccountObservation,
+   bybitRequest:async(_credential:any,path:string)=>{
+    reads.push(path);if(scenario==='failed_read')throw Error('native secret must not escape');
+    if(path.endsWith('wallet-balance'))return {list:[{accountType:'UNIFIED',totalWalletBalance:'1000',totalEquity:'1000',totalAvailableBalance:'1000',totalInitialMargin:'0',totalPerpUPL:'0',coin:[{coin:'USDT',walletBalance:'1000',equity:'1000'}]}]};
+    if(path.endsWith('position/list'))return {list:scenario==='position'?[{symbol:'BTCUSDT',side:'Buy',size:'.001'}]:[]};
+    return {list:scenario==='order'?[{symbol:'BTCUSDT',orderId:'pending',orderStatus:'New'}]:[]};
+   },
+   bybitPost:forbidden('provider_mutation'),monitorAiCryptoRow:forbidden('manage_position'),
+   synchronizeCanonicalMonitor:forbidden('reconcile_orders'),writeMonitorHeartbeat:forbidden('heartbeat'),
+   updateProvider:forbidden('global_provider'),routeTelegramEvent:forbidden('telegram'),
+  });
+  const result=await monitor(db,{action:BYBIT_BASELINE_REFRESH_ACTION,execution_account_id:'canonical'},owner,{apiKey:scenario==='missing_keys'?'':'fixture',apiSecret:'fixture'});
+  assert.deepEqual(unexpected,[],scenario);assert.equal(reads.length,['busy','missing_keys'].includes(scenario)?0:3,scenario);
+  if(scenario==='flat'){
+   assert.equal(result.success,true);assert.equal(result.provider_mutations,0);assert.equal(result.execution_account_id,'canonical');
+   assert.equal(result.baseline_refresh_capability,BYBIT_BASELINE_REFRESH_CAPABILITY);
+   assert.equal(proofs.length,1);assert.equal(proofs[0].execution_scope_key,owner.execution_scope_key);
+   assert.equal(proofs[0].credential_ref,owner.credential_ref);assert.equal(proofs[0].environment,'demo');
+   assert.equal(proofs[0].account_state.flat_verified,true);assert.equal(proofs[0].account_state.baseline_observation_only,true);
+   assert.equal(proofs[0].account_state.account_wallet_balance,1000);
+   assert.equal(proofs[0].observed_at,proofs[0].account_state.bybit_snapshot.observed_at);
+   assert.equal(result.credential_ref,undefined);assert.equal(released[0][3],'completed');
+  }else{
+   assert.equal(result.success,false,scenario);assert.equal(proofs.length,scenario==='failed_write'?1:0,scenario);
+   assert.equal(result.error_code,['position','order'].includes(scenario)?'CURRENT_FLAT_NATIVE_BASELINE_REQUIRED':scenario==='busy'?'CURRENT_PROVIDER_BASELINE_REFRESH_BUSY':'CURRENT_PROVIDER_BASELINE_REFRESH_FAILED');
+   assert.equal(released.length,scenario==='busy'?0:1,scenario);assert.ok(!JSON.stringify(result).includes('secret'));
+  }
  }
 });
