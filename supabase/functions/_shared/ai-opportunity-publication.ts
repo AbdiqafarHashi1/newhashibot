@@ -12,7 +12,7 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
  if(e.type==='DATA_GAP')return '<b>Market data gap · '+esc(p.sourceSymbol)+'</b>\n'+esc(p.source.provider)+' · '+esc(p.timeframe)+' · '+esc(e.at)+'\nCheck source continuity. Reference '+esc(p.id);
  const holdMinutes=p.maxHoldBars*AI_FRAME_MS[p.timeframe]/60000;
  const holding=holdMinutes%60===0?`${holdMinutes/60} hours`:`${holdMinutes} minutes`;
- const heading=`<b>HASHIBOT · ${esc(p.symbol)} · ${p.side==='buy'?'BUY':'SELL'}</b>\n${p.track} · ${p.timeframe} · AI-origin analysis\nMaximum hold from entry: ${holding}\n<b>${e.type==='ACTIVE'&&p.decision?.entryKind==='IMMEDIATE'?'Immediate entry reference':names[e.type]}</b>`;
+ const heading=`<b>HASHIBOT · ${esc(p.decision?p.sourceSymbol:p.symbol)} · ${p.side==='buy'?'BUY':'SELL'}</b>\n${p.track} · ${p.timeframe} · AI-origin analysis\nMaximum hold from entry: ${holding}\n<b>${e.type==='ACTIVE'&&p.decision?.entryKind==='IMMEDIATE'?'Immediate entry reference':names[e.type]}</b>`;
  const reference=`\nSource: ${esc(p.source.priceBasis)}\nRef ${p.id}\nPrice observations only. Your fills, spread and fees can differ.`;
  if(audience==='free'){
   const body=e.type==='WATCH'?'A conditional market setup is being tracked. Confirmation is still required; this is not an entry.':e.type==='ACTIVE'?'The published condition and timely source entry reference were observed. This free sample is part of the same tracked lifecycle.':`The tracked sample has a new price milestone: ${names[e.type].toLowerCase()}.`;

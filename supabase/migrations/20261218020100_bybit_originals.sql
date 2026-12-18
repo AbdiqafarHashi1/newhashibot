@@ -102,6 +102,13 @@ end$migration$;
 select pg_temp.patch_original('public.publish_ai_opportunity_events(uuid)',
  $s$a.free_sampled and e.event_type='WATCH'$s$,
  $s$a.free_sampled and (e.event_type='WATCH' or (e.event_type='ACTIVE' and a.plan#>>'{decision,entryKind}'='IMMEDIATE'))$s$);
+-- Keep the customer's roster key in the frozen plan. Project the verified
+-- Bybit contract (e.g. 1000PEPEUSDT) into the private execution signal and
+-- strategy market context, since these feed native quantity/price lookups.
+select pg_temp.patch_original('public.project_ai_opportunity_for_execution_before_profiles(uuid,text)',
+ $s$'symbol',p->>'symbol'$s$,
+ $s$'symbol',case when p#>>'{decision,schema}'='bybit-decision/v1' and p#>>'{source,source}'='BYBIT_LINEAR_KLINES'
+   then p->>'sourceSymbol' else p->>'symbol' end$s$);
 select pg_temp.patch_original('public.project_ai_opportunity_for_execution_before_profiles(uuid,text)',
  $s$'session','AI_CONDITIONAL'$s$,$s$'session',case when p#>>'{decision,entryKind}'='IMMEDIATE' then 'AI_IMMEDIATE' else 'AI_CONDITIONAL' end$s$);
 select pg_temp.patch_original('public.ai_account_entry_current_before_profiles(uuid,uuid)',

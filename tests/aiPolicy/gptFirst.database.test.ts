@@ -1,3 +1,5 @@
+import {assertAiExecutionLineage} from '../../supabase/functions/_shared/ai-execution-admission.ts';
+import {renderAiOpportunity} from '../../supabase/functions/_shared/ai-opportunity-publication.ts';
 import {exposureFactors} from '../../supabase/functions/_shared/portfolio-exposure.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +20,7 @@ async function fixture(){
  for(const m of migrations)await db.exec((await readFile('supabase/migrations/'+m+'.sql','utf8')).replace(/\b(?:clock_timestamp|now)\(\)/g,'public.fixture_ai_now()'));
  return db;
 }
-for(const mode of ['PUBLISH','SHADOW'] as const)test(mode+' paused migration and actual SQL enforce ranked source admission, direct ACTIVE, conditional WATCH and idempotency',async()=>{
+for(const [mode,alias] of [['PUBLISH',false],['SHADOW',false],['PUBLISH',true]] as const)test(mode+(alias?' with native contract alias':'')+' paused migration and actual SQL enforce ranked source admission, direct ACTIVE, conditional WATCH and idempotency',async()=>{
  const db=await fixture();try{
  assert.equal((await row(db,'select mode from ai_opportunity_program')).mode,'OFF');
  await setupProfileSource(db,mode);
@@ -34,14 +36,15 @@ for(const mode of ['PUBLISH','SHADOW'] as const)test(mode+' paused migration and
   assert.equal((await row(db,"select hashibot_private.ai_baseline_ready(a) ok from connected_execution_accounts a where id=$1",[account])).ok,false);
   await db.query("insert into risk_acknowledgements select customer_id,id from connected_execution_accounts where id=$1",[account]);
   await db.query(`update connected_execution_accounts set policy_overrides=jsonb_set(policy_overrides,'{ai_execution,personal_capital}',
-   jsonb_build_object('baselineId','test','baselineAt',fixture_ai_now(),'baselineCashBalanceAmount',5000))||
+   jsonb_build_object('baselineId','test','baselineAt',fixture_ai_now(),'baselineCashBalanceAmount',5000,
+    'scope',jsonb_build_object('accountId',id,'customerId',customer_id,'provider','BYBIT','environment','DEMO','accountPolicyVersion',policy_version)))||
    jsonb_build_object('provider_credit_confirmation',jsonb_build_object('verified',true,'execution_account_id',id,'customer_id',customer_id,
    'provider_account_identity',provider_account_identity,'policy_version',policy_version,'baseline_id','test','baseline_at',fixture_ai_now(),'baseline_credit_amount',0))
    where id=$1`,[account]);
   assert.equal((await row(db,"select hashibot_private.ai_baseline_ready(a) ok from connected_execution_accounts a where id=$1",[account])).ok,true);
  }
  const p=await row(db,'select * from ai_opportunity_program');
- const {input,response}=await packet({...p,approved_at:p.approved_at.toISOString(),valid_until:p.valid_until.toISOString()},mode==='SHADOW');
+ const {input,response}=await packet({...p,approved_at:p.approved_at.toISOString(),valid_until:p.valid_until.toISOString()},mode==='SHADOW',alias?['PEPEUSDT','ETHUSDT']:undefined);
  const scope=aiOpportunityEvidenceScope(input),hash=await aiOpportunityHash(input);
  const begin=async()=>(await row(db,'select begin_ai_opportunity_generation($1,$2,$3,$4,$5,$6) result',[hash,await aiOpportunityHash(scope),JSON.stringify(input),canonicalAiValue(input),input.policyVersion,canonicalAiValue(scope)])).result;
  const claim=await begin();assert.equal(claim.state,'CLAIMED');
@@ -65,6 +68,15 @@ for(const mode of ['PUBLISH','SHADOW'] as const)test(mode+' paused migration and
  assert.equal(await project(),mode==='PUBLISH'?1:0);assert.equal(await project(),0);
  for(const plan of plans)await row(db,'select publish_ai_opportunity_events($1)',[plan.id]);
  if(mode==='PUBLISH'){
+  const projection=(await row(db,'select load_ai_execution_authorization_input(customer_id,id,$2) result from connected_execution_accounts where id=$1',[account,first.id])).result;
+  assert.equal(first.symbol,alias?'PEPEUSDT':'BTCUSDT');
+  assert.equal(first.sourceSymbol,alias?'1000PEPEUSDT':'BTCUSDT');
+  assert.equal(projection.signal.symbol,first.sourceSymbol);
+  assert.equal(projection.strategy_plan.market_context.symbol,first.sourceSymbol);
+  assert.deepEqual(projection.strategy_plan.evidence.strategy_specific.ai_origin.plan,first);
+  await assertAiExecutionLineage(projection,now);
+  const wrongInstrument={...projection,signal:{...projection.signal,symbol:alias?first.symbol:'OTHERUSDT'}};
+  await assert.rejects(assertAiExecutionLineage(wrongInstrument,now),/AI_NATIVE_SIGNAL_SYMBOL_MISMATCH/);
   const truth=async(k:string)=>(await row(db,"select ai_opportunity_publication_truth(id,'vip_crypto') t from ai_opportunity_events where event_type=$1",[k])).t;
   await db.exec("update hashibot_private.ai_market_rights set valid_until=fixture_ai_now()");
   assert.equal((await truth('ACTIVE')).reason,'MARKET_COMMERCIAL_PERMISSION_REQUIRED');
@@ -72,6 +84,9 @@ for(const mode of ['PUBLISH','SHADOW'] as const)test(mode+' paused migration and
   assert.equal((await row(db,"select count(*) n from hashibot_private.ai_daily_admissions")).n,0);
   await db.exec("update hashibot_private.ai_market_rights set valid_until='2030-01-02'");
   assert.equal((await truth('ACTIVE')).allowed,true);assert.equal((await truth('ACTIVE')).allowed,true);
+  const active=await truth('ACTIVE');
+  const message=renderAiOpportunity({...active,opportunity_id:first.id,plan_hash:first.provenance.planHash,event_id:active.event.id},'vip_crypto',now);
+  assert.ok(message.startsWith('<b>HASHIBOT · '+first.sourceSymbol+' · '));
   assert.equal((await truth('WATCH')).allowed,true);
   assert.equal((await row(db,"select count(*) n from hashibot_private.ai_daily_admissions where consumer='vip_crypto'")).n,2);
   await db.exec("select hashibot_private.ai_take_slot('vip_crypto',gen_random_uuid(),null,false) from generate_series(1,3)");

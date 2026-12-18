@@ -39,7 +39,7 @@ Unauthenticated [V5 instruments](https://bybit-exchange.github.io/docs/v5/market
 | GBPUSDUSDT | 1.28174 / 1.28217 | 0.00001 | 0.1 | 74000 | 100× | 8h |
 | USDJPYUSDT | 160.882 / 160.942 | 0.001 | 0.001 | 675 | 100× | 8h |
 
-The public minimum notional was 5 USDT for each row. Metadata validation also passed for ETH, SOL, BNB, XRP, DOGE, ADA, AVAX, LINK, DOT, LTC, BCH, TRX, NEAR and 1000PEPE USDT perpetuals. The saved PEPEUSDT alias resolves to 1000PEPEUSDT. Public caps confer no account-specific trading permission. [Bybit describes continuous FX perpetual sessions](https://www.bybit.com/en/learn/bybit-tradfi/what-are-fx-perpetual-contracts-bybit). Live weekend liquidity, Gold maintenance windows, account agreements, demo coverage, regional access, fee tiers and accepted leverage remain unverified.
+The public minimum notional was 5 USDT for each row. Metadata validation also passed for ETH, SOL, BNB, XRP, DOGE, ADA, AVAX, LINK, DOT, LTC, BCH, TRX, NEAR and 1000PEPE USDT perpetuals. The saved PEPEUSDT watchlist key resolves to 1000PEPEUSDT. An isolated SQL test follows the native symbol through plan projection, account authorization input and VIP rendering, verifies the original plan is unchanged and rejects a substituted symbol. Per-contract prices and quantities stay in native units. Public caps confer no account-specific trading permission. [Bybit describes continuous FX perpetual sessions](https://www.bybit.com/en/learn/bybit-tradfi/what-are-fx-perpetual-contracts-bybit). Live weekend liquidity, Gold maintenance windows, account agreements, demo coverage, regional access, fee tiers and accepted leverage remain unverified.
 
 ### Fallback and commercial rights
 
@@ -79,7 +79,7 @@ The status describes the named scope. Connected verification requires an owner-a
 
 ## Local verification
 
-- 93 focused tests passed across Edge harnesses, provider fixtures, market data, lifecycle, runtime, authentication and SQL contract assertions. The additional mixed-market account ranking test passed separately. Six isolated PGlite cases passed with the four proposed migrations and their predecessor functions.
+- 100 focused tests passed across Edge harnesses, provider fixtures, market data, lifecycle, runtime, authentication and SQL contract assertions. The additional mixed-market account ranking test passed separately. Seven isolated PGlite cases passed with the four proposed migrations and their predecessor functions.
 - The full local AI/execution run passed 45 test files before the final extra assertions. Normal TypeScript, account authorization, AI contract checks, activation manifest and Vite/server build passed. Vite reported a large-chunk warning.
 - Deno 2.9.9 checked the five previously failing entry points and the shared execution endpoint together, with zero diagnostics. Run `npm run typecheck:ai-edge` with Deno installed. The local Edge bundler passed 44 targets. Other unrelated functions were not individually Deno-checked.
 - Six isolated Chromium checks passed in the desktop and phone projects for `bybitControls.spec.ts` and `setupControl.spec.ts`. Build with the release browser test fixture key and intercept all Supabase traffic. These checks do not use a privileged preview login.

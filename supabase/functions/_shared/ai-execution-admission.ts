@@ -19,6 +19,8 @@ export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{po
   (policy.market!==plan.market&&!(x.account.account_mode==='PERSONAL'&&String(x.account.provider).toUpperCase()==='BYBIT'&&plan.source.source==='BYBIT_LINEAR_KLINES')))throw Error('CURRENT_AI_ORIGIN_ENTRY_REQUIRED');
  const program=x.ai_program,approved=aiTime(program?.approved_at),validUntil=aiTime(program?.valid_until);
  if(program?.mode!=='PUBLISH'||program?.version!==plan.policyVersion||typeof program?.approved_by!=='string'||!program.approved_by.trim()||!Number.isFinite(approved)||approved>now||!Number.isFinite(validUntil)||validUntil<=now)throw Error('CURRENT_AI_SOURCE_PROGRAM_REQUIRED');
+ if(plan.decision&&(x.signal.symbol!==plan.sourceSymbol||x.strategy_plan?.market_context?.symbol!==plan.sourceSymbol))
+  throw Error('AI_NATIVE_SIGNAL_SYMBOL_MISMATCH');
  const mapping=x.strategy_plan?.provenance?.ai_origin?.priceMapping,rate=mapping?.rate??1;
  const close=(a:number,b:number)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=Math.max(1,Math.abs(a),Math.abs(b))*1e-12;
  immutableAiManagement({strategy_plan:x.strategy_plan,ai_management:aiManagementForOpportunity(plan)});
@@ -66,7 +68,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   if(!c||!spec||!raw?.objective)throw Error('AI_ACCOUNT_PROVIDER_EVIDENCE_REQUIRED');
   const scope:AccountObjectiveScope={accountId:x.account.id,customerId:x.account.customer_id,provider:provider as any,providerAccountIdentity:x.account.provider_account_identity??x.account.account_id,environment:String(x.account.environment).toUpperCase() as any,market:policy.market,accountMode:x.account.account_mode,accountCurrency:spec.account_currency??spec.quote_currency,accountPolicyVersion:x.account.policy_version,aiSourceVersion:policy.version};out.scope=scope;
   const capacityPolicy=resolveAiCapacityPolicy(x.policy,{preset:x.account.policy_preset,...x.account.policy_overrides?.policy_configuration});
-  const capacityInput={accountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,providerEvidenceId:x.provider_evidence_id,symbol:plan.symbol,providerSymbol:x.capabilities?.provider_symbol,management:plan.management,context:c,policy:capacityPolicy,reservations:x.ai_reservations};
+  const capacityInput={accountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,providerEvidenceId:x.provider_evidence_id,symbol:plan.decision?plan.sourceSymbol:plan.symbol,providerSymbol:x.capabilities?.provider_symbol,management:plan.management,context:c,policy:capacityPolicy,reservations:x.ai_reservations};
   let capacity=assessAiExecutionCapacity(capacityInput);out.capacity=capacity;
   const reserved={risk:capacity.reservedRiskAmount,margin:capacity.reservedMarginAmount,notional:capacity.reservedNotionalAmount,count:capacity.reservedPhysicalPositions},objectiveInput=structuredClone(raw.objective);
   objectiveInput.scope=scope;objectiveInput.policy=policy;objectiveInput.context=c;
