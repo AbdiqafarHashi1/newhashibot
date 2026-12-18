@@ -4,6 +4,28 @@ import {bybitNativeProtectionProof} from './bybit-native-protection-proof.ts';
 type Fields=Record<string,any>;
 export interface DemoRequest {symbol:'ETHUSDT';side:'BUY';notionalCap:number;maxHoldSeconds:number}
 export interface DemoRules {tick:number;step:number;minQty:number;minNotional:number;maxQty:number;bid:number;ask:number;mark:number;leverage:number;observedAt:string}
+export type DemoInstrumentSource='rules'|'quote'|'position';
+export interface DemoInstrumentSummary {
+ listCount:number|null;exactSymbolCount:number;cursorPresent:boolean;symbols:string[];
+ category:'linear'|'inverse'|'spot'|'option'|null;providerTime:number|null;
+ positions:{positionIdx:number|null;size:number|null;leverage:number|null}[];
+}
+export class OwnerDemoPreflightError extends Error {
+ readonly diagnostic:{schema:'owner-demo-instrument-evidence/v1';failedSource:DemoInstrumentSource|'contract'|'mode'|'values';requestedSymbol:string;responses:Record<DemoInstrumentSource,DemoInstrumentSummary>};
+ constructor(reason:string,failedSource:DemoInstrumentSource|'contract'|'mode'|'values',symbol:string,responses:Record<DemoInstrumentSource,unknown>){
+  super(reason);this.name='OwnerDemoPreflightError';
+  const safeSymbol=(v:unknown)=>typeof v==='string'&&/^[A-Z0-9]{1,32}$/.test(v)?v:'INVALID_SYMBOL';
+  const finite=(v:unknown)=>((typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v)))?Number(v):null;
+  const summarize=(source:DemoInstrumentSource):DemoInstrumentSummary=>{
+   const r=responses[source]&&typeof responses[source]==='object'?responses[source] as Fields:{},list=Array.isArray(r.list)?r.list:null;
+   return {listCount:list?.length??null,exactSymbolCount:list?.filter((p:unknown)=>!!p&&typeof p==='object'&&(p as Fields).symbol===symbol).length??0,
+    cursorPresent:!!r.nextPageCursor,symbols:(list??[]).slice(0,3).map((p:unknown)=>safeSymbol(p&&typeof p==='object'?(p as Fields).symbol:null)),
+    category:['linear','inverse','spot','option'].includes(r.category)?r.category:null,providerTime:finite(r._bybit_response_time),
+    positions:source==='position'?(list??[]).slice(0,3).map((p:unknown)=>{const row=p&&typeof p==='object'?p as Fields:{};return {positionIdx:finite(row.positionIdx),size:finite(row.size),leverage:finite(row.leverage)};}):[]};
+  };
+  this.diagnostic={schema:'owner-demo-instrument-evidence/v1',failedSource,requestedSymbol:safeSymbol(symbol),responses:{rules:summarize('rules'),quote:summarize('quote'),position:summarize('position')}};
+ }
+}
 export interface DemoPlan extends DemoRequest {quantity:number;legQuantity:number;limitPrice:number;tick:number;step:number;entryClientId:string;quoteAt:string;createdAt:string}
 export interface NativeFill {id:string;orderId:string;quantity:number;price:number;fee:number;at:string}
 export interface DemoObservation {positions:Fields[];orders:Fields[];observedAt:string;allProducts:boolean;availableBalance:number;walletBalance:number}
@@ -21,7 +43,7 @@ export interface DemoCommand {
 export interface DemoJournal {
  schema:'owner-demo-lifecycle/v1';kind:'OPERATOR_DEMO_TEST';state:string;
  commands:Record<string,DemoCommand>;plan?:DemoPlan;preflight?:Fields;protection?:{stop:number;tp1:number;tp2:number;entryPrice:number;quantity:number};
- lastError?:string;closeReason?:string;deadline?:string;protectionProof?:Fields;final?:Fields;observedAt?:string;
+ lastError?:string;preflightDiagnostic?:OwnerDemoPreflightError['diagnostic'];closeReason?:string;deadline?:string;protectionProof?:Fields;final?:Fields;observedAt?:string;
 }
 export interface DemoRun {id:string;request:DemoRequest;scope:Fields;journal:DemoJournal;created_at:string}
 function check(truth:unknown,reason:string):asserts truth {if(!truth)throw Error(reason);}
@@ -108,7 +130,15 @@ export async function advanceOwnerDemoLifecycle(input:{run:DemoRun;venue:DemoVen
  };
  try{
   if(!j.plan){
-   const observation=await venue.observe(true),rules=await venue.instrument(run.request.symbol);
+   const observation=await venue.observe(true);
+   let rules:DemoRules;
+   try{rules=await venue.instrument(run.request.symbol);}catch(error){
+    j.preflight={observedAt:observation.observedAt,allProducts:observation.allProducts,
+     flat:observation.positions.every(p=>Number(p.size)===0)&&observation.orders.length===0,
+     activePositionCount:observation.positions.filter(p=>Number(p.size)>0).length,openOrderCount:observation.orders.length,
+     walletBalance:observation.walletBalance,availableBalance:observation.availableBalance,instrumentVerified:false};
+    throw error;
+   }
    j.preflight={observedAt:observation.observedAt,allProducts:true,flat:observation.positions.every(p=>Number(p.size)===0)&&observation.orders.length===0,
     walletBalance:observation.walletBalance,availableBalance:observation.availableBalance,leverage:rules.leverage};
    j.plan=buildDemoPlan(run,rules,observation,clock());j.state='READY';await save();
@@ -196,6 +226,7 @@ export async function advanceOwnerDemoLifecycle(input:{run:DemoRun;venue:DemoVen
   j.state='RECONCILING_CLOSE';await save();return j;
  }catch(error){
   j.lastError=cleanError(error);
+  if(error instanceof OwnerDemoPreflightError)j.preflightDiagnostic=error.diagnostic;
   if(!j.commands.entry){j.state='ABORTED';j.final={flat:j.preflight?.flat??null,ownOrdersRemaining:0,noEntrySubmission:true};}
   else j.state='RECOVERY_REQUIRED';
   // Lease/persistence errors propagate. A worker with a lost fence must never

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {advanceOwnerDemoLifecycle,buildDemoPlan,demoClientId,parseDemoRequest,type DemoJournal,type DemoObservation,type DemoPlan,type DemoRules,type DemoRun,type DemoVenue,type NativeFill} from '../../supabase/functions/_shared/owner-demo-lifecycle.ts';
+import {advanceOwnerDemoLifecycle,buildDemoPlan,demoClientId,parseDemoRequest,OwnerDemoPreflightError,type DemoJournal,type DemoObservation,type DemoPlan,type DemoRules,type DemoRun,type DemoVenue,type NativeFill} from '../../supabase/functions/_shared/owner-demo-lifecycle.ts';
 import {createOwnerDemoBybit} from '../../supabase/functions/_shared/owner-demo-bybit.ts';
 import type {AiCryptoOrder,AiCryptoRequest} from '../../supabase/functions/_shared/ai-crypto-position-manager.ts';
 
@@ -152,4 +152,67 @@ test('entrypoint requires a one-use operator ticket with cron auth, resolves sto
  assert(code.includes("ownershipFromRow(row!.scope,'bybit')"));assert(code.includes('resolveEdgeProviderCredential(db,ownership)'));
  assert(!code.includes('resolveOperatorProviderCredential'));assert(!/sendMessage|sendPhoto|telegram-router|insert\(.*ai_opportunity/.test(code));
  assert(readFileSync('supabase/config.toml','utf8').includes('[functions.owner-bybit-demo-lifecycle]\nverify_jwt = false'));
+});
+
+test('instrument failure receipt identifies the exact response and whitelists bounded native fields without loosening guards',async()=>{
+ const ownership={provider:'bybit' as const,environment:'demo' as const,customer_id:'owner',account_id:'account',execution_instance_id:'instance',credential_ref:'ref',execution_scope_key:'owner:bybit:account:instance'};
+ for(const failed of ['rules','quote','position'] as const){
+  const venue=createOwnerDemoBybit({apiKey:'DO_NOT_STORE_KEY',apiSecret:'DO_NOT_STORE_SECRET',ownership},async(url)=>{
+   const path=new URL(String(url)).pathname,source=path.includes('instruments')?'rules':path.includes('tickers')?'quote':'position';
+   const row={symbol:'ETHUSDT',positionIdx:0,size:'0',leverage:'10',secret:'DO_NOT_STORE_RESPONSE'};
+   return new Response(JSON.stringify({retCode:0,time:Date.now(),result:{category:'linear',list:source===failed&&failed==='rules'?[]:source===failed&&failed==='quote'?[row,row]:[row],
+    nextPageCursor:source===failed&&failed==='position'?'DO_NOT_STORE_CURSOR':'',secret:'DO_NOT_STORE_RESULT'}}));
+  });
+  await assert.rejects(venue.instrument('ETHUSDT'),error=>{
+   assert(error instanceof OwnerDemoPreflightError);assert.equal(error.message,failed==='position'?'PROVIDER_CURSOR_REPEATED':'OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED');assert.equal(error.diagnostic.failedSource,failed);
+   assert.equal(error.diagnostic.responses.rules.listCount,failed==='rules'?0:1);assert.equal(error.diagnostic.responses.quote.listCount,failed==='quote'?2:1);
+   assert.equal(error.diagnostic.responses.position.cursorPresent,failed==='position');assert.deepEqual(error.diagnostic.responses.position.positions,[{positionIdx:0,size:0,leverage:10}]);
+   assert(!JSON.stringify(error.diagnostic).includes('DO_NOT_STORE'));return true;
+  });
+ }
+ const details=new OwnerDemoPreflightError('OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED','position','ETHUSDT',{
+  rules:{list:[]},quote:{list:[]},position:{list:Array.from({length:20},()=>({symbol:'unsafe symbol payload',positionIdx:'bad',size:'0',leverage:'20',apiKey:'HIDDEN'})),nextPageCursor:'HIDDEN'},
+ }).diagnostic;
+ assert.equal(details.responses.position.listCount,20);assert.equal(details.responses.position.symbols.length,3);assert.equal(details.responses.position.positions.length,3);
+ assert(details.responses.position.symbols.every(s=>s==='INVALID_SYMBOL'));assert(!JSON.stringify(details).includes('HIDDEN'));
+});
+
+test('aborted instrument preflight durably records known account flatness and safe native diagnostics with no order commands',async()=>{
+ const f=fixture();f.venue.instrument=async()=>{throw new OwnerDemoPreflightError('OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED','position','ETHUSDT',{
+  rules:{list:[{symbol:'ETHUSDT'}]},quote:{list:[{symbol:'ETHUSDT'}]},position:{list:[{symbol:'ETHUSDT',positionIdx:'0',size:'0',leverage:'10'}],nextPageCursor:'opaque'},
+ });};
+ await f.step();assert.equal(f.run.journal.state,'ABORTED');assert.equal(f.run.journal.preflight?.flat,true);assert.equal(f.run.journal.preflight?.allProducts,true);
+ assert.equal(f.run.journal.preflight?.activePositionCount,0);assert.equal(f.run.journal.preflight?.openOrderCount,0);assert.equal(f.run.journal.preflight?.instrumentVerified,false);
+ assert.equal(f.run.journal.preflightDiagnostic?.failedSource,'position');assert.equal(f.run.journal.preflightDiagnostic?.responses.position.cursorPresent,true);
+ assert.deepEqual(f.run.journal.commands,{});assert.equal(f.entryCalls,0);assert.equal(f.placed.length,0);
+});
+
+test('exact-symbol native position pagination reaches the real terminal page and rejects foreign, duplicate, hedge, loop and incomplete evidence',async()=>{
+ const ownership={provider:'bybit' as const,environment:'demo' as const,customer_id:'owner',account_id:'account',execution_instance_id:'instance',credential_ref:'ref',execution_scope_key:'owner:bybit:account:instance'};
+ for(const mode of ['valid','foreign','duplicate','hedge','nonflat','loop','limit','malformed'] as const){
+  const cursors:(string|null)[]=[];
+  const venue=createOwnerDemoBybit({apiKey:'fixture',apiSecret:'fixture',ownership},async(input,options)=>{
+   assert.equal(options?.method,'GET');const url=new URL(String(input));assert.equal(url.searchParams.get('symbol'),'ETHUSDT');
+   let result:Record<string,unknown>;
+   if(url.pathname.endsWith('/instruments-info'))result={category:'linear',list:[{symbol:'ETHUSDT',status:'Trading',contractType:'LinearPerpetual',quoteCoin:'USDT',settleCoin:'USDT',
+    priceFilter:{tickSize:'.01'},lotSizeFilter:{qtyStep:'.01',minOrderQty:'.01',minNotionalValue:'5',maxOrderQty:'100'}}],nextPageCursor:''};
+   else if(url.pathname.endsWith('/tickers'))result={category:'linear',list:[{symbol:'ETHUSDT',bid1Price:'1499.9',ask1Price:'1500',markPrice:'1500'}]};
+   else{
+    assert.equal(url.pathname,'/v5/position/list');const cursor=url.searchParams.get('cursor');cursors.push(cursor);
+    const row={symbol:'ETHUSDT',positionIdx:mode==='hedge'?1:0,size:mode==='nonflat'?'.01':'0',leverage:'10'};
+    if(!cursor)result={category:'linear',list:[row],nextPageCursor:'ETHUSDT%2Cpage1'};
+    else if(mode==='loop')result={category:'linear',list:[],nextPageCursor:'ETHUSDT%2Cpage1'};
+    else if(mode==='limit')result={category:'linear',list:[],nextPageCursor:'ETHUSDT%2Cpage'+cursors.length};
+    else result={category:'linear',list:mode==='foreign'?[{...row,symbol:'BTCUSDT'}]:mode==='duplicate'?[row]:mode==='malformed'?null:[],nextPageCursor:''};
+   }
+   return new Response(JSON.stringify({retCode:0,time:Date.now(),result}));
+  });
+  if(mode==='valid'){const rules=await venue.instrument('ETHUSDT');assert.equal(rules.leverage,10);assert.equal(rules.minQty,.01);}
+  else await assert.rejects(venue.instrument('ETHUSDT'),error=>{
+   assert(error instanceof OwnerDemoPreflightError);
+   const expected=mode==='loop'?'PROVIDER_CURSOR_REPEATED':mode==='limit'?'PROVIDER_SNAPSHOT_PAGE_LIMIT':mode==='malformed'?'PROVIDER_SNAPSHOT_MALFORMED':mode==='hedge'||mode==='nonflat'?'OWNER_DEMO_FLAT_ONE_WAY_REQUIRED':'OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED';
+   assert.equal(error.message,expected,mode);return true;
+  });
+  assert.equal(cursors[0],null);assert.equal(cursors[1],'ETHUSDT%2Cpage1');assert.equal(cursors.length,mode==='limit'?5:2);
+ }
 });

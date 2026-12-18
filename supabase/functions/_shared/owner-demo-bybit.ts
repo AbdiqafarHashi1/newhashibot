@@ -4,7 +4,7 @@ import {collectBybitPages} from './bybit-managed-protection.ts';
 import {normalizedQuery, signBybitV5Get} from './bybit-v5-auth.ts';
 import type {AiCryptoOrder, AiCryptoVenue} from './ai-crypto-position-manager.ts';
 import type {EdgeProviderCredential} from './execution-ownership.ts';
-import type {DemoObservation, DemoPlan, DemoVenue, NativeFill} from './owner-demo-lifecycle.ts';
+import {OwnerDemoPreflightError,type DemoObservation,type DemoPlan,type DemoVenue,type NativeFill,type DemoInstrumentSource} from './owner-demo-lifecycle.ts';
 
 const HOST='https://api-demo.bybit.com';
 type Fields=Record<string,any>;
@@ -61,14 +61,30 @@ export function createOwnerDemoBybit(credential:EdgeProviderCredential,request:t
     call('GET','/v5/market/tickers',{category:'linear',symbol}),
     call('GET','/v5/position/list',{category:'linear',symbol}),
    ]);
-   for(const result of [rules,quote,pos])requireTruth(Array.isArray(result.list)&&result.list.length===1&&result.list[0].symbol===symbol&&!result.nextPageCursor,'OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED');
-   const r=rules.list[0],q=quote.list[0],p=pos.list[0];
-   requireTruth(r.status==='Trading'&&r.contractType==='LinearPerpetual'&&r.quoteCoin==='USDT'&&r.settleCoin==='USDT','OWNER_DEMO_USDT_PERPETUAL_REQUIRED');
-   requireTruth(Number(p.positionIdx)===0&&Number(p.size)===0&&positive(p.leverage),'OWNER_DEMO_FLAT_ONE_WAY_REQUIRED');
+   const responses={rules,quote,position:pos};
+   // A symbol-filtered Bybit position response can still carry a cursor, even
+   // with one flat row. Follow it to a native terminal page before deciding
+   // that the result is unique. Never discard a duplicate or foreign row.
+   try{
+    let lastPage=pos;
+    const rows=await collectBybitPages(async cursor=>{
+     lastPage=cursor?await call('GET','/v5/position/list',{category:'linear',symbol,cursor}):pos;
+     return lastPage;
+    });
+    responses.position={...pos,list:rows,nextPageCursor:lastPage.nextPageCursor};
+   }catch(error){
+    const reason=error instanceof Error&&/^[A-Z][A-Z0-9_]{0,100}$/.test(error.message)?error.message:'OWNER_DEMO_POSITION_PAGINATION_FAILED';
+    throw new OwnerDemoPreflightError(reason,'position',symbol,responses);
+   }
+   const guard=(ok:unknown,reason:string,source:DemoInstrumentSource|'contract'|'mode'|'values')=>{if(!ok)throw new OwnerDemoPreflightError(reason,source,symbol,responses);};
+   for(const source of ['rules','quote','position'] as const){const result=responses[source];guard(Array.isArray(result.list)&&result.list.length===1&&result.list[0]?.symbol===symbol&&!result.nextPageCursor,'OWNER_DEMO_EXACT_INSTRUMENT_REQUIRED',source);}
+   const r=rules.list[0],q=quote.list[0],p=responses.position.list[0];
+   guard(r.status==='Trading'&&r.contractType==='LinearPerpetual'&&r.quoteCoin==='USDT'&&r.settleCoin==='USDT','OWNER_DEMO_USDT_PERPETUAL_REQUIRED','contract');
+   guard(Number(p.positionIdx)===0&&Number(p.size)===0&&positive(p.leverage),'OWNER_DEMO_FLAT_ONE_WAY_REQUIRED','mode');
    const values={tick:Number(r.priceFilter?.tickSize),step:Number(r.lotSizeFilter?.qtyStep),minQty:Number(r.lotSizeFilter?.minOrderQty),
     minNotional:Number(r.lotSizeFilter?.minNotionalValue),maxQty:Number(r.lotSizeFilter?.maxOrderQty),
     bid:Number(q.bid1Price),ask:Number(q.ask1Price),mark:Number(q.markPrice),leverage:Number(p.leverage),observedAt:new Date(quote._bybit_response_time).toISOString()};
-   requireTruth(Object.entries(values).every(([k,v])=>k==='observedAt'||positive(v))&&values.ask>=values.bid,'OWNER_DEMO_INSTRUMENT_RULES_INVALID');
+   guard(Object.entries(values).every(([k,v])=>k==='observedAt'||positive(v))&&values.ask>=values.bid,'OWNER_DEMO_INSTRUMENT_RULES_INVALID','values');
    return values;
   },
   async enter(plan:DemoPlan){
