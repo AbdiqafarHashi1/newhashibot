@@ -154,7 +154,7 @@ test('private PUBLISH projects only its exact active demo binding and cannot sur
   const allowed=async(a=id)=>(await row(db,'select ai_account_entry_current($1,$2) ok',[a,first.id])).ok;
   assert.equal(await allowed(),true);assert.equal(await allowed(another),false);
   const original=await row(db,'select * from connected_execution_accounts where id=$1',[id]);
-  for(const [column,value] of [['execution_enabled',false],['runtime_control','PAUSE_NEW_ENTRIES'],['environment','live'],['environment','testnet'],['account_mode','PROP_EVALUATION'],['execution_instance_id',crypto.randomUUID()],['credential_ref','replaced-credential'],['provider_account_identity','replaced-native'],['launch_archived_at',new Date(now).toISOString()]]){
+  for(const [column,value] of [['execution_enabled',false],['runtime_control','PAUSE_NEW_ENTRIES'],['environment','live'],['environment','testnet'],['account_mode','PROP_EVALUATION'],['execution_instance_id',crypto.randomUUID()],['credential_ref','replaced-credential'],['provider_account_identity','replaced-native'],['launch_archived_at',new Date(now).toISOString()]] as [string,string|boolean][]){
    await db.query(`update connected_execution_accounts set ${column}=$2 where id=$1`,[id,value]);assert.equal(await allowed(),false,String(column));
    await db.query(`update connected_execution_accounts set ${column}=$2 where id=$1`,[id,original[column]??null]);
   }
