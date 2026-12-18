@@ -8,7 +8,12 @@ async function withProfiles(db:any,value:any){
  try{
   const catalog=await assertProfileCatalog(db);
   const demand=await loadAiConsumerDemand(db,value.program,value.roster,catalog);
-  return {...value,profile_ready:true,profile_reason:null,profile_revision:catalog.revision,standard_profiles:catalog.profiles,consumer_demand:demand};
+  let comparison=null;
+  if(typeof value.program?.strategy_gpt_enabled==='boolean')try{
+   const report=await db.rpc('strategy_gpt_comparison_summary',{});
+   if(!report.error&&report.data?.schema==='strategy-gpt-comparison-summary/v1')comparison=report.data;
+  }catch{/* A reporting outage must not disable pause or source controls. */}
+  return {...value,profile_ready:true,profile_reason:null,profile_revision:catalog.revision,standard_profiles:catalog.profiles,consumer_demand:demand,strategy_comparison:comparison};
  }catch(error){
   // Keep the existing emergency pause usable during a partial deployment.
   return {...value,profile_ready:false,profile_reason:error instanceof Error?error.message:'AI_CONSUMER_PROFILE_DEPLOYMENT_REQUIRED',profile_revision:null,standard_profiles:[],consumer_demand:null};
@@ -24,6 +29,12 @@ async function editState(db:any){
 }
 /** The Edge caller authenticates admin first; the save RPC repeats database role and version checks. */
 export async function handleAiOpportunityAdminAction(db:any,actorId:string,body:Record<string,unknown>):Promise<unknown>{
+ if(body.action==='SAVE_STRATEGY_GPT_CONFIGURATION'){
+  if(!Number.isSafeInteger(body.expected_version)||Number(body.expected_version)<1||typeof body.enabled!=='boolean')throw Error('STRATEGY_GPT_CONFIGURATION_INVALID');
+  const r=await db.rpc('save_strategy_gpt_configuration',{p_actor:actorId,p_expected_version:body.expected_version,p_enabled:body.enabled,p_forex_costs:body.forex_costs??null});
+  if(r.error||!r.data)throw Error('STRATEGY_GPT_CONFIGURATION_SAVE_FAILED');
+  return {state:'SAVED',...r.data};
+ }
  if(body.action==='AI_CONSUMER_PROFILE_EDIT_STATE')return editState(db);
  if(body.action==='SAVE_AI_CONSUMER_PROFILE'){
   if(!Number.isSafeInteger(body.expected_revision)||Number(body.expected_revision)<1)throw Error('AI_CONSUMER_PROFILE_REVISION_CONFLICT');

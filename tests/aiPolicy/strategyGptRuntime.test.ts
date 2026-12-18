@@ -1,0 +1,268 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {discoverStrategyGptOpportunities,strategyOpportunityPlan,strategyBybitMarketReasons,strategyBybitCostPolicy,strategyContextForCandidate} from '../../supabase/functions/_shared/strategy-gpt-runtime.ts';
+import {buildStrategyContextInput,type StrategyContextInput,type StrategyContextResponse} from '../../supabase/functions/_shared/strategy-gpt-context.ts';
+import {admitStrategyCandidate,discoverStrategyCandidates} from '../../supabase/functions/_shared/strategy-gpt-candidates.ts';
+import {AI_DEFAULT_CONSUMER_CATALOG,type AiConsumerScope} from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import {aiOpportunityHash,verifyAiOpportunityPlanHash} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
+import {scannerObservation} from '../../supabase/functions/_shared/scanner-observation.ts';
+import {BYBIT_BASIS,BYBIT_IDENTITY,BYBIT_SOURCE,bybitBook,bybitContract} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
+import type {SignalForexReader} from '../../supabase/functions/_shared/signal-forex-feed.ts';
+import type {AiRosterRow} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
+import type {AiOpportunityPolicy} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
+import type {Bar} from '../../supabase/functions/_shared/vip-engine/types.ts';
+import {resolveSignalRuntimeSettings} from '../../supabase/functions/_shared/signal-runtime-settings.ts';
+import {instrument,ticker} from './bybitMarket.fixtures.ts';
+
+const AT=Date.parse('2030-01-01T12:00:00Z'),NOW=AT+10000;
+const W={'5m':300000,'15m':900000,'1h':3600000};
+const iso=(at:number)=>new Date(at).toISOString();
+const forexSource={source:'SIGNAL_FOREX_READER' as const,provider:'oanda',identity:'oanda:practice:fixture',priceBasis:'OANDA practice bid · reference price'};
+const nativeSource={source:BYBIT_SOURCE,provider:'BYBIT',identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS} as const;
+const roster:AiRosterRow[]=[{market:'crypto',symbol:'BTCUSDT',source_symbol:'BTCUSDT',position:0,enabled:true},
+ {market:'forex',symbol:'EURUSD',source_symbol:'EURUSD',position:1,enabled:true}];
+const program:AiOpportunityPolicy={id:1,version:4,mode:'PUBLISH',source_use:{kind:'COMMERCIAL'},strategy_gpt_enabled:true,
+ bybit_first:true,frames:['5m','15m','1h'],enabled_markets:['crypto','forex'],scalp_enabled:true,intraday_enabled:false,swing_enabled:false,
+ max_symbols_per_pass:14,max_plans_per_run:4,daily_generation_limit:48,min_interval_seconds:3600,timeout_ms:60000,max_output_tokens:3000,free_sample_every:1,
+ approved_by:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',approved_at:iso(AT-86400000),valid_until:iso(AT+86400000),
+ strategy_gpt_forex_costs:{roundTripFeeBps:0,slippageBps:1,fundingBps:0,costEvidenceId:'CONFIGURED_FOREX_REFERENCE_V1'}};
+const runtime=resolveSignalRuntimeSettings({revision:1,lane:'PUBLISH',source_mode:'AI_ONLY',markets:['crypto','forex'],crypto_symbol_budget:10},()=>undefined);
+
+function bars(frame:keyof typeof W,asOf:number,forex=false):Bar[]{
+ const closed=Math.floor(asOf/W[frame])*W[frame];
+ const rows=Array.from({length:60},(_,i)=>({at:closed-(59-i)*W[frame],open:100,high:101,low:99,close:100,volume:100}));
+ const put=(i:number,open:number,high:number,low:number,close:number)=>Object.assign(rows[i],{open,high,low,close});
+ put(56,100.7,101.6,100.6,101.4);put(57,101.4,101.7,101.1,101.6);put(58,101.6,101.7,101.2,101.5);put(59,101.1,101.6,100.95,101.4);
+ if(forex)rows.forEach(b=>{for(const field of ['open','high','low','close'] as const)b[field]=1+b[field]/1000;});
+ return rows;
+}
+function observation(row:AiRosterRow,frame:keyof typeof W,asOf:number){
+ return scannerObservation(row.source_symbol,row.market==='crypto'?'vip_crypto':'vip_forex_gold',frame,bars(frame,asOf,row.market==='forex'),
+  {...(row.market==='crypto'?nativeSource:forexSource),url:null},[],asOf)!;
+}
+const scopesFor=(rows:AiRosterRow[]):AiConsumerScope[]=>['crypto','forex'].flatMap(market=>{
+ const symbols=rows.filter(r=>r.market===market).map(r=>r.symbol);
+ return symbols.length?[{profileId:market==='crypto'?'SIGNAL_CRYPTO' as const:'SIGNAL_FOREX' as const,symbols}]:[];
+});
+async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|'HOLD'='APPROVE',reviewsMissing=false,p=program){
+ const observations=rows.flatMap(row=>(['5m','15m','1h'] as const).map(frame=>observation(row,frame,asOf)));
+ const input=buildStrategyContextInput(observations,p,{consumerScopes:scopesFor(rows),consumerCatalog:AI_DEFAULT_CONSUMER_CATALOG},asOf);
+ const input_hash=await aiOpportunityHash(input);
+ const response:StrategyContextResponse={generationId:'22222222-2222-4222-8222-222222222222',responseId:'resp-actual-context',model:'fixture-model',
+  generatedAt:input.asOf,inputHash:input_hash,requestKey:'ai-opportunity:'+input_hash,promptVersion:'strategy-gpt-context/v1',
+  reviews:reviewsMissing?[]:rows.map(row=>({symbol:row.symbol,sourceIdentity:row.market==='crypto'?nativeSource.identity:forexSource.identity,market:row.market,
+   regime:'RANGE',decision,allowedSides:decision==='APPROVE'?['buy']:[],allowedFamilies:decision==='APPROVE'?['BREAKOUT_RETEST','TREND_PULLBACK','FAILED_BREAKOUT']:[],
+   allowedTracks:decision==='APPROVE'?['SCALP']:[],rank:1,reason:decision==='APPROVE'?'The observed range permits the completed retest.':'Alternating range extremes conflict with this entry.',
+   evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
+ return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
+}
+type Options={rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+ nativeFailure?:boolean;nativeRights?:boolean;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
+ contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>};
+async function fixture(options:Options={}){
+ const rows=options.rows??roster,p={...program,...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
+ let at=NOW,forexReads=0,forexQuotes=0;
+ const context=options.context==='missing'?undefined:await contextRun(rows,options.context==='old'?NOW-1860000:NOW-600000,options.context==='hold'?'HOLD':'APPROVE',options.context==='empty',p);
+ const db={from(table:string){
+  const q:any={};for(const key of ['select','eq','gt','in','order','limit','single','maybeSingle'])q[key]=()=>q;
+  q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?p:table==='ai_opportunity_roster'?rows:table==='ai_opportunity_runs'?(options.contexts??(context?[context]:[])):[],error:null}).then(resolve);return q;
+ },async rpc(name:string,args:any){calls.push({name,args});
+  if(name==='ai_consumer_profile_catalog')return {data:AI_DEFAULT_CONSUMER_CATALOG.profiles,error:null};
+  if(name==='ai_consumer_profile_demand')return {data:{sourceUse:{kind:'COMMERCIAL'},revision:AI_DEFAULT_CONSUMER_CATALOG.revision,shadow:p.mode==='SHADOW',
+   scopes:(options.accountDemandOnly?[{profileId:'PERSONAL_CRYPTO',symbols:['BTCUSDT']}]:scopesFor(rows)).map(s=>({...s,consumerCount:1,audienceCount:options.accountDemandOnly?0:1,accountCount:options.accountDemandOnly?1:0}))},error:null};
+  if(name==='ai_market_context')return {data:{sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false},windows:{},health:{}},error:null};
+  if(name==='save_ai_market_context')return {data:null,error:null};
+  if(name==='record_strategy_gpt_candidate'){records.push(args);at+=options.recordDelayMs??0;
+   if(options.recordFailureMarket===args.p_candidate.market)return {data:null,error:{message:'FIXTURE_CANDIDATE_RECEIPT_REJECTED'}};
+   return {data:{candidate_key:args.p_candidate_key,candidate_hash:args.p_candidate_hash,
+   context_decision:args.p_context_decision,context_reason:args.p_context_reason,opportunity_id:options.existing?'already-active':null},error:null};}
+  if(name==='admit_strategy_gpt_opportunity'){admitted.push(args);return {data:options.ack??{allowed:true,opportunity_id:args.p_plan.id,created:true},error:null};}
+  if(name==='publish_ai_opportunity_events'){published.push(args.p_opportunity_id);return {data:1,error:null};}
+  if(name==='begin_strategy_gpt_context')return {data:options.claim?{state:'CLAIMED',run:{id:'44444444-4444-4444-8444-444444444444',claim_token:'55555555-5555-4555-8555-555555555555'}}:{state:'HELD',reason:'AI_OPPORTUNITY_DAILY_LIMIT'},error:null};
+  if(name==='finish_strategy_gpt_context')return {data:{state:'COMPLETE'},error:null};
+  throw Error('UNEXPECTED_RPC:'+name);
+ }};
+ const fetcher:typeof fetch=async url=>{
+  const u=new URL(String(url));requests.push(u.pathname);const symbol=u.searchParams.get('symbol')!,interval=u.searchParams.get('interval');
+  if(options.nativeFailure)return Response.json({retCode:10001,time:at,result:{category:'linear',symbol,list:[]}});
+  let list:any[];
+  if(interval){const frame=({'5':'5m','15':'15m','60':'1h'} as const)[interval as '5'|'15'|'60'],history=bars(frame,at),width=W[frame],closed=Math.floor(at/width)*width;
+   const current={at:closed+width,open:101.4,high:101.5,low:101.3,close:101.4,volume:100};
+   list=[current,...history.slice().reverse()].map(b=>[String(b.at-width),String(b.open),String(b.high),String(b.low),String(b.close),String(b.volume),'10000']);
+  }else if(u.pathname.endsWith('instruments-info'))list=[instrument(symbol)];
+  else {const price=options.expensive?102.3:101.4;list=[{...ticker(symbol,at),bid1Price:String(price-0.01),ask1Price:String(price),markPrice:String(price),...options.nativeTicker}];}
+  return Response.json({retCode:0,time:at-(interval?0:options.quoteLagMs??0),result:{category:'linear',symbol,list}});
+ };
+ const forexReader:SignalForexReader={...forexSource,configurationError:options.forexFailure?'SIGNAL_FOREX_FEED_ID_REQUIRED':null,
+  async load(symbol,frame){forexReads++;const width=W[frame as keyof typeof W];return {error:null,source:'oanda_practice_bid:fixture',
+   candles:bars(frame as keyof typeof W,at,true).map(b=>({symbol,market_type:'forex',timeframe:frame,open_time:iso(b.at-width),open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume,source:'oanda_practice_bid:fixture'})),
+   lineage:{feed_identity:forexSource.identity,last_update_at:iso(at-1000),bid:1.1014,ask:1.10142,market_open:true,stale:false}};},
+  async freshQuote(symbol){forexQuotes++;return {provider:forexSource.provider,identity:forexSource.identity,priceBasis:forexSource.priceBasis,symbol,
+   observedAt:iso(at-(options.quoteLagMs??1000)),bid:1.1014,ask:1.10142,spreadBps:(1.10142-1.1014)/1.1014*10000};}
+ };
+ const run=()=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
+  generate:async(_db,input)=>{generations.push(input);return {response:(await contextRun(rows,at,'APPROVE',false,p)).response,generation:{} as any};}});
+ return {run,db,p,context,calls,requests,records,admitted,published,generations,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
+}
+
+test('cached candidates are admitted and enqueue only ACTIVE before any paid context refresh',async()=>{
+ const f=await fixture({context:'old',claim:true}),out=await f.run();
+ assert.equal(out.status,'COMPLETE',JSON.stringify(out));assert.equal(out.created,2,JSON.stringify(out));assert.equal(out.confirmed,2);
+ assert.equal(f.forexQuotes(),1);assert.equal(f.generations.length,1);assert.equal(out.context.state,'REFRESHED');
+ const refresh=f.calls.findIndex(c=>c.name==='begin_strategy_gpt_context');
+ assert(f.calls.filter(c=>c.name==='publish_ai_opportunity_events').every(c=>f.calls.indexOf(c)<refresh));
+ for(const args of f.admitted){assert.equal(args.p_plan.origin,'STRATEGY_GPT');assert.equal(args.p_event.type,'ACTIVE');assert.equal(args.p_state.status,'ACTIVE');
+  assert.equal(args.p_plan.collaboration.contextRunId,f.context!.id);assert.equal(args.p_plan.provenance.responseId,f.context!.response.responseId);
+  assert.equal(args.p_plan.provenance.generatedAt,f.context!.response.generatedAt);assert.equal(args.p_plan.collaboration.candidateCreatedAt,iso(NOW));
+  assert.deepEqual(args.p_plan.consumerProfile.profileIds,[args.p_plan.market==='crypto'?'SIGNAL_CRYPTO':'SIGNAL_FOREX']);assert(await verifyAiOpportunityPlanHash(args.p_plan));}
+ assert(f.records.find(r=>r.p_candidate.market==='crypto').p_admission.marketEvidence);
+ assert.equal(f.records.find(r=>r.p_candidate.market==='forex').p_admission.marketEvidence,null);
+ assert(!f.calls.some(c=>/project_ai_opportunity_for_execution|account|begin_ai_opportunity_generation/.test(c.name)));
+ assert(f.generations[0].consumerScopes.every(s=>s.profileId.startsWith('SIGNAL_')));
+});
+
+test('missing, empty and HOLD context never defaults to approval or publishes after an in-pass refresh',async()=>{
+ for(const context of ['missing','empty','hold'] as const){
+  const f=await fixture({context,claim:true}),out=await f.run();assert(out.candidates>0);assert.equal(out.created,0,JSON.stringify(out));
+  assert.equal(f.admitted.length,0);assert.equal(f.published.length,0);assert(f.records.every(r=>r.p_context_decision==='HOLD'));
+  assert.equal(f.generations.length,context==='missing'?1:0);
+ }
+});
+
+test('cost failure, delayed quotes and missing explicit Forex costs remain holds without publication',async()=>{
+ for(const options of [
+  {rows:[roster[0]],expensive:true},
+  {rows:[roster[1]],quoteLagMs:30001},
+  {rows:[roster[1]],recordDelayMs:31000},
+  {rows:[roster[1]],program:{strategy_gpt_forex_costs:null}},
+ ]){const f=await fixture(options),out=await f.run();assert(out.candidates>0);assert.equal(out.created,0,JSON.stringify(out));assert.equal(f.published.length,0);assert.equal(f.admitted.length,0);}
+ const f=await fixture({rows:[roster[1]],quoteLagMs:1000}),out=await f.run();
+ assert.equal(out.created,1,JSON.stringify(out));assert(Date.parse(f.admitted[0].p_state.entryObservedAt)<Date.parse(f.admitted[0].p_plan.collaboration.candidateCreatedAt));
+ assert.equal(f.admitted[0].p_state.entryObservedAt,iso(NOW-1000));
+});
+
+test('a missing Forex feed cannot starve crypto; failed or unlicensed Bybit cannot starve configured Forex',async()=>{
+ for(const options of [{forexFailure:true},{nativeFailure:true},{nativeRights:false}]){
+  const f=await fixture(options),out=await f.run();assert.equal(out.created,1,JSON.stringify(out));assert.equal(out.coverage.available,1);
+  assert(out.coverage.failed.length>0);assert.equal(f.admitted[0].p_plan.market,options.forexFailure?'crypto':'forex');
+  if(options.nativeRights===false)assert.equal(f.requests.length,0);
+ }
+});
+
+test('only exact committed acknowledgments count and already admitted candidates are not re-published',async()=>{
+ for(const ack of [{allowed:false,reason:'SYMBOL_ALREADY_ACTIVE'},{allowed:true,opportunity_id:'wrong'},{allowed:true},{}]){
+  const f=await fixture({rows:[roster[0]],ack}),out=await f.run();assert.equal(out.created,0);assert.equal(out.confirmed,0);assert.equal(f.published.length,0);
+ }
+ const f=await fixture({existing:true}),out=await f.run();assert.equal(out.created,0);assert.equal(f.admitted.length,0);assert.equal(f.published.length,0);
+});
+
+test('saved symbol acquisition budget and signal-only demand are enforced before network',async()=>{
+ const bounded=await fixture({program:{max_symbols_per_pass:1}}),out=await bounded.run();assert.equal(out.coverage.requested,1);assert.equal(out.coverage.available,1);
+ const accounts=await fixture({rows:[roster[0]],accountDemandOnly:true}),held=await accounts.run();
+ assert.equal(held.reason,'STRATEGY_GPT_NO_SIGNAL_DEMAND');assert.equal(accounts.requests.length,0);assert.equal(accounts.records.length,0);
+ const off=await fixture({program:{strategy_gpt_enabled:false}});assert.equal((await off.run()).status,'OFF');assert.equal(off.requests.length,0);
+});
+
+test('cached context nearing expiry shortens the plan window without discarding a valid current setup',async()=>{
+ const row=roster[0],o=observation(row,'5m',NOW),candidate=discoverStrategyCandidates(o,{now:NOW,tracks:['SCALP']}).candidates[0];
+ const run=await contextRun([row],NOW-44*60000);
+ const q={sourceSymbol:candidate.sourceSymbol,provider:candidate.source.provider,identity:candidate.source.identity,priceBasis:candidate.source.priceBasis,
+  observedAt:NOW,bid:101.39,ask:101.4,tickSize:0.01};
+ const admission=admitStrategyCandidate(candidate,q,{roundTripFeeBps:11,slippageBps:5,fundingBps:0,spreadReserveFraction:1,costEvidenceId:'explicit',minimumNetRewardR:1,maximumSpreadBps:10,maximumAdverseAtr:0.5,quoteMaxAgeMs:15000},NOW);
+ const plan=await strategyOpportunityPlan(candidate,o,admission,run,{reason:'Observed range context supports the completed retest.',rank:1},program,AI_DEFAULT_CONSUMER_CATALOG,NOW);
+ assert.equal(plan.expiresAt,run.input.contextExpiresAt);assert.equal(plan.decision!.rankExpiresAt,plan.expiresAt);
+ assert(Date.parse(plan.expiresAt)<candidate.entryExpiresAt);assert(await verifyAiOpportunityPlanHash(plan));
+});
+
+test('native market checks preserve source depth, notional, mark and actual funding assumptions before receipt admission',()=>{
+ const o=observation(roster[0],'5m',NOW),c=discoverStrategyCandidates(o,{now:NOW,tracks:['SCALP']}).candidates[0];
+ const book=bybitBook(bybitContract(c.sourceSymbol,instrument(c.sourceSymbol)),
+  {...ticker(c.sourceSymbol,NOW),bid1Price:'101.39',ask1Price:'101.4',markPrice:'101.4'},NOW,NOW);
+ const policy=strategyBybitCostPolicy(c,book,NOW),original=structuredClone({c,book,policy});
+ assert.deepEqual(strategyBybitMarketReasons(c,book,policy,NOW),[]);
+ assert.equal(policy.fundingBps,1);
+ assert.equal(strategyBybitCostPolicy(c,{...book,nextFunding:NOW+2*3600000},NOW).fundingBps,0);
+ assert.deepEqual(strategyBybitMarketReasons(c,{...book,askSize:0.001},policy,NOW),['STRATEGY_ENTRY_DEPTH_LIMIT']);
+ assert.deepEqual(strategyBybitMarketReasons(c,{...book,askSize:0.02},policy,NOW),['STRATEGY_ENTRY_DEPTH_LIMIT']);
+ assert.deepEqual(strategyBybitMarketReasons({...c,side:'sell'},{...book,bidSize:0.001},policy,NOW),['STRATEGY_ENTRY_DEPTH_LIMIT']);
+ assert.deepEqual(strategyBybitMarketReasons(c,book,{...policy,fundingBps:31},NOW),['STRATEGY_FUNDING_COST_LIMIT']);
+ assert.deepEqual(strategyBybitMarketReasons(c,{...book,mark:book.ask*1.01},policy,NOW),['STRATEGY_MARK_PRICE_DIVERGENCE']);
+ assert.deepEqual({c,book,policy},original);
+});
+
+test('the existing weekend hold applies to Forex Swing without blocking crypto Swing',()=>{
+ const friday=Date.parse('2030-01-04T12:00:10Z');
+ const fx=scannerObservation('XAUUSDT','vip_forex_gold','1h',bars('1h',friday),{...nativeSource,url:null},[],friday)!;
+ const crypto=observation(roster[0],'1h',friday);
+ const find=(o:typeof fx)=>discoverStrategyCandidates(o,{now:friday,tracks:['SWING']}).candidates[0];
+ for(const c of [find(fx),find(crypto)]){
+  assert(c);
+  const q=bybitBook(bybitContract(c.sourceSymbol,instrument(c.sourceSymbol)),
+   {...ticker(c.sourceSymbol,friday),bid1Price:'101.39',ask1Price:'101.4',markPrice:'101.4'},friday,friday);
+  const reasons=strategyBybitMarketReasons(c,q,strategyBybitCostPolicy(c,q,friday),friday);
+  assert.deepEqual(reasons,c.market==='forex'?['STRATEGY_SWING_WEEKEND_RISK']:[]);
+ }
+});
+
+test('thin or divergent native books become explicit candidate holds without starving configured Forex',async()=>{
+ for(const [nativeTicker,reason] of [
+  [{ask1Size:'0.001'},'STRATEGY_ENTRY_DEPTH_LIMIT'],
+  [{ask1Size:'0.02'},'STRATEGY_ENTRY_DEPTH_LIMIT'],
+  [{markPrice:'103'},'STRATEGY_MARK_PRICE_DIVERGENCE'],
+  [{fundingRate:'0.01'},'STRATEGY_FUNDING_COST_LIMIT'],
+ ] as const){
+  const f=await fixture({nativeTicker}),out=await f.run();
+  assert.equal(out.status,'COMPLETE',JSON.stringify(out));assert.equal(out.created,1,JSON.stringify(out));
+  const native=f.records.find(r=>r.p_candidate.market==='crypto');
+  assert(native);assert.equal(native.p_admission.eligible,false);assert(native.p_admission.reasons.includes(reason));
+  assert.equal(f.admitted[0].p_plan.market,'forex');assert(out.holds[reason]>0);
+ }
+});
+
+test('the newest exact source context is selected independently for each market',async()=>{
+ const older=await contextRun(roster,NOW-20*60000),latest=await contextRun([roster[0]],NOW-60000);
+ older.id='66666666-6666-4666-8666-666666666666';latest.id='77777777-7777-4777-8777-777777777777';
+ const forex=discoverStrategyCandidates(observation(roster[1],'5m',NOW),{now:NOW,tracks:['SCALP']}).candidates[0];
+ assert.equal(strategyContextForCandidate(forex,[latest,older])?.id,older.id);
+ for(const field of ['sourceSymbol','source','provider','identity','priceBasis'] as const){
+  const wrong=structuredClone(older);wrong.id='88888888-8888-4888-8888-888888888888';
+  wrong.input.observations.filter(o=>o.channel==='vip_forex_gold').forEach(o=>Object.assign(o,{[field]:'DIFFERENT_SOURCE'}));
+  assert.equal(strategyContextForCandidate(forex,[wrong,older])?.id,older.id,field);
+ }
+ const f=await fixture({contexts:[latest,older]}),out=await f.run();
+ assert.equal(out.created,2,JSON.stringify(out));assert.equal(f.generations.length,0);
+ assert.equal(f.admitted.find(a=>a.p_plan.market==='crypto').p_plan.collaboration.contextRunId,latest.id);
+ assert.equal(f.admitted.find(a=>a.p_plan.market==='forex').p_plan.collaboration.contextRunId,older.id);
+});
+
+test('a newer covering HOLD or omitted review never falls back to an earlier approval',async()=>{
+ const rows=[roster[1]],older=await contextRun(rows,NOW-20*60000);
+ older.id='66666666-6666-4666-8666-666666666666';
+ for(const missing of [false,true]){
+  const latest=await contextRun(rows,NOW-60000,'HOLD',missing);latest.id='77777777-7777-4777-8777-777777777777';
+  const c=discoverStrategyCandidates(observation(roster[1],'5m',NOW),{now:NOW,tracks:['SCALP']}).candidates[0];
+  assert.equal(strategyContextForCandidate(c,[latest,older])?.id,latest.id);
+  const f=await fixture({rows,contexts:[latest,older]}),out=await f.run();
+  assert.equal(out.created,0,JSON.stringify(out));assert.equal(f.admitted.length,0);assert.equal(f.generations.length,0);
+  assert(f.records.every(r=>r.p_context_run_id===latest.id&&r.p_context_decision==='HOLD'));
+ }
+});
+
+test('a rejected crypto candidate receipt cannot stop later Forex admission or the due context refresh',async()=>{
+ const f=await fixture({recordFailureMarket:'crypto',context:'old',claim:true}),out=await f.run();
+ assert.equal(out.status,'COMPLETE',JSON.stringify(out));assert.equal(out.created,1);assert.equal(out.confirmed,1);
+ assert.equal(f.records.length,2);assert.equal(f.admitted.length,1);assert.equal(f.admitted[0].p_plan.market,'forex');
+ assert.equal(out.holds.STRATEGY_CANDIDATE_RECEIPT_FAILED,1);assert.equal(out.context.state,'REFRESHED');
+ assert.equal(f.generations.length,1);assert.equal(f.published.length,1);
+ assert(f.calls.findIndex(c=>c.name==='publish_ai_opportunity_events')<f.calls.findIndex(c=>c.name==='begin_strategy_gpt_context'));
+});
+
+test('a source quote one second before plan creation remains valid for Bybit after the closed confirmation',async()=>{
+ const f=await fixture({rows:[roster[0]],quoteLagMs:1000}),out=await f.run();
+ assert.equal(out.created,1,JSON.stringify(out));assert.equal(f.admitted.length,1);
+ const {p_plan:plan,p_state:state}=f.admitted[0];
+ assert.equal(state.entryObservedAt,iso(NOW-1000));
+ assert(Date.parse(state.entryObservedAt)>=Date.parse(plan.source.closedAt));
+ assert(Date.parse(state.entryObservedAt)<Date.parse(plan.collaboration.candidateCreatedAt));
+ assert.equal(plan.provenance.generatedAt,f.context!.response.generatedAt);
+});

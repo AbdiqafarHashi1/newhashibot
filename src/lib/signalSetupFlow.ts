@@ -12,7 +12,7 @@ export type SignalSetupSnapshot = {
  runtime:(SignalRuntimeDraft&{revision:number;source:string;explicit_budget:boolean})|null;
  scanner:SignalSetupScanner|null;budget_confirmed:boolean;hourly_bounded:boolean;
  budget:{enabled:boolean;daily_cost_cap_microusd:number;period_cost_cap_microusd:number;daily_token_cap:number;period_token_cap:number;credit_period_start:string|null;credit_period_end:string|null}|null;
- program:{bybit_first?:boolean;source_use?:AiOpportunitySourceUse;mode:string;version:number;min_interval_seconds:number;daily_generation_limit:number;max_symbols_per_pass:number;max_plans_per_run:number;max_output_tokens:number;enabled_markets:string[];valid_until:string|null}|null;
+ program:{strategy_gpt_enabled?:boolean;bybit_first?:boolean;source_use?:AiOpportunitySourceUse;mode:string;version:number;min_interval_seconds:number;daily_generation_limit:number;max_symbols_per_pass:number;max_plans_per_run:number;max_output_tokens:number;enabled_markets:string[];valid_until:string|null}|null;
  model:SignalSetupModel|null;model_prices:SignalModelPrice[]|null;
  rooms:{audience:string;chat_id:string;enabled:boolean;bot_permission_verified_at:string|null}[]|null;
  content:{audience:string;enabled:boolean;content:Record<string,boolean>;tp1_image_daily_cap:number;version:number}[]|null;

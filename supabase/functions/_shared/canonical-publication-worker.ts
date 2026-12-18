@@ -22,7 +22,7 @@ export function audienceAllows(claim:PublicationClaim,truth:CanonicalPublication
   if(claim.entityId!==truth.entityId||claim.entityType!==truth.entityType||claim.eventType!==truth.eventType||claim.eventVersion!==truth.eventVersion)return false;
   const stop=isTerminalStopOutcome(truth.eventType,truth.payload),adminStop=stop&&claim.destination==='admin';
   if(stop&&isSubscriberAudience(claim.destination))return false;
-  if(claim.eventType==='AI_OPPORTUNITY')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&truth.payload.source==='AI_ORIGIN'&&
+  if(claim.eventType==='AI_OPPORTUNITY')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&['AI_ORIGIN','STRATEGY_GPT'].includes(String(truth.payload.source))&&
     (stop||truth.payload.event_type==='DATA_GAP'?claim.destination==='admin':claim.destination==='free'&&truth.payload.free_sampled===true||claim.destination===(truth.payload.market==='crypto'?'vip_crypto':'vip_forex_gold'));
   if(claim.eventType==='VIP_FREE_SAMPLE')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&!stop&&claim.destination==='free';
   if(claim.eventType==='VIP_FX_REFERENCE_RESULT')return truth.entityType==='lifecycle_event'&&!truth.customerId&&!claim.customerId&&

@@ -45,6 +45,7 @@ test('unverified saved OANDA and MT5 revisions, malformed rows and unavailable V
     const reader=await createConfiguredSignalForexReader(dbWith(row),{env,fetcher});
     assert.equal(reader.configurationError,'SIGNAL_FOREX_CONNECTION_UNVERIFIED');
     assert.equal((await reader.load('EURUSD','15m')).error,'SIGNAL_FOREX_CONNECTION_UNVERIFIED');
+    await assert.rejects(reader.freshQuote!('EURUSD','15m'),/SIGNAL_FOREX_CONNECTION_UNVERIFIED/);
   }
   for(const db of [{rpc:async()=>({data:undefined,error:null})},{rpc:async()=>({data:{...saved(),values:{UNRELATED_SECRET:'blocked'}},error:null})},
     {rpc:async()=>({data:null,error:Error('private detail')})},{rpc:async()=>{throw Error(values.OANDA_SIGNAL_TOKEN);}}]){

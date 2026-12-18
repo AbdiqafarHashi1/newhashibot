@@ -152,7 +152,7 @@
     "test:part1": "node --import tsx --test tests/operations/part1Risk.test.ts && node --test tests/operations/houseMoneyState.database.test.mjs tests/operations/part1Activation.database.test.mjs tests/operations/weekendRotation.database.test.mjs tests/operations/legacyRiskAuthority.database.test.mjs",
     "test:ai-execution": "node --import tsx --test --test-concurrency=2 tests/aiPolicy/*.test.ts tests/aiProvider/*.test.ts",
     "typecheck:ai-edge": "deno check --node-modules-dir=none --no-lock supabase/functions/market-scanner/index.ts supabase/functions/conditional-watch/index.ts supabase/functions/account-signal-authorization/index.ts supabase/functions/binance-testnet-execution/index.ts supabase/functions/bybit-testnet-monitor/index.ts supabase/functions/telegram-orchestrator/index.ts",
-    "typecheck:ai-execution": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --lib ES2022,DOM --skipLibCheck --strict --types node tests/aiPolicy/edge-runtime.d.ts tests/aiPolicy/*.test.ts tests/aiProvider/*.test.ts supabase/functions/_shared/ai-execution-admin.ts"
+    "typecheck:ai-execution": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --allowImportingTsExtensions --allowJs --lib ES2023,DOM --skipLibCheck --strict --types node tests/aiPolicy/edge-runtime.d.ts tests/aiPolicy/*.test.ts tests/aiProvider/*.test.ts supabase/functions/_shared/ai-execution-admin.ts"
   },
   "dependencies": {
     "@google/genai": "^2.19.0",

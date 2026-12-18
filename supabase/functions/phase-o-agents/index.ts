@@ -29,7 +29,7 @@ if(SIGNAL_FOREX_ACTIONS.some(value=>value===action)){if(!user.email_confirmed_at
 if(SIGNAL_MEMBERSHIP_ACTIONS.some(value=>value===action)){if(!user.email_confirmed_at)return reply({error:'CONFIRMED_HASHIBOT_ADMIN_REQUIRED'},403);return reply(await handleSignalMembershipAction(db,user.id,body));}
 if(['AI_EXECUTION_OVERVIEW','SAVE_AI_EXECUTION_POLICY','AI_EXECUTION_BASELINE_PREVIEW','CONFIRM_AI_EXECUTION_BASELINE'].includes(action))return reply(await handleAiExecutionAdminAction(db,user.id,body));
 if(action==='SCANNER_AI_OVERVIEW'||action==='SAVE_SCANNER_AI_POLICY')return reply(await handleScannerAiAdminAction(db,user.id,body));
-if(['AI_OPPORTUNITY_OVERVIEW','SAVE_AI_OPPORTUNITY_PROGRAM','AI_CONSUMER_PROFILE_EDIT_STATE','SAVE_AI_CONSUMER_PROFILE'].includes(action))return reply(await handleAiOpportunityAdminAction(db,user.id,body));
+if(['AI_OPPORTUNITY_OVERVIEW','SAVE_AI_OPPORTUNITY_PROGRAM','SAVE_STRATEGY_GPT_CONFIGURATION','AI_CONSUMER_PROFILE_EDIT_STATE','SAVE_AI_CONSUMER_PROFILE'].includes(action))return reply(await handleAiOpportunityAdminAction(db,user.id,body));
 if(action==='OPPORTUNITY_SCOUT_OVERVIEW'||action==='SAVE_OPPORTUNITY_SCOUT_POLICY')return reply(await handleOpportunityScoutAdminAction(db,user.id,body));
 if(action==='WEB_NEWS_OVERVIEW'||action==='SAVE_WEB_NEWS_POLICY')return reply(await handleWebNewsAdminAction(db,user.id,body));
 if(OWNER_WEEKLY_REVIEW_ACTIONS.some(value=>value===action))return reply(await handleOwnerWeeklyReviewAction(db,user.id,body));

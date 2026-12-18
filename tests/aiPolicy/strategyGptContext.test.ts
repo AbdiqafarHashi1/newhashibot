@@ -1,0 +1,189 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildStrategyContextInput, validateStrategyContextInput, validateStrategyContextResponse,
+  generateStrategyContext, reviewStrategyCandidate, STRATEGY_CONTEXT_RESPONSE_SCHEMA,
+  STRATEGY_CONTEXT_MAX_DRIFT_ATR, type StrategyContextInput, type StrategyContextResponse,
+} from '../../supabase/functions/_shared/strategy-gpt-context.ts';
+import { discoverStrategyCandidates } from '../../supabase/functions/_shared/strategy-gpt-candidates.ts';
+import { scannerObservation } from '../../supabase/functions/_shared/scanner-observation.ts';
+import { AI_DEFAULT_CONSUMER_CATALOG } from '../../supabase/functions/_shared/ai-consumer-profiles.ts';
+import { aiOpportunityHash } from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
+import type { AiGenerationResult, AiGenerationRequest } from '../../supabase/functions/_shared/ai-generation.ts';
+import type { AiOpportunityPolicy } from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
+import type { Bar } from '../../supabase/functions/_shared/vip-engine/types.ts';
+
+const AT = Date.parse('2026-12-18T12:00:00Z'), NOW = AT + 10_000;
+const RUN_ID = '11111111-1111-4111-8111-111111111111';
+const source = { source: 'BYBIT_LINEAR_KLINES' as const, provider: 'BYBIT', identity: 'fixture:bybit:linear', url: null, priceBasis: 'LAST_TRADE' };
+const policy: AiOpportunityPolicy = { id: 1, version: 2, mode: 'SHADOW', enabled_markets: ['crypto', 'forex'], frames: ['5m', '15m', '1h'],
+  scalp_enabled: true, intraday_enabled: true, swing_enabled: false, max_symbols_per_pass: 16, max_plans_per_run: 4,
+  daily_generation_limit: 48, min_interval_seconds: 60, timeout_ms: 8000, max_output_tokens: 6000, free_sample_every: 1,
+  approved_by: RUN_ID, approved_at: new Date(NOW - 1000).toISOString(), valid_until: new Date(NOW + 86400000).toISOString() };
+const options = { consumerCatalog: AI_DEFAULT_CONSUMER_CATALOG,
+  consumerScopes: [{ profileId: 'SIGNAL_CRYPTO' as const, symbols: ['BTCUSDT'] }] };
+
+function observation(at = AT) {
+  const rows: Bar[] = Array.from({ length: 60 }, (_, i) => ({ at: at - (59 - i) * 300_000,
+    open: 100, high: 101, low: 99, close: 100, volume: 100 }));
+  Object.assign(rows[56], { open: 100.7, high: 101.6, low: 100.6, close: 101.4 });
+  Object.assign(rows[57], { open: 101.4, high: 101.7, low: 101.1, close: 101.6 });
+  Object.assign(rows[58], { open: 101.6, high: 101.7, low: 101.2, close: 101.5 });
+  Object.assign(rows[59], { open: 101.1, high: 101.6, low: 100.95, close: 101.4 });
+  const o = scannerObservation('BTCUSDT', 'vip_crypto', '5m', rows, source, [], at + 10_000);
+  assert.ok(o);
+  return o;
+}
+function candidate(at = AT) {
+  const result = discoverStrategyCandidates(observation(at), { now: at + 10_000, tracks: ['SCALP'] });
+  const c = result.candidates.find(c => c.strategyId === 'BREAKOUT_RETEST');
+  assert.ok(c);
+  return c;
+}
+function regimeObservation(frame: '15m' | '1h' = '1h') {
+  const width = frame === '1h' ? 3_600_000 : 900_000;
+  const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({ at: AT - (59 - i) * width,
+    open: 101, high: 106, low: 96, close: 101.4, volume: 100 }));
+  const o = scannerObservation('BTCUSDT', 'vip_crypto', frame, bars, source, [], NOW);
+  assert.ok(o);
+  return o;
+}
+const input = () => buildStrategyContextInput([observation(), regimeObservation()], policy, options, NOW);
+async function context(i: StrategyContextInput): Promise<StrategyContextResponse> {
+  const inputHash = await aiOpportunityHash(i), o = i.observations[0];
+  return { generationId: '22222222-2222-4222-8222-222222222222', responseId: 'resp-fixture', model: 'fixture-model',
+    generatedAt: i.asOf, inputHash, requestKey: 'ai-opportunity:' + inputHash, promptVersion: 'strategy-gpt-context/v1',
+    reviews: [{ symbol: o.symbol, sourceIdentity: o.identity, market: 'crypto', regime: 'RANGE', decision: 'APPROVE',
+      allowedSides: ['buy'], allowedFamilies: ['BREAKOUT_RETEST', 'FAILED_BREAKOUT'], allowedTracks: ['SCALP'], rank: 1,
+      reason: 'The observed range break holds above the preceding range boundary.', evidenceIds: [o.id],
+      invalidateBelow: o.facts.rangeLow, invalidateAbove: null }] };
+}
+const run = (r: StrategyContextResponse) => ({ id: RUN_ID, input_hash: r.inputHash, policy_version: policy.version });
+function receipt(r: StrategyContextResponse): AiGenerationResult {
+  const structured = { reviews: r.reviews };
+  return { text: JSON.stringify(structured), structured, provider: 'openai', model: r.model, responseId: r.responseId,
+    requestId: 'fixture-request', requestKey: r.requestKey, generationId: r.generationId, inputTokens: 1000, outputTokens: 300,
+    totalTokens: 1300, reasoningTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, latencyMs: 20, estimatedCostUsd: 0.001,
+    generatedAt: r.generatedAt };
+}
+
+test('context copies the last four actual closed bars, saved catalog and SIGNAL scope with bounded clocks', () => {
+  const o = observation(), i = buildStrategyContextInput([o], policy, options, NOW);
+  assert.equal(i.schema, 'strategy-gpt-context/v1'); assert.deepEqual(i.sourceUse, { kind: 'COMMERCIAL' });
+  assert.deepEqual(i.observations[0].bars, o.bars.slice(-4)); assert.deepEqual(i.observations[0].facts, o.facts);
+  assert.equal(Date.parse(i.expiresAt) - NOW, 300_000); assert.equal(Date.parse(i.contextExpiresAt) - NOW, 2_700_000);
+  assert.deepEqual(i.enabledTracks, ['SCALP', 'INTRADAY']);
+  assert.deepEqual(buildStrategyContextInput([o], { ...policy, swing_enabled: true }, options, NOW).enabledTracks, ['SCALP', 'INTRADAY', 'SWING']);
+  o.bars.at(-1)!.close = 999; assert.notEqual(i.observations[0].bars.at(-1)!.close, 999);
+  validateStrategyContextInput(i);
+});
+
+test('private consumer scopes, source-use changes, stale or forming candles cannot become context', () => {
+  assert.throws(() => buildStrategyContextInput([observation()], policy,
+    { ...options, consumerScopes: [{ profileId: 'PERSONAL_CRYPTO', symbols: ['BTCUSDT'] }] }, NOW), /SIGNAL_SCOPE_REQUIRED/);
+  assert.throws(() => buildStrategyContextInput([observation()], { ...policy, source_use: { kind: 'PRIVATE_OWNER_DEMO', scopeId: RUN_ID } }, options, NOW), /PROGRAM_INVALID/);
+  assert.throws(() => buildStrategyContextInput([observation()], policy, options, NOW + 300_000), /CLOSED_EVIDENCE_REQUIRED/);
+  const o = observation(); o.bars.push({ ...o.bars.at(-1)!, at: AT + 300_000 });
+  assert.throws(() => buildStrategyContextInput([o], policy, options, NOW), /CLOSED_EVIDENCE_REQUIRED/);
+  const foreign = observation(); foreign.identity = 'another-source'; foreign.id = 'another-observation';
+  assert.throws(() => buildStrategyContextInput([observation(), observation()], policy, options, NOW), /OBSERVATION_INVALID/);
+});
+
+test('the paid call uses the original gateway once, configured bounds, deep tier and exact request hash', async () => {
+  const i = input(), r = await context(i); let calls = 0;
+  const out = await generateStrategyContext({}, i, policy, async (_db, request: AiGenerationRequest) => {
+    calls++; assert.equal(request.operation, 'ai_opportunity_generation'); assert.equal(request.modelTier, 'deep');
+    assert.equal(request.requestKey, r.requestKey); assert.equal(request.maxOutputTokens, 4000); assert.equal(request.timeoutMs, policy.timeout_ms);
+    assert.deepEqual(request.input, i); assert.deepEqual(request.schema, STRATEGY_CONTEXT_RESPONSE_SCHEMA);
+    return receipt(r);
+  }, () => NOW);
+  assert.equal(calls, 1); assert.deepEqual(out.response, r); assert.equal(out.generation.generationId, r.generationId);
+  let deniedCalls = 0;
+  await assert.rejects(generateStrategyContext({}, i, policy, async () => { deniedCalls++; throw Error('SHOULD_NOT_RUN'); }, () => NOW + 300_000), /GENERATION_DENIED/);
+  assert.equal(deniedCalls, 0);
+});
+
+test('a mismatched paid receipt, foreign provider or invalid extra output never receives context authority', async () => {
+  const i = input(), r = await context(i);
+  for (const patch of [{ requestKey: 'ai-opportunity:' + '0'.repeat(64) }, { provider: 'gemini' as const },
+    { structured: { reviews: r.reviews, stop: 1 } }]) {
+    let calls = 0;
+    await assert.rejects(generateStrategyContext({}, i, policy, async () => { calls++; return { ...receipt(r), ...patch }; }, () => NOW), /GATEWAY_RECEIPT_INVALID/);
+    assert.equal(calls, 1);
+  }
+});
+
+test('review references and invalidation levels must belong to actual cited source evidence', async () => {
+  const i = input(), r = await context(i);
+  await validateStrategyContextResponse(i, r, NOW);
+  const other = structuredClone(r); other.reviews[0].evidenceIds = ['invented-candle'];
+  await assert.rejects(validateStrategyContextResponse(i, other, NOW), /EVIDENCE_REFERENCE_INVALID/);
+  const duplicate = structuredClone(r); duplicate.reviews.push(duplicate.reviews[0]);
+  await assert.rejects(validateStrategyContextResponse(i, duplicate, NOW), /EVIDENCE_REFERENCE_INVALID/);
+  const invented = structuredClone(r); invented.reviews[0].invalidateBelow = 98.12345;
+  await assert.rejects(validateStrategyContextResponse(i, invented, NOW), /INVALIDATION_NOT_OBSERVED/);
+  const targets = structuredClone(r); Object.assign(targets.reviews[0], { stop: 95 });
+  await assert.rejects(validateStrategyContextResponse(i, targets, NOW), /REVIEW_INVALID/);
+  const boast = structuredClone(r); boast.reviews[0].reason = 'This trade has a guaranteed win rate of 90%.';
+  await assert.rejects(validateStrategyContextResponse(i, boast, NOW), /REVIEW_INVALID/);
+});
+
+test('a later same-source closed setup uses cached permission beyond the five-minute generation window', async () => {
+  const i = input(), r = await context(i), c = candidate(AT + 20 * 60_000), original = structuredClone(c);
+  const approved = await reviewStrategyCandidate(c, run(r), i, r, NOW + 20 * 60_000);
+  assert.equal(approved.decision, 'APPROVE'); assert.equal(approved.rank, 1);
+  assert.deepEqual(c, original);
+  assert.equal((await reviewStrategyCandidate(c, run(r), i, r, NOW + 45 * 60_000)).decision, 'HOLD');
+});
+
+test('cached context is bound to its saved run, input, provider, basis and original source symbol', async () => {
+  const i = input(), r = await context(i), c = candidate();
+  assert.equal((await reviewStrategyCandidate(c, { ...run(r), input_hash: '0'.repeat(64) }, i, r, NOW)).reason, 'STRATEGY_CONTEXT_RUN_BINDING_INVALID');
+  assert.equal((await reviewStrategyCandidate(c, { ...run(r), policy_version: 99 }, i, r, NOW)).reason, 'STRATEGY_CONTEXT_RUN_BINDING_INVALID');
+  for (const changed of [{ ...c, sourceSymbol: 'BTC-PERP' }, { ...c, source: { ...c.source, provider: 'OTHER' } },
+    { ...c, source: { ...c.source, priceBasis: 'BID' } }]) {
+    assert.equal((await reviewStrategyCandidate(changed, run(r), i, r, NOW)).reason, 'STRATEGY_CONTEXT_SOURCE_MISMATCH');
+  }
+  const mutated = structuredClone(i); mutated.observations[0].facts.mean20 += 0.1;
+  assert.equal((await reviewStrategyCandidate(c, run(r), mutated, r, NOW)).decision, 'HOLD');
+});
+
+test('a current executable quote can invalidate an otherwise approved closed setup', async () => {
+  const i = input(), r = await context(i), c = candidate();
+  const crossing = await reviewStrategyCandidate(c, run(r), i, r, NOW, r.reviews[0].invalidateBelow!);
+  assert.equal(crossing.reason, 'STRATEGY_CONTEXT_INVALIDATION_CROSSED');
+  const drift = i.observations[0].facts.lastClose + STRATEGY_CONTEXT_MAX_DRIFT_ATR * i.observations[0].facts.atr14 + 0.001;
+  assert.equal((await reviewStrategyCandidate(c, run(r), i, r, NOW, drift)).reason, 'STRATEGY_CONTEXT_PRICE_DRIFT');
+});
+
+test('normal movement beyond two 5m ATR keeps regime permission while a two-hourly-ATR shift invalidates it', async () => {
+  const i = input(), r = await context(i), c = candidate();
+  const fast = i.observations.find(o => o.frame === '5m')!, slow = i.observations.find(o => o.frame === '1h')!;
+  const normalTrendPrice = fast.facts.lastClose + 3 * fast.facts.atr14;
+  assert.ok(normalTrendPrice - fast.facts.lastClose > 2 * fast.facts.atr14);
+  assert.ok(normalTrendPrice - slow.facts.lastClose < 2 * slow.facts.atr14);
+  assert.equal((await reviewStrategyCandidate(c, run(r), i, r, NOW, normalTrendPrice)).decision, 'APPROVE');
+  assert.equal((await reviewStrategyCandidate(c, run(r), i, r, NOW,
+    slow.facts.lastClose + 2 * slow.facts.atr14 + 0.01)).reason, 'STRATEGY_CONTEXT_PRICE_DRIFT');
+});
+
+test('regime checks explicitly fall back to 15m evidence and never silently use a tight 5m proxy', async () => {
+  const fallback = buildStrategyContextInput([observation(), regimeObservation('15m')], policy, options, NOW);
+  const fallbackResponse = await context(fallback);
+  assert.equal((await reviewStrategyCandidate(candidate(), run(fallbackResponse), fallback, fallbackResponse, NOW)).decision, 'APPROVE');
+  const onlyFast = buildStrategyContextInput([observation()], policy, options, NOW), fastResponse = await context(onlyFast);
+  assert.equal((await reviewStrategyCandidate(candidate(), run(fastResponse), onlyFast, fastResponse, NOW)).reason, 'STRATEGY_CONTEXT_REGIME_FRAME_REQUIRED');
+});
+
+test('GPT family, side, track and explicit HOLD restrictions remain meaningful without a fresh model call', async () => {
+  const i = input(), r = await context(i), c = candidate();
+  const held = structuredClone(r); held.reviews[0].decision = 'HOLD';
+  held.reviews[0].reason = 'Recent closes alternate across the observed range break.';
+  assert.equal((await reviewStrategyCandidate(c, run(r), i, held, NOW)).reason, held.reviews[0].reason);
+  const side = structuredClone(r); side.reviews[0].allowedSides = ['sell'];
+  assert.equal((await reviewStrategyCandidate(c, run(r), i, side, NOW)).reason, 'STRATEGY_CONTEXT_SIDE_HELD');
+  const family = structuredClone(r); family.reviews[0].allowedFamilies = ['FAILED_BREAKOUT'];
+  assert.equal((await reviewStrategyCandidate(c, run(r), i, family, NOW)).reason, 'STRATEGY_CONTEXT_FAMILY_HELD');
+  const track = structuredClone(r); track.reviews[0].allowedTracks = ['INTRADAY'];
+  assert.equal((await reviewStrategyCandidate(c, run(r), i, track, NOW)).reason, 'STRATEGY_CONTEXT_TRACK_HELD');
+});

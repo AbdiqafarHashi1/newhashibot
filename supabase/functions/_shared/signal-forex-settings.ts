@@ -59,7 +59,8 @@ export async function createConfiguredSignalForexReader(db: any, options: Parame
     ...(saved ? {feedIdentity: saved.values.MT5_MARKET_DATA_FEED_ID ?? ''} : {})});
   const error = signalForexVerificationError(saved);
   if (!error) return reader;
-  return {...reader, configurationError: error, load: async () => ({candles: [], error, source: 'signal_forex_unverified'})};
+  return {...reader, configurationError: error, load: async () => ({candles: [], error, source: 'signal_forex_unverified'}),
+    freshQuote: async () => {throw Error(error);}};
 }
 
 export function signalForexStatus(saved: SignalForexConnection | null, fallback: ForexEnv = signalForexEnv) {

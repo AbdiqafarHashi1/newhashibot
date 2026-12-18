@@ -37,7 +37,7 @@ export async function signalSetupOverview(db: any, fallback: SignalEnv) {
   const connections = await loadSignalConnections(db);
   const queries = [
     ['budget', () => db.from('ai_generation_budget_policy').select('enabled,daily_cost_cap_microusd,period_cost_cap_microusd,daily_token_cap,period_token_cap,credit_period_start,credit_period_end').eq('id', 1).maybeSingle()],
-    ['program', () => db.from('ai_opportunity_program').select('mode,version,source_use,bybit_first,enabled_markets,min_interval_seconds,daily_generation_limit,max_symbols_per_pass,max_plans_per_run,max_output_tokens,approved_at,valid_until').eq('id', 1).maybeSingle()],
+    ['program', () => db.from('ai_opportunity_program').select('mode,version,source_use,bybit_first,strategy_gpt_enabled,enabled_markets,min_interval_seconds,daily_generation_limit,max_symbols_per_pass,max_plans_per_run,max_output_tokens,approved_at,valid_until').eq('id', 1).maybeSingle()],
     ['model', () => db.from('phase_o_agent_configurations').select('provider,model,analysis_model,enabled,paused_at,monthly_budget_units,languages,permitted_tasks,content_mix,timeout_ms').eq('role', 'CONTENT_PROOF').maybeSingle()],
     ['scanner', () => db.from('scanner_config').select('is_enabled,schedule_enabled,scan_crypto_enabled,scan_forex_enabled,signal_enable_forex,scan_interval_minutes,updated_at').eq('id', 1).maybeSingle()],
     ['rooms', () => db.from('telegram_audience_configuration').select('audience,chat_id,enabled,bot_permission_verified_at').in('audience', ['FREE','VIP_CRYPTO','VIP_FOREX_GOLD','ADMIN'])],

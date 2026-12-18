@@ -37,10 +37,11 @@ test('AI-only dispatch and candidate acquisition do not enter native, legacy or 
 });
 
 test('read-only status returns the exact saved authority and never invokes generation or changes configuration',async()=>{
- const calls:string[]=[],db={rpc:async(name:string)=>{calls.push(name);return{data:name==='load_hashibot_signal_runtime_settings'?saved({lane:'OFF'}):{},error:null};},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:null})})})})};
+ const calls:string[]=[],db={rpc:async(name:string)=>{calls.push(name);return{data:name==='load_hashibot_signal_runtime_settings'?saved({lane:'OFF'}):name==='load_hashibot_signal_forex_connection'?null:{},error:null};},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:null})})})})};
  const result=await signalConnectionInspection(db,{action:'connection_status'},()=>undefined,async()=>{throw Error('NETWORK_NOT_ALLOWED')});
  assert.equal(result?.runtime?.lane,'OFF');assert.equal(result?.runtime?.source,'DATABASE');assert.equal(result?.runtime?.crypto_symbol_budget,5);
- assert.equal(result?.no_generation,true);assert.equal(result?.no_configuration_change,true);assert.deepEqual(calls,['load_hashibot_signal_connections','load_hashibot_signal_runtime_settings']);
+ assert.equal(result?.no_generation,true);assert.equal(result?.no_configuration_change,true);assert.equal(result?.forex.state,'UNCONFIGURED');
+ assert.deepEqual(calls,['load_hashibot_signal_connections','load_hashibot_signal_runtime_settings','load_hashibot_signal_forex_connection']);
 });
 
 test('one-room AI-only readiness reports actual required evidence and rejects old schema or expired programme',()=>{
@@ -65,7 +66,7 @@ test('one-room AI-only readiness reports actual required evidence and rejects ol
 
 async function edgeFixture(name:'market-scanner'|'conditional-watch'|'scheduled-market-scanner'){
  const g=globalThis as any,previous={Deno:g.Deno,fetch:g.fetch,fixture:g.__signalRuntimeFixture,EdgeRuntime:g.EdgeRuntime};
- const state:any={runtime:saved(),runtimeError:null,config:{is_enabled:true,schedule_enabled:true,scan_crypto_enabled:true,scan_forex_enabled:true,signal_enable_forex:true},reads:[],writes:[],requests:[],ai:[],legacy:0,native:0,discovery:[],open:[],env:{}};
+ const state:any={runtime:saved(),runtimeError:null,config:{is_enabled:true,schedule_enabled:true,scan_crypto_enabled:true,scan_forex_enabled:true,signal_enable_forex:true},reads:[],writes:[],requests:[],ai:[],legacy:0,native:0,discovery:[],open:[],env:{},strategyEnabled:false,paidContext:false,flow:[]};
  const db={from(table:string){state.reads.push(table);const q:any={};for(const method of ['select','eq','in','gte','gt','order','limit'])q[method]=()=>q;
   q.update=(value:any)=>{state.writes.push({table,value});return q};q.insert=q.update;q.single=q.maybeSingle=async()=>({data:table==='scanner_config'?state.config:table==='scanner_runs'?{id:'run'}:null,error:null});
   q.then=(resolve:any)=>Promise.resolve({data:table==='conditional_signal_setups'?state.open:[],error:null}).then(resolve);return q;},
@@ -78,7 +79,9 @@ async function edgeFixture(name:'market-scanner'|'conditional-watch'|'scheduled-
   await build({entryPoints:[`supabase/functions/${name}/index.ts`],outfile,bundle:true,platform:'node',format:'esm',logLevel:'silent',plugins:[{name:'offline',setup(b){
    b.onResolve({filter:/^(npm:|jsr:)/},args=>({path:args.path,namespace:'packages'}));b.onLoad({filter:/.*/,namespace:'packages'},args=>({contents:args.path.startsWith('npm:')?'export const createClient=()=>globalThis.__signalRuntimeFixture.db;':'',loader:'js'}));
    const stubs:Record<string,string>={
-    'ai-opportunity-runtime.ts':"export async function discoverAiOpportunities(db,options){globalThis.__signalRuntimeFixture.ai.push({kind:'discover',runtime:options.runtime});return {status:'NO_OPPORTUNITY',created:0,coverage:{requested:5}};} export async function watchAiOpportunities(db,options){globalThis.__signalRuntimeFixture.ai.push({kind:'watch',runtime:options.runtime});return {status:'WATCHED'};} export async function loadAiOpportunityProgram(){throw Error('UNEXPECTED_HYBRID_PROGRAM_READ')} export async function aiOpportunityOccupiedSymbols(){return new Set()}",
+    'ai-opportunity-runtime.ts':"export async function discoverAiOpportunities(db,options){globalThis.__signalRuntimeFixture.flow.push('ai');globalThis.__signalRuntimeFixture.ai.push({kind:'discover',runtime:options.runtime});return {status:'NO_OPPORTUNITY',created:0,coverage:{requested:5}};} export async function watchAiOpportunities(db,options){globalThis.__signalRuntimeFixture.ai.push({kind:'watch',runtime:options.runtime});return {status:'WATCHED'};} export async function loadAiOpportunityProgram(){return {program:{mode:'PUBLISH',bybit_first:true,strategy_gpt_enabled:globalThis.__signalRuntimeFixture.strategyEnabled},roster:[]}} export async function aiOpportunityOccupiedSymbols(){return new Set()}",
+    'strategy-gpt-runtime.ts':"export async function discoverStrategyGptOpportunities(){const s=globalThis.__signalRuntimeFixture;s.flow.push('strategy');return {status:s.strategyEnabled?'COMPLETE':'OFF',created:0,confirmed:0,candidates:0,candles:0,coverage:{requested:0,available:0,failed:[]},holds:{},context:{state:'CACHED',paidAttempted:s.paidContext}}}",
+    'strategy-gpt-observer.ts':"export async function observeStrategyGptComparisons(){globalThis.__signalRuntimeFixture.flow.push('compare');return {updated:0}}",
     'scanner-lease.ts':'export async function withScannerLease(db,run){return run()}',
     'runtime.ts':'export async function runVipBatch(){globalThis.__signalRuntimeFixture.legacy++;throw Error("UNEXPECTED_LEGACY");}',
     'native-runtime.ts':'export async function runNativeSignalBatch(){globalThis.__signalRuntimeFixture.native++;throw Error("UNEXPECTED_NATIVE");}',
@@ -101,6 +104,11 @@ test('actual scanner endpoint holds OFF/missing/failed settings and AI-only runs
   assert.equal((await f.call({market_mode:'forex'})).body.reason,'SIGNAL_RUNTIME_MARKETS_PAUSED');assert.equal(f.state.ai.length,1);
   assert.equal((await f.call({debug_forex_fetch:true})).body.reason,'SIGNAL_RUNTIME_FOREX_NOT_SELECTED');assert.deepEqual(f.state.requests,[]);
   const info=await f.call({debug_provider_config:true});assert.equal(info.body.runtime.source_mode,'AI_ONLY');assert.equal(info.body.signal_enable_forex,false);
+  f.state.strategyEnabled=true;f.state.paidContext=true;f.state.flow=[];const before=f.state.ai.length;
+  assert.equal((await f.call()).status,200);assert.equal(f.state.ai.length,before);assert.deepEqual(f.state.flow,['strategy','compare']);
+  f.state.paidContext=false;f.state.flow=[];assert.equal((await f.call()).status,200);
+  assert.equal(f.state.ai.length,before+1);assert.deepEqual(f.state.flow,['strategy','ai','compare']);
+  assert.equal(f.state.legacy,0);assert.equal(f.state.native,0);assert.deepEqual(f.state.requests,[]);
  }finally{f.restore();}
 });
 

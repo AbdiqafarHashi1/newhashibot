@@ -38,6 +38,8 @@ import { coordinateVipBatches } from '../_shared/vip-engine/unified-arbitration.
 import { reviewScannerCandidates } from '../_shared/scanner-ai-review-runtime.ts';
 import { scoutScannerOpportunities } from '../_shared/opportunity-scout-runtime.ts';
 import {loadAiOpportunityProgram,discoverAiOpportunities,aiOpportunityOccupiedSymbols} from '../_shared/ai-opportunity-runtime.ts';
+import {discoverStrategyGptOpportunities} from '../_shared/strategy-gpt-runtime.ts';
+import {observeStrategyGptComparisons} from '../_shared/strategy-gpt-observer.ts';
 import { withScannerLease } from "../_shared/scanner-lease.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
@@ -2963,8 +2965,10 @@ Deno.serve(async (req: Request) => {
     const signalEnableCrypto = runtimeMarkets.includes('crypto'), signalEnableForex = runtimeMarkets.includes('forex');
     if (!runtimeMarkets.length) return new Response(JSON.stringify({success:true,skipped:true,reason:'SIGNAL_RUNTIME_MARKETS_PAUSED',provider_calls_attempted:0}), {headers:{...corsHeaders,"Content-Type":"application/json"}});
     const scopedRuntime = {...runtime, markets:runtimeMarkets};
-    const nativeDiscovery=signalEnableForex&&runtime.source_mode==='AI_ONLY'&&(await loadAiOpportunityProgram(supabase)).program.bybit_first;
-    const forexConfigurationError = signalEnableForex && !nativeDiscovery ? (await createConfiguredSignalForexReader(supabase)).configurationError : null;
+    const sourceProgram=runtime.source_mode==='AI_ONLY'?(await loadAiOpportunityProgram(supabase)).program:null;
+    const nativeDiscovery=signalEnableForex&&runtime.source_mode==='AI_ONLY'&&sourceProgram?.bybit_first;
+    const independentStrategyFeeds=sourceProgram?.strategy_gpt_enabled===true;
+    const forexConfigurationError = signalEnableForex && !nativeDiscovery && !independentStrategyFeeds ? (await createConfiguredSignalForexReader(supabase)).configurationError : null;
     if (forexConfigurationError) {
       return new Response(JSON.stringify({ success: false, blocked: true, reason: forexConfigurationError, forex_provider_calls_attempted: 0 }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -3016,7 +3020,7 @@ Deno.serve(async (req: Request) => {
           // and acquiring the lease must not leave this pass on an old revision.
           clearSignalForexCache(supabase);
           const signalForexReader = signalEnableForex && !nativeDiscovery ? await createConfiguredSignalForexReader(supabase, { now: passNow }) : undefined;
-          if (signalForexReader?.configurationError) throw Error(signalForexReader.configurationError);
+          if (signalForexReader?.configurationError&&!independentStrategyFeeds) throw Error(signalForexReader.configurationError);
           const aiOnly = runtime.source_mode === 'AI_ONLY';
           const aiConfiguration=aiOnly?null:await loadAiOpportunityProgram(supabase).catch(()=>null);
           const consumerCatalog=aiOnly?null:await loadAiConsumerCatalog(supabase).catch(()=>null);
@@ -3049,22 +3053,38 @@ Deno.serve(async (req: Request) => {
           };
           const batch = await runSignalDiscoveryLane(scopedRuntime, {
             aiOnly:async()=>{
-              const discovery=await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,
+              const collaboration=await discoverStrategyGptOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime});
+              // Keep account AI discovery independent. A pass that refreshed GPT
+              // context defers the original paid call to the next scheduled pass
+              // instead of placing two long paid requests on the same deadline.
+              const discovery=collaboration.context.paidAttempted?{status:'HELD',reason:'AI_CONTEXT_REFRESH_PASS',created:0}:
+                await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,
                 drain:async()=>{
                   const {error}=await supabase.functions.invoke('account-signal-authorization',{body:{action:'drain_ai'}});
                   if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
                 }});
+              // Reference comparison runs after timely signal/account discovery;
+              // a historical backlog never delays a fresh strategy entry.
+              const comparison=independentStrategyFeeds?await observeStrategyGptComparisons(supabase,{forexReader:signalForexReader}):null;
               // A telemetry outage cannot undo a committed generation or cause another analysis.
               try{
-                const receipt=await supabase.rpc('record_ai_pass',{p_worker:'discovery',p_status:discovery.status,p_reason:discovery.reason??null});
+                const primary=collaboration.status==='OFF'?discovery:collaboration;
+                const receipt=await supabase.rpc('record_ai_pass',{p_worker:'discovery',p_status:primary.status,p_reason:primary.reason??null});
                 if(receipt.error)console.warn('AI_DISCOVERY_STATUS_UNAVAILABLE');
               }catch{console.warn('AI_DISCOVERY_STATUS_UNAVAILABLE');}
               const sleeping=['AI_OPPORTUNITY_MIN_INTERVAL','AI_OPPORTUNITY_NO_ELIGIBLE_CONSUMERS','AI_NO_ENABLED_CONSUMERS',
-                'AI_NO_FRESH_MARKET_EVENT','AI_OPPORTUNITY_ROSTER_OCCUPIED','AI_OPPORTUNITY_DAILY_LIMIT'].includes(discovery.reason??'');
+                'AI_NO_FRESH_MARKET_EVENT','AI_OPPORTUNITY_ROSTER_OCCUPIED','AI_OPPORTUNITY_DAILY_LIMIT','AI_CONTEXT_REFRESH_PASS'].includes(discovery.reason??'');
               // This path performs one bounded AI discovery. No legacy/native
               // coordinator, strategy review, scout or second shadow pass.
-              return {symbols:discovery.coverage?.requested??0,candles:0,events:discovery.created,confirmed:0,
-                errors:discovery.status==='HELD'&&!sleeping?[discovery.reason??'AI_OPPORTUNITY_HELD']:[],arbitration:{discovery}};
+              return {symbols:Math.max(discovery.coverage?.requested??0,collaboration.coverage.requested),
+                candles:('candles' in discovery?Number(discovery.candles):0)+collaboration.candles,
+                events:discovery.created+collaboration.candidates,
+                confirmed:('confirmed' in discovery?Number(discovery.confirmed):0)+collaboration.confirmed,
+                errors:[...(discovery.status==='HELD'&&!sleeping?[discovery.reason??'AI_OPPORTUNITY_HELD']:[]),
+                  ...(collaboration.status==='HELD'&&!['STRATEGY_GPT_NO_SIGNAL_DEMAND'].includes(collaboration.reason??'')?[collaboration.reason??'STRATEGY_GPT_HELD']:[]),
+                  ...collaboration.coverage.failed.slice(0,12),
+                  ...(collaboration.context.paidAttempted&&collaboration.context.state==='HELD'?['GPT_CONTEXT:'+(collaboration.context.reason??'UNAVAILABLE')]:[])],
+                arbitration:{discovery,collaboration,comparison}};
             }, hybrid:runCombined,
           });
           if(!batch)throw Error('SIGNAL_RUNTIME_PAUSED');

@@ -1,3 +1,11 @@
+## 2026-12-18 — Strategy/GPT signal-frequency repair
+
+Current work is on `codex/strategy-gpt-collaboration-20261218`, based on merged main `e7f717ca2dfc34d77af6609699575f16f06b907a` (PR #330). The owner explicitly authorized implementation and release of a strategy scanner with meaningful GPT context assessment, Scalp/Intraday/optional Swing, an audit of harsh filters, and public conditionals OFF. The [release specification](../releases/STRATEGY-GPT-COLLABORATION-20261218.md) and [filter audit](../audits/SIGNAL_FREQUENCY_FILTER_AUDIT_20261218.md) describe the exact source boundaries and validation.
+
+The connected HashiBot Supabase project is active; historical INACTIVE statements below are superseded. Existing scheduled scanning and the original account AI source continue. The new VIP source has explicit rule/context provenance and cannot authorize account trades. Actual ACTIVE entries alone consume the five-per-channel allowance. Normal Forex needs a verified broker feed: a production read-only inspection confirmed no configured OANDA credentials or dedicated MT5 feed. Crypto and Bybit Gold source data remain separate from that missing connection.
+
+Use the release's deployment order and current connected receipts before declaring activation. The new comparison freezes first decisions and costs, preserves pending/censored outcomes, and does not establish profitability or guaranteed daily supply. No economic holdout or existing research ledger was rerun. Continue with real context/admission/delivery observation and the owner's secure Forex connection choice; preserve public conditionals OFF and original active management.
+
 ## 2026-12-14 — Hourly market analysis and owner weekly evidence
 
 Current continuation: `codex/hourly-ai-owner-reviews-20261214`, [PR #309](https://github.com/AbdiqafarHashi1/newhashibot/pull/309), based on merged main `f647e765ecccf84513d90877d46dd30f5c681c18` / PR #308. The owner approved implementation end to end, with weekly analysis performed by the owner and ChatGPT using downloadable evidence. The [release report](../releases/HOURLY-AI-AND-OWNER-REVIEW-20261214.md) records hourly genuine multi-timeframe discovery, lossless compact input/cache handling, shared $100 task allocations, immutable admin exports and versioned reviewed guidance for original and hybrid GPT requests.
