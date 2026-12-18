@@ -4,13 +4,13 @@ import {test,expect,type Page} from '@playwright/test';
 import {EXPECTED_SUPABASE_PROJECT_REF} from '../../src/lib/supabaseEnv';
 import {assessSignalModeReadiness} from '../../supabase/functions/_shared/signal-mode-readiness';
 
-async function fixture(page:Page,unavailable=false,profilesReady=true,profileBlockers:{code:string;count:number}[]=[],allocationReady=true){
+async function fixture(page:Page,unavailable=false,profilesReady=true,profileBlockers:{code:string;count:number}[]=[],allocationReady=true,privateSource:false|'valid'|'mismatch'=false){
  const actions:Record<string,unknown>[]=[];let profileCatalog=structuredClone(AI_DEFAULT_CONSUMER_CATALOG);
  const user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',email:'owner@example.test',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
  await page.addInitScript(({ref,user})=>{const expires_at=Math.floor(Date.now()/1000)+3600;localStorage.setItem(`sb-${ref}-auth-token`,JSON.stringify({access_token:`e30.${btoa(JSON.stringify({sub:user.id,role:'authenticated',exp:expires_at}))}.fixture`,refresh_token:'fixture',token_type:'bearer',expires_in:3600,expires_at,user}));},{ref:EXPECTED_SUPABASE_PROJECT_REF,user});
  let program={enabled:false,education_enabled:true,free_enabled:true,daily_vip_limit:4,daily_free_limit:3,valid_until:null as string|null,version:1};
  let scannerPolicy={id:1,version:1,mode:'OFF',max_candidates:12,max_rank_shift:2,daily_review_limit:24,min_interval_seconds:300,timeout_ms:8000,max_output_tokens:2400,valid_until:null as string|null};
- let aiSource={id:1,version:1,mode:'OFF',enabled_markets:['crypto','forex'],frames:['5m','15m','1h'],scalp_enabled:true,intraday_enabled:true,max_symbols_per_pass:6,max_plans_per_run:3,daily_generation_limit:48,min_interval_seconds:900,timeout_ms:30000,max_output_tokens:4000,free_sample_every:5,valid_until:null as string|null};
+ let aiSource={...(privateSource?{source_use:{kind:'PRIVATE_OWNER_DEMO' as const,scopeId:'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'},bybit_first:true}:{}),id:1,version:1,mode:'OFF',enabled_markets:privateSource?['crypto']:['crypto','forex'],frames:['5m','15m','1h'],scalp_enabled:true,intraday_enabled:true,max_symbols_per_pass:6,max_plans_per_run:3,daily_generation_limit:48,min_interval_seconds:900,timeout_ms:30000,max_output_tokens:4000,free_sample_every:5,valid_until:null as string|null};
  let aiRoster=[{market:'crypto',symbol:'BTCUSDT',source_symbol:'BTCUSDT',enabled:true,position:1},{market:'crypto',symbol:'ETHUSDT',source_symbol:'ETHUSDT',enabled:true,position:2},{market:'forex',symbol:'XAUUSD',source_symbol:'XAUUSD',enabled:true,position:16}];
  let policy={enabled:false,daily_cost_cap_microusd:0,period_cost_cap_microusd:0,daily_token_cap:0,period_token_cap:0,credit_period_start:null,credit_period_end:null};let media=false;
  await page.route('**/*.supabase.co/**',async route=>{
@@ -19,6 +19,7 @@ async function fixture(page:Page,unavailable=false,profilesReady=true,profileBlo
   if(path.endsWith('/hashibot_profiles'))return route.fulfill({json:{...user,full_name:'Owner test',role:'admin'}});
   if(unavailable)return route.fulfill({status:503,json:{message:'Fixture backend unavailable'}});
   if(path.endsWith('/signal_editorial_program'))return route.fulfill({json:program});
+  if(privateSource&&path.endsWith('/admin_original_status'))return route.fulfill({json:{sourceUse:aiSource.source_use,privateScopeAllowed:true,privateAccountLabel:'BYBIT · Personal',day:'2026-12-18',crypto:0,forex:0,accounts:[],workers:{discovery:{observed_at:new Date().toISOString(),status:'COMPLETE',reason:null,skipped:0}},model:'gpt-6.2-sol',sources:[{venue:'BYBIT',licensed:false,observed:new Date().toISOString(),status:'PRIMARY_HEALTHY',reason:null,lastGood:Date.now(),calls:8,weight:8},{venue:'BINANCE',licensed:false,status:'UNAVAILABLE'}],usage:{calls:1,unsettled:0,input:1000,output:500,cached:0,settled:1000,remaining:1000000,todayRemaining:1000000,todayTokens:10000,periodTokens:10000,end:new Date(Date.now()+86400000).toISOString(),enabled:true}}});
   if(path.endsWith('/subscriber_media_settings'))return route.fulfill({json:{enabled:media}});
   if(path.endsWith('/save_signal_editorial_program')){const body=route.request().postDataJSON();actions.push(body);program={...program,enabled:body.p_enabled,version:2,valid_until:new Date(Date.now()+30*86400000).toISOString()};return route.fulfill({json:[program]});}
   if(path.endsWith('/set_subscriber_media_enabled')){const body=route.request().postDataJSON();actions.push(body);media=body.p_enabled;return route.fulfill({json:[{enabled:media}]});}
@@ -28,8 +29,8 @@ async function fixture(page:Page,unavailable=false,profilesReady=true,profileBlo
    if(body.action==='AI_CONSUMER_PROFILE_EDIT_STATE')return profilesReady?route.fulfill({json:editState()}):route.fulfill({status:503,json:{error:'AI_CONSUMER_PROFILE_EDIT_STATE_UNAVAILABLE'}});
    if(body.action==='SAVE_AI_CONSUMER_PROFILE'){actions.push(body);if(!editState().editable)return route.fulfill({status:409,json:{error:'AI_PROFILE_EDIT_BLOCKED'}});if(body.expected_revision!==profileCatalog.revision)return route.fulfill({status:409,json:{error:'AI_CONSUMER_PROFILE_CHANGED_RELOAD_REQUIRED'}});profileCatalog=applyAiConsumerProfileChanges(profileCatalog,body.profile_id,body.changes,profileCatalog.revision+1);return route.fulfill({json:{...editState(),state:'SAVED'}});}
    if(body.action==='SCANNER_AI_OVERVIEW')return route.fulfill({json:{state:'OK',policy:scannerPolicy,recent:[],day:{}}});
-   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:aiSource,roster:aiRoster,recent_runs:[],plans:[],profile_ready:profilesReady,profile_revision:profilesReady?profileCatalog.revision:null,standard_profiles:profilesReady?profileCatalog.profiles:[],day:{requests:0,complete:0,no_opportunity:0,held:0,pending:0}}});
-   if(body.action==='SAVE_AI_OPPORTUNITY_PROGRAM'){actions.push(body);aiSource={...aiSource,...body.program,version:aiSource.version+1};aiRoster=aiRoster.map(a=>({...a,...body.roster.find((r:{market:string;symbol:string})=>r.market===a.market&&r.symbol===a.symbol)}));return route.fulfill({json:{state:'SAVED',program:aiSource,roster:aiRoster,profile_ready:profilesReady,profile_revision:profilesReady?profileCatalog.revision:null,standard_profiles:profilesReady?profileCatalog.profiles:[]}});}
+   if(body.action==='AI_OPPORTUNITY_OVERVIEW')return route.fulfill({json:{program:aiSource,roster:aiRoster,recent_runs:[],plans:privateSource?[{id:'private-plan',mode:'PUBLISH',source_use:{kind:'PRIVATE_OWNER_DEMO',scopeId:'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'},status:'WATCH',plan:{symbol:'BTCUSDT',market:'crypto',track:'SCALP',timeframe:'5m',side:'buy',setupFamily:'Observed private setup',thesis:'A bounded private setup awaits its original confirmation.',expiresAt:new Date(Date.now()+60000).toISOString()},state:{},updated_at:new Date().toISOString()}]:[],profile_ready:profilesReady,profile_revision:profilesReady?profileCatalog.revision:null,standard_profiles:profilesReady?profileCatalog.profiles:[],day:{requests:0,complete:0,no_opportunity:0,held:0,pending:0}}});
+   if(body.action==='SAVE_AI_OPPORTUNITY_PROGRAM'){actions.push(body);aiSource={...aiSource,...body.program,version:aiSource.version+1};if(privateSource==='mismatch')aiSource.source_use={kind:'PRIVATE_OWNER_DEMO',scopeId:'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb'};aiRoster=aiRoster.map(a=>({...a,...body.roster.find((r:{market:string;symbol:string})=>r.market===a.market&&r.symbol===a.symbol)}));return route.fulfill({json:{state:'SAVED',program:aiSource,roster:aiRoster,profile_ready:profilesReady,profile_revision:profilesReady?profileCatalog.revision:null,standard_profiles:profilesReady?profileCatalog.profiles:[]}});}
    if(body.action==='SAVE_SCANNER_AI_POLICY'){actions.push(body);scannerPolicy={...scannerPolicy,...body,version:scannerPolicy.version+1};return route.fulfill({json:{state:'SAVED',policy:scannerPolicy}});}
    if(body.action==='AI_USAGE')return route.fulfill({json:{policy,requests:[],usage:{day_cost_microusd:0,period_cost_microusd:0,day_tokens:0,period_tokens:0},...(allocationReady?{allocation:{version:1,maximum_period_microusd:100_000_000,...Object.fromEntries(['discovery','news','channels','reserve'].map(key=>[key,{allocated_microusd:Math.floor(policy.period_cost_cap_microusd*(key==='discovery'?.7:.1)),charged_microusd:0}]))}}:{})}});
    if(body.action==='SAVE_AI_BUDGET'){actions.push(body);policy={...policy,...body};return route.fulfill({json:{state:'SAVED',policy}});}
@@ -185,4 +186,40 @@ test('required strategy approval is an explicit choice and cannot be enabled thr
  const actions=await fixture(page);await page.goto('/admin/telegram?tab=content');const review=page.getByRole('region',{name:'Scanner AI candidate review'});
  await review.getByRole('radio',{name:/Required approval/}).check();expect(actions.some(x=>x.mode==='REVIEW')).toBe(false);await review.getByRole('button',{name:'Save scanner review policy'}).click();
  await expect.poll(()=>actions.some(x=>x.action==='SAVE_SCANNER_AI_POLICY'&&x.mode==='REVIEW')).toBe(true);await expect(review.getByText('REVIEW',{exact:true})).toBeVisible();
+});
+
+
+test('private demo program preserves scope, labels execution accurately, and excludes channel and forex controls',async({page})=>{
+ const actions=await fixture(page,false,true,[],true,'valid');await page.goto('/admin/telegram?tab=content');
+ const source=page.getByRole('region',{name:'AI opportunity source program'});
+ await expect(source.getByRole('heading',{name:'Private demo GPT opportunities'})).toBeVisible();
+ await expect(source.getByRole('radio',{name:/Publish qualified AI plans/})).toHaveCount(0);
+ await expect(source.getByRole('checkbox',{name:'Forex & gold'})).toHaveCount(0);
+ await expect(source.getByRole('checkbox',{name:'Crypto',exact:true})).toBeDisabled();
+ await expect(source).not.toContainText('aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa');
+ await source.getByText('Saved plans and discovery receipts',{exact:true}).click();
+ await expect(source).toContainText('Private demo execution / WATCH');
+ await source.getByText('Discovery cadence and limits',{exact:true}).click();
+ await expect(source.getByLabel('Free selection: one in N eligible plans')).toHaveCount(0);
+ await expect(source.getByRole('region',{name:'Original discovery status'})).not.toContainText('BINANCE');
+ await source.getByRole('radio',{name:/Private demo review/}).check();await source.getByRole('button',{name:'Save AI source program'}).click();
+ await expect(source.getByRole('status')).toContainText('Private demo review saved.');
+ await source.getByRole('radio',{name:/Owner demo execution/}).check();await source.getByRole('button',{name:'Save AI source program'}).click();
+ await expect(source.getByRole('status')).toContainText('Owner demo execution source saved.');
+ const saves=actions.filter(a=>a.action==='SAVE_AI_OPPORTUNITY_PROGRAM');expect(saves).toHaveLength(2);
+ for(const save of saves)expect(save.program).toMatchObject({source_use:{kind:'PRIVATE_OWNER_DEMO',scopeId:'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'},enabled_markets:['crypto'],free_sample_every:5});
+ await expect(source.getByRole('region',{name:'Original discovery status'})).toContainText('Private demo scope verified');
+ await expect(source.getByRole('region',{name:'Original discovery status'})).toContainText('Private demo account: BYBIT · Personal');
+ await expect(source.getByRole('region',{name:'Original discovery status'})).not.toContainText('Held · commercial permission unverified');
+ await expect(source.getByRole('region',{name:'Original discovery status'})).toContainText('Commercial use disabled');
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('a changed private binding in save readback is not reported as a successful configuration',async({page})=>{
+ const actions=await fixture(page,false,true,[],true,'mismatch');await page.goto('/admin/telegram?tab=content');
+ const source=page.getByRole('region',{name:'AI opportunity source program'});
+ await source.getByRole('radio',{name:/Private demo review/}).check();await source.getByRole('button',{name:'Save AI source program'}).click();
+ await expect(source.getByRole('status')).toContainText('not acknowledged exactly');
+ await expect(source.getByRole('button',{name:'Save AI source program'})).toBeDisabled();
+ expect(actions.filter(a=>a.action==='SAVE_AI_OPPORTUNITY_PROGRAM')).toHaveLength(1);
 });

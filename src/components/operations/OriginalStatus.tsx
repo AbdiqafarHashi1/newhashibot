@@ -1,3 +1,4 @@
+import {sameAiOpportunitySourceUse,type AiOpportunitySourceUse} from '../../../supabase/functions/_shared/ai-source-use';
 import {useEffect,useState} from 'react';
 import {supabase} from '../../lib/supabase';
 import {BYBIT_TRADFI} from '../../../supabase/functions/_shared/bybit-opportunity-market';
@@ -6,9 +7,9 @@ type Worker={observed_at:string;status:string;reason:string|null;skipped:number}
 type Account={id:string;provider:string;account_mode:string;environment:string;provider_health:string;last_synchronized_at:string|null;
  runtime_control:string;locked:boolean;used:number;bonus:boolean;bonusReady:boolean;uncertain:number;occupied:number;permissions:Record<string,string>|null};
 type Source={venue:string;licensed:boolean;observed:string|null;status:string|null;reason:string|null;lastGood:number;calls:number;weight:number;endpoints:Record<string,number>|null};
-type Status={model?:string;sources?:Source[];day:string;crypto:number;forex:number;accounts:Account[];workers:Record<string,Worker>|null;
+type Status={sourceUse?:AiOpportunitySourceUse;privateScopeAllowed?:boolean;privateAccountLabel?:string;model?:string;sources?:Source[];day:string;crypto:number;forex:number;accounts:Account[];workers:Record<string,Worker>|null;
  usage:{calls:number;unsettled:number;input:number;output:number;cached:number;settled:number;remaining:number;todayRemaining:number;todayTokens:number;periodTokens:number;end:string|null;enabled:boolean}};
-type Program={mode:string;version:number;min_interval_seconds?:number;swing_enabled?:boolean;event_cooldown_seconds?:number|null};
+type Program={source_use?:AiOpportunitySourceUse;mode:string;version:number;min_interval_seconds?:number;swing_enabled?:boolean;event_cooldown_seconds?:number|null};
 const money=(n:number)=>(n/1000000).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:5});
 const stamp=(at:string|null|undefined)=>at?new Date(at).toLocaleString('en-GB',{timeZone:'Africa/Nairobi'})+' EAT':'Unavailable';
 const fresh=(at:string|null|undefined,maxAge=300000)=>at&&Date.parse(at)<=Date.now()&&Date.parse(at)>Date.now()-maxAge;
@@ -31,20 +32,23 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
  }
  if(!data)return <p className="text-sm text-amber-200">Live quota and model receipts unavailable.</p>;
  const {usage:u,workers}=data,w=workers?.watcher,g=workers?.discovery;
- const status=program.mode==='OFF'?'Paused':!data.sources?.find(s=>s.venue==='BYBIT')?.licensed?'Held · commercial permission unverified':!demand?'Sleeping · no eligible consumers':!u.enabled?'Sleeping · inactive budget':
+ const privateDemo=program.source_use?.kind==='PRIVATE_OWNER_DEMO';
+ let privateVerified=false;try{privateVerified=privateDemo&&data.privateScopeAllowed===true&&sameAiOpportunitySourceUse(program.source_use,data.sourceUse);}catch{/* An incomplete status receipt never authorizes private use. */}
+ const status=program.mode==='OFF'?'Paused':privateDemo&&!privateVerified?'Held · private demo scope unverified':!privateDemo&&!data.sources?.find(s=>s.venue==='BYBIT')?.licensed?'Held · commercial permission unverified':!demand?'Sleeping · no eligible consumers':!u.enabled?'Sleeping · inactive budget':
   !u.remaining||!u.todayRemaining||!u.todayTokens||!u.periodTokens?'Sleeping · allowance exhausted':!fresh(g?.observed_at,((program.min_interval_seconds??3600)+300)*1000)?'Configured · recent worker receipt unavailable':
   g?.status==='COMPLETE'?'Running · last analysis complete':g?.reason?.replaceAll('_',' ')??g?.status;
  return <section aria-label="Original discovery status" className="space-y-3 rounded-xl border border-zinc-700 p-4 text-sm">
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">GPT discovery · {status}</h3><button className={button} onClick={()=>void load()}>Refresh receipts</button></div>
+  {privateDemo&&<p className="text-xs text-teal-200">Private demo account: {data.privateAccountLabel||"Your linked Bybit demo account"}</p>}
   <p className="text-xs text-zinc-400">Bybit model {data.model??'unavailable'} · Last pass {stamp(g?.observed_at)} · {g?.skipped??0} skipped passes · Watcher {fresh(w?.observed_at)?w?.status:'unverified'} · {stamp(w?.observed_at)}</p>
-  {data.sources?.map(s=><div key={s.venue} className="rounded-lg bg-zinc-900 p-3 text-xs">
-   <strong>{s.venue} · {s.venue==='BYBIT'?'Primary':'Shadow analysis only'}</strong> · {s.licensed?'Permission recorded':'Commercial use disabled'}
+  {data.sources?.filter(s=>!privateDemo||s.venue==='BYBIT').map(s=><div key={s.venue} className="rounded-lg bg-zinc-900 p-3 text-xs">
+   <strong>{s.venue} · {s.venue==='BYBIT'?'Primary':'Shadow analysis only'}</strong> · {privateDemo?(privateVerified?'Private demo scope verified · ':'Private demo scope unverified · '):''}{s.licensed?'Commercial permission recorded':'Commercial use disabled'}
    <p>Last discovery check {stamp(s.observed)} · {s.status?.replaceAll('_',' ')??'Unavailable'} · {s.reason?.replaceAll('_',' ')}</p>
    <p>Last candle {stamp(s.lastGood?new Date(s.lastGood).toISOString():null)} · {s.calls??0} discovery reads · {s.weight??0} request weight</p>
    {s.endpoints&&<p>Latest pass {Object.entries(s.endpoints).map(([k,v])=>k+' × '+v).join(' · ')}</p>}
   </div>)}
   <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-   {[[data.day+' · Nairobi VIP slots',data.crypto+'/5 Crypto · '+data.forex+'/5 Forex & Gold'],['Settled calls this period',u.calls+' successful · '+u.unsettled+' unsettled'],
+   {[...(!privateDemo?[[data.day+' · Nairobi VIP slots',data.crypto+'/5 Crypto · '+data.forex+'/5 Forex & Gold']]:[]),['Settled calls this period',u.calls+' successful · '+u.unsettled+' unsettled'],
      ['Input / output tokens',u.input.toLocaleString()+' / '+u.output.toLocaleString()],['Settled spend',money(u.settled)],['Remaining today',money(u.todayRemaining)],['Remaining in period',money(u.remaining)],
      ['Tokens remaining today',u.todayTokens?.toLocaleString()??'Unavailable'],['Tokens remaining in period',u.periodTokens?.toLocaleString()??'Unavailable']].map(([label,value])=>
     <div key={label} className="rounded-lg bg-zinc-900 p-3"><dt className="text-xs text-zinc-400">{label}</dt><dd className="mt-1 font-semibold">{value}</dd></div>)}
@@ -55,14 +59,14 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
    <button className={button} onClick={()=>void save('admin_original_policy',{p_version:program.version,p_swing:program.swing_enabled,p_cooldown:program.event_cooldown_seconds?null:1800})}>{program.event_cooldown_seconds?'Disable':'Allow'} volatility review · 30 min cooldown</button>
   </fieldset>
   <p className="text-xs text-zinc-400">Change these options while paused. Swing requires 1h triggers. Volatility reviews require 5m triggers, current demand and budget.</p>
-  <details><summary>Account limits, risk locks and verification · {data.accounts.length} accounts</summary>
+  {!privateDemo&&<details><summary>Account limits, risk locks and verification · {data.accounts.length} accounts</summary>
    {data.accounts.map(a=><article key={a.id} className="mt-3 space-y-2 border-t border-zinc-800 pt-3 text-xs">
     <p className="break-all">{a.provider} · {a.environment} · {a.account_mode} · {a.id}</p>
     <p>{a.runtime_control} · {a.locked?'Risk lock active':'No objective stop recorded'} · {fresh(a.last_synchronized_at)?a.provider_health:'Provider health unverified'} · {stamp(a.last_synchronized_at)}</p>
     <p>{a.occupied} open or reserved · {a.uncertain} uncertain · {a.account_mode==='PERSONAL'?Math.min(3,a.used)+'/3 normal · '+(a.used>3?1:0)+'/1 bonus':'Firm policy applies'}</p>
     {a.provider.toLowerCase()==='bybit'&&a.account_mode==='PERSONAL'&&<AccountVerification account={a} busy={busy} save={save}/>}
    </article>)}
-  </details>
+  </details>}
   {message&&<p role="status" className="text-amber-200">{message}</p>}
  </section>;
 }

@@ -1,3 +1,4 @@
+import {parseAiOpportunitySourceUse,sameAiOpportunitySourceUse,type AiOpportunitySourceUse} from './ai-source-use.ts';
 import {AI_PROFILE_FRAME_MS,getAiConsumerProfile,aiTrackAllowsFrame,type AiConsumerScope,type AiConsumerCatalog,type AiProfileFrame} from './ai-consumer-profiles.ts';
 import type {AiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import type {AiRosterRow} from './ai-opportunity-feed.ts';
@@ -6,7 +7,7 @@ export interface AiConsumerDemandScope extends AiConsumerScope {
  consumerCount:number;audienceCount:number;accountCount:number;
 }
 export interface AiConsumerDemand {
- revision:number;shadow:boolean;scopes:AiConsumerDemandScope[];
+ sourceUse?:AiOpportunitySourceUse;revision:number;shadow:boolean;scopes:AiConsumerDemandScope[];
 }
 const object=(v:unknown):v is Record<string,any>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const count=(v:unknown):v is number=>Number.isSafeInteger(v)&&Number(v)>=0;
@@ -14,6 +15,9 @@ const count=(v:unknown):v is number=>Number.isSafeInteger(v)&&Number(v)>=0;
 /** Only the database may describe enabled consumers. Missing deployment never means all consumers. */
 export function parseAiConsumerDemand(value:unknown,program:AiOpportunityPolicy,roster:readonly AiRosterRow[],catalog:AiConsumerCatalog):AiConsumerDemand {
  if(!object(value)||value.revision!==catalog.revision||value.shadow!==(program.mode==='SHADOW')||!Array.isArray(value.scopes)||value.scopes.length>catalog.profiles.length)throw Error('AI_CONSUMER_DEMAND_UNAVAILABLE');
+ const sourceUse=parseAiOpportunitySourceUse(program.source_use);
+ if(!sameAiOpportunitySourceUse(sourceUse,value.sourceUse))throw Error('AI_CONSUMER_DEMAND_SOURCE_USE_MISMATCH');
+ if(sourceUse.kind==='PRIVATE_OWNER_DEMO'&&(value.scopes.length>1||value.scopes.some((s:any)=>s?.profileId!=='PERSONAL_CRYPTO'||s.consumerCount!==1||s.accountCount!==1||s.audienceCount!==0)))throw Error('AI_PRIVATE_OWNER_DEMO_DEMAND_REQUIRED');
  const seen=new Set<string>();
  for(const scope of value.scopes){
   const profile=getAiConsumerProfile(scope?.profileId,catalog);

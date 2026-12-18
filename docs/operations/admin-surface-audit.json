@@ -1437,7 +1437,7 @@
     },
     {
       "file": "src/components/operations/AiOpportunityProgram.tsx",
-      "sourceHash": "c296cc4d421544d9bf095996e23161e33aa0c77edfdb63c42a0cf738d367a654",
+      "sourceHash": "79216d2c4d6bde482ce6b95b629eda70ad9e71b060cc115caa98250a14fa4cd5",
       "internalUiLabels": [],
       "backendReferences": [],
       "directMutationEdges": [],
@@ -1911,7 +1911,7 @@
     },
     {
       "file": "src/components/operations/OriginalStatus.tsx",
-      "sourceHash": "43e13e4b64ecbfa9d6a8cd4bf80edb10876b6f052ca2d2dda3d5c7a6214b17ac",
+      "sourceHash": "2847fd40e040645d9582c7a933b936819670b95c002c5f719d8662bb1c251cc6",
       "internalUiLabels": [],
       "backendReferences": [
         {
