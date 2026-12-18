@@ -83,7 +83,7 @@ test('PostgreSQL track isolation, original plans/history, Free selection and adm
  assert.equal((await db.query('select * from conditional_free_samples')).rows.length,2);
  const ftruth={...truth,payload:fe.payload};
  assert.equal(audienceAllows({...claim,destination:'vip_forex_gold'},ftruth),true);
- assert.equal(audienceAllows(claim,ftruth),false);assert.match(renderCanonicalTruth(ftruth,'vip_forex_gold')[0].text,/GBPUSD/);
+ assert.equal(audienceAllows(claim,ftruth),false);assert.match(renderCanonicalTruth(ftruth,'vip_forex_gold')[0].text,/GBP\/USD/);
  assert.throws(()=>renderCanonicalTruth({...ftruth,payload:{...fe.payload,state:{...fe.payload.state,strategy:'forex.native-squeeze-15-48-2-3-usdjpy-h12'}}},'vip_forex_gold'),/VIP_STRATEGY_NOT_ADMITTED/);
  assert.throws(()=>renderCanonicalTruth(ftruth,'vip_crypto'),/SCOPE/);
  await assert.rejects(save({...fx,id:'wrong',market:'crypto'}),/MARKET_MISMATCH/);
