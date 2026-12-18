@@ -44,7 +44,7 @@ alter table public.connected_execution_accounts
   check (provider_health = any (array[
     'unknown'::text,'reachable'::text,'auth_failed'::text,
     'disconnected'::text,'degraded'::text,'blocked'::text,
-    'healthy'::text
+    'healthy'::text,'not_configured'::text
   ])) not valid;
 
 -- Assert no broadening of provider-account identity format was introduced.
