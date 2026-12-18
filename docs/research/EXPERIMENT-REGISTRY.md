@@ -1,5 +1,11 @@
 # Mission 1 experiment registry
 
+## December 18, 2026 · Strategy and GPT signal collaboration (engineering and forward observation)
+
+The owner authorized a closed-candle strategy scanner with cached GPT regime assessment, preserving Scalp/Intraday/optional Swing and keeping public conditionals off. The [release specification](../releases/STRATEGY-GPT-COLLABORATION-20261218.md) records three complementary rule families, source-specific quote/cost admission, truthful context provenance, ACTIVE-only daily accounting, and a frozen first-decision comparison ledger. Original AI account discovery and execution authority remain separate.
+
+Verification includes causal fixture tests, actual PostgreSQL migration/paid-receipt/publication chains, scanner/watcher integration, and a read-only causal replay of saved public candles. The replay lacks historical quotes and matched context and is not an economic experiment or a daily frequency estimate. Forward source-bar outcomes include costs, unresolved/censored records and conservative ambiguity treatment. No earlier strategy ledger, Gold experiment, final holdout or pass-rate result was regenerated or tuned. No improved trading performance is established by this implementation.
+
 ## December 14, 2026 · Hourly analysis and owner review (engineering only)
 
 The owner approved the [hourly analysis and weekly evidence implementation](../releases/HOURLY-AI-AND-OWNER-REVIEW-20261214.md) on `codex/hourly-ai-owner-reviews-20261214`, [PR #309](https://github.com/AbdiqafarHashi1/newhashibot/pull/309), following merged PR #308. It implements genuine 5m/15m/1h/4h context, hourly original discovery, shared $100 allocations and pacing, complete immutable paginated weekly admin exports, and separately drafted/activated human-reviewed guidance for future original and hybrid GPT requests. Existing open-trade management remains independent of the hourly cadence and guidance changes.

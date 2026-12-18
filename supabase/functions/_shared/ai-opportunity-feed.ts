@@ -1,9 +1,9 @@
 import type {PublicMarketQueue,CandleWindows} from './opportunity-transport.ts';
 import {validateBybitEntry} from './ai-opportunity-lifecycle.ts';
-import {bybitMarketReader,BYBIT_SOURCE,BYBIT_BASIS,BYBIT_IDENTITY} from './bybit-opportunity-market.ts';
+import {bybitMarketReader,BYBIT_SOURCE,BYBIT_BASIS,BYBIT_IDENTITY,BYBIT_TRADFI} from './bybit-opportunity-market.ts';
 import {aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {AI_CONTEXT_FRAME_MS,type AiContextFrame} from './ai-opportunity-multiframe.ts';
-import type {SignalForexReader} from './signal-forex-feed.ts';
+import {observedSignalForexQuote,type SignalForexReader,type SignalForexQuote} from './signal-forex-feed.ts';
 import {createConfiguredSignalForexReader} from './signal-forex-settings.ts';
 import {decodeNativeKline} from './native-kline.ts';
 import {scannerObservation,type ScannerObservation} from './scanner-observation.ts';
@@ -13,11 +13,19 @@ export const AI_PERP_IDENTITY='https://fapi.binance.com/fapi/v1/klines';
 export const AI_SPOT_BASIS='Binance Spot trade price · reference';
 export const AI_PERP_BASIS='Binance USDT perpetual trade price · reference';
 export interface AiRosterRow {market:'crypto'|'forex';symbol:string;source_symbol:string;enabled:boolean;position:number}
-export interface AiFeedResult {observation:ScannerObservation|null;feed:AiOpportunityFeed;error:string|null;screening?:{quoteVolume24h:number}}
+export interface AiFeedResult {observation:ScannerObservation|null;feed:AiOpportunityFeed;error:string|null;screening?:{quoteVolume24h:number};forexQuote?:SignalForexQuote}
 export interface AiOpportunitySourceQuote {provider:string;identity:string;symbol:string;instrumentType:AiOpportunityPlan['source']['instrumentType'];priceBasis:string;quoteCurrency:string;price:number;observedAt:string;expiresAt:string}
 const safeError=(error:unknown)=>error instanceof Error&&/^[A-Z][A-Z0-9_]{3,160}$/.test(error.message)?error.message:'AI_OPPORTUNITY_FEED_UNAVAILABLE';
+/** A crypto venue preference does not turn a canonical Forex instrument into
+ * a derivative on that venue. Existing plans retain their exact original feed. */
+export function aiOpportunityUsesBybit(row:AiRosterRow,options:{bybit?:boolean;forexSource?:'configured'|'bybit'},source?:AiOpportunityPlan['source']) {
+ if(source)return source.source===BYBIT_SOURCE;
+ if(row.market==='crypto')return options.bybit===true;
+ if(options.forexSource)return options.forexSource==='bybit';
+ return options.bybit===true&&BYBIT_TRADFI.includes(row.source_symbol);
+}
 /** Fixed read-only feed endpoints; a configured source never silently switches during tracking. */
-export function createAiOpportunityFeed(db:any,options:{queue?:PublicMarketQueue;windows?:CandleWindows;bybit?:boolean;now?:number;clock?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader}={}){
+export function createAiOpportunityFeed(db:any,options:{queue?:PublicMarketQueue;windows?:CandleWindows;bybit?:boolean;forexSource?:'configured'|'bybit';requireForexQuote?:boolean;now?:number;clock?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader}={}){
  const now=options.now??Date.now(),fetcher=options.fetcher??fetch,cache=new Map<string,Promise<AiFeedResult>>();
  const bybit=bybitMarketReader(fetcher,options.clock??(()=>now),options.queue,options.windows);
  let forexPending:Promise<SignalForexReader>|undefined;
@@ -26,19 +34,23 @@ export function createAiOpportunityFeed(db:any,options:{queue?:PublicMarketQueue
   const perp=source?.instrumentType==='USDT_PERPETUAL';
   const key=[row.market,row.source_symbol,frame,source?.identity,source?.provider,source?.priceBasis,source?.instrumentType].join(':');let pending=cache.get(key);if(pending)return pending;
   pending=(async()=>{
-   if(source?source.source===BYBIT_SOURCE:options.bybit)return bybit.load(row,frame);
+   if(aiOpportunityUsesBybit(row,options,source))return bybit.load(row,frame);
    const forex=row.market==='forex'?await forexReader():undefined;
    const identity=forex?forex.identity:perp?AI_PERP_IDENTITY:AI_SPOT_IDENTITY;
    const provider=forex?forex.provider:'BINANCE',priceBasis=forex?forex.priceBasis??'':perp?AI_PERP_BASIS:AI_SPOT_BASIS;
    const feed:AiOpportunityFeed={provider,identity,priceBasis,sourceSymbol:row.source_symbol,observedAt:new Date(now).toISOString(),bars:[]};
    try{
-    let screening:AiFeedResult['screening'];
+    let screening:AiFeedResult['screening'],forexQuote:SignalForexQuote|undefined;
     if(!Object.hasOwn(AI_CONTEXT_FRAME_MS,frame)||!['crypto','forex'].includes(row.market)||!/^[A-Za-z0-9_.-]{3,40}$/.test(row.source_symbol))throw Error('AI_OPPORTUNITY_FEED_REQUEST_INVALID');
     if(forex?.configurationError)throw Error(forex.configurationError);
     if(source&&(identity!==source.identity||provider!==source.provider||priceBasis!==source.priceBasis))throw Error('AI_OPPORTUNITY_SOURCE_CHANGED');
     const w=AI_CONTEXT_FRAME_MS[frame];
     if(row.market==='forex'){
      const result=await forex!.load(row.source_symbol,frame,500);if(result.error)throw Error(result.error);
+     // Real bid/ask observations remain separate from candles. They are not
+     // assigned invented spread, fee, financing or execution guarantees.
+     if(result.lineage)forexQuote=observedSignalForexQuote(forex!,result,row.source_symbol,options.clock?.()??now);
+     else if(options.requireForexQuote)throw Error('SIGNAL_FOREX_OBSERVED_QUOTE_REQUIRED');
      feed.bars=result.candles.map(b=>({at:Date.parse(b.open_time)+w,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume}));
      if(result.currentOpen)feed.currentOpen={openedAt:result.currentOpen.open_time,price:result.currentOpen.open};
     }else{
@@ -56,7 +68,7 @@ export function createAiOpportunityFeed(db:any,options:{queue?:PublicMarketQueue
     feed.observedAt=new Date(options.clock?.()??now).toISOString();
     const observation=scannerObservation(row.source_symbol,row.market==='crypto'?'vip_crypto':'vip_forex_gold',frame,feed.bars,{source:row.market==='forex'?'SIGNAL_FOREX_READER':perp?'BINANCE_USDM_KLINES':'BINANCE_SPOT_KLINES',provider,identity,url:row.market==='crypto'?identity:null,priceBasis},[],now);
     if(!observation)throw Error('AI_OPPORTUNITY_FRESH_CLOSED_EVIDENCE_REQUIRED');
-    return {observation,feed,error:null,...(screening?{screening}:{})};
+    return {observation,feed,error:null,...(screening?{screening}:{}),...(forexQuote?{forexQuote}:{})};
    }catch(error){const reason=safeError(error);return {observation:null,feed:{...feed,error:reason},error:reason};}
   })();cache.set(key,pending);return pending;
  }

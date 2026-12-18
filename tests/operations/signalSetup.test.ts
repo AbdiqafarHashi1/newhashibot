@@ -67,6 +67,23 @@ test('connection_status handles all failures before the engine generation or ale
  assert(engine.includes("error:'UNKNOWN_ACTION'"));
 });
 
+test('connection_status reports Forex presence without returning feed identifiers or performing a quote request',async()=>{
+ const secret='synthetic-oanda-secret',account='synthetic-account-123',feedId='private-feed-label';
+ const calls:string[]=[];
+ const db={rpc:async(name:string)=>{calls.push(name);return {data:name==='load_hashibot_signal_runtime_settings'?
+  {revision:1,lane:'OFF',source_mode:'AI_ONLY',markets:['crypto','forex'],crypto_symbol_budget:5}:name==='load_hashibot_signal_forex_connection'?null:{},error:null};},
+  from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:null})})})})};
+ const env=(name:string)=>({SIGNAL_FOREX_PROVIDER:'oanda',OANDA_SIGNAL_ENVIRONMENT:'practice',OANDA_SIGNAL_FEED_ID:feedId,
+  OANDA_SIGNAL_TOKEN:secret,OANDA_SIGNAL_ACCOUNT_ID:account}[name]);
+ const result=await signalConnectionInspection(db,{action:'connection_status'},env,async()=>{throw Error('NETWORK_NOT_ALLOWED')});
+ assert.equal(result?.forex.state,'PRESENT_UNVERIFIED');assert.equal(result?.forex.configured,true);
+ const forex=result!.forex as any;
+ assert.equal(forex.provider,'oanda');assert.equal(forex.source,'EDGE_ENVIRONMENT');assert.equal(forex.feed_present,true);
+ assert.equal(forex.token_present,true);assert.equal(forex.account_present,true);assert.equal(forex.live_data_verified,false);
+ for(const value of [secret,account,feedId])assert(!JSON.stringify(result).includes(value));
+ assert(calls.every(name=>name.startsWith('load_')));assert.equal(result?.no_generation,true);assert.equal(result?.no_message,true);
+});
+
 test('legacy verification never copies a secret or mutates a setting; concurrent revisions reject before provider call',async()=>{
  const rpcs:string[]=[];
  const db={rpc:async(name:string)=>{rpcs.push(name);return{data:{},error:null}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{provider:'openai',analysis_model:'model-test'},error:null})})})})};

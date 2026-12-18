@@ -49,6 +49,21 @@ test('one pass shares read promises across lanes and never exposes a trading end
   assert.ok(calls.every(c => !/orders|trades|positions/.test(c.url)));
 });
 
+test('fresh admission quote bypasses the OANDA price cache and preserves the provider event time', async () => {
+  let pricing=0;
+  const {reader,calls}=fixture((path,body)=>{
+    if(path.includes('/pricing?')&&++pricing===2){body.prices[0].time=new Date(now-500).toISOString();
+      body.prices[0].bids[0].price='1.1001';body.prices[0].asks[0].price='1.1003';}
+  });
+  const history=await reader.load('EURUSD','15m',55);
+  const fresh=await reader.freshQuote!('EURUSD','15m');
+  assert.equal(pricing,2);assert.equal(calls.length,4);assert(calls[3].url.includes('/pricing?'));
+  assert.equal(fresh.bid,1.1001);assert.equal(fresh.ask,1.1003);assert.equal(fresh.observedAt,new Date(now-500).toISOString());
+  assert.equal(history.lineage?.bid,1.1);assert.equal(history.lineage?.last_update_at,new Date(now-1000).toISOString());
+  assert.equal((await reader.load('EURUSD','15m',55)).lineage?.bid,1.1);
+  assert(calls.every(call=>call.init?.method==='GET'&&!/orders|trades|positions/.test(call.url)));
+});
+
 test('missing metals, stale or closed quotes, malformed and incomplete bars fail without fallback', async () => {
   const cases: [string, (path: string, body: any) => void, string][] = [
     ['missing metals', () => {}, 'OANDA_SIGNAL_INSTRUMENT_NOT_AVAILABLE'],
@@ -142,4 +157,25 @@ test('MT5 quote receipt can cross a candle boundary without admitting that newly
   assert.equal(result.candles.at(-1)?.open_time, new Date(now - width).toISOString());
   assert.equal(result.currentOpen?.open_time, new Date(now).toISOString());
   assert.equal((await read(started + 2001)).error, 'MT5_CANDLES_STALE');
+});
+
+test('fresh MT5 quote rereads only the configured dedicated-feed authority and retains the source timestamp',async()=>{
+ let received=now+1500,quoteReads=0,authorityReads=0;
+ const db={from(table:string){
+  const q:any={};for(const key of ['select','eq','is','order','limit'])q[key]=()=>q;
+  q.maybeSingle=async()=>{
+   if(table==='mt5_scanner_feeds'){authorityReads++;return {data:{bridge_id:'owner-bridge',feed_identity:'owner-source',status:'HEALTHY',
+    last_heartbeat_at:new Date(received-100).toISOString(),validation_evidence:{vip_analysis:true,frames:{EURUSD:['15m']}}}};}
+   assert.equal(table,'mt5_market_data_latest');quoteReads++;return {data:{bid:1.1+quoteReads/10000,ask:1.1002+quoteReads/10000,
+    last_update_at:new Date(received-500).toISOString(),stale:false,market_open:true}};
+  };
+  q.then=(resolve:any)=>{assert.equal(table,'mt5_market_candles');return Promise.resolve({data:Array.from({length:56},(_,i)=>({
+   open_time:new Date(now-(i+1)*width).toISOString(),open:1.1,high:1.101,low:1.099,close:1.1005,tick_volume:100}))}).then(resolve);};
+  return q;
+ }};
+ const reader=createSignalForexReader(db,{env:()=>undefined,feedIdentity:'owner-source',now,clock:()=>received});
+ const first=await reader.freshQuote!('EURUSD','15m');received+=1000;
+ const second=await reader.freshQuote!('EURUSD','15m');
+ assert.equal(quoteReads,2);assert.equal(authorityReads,2);assert.equal(first.observedAt,new Date(now+1000).toISOString());
+ assert.equal(second.observedAt,new Date(now+2000).toISOString());assert.equal(second.identity,'mt5:owner-source');assert(second.bid>first.bid);
 });

@@ -12,7 +12,26 @@ export type SignalForexResult = {
 export type SignalForexReader = {
   provider: string; identity: string; configurationError: string | null; priceBasis?: string;
   load(symbol: string, timeframe: string, limit?: number): Promise<SignalForexResult>;
+  /** Read the current source quote again; never reuse a pass-cached price. */
+  freshQuote?(symbol: string, timeframe?: string): Promise<SignalForexQuote>;
 };
+export type SignalForexQuote = {
+  provider: string; identity: string; symbol: string; priceBasis: string;
+  observedAt: string; bid: number; ask: number; spreadBps: number;
+};
+/** Quote evidence is provider-observed, never a candle close with a new clock.
+ * Broker commissions/slippage remain separate from this observed spread. */
+export function observedSignalForexQuote(reader: SignalForexReader, result: SignalForexResult, symbol: string, now: number): SignalForexQuote {
+  const q = result.lineage, at = Date.parse(q?.last_update_at), bid = Number(q?.bid), ask = Number(q?.ask);
+  if (reader.configurationError || result.error || !q || q.market_open !== true || q.stale !== false ||
+    !Number.isFinite(now) || !Number.isFinite(at) || at > now || now - at > 120_000 ||
+    !Number.isFinite(bid) || !Number.isFinite(ask) || bid <= 0 || ask < bid)
+    throw Error('SIGNAL_FOREX_OBSERVED_QUOTE_INVALID');
+  if (q.feed_identity && q.feed_identity !== reader.identity && reader.identity !== `mt5:${q.feed_identity}`)
+    throw Error('SIGNAL_FOREX_OBSERVED_QUOTE_IDENTITY_MISMATCH');
+  return {provider: reader.provider, identity: reader.identity, symbol, priceBasis: reader.priceBasis ?? '',
+    observedAt: new Date(at).toISOString(), bid, ask, spreadBps: (ask - bid) / bid * 10_000};
+}
 export const signalForexEnv: Env = key => (globalThis as any).Deno?.env?.get(key);
 const frames: Record<string, { api: string; minutes: number }> = {
   '1m': { api: 'M1', minutes: 1 }, '5m': { api: 'M5', minutes: 5 },
@@ -59,7 +78,7 @@ export function createSignalForexReader(db: any, options: {
   if (config.provider === 'mt5') {
     const feedIdentity = (options.feedIdentity ?? config.feedId).trim();
     const configurationError = feedIdentity ? null : 'SIGNAL_FOREX_FEED_ID_REQUIRED';
-    return {
+    const reader: SignalForexReader = {
       provider: 'mt5', identity: `mt5:${feedIdentity}`, configurationError,
       priceBasis: 'MT5 owner feed bid · reference price',
       load: (symbol, timeframe, limit = 240) => configurationError
@@ -68,6 +87,15 @@ export function createSignalForexReader(db: any, options: {
           now, feedIdentity, vipAnalysis: true, clock: options.clock,
         }) as Promise<SignalForexResult>,
     };
+    reader.freshQuote = async (symbol, timeframe = '5m') => {
+      // The existing provider rechecks dedicated-feed ownership and current
+      // quote authority on every read; it does not use customer accounts.
+      if (configurationError) throw Error(configurationError);
+      const clock=options.clock??Date.now,freshAt=clock();
+      const result = await loadMT5Candles(db,symbol,timeframe,64,{now:freshAt,feedIdentity,vipAnalysis:true,clock});
+      return observedSignalForexQuote(reader, result, symbol, clock());
+    };
+    return reader;
   }
   const base = config.environment === 'practice' ? 'https://api-fxpractice.oanda.com' : 'https://api-fxtrade.oanda.com';
   const account = encodeURIComponent(env('OANDA_SIGNAL_ACCOUNT_ID') ?? '');
@@ -100,8 +128,8 @@ export function createSignalForexReader(db: any, options: {
       return new Set<string>(body.instruments.map((item: any) => item.name).filter((name: unknown) => typeof name === 'string'));
     });
   }
-  function loadQuote(instrument: string) {
-    let quote = quotes.get(instrument);
+  function loadQuote(instrument: string, fresh = false) {
+    let quote = fresh ? undefined : quotes.get(instrument);
     if (!quote) {
       quote = request(prefix + '/pricing?' + new URLSearchParams({ instruments: instrument, includeHomeConversions: 'false' }))
         .then(body => {
@@ -119,7 +147,7 @@ export function createSignalForexReader(db: any, options: {
     }
     return quote;
   }
-  return { provider: config.provider, identity: config.identity, configurationError: config.error,
+  const reader: SignalForexReader = { provider: config.provider, identity: config.identity, configurationError: config.error,
     priceBasis: `OANDA ${config.environment} bid · reference price`,
     load(symbol, timeframe, limit = 240) {
       if (config.error) return Promise.resolve(fail(config.error));
@@ -171,4 +199,18 @@ export function createSignalForexReader(db: any, options: {
       return result;
     },
   };
+  reader.freshQuote = async symbol => {
+    try {
+      if (config.error) throw Error(config.error);
+      if (!VIP_FEED_SYMBOLS.has(symbol) || !/^[A-Z]{6}$/.test(symbol)) throw Error('OANDA_SIGNAL_SYMBOL_UNSUPPORTED');
+      const instrument = symbol.slice(0, 3) + '_' + symbol.slice(3);
+      if (!(await loadInstruments()).has(instrument)) throw Error('OANDA_SIGNAL_INSTRUMENT_NOT_AVAILABLE');
+      const lineage = await loadQuote(instrument, true);
+      return observedSignalForexQuote(reader, {candles:[],error:null,source,lineage}, symbol,
+        options.clock?.() ?? now + Math.max(0, Date.now() - started));
+    } catch (error) {
+      throw Error(error instanceof Error && /^(OANDA_SIGNAL|SIGNAL_FOREX)_[A-Z0-9_]+$/.test(error.message) ? error.message : 'OANDA_SIGNAL_REQUEST_FAILED');
+    }
+  };
+  return reader;
 }
