@@ -1,3 +1,4 @@
+import {rollBybitDiscoveryWindow} from './bybit-discovery-rollup.ts';
 import {signalWakeup} from './signal-wakeup.ts';
 import {AI_FRAME_MS,aiOpportunityHash,canonicalAiValue,verifyAiOpportunityPlanHash,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
@@ -135,7 +136,15 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   if(native.length>1&&now%900000<90000)queue.paceDiscoveryCandles();
   const reader=createAiOpportunityFeed(db,{queue,windows,bybit:program.bybit_first,requireForexQuote:true,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const frames=(['5m','15m','1h'] as const).filter(f=>f==='1h'||program.frames.includes(f));
-  const loaded=await Promise.all(permittedRows.flatMap(row=>frames.map(async frame=>({row,frame,value:await reader.load(row,frame)}))));
+  const loaded=await Promise.all(permittedRows.flatMap(row=>frames.map(async frame=>{
+   // The reader deduplicates the 5m request within this scan. Reuse it
+   // at rollovers without delaying execution quotes or existing watchers.
+   if(frame!=='5m'&&frames.includes('5m')&&native.includes(row)&&now%AI_FRAME_MS[frame]<300000){
+    const base=await reader.load(row,'5m');
+    if(!base.error)await rollBybitDiscoveryWindow(market?.windows,windows,row.source_symbol,frame,clock());
+   }
+   return {row,frame,value:await reader.load(row,frame)};
+  })));
   const observations=loaded.flatMap(x=>x.value.observation?[x.value.observation]:[]);
   out.candles=loaded.reduce((n,x)=>n+x.value.feed.bars.length,0);
   out.coverage.available=new Set(observations.map(o=>o.sourceSymbol)).size;
