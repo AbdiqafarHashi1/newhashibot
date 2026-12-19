@@ -2875,7 +2875,6 @@ Deno.serve(async (req: Request) => {
       const effectiveOrder = signalEnableForexEnv ? [C2_FOREX_PROVIDER] : [];
       return new Response(JSON.stringify({
         success: true,
-        provider: C2_FOREX_PROVIDER,
         signal_forex_provider: forexReader?.provider ?? 'not_selected',
         signal_forex_environment: forexReader?.provider === 'oanda' ? forexReader.identity.split(':')[1] : null,
         signal_forex_configuration_error: forexReader?.configurationError ?? null,
@@ -2886,7 +2885,7 @@ Deno.serve(async (req: Request) => {
         signal_enable_forex: signalEnableForexEnv,
         forex_disabled: !signalEnableForexEnv,
         forex_disabled_for_mvp: !signalEnableForexEnv,
-        ...(signalEnableForexEnv ? { configured_provider: configuredProvider, fallbacks: [] as string[], demo_fallback: false, runtime_provider_policy: "mt5_durable_only_no_fallback" } : forexDisabledSummary()),
+        ...(signalEnableForexEnv ? { provider: C2_FOREX_PROVIDER, configured_provider: configuredProvider, fallbacks: [] as string[], demo_fallback: false, runtime_provider_policy: "mt5_durable_only_no_fallback" } : forexDisabledSummary()),
         effective_provider_order: effectiveOrder,
         canonical_symbols: FOREX_RUNTIME_SYMBOLS,
         canonical_instruments: FOREX_RUNTIME_INSTRUMENTS,

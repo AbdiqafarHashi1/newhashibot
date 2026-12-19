@@ -67,3 +67,22 @@ test('independent dispatch claims overlap and a missing acknowledgement stays UN
  });
  assert.deepEqual(res,[{id:'a',state:'UNKNOWN'},{id:'b',state:'SENT'}]);assert.deepEqual(saved,{a:'UNKNOWN',b:'SENT'});
 });
+
+test('VIP and free text run independently with delivery order preserved per room',async()=>{
+ const {processCanonicalPublicationBatch}=await import('../../supabase/functions/_shared/canonical-publication-worker.ts');
+ const base={entityType:'lifecycle_event',eventType:'AI_OPPORTUNITY',eventVersion:1,attemptCount:1,customerId:null,leaseToken:'lease'};
+ const claims=(['free','free','vip_crypto'] as const).map((destination,id)=>({...base,id:String(id),entityId:'event-'+id,destination}));
+ const calls:string[]=[];let release!:()=>void;
+ const gate=new Promise<void>(resolve=>{release=resolve;});
+ const results=await processCanonicalPublicationBatch({
+  workerId:'fixture',store:{claim:async()=>claims,loadTruth:async c=>({...c,occurredAt:new Date().toISOString(),payload:{source:'STRATEGY_GPT',market:'crypto',event_type:'ACTIVE',free_sampled:true}}),
+   reservePart:async({claim})=>({state:'SEND',deliveryId:claim.id}),finishPart:async()=>{},finishClaim:async()=>{}},
+  render:t=>[{text:t.entityId}],transport:{send:async({text})=>{
+   calls.push(text);if(text==='event-0')await gate;
+   if(text==='event-2')release();
+   return {kind:'accepted',messageId:'12'};
+  }},
+ });
+ assert.deepEqual(calls,['event-0','event-2','event-1']);
+ assert.deepEqual(results.map(r=>r.id),['0','1','2']);assert.ok(results.every(r=>r.state==='SENT'));
+});
