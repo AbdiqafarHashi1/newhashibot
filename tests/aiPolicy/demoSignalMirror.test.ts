@@ -7,6 +7,7 @@ import {prepareAiExecutionAdmission,assertAiExecutionLineage} from '../../supaba
 import {authorizeCanonicalAccountSignal} from '../../supabase/functions/_shared/production-account-authorization.ts';
 import {evaluatePersonalCapitalEnvelope} from '../../supabase/functions/_shared/personal-capital-envelope.ts';
 import {aiDemoSignalMirrorScope} from '../../supabase/functions/_shared/ai-demo-signal-mirror.ts';
+import {demoLeverageFor,demoLeverageLevels} from '../../supabase/functions/_shared/demo-leverage.ts';
 import {currentAccountAdoptionTruth} from '../../supabase/functions/_shared/account-adoption-truth.ts';
 
 export async function mirrorFixture(provider:'BYBIT'|'BINANCE'='BYBIT'){
@@ -169,6 +170,19 @@ test('Binance sampling rejects live switches, the Bybit grant, mismatched contra
  }
 });
 
+test('whole demo tiers fit the approved notional after costs and respect native steps and smaller ceilings',()=>{
+ const levels=demoLeverageLevels(1,.01,20);
+ assert.deepEqual(levels,[5,10,15,20]);
+ for(const [required,want] of [[3.53,5],[5,5],[5.001,10],[10,10],[10.01,15],[15,15],[19.95,20],[20,20],[20.01,null]]){
+  assert.equal(demoLeverageFor(levels,Number(required)*1000,1000),want);
+ }
+ assert.deepEqual(demoLeverageLevels(1,.01,3.9),[1,2,3]);
+ assert.deepEqual(demoLeverageLevels(1,2,15),[5,15]);
+ assert.deepEqual(demoLeverageLevels(1,1,12),[5,10]);
+ assert.deepEqual(demoLeverageLevels(1,.01,100),levels);
+ assert.deepEqual(demoLeverageLevels(2.5,1,20),[]);
+ assert.equal(demoLeverageFor(levels,500,0),null);
+});
 for(const provider of ['BINANCE','BYBIT'] as const){
  test(provider+' demo sizes down inside the first leverage bracket while preserving the signal and stop',async()=>{
   const f=await mirrorFixture(provider),x=f.evidence,plan=structuredClone(f.plan);
@@ -180,6 +194,10 @@ for(const provider of ['BINANCE','BYBIT'] as const){
   assert.ok(['ALLOW','REDUCE'].includes(d.decision),JSON.stringify(d.reasonCodes));
   const pos=d.executionIntent.positionPlan;
   assert.ok(pos.expected_notional<=max&&pos.expected_notional>0);
+  assert.equal(pos.leverage,5);
+  assert.equal(d.aiAdmission.personalCapital.candidate.selectedLeverage,pos.leverage);
+  const leverage=r.p_execution_plan.provider_configuration?.find((item:any)=>['SET_LEVERAGE','VERIFY_PRECONFIGURED_LEVERAGE'].includes(item.action));
+  assert.equal(Number(leverage?.provider_payload?.requiredLeverage??leverage?.provider_payload?.leverage),pos.leverage);
   assert.ok(pos.expected_risk_amount<=d.aiAdmission.personalCapital.budget.newEntryRiskAmount);
   assert.equal(pos.stop_loss,plan.stop);
   assert.deepEqual(f.plan,plan);

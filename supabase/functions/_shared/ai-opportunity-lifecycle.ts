@@ -14,6 +14,7 @@ export interface AiOpportunityState {
 export interface AiOpportunityEvent {id:string;opportunityId:string;planHash:string;type:AiOpportunityEventType;at:string;price:number|null;reason:string;stateVersion:number}
 export interface AiOpportunityFeed {
  identity:string;provider:string;priceBasis:string;sourceSymbol:string;
+ firstMinuteHit?:{parentEnd:number;minuteEnd:number;entryAt:number;type:'SL'|'TP1'};
  book?:BybitBook;bars:readonly Bar[];observedAt:string;currentOpen?:{openedAt:string;price:number};error?:string|null;
 }
 /** Actual source bid/ask, with its original observation time. No Bybit market
@@ -193,9 +194,14 @@ export function advanceAiOpportunity(plan:AiOpportunityPlan,previous:AiOpportuni
    }
    if(state.status!=='ACTIVE')continue;
    // An immediate entry is mid-candle. Its first bar can contain pre-entry extrema.
-   // Only the close is unambiguously after the observed quote.
+   // Without validated finer candles only the close is unambiguously later.
    const partial=plan.decision?.entryKind==='IMMEDIATE'&&bar.at-w<aiTime(state.entryObservedAt);
-   const high=partial?bar.close:bar.high,low=partial?bar.close:bar.low;
+   const minute=feed.firstMinuteHit;
+   const refined=partial&&plan.management.kind==='FULL_TARGET'&&minute&&minute.parentEnd===bar.at&&
+    minute.entryAt===aiTime(state.entryObservedAt)&&minute.minuteEnd>minute.entryAt&&minute.minuteEnd<=bar.at&&minute.minuteEnd%60000===0
+    ?(minute.type==='SL'?plan.stop:plan.tp1):null;
+   const price=refined!==null&&refined>=bar.low&&refined<=bar.high?refined:bar.close;
+   const high=partial?price:bar.high,low=partial?price:bar.low;
    const protectedStop=state.tp1Reached&&plan.management.breakEvenAfterTp1?state.entryPrice!:plan.stop;
    if(sign===1?low<=protectedStop:high>=protectedStop){close('CLOSED',state.tp1Reached&&plan.management.breakEvenAfterTp1?'BREAK_EVEN':'SL',bar.at,protectedStop,'Observed bar reached protection; adverse milestone takes precedence when ordering is ambiguous.');break;}
    if(!state.tp1Reached&&(sign===1?high>=plan.tp1:low<=plan.tp1)){
