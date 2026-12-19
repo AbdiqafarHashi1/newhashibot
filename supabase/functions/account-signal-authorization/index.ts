@@ -7,6 +7,7 @@ import {publishCell47MarketBatch} from '../_shared/cell47-market.ts';
 import {drainCell47Accounts} from '../_shared/cell47-dispatch.ts';
 import {refreshConfirmedEntryProvider} from '../_shared/confirmed-entry-provider-refresh.ts';
 import {internalFunctionHeaders} from '../_shared/internal-function-headers.ts';
+import {observeBinanceSamples} from '../_shared/binance-sampling-monitor.ts';
 import {drainAccountDispatch} from '../_shared/account-dispatch.ts';
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import {createClient} from 'npm:@supabase/supabase-js@2';
@@ -28,6 +29,12 @@ Deno.serve(async req=>{
    result=await recordObservedAccountPolicyEvidence(db,input);
   }else if(body.action==='drain'||body.action==='drain_ai'){
    if(Object.keys(body).some(k=>k!=='action'))throw Error('CANONICAL_IDENTIFIERS_ONLY');
+   // Reuse the authenticated minute wake only. Direct signal wakes never
+   // trigger another monitor or wait for an unrelated account.
+   if(['cron_pg_token_header','hashibot_cron_token_env'].includes(auth.method)){
+    const edge=(globalThis as typeof globalThis & {EdgeRuntime?:{waitUntil(task:Promise<unknown>):void}}).EdgeRuntime;
+    edge?.waitUntil(observeBinanceSamples(db).catch(()=>console.warn('BINANCE_SAMPLE_MONITOR_UNAVAILABLE')));
+   }
    let ownerForex:unknown=null;
    if(body.action!=='drain_ai')try{ownerForex=await enqueueOwnerForexPhase3Trials(db,Date.now(),{feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID')??undefined});}catch(error){ownerForex={state:'EVIDENCE_REQUIRED',reason:error instanceof Error?error.message:'OWNER_FOREX_TRIAL_FEED_UNAVAILABLE'};}
    const dispatches:any[]=[];

@@ -14,6 +14,7 @@ import {assessAiExecutionCapacity,resolveAiCapacityPolicy,type AiCapacityReceipt
 import {aiConsumerProfileForAccount,aiConsumerProfilePlanReasons,type AiConsumerProfileId} from './ai-consumer-profiles.ts';
 import {parseAiConsumerCatalog} from './ai-consumer-catalog.ts';
 import {assessAiAPlusEntry,type AiEntryQualityReceipt} from './ai-entry-quality.ts';
+import {binanceDemoReserveBps,type BinanceSampleReference} from './binance-demo-sampling.ts';
 import {aiExecutionFundingReserveBps} from './ai-bybit-funding.ts';
 
 export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{policy:AiExecutionAccountPolicy;plan:AiOpportunityPlan}> {
@@ -61,6 +62,7 @@ export interface AiExecutionAdmission {
  cost:any;minimumQuantity:number;observedEntry:number;
  evaluatedAt:string;
  demoSignalSampling?:AiDemoSignalMirrorScope;
+ binanceReference?:BinanceSampleReference;
  entryQuality?:AiEntryQualityReceipt;
  objectiveCandidate?:AccountObjectiveCandidate;objectiveEvidence?:ReturnType<typeof deriveAccountObjectiveEvidence>;
 }
@@ -103,7 +105,10 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   if(!fresh(x.observed_at,now,60000)||!fresh(quote.observedAt,now)||!fresh(cost.observedAt,now))throw Error('AI_CURRENT_QUOTES_AND_COSTS_REQUIRED');
   // The signal ceiling bounds funding; only evidenced settlements in its
   // holding window are charged. Recheck after the source-quote network read.
-  if(plan.decision)cost.costPerQuantity+=(plan.origin==='STRATEGY_GPT'?quote.ask:quote.price)*aiExecutionFundingReserveBps(plan,cost,now)/10000;
+  const binanceMirror=mirror?.provider==='BINANCE'&&provider==='BINANCE'&&scope.environment==='TESTNET';
+  if(binanceMirror&&(!plan.decision||plan.market!=='crypto'||plan.symbol!==plan.sourceSymbol||quote.identity!=='BINANCE:testnet:'+plan.sourceSymbol+':USDT_PERPETUAL'||quote.priceBasis!=='BID_ASK'||spec.symbol!==plan.sourceSymbol||x.capabilities?.provider_symbol!==plan.sourceSymbol))throw Error('AI_BINANCE_MIRROR_INSTRUMENT_REQUIRED');
+  if(binanceMirror)cost.costPerQuantity+=quote.ask*binanceDemoReserveBps(plan,cost,now)/10000;
+  else if(plan.decision)cost.costPerQuantity+=(plan.origin==='STRATEGY_GPT'?quote.ask:quote.price)*aiExecutionFundingReserveBps(plan,cost,now)/10000;
   const sampledEvidence=(e:ReturnType<typeof deriveAccountObjectiveEvidence>)=>mirror&&e.state==='VERIFIED'?{...e,evidence:{...e.evidence,providerBreach:false,availablePositionSlots:1,riskHeadroomAmount:Math.min(c.balance*Number(policy.personal_capital?.riskPerTradePct??0)/100,Number(policy.personal_capital?.hardPerTradeRiskAmount??0))}}:e;
   let evidence=sampledEvidence(deriveAccountObjectiveEvidence(objectiveInput,nowIso));
   // Every account in the current mode uses the same canonical trading brief.
@@ -116,9 +121,18 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   out.reasons.push(...profileReasons);
   let sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
   if(plan.decision){
-   if(plan.decision.schema!=='bybit-decision/v1'||provider!=='BYBIT'||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
+   if(plan.decision.schema!=='bybit-decision/v1'||(provider!=='BYBIT'&&!binanceMirror)||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
       (quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps||plan.track==='SWING'&&(scope.accountMode!=='PERSONAL'||x.ai_program?.swing_enabled!==true))
     throw Error('AI_BYBIT_EXECUTION_INELIGIBLE');
+   // Owner-approved testnet comparison, always bounded by the tighter basis.
+   if(binanceMirror){
+    sourceBridge={sourceProvider:'BYBIT',sourceIdentity:plan.source.identity,sourcePriceBasis:plan.source.priceBasis,sourceInstrumentType:'USDT_PERPETUAL',
+      executionProvider:'BINANCE',executionIdentity:quote.identity,executionPriceBasis:'BID_ASK',executionInstrumentType:'USDT_PERPETUAL',
+      sourceCurrency:'USDT',executionCurrency:'USDT',sourceSymbol:plan.sourceSymbol,providerSymbol:plan.sourceSymbol,maximumBasisBps:Math.min(5,sourceBridge?.maximumBasisBps??5)};
+    out.binanceReference={price:sourceQuote.price,observedAt:sourceQuote.observedAt,expiresAt:sourceQuote.expiresAt,maximumBasisBps:sourceBridge.maximumBasisBps};
+    const executionPrice=plan.side==='buy'?quote.ask:quote.bid;
+    if(plan.collaboration&&(executionPrice<plan.collaboration.entryLow||executionPrice>plan.collaboration.entryHigh))throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
+   }
    // Exact same contract only. The public and account environments still
    // require independent fresh quotes and a bounded basis comparison.
    if(!sourceBridge&&x.capabilities?.provider_symbol===plan.sourceSymbol&&quote.identity==='BYBIT:'+x.account.environment+':'+plan.sourceSymbol+':USDT_PERPETUAL'&&quote.priceBasis==='BID_ASK'){
@@ -135,7 +149,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   const input:AiAccountAssetEligibilityInput={purpose:'NEW_ENTRY',candidate:{...plan,origin:plan.origin},ownerWatched:roster.filter((r:any)=>r.enabled).map((r:any)=>({market:r.market,symbol:r.symbol})),
    program:{mode:g.mode==='PUBLISH'?'ACTIVE':g.mode,valid_until:g.valid_until,crypto_symbols:roster.filter((r:any)=>r.enabled&&r.market==='crypto').map((r:any)=>r.symbol),forex_symbols:roster.filter((r:any)=>r.enabled&&r.market==='forex').map((r:any)=>r.symbol),scalp_enabled:g.scalp_enabled===true,intraday_enabled:g.intraday_enabled===true,swing_enabled:g.swing_enabled===true,timeframes:g.frames,assets:roster.filter((r:any)=>r.enabled).map((r:any)=>({market:r.market.toUpperCase(),symbol:r.symbol,source_symbol:r.source_symbol,source:r.source??(r.symbol===plan.symbol&&r.market===plan.market?plan.source.source:''),feed_state:r.symbol===plan.symbol&&sourceQuote?'CONFIGURED':'UNAVAILABLE'}))},
    account:{...(mirror?{demoSignalSampling:mirror}:{}),executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,source:'AI_ONLY',enabled:policy.enabled,assetSelection:policy.asset_selection,executionSourceMapping:sourceBridge},
-   providerReceipt:{schema:'ai-provider-asset-support/v1',receiptId:x.provider_evidence_id,executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,market:plan.market,symbol:plan.symbol,observedAt:x.observed_at,expiresAt:new Date(Date.parse(x.observed_at)+60000).toISOString(),verified:true,supported:spec.symbol===plan.symbol,source:plan.source,sourceSymbol:plan.sourceSymbol,providerSymbol:x.capabilities.provider_symbol,executionInstrumentType:quote.instrumentType,rulesAllowed:evidence.state==='VERIFIED'?evidence.evidence.providerEntryAllowed:null,quoteComparison:{sourceCurrency:sourceQuote.quoteCurrency,executionCurrency:quoteCurrency,executionIdentity:quote.identity,executionPriceBasis:quote.priceBasis},management:supported?(provider.startsWith('MT5')?{kinds:raw.management.kinds,breakEven:raw.management.breakEven,maximumHoldingSeconds:raw.management.maximumHoldingSeconds}:{kinds:['FULL_TARGET','TP1_THEN_RUNNER'],breakEven:true,maximumHoldingSeconds:plan.track==='SWING'&&provider==='BYBIT'?259200:86400}):null},
+   providerReceipt:{schema:'ai-provider-asset-support/v1',receiptId:x.provider_evidence_id,executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,market:plan.market,symbol:plan.symbol,observedAt:x.observed_at,expiresAt:new Date(Date.parse(x.observed_at)+60000).toISOString(),verified:true,supported:spec.symbol===plan.symbol,source:plan.source,sourceSymbol:plan.sourceSymbol,providerSymbol:x.capabilities.provider_symbol,executionInstrumentType:quote.instrumentType,rulesAllowed:evidence.state==='VERIFIED'?evidence.evidence.providerEntryAllowed:null,quoteComparison:{sourceCurrency:sourceQuote.quoteCurrency,executionCurrency:quoteCurrency,executionIdentity:quote.identity,executionPriceBasis:quote.priceBasis},management:supported?(provider.startsWith('MT5')?{kinds:raw.management.kinds,breakEven:raw.management.breakEven,maximumHoldingSeconds:raw.management.maximumHoldingSeconds}:{kinds:['FULL_TARGET','TP1_THEN_RUNNER'],breakEven:true,maximumHoldingSeconds:plan.track==='SWING'&&(provider==='BYBIT'||binanceMirror)?259200:86400}):null},
    quotes:{source:sourceQuote,execution:{provider,identity:quote.identity,symbol:x.capabilities.provider_symbol,instrumentType:quote.instrumentType,priceBasis:quote.priceBasis,quoteCurrency,price:quote.price,observedAt:quote.observedAt,expiresAt:new Date(Date.parse(quote.observedAt)+30000).toISOString(),executionAccountId:scope.accountId,customerId:scope.customerId,environment:scope.environment},conversion:raw.quoteConversion??null},now,freshness:{providerMaxAgeMs:60000,quoteMaxAgeMs:30000,quoteMaxSkewMs:30000}};
   out.assetEligibility=resolveAiAccountAssetEligibility(input);
   if(!out.assetEligibility.eligible)out.reasons.push(...out.assetEligibility.reasons);

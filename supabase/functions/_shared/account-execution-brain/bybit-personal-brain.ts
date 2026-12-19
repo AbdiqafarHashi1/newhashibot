@@ -96,7 +96,7 @@ export class BybitPersonalBrain implements AccountExecutionBrain {
     context: AccountExecutionContext,
     policy: AccountPolicy
   ): AccountLock | null {
-    if(context.ai_demo_sampling){assertAiDemoSamplingScope(context.ai_demo_sampling,{accountId:context.account_id,customerId:context.user_id??'',provider:context.provider,environment:context.environment,accountPolicyVersion:policy.policy_version,accountType:context.account_type});return null;}
+    if(context.ai_demo_sampling){if(context.provider!=='BYBIT')throw Error('AI_DEMO_SIGNAL_MIRROR_SCOPE_REQUIRED');assertAiDemoSamplingScope(context.ai_demo_sampling,{accountId:context.account_id,customerId:context.user_id??'',provider:context.provider,environment:context.environment,accountPolicyVersion:policy.policy_version,accountType:context.account_type});return null;}
     const violations: RuleViolation[] = [];
 
     // 1. Daily Drawdown Violation

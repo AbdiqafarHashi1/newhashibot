@@ -16,6 +16,11 @@ export class PublicMarketQueue{
  private probe:Promise<void>|null=null;
  private bybitBackup=false;
  private backupSucceeded=false;
+ private nextCandleRead=0;
+ private candleSpacing=0;
+ /** On busy rollovers spread public discovery reads over the scan.
+  * Quotes, order submission and protection never enter this cadence. */
+ paceDiscoveryCandles(){if(this.venue==='BYBIT')this.candleSpacing=180;}
  constructor(readonly venue:Venue,readonly fetcher:typeof fetch,readonly clock:()=>number,prior?:Partial<MarketReceipt>,private wait=delay){
   this.updated=clock();
   this.receipt={blockedUntil:prior?.blockedUntil??0,failures:prior?.failures??0,reason:prior?.reason??null,lastGood:prior?.lastGood??0,calls:{},weight:0};
@@ -51,6 +56,13 @@ export class PublicMarketQueue{
    if(this.receipt.failures>=3)this.probe=new Promise<void>(resolve=>{releaseProbe=resolve;});
    let transientFailures=0,lastFailure='MARKET_TIMEOUT';
    for(let attempt=0;attempt<3;attempt++){
+    if(this.candleSpacing&&path==='kline'){
+     const now=this.clock();
+     if(now<this.receipt.blockedUntil)throw Error('MARKET_CIRCUIT_OPEN');
+     const slot=Math.max(now,this.nextCandleRead);
+     this.nextCandleRead=slot+this.candleSpacing;
+     if(slot>now)await this.wait(slot-now);
+    }
     await this.token(weight);
     const backup=this.venue==='BYBIT'&&this.bybitBackup;
     const root=this.venue==='BYBIT'?BYBIT_PUBLIC_ROOTS[backup?1:0]:'https://fapi.binance.com/fapi/v1/';

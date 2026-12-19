@@ -9,8 +9,8 @@ import {evaluatePersonalCapitalEnvelope} from '../../supabase/functions/_shared/
 import {aiDemoSignalMirrorScope} from '../../supabase/functions/_shared/ai-demo-signal-mirror.ts';
 import {currentAccountAdoptionTruth} from '../../supabase/functions/_shared/account-adoption-truth.ts';
 
-export async function mirrorFixture(){
- const f=await authorizationFixture('BYBIT','crypto'),x=f.evidence,p=f.plan,a=x.account;
+export async function mirrorFixture(provider:'BYBIT'|'BINANCE'='BYBIT'){
+ const f=await authorizationFixture(provider,'crypto'),x=f.evidence,p=f.plan,a=x.account;
  Object.assign(p.source,{source:BYBIT_SOURCE,provider:'BYBIT',identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS,instrumentType:'USDT_PERPETUAL',closedAt:'2026-12-14T12:00:00.000Z'});
  p.origin='STRATEGY_GPT';p.expiresAt='2026-12-14T12:01:30.000Z';p.entry={kind:'CURRENT_QUOTE',maxChaseR:1};
  p.decision={schema:'bybit-decision/v1',entryKind:'IMMEDIATE',rank:4,rankReason:'Observed breakout and paid market context agree.',rewardR:1.5,maxSpreadBps:8,maxFundingBps:1,confirmedClose:100,rankExpiresAt:p.expiresAt};
@@ -26,6 +26,13 @@ export async function mirrorFixture(){
  x.ai_demo_signal_source_current=true;
  x.ai_evidence.cost.source='SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK';
  x.ai_evidence.cost.funding={schema:'bybit-native-funding/v1',symbol:p.sourceSymbol,observedAt:OBSERVED,rate:0.0001,nextFundingAt:'2026-12-14T16:00:00.000Z',intervalMinutes:480};
+ if(provider==='BINANCE'){
+  delete a.policy_overrides.ai_execution.quality_profile;
+  Object.assign(x.ai_demo_signal_mirror,{provider,environment:'TESTNET'});
+  x.ai_evidence.quote.identity='BINANCE:testnet:BTCUSDT:USDT_PERPETUAL';
+  delete x.ai_evidence.cost.funding;
+  x.ai_evidence.cost.binanceFunding={schema:'binance-testnet-funding/v1',symbol:p.sourceSymbol,observedAt:OBSERVED,rate:0.0001,nextFundingAt:'2026-12-14T16:00:00.000Z'};
+ }
  return f;
 }
 async function authorize(f:Awaited<ReturnType<typeof mirrorFixture>>,nowIso=NOW){
@@ -132,4 +139,32 @@ test('demo admission accepts a 150-second-old source only within the original fr
  p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);
  x.ai_opportunity.plan_hash=p.provenance.planHash;x.ai_opportunity.state.planHash=p.provenance.planHash;x.strategy_plan.provenance.ai_origin.planHash=p.provenance.planHash;
  await assert.rejects(assertAiExecutionLineage(x,late+20000),/EXPIRED/,'a tighter immutable plan expiry still wins');
+});
+
+test('an independently approved Binance testnet mirror authorizes the identical crypto plan and rechecks adoption',async()=>{
+ const f=await mirrorFixture('BINANCE'),x=f.evidence;
+ busyLossHistory(f);
+ const r=await authorize(f),d=r.p_decision,p=r.p_execution_plan;
+ assert.ok(['ALLOW','REDUCE'].includes(d.decision),JSON.stringify([d.reasonCodes,d.aiAdmission?.reasonCodes]));
+ assert.equal(p.provider,'BINANCE');assert.equal(p.routing.environment,'TESTNET');
+ assert.deepEqual(p.ai_management,aiManagementForOpportunity(f.plan));
+ x.ai_admission=d.aiAdmission;
+ assert.doesNotThrow(()=>currentAccountAdoptionTruth(x,p,Date.parse(NOW)));
+ delete x.ai_demo_signal_mirror;
+ assert.throws(()=>currentAccountAdoptionTruth(x,p,Date.parse(NOW)));
+});
+
+test('Binance sampling rejects live switches, the Bybit grant, mismatched contracts, price drift and missing funding',async()=>{
+ for(const tamper of [
+  (x:any)=>{x.account.environment='live';},
+  (x:any)=>{x.ai_demo_signal_mirror.provider='BYBIT';x.ai_demo_signal_mirror.environment='DEMO';},
+  (x:any)=>{x.capabilities.provider_symbol='ETHUSDT';},
+  (x:any)=>{x.ai_evidence.quote.price+=1;},
+  (x:any)=>{delete x.ai_evidence.cost.binanceFunding;},
+  (x:any)=>{delete x.ai_demo_signal_mirror;},
+ ]){
+  const f=await mirrorFixture('BINANCE');tamper(f.evidence);
+  const a=await prepareAiExecutionAdmission({} as any,f.evidence,NOW,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
+  assert.ok(a.reasons.length>0,tamper.toString());
+ }
 });

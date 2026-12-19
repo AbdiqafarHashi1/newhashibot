@@ -130,6 +130,9 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   if(nativeFailure){out.coverage.failed=native.map(r=>r.symbol+':'+nativeFailure);hold(nativeFailure);
    if(!permittedRows.length)return {...out,status:'HELD',reason:nativeFailure};}
   const windows=new CandleWindows(market?.windows??{}),queue=new PublicMarketQueue('BYBIT',options.fetcher??fetch,clock,market?.health?.BYBIT);
+  // Multiple frames roll over together here. The lifecycle worker also
+  // checks open signals at these boundaries, with first access to the feed.
+  if(native.length>1&&now%900000<90000)queue.paceDiscoveryCandles();
   const reader=createAiOpportunityFeed(db,{queue,windows,bybit:program.bybit_first,requireForexQuote:true,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const frames=(['5m','15m','1h'] as const).filter(f=>f==='1h'||program.frames.includes(f));
   const loaded=await Promise.all(permittedRows.flatMap(row=>frames.map(async frame=>({row,frame,value:await reader.load(row,frame)}))));
