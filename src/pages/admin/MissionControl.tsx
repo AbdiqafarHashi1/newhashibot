@@ -81,7 +81,7 @@ const CONTROL_AUDIT_MATRIX: ControlAuditRow[] = [
   { name: 'Emergency Stop', location: 'Mission Control', classification: 'Global Lifecycle', replacementStatus: 'Active Global Owner', dependencies: 'Kill Switch, Adoption Policy', recommendation: 'Keep' },
   { name: 'Run Full System Test', location: 'Mission Control', classification: 'Engineering Diagnostic', replacementStatus: 'Active Consolidated Diagnostic', dependencies: 'DB, RPC, Providers, Safety Monitors', recommendation: 'Keep' },
   { name: 'Scanner ON / OFF Master Switch', location: 'Mission Control', classification: 'Scanner Control', replacementStatus: 'Active Global Owner', dependencies: 'scanner_config.is_enabled', recommendation: 'Keep' },
-  { name: 'Execution Switch (Per Account)', location: 'Mission Control', classification: 'Execution Account Control', replacementStatus: 'Active Account Owner', dependencies: 'execution_provider_controls.entry_enabled', recommendation: 'Keep' },
+  { name: 'Legacy Provider Entry Gate', location: 'Mission Control', classification: 'Legacy Compatibility', replacementStatus: 'Account controls in Execution readiness', dependencies: 'execution_provider_controls.entry_enabled', recommendation: 'Move to Legacy Controls' },
   { name: 'Manual "Run One Scan"', location: 'Advanced Diagnostics', classification: 'Engineering Diagnostic', replacementStatus: 'Moved to Diagnostics', dependencies: 'scheduled-market-scanner Edge Function', recommendation: 'Move to Advanced Diagnostics' },
   { name: 'Retry Protection Repair', location: 'Protection Center / Mission Control', classification: 'Safety Intervention', replacementStatus: 'Active Safety Action', dependencies: 'Protection Monitor', recommendation: 'Keep' },
   { name: 'Reconcile Runtime Truth', location: 'Mission Control / Recovery', classification: 'Safety Intervention', replacementStatus: 'Active Safety Action', dependencies: 'Sync Engine', recommendation: 'Keep' },
@@ -329,8 +329,8 @@ export default function MissionControl() {
   const mt5PersonalControl = useMemo(() => providerControls.find(p => String(p.provider_name ?? p.provider ?? '').toLowerCase().includes('mt5_personal')), [providerControls]);
   const mt5PropControl = useMemo(() => providerControls.find(p => String(p.provider_name ?? p.provider ?? '').toLowerCase().includes('mt5_prop')), [providerControls]);
 
-  const enabledAccountsCount = useMemo(() => {
-    return providerControls.filter(p => p.entry_enabled !== false).length;
+  const enabledProviderGateCount = useMemo(() => {
+    return providerControls.filter(p => p.entry_enabled === true).length;
   }, [providerControls]);
 
   // 6. Telegram Deliveries
@@ -766,13 +766,13 @@ export default function MissionControl() {
                   <span className="text-[10px] text-zinc-500 font-mono block mt-1">Verified DB Projection</span>
                 </div>
 
-                {/* 5. Enabled Execution Accounts */}
+                {/* 5. Legacy provider-wide controls */}
                 <div className="bg-zinc-950 p-3 rounded border border-zinc-800/80">
-                  <span className="text-[10px] font-mono text-zinc-500 block">5. Enabled Execution Accounts</span>
+                  <span className="text-[10px] font-mono text-zinc-500 block">5. Legacy Provider Entry Gates</span>
                   <div className="text-sm font-bold font-mono mt-1 text-zinc-100">
-                    {bundle?.sourceErrors.execution_provider_controls ? 'UNKNOWN' : `${enabledAccountsCount} / ${providerControls.length} Accounts`}
+                    {bundle?.sourceErrors.execution_provider_controls ? 'UNKNOWN' : `${enabledProviderGateCount} / ${providerControls.length} Provider Gates On`}
                   </div>
-                  <span className="text-[10px] text-zinc-500 font-mono block mt-1">Independent Routing</span>
+                  <Link to="/admin/execution" className="text-[10px] text-blue-300 font-mono block mt-1">View individual account controls</Link>
                 </div>
 
                 {/* 6. Open Positions */}
@@ -973,18 +973,18 @@ export default function MissionControl() {
               </div>
             </div>
 
-            {/* PART 3: ONE EXECUTION SWITCH PER ACCOUNT */}
+            {/* PART 3: LEGACY PROVIDER CONTROLS */}
             <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
                 <div>
                   <h2 className="text-sm font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-2 font-mono">
-                    <Sliders size={16} className="text-blue-400" /> Part 3 — Independent Execution Account Switches
+                    <Sliders size={16} className="text-blue-400" /> Part 3 — Legacy Provider Entry Gates
                   </h2>
                   <p className="text-xs text-zinc-400 mt-0.5">
-                    Each execution account has exactly one operational adoption switch.
+                    These provider-wide compatibility controls do not report individual account entry state. <Link to="/admin/execution" className="text-blue-300">Open account controls and admission diagnostics.</Link>
                   </p>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-500">ISOLATED ACCOUNT ADOPTION</span>
+                <span className="text-[10px] font-mono text-zinc-500">LEGACY PROVIDER SETTINGS</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -994,7 +994,7 @@ export default function MissionControl() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-xs font-bold text-zinc-200 font-mono flex items-center gap-2">
-                        <Server size={14} className="text-amber-400" /> Binance Futures Testnet Account
+                        <Server size={14} className="text-amber-400" /> Binance Legacy Provider Gate
                       </h3>
                       <span className="text-[10px] text-zinc-500 font-mono block mt-0.5">
                         Provider: binance • Mode: Crypto Testnet
@@ -1005,12 +1005,12 @@ export default function MissionControl() {
                         ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                         : 'bg-zinc-800 text-zinc-400 border-zinc-700'
                     }`}>
-                      {!binanceControl ? 'NOT CONFIGURED' : binanceControl.entry_enabled === true ? 'EXECUTION ON' : 'EXECUTION OFF'}
+                      {!binanceControl ? 'NOT CONFIGURED' : binanceControl.entry_enabled === true ? 'LEGACY GATE ON' : 'LEGACY GATE OFF'}
                     </span>
                   </div>
 
                   <p className="text-[11px] text-zinc-400 leading-relaxed">
-                    Execution OFF blocks new ExecutionPlans & submissions on Binance. Does NOT stop scanner, monitoring, protection, recovery or other accounts.
+                    Saved Binance provider-wide legacy gate. Connected accounts have separate runtime and admission controls.
                   </p>
 
                   <button
@@ -1022,7 +1022,7 @@ export default function MissionControl() {
                         : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500'
                     }`}
                   >
-                    {binanceControl ? `Toggle Binance Execution ${binanceControl.entry_enabled === true ? 'OFF' : 'ON'}` : 'Binance Not Configured'}
+                    {binanceControl ? `Set Binance Legacy Gate ${binanceControl.entry_enabled === true ? 'OFF' : 'ON'}` : 'Binance Not Configured'}
                   </button>
                 </div>
 
@@ -1031,7 +1031,7 @@ export default function MissionControl() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-xs font-bold text-zinc-200 font-mono flex items-center gap-2">
-                        <Server size={14} className="text-blue-400" /> Bybit Demo Account
+                        <Server size={14} className="text-blue-400" /> Bybit Legacy Provider Gate
                       </h3>
                       <span className="text-[10px] text-zinc-500 font-mono block mt-0.5">
                         Provider: bybit • Mode: Crypto Demo
@@ -1042,12 +1042,12 @@ export default function MissionControl() {
                         ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                         : 'bg-zinc-800 text-zinc-400 border-zinc-700'
                     }`}>
-                      {!bybitControl ? 'NOT CONFIGURED' : bybitControl.entry_enabled === true ? 'EXECUTION ON' : 'EXECUTION OFF'}
+                      {!bybitControl ? 'NOT CONFIGURED' : bybitControl.entry_enabled === true ? 'LEGACY GATE ON' : 'LEGACY GATE OFF'}
                     </span>
                   </div>
 
                   <p className="text-[11px] text-zinc-400 leading-relaxed">
-                    Execution OFF blocks new ExecutionPlans & submissions on Bybit. Does NOT stop scanner, monitoring, protection, recovery or Binance.
+                    Saved Bybit provider-wide legacy gate. Connected accounts have separate runtime and admission controls.
                   </p>
 
                   <button
@@ -1059,7 +1059,7 @@ export default function MissionControl() {
                         : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500'
                     }`}
                   >
-                    {bybitControl ? `Toggle Bybit Execution ${bybitControl.entry_enabled === true ? 'OFF' : 'ON'}` : 'Bybit Not Configured'}
+                    {bybitControl ? `Set Bybit Legacy Gate ${bybitControl.entry_enabled === true ? 'OFF' : 'ON'}` : 'Bybit Not Configured'}
                   </button>
                 </div>
 
@@ -1068,7 +1068,7 @@ export default function MissionControl() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-xs font-bold text-zinc-200 font-mono flex items-center gap-2">
-                        <Server size={14} className="text-purple-400" /> MT5 Personal Forex Account
+                        <Server size={14} className="text-purple-400" /> MT5 Personal Provider Gate
                       </h3>
                       <span className="text-[10px] text-zinc-500 font-mono block mt-0.5">
                         Provider: mt5_personal • Mode: Forex Bridge
@@ -1079,12 +1079,12 @@ export default function MissionControl() {
                         ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                         : 'bg-zinc-800 text-zinc-400 border-zinc-700'
                     }`}>
-                      {!mt5PersonalControl ? 'NOT CONFIGURED' : mt5PersonalControl.entry_enabled === true ? 'EXECUTION ON' : 'EXECUTION OFF'}
+                      {!mt5PersonalControl ? 'NOT CONFIGURED' : mt5PersonalControl.entry_enabled === true ? 'LEGACY GATE ON' : 'LEGACY GATE OFF'}
                     </span>
                   </div>
 
                   <p className="text-[11px] text-zinc-400 leading-relaxed">
-                    Execution OFF blocks new ExecutionPlans on MT5 Personal. All other providers remain completely unaffected.
+                    Saved MT5 Personal provider gate. This compatibility action also updates legacy MT5 account activation; canonical account readiness is shown separately.
                   </p>
 
                   <button
@@ -1096,7 +1096,7 @@ export default function MissionControl() {
                         : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500'
                     }`}
                   >
-                    {mt5PersonalControl ? `Toggle MT5 Personal Execution ${mt5PersonalControl.entry_enabled === true ? 'OFF' : 'ON'}` : 'MT5 Personal Not Configured'}
+                    {mt5PersonalControl ? `Set MT5 Personal Legacy Gate ${mt5PersonalControl.entry_enabled === true ? 'OFF' : 'ON'}` : 'MT5 Personal Not Configured'}
                   </button>
                 </div>
 
@@ -1105,7 +1105,7 @@ export default function MissionControl() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-xs font-bold text-zinc-200 font-mono flex items-center gap-2">
-                        <Server size={14} className="text-cyan-400" /> MT5 Prop Evaluation Account
+                        <Server size={14} className="text-cyan-400" /> MT5 Prop Provider Gate
                       </h3>
                       <span className="text-[10px] text-zinc-500 font-mono block mt-0.5">
                         Provider: mt5_prop • Mode: Prop Challenge
@@ -1116,12 +1116,12 @@ export default function MissionControl() {
                         ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                         : 'bg-zinc-800 text-zinc-400 border-zinc-700'
                     }`}>
-                      {!mt5PropControl ? 'NOT CONFIGURED' : mt5PropControl.entry_enabled === true ? 'EXECUTION ON' : 'EXECUTION OFF'}
+                      {!mt5PropControl ? 'NOT CONFIGURED' : mt5PropControl.entry_enabled === true ? 'LEGACY GATE ON' : 'LEGACY GATE OFF'}
                     </span>
                   </div>
 
                   <p className="text-[11px] text-zinc-400 leading-relaxed">
-                    Execution OFF blocks new ExecutionPlans on MT5 Prop. Daily drawdown monitoring and risk limits remain active.
+                    Saved MT5 Prop provider gate. This compatibility action also updates legacy MT5 account activation; canonical account readiness is shown separately.
                   </p>
 
                   <button
@@ -1133,7 +1133,7 @@ export default function MissionControl() {
                         : 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500'
                     }`}
                   >
-                    {mt5PropControl ? `Toggle MT5 Prop Execution ${mt5PropControl.entry_enabled === true ? 'OFF' : 'ON'}` : 'MT5 Prop Not Configured'}
+                    {mt5PropControl ? `Set MT5 Prop Legacy Gate ${mt5PropControl.entry_enabled === true ? 'OFF' : 'ON'}` : 'MT5 Prop Not Configured'}
                   </button>
                 </div>
 

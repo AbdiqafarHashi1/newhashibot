@@ -31,6 +31,16 @@ assert.equal(executionAccountStatus(null,true,true).account,'NOT CONFIGURED');
 assert.equal(executionAccountStatus(null,true,true).api,'API CONNECTED');
 assert.equal(executionAccountStatus(null,true,true).effectiveExecutionPermission,false, 'provider gate cannot override account adoption');
 assert.equal(executionAccountStatus(binance,true,true).execution,'EXECUTION DISABLED');
+const activeBybit={...bybit,execution_enabled:true,runtime_control:'START'};
+for(const legacyGate of [true,false]){
+ assert.equal(executionAccountStatus(activeBybit,legacyGate,true).entryControl,'ENABLED','saved account state is independent of the legacy provider switch');
+ for(const runtime_control of ['PAUSE_NEW_ENTRIES','MANAGE_ONLY','STOP_AFTER_FLAT'])assert.equal(executionAccountStatus({...activeBybit,runtime_control},legacyGate,true).entryControl,'PAUSED');
+ assert.equal(executionAccountStatus({...activeBybit,runtime_control:'EMERGENCY_STOP'},legacyGate,true).entryControl,'EMERGENCY STOP');
+ assert.equal(executionAccountStatus({...activeBybit,execution_enabled:false},legacyGate,true).entryControl,'DISABLED');
+}
+assert.equal(executionAccountStatus(activeBybit,false,true).effectiveExecutionPermission,false,'legacy manual operations retain their own guard');
+assert.equal(executionAccountStatus({...activeBybit,runtime_control:undefined},true,true).entryControl,'UNKNOWN','missing runtime evidence does not imply active entries');
+assert.equal(executionAccountStatus(null,true,true).entryControl,'NOT CONFIGURED');
 assert.equal(providerAccountUrl(bybit),'/admin/providers/bybit?account_id=canonical-bybit');
 assert.equal(isOpaqueCredentialRef(binance.credential_ref!),true);
 console.log('Phase 5B execution account and provider truth tests passed');

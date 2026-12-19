@@ -11,7 +11,7 @@ import { getFrontendSupabaseUrl } from '../../lib/supabaseEnv';
 import { getMonitorTruth, shortOperatorText } from '../../lib/monitorTruth';
 import { listMT5Accounts, connectMT5Account, setMT5Execution, testMT5Connection, removeMT5Account } from '../../lib/mt5Accounts';
 import type { MT5Account } from '../../lib/exchange/mt5';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ExecutionAccount, PROVIDER_CONTRACT, executionAccountStatus, validateProviderAccount } from '../../lib/executionAccounts';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -954,7 +954,7 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
                 ACCOUNT {accountStatus.account}
               </Badge>
 
-              <Badge variant={canonicalAccount?.execution_enabled ? 'green' : 'gray'}>{accountStatus.execution}</Badge>
+              <Badge variant={canonicalAccount?.execution_enabled ? 'green' : 'gray'}>ACCOUNT ADOPTION {canonicalAccount?.execution_enabled ? 'ENABLED' : 'DISABLED'}</Badge>
 
               {canonicalAccount && <Badge variant={canonicalAccount.monitor_enabled ? 'green' : 'gray'}>MONITOR {canonicalAccount.monitor_enabled ? 'ENABLED' : 'DISABLED'}</Badge>}
               {canonicalAccount && <Badge variant={canonicalAccount.is_operational ? 'blue' : 'gray'}>OPERATIONAL ACCOUNT {canonicalAccount.is_operational ? 'DESIGNATED' : 'NOT DESIGNATED'}</Badge>}
@@ -963,13 +963,13 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
                 FRESHNESS: {monitorTruth.label.toUpperCase()}
               </Badge>
 
-              {isAutoExecuteOn || canonicalAccount?.execution_enabled ? (
+              {accountStatus.entryControl === 'ENABLED' ? (
                 <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                  <ShieldCheck size={11} /> EXECUTION ENABLED
+                  <ShieldCheck size={11} /> ACCOUNT ENTRIES ENABLED
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
-                  <Lock size={11} /> EXECUTION DISABLED
+                  <Lock size={11} /> ACCOUNT ENTRIES {accountStatus.entryControl}
                 </span>
               )}
             </div>
@@ -983,7 +983,7 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
                 disabled={acting || !accountStatus.effectiveExecutionPermission}
                 onClick={() => updateExecutionSettings({ start_bot: true, provider, auto_execute_testnet: true, testnet_enabled: true, bot_paused: false, kill_switch_enabled: false })}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white transition-all disabled:opacity-50">
-                <PlayCircle size={14} /> Start Executor
+                <PlayCircle size={14} /> Start Legacy Executor
               </button>
             ) : (
               <button
@@ -991,12 +991,12 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
                 disabled={acting}
                 onClick={() => setConfirmModal({
                   open: true,
-                  title: 'Stop Executor',
-                  message: 'Are you sure you want to stop the auto-execution engine? Active trades will still be monitored.',
+                  title: 'Stop Legacy Executor',
+                  message: 'Pause the legacy auto-execution engine? Connected-account runtime controls are managed separately. Active trades will still be monitored.',
                   actionName: 'stop_bot',
                 })}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white transition-all disabled:opacity-50">
-                <PauseCircle size={14} /> Pause Executor
+                <PauseCircle size={14} /> Pause Legacy Executor
               </button>
             )}
 
@@ -1430,10 +1430,10 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
               />
               <StatusCard
                 icon={<PlayCircle size={14} />}
-                label="Executor State"
-                value={canonicalAccount?.execution_enabled ? (isAutoExecuteOn ? 'RUNNING' : 'EXECUTION ENABLED / NOT RUNNING') : 'EXECUTION DISABLED'}
-                valueClass={isAutoExecuteOn ? 'text-emerald-400' : isKillSwitchOn ? 'text-red-400' : 'text-amber-400'}
-                note={status?.env?.execution_mode ?? 'signal_only'}
+                label="Account Entry Control"
+                value={accountStatus.entryControl}
+                valueClass={accountStatus.entryControl === 'ENABLED' ? 'text-emerald-400' : 'text-amber-400'}
+                note="Each signal still requires current admission and provider checks."
               />
               <StatusCard
                 icon={<Shield size={14} />}
@@ -1490,17 +1490,18 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
               {/* Provider Entry Control */}
               <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-4">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="font-semibold text-xs text-zinc-200">Provider Entry Gate</div>
+                  <div className="font-semibold text-xs text-zinc-200">Legacy Provider Entry Gate</div>
                   <ToggleButtons
                     value={selectedProviderControl?.entry_enabled === true}
                     onToggle={(val) => updateProviderControl(provider, { entry_enabled: val })}
                     disabled={acting}
                   />
                 </div>
-                <p className="text-xs text-zinc-500 mb-3">Global provider permission only. It never implies canonical account execution adoption.</p>
-                <ProofRow label="Entry status" value={selectedProviderControl?.entry_enabled ? 'ENABLED' : 'PAUSED'} />
+                <p className="text-xs text-zinc-500 mb-3">Global provider permission only for the legacy executor. Canonical account entry controls and admission are evaluated separately. <Link to="/admin/execution" className="text-blue-300">View account controls.</Link></p>
+                <ProofRow label="Legacy provider gate" value={selectedProviderControl?.entry_enabled ? 'ENABLED' : 'PAUSED'} />
                 <ProofRow label="Account adoption" value={canonicalAccount?.execution_enabled ? 'EXECUTION ENABLED' : 'EXECUTION DISABLED'} />
-                <ProofRow label="Effective permission" value={accountStatus.effectiveExecutionPermission ? 'TRUE' : 'FALSE'} />
+                <ProofRow label="Account entry control" value={accountStatus.entryControl} />
+                <ProofRow label="Legacy executor permission" value={accountStatus.effectiveExecutionPermission ? 'TRUE' : 'FALSE'} />
               </div>
 
               {/* Read-Only Mode Guard */}
