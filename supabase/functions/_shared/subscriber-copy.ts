@@ -18,9 +18,21 @@ export function subscriberDisplayTime(value: string | number | Date, includeDate
   }).format(date) + ' EAT';
 }
 
-export function subscriberPrice(value: number): string {
+/** Telegram display only. Keep thinly priced instruments readable and retain
+ * enough precision to distinguish neighbouring levels on the same plan. */
+export function subscriberPrice(value: number, symbol = '', distinctFrom: readonly number[] = []): string {
   if (!Number.isFinite(value)) throw Error('SUBSCRIBER_PRICE_INVALID');
-  return Number(value.toPrecision(9)).toLocaleString('en-US', { maximumSignificantDigits: 9 });
+  const abs = Math.abs(value);
+  const fiat = /^[A-Z]{6}$/.test(symbol) && !symbol.startsWith('XAU') && !symbol.endsWith('USDT');
+  const digits = fiat ? (symbol.endsWith('JPY') ? 3 : 5)
+    : abs >= 100 ? 2 : abs >= 10 ? 3 : abs >= 0.1 ? 4 : abs > 0 ? 3 - Math.floor(Math.log10(abs)) : 0;
+  if (digits > 12) return Number(value.toPrecision(4)).toString();
+  for (let n = digits; n <= 12; n++) {
+    const fmt = new Intl.NumberFormat('en-US', {maximumFractionDigits: n});
+    const display = fmt.format(value);
+    if (!distinctFrom.some(other => other !== value && fmt.format(other) === display)) return display;
+  }
+  return value.toString();
 }
 
 export function subscriberSymbol(value: string): string {

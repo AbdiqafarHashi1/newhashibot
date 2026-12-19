@@ -54,7 +54,8 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
  const productPattern={SPOT:/\bspot\b/i,USDT_PERPETUAL:/\bperpetual\b/i,FOREX_CFD:/\b(?:forex|CFD|bid|ask)\b/i}[p.source.instrumentType];
  const source=esc([basis.toLowerCase().includes(provider.toLowerCase())?'':provider,productPattern.test(basis)?'':product,basis].filter(Boolean).join(' · '));
  const stamp=`<i>${source} · ${subscriberDisplayTime(e.at)}</i>`;
- const level=(v:number)=>`<b>${price(v)}</b>`;
+ const levels=[s.entryPrice??p.confirmation.price,p.stop,p.tp1,p.tp2];
+ const level=(v:number)=>`<b>${price(v,p.sourceSymbol,levels)}</b>`;
  const targets=[`🎯 ${p.management.kind==='FULL_TARGET'?'Target':'TP1'}: ${level(p.tp1)}${p.management.kind==='FULL_TARGET'?' · full target':''}`,
   ...(p.management.kind==='TP1_THEN_RUNNER'?[`🎯 TP2: ${level(p.tp2)}`]:[])];
  if(e.type==='WATCH')return [
@@ -84,7 +85,7 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
   const move=(p.side==='buy'?1:-1)*100*((exit-entry)*(1-fraction)+(p.tp1-entry)*fraction)/entry;
   if(!Number.isFinite(move))throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
   const amount=Math.abs(move),nearFlat=amount<0.01;
-  const display=amount===0?'0%':(move>0?'+':'−')+(amount<0.0001?'&lt;0.0001':amount.toFixed(nearFlat?4:2))+'%';
+  const display=amount===0?'0%':nearFlat?(move>0?'up':'down')+' under 0.01%':(move>0?'+':'−')+amount.toFixed(2)+'%';
   return [`<b>⏱ TIME EXIT · ${symbol} · ${side}</b>`,
    `${holding} limit reached. Signal closed for all remaining size.`,'',
    `Entry ${level(entry)} → ${partial?'Runner exit':'Exit'} ${level(exit)}`,
