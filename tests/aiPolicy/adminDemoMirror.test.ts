@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {authorizationFixture,NOW,OBSERVED} from './authorization.fixtures.ts';
 import {aiOpportunityHash,validateAiOpportunityPlan,immutableAiManagement} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
-import {prepareAiExecutionAdmission,validateAiPersonalPosition} from '../../supabase/functions/_shared/ai-execution-admission.ts';
+import {prepareAiExecutionAdmission,validateAiPersonalPosition,aiAdmissionReceipt} from '../../supabase/functions/_shared/ai-execution-admission.ts';
+import {currentAccountAdoptionTruth} from '../../supabase/functions/_shared/account-adoption-truth.ts';
+import {disabledAdoptionPolicy,revalidateAdoption} from '../../supabase/functions/_shared/professional-execution-adoption.ts';
 import {authorizeCanonicalAccountSignal} from '../../supabase/functions/_shared/production-account-authorization.ts';
 import {BYBIT_SOURCE,BYBIT_IDENTITY,BYBIT_BASIS} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
 
@@ -83,4 +85,34 @@ test('current demo quote must remain within the original strategy entry range ev
  Object.assign(f.evidence.ai_evidence.quote,{price:high+.01,bid:high+.005,ask:high+.01});
  const a=await prepareAiExecutionAdmission({},f.evidence,NOW,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
  assert.ok(a.reasons.includes('AI_STRATEGY_PROVIDER_ENTRY_OUTSIDE_RANGE'));
+});
+test('real native adoption boundary accepts a fresh scoped demo sample through drawdown flags while preserving final margin and fingerprints',async()=>{
+ const f=await fixture(),x=f.evidence;
+ x.account.provider_health='HEALTHY';x.account.monitor_enabled=true;
+ x.context.daily_drawdown.current_drawdown_pct=8;x.context.daily_drawdown.is_violated=true;
+ x.context.total_drawdown.current_drawdown_pct=20;x.context.total_drawdown.is_violated=true;
+ const saved=await authorize(f),plan=saved.p_execution_plan;
+ assert.ok(plan,'source and Capital Manager must produce a protected plan');
+ const fresh=await prepareAiExecutionAdmission({},x,NOW,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
+ assert.deepEqual(fresh.reasons,[]);x.ai_admission=aiAdmissionReceipt(fresh);
+ const before=structuredClone(plan),truth=currentAccountAdoptionTruth(x,plan,Date.parse(NOW));
+ assert.equal(truth.available_margin,x.context.free_margin);assert.deepEqual(plan,before);
+ assert.equal(truth.routing_fingerprint,plan.routing_fingerprint);
+ const policy={...disabledAdoptionPolicy('BYBIT','DEMO'),enabled:true,certification_state:'CERTIFIED_DEMO' as const,
+  rollout_percentage:100,account_ids:[x.account.id],execution_modes:['DEMO' as const],customer_scope:{mode:'ALL_AUTHORIZED' as const,customer_ids:[]},maximum_plan_age_ms:60000};
+ const result=revalidateAdoption(plan,policy,truth,NOW);assert.equal(result.allowed,true,JSON.stringify(result.reasons));
+ assert.ok(revalidateAdoption(plan,policy,{...truth,available_margin:0},NOW).reasons.includes('insufficient_current_margin'));
+ for(const change of [(y:any)=>y.context.runtime_health.is_healthy=false,(y:any)=>y.context.balance=0,(y:any)=>y.context.equity=0,
+  (y:any)=>delete y.admin_demo_mirror,(y:any)=>delete y.ai_admission.demoMirror,
+  (y:any)=>y.admin_demo_mirror.validUntil=NOW,(y:any)=>y.admin_demo_mirror.customerId=crypto.randomUUID(),
+  (y:any)=>y.account.environment='live',(y:any)=>y.account.account_mode='PROP_EVALUATION',
+  (y:any)=>y.admin_demo_source_admitted=false,(y:any)=>y.ai_admission.objective.observedAt='2026-12-14T11:59:00Z',
+  (y:any)=>y.ai_admission.objective.expiresAt=null,(y:any)=>y.contract.tick_size=999,
+  (y:any)=>y.strategy_plan.entry_plan.zone.low+=1]){
+  const bad=structuredClone(x);change(bad);assert.throws(()=>currentAccountAdoptionTruth(bad,plan,Date.parse(NOW)));
+ }
+ // Ordinary customer AI account stops are unchanged; a proof without both
+ // service-bound receipts cannot inherit the demo's drawdown exception.
+ const normal=structuredClone(x);delete normal.admin_demo_mirror;delete normal.ai_admission.demoMirror;
+ assert.throws(()=>currentAccountAdoptionTruth(normal,plan,Date.parse(NOW)),/CURRENT_ACCOUNT_LOCK/);
 });

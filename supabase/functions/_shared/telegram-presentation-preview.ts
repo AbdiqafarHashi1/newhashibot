@@ -9,6 +9,9 @@ import {signalBotToken} from './signal-service-settings.ts';
 
 export const PRESENTATION_TEST_VERSION='telegram-presentation/v1';
 const DEMO='<b>🧪 DESIGN TEST · NOT LIVE</b>\n\n';
+// All synthetic lifecycle dates use this fixed Wednesday. Owner design review
+// remains available on weekends without bypassing the real publication calendar.
+const DESIGN_MARKET_CLOCK=Date.parse('2026-12-16T12:00:00Z');
 const W=15*60_000,iso=(n:number)=>new Date(n).toISOString();
 export interface PresentationCase {key:string;kind:'text'|'photo';text:string;parentKey?:string;card?:SubscriberMediaCard}
 export interface PresentationReceipt {key:string;kind:string;message_id:string;chat_id:string;reply_to_message_id:string|null;url:string|null;entities:unknown[];image_sha256?:string;image_bytes?:number;file_unique_id?:string;text:string}
@@ -63,7 +66,7 @@ function demoSnapshot(plan:AiOpportunityPlan,type:'TP1'|'TP2'|'SL'):MediaSnapsho
 
 export async function buildTelegramPresentationPreview(audience:HubAudience,now=Date.now()):Promise<PresentationCase[]>{
  const market=audience==='VIP_FOREX_GOLD'?'forex':'crypto',target=audience==='FREE'?'free':market==='forex'?'vip_forex_gold':'vip_crypto';
- const plan=await demoPlan(market,now),cases:PresentationCase[]=[];
+ const plan=await demoPlan(market,DESIGN_MARKET_CLOCK),cases:PresentationCase[]=[];
  for(const [key,type,parentKey] of [
   ['watch','WATCH',undefined],['signal','ACTIVE','watch'],['tp1','TP1','signal'],['tp2','TP2','signal'],['stop','SL','signal'],
   ['breakeven','BREAK_EVEN','signal'],['time_exit','TIMEOUT','signal'],['cancelled','INVALIDATED','watch'],['expired','EXPIRED','watch'],

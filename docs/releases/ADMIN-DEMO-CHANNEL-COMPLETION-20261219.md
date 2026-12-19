@@ -74,6 +74,29 @@ Publish the same canonical release in Bolt and verify the actual domain's
 release report records actual CI, deployment, activation and observed broker
 receipts; do not infer those outcomes from this specification.
 
+## Final native-boundary review
+
+The release review found two downstream checks that would otherwise reapply
+older restrictions after the initial source/account decision. The native
+adoption step now uses the same New York Forex/Gold week, including the period
+after the former fixed UTC Friday cutoff. Its current-account truth check also
+honors the exact fresh private demo sampling approval before disregarding
+sampling drawdown pauses. Runtime health, available native margin, current
+source/strategy fingerprints, per-order capital and ordinary/live/Prop stops
+remain required. The regression exercises actual authorization through current
+adoption truth and the provider adoption validator, including zero-margin and
+expired/mismatched approval rejection.
+
+Required hosted checks initially exposed two integration-fixture gaps: the
+scanner now has separate immediate Strategy/GPT and original AI drain calls,
+and transport fixtures needed the real calendar dependency and complete asset
+identity. The checks now exercise every actual drain and retain all native
+readiness assertions. A real private-preview defect was also corrected: its
+clearly labelled synthetic Forex catalogue uses a fixed weekday design clock,
+so owners can review formatting during weekends without any public calendar
+bypass. These concrete failures justify the final-head CI rerun; no economic
+study or historical strategy replay is repeated.
+
 ## Evidence limits
 
 This is an engineering and forward-observation release. It does not rerun the

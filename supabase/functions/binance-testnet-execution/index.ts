@@ -11,7 +11,7 @@ import {providerReadFinancials} from '../_shared/provider-read-financials.ts';
 import {resolveReadOnlyProviderCredential,type ReadOnlyAccountPins} from '../_shared/provider-read-only-credentials.ts';
 import {loadHouseMoneyFacts} from '../_shared/house-money-authority.ts';
 import {houseMoneyRisk,equityMode,topHourlyConfig} from '../_shared/house-money-risk.ts';
-import {rotationEntry} from '../_shared/conditional-market.ts';
+import {nativeEntryMarket,nativeEntryRotation} from '../_shared/native-entry-rotation.ts';
 import {admitExecutionQuote} from '../_shared/execution-quote-guard.ts';
 import {ApprovedLiveAdoptionAdapter} from '../_shared/professional-execution-adapters.ts';
 import {currentAccountAdoptionTruth} from '../_shared/account-adoption-truth.ts';
@@ -2876,7 +2876,8 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   const ownerApproved=!aiSelected&&!ownerTrial&&current.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(current):null;
   if(ownerApproved&&(!isSourceBoundOwnerExecutionRelease(ownerApproved.release)||stableFingerprint(plan.strategy_plan)!==stableFingerprint(current.strategy_plan)))return {success:false,blocker:'current_owner_approved_strategy_required'};
   if(!aiSelected&&!ownerTrial)await loadConfirmedEntry(db,current.signal,Date.now());
-  const freshNow=new Date().toISOString(),rotation=rotationEntry(current.signal.symbol,freshNow,String(current.account.provider).startsWith('MT5')&&current.account.policy_overrides?.policy_configuration?.allowedSymbols?.includes(current.signal.symbol),false,ai?.plan?.market);
+  const freshNow=new Date().toISOString(),entryMarket=nativeEntryMarket(ai?.plan?.market,current.signal.market_type,plan.strategy_plan.identity.asset_class);
+  const rotation=nativeEntryRotation(current.signal.symbol,freshNow,String(current.account.provider).startsWith('MT5')&&current.account.policy_overrides?.policy_configuration?.allowedSymbols?.includes(current.signal.symbol),entryMarket);
   if(!rotation.allowed)return {success:false,blocker:rotation.reason};
   if(!aiSelected&&current.account.policy_overrides?.policy_configuration?.houseMoney==='house-money/v1'){
    const facts=await loadHouseMoneyFacts(db,current,freshNow),risk=houseMoneyRisk(equityMode(current.account.account_mode,current.product),facts,freshNow,topHourlyConfig(current.signal.strategy_id,current.signal.timeframe),rotation.riskMultiplier,'STANDARD',current.account.provider==='MT5_PROP'&&isSourceBoundPhase3PropRules(current.context?.prop_rules));
