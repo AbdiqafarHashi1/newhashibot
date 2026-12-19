@@ -136,11 +136,11 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   out.coverage.available=new Set(observations.map(o=>o.sourceSymbol)).size;
   out.coverage.failed.push(...loaded.filter(x=>x.value.error).map(x=>x.row.symbol+':'+x.frame+':'+x.value.error));
   if(native.length&&!nativeFailure){if(observations.some(o=>o.source===BYBIT_SOURCE))queue.healthy(Math.max(...observations.filter(o=>o.source===BYBIT_SOURCE).map(o=>o.closedAt)));
-   await result(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:{BYBIT:{...queue.receipt,status:out.coverage.failed.length?'DEGRADED':'PRIMARY_HEALTHY'}}}),'AI_MARKET_RECEIPT_FAILED');
+   await result(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:{BYBIT:{...queue.receipt,status:out.coverage.failed.length?'DEGRADED':queue.healthyStatus()}}}),'AI_MARKET_RECEIPT_FAILED');
    // Fresh entry books are read after the candle checkpoint. Flush their
    // failures even if a later admission/context operation exits early. Only
    // unsaved calls count again; the atomic database merge retains other holds.
-   saveLateMarketReceipt=createBybitMarketReceiptCheckpoint(db,queue,()=>out.coverage.failed.length||queue.receipt.reason?'DEGRADED':'PRIMARY_HEALTHY');
+   saveLateMarketReceipt=createBybitMarketReceiptCheckpoint(db,queue,()=>out.coverage.failed.length||queue.receipt.reason?'DEGRADED':queue.healthyStatus());
   }
   const contextRows:ContextRun[]=await result(db.from('ai_opportunity_runs').select('id,input_hash,policy_version,input,response,created_at')
    .eq('input->>schema','strategy-gpt-context/v1').eq('policy_version',program.version).eq('status','COMPLETE')

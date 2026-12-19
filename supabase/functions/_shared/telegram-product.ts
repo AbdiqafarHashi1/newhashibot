@@ -4,6 +4,7 @@ import type { TelegramChannelKey } from "./telegram-registry.ts";
 import { formatEastAfricaTime, formatInstrumentPrice } from "./telegram-templates.ts";
 import {escapeSubscriberHtml as html,compactSubscriberText,subscriberSymbol,subscriberSourceLabel,subscriberSourceLink} from './subscriber-copy.ts';
 import {VIP_UPGRADE_LINK,EXECUTION_UPGRADE_LINK} from './telegram-incentive-engine.ts';
+import {fourHourInvitationSlot,INVITATION_SOURCE} from './invitation-schedule.ts';
 
 export type ProductAudience = "admin" | "free" | "vip";
 export type EvidenceClass = "LIVE" | "FORWARD" | "RESEARCH";
@@ -53,7 +54,18 @@ export function validateEditorialPublication(publication: EditorialPublication, 
   if (publication.requires_approval && publication.approval_state !== "APPROVED") return { valid: false, reason: "EDITORIAL_APPROVAL_REQUIRED" };
   if (publication.audience === "admin" && !ADMIN_CONTENT.has(publication.content_type)) return { valid: false, reason: "ADMIN_OPERATIONS_ONLY" };
   if (publication.audience === "vip" && PROMOTIONAL_CONTENT.has(publication.content_type)) return { valid: false, reason: "VIP_SALES_CONTENT_BLOCKED" };
-  if(publication.content_type==='EXECUTION_INVITATION'&&(publication.audience!=='vip'||!publication.content_id.startsWith('channel-program:v1:invitation:')
+  const fourHourInvitation=publication.content_id.startsWith(INVITATION_SOURCE+':');
+  if(fourHourInvitation){
+    const slot=fourHourInvitationSlot(now),execution=publication.audience==='vip';
+    if(!['free','vip'].includes(publication.audience)||publication.content_id!==`${INVITATION_SOURCE}:${slot.key}:${publication.audience}`
+      ||publication.dedupe_key!==publication.content_id||publication.content_type!==(execution?'EXECUTION_INVITATION':'VIP_INVITATION')
+      ||publication.generated_at!==slot.generatedAt||publication.expires_at!==slot.expiresAt
+      ||publication.source_type!=='HUMAN_APPROVED'||publication.author_type!=='ADMIN'||publication.requires_approval!==true
+      ||publication.includes_invitation!==true||publication.market_scope?.length!==1||publication.market_scope[0]!=='all'
+      ||publication.source_ids.length!==2||publication.source_ids[0]!==INVITATION_SOURCE||!/^signal-program:\d+$/.test(publication.source_ids[1]))
+      return {valid:false,reason:'FOUR_HOUR_INVITATION_INVALID_OR_EXPIRED'};
+  }
+  if(publication.content_type==='EXECUTION_INVITATION'&&!fourHourInvitation&&(publication.audience!=='vip'||!publication.content_id.startsWith('channel-program:v1:invitation:')
     ||publication.source_type!=='HUMAN_APPROVED'||publication.requires_approval!==true||publication.includes_invitation!==true
     ||!publication.source_ids.includes('channel-program:v1:invitation')||!publication.source_ids.some(id=>/^signal-program:\d+$/.test(id))))
     return {valid:false,reason:'EXECUTION_INVITATION_PROGRAM_REQUIRED'};

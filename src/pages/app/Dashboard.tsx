@@ -1,4 +1,3 @@
-import {BybitWatchlist} from '../../components/operations/BybitWatchlist';
 import {useEffect,useId,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AppLayout} from '../../components/layout/AppLayout';
@@ -71,16 +70,15 @@ function BotWorkspace({owner,canStart}:{owner:string;canStart:boolean}){
  },[owner]);
  const account=accounts?.find(row=>row.id===accountId)??accounts?.[0];
  return <section aria-label="Bot execution" className={card}>
-  <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Bot execution</h2><p className="mt-1 text-sm text-zinc-400">Account status and provider telemetry.</p></div><Link className={primary} to={canStart?"/app/execution-onboarding":"/pricing"}>{canStart?"Connect a bot":"Review execution access"}</Link></div>
-  {!canStart&&<p className="mt-3 text-sm text-amber-200">Execution access is inactive. You can inspect existing accounts and request a pause or stop after positions close. Renew access before starting new entries.</p>}
+  <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Bot execution</h2><p className="mt-1 text-sm text-zinc-400">Start or stop new entries. Follow your account and trades.</p></div><Link className={accounts?.length&&canStart?'text-sm font-medium text-blue-300':primary} to={!canStart?'/pricing':accounts?.length?'/app/readiness':'/app/execution-onboarding'}>{!canStart?'Review execution access':accounts?.length?'All trading accounts':'Connect a bot'}</Link></div>
+  {!canStart&&<p className="mt-3 text-sm text-amber-200">Execution access is inactive. You can inspect existing accounts and stop new entries. Renew access before starting.</p>}
   {error&&<p role="alert" className="mt-3 text-sm text-amber-200">Trading accounts could not be refreshed.</p>}
   {!accounts&&!error&&<p className="mt-3 text-sm text-zinc-400">Loading trading accounts…</p>}
   {accounts?.length===0&&<p className="mt-4 text-sm text-zinc-400">Connect a provider to see balances, positions and stage progress here.</p>}
-  {!!accounts?.length&&<label className="mt-5 block text-sm">Trading account<select className="ml-2 rounded-lg border border-zinc-700 bg-zinc-950 p-2" value={account?.id} onChange={event=>setAccountId(event.target.value)}>
+  {!!accounts?.length&&<label className="mt-5 block text-xs font-medium text-zinc-400">Trading account<select className="mt-2 block w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-sm text-zinc-100" value={account?.id} onChange={event=>setAccountId(event.target.value)}>
    {accounts.map(row=><option key={row.id} value={row.id}>{row.display_label||row.provider} · {row.environment.toUpperCase()}</option>)}
   </select></label>}
   {account&&<AccountSnapshot key={account.id} accountId={account.id} compactAccount={account} allowStart={canStart}/>}
-  {account?.provider?.toLowerCase()==="bybit"&&account.account_mode==="PERSONAL"&&<BybitWatchlist key={account.id} accountId={account.id}/>}
  </section>;
 }
 
