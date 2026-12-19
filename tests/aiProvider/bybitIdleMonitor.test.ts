@@ -20,7 +20,7 @@ function fixture(){
   ai_native_ledger_archive:{state:'READY',archiveId:'archive',receiptId:'receipt',observedAt,targetThrough:observedAt,through:observedAt,reconciledThrough:observedAt,highWaterThrough:observedAt,executionAuthority:false},
  }};
  const tables:Record<string,any>={execution_account_runtime_proof:proof,connected_execution_accounts:[account],execution_monitor_heartbeats:heartbeat,
-  execution_orders:[],crypto_account_execution_truth:[],account_signal_authorization_jobs:[]};
+  execution_orders:[],crypto_account_execution_truth:[],account_signal_authorization_jobs:[],hashibot_profiles:null};
  const calls:{table:string;filters:any[]}[]=[];let fail='';
  const db={from(table:string){
   assert.ok(Object.hasOwn(tables,table),table);const call={table,filters:[] as any[]};calls.push(call);
@@ -39,10 +39,40 @@ test('a healthy flat Personal account defers scheduled work without advancing na
  const result=await deferIdleBybitMonitor(f.db,owner,options,now);
  assert.equal(result?.state,'DEFERRED');assert.equal(result?.writes_skipped,true);assert.equal(result?.provider_requests,0);assert.equal(result?.execution_authority,false);
  assert.equal(result?.observed_at,observedAt);assert.equal(result?.next_poll_at,'2030-01-01T07:04:00.000Z');assert.deepEqual(f.tables,before);
- assert.equal(f.calls.length,6);
+ assert.equal(f.calls.length,7);
  assert.ok(f.calls.find(c=>c.table==='execution_orders')?.filters.some(x=>JSON.stringify(x)===JSON.stringify(['eq','execution_scope_key',owner.execution_scope_key])));
  assert.ok(f.calls.find(c=>c.table==='crypto_account_execution_truth')?.filters.some(x=>JSON.stringify(x)===JSON.stringify(['eq','execution_account_id','canonical'])));
  assert.equal(await deferIdleBybitMonitor(f.db,owner,options,Date.parse('2030-01-01T07:04:00.000Z')),null);
+});
+
+test('only the approved admin demo polls inside the three-minute risk window, even while paused',async()=>{
+ const f=fixture(),due=Date.parse('2030-01-01T07:02:00Z');
+ f.tables.hashibot_profiles={id:owner.customer_id};
+ const status={eligible:true,enabled:true,mode:'SAMPLE_ALL_PUBLISHED',entriesRunning:false};
+ const requests:any[]=[];
+ const db={...f.db,rpc:async(name:string,args:any)=>{requests.push([name,args]);return {data:status,error:null};}};
+ const result=await deferIdleBybitMonitor(db,owner,options,now);
+ assert.equal(result?.next_poll_at,new Date(due).toISOString());
+ assert.equal(result?.observed_at,observedAt);
+ assert.deepEqual(requests,[['admin_ai_demo_signal_mirror_status',{p_actor:'owner',p_account:'canonical'}]]);
+ status.entriesRunning=true;
+ assert.equal(await deferIdleBybitMonitor(db,owner,options,due),null);
+ status.enabled=false;
+ assert.equal((await deferIdleBybitMonitor(db,owner,options,due))?.next_poll_at,'2030-01-01T07:04:00.000Z');
+ status.enabled=true;
+ f.tables.hashibot_profiles=null;
+ assert.equal((await deferIdleBybitMonitor(db,owner,options,due))?.next_poll_at,'2030-01-01T07:04:00.000Z');
+ assert.equal(requests.length,3);
+ f.tables.hashibot_profiles={id:owner.customer_id};
+ assert.equal(await deferIdleBybitMonitor({...db,rpc:async()=>({error:{message:'offline'}})},owner,options,now),null);
+});
+
+test('live accounts do not query demo approval or change their flat polling interval',async()=>{
+ const f=fixture(),live={...owner,environment:'live' as const};
+ for(const row of [f.account,f.proof,f.heartbeat])Object.assign(row,live);
+ const result=await deferIdleBybitMonitor(f.db,live,options,now);
+ assert.equal(result?.next_poll_at,'2030-01-01T07:04:00.000Z');
+ assert.equal(f.calls.some(c=>c.table==='hashibot_profiles'),false);
 });
 
 test('manual and confirmed-entry refreshes always bypass idle scheduling before reading checkpoints',async()=>{

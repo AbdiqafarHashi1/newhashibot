@@ -4,6 +4,10 @@ type Row=Record<string,any>;
 // Discovery requires an account observation younger than five minutes. Use
 // four-minute clock buckets so a scanner/monitor boundary cannot erase demand.
 export const BYBIT_IDLE_MONITOR_INTERVAL_MS=4*60_000;
+// The approved demo samples every published plan. Keep its flat observations
+// inside track_current_provider_risk's 180-second continuity window, even
+// while entries are paused. Only a new native poll can advance that window.
+const DEMO_MIRROR_INTERVAL_MS=2*60_000;
 const LEDGER_INTERVAL_MS=5*60_000;
 const fields=['customer_id','provider','account_id','execution_instance_id','credential_ref','execution_scope_key','environment'] as const;
 const sameScope=(row:Row,owner:EdgeExecutionOwnership)=>fields.every(key=>row?.[key]===owner[key]);
@@ -55,6 +59,18 @@ export async function deferIdleBybitMonitor(db:any,owner:EdgeExecutionOwnership,
   // A history backlog or maintenance deadline cannot be hidden by idle mode.
   nextPoll=Math.min(nextPoll,covered+LEDGER_INTERVAL_MS);
   if(now>=nextPoll)return null;
+  if(owner.environment==='demo'){
+   const admin=await db.from('hashibot_profiles').select('id').eq('id',a.customer_id).eq('role','admin').maybeSingle();
+   if(admin.error)return null;
+   if(admin.data?.id===a.customer_id){
+    const status=await db.rpc('admin_ai_demo_signal_mirror_status',{p_actor:a.customer_id,p_account:a.id});
+    if(status.error||!status.data)return null;
+    if(status.data.eligible===true&&status.data.enabled===true&&status.data.mode==='SAMPLE_ALL_PUBLISHED'){
+     nextPoll=Math.min(nextPoll,(Math.floor(observed/DEMO_MIRROR_INTERVAL_MS)+1)*DEMO_MIRROR_INTERVAL_MS);
+     if(now>=nextPoll)return null;
+    }
+   }
+  }
   const pending=await Promise.all([
    db.from('execution_orders').select('id').eq('execution_scope_key',owner.execution_scope_key)
     .eq('environment',owner.environment).in('status',[...input.activeStatuses]).limit(1),
