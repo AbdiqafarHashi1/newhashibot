@@ -1,5 +1,6 @@
+import {refreshScanningAccounts} from '../_shared/scanner-provider-refresh.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { internalHeaders } from "../_shared/operator-invocation.ts";
 import { wakePropScheduler } from "../_shared/prop-scheduler-wakeup.ts";
@@ -11,7 +12,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey, x-scanner-cron-secret, x-hashibot-cron-token, x-hashibot-internal-secret, x-hashibot-correlation-id, x-hashibot-action-id, Idempotency-Key",
 };
 
-type SupabaseClient = ReturnType<typeof createClient>;
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -122,6 +122,12 @@ Deno.serve(async (req: Request) => {
     if (runtime.lane === 'OFF') return jsonResponse({success:true,skipped:true,reason:'SIGNAL_RUNTIME_PAUSED',market_scanner_called:false,outcome_called:false});
     runId = await createScheduledRun(supabase, source);
     const isCronWake = ["scanner_cron_secret", "hashibot_cron_token_env", "cron_pg_token_header", "service_role"].includes(auth.method);
+    // Begin provider I/O before scanning. A refresh is never an entry
+    // authorization and cannot interrupt or delay subscriber publication.
+    if (isCronWake && runtime.lane === 'PUBLISH') {
+      const edge = (globalThis as typeof globalThis & { EdgeRuntime?: {waitUntil(task:Promise<unknown>):void} }).EdgeRuntime;
+      edge?.waitUntil(refreshScanningAccounts(supabase).catch(()=>console.warn('SCAN_PROVIDER_REFRESH_DEFERRED')));
+    }
     const propWake = isCronWake && runtime.source_mode !== 'AI_ONLY' ? wakePropScheduler(Deno.env.get("BYBIT_PROP_WAKE_URL"), Deno.env.get("BYBIT_PROP_WAKE_SECRET")) : undefined;
     if (propWake) {
       const isolatedTask = propWake.catch(() => console.warn("Isolated Bybit Prop wake-up unavailable"));
