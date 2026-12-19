@@ -1,3 +1,4 @@
+import {signalWakeup} from './signal-wakeup.ts';
 import {AI_FRAME_MS,aiOpportunityHash,canonicalAiValue,verifyAiOpportunityPlanHash,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import {loadAiOpportunityProgram} from './ai-opportunity-runtime.ts';
@@ -94,11 +95,12 @@ export async function strategyOpportunityPlan(c:StrategyCandidate,o:ScannerObser
 /** Every scheduled pass scans closed bars. Paid context refresh happens AFTER
  * admissions, so a current setup never waits for a new model response. */
 export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;
- runtime?:SignalRuntimeSettings;generate?:typeof generateStrategyContext;drain?:()=>Promise<void>}={}):Promise<StrategyGptPass>{
+ runtime?:SignalRuntimeSettings;generate?:typeof generateStrategyContext;notify?:()=>Promise<unknown>;drain?:()=>Promise<void>}={}):Promise<StrategyGptPass>{
  const clock=options.now??Date.now,now=clock(),out:StrategyGptPass={status:'COMPLETE',created:0,confirmed:0,candidates:0,candles:0,
   coverage:{requested:0,available:0,failed:[]},holds:{},context:{state:'CACHED'}};
  const hold=(reason:string)=>{out.holds[reason]=(out.holds[reason]??0)+1;};
- let projected=0;
+ const messages=signalWakeup(options.notify,()=>hold('AI_PUBLICATION_WORKER_UNAVAILABLE'));
+ const execution=signalWakeup(options.drain,()=>hold('AI_EXECUTION_DRAIN_UNAVAILABLE'));
  let refreshClaim:any,saveLateMarketReceipt:(()=>Promise<void>)|undefined;
  try{
   const {program,roster}=await loadAiOpportunityProgram(db);
@@ -198,15 +200,24 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     const admitted=await result(db.rpc('admit_strategy_gpt_opportunity',{p_candidate_key:c.id,p_plan:plan,p_plan_canonical:canonicalAiValue(unsigned),p_state:state,p_event:event}),'STRATEGY_OPPORTUNITY_ADMISSION_FAILED');
     if(admitted?.allowed!==true||admitted.opportunity_id!==plan.id){hold(admitted?.reason??'STRATEGY_OPPORTUNITY_ADMISSION_UNCONFIRMED');continue;}
     if(admitted.created===true){out.created++;if(program.mode==='PUBLISH')out.confirmed++;}
-    await result(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:plan.id}),'STRATEGY_PUBLICATION_ENQUEUE_FAILED');
-    if(plan.source.source===BYBIT_SOURCE&&plan.source.provider==='BYBIT'&&plan.source.instrumentType==='USDT_PERPETUAL'&&plan.decision?.schema==='bybit-decision/v1')
-     projected+=Number(await result(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:plan.id,p_plan_hash:plan.provenance.planHash}),'STRATEGY_EXECUTION_PROJECTION_UNAVAILABLE'))||0;
+    const queued=await result(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:plan.id}),'STRATEGY_PUBLICATION_ENQUEUE_FAILED');
+    if(program.mode==='PUBLISH'&&Number(queued)>0)messages.wake();
+    // Only the approved demo consumes STRATEGY_GPT plans. It has no batch
+    // ranking step. Preserve publication authority and start on the first
+    // successful projection while the scanner evaluates other candidates.
+    if(plan.source.source===BYBIT_SOURCE&&plan.source.provider==='BYBIT'&&plan.source.instrumentType==='USDT_PERPETUAL'&&plan.decision?.schema==='bybit-decision/v1'){
+     const added=await result(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:plan.id,p_plan_hash:plan.provenance.planHash}),'STRATEGY_EXECUTION_PROJECTION_UNAVAILABLE');
+     if(program.mode==='PUBLISH'&&Number(added)>0){
+      await saveLateMarketReceipt?.();
+      execution.wake();
+     }
+    }
    }catch(e){hold(failCode(e));}
   }
   // Share a quote hold before a potentially slow paid context refresh. The
   // finally path covers early exits; attempted receipt deltas are not retried.
   try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
-  if(projected>0&&options.drain)try{await options.drain();}catch{hold('AI_EXECUTION_DRAIN_UNAVAILABLE');}
+  await execution.join();
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
   if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){
@@ -227,6 +238,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   return out;
  }catch(e){return {...out,status:'HELD',reason:failCode(e)};}
  finally{
+  await Promise.all([messages.join(),execution.join()]);
   // Receipt failure cannot undo a committed signal or trigger a paid retry.
   try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
  }

@@ -48,11 +48,11 @@ const next=(ms:number)=>new Date(Date.now()+Math.min(Math.max(ms,1_000),3_600_00
 
 /** A reserved part is never blindly resent after an uncertain response: operator reconciliation is required. */
 export async function processCanonicalPublicationBatch(input:{store:PublicationStore;transport:PublicationTransport;render:CanonicalRenderer;workerId:string;limit?:number;leaseSeconds?:number;maxAttempts?:number}){
- const claims=await input.store.claim({workerId:input.workerId,limit:Math.min(input.limit??25,100),leaseSeconds:Math.min(input.leaseSeconds??300,300),maxAttempts:Math.min(input.maxAttempts??5,10)}),results=[];
- for(const claim of claims){
+ const claims=await input.store.claim({workerId:input.workerId,limit:Math.min(input.limit??25,100),leaseSeconds:Math.min(input.leaseSeconds??300,300),maxAttempts:Math.min(input.maxAttempts??5,10)});
+ const deliver=async(claim:PublicationClaim)=>{
   const truth=await input.store.loadTruth(claim);
-  if(!truth||!audienceAllows(claim,truth)){await input.store.finishClaim({claim,state:"SUPPRESSED",reason:truth?"AUDIENCE_OR_VERSION_MISMATCH":"CANONICAL_TRUTH_MISSING"});results.push({id:claim.id,state:"SUPPRESSED"});continue}
-  let parts:PublicationPart[];try{parts=await input.render(truth,claim.destination)}catch(error){await input.store.finishClaim({claim,state:"SUPPRESSED",reason:`PUBLICATION_HELD:${error instanceof Error?error.message:String(error)}`});results.push({id:claim.id,state:"SUPPRESSED"});continue}
+  if(!truth||!audienceAllows(claim,truth)){await input.store.finishClaim({claim,state:"SUPPRESSED",reason:truth?"AUDIENCE_OR_VERSION_MISMATCH":"CANONICAL_TRUTH_MISSING"});return {id:claim.id,state:"SUPPRESSED"};}
+  let parts:PublicationPart[];try{parts=await input.render(truth,claim.destination)}catch(error){await input.store.finishClaim({claim,state:"SUPPRESSED",reason:`PUBLICATION_HELD:${error instanceof Error?error.message:String(error)}`});return {id:claim.id,state:"SUPPRESSED"};}
   let failed:false|"RETRY"|"DEAD"|"UNCERTAIN"|"SUPPRESSED"=false,reason="",retryAt:string|undefined;
   for(let i=0;i<parts.length;i++){
    const identity=publicationIdentity(claim,i),reservation=await input.store.reservePart({claim,part:i,identity});
@@ -66,7 +66,25 @@ export async function processCanonicalPublicationBatch(input:{store:PublicationS
    else if(sent.kind==="permanent"){failed="DEAD";reason=sent.reason;await input.store.finishPart({deliveryId:reservation.deliveryId,state:"DEAD",reason});break}
    else {failed="UNCERTAIN";reason=sent.reason;await input.store.finishPart({deliveryId:reservation.deliveryId,state:"UNCERTAIN",reason});break}
   }
-  const state=failed==="SUPPRESSED"?"SUPPRESSED":failed==="DEAD"?"DEAD":failed?"RETRY":"SENT";await input.store.finishClaim({claim,state,reason:reason||undefined,nextAttemptAt:failed==="UNCERTAIN"?undefined:retryAt});results.push({id:claim.id,state,detail:failed||undefined});
+  const state=failed==="SUPPRESSED"?"SUPPRESSED":failed==="DEAD"?"DEAD":failed?"RETRY":"SENT";await input.store.finishClaim({claim,state,reason:reason||undefined,nextAttemptAt:failed==="UNCERTAIN"?undefined:retryAt});return {id:claim.id,state,detail:failed||undefined};
+ };
+ // Independent subscriber channels can send simultaneously. Keep each
+ // room in claim order, including all parts and parent receipts. Mixed
+ // and administrative batches retain their cross-channel dependencies.
+ if(claims.length>1&&claims.every(c=>c.eventType==='AI_OPPORTUNITY'&&['free','vip_crypto','vip_forex_gold'].includes(c.destination))){
+  const rooms=new Map<PublicationAudience,number[]>();
+  claims.forEach((c,index)=>{
+   const queue=rooms.get(c.destination)??[];
+   queue.push(index);rooms.set(c.destination,queue);
+  });
+  const sent:Awaited<ReturnType<typeof deliver>>[]=[];
+  const workers=await Promise.allSettled([...rooms.values()].map(async queue=>{
+   for(const index of queue)sent[index]=await deliver(claims[index]);
+  }));
+  for(const w of workers)if(w.status==='rejected')throw w.reason;
+  return sent;
  }
+ const results=[];
+ for(const claim of claims)results.push(await deliver(claim));
  return results;
 }

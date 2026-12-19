@@ -47,9 +47,10 @@ function fixture(provider:'BYBIT'|'BINANCE',ai=true){
   if(expireAfterTruth)capacity.expiresAt=iso(Date.now()-1);
   return {data:'truth',error:null};
  }};
- const request=async(method:string,path:string,_params:any)=>{
+ const timing:{request_started_at?:string;acknowledged_at?:string}={};
+ const request=async(method:string,path:string,_params:any,onSend?:()=>void)=>{
   requests.push({method,path});
-  if(method==='POST'){assert.equal(truth.length,1);return {orderId:'native-order'};}
+  if(method==='POST'){assert.equal(truth.length,1);if(provider==='BYBIT')onSend?.();return {orderId:'native-order'};}
   if(path==='/v5/market/tickers')return {category:'linear',list:[ticker('BTCUSDT',Date.now())],_bybit_response_time:Date.now()};
   if(path==='/v5/market/instruments-info')return {category:'linear',list:[instrument('BTCUSDT')]};
   if(path==='/v5/position/list')return {list:[],nextPageCursor:'',...(positionEvidence.omitTimestamp?{}:{_bybit_response_time:Date.now()-positionEvidence.ageMs})};
@@ -62,8 +63,8 @@ function fixture(provider:'BYBIT'|'BINANCE',ai=true){
   assertAiCryptoNativeEntryCapacity,assertAiNativeCapacityFresh,activeQuarantine:async()=>false,
   immutableAiManagement:()=>ai?{schema:'ai-execution-management/v1'}:null,readAiTrackedProtectionOrders:async()=>[],
   bybitRequest:request,binanceRequest:request,
- })(db,plan);
- return {account,decision,scoped,capabilities,capacity,positionEvidence,requests,truth,expireBeforeSend:()=>{expireAfterTruth=true;},send:()=>transport.send('SUBMIT_ENTRY',{symbol:'BTCUSDT',...(provider==='BYBIT'?{qty:1}:{quantity:1})},'entry')};
+ })(db,plan,timing);
+ return {timing,account,decision,scoped,capabilities,capacity,positionEvidence,requests,truth,expireBeforeSend:()=>{expireAfterTruth=true;},send:()=>transport.send('SUBMIT_ENTRY',{symbol:'BTCUSDT',...(provider==='BYBIT'?{qty:1}:{quantity:1})},'entry')};
 }
 
 test('Bybit actual AI transport rejects missing or stale native position timestamps before recording or sending',async()=>{
@@ -71,7 +72,7 @@ test('Bybit actual AI transport rejects missing or stale native position timesta
   const f=fixture('BYBIT');Object.assign(f.positionEvidence,patch);
   const result=await f.send();
   assert.equal(result.outcome,'REJECTED');assert.equal(result.error.message,'BYBIT_POSITION_RESPONSE_STALE');
-  assert.equal(f.truth.length,0);assert.equal(f.requests.some(call=>call.method==='POST'),false);
+  assert.equal(f.truth.length,0);assert.equal(f.requests.some(call=>call.method==='POST'),false);assert.deepEqual(f.timing,{});
  }
 });
 
@@ -80,12 +81,13 @@ for(const provider of ['BYBIT','BINANCE'] as const){
   const f=fixture(provider,ai),result=await f.send();
   assert.equal(result.outcome,'ACKNOWLEDGED',result.error?.message);assert.equal(f.truth.length,1);
   assert.equal(f.requests.filter(call=>call.method==='POST').length,1);assert.equal(f.account.is_operational,false);
+  if(provider==='BYBIT')assert.ok(Date.parse(f.timing.request_started_at!)<=Date.parse(f.timing.acknowledged_at!));
  });
  test(`${provider} actual transport blocks unverified, disabled or unhealthy customers even if designated diagnostic`,async()=>{
   for(const patch of [{credentials_verified_at:null},{credentials_verified_at:undefined},{enabled:false},{execution_enabled:false},{provider_health:'degraded'},{provider_health:'unknown'}]){
    const f=fixture(provider);Object.assign(f.account,patch,{is_operational:true});
    const result=await f.send();assert.equal(result.outcome,'REJECTED');assert.equal(result.error.message,'PROVIDER_ROUTE_NOT_READY');
-   assert.equal(f.truth.length,0);assert.equal(f.requests.some(call=>call.method==='POST'),false);
+   assert.equal(f.truth.length,0);assert.equal(f.requests.some(call=>call.method==='POST'),false);assert.deepEqual(f.timing,{});
   }
  });
  test(`${provider} customer readiness retains permission, intent, symbol and final native-proof freshness gates`,async()=>{

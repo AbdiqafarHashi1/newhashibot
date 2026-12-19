@@ -1,3 +1,4 @@
+import {runCanonicalPublicationWorker} from '../_shared/canonical-publication-runtime.ts';
 import {signalBotToken} from '../_shared/signal-service-settings.ts';
 import {loadSignalRuntimeSettings,effectiveSignalMarkets,runSignalDiscoveryLane} from '../_shared/signal-runtime-settings.ts';
 import {loadAiConsumerCatalog} from '../_shared/ai-consumer-catalog.ts';
@@ -2874,7 +2875,6 @@ Deno.serve(async (req: Request) => {
       const effectiveOrder = signalEnableForexEnv ? [C2_FOREX_PROVIDER] : [];
       return new Response(JSON.stringify({
         success: true,
-        provider: C2_FOREX_PROVIDER,
         signal_forex_provider: forexReader?.provider ?? 'not_selected',
         signal_forex_environment: forexReader?.provider === 'oanda' ? forexReader.identity.split(':')[1] : null,
         signal_forex_configuration_error: forexReader?.configurationError ?? null,
@@ -2885,7 +2885,7 @@ Deno.serve(async (req: Request) => {
         signal_enable_forex: signalEnableForexEnv,
         forex_disabled: !signalEnableForexEnv,
         forex_disabled_for_mvp: !signalEnableForexEnv,
-        ...(signalEnableForexEnv ? { configured_provider: configuredProvider, fallbacks: [] as string[], demo_fallback: false, runtime_provider_policy: "mt5_durable_only_no_fallback" } : forexDisabledSummary()),
+        ...(signalEnableForexEnv ? { provider: C2_FOREX_PROVIDER, configured_provider: configuredProvider, fallbacks: [] as string[], demo_fallback: false, runtime_provider_policy: "mt5_durable_only_no_fallback" } : forexDisabledSummary()),
         effective_provider_order: effectiveOrder,
         canonical_symbols: FOREX_RUNTIME_SYMBOLS,
         canonical_instruments: FOREX_RUNTIME_INSTRUMENTS,
@@ -3034,6 +3034,9 @@ Deno.serve(async (req: Request) => {
             calendarUrl: Deno.env.get('VIP_FX_CALENDAR_URL'),
             forexResearchShadow: Deno.env.get('VIP_FX_RESEARCH_SHADOW') === 'TRUE',
             feedIdentity: Deno.env.get('MT5_MARKET_DATA_FEED_ID'), signalForexReader };
+          // Reuse the canonical text worker in this already warm server
+          // invocation. Its database leases also fence the scheduled backup.
+          const notify=()=>runCanonicalPublicationWorker(supabase,{workerId:'signal-'+crypto.randomUUID(),limit:8});
           const runCombined=async(mode:'SHADOW'|'PUBLISH')=>{
             const {native,legacy:result,proposed,selected,review,scout,discovery}=await coordinateVipBatches<
               Awaited<ReturnType<typeof runNativeSignalBatch>>, Awaited<ReturnType<typeof runVipBatch>>
@@ -3046,7 +3049,7 @@ Deno.serve(async (req: Request) => {
                 requireReview:aiReviewRequired,catalog:consumerCatalog,
                 scope:'VIP_SIGNAL_SELECTION',pipelineMode:mode,scannerRunId:run.id,
                 forexSource:signalForexReader?{identity:signalForexReader.identity,provider:signalForexReader.provider,priceBasis:signalForexReader.priceBasis??''}:undefined}),
-                discover:()=>discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime}),
+                discover:()=>discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,notify}),
                 occupied:mode==='PUBLISH'?()=>aiOpportunityOccupiedSymbols(supabase):undefined,
                 scout:aiConfiguration?.program.mode==='OFF'?(observations,candidates)=>scoutScannerOpportunities(supabase,observations,candidates,{scope:'VIP_OPPORTUNITY_DISCOVERY',pipelineMode:mode,scannerRunId:run.id}):undefined}:{catalog:consumerCatalog,loadCurrentCatalog:()=>loadAiConsumerCatalog(supabase)});
             return {...result,symbols:Math.max(result.symbols,native.symbols),candles:result.candles+native.candles,
@@ -3054,7 +3057,7 @@ Deno.serve(async (req: Request) => {
           };
           const batch = await runSignalDiscoveryLane(scopedRuntime, {
             aiOnly:async()=>{
-              const collaboration=await discoverStrategyGptOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,drain:async()=>{
+              const collaboration=await discoverStrategyGptOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,notify,drain:async()=>{
                 const {error}=await supabase.functions.invoke('account-signal-authorization',{headers:internalFunctionHeaders(),body:{action:'drain_ai'}});
                 if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
               }});
@@ -3062,7 +3065,7 @@ Deno.serve(async (req: Request) => {
               // context defers the original paid call to the next scheduled pass
               // instead of placing two long paid requests on the same deadline.
               const discovery=collaboration.context.paidAttempted?{status:'HELD',reason:'AI_CONTEXT_REFRESH_PASS',created:0}:
-                await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,
+                await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,notify,
                 drain:async()=>{
                   const {error}=await supabase.functions.invoke('account-signal-authorization',{headers:internalFunctionHeaders(),body:{action:'drain_ai'}});
                   if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');

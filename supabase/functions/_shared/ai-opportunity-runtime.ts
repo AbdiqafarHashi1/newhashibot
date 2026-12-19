@@ -1,3 +1,4 @@
+import {signalWakeup} from './signal-wakeup.ts';
 import {parseAiOpportunitySourceUse,sameAiOpportunitySourceUse} from './ai-source-use.ts';
 import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
 import {allowAlternate,alternateEvidence,compareSources,type AlternateContext} from './opportunity-fallback.ts';
@@ -55,7 +56,8 @@ export async function aiOpportunityOccupiedSymbols(db:any):Promise<ReadonlySet<s
  const rows=await data(db.from('ai_opportunity_plans').select('plan').eq('mode','PUBLISH').in('status',['WATCH','ARMED','ACTIVE']),'AI_OPPORTUNITY_OCCUPANCY_UNAVAILABLE');
  return new Set((rows??[]).map((r:any)=>r.plan?.market+':'+r.plan?.symbol));
 }
-export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;generate?:typeof generateAiOpportunities;drain?:(projected:number)=>Promise<void>;runtime?:SignalRuntimeSettings}={}){
+export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;generate?:typeof generateAiOpportunities;notify?:()=>Promise<unknown>;drain?:(projected:number)=>Promise<void>;runtime?:SignalRuntimeSettings}={}){
+ const messages=signalWakeup(options.notify,()=>console.warn('AI_PUBLICATION_WORKER_UNAVAILABLE'));
  const clock=options.now??Date.now,now=clock();let run:any;let input:any;let saveLateMarketReceipt:(()=>Promise<void>)|undefined;
  try{
   const {program,roster}=await loadAiOpportunityProgram(db);
@@ -191,16 +193,20 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
    }
    // A private source can project to its bound demo account. It never creates
    // a subscriber event; SQL also retains this prohibition for later retries.
-   if(!privateDemo)await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+   if(!privateDemo){
+    const queued=await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+    if(program.mode==='PUBLISH'&&Number(queued)>0)messages.wake();
+   }
   }
   if(projected>0&&options.drain)await options.drain(projected);
   return {status:finished.state,created:finished?.opportunity_ids?.length??0,
    confirmed:plans.filter(x=>finished?.opportunity_ids?.includes(x.plan.id)&&x.plan.decision?.entryKind==='IMMEDIATE').length,
    candles:histories.reduce((n,h)=>n+h.acquired.reduce((total,a)=>total+a.bars.length,0),0),coverage:input.coverage,generationId:result.response.generationId};
  }catch(error){const reason=code(error);if(run)await db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:null,p_plans:[],p_response:null,p_reason:reason});return {status:'HELD',reason,created:0,...(input?{coverage:input.coverage}:{})};}
- finally{try{await saveLateMarketReceipt?.();}catch{console.warn('AI_MARKET_RECEIPT_FAILED');}}
+ finally{await messages.join();try{await saveLateMarketReceipt?.();}catch{console.warn('AI_MARKET_RECEIPT_FAILED');}}
 }
-export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;drain?:(projected:number)=>Promise<void>;runtime?:SignalRuntimeSettings}={}){
+export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;notify?:()=>Promise<unknown>;drain?:(projected:number)=>Promise<void>;runtime?:SignalRuntimeSettings}={}){
+ const messages=signalWakeup(options.notify,()=>console.warn('AI_PUBLICATION_WORKER_UNAVAILABLE'));
  const clock=options.now??Date.now,now=clock(),results:any[]=[];let projected=0;
  const {program}=await loadAiOpportunityProgram(db);
  const rows=await data(db.from('ai_opportunity_plans').select('*').in('status',['WATCH','ARMED','ACTIVE']).order('updated_at').limit(100),'AI_OPPORTUNITY_TRACKING_UNAVAILABLE');
@@ -209,6 +215,10 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
  try{market=await loadSharedBybitMarketContext(db,symbols);}catch{nativeFailure='AI_MARKET_CONTEXT_REQUIRED';}
  const prior=market?.health.BYBIT,windows=new CandleWindows(market?.windows??{}),queue=new PublicMarketQueue('BYBIT',options.fetcher??fetch,clock,prior);
  const reader=createAiOpportunityFeed(db,{queue,windows,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
+ const publish=async(row:any)=>{
+  const queued=await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+  if(row.mode==='PUBLISH'&&Number(queued)>0)messages.wake();
+ };
  for(const row of rows??[]){try{
   const plan=row.plan as AiOpportunityPlan,state=row.state as AiOpportunityState;validateAiOpportunityPlan(plan);validateAiOpportunityState(plan,state);
   if(row.plan_hash!==plan.provenance.planHash||row.version!==state.version||row.status!==state.status||!await verifyAiOpportunityPlanHash(plan))throw Error('AI_OPPORTUNITY_PERSISTED_HASH_INVALID');
@@ -233,12 +243,12 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
   // Publication is still retried so a failed initial enqueue cannot lose a watch.
   if(rows.length<100&&(state.status==='WATCH'||state.status==='ACTIVE'&&now>aiTime(state.entryObservedAt)+90000)&&advanced.state.status===state.status&&advanced.events.length===0&&
    canonicalAiValue({...state,version:0,evaluatedAt:''})===canonicalAiValue({...advanced.state,version:0,evaluatedAt:''})){
-   await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+   await publish(row);
    results.push({id:row.id,status:state.status,events:[],hold:state.holdReason,persistence:'UNCHANGED'});continue;
   }
   const saved=await data(db.rpc('advance_ai_opportunity',{p_opportunity_id:row.id,p_plan_hash:row.plan_hash,p_expected_version:row.version,p_state:advanced.state,p_events:advanced.events}),'AI_OPPORTUNITY_STATE_COMMIT_UNAVAILABLE');
   if(saved?.state!=='SAVED'){results.push({id:row.id,status:saved?.state??'HELD'});continue;}
-  await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
+  await publish(row);
   // Persisted source admission is mandatory; the execution projection has its own current account authorization.
   const executionSource=plan.origin==='AI_ORIGIN'||plan.source.source===BYBIT_SOURCE&&plan.source.provider==='BYBIT'&&plan.source.instrumentType==='USDT_PERPETUAL'&&plan.decision?.schema==='bybit-decision/v1';
   if(executionSource&&entriesAllowed&&advanced.state.status==='ACTIVE'&&row.mode==='PUBLISH'){
@@ -256,6 +266,6 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
   try{await data(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:failed?{BYBIT:{...queue.receipt,status:'DEGRADED'}}:{}}),'AI_MARKET_RECEIPT_FAILED');}
   catch(error){unsavedProviderHold=failed;results.push({status:'HELD',reason:code(error)});}
  }
- if(projected>0&&options.drain&&!unsavedProviderHold)await options.drain(projected);
+ try{if(projected>0&&options.drain&&!unsavedProviderHold)await options.drain(projected);}finally{await messages.join();}
  return {results,projected};
 }

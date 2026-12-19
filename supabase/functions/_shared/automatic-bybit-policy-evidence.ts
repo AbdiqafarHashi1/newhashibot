@@ -94,12 +94,20 @@ export async function readBybitDemoPolicyInputs(db:any,a:any,symbol:string,reque
 export async function prepareAutomaticBybitEvidence(db:any,loaded:any,now=Date.now()){
  const id=loaded.account;if(String(id.provider).toUpperCase()!=='BYBIT')return;
  const owned=await db.from('connected_execution_accounts').select('*').eq('id',id.id).eq('customer_id',id.customer_id).single();if(owned.error||!owned.data)throw Error('ACCOUNT_OWNERSHIP_REQUIRED');const a=owned.data;
- const tracking=await db.rpc('track_current_provider_risk',{p_customer:a.customer_id,p_account:a.id});if(tracking.error||tracking.data?.state!=='READY')throw Error('ACCOUNT_BASELINE_NOT_READY');
- const native=await readBybitDemoPolicyInputs(db,a,loaded.signal.symbol);
- let nativeAi:AiCryptoNativeInputs|undefined,trackedOrders:any[]|undefined,profitCycle:any=null,hyro:any=null;
- if(isAiExecutionSelected(a)){
+ // Only read in parallel after the exact account has been resolved. All
+ // four results are still mandatory before evidence can be persisted.
+ const aiSelected=isAiExecutionSelected(a);
+ const [tracking,native,trackedOrders,errors]=await Promise.all([
+  db.rpc('track_current_provider_risk',{p_customer:a.customer_id,p_account:a.id}),
+  readBybitDemoPolicyInputs(db,a,loaded.signal.symbol),
+  aiSelected?readAiTrackedProtectionOrders(db,a):undefined,
+  db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString()),
+ ]);
+ if(tracking.error||tracking.data?.state!=='READY')throw Error('ACCOUNT_BASELINE_NOT_READY');
+ if(errors.error||!Number.isInteger(errors.count))throw Error('SCOPED_RUNTIME_ERRORS_UNAVAILABLE');
+ let nativeAi:AiCryptoNativeInputs|undefined,profitCycle:any=null,hyro:any=null;
+ if(aiSelected){
   const owner=parseAiExecutionAccountPolicy(a.policy_overrides.ai_execution);
-  trackedOrders=await readAiTrackedProtectionOrders(db,a);
   if(isHyroInstantRules(a.policy_overrides?.approved_prop_rules)){
    hyro=await refreshHyroInstantReview(db,a,Date.now());
    const actualCycle=await db.from('hyro_instant_cycles').select('*').eq('id',hyro.evidence.cycle_id).eq('execution_account_id',a.id).eq('customer_id',a.customer_id).maybeSingle();
@@ -112,7 +120,6 @@ export async function prepareAutomaticBybitEvidence(db:any,loaded:any,now=Date.n
   const baseline=owner.personal_capital?.baselineAt??profitCycle?.baseline_observed_at??tracking.data.tracking.inception_at;
   nativeAi=await readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof,fetch,baseline,native.instrument);
  }
- const errors=await db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString());if(errors.error||!Number.isInteger(errors.count))throw Error('SCOPED_RUNTIME_ERRORS_UNAVAILABLE');
  const evidence=assembleFlatBybitEvidence({account:a,proof:tracking.data.proof,tracking:tracking.data.tracking,policy:loaded.policy,symbol:loaded.signal.symbol,...native,nativeAi,trackedOrders,profitCycle,hyro,recentRuntimeFailures:errors.count},Date.now());
  const c=evidence.contract_specification,stamp=new Date().toISOString();const cache=await db.from('provider_symbol_cache').upsert({provider:'bybit',environment:a.environment,symbol:c.symbol,status:'TRADING',tick_size:c.tick_size,step_size:c.quantity_step,qty_step:c.quantity_step,min_qty:c.minimum_quantity,min_notional:c.minimum_notional,base_asset:native.instrument.baseCoin??null,quote_asset:'USDT',raw_exchange_info:native.instrument,last_synced_at:stamp,updated_at:stamp},{onConflict:'provider,symbol'});if(cache.error)throw Error('BYBIT_NATIVE_RULE_PERSISTENCE_REQUIRED');
  return recordObservedAccountPolicyEvidence(db,evidence);
