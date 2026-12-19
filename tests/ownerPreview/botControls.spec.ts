@@ -9,7 +9,7 @@ const secondAccountId = '44444444-4444-4444-8444-444444444444';
 // Render the production component with local authority receipts. All network
 // traffic is blocked; no customer, provider or administrator session is used.
 async function mount(page: Page, options: Record<string, unknown> = {}) {
-  const bundle = await build({bundle: true, write: false, jsx: 'automatic', define: {'process.env.NODE_ENV': '"production"'},
+  const bundle = await build({bundle: true, write: false, metafile: true, jsx: 'automatic', define: {'process.env.NODE_ENV': '"production"'},
     stdin: {loader: 'tsx', resolveDir: process.cwd(), contents: `
       import {createRoot} from 'react-dom/client';
       import {useState} from 'react';
@@ -25,7 +25,8 @@ async function mount(page: Page, options: Record<string, unknown> = {}) {
       }
       createRoot(document.getElementById('root')).render(<App/>);
     `}, plugins: [{name: 'local-authority', setup(builder) {
-      builder.onResolve({filter: /lib\/supabase$/}, () => ({path: 'supabase', namespace: 'fixture'}));
+      // AccountSnapshot imports ../../lib/supabase, while phaseHApi uses ./supabase.
+      builder.onResolve({filter: /\/supabase$/}, () => ({path: 'supabase', namespace: 'fixture'}));
       builder.onLoad({filter: /.*/, namespace: 'fixture'}, () => ({contents: `
         export const supabase={
           functions:{invoke:async(name,{body})=>{
@@ -56,6 +57,7 @@ async function mount(page: Page, options: Record<string, unknown> = {}) {
         };
       `}));
     }}]});
+  expect(Object.keys(bundle.metafile.inputs)).not.toContain('src/lib/supabase.ts');
   await page.route('**/*', route => route.abort());
   await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#09090b"><div id="root"></div></body>');
   if (process.env.BOT_CONTROL_CSS) await page.addStyleTag({path: process.env.BOT_CONTROL_CSS});
