@@ -47,9 +47,9 @@ async function readExactBybitOrders(request:AiNativeRequest,path:string,params:R
 export function createAiCryptoNativeVenue(provider:'BINANCE'|'BYBIT',request:AiNativeRequest):AiCryptoVenue {
   return {
     ...(provider==='BYBIT'?{externalExits:(entry:AiCryptoOrder,known:AiCryptoOrder[],remaining:number,at:number)=>bybitExternalExits(request,entry,known,remaining,at)}:{}),
-    async position(symbol){
+    async position(symbol,managedDemoFill){
       const response=provider==='BINANCE'?await request('GET','/fapi/v2/positionRisk',{symbol}):
-        await readBybitPositionPages(cursor=>request('GET','/v5/position/list',{category:'linear',symbol,...(cursor?{cursor}:{})}),{symbol,oneWay:true});
+        await readBybitPositionPages(cursor=>request('GET','/v5/position/list',{category:'linear',symbol,...(cursor?{cursor}:{})}),{symbol,oneWay:true,demo:!!managedDemoFill,managedDemoFill});
       const rows=provider==='BINANCE'?response:response.list;
       requireValue(Array.isArray(rows),'AI_NATIVE_POSITION_SNAPSHOT_REQUIRED');
       requireValue(rows.every((r:Row)=>r.symbol===symbol&&Number.isFinite(number(provider==='BINANCE'?r.positionAmt:r.size))),'AI_NATIVE_POSITION_SNAPSHOT_INVALID');

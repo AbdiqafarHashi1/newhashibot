@@ -1,12 +1,12 @@
 {
   "schema": "hashibot-bolt-deployment/v1",
-  "sourceCommit": "b40e7fb1435441b0e3148045e8681087986de76c",
-  "sourceTree": "28d035a86b3cd88e96e43ccff2861799e727dcdb",
+  "sourceCommit": "d4b8270b770f16a549a1541f85647c48e43e487c",
+  "sourceTree": "e42d7b6162d7bdb1eab38f60400c8cd20785117c",
   "purpose": "Bolt hosting source snapshot; never merge archive omissions back into main.",
-  "archiveRecovery": "https://github.com/AbdiqafarHashi1/newhashibot/tree/b40e7fb1435441b0e3148045e8681087986de76c/docs/research",
+  "archiveRecovery": "https://github.com/AbdiqafarHashi1/newhashibot/tree/d4b8270b770f16a549a1541f85647c48e43e487c/docs/research",
   "omissionRule": "Only docs/research/**/*.json.gz, **/*.tar.gz and **/*.zip; summaries, CSVs, licenses and all public files retained.",
-  "sourceBytes": 195552277,
-  "retainedSourceBytes": 91022160,
+  "sourceBytes": 195555098,
+  "retainedSourceBytes": 91024981,
   "excludedBytes": 104530117,
   "retainedFileCount": 4527,
   "excluded": [

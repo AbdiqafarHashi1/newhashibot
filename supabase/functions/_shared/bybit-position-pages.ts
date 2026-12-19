@@ -2,7 +2,8 @@ import {collectBybitPages} from './bybit-managed-protection.ts';
 
 type Fields=Record<string,any>;
 type Read=(cursor?:string)=>Promise<Fields>;
-type Options={demo?:boolean;symbol?:string;oneWay?:boolean;now?:()=>number;maxPages?:number};
+export type ManagedDemoFill={side:'BUY'|'SELL';quantity:number;price:number};
+type Options={demo?:boolean;managedDemoFill?:ManagedDemoFill;symbol?:string;oneWay?:boolean;now?:()=>number;maxPages?:number};
 function requireTruth(value:unknown,reason:string):asserts value {if(!value)throw Error(reason);}
 const number=(value:unknown):number|null=>(typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))?Number(value):null;
 const positive=(value:unknown)=>{const n=number(value);return n!==null&&n>0;};
@@ -40,12 +41,18 @@ export async function readBybitPositionPages(read:Read,options:Options={}){
     requireTruth(!!cursor&&index===0&&lastBoundary===key,'BYBIT_POSITION_NON_BOUNDARY_DUPLICATE');
     const priorSize=number(prior.size),flat=priorSize===0&&size===0;
     // Bybit Demo can append an uninitialized, empty default slot after
-    // the actual flat record. Only ignore that terminal sentinel, never a
-    // second timestamped record, active exposure, or a protected position.
-    if(options.demo && options.symbol===raw.symbol && options.oneWay && flat &&
+    // a real position. For management only, require the prior active row
+    // to match the already verified native fill. Never discard an active
+    // row, a timestamped change, or any attached protection.
+    const fill=options.managedDemoFill;
+    const managed=fill && priorSize!==null && priorSize>0 && priorSize<=fill.quantity &&
+       Number.isSafeInteger(prior.seq) && prior.seq>=0 && prior.side.toUpperCase()===fill.side &&
+       number(prior.avgPrice)===fill.price && positive(fill.price) && positive(fill.quantity);
+    if(options.demo && options.symbol===raw.symbol && options.oneWay && size===0 &&
+       (flat&&prior.side===''||managed) &&
        page.list.length===1 && page.nextPageCursor==='' && raw.seq===-1 &&
        raw.createdTime==='' && raw.updatedTime==='' && raw.positionStatus==='' &&
-       raw.markPrice==='' && raw.avgPrice==='' && raw.side==='' && prior.side==='' &&
+       raw.markPrice==='' && raw.avgPrice==='' && raw.side==='' &&
        prior.positionStatus==='Normal' && positive(prior.createdTime) && positive(prior.updatedTime) &&
        positive(prior.markPrice) && positive(prior.leverage) && positive(raw.leverage) &&
        prior.riskId===raw.riskId && positive(raw.riskLimitValue) && raw.riskLimitValue===prior.riskLimitValue &&
