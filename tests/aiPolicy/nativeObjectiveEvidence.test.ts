@@ -217,7 +217,7 @@ test('actual native reader signs exact account fee/history reads and rejects mis
     if (u.host === 'api.kraken.com') return Response.json({ error: [], result: { USDTZUSD: [['0.99', '1', (now - 1000) / 1000, 'b', 'l', '', 42]], last: '42' } });
     assert.equal(u.origin, 'https://api-demo.bybit.com'); assert.equal(init?.method, 'GET'); assert.equal(init?.redirect, 'error'); assert.ok((init?.headers as Record<string, string>)['X-BAPI-SIGN']);
     let result: any;
-    if (u.pathname.endsWith('/tickers')) result = { list: [{ symbol: u.searchParams.get('symbol'), bid1Price: '99.9', ask1Price: '100.1',fundingRate:'0.0001',nextFundingTime:String(now+3600000) }] };
+    if (u.pathname.endsWith('/tickers')) result = { list: [{ symbol: u.searchParams.get('symbol'), bid1Price: '99.9', ask1Price: '100.1',bid1Size:'132.4',ask1Size:'26.7',fundingRate:'0.0001',nextFundingTime:String(now+3600000) }] };
     else if (u.pathname.endsWith('/fee-rate')) result = { list: [{ symbol: u.searchParams.get('symbol'), takerFeeRate: missing ? undefined : '0.0006' }] };
     else if (u.pathname.endsWith('/risk-limit')) result = { list: [{ symbol: 'BTCUSDT', riskLimitValue: '1000000', maxLeverage: '20' }] };
     else if (u.pathname.endsWith('/execution/list')&&!u.searchParams.has('startTime')) {
@@ -236,6 +236,9 @@ test('actual native reader signs exact account fee/history reads and rejects mis
     aiSourceVersion:x.account.policy_overrides.ai_execution.version,providerAccountIdentity:x.account.provider_account_identity,accountPolicyVersion:x.account.policy_version};
   calls.length=0;
   const sample=await readAiCryptoNativeInputs(db,x.account,'BTCUSDT',x.proof,request,undefined,x.instrument,approval);
+  assert.equal(sample.quote.bidSize,132.4);
+  assert.equal(sample.quote.askSize,26.7);
+  assert.ok(!('bidSize' in r.quote)&&!('askSize' in r.quote));
   assert.equal(sample.cost.source,'SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK');
   assert.equal(sample.conversion,null);
   assert.ok(sample.cost.sourceIds.some(s=>s.includes(':0.00055:budget:0.0006')));

@@ -173,6 +173,15 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   let riskAmount=Math.min(c.balance*Number(x.assignment?.risk_preference??x.policy?.max_risk_per_trade_pct)/100,Number(evidence.state==='VERIFIED'?evidence.evidence.riskHeadroomAmount:0));
   let maxMargin=c.free_margin-reserved.margin,maxNotional=spec.kind==='CRYPTO'?spec.maximum_notional*(spec.quote_to_account_conversion??1):c.balance*Number(x.policy.max_leverage_allowed),maxPositions=capacity.maximumPositions,maxLeverage=Math.min(x.policy.max_leverage_allowed,spec.maximum_leverage);
   if(mirror&&spec.kind==='CRYPTO')maxLeverage=Math.min(maxLeverage,cost.bracketMaximumLeverage);
+  if(mirror&&spec.kind==='CRYPTO'&&plan.market==='crypto'){
+   // Size before signing the plan. Leave half the visible side for book
+   // movement unless the smallest valid entry and exits need more. The
+   // allocator still rounds down and dispatch checks the entire size again.
+   const depth=plan.side==='buy'?quote.askSize:quote.bidSize;
+   if(!positive(depth)||!positive(minimum)||depth<minimum)throw Error('AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT');
+   const available=Math.max(minimum,depth/2);
+   maxNotional=Math.min(maxNotional,available*notionalPerQuantity);
+  }
   if(scope.accountMode==='PERSONAL'){
    if(!policy.personal_capital||!raw.personalCapital)throw Error('AI_PERSONAL_CAPITAL_BASELINE_REQUIRED');
    const pc=structuredClone(raw.personalCapital) as PersonalCapitalInput;pc.approval=policy.personal_capital;if(mirror)pc.demoSignalSampling=mirror;

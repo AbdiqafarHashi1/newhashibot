@@ -42,8 +42,29 @@ function fixture(failed=false,finish=true,options:{cached?:boolean;blockedForMs?
   if(rateLimit)return new Response('',{status:429,headers:{'Retry-After':'120'}});
   return Response.json({retCode:failed?10001:0,time:now,result:{category:'linear',symbol:'BTCUSDT',list}});
  };
- return {run:()=>observeStrategyGptComparisons(db,{now:()=>now,fetcher}),advance:(ms=1000)=>{now+=ms;},recover:()=>{rateLimit=false;},writes,receipts,calls,paths,limits,candidate,market};
+ return {run:()=>observeStrategyGptComparisons(db,{now:()=>now,fetcher}),advance:(ms=1000)=>{now+=ms;},recover:()=>{rateLimit=false;},writes,receipts,calls,paths,limits,candidate,market,row};
 }
+
+test('crypto confirmation metadata does not change the baseline economics on approved or held setups',async()=>{
+ for(const reasons of [[],['CRYPTO_WEAK_TRIGGER_CLOSE']]){
+  const f=fixture(),a=f.row.baseline_admission;
+  a.confirmation={schema:'crypto-signal-confirmation/v1',contextDecision:'APPROVE',reasons};
+  const before=structuredClone(a);
+  await f.run();
+  assert.equal(f.writes[0].p_outcome.state,'TP');
+  assert.deepEqual(a,before);
+ }
+});
+
+test('comparison with confirmation still rejects changed costs and unknown admission fields',async()=>{
+ for(const patch of [{modeledCostPerUnit:0},{extraReceipt:true}]){
+  const f=fixture();
+  Object.assign(f.row.baseline_admission,{confirmation:{schema:'crypto-signal-confirmation/v1',contextDecision:'HOLD',reasons:[]}},patch);
+  await f.run();
+  assert.equal(f.writes[0].p_outcome.reason,'STRATEGY_COMPARISON_ADMISSION_CHANGED');
+  assert.equal(f.writes[0].p_outcome.netR,null);
+ }
+});
 
 test('comparison observer strips native receipt metadata and records the immutable reference target without any execution call',async()=>{
  const f=fixture(),out=await f.run();assert.equal(out.state,'COMPLETE');assert.equal(out.observed,1);assert.equal(out.finished,1);

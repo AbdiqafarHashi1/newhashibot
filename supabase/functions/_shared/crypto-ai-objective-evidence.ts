@@ -189,7 +189,12 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
   // The smallest bracket is an actual conservative provider limit, never an invented leverage cap.
   const first = [...bracketRows].sort((a, b) => Number(a.notionalCap ?? a.riskLimitValue) - Number(b.notionalCap ?? b.riskLimitValue))[0];
   const maxNotional = positive(first.notionalCap ?? first.riskLimitValue, 'BRACKET_NOTIONAL'), maxLeverage = positive(first.initialLeverage ?? first.maxLeverage, 'BRACKET_LEVERAGE');
-  return { quote: { price: (bid + ask) / 2, bid, ask, observedAt: at, identity: `${provider.toUpperCase()}:${account.environment}:${symbol}:USDT_PERPETUAL`, priceBasis: 'BID_ASK', instrumentType: 'USDT_PERPETUAL', quoteCurrency: 'USDT' },
+  // Retain the size from the same authenticated ticker, never the scanner's book.
+  const depth = mirror ? {
+    bidSize: n(provider === 'binance' ? quoteRow.bidQty : quoteRow.bid1Size, 'BID_SIZE'),
+    askSize: n(provider === 'binance' ? quoteRow.askQty : quoteRow.ask1Size, 'ASK_SIZE'),
+  } : {};
+  return { quote: { price: (bid + ask) / 2, bid, ask, ...depth, observedAt: at, identity: `${provider.toUpperCase()}:${account.environment}:${symbol}:USDT_PERPETUAL`, priceBasis: 'BID_ASK', instrumentType: 'USDT_PERPETUAL', quoteCurrency: 'USDT' },
     cost: { receiptId: `${provider}:${demoCost?'demo-taker-budget':'native-fee'}:${symbol}:${at}`, observedAt: at, costPerQuantity: costsBySymbol[symbol], ...(provider==='bybit'?{funding:observedAiBybitFunding(symbol,quoteRow,bybitInstrument,at,Date.now())}:{}), minimumClosingQuantity: NaN, minimumClosingNotionalAmount: NaN,
       leverageStep: 1, minimumLeverage: 1, bracketMaximumLeverage: maxLeverage, bracketMaximumNotionalAmount: maxNotional, marginEvidenceId: `${provider}:native-bracket:${symbol}:${at}`, // Both paths require a signed account fee and a current native book.
       // The receipt records whether the fee was paid or quoted and the buffer.
