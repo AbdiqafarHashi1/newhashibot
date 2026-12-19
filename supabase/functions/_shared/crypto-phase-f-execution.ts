@@ -36,7 +36,27 @@ function decimals(increment: number): number { const text = increment.toString()
 function floorTo(value: number, increment: number): number { const scale = 10 ** decimals(increment); return Math.floor((value * scale + 1e-9) / (increment * scale)) * increment; }
 function roundTo(value: number, increment: number): number { const scale = 10 ** decimals(increment); return Math.round((value * scale) / (increment * scale)) * increment; }
 
-export function createCryptoSubmissionEnvelope(input: { lineage: CryptoPhaseDLineage; route: CryptoRouteTruth; deterministicClientOrderId: string; requestedPrice: number; now: string; maximumIntentAgeMs: number; maximumSymbolAgeMs: number }): Readonly<CryptoSubmissionEnvelope> {
+type DemoSampling = Pick<import('./ai-demo-signal-mirror.ts').AiDemoSignalMirrorScope,
+  'mode'|'accountId'|'customerId'|'provider'|'environment'|'approvedBy'>;
+
+// Certified demo orders have already been sized. Validate the exact grid and
+// preserve the approved decimal itself, including at the PostgreSQL boundary.
+function demoQuantity(scope: DemoSampling, route: CryptoRouteTruth, approved: number): number {
+  requireValue(scope.mode === 'SAMPLE_ALL_PUBLISHED' && scope.provider === route.provider &&
+    scope.environment === route.environment && scope.accountId === route.executionAccountId &&
+    scope.customerId === route.customerId && scope.approvedBy === route.customerId &&
+    ((route.provider === 'BYBIT' && route.environment === 'DEMO') ||
+     (route.provider === 'BINANCE' && route.environment === 'TESTNET')), 'DEMO_SUBMISSION_SCOPE_MISMATCH');
+  const [mantissa, exponent = '0'] = String(route.stepSize).split('e');
+  const scale = 10 ** Math.max(0, (mantissa.split('.')[1] ?? '').length - Number(exponent));
+  const step = Math.round(route.stepSize * scale);
+  const units = Math.round(approved * scale);
+  requireValue(Number.isSafeInteger(step) && step > 0 && step / scale === route.stepSize &&
+    Number.isSafeInteger(units) && units / scale === approved && units % step === 0, 'DEMO_APPROVED_QUANTITY_OFF_GRID');
+  return approved;
+}
+
+export function createCryptoSubmissionEnvelope(input: { lineage: CryptoPhaseDLineage; route: CryptoRouteTruth; demoSignalSampling?: DemoSampling; deterministicClientOrderId: string; requestedPrice: number; now: string; maximumIntentAgeMs: number; maximumSymbolAgeMs: number }): Readonly<CryptoSubmissionEnvelope> {
   const { lineage, route } = input;
   requireValue(lineage.decision === "ALLOW" || lineage.decision === "REDUCE", "PHASE_D_DECISION_NOT_EXECUTABLE");
   requireValue(Boolean(lineage.decisionId && lineage.intentId && lineage.signalId), "PHASE_D_LINEAGE_MISSING");
@@ -57,7 +77,7 @@ export function createCryptoSubmissionEnvelope(input: { lineage: CryptoPhaseDLin
   requireValue(Number.isFinite(lineage.approvedQuantity) && lineage.approvedQuantity > 0, "APPROVED_QUANTITY_INVALID");
   requireValue(Number.isFinite(lineage.authorizedRiskPct) && lineage.authorizedRiskPct > 0, "AUTHORIZED_RISK_INVALID");
   requireValue(Number.isFinite(input.requestedPrice) && input.requestedPrice > 0, "REQUESTED_PRICE_INVALID");
-  const quantity = floorTo(lineage.approvedQuantity, route.stepSize);
+  const quantity = input.demoSignalSampling ? demoQuantity(input.demoSignalSampling, route, lineage.approvedQuantity) : floorTo(lineage.approvedQuantity, route.stepSize);
   const price = roundTo(input.requestedPrice, route.tickSize);
   requireValue(quantity > 0 && quantity >= route.minimumQuantity, "MINIMUM_QUANTITY_NOT_MET");
   requireValue(quantity * price >= route.minimumNotional, "MINIMUM_NOTIONAL_NOT_MET");
