@@ -30,12 +30,19 @@ Deno.serve(async req=>{
    if(Object.keys(body).some(k=>k!=='action'))throw Error('CANONICAL_IDENTIFIERS_ONLY');
    let ownerForex:unknown=null;
    if(body.action!=='drain_ai')try{ownerForex=await enqueueOwnerForexPhase3Trials(db,Date.now(),{feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID')??undefined});}catch(error){ownerForex={state:'EVIDENCE_REQUIRED',reason:error instanceof Error?error.message:'OWNER_FOREX_TRIAL_FEED_UNAVAILABLE'};}
-   const authorizations=await drainProductionAccountAuthorizations(db,25,account=>refreshConfirmedEntryProvider(db,account));
-   const dispatches=await drainAccountDispatch(db,async(plan,version)=>{
+   const dispatches:any[]=[];
+   const sendApproved=async()=>{
+    const sent=await drainAccountDispatch(db,async(plan,version)=>{
     const response=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/binance-testnet-execution`,{method:'POST',headers:{'content-type':'application/json',...internalFunctionHeaders()},body:JSON.stringify({action:'adopt_execution_plan',execution_plan:plan,expected_policy_version:version}),signal:AbortSignal.timeout(25000)});
     const receipt=await response.json().catch(()=>null);if(!receipt||typeof receipt.success!=='boolean')return {accepted:false,uncertain:true,receipt:{reason:'DISPATCH_RECEIPT_UNKNOWN'}};
-    return {accepted:response.ok&&receipt.success===true,uncertain:receipt.uncertain===true,receipt:{success:receipt.success,reason:receipt.blocker??receipt.reason??null,execution_plan_id:receipt.execution_plan_id??plan.execution_plan_id,canonical_state:receipt.canonical_state??null}};
-   });
+    return {accepted:response.ok&&receipt.success===true,uncertain:receipt.uncertain===true,receipt:{success:receipt.success,reason:receipt.blocker??receipt.reason??null,execution_plan_id:receipt.execution_plan_id??plan.execution_plan_id,canonical_state:receipt.canonical_state??null,...(receipt.entry_timing?{entry_timing:receipt.entry_timing}:{})}};
+    });
+    dispatches.push(...sent);
+   };
+   const authorizations=await drainProductionAccountAuthorizations(db,25,account=>refreshConfirmedEntryProvider(db,account),sendApproved);
+   // Recover older approved work too. SQL admits one job per account,
+   // blocks UNKNOWN receipts and skips jobs leased by concurrent workers.
+   await sendApproved();
    let cell47:unknown=null;
    if(body.action!=='drain_ai'&&Deno.env.get('CELL47_NATIVE_ENABLED')==='true'){
     try{

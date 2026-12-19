@@ -28,7 +28,12 @@ test('actual authorization drain samples each published demo job sequentially wi
   prepareAiExecutionAdmission:forbidden,planAccountObjective:forbidden,
   authorizeCanonicalAccountSignal:async(_db:any,input:any)=>{authorized.push(input.signalId);reservations++;return{id:'decision-'+input.signalId,decision:'ALLOW'}},
  });
- const result=await drain(db,25,async()=>{refreshes++});
+ const dispatched:number[]=[];
+ const result=await drain(db,25,async()=>{refreshes++},async()=>{
+  assert.equal(marks.at(-1).state,'RECORDED');
+  dispatched.push(authorized.length);
+ });
+ assert.deepEqual(dispatched,[1,2,3]);
  assert.deepEqual(authorized,['scalp','intraday','swing']);assert.equal(result.length,3);assert.equal(refreshes,1);
  assert.deepEqual(snapshots,[0,0,1,1,2,2]);assert.equal(marks.length,3);assert(marks.every(m=>m.state==='RECORDED'));
 });
