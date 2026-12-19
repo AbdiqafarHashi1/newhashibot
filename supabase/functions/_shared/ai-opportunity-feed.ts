@@ -1,4 +1,5 @@
-import type {PublicMarketQueue,CandleWindows} from './opportunity-transport.ts';
+import {PublicMarketQueue,CandleWindows} from './opportunity-transport.ts';
+import {loadSharedBybitMarketContext} from './shared-bybit-market-context.ts';
 import {validateBybitEntry} from './ai-opportunity-lifecycle.ts';
 import {bybitMarketReader,BYBIT_SOURCE,BYBIT_BASIS,BYBIT_IDENTITY,BYBIT_TRADFI} from './bybit-opportunity-market.ts';
 import {aiTime,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
@@ -78,9 +79,18 @@ export function createAiOpportunityFeed(db:any,options:{queue?:PublicMarketQueue
 export async function loadAiOpportunitySourceQuote(db:any,plan:AiOpportunityPlan,now:number,options:{fetcher?:typeof fetch;forexReader?:SignalForexReader;clock?:()=>number}={}):Promise<AiOpportunitySourceQuote>{
  validateAiOpportunityPlan(plan);const fetcher=options.fetcher??fetch,clock=options.clock??Date.now;let observed:number,price:number;
  if(plan.source.source===BYBIT_SOURCE){
-  const q=await bybitMarketReader(fetcher,clock).quote(plan.sourceSymbol);
-  return {provider:'BYBIT',identity:BYBIT_IDENTITY,symbol:q.symbol,instrumentType:'USDT_PERPETUAL',priceBasis:BYBIT_BASIS,quoteCurrency:'USDT',
-   price:validateBybitEntry(plan,q,clock()),observedAt:new Date(q.at).toISOString(),expiresAt:new Date(q.at+15000).toISOString()};
+  const market=await loadSharedBybitMarketContext(db,[plan.sourceSymbol]),prior=market.health.BYBIT;
+  const queue=new PublicMarketQueue('BYBIT',fetcher,clock,prior);
+  try{
+   const q=await bybitMarketReader(fetcher,clock,queue,new CandleWindows(market.windows)).quote(plan.sourceSymbol);
+   return {provider:'BYBIT',identity:BYBIT_IDENTITY,symbol:q.symbol,instrumentType:'USDT_PERPETUAL',priceBasis:BYBIT_BASIS,quoteCurrency:'USDT',
+    price:validateBybitEntry(plan,q,clock()),observedAt:new Date(q.at).toISOString(),expiresAt:new Date(q.at+15000).toISOString()};
+  }finally{
+   if(queue.receipt.failures>(prior?.failures??0)){
+    const saved=await db.rpc('save_ai_market_context',{p_windows:{},p_health:{BYBIT:{...queue.receipt,status:'DEGRADED'}}});
+    if(saved.error)throw Error('AI_MARKET_RECEIPT_FAILED');
+   }
+  }
  }
  if(plan.market==='crypto'){
   const spot=plan.source.instrumentType==='SPOT',identity=spot?AI_SPOT_IDENTITY:AI_PERP_IDENTITY,basis=spot?AI_SPOT_BASIS:AI_PERP_BASIS;

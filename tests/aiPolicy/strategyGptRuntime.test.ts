@@ -58,10 +58,11 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
 }
 type Options={rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
- contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>};
+ contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
+ quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
 async function fixture(options:Options={}){
  const rows=options.rows??roster,p={...program,...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
- let at=NOW,forexReads=0,forexQuotes=0;
+ let at=NOW,forexReads=0,forexQuotes=0,receiptWrites=0;
  const context=options.context==='missing'?undefined:await contextRun(rows,options.context==='old'?NOW-1860000:NOW-600000,options.context==='hold'?'HOLD':'APPROVE',options.context==='empty',p);
  const db={from(table:string){
   const q:any={};for(const key of ['select','eq','gt','in','order','limit','single','maybeSingle'])q[key]=()=>q;
@@ -71,7 +72,7 @@ async function fixture(options:Options={}){
   if(name==='ai_consumer_profile_demand')return {data:{sourceUse:{kind:'COMMERCIAL'},revision:AI_DEFAULT_CONSUMER_CATALOG.revision,shadow:p.mode==='SHADOW',
    scopes:(options.accountDemandOnly?[{profileId:'PERSONAL_CRYPTO',symbols:['BTCUSDT']}]:scopesFor(rows)).map(s=>({...s,consumerCount:1,audienceCount:options.accountDemandOnly?0:1,accountCount:options.accountDemandOnly?1:0}))},error:null};
   if(name==='ai_market_context')return {data:{sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false},windows:{},health:{}},error:null};
-  if(name==='save_ai_market_context')return {data:null,error:null};
+  if(name==='save_ai_market_context')return {data:null,error:++receiptWrites>1&&options.lateReceiptFailure?{message:'receipt unavailable'}:null};
   if(name==='record_strategy_gpt_candidate'){records.push(args);at+=options.recordDelayMs??0;
    if(options.recordFailureMarket===args.p_candidate.market)return {data:null,error:{message:'FIXTURE_CANDIDATE_RECEIPT_REJECTED'}};
    return {data:{candidate_key:args.p_candidate_key,candidate_hash:args.p_candidate_hash,
@@ -85,6 +86,7 @@ async function fixture(options:Options={}){
  const fetcher:typeof fetch=async url=>{
   const u=new URL(String(url));requests.push(u.pathname);const symbol=u.searchParams.get('symbol')!,interval=u.searchParams.get('interval');
   if(options.nativeFailure)return Response.json({retCode:10001,time:at,result:{category:'linear',symbol,list:[]}});
+  if(options.quoteRateLimit&&u.pathname.endsWith('/tickers'))return new Response('',{status:429,headers:{'Retry-After':'120'}});
   let list:any[];
   if(interval){const frame=({'5':'5m','15':'15m','60':'1h'} as const)[interval as '5'|'15'|'60'],history=bars(frame,at),width=W[frame],closed=Math.floor(at/width)*width;
    const current={at:closed+width,open:101.4,high:101.5,low:101.3,close:101.4,volume:100};
@@ -161,6 +163,32 @@ test('saved symbol acquisition budget and signal-only demand are enforced before
  const accounts=await fixture({rows:[roster[0]],accountDemandOnly:true}),held=await accounts.run();
  assert.equal(held.reason,'STRATEGY_GPT_NO_SIGNAL_DEMAND');assert.equal(accounts.requests.length,0);assert.equal(accounts.records.length,0);
  const off=await fixture({program:{strategy_gpt_enabled:false}});assert.equal((await off.run()).status,'OFF');assert.equal(off.requests.length,0);
+});
+
+test('fresh quote throttling after successful candles is persisted at exit without counting candle calls twice',async()=>{
+ const f=await fixture({rows:[roster[0]],quoteRateLimit:true}),out=await f.run();
+ assert.equal(out.coverage.available,1);assert.equal(out.created,0);assert.equal(f.published.length,0);
+ const saves=f.calls.filter(c=>c.name==='save_ai_market_context');assert.equal(saves.length,2);
+ assert.equal(saves[0].args.p_health.BYBIT.reason,null);assert.equal(saves[0].args.p_health.BYBIT.calls.kline,3);
+ const final=saves[1].args.p_health.BYBIT;
+ assert.equal(final.reason,'MARKET_RATE_LIMIT');assert.equal(final.blockedUntil,NOW+120000);assert.equal(final.failures,1);
+ assert.equal(final.status,'DEGRADED');assert.equal(final.calls.kline,undefined);assert.equal(final.calls.tickers,1);assert.equal(final.calls['instruments-info'],1);
+ assert.equal(saves[0].args.p_health.BYBIT.weight+final.weight,f.requests.length);assert.deepEqual(saves[1].args.p_windows,{});
+ assert.equal(f.calls.at(-1)!.name,'save_ai_market_context');
+});
+
+test('late receipt outage is visible without undoing a committed signal or retrying its publication',async()=>{
+ const f=await fixture({rows:[roster[0]],lateReceiptFailure:true}),out=await f.run();
+ assert.equal(out.created,1);assert.equal(out.confirmed,1);assert.equal(out.holds.AI_MARKET_RECEIPT_FAILED,1);
+ assert.equal(f.admitted.length,1);assert.equal(f.published.length,1);assert.equal(f.generations.length,0);
+ assert.equal(f.calls.filter(c=>c.name==='save_ai_market_context').length,2);
+});
+
+test('a fresh quote cooldown is shared before a slow paid context refresh can start',async()=>{
+ const f=await fixture({rows:[roster[0]],quoteRateLimit:true,context:'old',claim:true});await f.run();
+ const saves=f.calls.map((call,index)=>({call,index})).filter(x=>x.call.name==='save_ai_market_context');
+ assert.equal(saves.length,2);assert.equal(saves[1].call.args.p_health.BYBIT.reason,'MARKET_RATE_LIMIT');
+ assert(saves[1].index<f.calls.findIndex(c=>c.name==='begin_strategy_gpt_context'));
 });
 
 test('cached context nearing expiry shortens the plan window without discarding a valid current setup',async()=>{

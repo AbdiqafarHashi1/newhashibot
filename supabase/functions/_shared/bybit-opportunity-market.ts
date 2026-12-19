@@ -91,12 +91,21 @@ export function bybitMarketReader(fetcher:typeof fetch,clock:()=>number,queue=ne
   return contracts.get(symbol)!;
  }
  function quote(symbol:string,fresh=false){
-  if(fresh||!books.has(symbol))books.set(symbol,Promise.all([contract(symbol),get('tickers',symbol)]).then(([c,r])=>bybitBook(c,r.rows[0],r.time,clock())));
+  if(fresh||!books.has(symbol)){
+   const reads=[contract(symbol),get('tickers',symbol)] as const;
+   books.set(symbol,Promise.all(reads).then(([c,r])=>bybitBook(c,r.rows[0],r.time,clock())).catch(async error=>{
+    // Both reads already have the queue's bounded deadline. A slower failed
+    // sibling may carry a longer Retry-After; include it before callers save
+    // the failure receipt. Successful quotes keep their existing timing.
+    await Promise.allSettled(reads);throw error;
+   }));
+  }
   return books.get(symbol)!;
  }
  async function context(symbol:string):Promise<BybitContext>{
-  const [book,r]=await Promise.all([quote(symbol),history(symbol,'1d')]);
-  return {book,daily:r.bars.slice(-8)};
+  const reads=[quote(symbol),history(symbol,'1d')] as const;
+  try{const [book,r]=await Promise.all(reads);return {book,daily:r.bars.slice(-8)};}
+  catch(error){await Promise.allSettled(reads);throw error;}
  }
  async function load(row:AiRosterRow,frame:AiContextFrame):Promise<AiFeedResult>{
   const symbol=row.source_symbol;

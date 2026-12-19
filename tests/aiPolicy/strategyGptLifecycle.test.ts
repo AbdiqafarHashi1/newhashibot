@@ -12,6 +12,7 @@ import {processCanonicalPublicationBatch} from '../../supabase/functions/_shared
 import {resolveSignalRuntimeSettings} from '../../supabase/functions/_shared/signal-runtime-settings.ts';
 import {watchAiOpportunities} from '../../supabase/functions/_shared/ai-opportunity-runtime.ts';
 import {opportunityPolicy} from './aiOpportunity.fixtures.ts';
+import {loadAiOpportunitySourceQuote} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
 
 const CREATED=SOURCE_AT+120000,ENTRY=SOURCE_AT+150000;
 async function rehash(plan:AiOpportunityPlan){plan.provenance.planHash='';plan.provenance.planHash=await aiOpportunityHash(plan);return plan;}
@@ -204,4 +205,73 @@ test('active generic Forex strategy plans continue through the watcher without a
   assert.equal(result.results[0].status,'ACTIVE',JSON.stringify(result));assert.equal(result.projected,0);
   assert.deepEqual(calls,['advance_ai_opportunity','publish_ai_opportunity_events']);
  }
+});
+
+async function nativeWatcherFixture(options:{cached?:boolean;blockedForMs?:number;rateLimit?:boolean;contextFailure?:boolean}={}){
+ const plan=await strategyPlan(true),state=initialAiOpportunityState(plan,nativeQuote(),ENTRY);
+ let now=SOURCE_AT+310000,rateLimit=options.rateLimit===true;
+ const row={id:plan.id,mode:'PUBLISH',plan,plan_hash:plan.provenance.planHash,state,status:state.status,version:state.version};
+ const calls:{name:string;args:any}[]=[],requests:string[]=[];
+ const raw=()=>Array.from({length:61},(_,i)=>[String(Math.floor(now/300000)*300000-i*300000),'100','102','98','100','100','10000']);
+ const market:any={windows:options.cached?{'BYBIT:BTCUSDT:5m':{open:SOURCE_AT+300000,rows:raw()}}:{},
+  health:options.blockedForMs?{BYBIT:{blockedUntil:now+options.blockedForMs,failures:3,reason:'MARKET_RATE_LIMIT',lastGood:SOURCE_AT,calls:{kline:4},weight:4,status:'DEGRADED'}}:{}};
+ const db={from(table:string){const q:any={};for(const key of ['select','eq','single','order','in','limit'])q[key]=()=>q;
+  q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?{...opportunityPolicy(),strategy_gpt_enabled:true}:table==='ai_opportunity_roster'?[]:[structuredClone(row)],error:null}).then(resolve);return q;},
+  async rpc(name:string,args:any){calls.push({name,args});
+   if(name==='ai_market_context')return options.contextFailure?{data:null,error:{message:'unavailable'}}:{data:structuredClone(market),error:null};
+   if(name==='save_ai_market_context'){Object.assign(market.windows,structuredClone(args.p_windows));Object.assign(market.health,structuredClone(args.p_health));return {data:null,error:null};}
+   if(name==='advance_ai_opportunity'){row.state=args.p_state;row.status=args.p_state.status;row.version=args.p_state.version;return {data:{state:'SAVED'},error:null};}
+   if(name==='publish_ai_opportunity_events')return {data:1,error:null};
+   throw Error('UNEXPECTED_RPC:'+name);
+  }};
+ const fetcher:typeof fetch=async url=>{
+  const path=new URL(String(url)).pathname;requests.push(path);
+  if(rateLimit)return new Response('',{status:429,headers:{'Retry-After':'120'}});
+  const list=path.endsWith('/kline')?raw():path.endsWith('/instruments-info')?[instrument('BTCUSDT')]:
+   [{...ticker('BTCUSDT',now),bid1Price:'99.5',ask1Price:'99.51',markPrice:'99.5'}];
+  return Response.json({retCode:0,time:now,result:{category:'linear',symbol:'BTCUSDT',list}});
+ };
+ return {plan,row,calls,requests,market,db,fetcher,clock:()=>now,setNow:(at:number)=>{now=at;},recover:()=>{rateLimit=false;},
+  run:()=>watchAiOpportunities(db,{now:()=>now,fetcher})};
+}
+
+test('native watcher respects shared cooldown, persists a repairable gap, and resumes the unchanged active plan after expiry',async()=>{
+ const f=await nativeWatcherFixture({blockedForMs:60000}),original=structuredClone(f.plan),health=structuredClone(f.market.health);
+ const held=await f.run();assert.equal(held.projected,0);assert.equal(f.requests.length,0);assert.equal(f.row.status,'ACTIVE');
+ assert.equal(f.row.state.holdReason,'AI_OPPORTUNITY_SOURCE_UNAVAILABLE');assert.deepEqual(f.market.health,health);
+ f.setNow(f.clock()+60001);await f.run();assert.equal(f.requests.length,1);assert.equal(f.row.state.holdReason,null);assert.equal(f.row.status,'ACTIVE');
+ assert.deepEqual(f.plan,original);assert.deepEqual(f.market.health,health);assert(!f.calls.some(c=>/project|execution|admit/.test(c.name)));
+});
+
+test('native watcher reuses exact cached windows during cooldown and persists a new rate hold with no candle writes',async()=>{
+ const cached=await nativeWatcherFixture({cached:true,blockedForMs:60000});await cached.run();
+ assert.equal(cached.requests.length,0);assert.equal(cached.row.state.holdReason,null);assert.equal(cached.row.status,'ACTIVE');
+ const f=await nativeWatcherFixture({rateLimit:true});await f.run();assert.equal(f.requests.length,1);
+ const saved=f.calls.find(c=>c.name==='save_ai_market_context')!.args;assert.deepEqual(saved.p_windows,{});
+ assert.equal(saved.p_health.BYBIT.reason,'MARKET_RATE_LIMIT');assert.equal(saved.p_health.BYBIT.blockedUntil,f.clock()+120000);
+ f.recover();f.setNow(f.clock()+1000);await f.run();assert.equal(f.requests.length,1);assert.equal(f.row.status,'ACTIVE');
+ const missing=await nativeWatcherFixture({contextFailure:true});await missing.run();assert.equal(missing.requests.length,0);
+ assert.equal(missing.row.status,'ACTIVE');assert.equal(missing.row.state.holdReason,'AI_OPPORTUNITY_SOURCE_UNAVAILABLE');
+});
+
+test('native source quote helper honors persisted holds and preserves the existing quote identity and 15-second expiry',async()=>{
+ const f=await nativeWatcherFixture();f.setNow(ENTRY);
+ f.market.health.BYBIT={blockedUntil:ENTRY+60000,failures:3,reason:'MARKET_RATE_LIMIT'};
+ await assert.rejects(loadAiOpportunitySourceQuote(f.db,f.plan,ENTRY,{clock:f.clock,fetcher:f.fetcher}),/MARKET_CIRCUIT_OPEN/);
+ assert.equal(f.requests.length,0);f.setNow(ENTRY+60001);
+ const quote=await loadAiOpportunitySourceQuote(f.db,f.plan,f.clock(),{clock:f.clock,fetcher:f.fetcher});
+ assert.equal(quote.identity,BYBIT_IDENTITY);assert.equal(quote.price,99.51);assert.equal(quote.observedAt,iso(f.clock()));
+ assert.equal(quote.expiresAt,iso(f.clock()+15000));assert.equal(f.requests.length,2);
+ assert.equal(f.market.health.BYBIT.failures,3,'a successful partial quote does not clear provider failure history');
+});
+
+test('native source quote failure persists its cooldown and unavailable shared state cannot fall back to a new queue',async()=>{
+ const f=await nativeWatcherFixture({rateLimit:true});f.setNow(ENTRY);
+ await assert.rejects(loadAiOpportunitySourceQuote(f.db,f.plan,ENTRY,{clock:f.clock,fetcher:f.fetcher}),/MARKET_PUBLIC_RESPONSE_UNAVAILABLE/);
+ const receipt=f.market.health.BYBIT;assert.equal(receipt.reason,'MARKET_RATE_LIMIT');assert.equal(receipt.blockedUntil,ENTRY+120000);
+ const requests=f.requests.length;f.recover();f.setNow(ENTRY+1000);
+ await assert.rejects(loadAiOpportunitySourceQuote(f.db,f.plan,f.clock(),{clock:f.clock,fetcher:f.fetcher}),/MARKET_CIRCUIT_OPEN/);assert.equal(f.requests.length,requests);
+ const missing=await nativeWatcherFixture({contextFailure:true});missing.setNow(ENTRY);
+ await assert.rejects(loadAiOpportunitySourceQuote(missing.db,missing.plan,ENTRY,{clock:missing.clock,fetcher:missing.fetcher}),/AI_MARKET_CONTEXT_REQUIRED/);
+ assert.equal(missing.requests.length,0);
 });
