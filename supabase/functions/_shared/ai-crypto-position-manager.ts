@@ -24,6 +24,7 @@ export interface AiCryptoVenue {
 }
 export interface AiCryptoMonitorInput {
   plan: Row; row: Row; venue: AiCryptoVenue; now: string;
+  demoClock?:()=>string;
   /** The caller holds the existing account execution lease. Every write must be durable. */
   persist: (patch: Row) => Promise<void>;
   forceCloseReason?: 'EXECUTION_ACCESS_EXPIRED';
@@ -89,6 +90,7 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
     state.observed_at = now;
     await input.persist({...patch,last_monitor_checked_at:now,latest_sync_at:now,updated_at:now,raw_exchange_response:structuredClone(raw)});
   };
+  const timestamp=()=>input.demoClock?.()??now;
   const keyId = (key: string) => `hbai_${stableFingerprint({scope:row.execution_scope_key,plan:plan.execution_plan_id,key}).split(':').pop()!.slice(0,24)}`;
   const validateOrder = (o: AiCryptoOrder, request: {clientId:string;side:string;quantity:number;kind:AiCryptoOrderKind;triggerPrice?:number|null;triggerReference?:string}, allowSmallerStop=false) => {
     requireTruth(o.id && o.clientId === request.clientId && o.symbol === p.symbol && o.side === request.side && o.kind === request.kind, 'AI_NATIVE_ORDER_IDENTITY_MISMATCH');
@@ -122,16 +124,16 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
     let order = await venue.lookup(p.symbol,request.clientId,request.kind,command?.order_id);
     if (order) {
       validateOrder(order,request,request.kind==='STOP');
-      state.commands[key] = {...command,request,state:working(order)?'VERIFIED':'TERMINAL',order_id:order.id,receipt:receipt(order),verified_at:now};
+      state.commands[key] = {...command,request,state:working(order)?'VERIFIED':'TERMINAL',order_id:order.id,receipt:receipt(order),verified_at:timestamp()};
       await save();return order;
     }
     if (command) return null;
-    command = state.commands[key] = {request,state:'REQUESTED',requested_at:now};
+    command = state.commands[key] = {request,state:'REQUESTED',requested_at:timestamp()};
     await save();
     try {const ack = await venue.place(request);requireTruth(ack.id,'AI_NATIVE_ACK_ID_REQUIRED');command.order_id=ack.id;command.state='ACKNOWLEDGED';await save();}
     catch (error) {command.state='UNCERTAIN';command.error=error instanceof Error?error.message:String(error);await save();return null;}
     order = await venue.lookup(p.symbol,request.clientId,request.kind,command.order_id);
-    if (order) {validateOrder(order,request,request.kind==='STOP');command.state=working(order)?'VERIFIED':'TERMINAL';command.receipt=receipt(order);command.verified_at=now;await save();}
+    if (order) {validateOrder(order,request,request.kind==='STOP');command.state=working(order)?'VERIFIED':'TERMINAL';command.receipt=receipt(order);command.verified_at=timestamp();await save();}
     return order;
   };
   const cancel = async (key: string, order: AiCryptoOrder): Promise<boolean> => {
@@ -154,6 +156,19 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   let sl = await lookup(p.stop,'STOP',row.sl_order_id || undefined);
   let tp1 = p.tp1 ? await lookup(p.tp1,'TARGET',row.tp1_order_id || undefined) : null;
   let tp2 = await lookup(p.tp2,'TARGET',row.tp2_order_id || undefined);
+  // Acknowledgement can arrive before native visibility. Promote only a
+  // later exact working match, without submitting another protection order.
+  if(input.demoClock){
+    for(const [key,order] of [['sl',sl],['tp1',tp1],['tp2',tp2]] as const){
+      const cmd=state.commands[key];
+      if(!order||!working(order)||!cmd||!['ACKNOWLEDGED','REQUESTED','UNCERTAIN'].includes(cmd.state)||
+        !cmd.request||cmd.order_id&&cmd.order_id!==order.id||cmd.request.symbol!==order.symbol||
+        cmd.request.clientId!==order.clientId||cmd.request.kind!==order.kind||!near(cmd.request.quantity,order.quantity)||
+        cmd.request.side!==order.side||cmd.request.triggerPrice!==order.triggerPrice||
+        cmd.request.triggerReference!==order.triggerReference||!order.reduceOnly)continue;
+      state.commands[key]={...cmd,state:'VERIFIED',order_id:order.id,receipt:receipt(order),verified_at:timestamp()};
+    }
+  }
   let be: AiCryptoOrder | null = null;
   if (state.commands.be) {be = await venue.lookup(p.symbol,state.commands.be.request.clientId,'STOP',state.commands.be.order_id);if(be)validateOrder(be,state.commands.be.request,true);}
   const recordedCloses: AiCryptoOrder[] = [];
@@ -267,7 +282,21 @@ export async function monitorAiCryptoRow(input:{store:any;row:Row;ownership:Row;
   const plan=found.data[0].execution_plan, management=immutableAiManagement(plan);
   if(!management){requireTruth(raw.ai_management==null,'AI_MONITOR_SOURCE_BINDING_MISMATCH');return false;}
   requireTruth(row.customer_id===o.customer_id&&row.account_id===o.account_id&&row.execution_scope_key===o.execution_scope_key&&plan.routing?.account_id===accountId,'AI_MONITOR_ACCOUNT_SCOPE_MISMATCH');
-  await manageAiCryptoPosition({...input,plan,persist:async patch=>{
+  let demoClock:(()=>string)|undefined;
+  if((input.provider==='BINANCE'&&plan.routing.environment==='TESTNET'||input.provider==='BYBIT'&&plan.routing.environment==='DEMO')
+    &&(!raw.ai_monitor||Object.values(raw.ai_monitor.commands??{}).some((c:any)=>['REQUESTED','UNCERTAIN','ACKNOWLEDGED'].includes(c?.state)))){
+    // Missing optional audit metadata must never interrupt native management.
+    try{
+      const decision=await store.from('execution_account_policy_decisions').select('decision_evidence')
+       .eq('id',plan.risk_decision.decision_id).eq('execution_account_id',accountId).eq('customer_id',o.customer_id)
+       .eq('signal_id',management.opportunityId).maybeSingle();
+      const grant=decision.data?.decision_evidence?.aiAdmission?.demoSignalSampling;
+      if(!decision.error&&grant?.schema==='ai-demo-signal-mirror/v1'&&grant.mode==='SAMPLE_ALL_PUBLISHED'&&
+        grant.provider===input.provider&&grant.environment===plan.routing.environment&&grant.approvedBy===o.customer_id&&
+        grant.customerId===o.customer_id&&grant.accountId===accountId)demoClock=()=>new Date().toISOString();
+    }catch{/* Keep the existing protection pass even without the optional audit clock. */}
+  }
+  await manageAiCryptoPosition({...input,plan,demoClock,persist:async patch=>{
     const saved=await store.from('execution_orders').update(patch).eq('id',row.id).eq('customer_id',o.customer_id).eq('account_id',o.account_id).eq('execution_scope_key',o.execution_scope_key).select('id').maybeSingle();
     requireTruth(!saved.error&&saved.data?.id===row.id,'AI_MONITOR_JOURNAL_NOT_PERSISTED');
     Object.assign(row,structuredClone(patch));

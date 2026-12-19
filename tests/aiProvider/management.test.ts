@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {manageAiCryptoPosition,aiCryptoOrderPlan,type AiCryptoVenue,type AiCryptoOrder,type AiCryptoPosition,type AiCryptoRequest} from '../../supabase/functions/_shared/ai-crypto-position-manager.ts';
 import {aiManagementForOpportunity,type AiOpportunityPlan} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {createAiCryptoNativeVenue} from '../../supabase/functions/_shared/ai-crypto-native-venue.ts';
+import {demoProtectionReads} from '../../supabase/functions/_shared/demo-native-readback.ts';
 import {canonicalExecutionAccountId} from '../../supabase/functions/_shared/canonical-account-identity.ts';
 
 const at='2026-12-13T12:00:00.000Z',later=(ms:number)=>new Date(Date.parse(at)+ms).toISOString();
@@ -32,6 +33,40 @@ class Venue implements AiCryptoVenue{
 }
 const run=async(f:ReturnType<typeof fixture>,v:Venue,time=later(2000),writes:any[]=[])=>manageAiCryptoPosition({...f,venue:v,now:time,persist:async patch=>{writes.push(structuredClone(patch));Object.assign(f.row,structuredClone(patch));}});
 
+const grant={schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',provider:'BINANCE',environment:'TESTNET',
+ accountId:'account',customerId:'customer',approvedBy:'customer',providerAccountIdentity:'native',accountPolicyVersion:'v',
+ aiSourceVersion:1,approvedAt:at,reference:'test'} as const;
+test('structured missing-order code is recognized on approved testnet conditional GETs only',async()=>{
+ const missing=Object.assign(new Error('Order does not exist.'),{name:'BinanceApiError',path:'/fapi/v1/algoOrder',status:400,code:-2013});
+ let calls=0;
+ const req=async()=>{calls++;throw missing;};
+ const scoped=demoProtectionReads(req,grant,'account','customer','TESTNET');
+ const native=createAiCryptoNativeVenue('BINANCE',scoped);
+ assert.equal(await native.lookup('BTCUSDT','sl','STOP'),null);assert.equal(calls,1);
+ await assert.rejects(scoped('POST',missing.path,{clientAlgoId:'sl'}),e=>e===missing);
+ assert.equal(calls,2);
+ for(const outside of [demoProtectionReads(req,undefined,'account','customer','TESTNET'),
+  demoProtectionReads(req,grant,'other','customer','TESTNET'),demoProtectionReads(req,grant,'account','customer','LIVE')]){
+  await assert.rejects(createAiCryptoNativeVenue('BINANCE',outside).lookup('BTCUSDT','sl','STOP'),e=>e===missing);
+ }
+ let reads=0;
+ const delayed=demoProtectionReads(async()=>{if(!reads++)throw missing;return {algoId:'42'};},grant,'account','customer','TESTNET');
+ assert.deepEqual(await delayed('GET',missing.path,{algoId:'42'}),{algoId:'42'});assert.equal(reads,2);
+ missing.code=-1021;await assert.rejects(native.lookup('BTCUSDT','sl','STOP'),e=>e===missing);
+});
+test('a delayed exact testnet readback repairs the journal without placing a duplicate',async()=>{
+ const f=fixture(true),v=new Venue();await run(f,v);
+ const cmd=f.row.raw_exchange_response.ai_monitor.commands.tp2;
+ cmd.state='ACKNOWLEDGED';delete cmd.receipt;delete cmd.verified_at;
+ const manage=()=>manageAiCryptoPosition({...f,venue:v,now:later(6000),demoClock:()=>later(7000),
+  persist:async patch=>{Object.assign(f.row,structuredClone(patch));}});
+ const original=cmd.order_id;cmd.order_id='other';
+ assert.equal((await manage()).commands.tp2.state,'ACKNOWLEDGED');
+ f.row.raw_exchange_response.ai_monitor.commands.tp2.order_id=original;
+ const result=await manage();
+ assert.equal(result.commands.tp2.state,'VERIFIED');assert.equal(result.commands.tp2.receipt.order_id,original);
+ assert.equal(result.commands.tp2.verified_at,later(7000));assert.equal(v.calls.length,2);
+});
 test('native protection uses original source quantities and restart never repeats acknowledged orders',async()=>{
   const f=fixture(),v=new Venue();const s=await run(f,v);assert.equal(s.state,'PROTECTED');assert.equal(v.orders.get('tp1')!.quantity,.5);assert.equal(v.orders.get('tp2')!.quantity,.5);assert.equal(v.orders.get('sl')!.triggerPrice,90);
   await run(f,v);assert.equal(v.calls.filter(x=>x.startsWith('place:')).length,3);assert.equal(f.row.trailing_active,false);assert.equal(f.row.profit_lock_sl_active,false);

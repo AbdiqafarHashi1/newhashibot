@@ -1,3 +1,4 @@
+import {entryWindowFeed} from './bybit-entry-window.ts';
 import {signalWakeup} from './signal-wakeup.ts';
 import {parseAiOpportunitySourceUse,sameAiOpportunitySourceUse} from './ai-source-use.ts';
 import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
@@ -235,10 +236,11 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
    if(plan.decision&&state.status!=='ACTIVE'&&!loaded.error&&(state.status==='ARMED'||loaded.feed.bars.at(-1)!.at>aiTime(state.lastClosedAt))){
     loaded.feed.book=await reader.bybit.quote(plan.sourceSymbol,true).catch(()=>undefined);
    }
-   advanced=advanceAiOpportunity(plan,state,loaded.feed,clock());
+   const trackingFeed=row.mode==='PUBLISH'?await entryWindowFeed(plan,state,loaded.feed,queue,clock):loaded.feed;
+   advanced=advanceAiOpportunity(plan,state,trackingFeed,clock());
    // Record the actual venue hold on the first diagnostic. Keep the
    // state reason stable so one ongoing outage cannot spam Admin.
-   if(loaded.feed.error&&plan.source.source===BYBIT_SOURCE&&queue.receipt.reason==='MARKET_RATE_LIMIT'&&queue.receipt.blockedUntil>clock()){
+   if(trackingFeed.error&&plan.source.source===BYBIT_SOURCE&&queue.receipt.reason==='MARKET_RATE_LIMIT'&&queue.receipt.blockedUntil>clock()){
     for(const e of advanced.events)if(e.type==='DATA_GAP'&&e.reason==='AI_OPPORTUNITY_SOURCE_UNAVAILABLE')e.reason='AI_OPPORTUNITY_SOURCE_RATE_LIMIT';
    }
   }

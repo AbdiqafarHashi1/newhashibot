@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 
 const migration=readFileSync('supabase/migrations/20261219175630_demo_rejected_configuration_reservation.sql','utf8');
+const preflightMigration=readFileSync('supabase/migrations/20261219184433_demo_bybit_preflight_reservation.sql','utf8');
 const quantityMigration=readFileSync('supabase/migrations/20261219180830_demo_pretransport_quantity_rejection.sql','utf8');
 const owner='11111111-1111-4111-8111-111111111111',account='22222222-2222-4222-8222-222222222222',signal='33333333-3333-4333-8333-333333333333';
 
@@ -40,6 +41,8 @@ test('only terminal pre-entry demo leverage failures release margin after fresh 
   await db.exec(migration);
   await db.exec(quantityMigration);
   await db.exec(quantityMigration);
+  await db.exec(preflightMigration);
+  await db.exec(preflightMigration);
   for(const change of [
    "update hashibot_profiles set role='customer'",
    "update connected_execution_accounts set environment='live'",
@@ -67,6 +70,14 @@ test('only terminal pre-entry demo leverage failures release margin after fresh 
     update certified_runtime_events set event_type='ENTRY_REJECTED',normalized_status='rejected',
       payload='{"error":{"message":"SOME_OTHER_REJECTION"}}' where sequence=3;`);
   assert.equal(await check(),'RESERVED');
+  for(const message of ['AI_CURRENT_NATIVE_SIZE_OR_LIQUIDITY_REQUIRED','AI_DEMO_NATIVE_GRID_CHANGED',
+   'AI_DEMO_NATIVE_ORDER_SIZE_INVALID','AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT']){
+   await db.exec('savepoint preflight');
+   await db.query("update certified_runtime_events set payload=jsonb_build_object('error',jsonb_build_object('message',$1::text)) where sequence=3",[message]);
+   await db.exec("savepoint flat_check; update execution_account_runtime_proof set account_state='{}'");
+   assert.equal(await check(),'RESERVED');await db.exec('rollback to flat_check');
+   assert.equal(await check(),'RELEASED');await db.exec('rollback to preflight');
+  }
   await db.exec(`update certified_runtime_events set payload='{"error":{"message":"phase_f_truth_binding_failed:PHASE_D_QUANTITY_LINEAGE_MISMATCH"}}' where sequence=3`);
   for(const unsafe of [
    "update certified_runtime_events set payload=payload||jsonb_build_object('provider_order_id','native') where sequence=3",

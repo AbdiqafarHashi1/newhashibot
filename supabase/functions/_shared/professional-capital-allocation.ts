@@ -1,4 +1,5 @@
 import { deepFreeze, stableFingerprint, type DeepReadonly } from "./strategy-plan.ts";
+import {demoLeverageLevels,demoLeverageFor} from './demo-leverage.ts';
 import {aiRequiredPositionSlots} from './ai-execution-capacity.ts';
 import type { RiskDecision, RiskDomain, TruthState } from "./professional-risk-engine.ts";
 import type {
@@ -352,6 +353,7 @@ export function calculateCapitalManagerPositionPlan(params: {
   let quantity = 0;
   let contractSize = 1;
   let expectedNotional = 0;
+  let demoLevels:number[]|undefined;
   let riskPerPriceUnit = 1;
   const observed=context.provider_contract;
   if(observed){
@@ -375,7 +377,8 @@ export function calculateCapitalManagerPositionPlan(params: {
         // A narrow stop can size above the first native bracket. Treat risk
         // as a ceiling and round down to the affordable whole-plan grid.
         const limit=Math.min(ai.maximumLeverage,policy.max_leverage_allowed,observed.maximum_leverage);
-        const leverage=ai.minimumLeverage+Math.floor((limit-ai.minimumLeverage)/ai.leverageStep+1e-12)*ai.leverageStep;
+        demoLevels=demoLeverageLevels(ai.minimumLeverage,ai.leverageStep,limit);
+        const leverage=demoLevels.at(-1)??0;
         const unit=signal.entry_price*riskPerPriceUnit;
         if(!(leverage>=ai.minimumLeverage&&unit>0))return null;
         ceiling=Math.min(max,ai.maximumNotionalAmount/unit,observed.maximum_notional*conversion/unit,
@@ -420,7 +423,11 @@ export function calculateCapitalManagerPositionPlan(params: {
     const usable=Math.min(context.free_margin,ai.maximumMarginAmount)-costReserve;
     if(usable<=0)return null;
     const requiredLeverage=Math.max(ai.minimumLeverage,expectedNotional/usable);
-    effectiveLeverage=ai.minimumLeverage+Math.max(0,Math.ceil((requiredLeverage-ai.minimumLeverage)/ai.leverageStep-1e-12))*ai.leverageStep;
+    if(demoLevels){
+      const level=demoLeverageFor(demoLevels,expectedNotional,usable);
+      if(level===null)return null;
+      effectiveLeverage=level;
+    }else effectiveLeverage=ai.minimumLeverage+Math.max(0,Math.ceil((requiredLeverage-ai.minimumLeverage)/ai.leverageStep-1e-12))*ai.leverageStep;
     if(effectiveLeverage>Math.min(ai.maximumLeverage,policy.max_leverage_allowed,observed?.maximum_leverage??0))return null;
   }
   if(ai&&provider.startsWith('MT5')&&(!Number.isFinite(ai.providerMarginPerQuantity)||ai.providerMarginPerQuantity!<=0))return null;
@@ -455,4 +462,3 @@ export function calculateCapitalManagerPositionPlan(params: {
     idempotency_key: `idemp_${planIdPrefix}_${signal.signal_id}_${context.account_id}`,
   });
 }
-
