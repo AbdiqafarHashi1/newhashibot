@@ -141,7 +141,7 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
   };
   for(const job of jobs){try{
    const source=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(source.error||!source.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
-   if(Date.parse(source.data.signal.expires_at)<=Date.now()||!['waiting','active'].includes(source.data.signal.status)){await mark(job,{state:'RECORDED',dispatch_state:'EXPIRED',last_error:'SIGNAL_NO_LONGER_EXECUTABLE'});results.push({id:job.id,state:'SIGNAL_NO_LONGER_EXECUTABLE'});continue;}
+   if(Date.parse(source.data.signal.expires_at)<=Date.now()||!['waiting','active'].includes(source.data.signal.status)){await mark(job,{state:'RECORDED',dispatch_state:'EXPIRED',last_error:job.last_error&&job.last_error!=='WAITING_FOR_CONFIRMATION'?job.last_error:'SIGNAL_NO_LONGER_EXECUTABLE'});results.push({id:job.id,state:'SIGNAL_NO_LONGER_EXECUTABLE'});continue;}
    if(source.data.signal.status==='waiting'){await mark(job,{last_error:'WAITING_FOR_CONFIRMATION'});continue;}
    if(refresh&&!refreshed.has(job.execution_account_id)){await refresh(source.data.account);refreshed.add(job.execution_account_id);}
    await prepareAutomaticMt5Evidence(db,source.data);await prepareAutomaticCryptoEvidence(db,source.data);await prepareAutomaticBybitEvidence(db,source.data);

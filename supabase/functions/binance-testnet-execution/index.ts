@@ -21,7 +21,7 @@ import {pinnedClaimFromQualifiedSet,routeProductionEligibility} from '../_shared
 import {assertOwnerApprovedExecutionLineage} from '../_shared/owner-approved-release.ts';
 import {isSourceBoundOwnerExecutionRelease} from '../_shared/owner-approved-execution-catalog.ts';
 import {applyBinanceCertifiedConfiguration} from '../_shared/binance-certified-configuration.ts';
-import {freshBybitResult} from '../_shared/bybit-account-observation.ts';
+import {verifiedBybitRead} from '../_shared/bybit-signed-settings.ts';
 import {applyBybitCertifiedConfiguration} from '../_shared/bybit-certified-configuration.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
@@ -681,7 +681,7 @@ async function bybitRequest<T>(method: "GET" | "POST", path: string, params: Rec
   console.log("Bybit V5 safe debug", { endpoint: path, params, retCode: data.retCode ?? res.status, retMsg: data.retMsg ?? res.statusText });
   if (!res.ok || data.retCode !== 0) throw new Error(`Bybit ${path} failed: ${data.retCode ?? res.status} ${data.retMsg ?? res.statusText}`);
   // Preserve POST acknowledgements for uncertain-order recovery.
-  return method==='GET'?freshBybitResult(data):data.result as T;
+  return method==='GET'?verifiedBybitRead(path,bybitEnvironment(),data,res.headers,Number(timestamp)):data.result as T;
 }
 
 async function diagnoseBybitTestnetConnection(supabase: SupabaseClient): Promise<Json> {

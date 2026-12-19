@@ -1,3 +1,4 @@
+import {initializeBinanceSampleSymbols} from '../_shared/binance-sample-config.ts';
 import {admitCertifiedBinanceEntry, binanceLifecycleLabel, certifiedBinanceProtectionErrors} from "../_shared/binance-certified-entry-monitor.ts";
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
 import {maintainAiNativeLedgerAfterProof,type AiNativeLedgerMonitorReceipt} from '../_shared/ai-native-ledger-monitor.ts';
@@ -460,7 +461,7 @@ async function binanceRequest(path: string, params: Record<string, string | numb
   const target=new URL(baseUrl);if(target.protocol!=="https:"||!["demo-fapi.binance.com","fapi.binance.com"].includes(target.hostname)||target.pathname!=="/"||target.search||target.username||target.password)throw new Error("SANDBOX_PROVIDER_HOST_REQUIRED");
   const search = new URLSearchParams({ ...params, timestamp: String(Date.now()), recvWindow: "5000" });
   search.set("signature", await hmacSha256(apiSecret, search.toString()));
-  const res = await fetch(`${baseUrl}${path}?${search.toString()}`, { method, headers: { "X-MBX-APIKEY": apiKey } });
+  const res = await fetch(`${baseUrl}${path}?${search.toString()}`, { method, redirect:"error", headers: { "X-MBX-APIKEY": apiKey } });
   const text = await res.text();
   let body: unknown = text;
   try { body = JSON.parse(text); } catch { /* keep text */ }
@@ -1676,7 +1677,7 @@ async function reconcileBinanceTruthGaps(supabase: SupabaseClient, stats: Monito
   };
 }
 
-async function refreshAccountState(supabase: SupabaseClient, stats: MonitorStats, monitorStatus: MonitorLevel, ownership: Record<string, unknown>) {
+async function refreshAccountState(supabase: SupabaseClient, stats: MonitorStats, monitorStatus: MonitorLevel, ownership: Record<string, unknown>, sampleAccountId?:string) {
   const monitorRunAt = new Date().toISOString();
   let conditionalOrdersComplete = true;
   const [accountBody, positionsBody, allOrdersBody, allAlgoOrdersBody] = await Promise.all([
@@ -1735,6 +1736,10 @@ async function refreshAccountState(supabase: SupabaseClient, stats: MonitorStats
   // A ledger hold remains separate from protection and native account truth.
   stats.ai_native_ledger_archive=await maintainAiNativeLedgerAfterProof(supabase,{...ownership,environment:binanceEnvironment()},proof);
   if(['HELD','CATCH_UP_REQUIRED'].includes(stats.ai_native_ledger_archive.state))addMonitorWarning(stats,{warning:stats.ai_native_ledger_archive.reason??'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED',action:'native_history_pending_new_entries_held',source:'account_sync'});
+  if(sampleAccountId&&binanceEnvironment()==='testnet'&&proof.account_state.flat_verified){
+    try{await initializeBinanceSampleSymbols(supabase,sampleAccountId,proof,binanceRequest);}
+    catch{addMonitorWarning(stats,{warning:'BINANCE_SAMPLE_CONFIGURATION_UNVERIFIED',action:'keep_native_leverage_check',source:'account_sync'});}
+  }
   settingsUpdate.latest_monitor_result=monitorResult(stats);
   const { error } = await supabase.from("execution_settings").update(settingsUpdate).eq("id", 1);
   if (!error) return;
@@ -1923,7 +1928,7 @@ Deno.serve(async (req: Request) => {
       try{const credential = await resolveEdgeProviderCredential(supabase!, ownership);
        return await withEdgeProviderCredential(credential, async () => {
         await reconcileBinanceTruthGaps(supabase!, scopedStats, ownership.execution_scope_key);
-        await refreshAccountState(supabase!, scopedStats, scopedStats.monitor_status, runtimeOwnershipFields(ownership));
+        await refreshAccountState(supabase!, scopedStats, scopedStats.monitor_status, runtimeOwnershipFields(ownership),sampling&&ownership.environment==='testnet'?String(requested.execution_account_id):undefined);
         await collectCryptoProviderOutcomes(supabase!,ownership,'BINANCE',(path,params)=>binanceRequest(path,params));
        });
       }catch(error){const observedAt=new Date().toISOString();const {error:saveError}=await supabase!.from('execution_account_runtime_proof').upsert({...runtimeOwnershipFields(ownership),environment:ownership.environment,monitor_status:'degraded',account_state:{latest_error:'ACCOUNT_OBSERVATION_UNAVAILABLE'},observed_at:observedAt,updated_at:observedAt},{onConflict:'execution_scope_key'});if(saveError)throw Error('DEGRADED_ACCOUNT_PROOF_NOT_PERSISTED');throw error;}
