@@ -37,3 +37,15 @@ test('actual authorization drain samples each published demo job sequentially wi
  assert.deepEqual(authorized,['scalp','intraday','swing']);assert.equal(result.length,3);assert.equal(refreshes,1);
  assert.deepEqual(snapshots,[0,0,1,1,2,2]);assert.equal(marks.length,3);assert(marks.every(m=>m.state==='RECORDED'));
 });
+
+test('expiry keeps the original provider failure and never reauthorizes a missed entry',async()=>{
+ const {drainProductionAccountAuthorizations}=await import('../../supabase/functions/_shared/production-account-authorization.ts');
+ const patches:any[]=[];
+ const db={rpc:async(name:string)=>{if(name==='enqueue_production_account_authorizations')return {error:null};assert.equal(name,'load_production_account_authorization_input');return {data:{signal:{status:'active',expires_at:new Date(Date.now()-2000).toISOString()}}}},from:()=>{
+  let update:any;const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,update:(v:any)=>{update=v;return q},then:(done:any)=>{
+   if(update)patches.push(update);done({data:[{id:'a',execution_account_id:'demo',last_error:'BYBIT_RESPONSE_STALE'}]});
+  }};return q;
+ }};
+ await drainProductionAccountAuthorizations(db,25,async()=>assert.fail('refresh after expiry'),async()=>assert.fail('dispatch after expiry'));
+ assert.equal(patches[0].last_error,'BYBIT_RESPONSE_STALE');assert.equal(patches[0].dispatch_state,'EXPIRED');
+});
