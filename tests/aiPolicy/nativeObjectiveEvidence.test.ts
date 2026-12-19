@@ -220,13 +220,27 @@ test('actual native reader signs exact account fee/history reads and rejects mis
     if (u.pathname.endsWith('/tickers')) result = { list: [{ symbol: u.searchParams.get('symbol'), bid1Price: '99.9', ask1Price: '100.1',fundingRate:'0.0001',nextFundingTime:String(now+3600000) }] };
     else if (u.pathname.endsWith('/fee-rate')) result = { list: [{ symbol: u.searchParams.get('symbol'), takerFeeRate: missing ? undefined : '0.0006' }] };
     else if (u.pathname.endsWith('/risk-limit')) result = { list: [{ symbol: 'BTCUSDT', riskLimitValue: '1000000', maxLeverage: '20' }] };
+    else if (u.pathname.endsWith('/execution/list')&&!u.searchParams.has('startTime')) {
+      assert.equal(u.searchParams.get('settleCoin'),'USDT');
+      result={category:'linear',list:[{symbol:'ETHUSDT',execType:'Trade',isMaker:false,feeRate:'0.00055',execFee:'0.055',execValue:'100',feeCurrency:'USDT',execTime:String(now-5000)}]};
+    }
     else if (u.pathname.endsWith('/transaction-log') || u.pathname.endsWith('/execution/list')) { assert.equal(u.searchParams.get('startTime'), String(now - 3000)); assert.equal(u.searchParams.get('endTime'), String(now - 1000)); result = { list: [], nextPageCursor: '' }; }
     else throw Error('UNEXPECTED_NATIVE_ENDPOINT');
     return Response.json({ retCode: 0, result, time: now - 500 });
   };
-  const r = await readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request,undefined,x.instrument); assert.ok(r.cost.costPerQuantity > 0.2); assert.equal(r.conversion.rate, 0.99); assert.ok(calls.includes('/v5/account/transaction-log')); assert.ok(calls.includes('/v5/execution/list'));
+  const r = await readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request,undefined,x.instrument); assert.ok(r.cost.costPerQuantity > 0.2); assert.equal(r.conversion?.rate, 0.99); assert.ok(calls.includes('/v5/account/transaction-log')); assert.ok(calls.includes('/v5/execution/list'));
   assert.deepEqual(r.cost.funding,{schema:'bybit-native-funding/v1',symbol:'BTCUSDT',observedAt:new Date(now-500).toISOString(),rate:0.0001,nextFundingAt:new Date(now+3600000).toISOString(),intervalMinutes:480});
   missing = true; await assert.rejects(readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request,undefined,x.instrument), /TAKER_FEE/);
+  const approval={schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',provider:'BYBIT',environment:'DEMO',
+    accountId:x.account.id,customerId:x.account.customer_id,approvedBy:x.account.customer_id,approvedAt:BASE,reference:'test',
+    aiSourceVersion:x.account.policy_overrides.ai_execution.version,providerAccountIdentity:x.account.provider_account_identity,accountPolicyVersion:x.account.policy_version};
+  calls.length=0;
+  const sample=await readAiCryptoNativeInputs(db,x.account,'BTCUSDT',x.proof,request,undefined,x.instrument,approval);
+  assert.equal(sample.cost.source,'SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK');
+  assert.equal(sample.conversion,null);
+  assert.ok(sample.cost.sourceIds.some(s=>s.includes(':0.00055:budget:0.0006')));
+  assert.ok(calls.includes('/v5/execution/list')&&!calls.includes('/v5/account/fee-rate')&&!calls.includes('/0/public/Trades'));
+  await assert.rejects(readAiCryptoNativeInputs(db,x.account,'BTCUSDT',x.proof,request,undefined,x.instrument,{...approval,accountId:'wrong'}),/MIRROR_SCOPE/);
   missing=false;
   const symbols=['BTCUSDT',...Array.from({length:13},(_,i)=>`FIXTURE${i}USDT`)];
   x.proof.account_state.positions=symbols.map(symbol=>({symbol}));
@@ -299,4 +313,18 @@ test('one Bybit Personal budget compares Gold and crypto, skips blocked or stale
  assert.ok(stale.decisions[0].reasonCodes.includes('AI_COMPARISON_EXPIRED'));
  b.correlatedOpenRiskAmount=b.correlatedRiskLimitAmount;
  assert.equal((await compare()).selectedOpportunityId,null);
+});
+
+test('Postgres UTC wire format reconciles to the exact archive instant, never a nearby credit baseline',()=>{
+ const x=fixture('BINANCE'),a=x.account;
+ a.policy_overrides.ai_execution.personal_capital.baselineAt=a.policy_overrides.provider_credit_confirmation.baseline_at=BASE.replace('.000Z','+00:00');
+ x.tracking.last_observed_at=x.proof.observed_at=AT.replace('.000Z','+00:00');
+ const r=assembleFlatBinanceEvidence(x,NOW);
+ assert.ok('ai_evidence' in r);
+ assert.equal(r.ai_evidence!.objective.ledger!.through,x.proof.observed_at);
+ assert.equal(evaluatePersonalCapitalEnvelope(r.ai_evidence!.personalCapital,NOW).status,'PROPOSED');
+ for(const delta of ['.001Z','.000001Z']){
+  a.policy_overrides.ai_execution.personal_capital.baselineAt=a.policy_overrides.provider_credit_confirmation.baseline_at=BASE.replace('.000Z',delta);
+  assert.throws(()=>assembleFlatBinanceEvidence(x,NOW),/COMPLETE_CREDIT_ADJUSTMENT_LEDGER_REQUIRED/);
+ }
 });

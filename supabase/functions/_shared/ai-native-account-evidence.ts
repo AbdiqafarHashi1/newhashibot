@@ -1,3 +1,4 @@
+import {sameNativeInstant} from './native-utc-instant.ts';
 import {internalDemoPropForAccount,internalDemoPhaseConfirmed,internalDemoTerms} from './internal-demo-prop.ts';
 import type { AccountExecutionContext, AccountPolicy } from './account-execution-brain/types.ts';
 import { isAiExecutionSelected, parseAiExecutionAccountPolicy } from './ai-execution-account-policy.ts';
@@ -88,7 +89,9 @@ export function assembleAiNativeAccountEvidence(x: AssembleAiNativeEvidenceInput
   const nativeLedger = x.ledger;
   const ledger: AccountObjectiveLedger | null = nativeLedger ? {
     scope: { ...scope }, receiptId: nativeLedger.receiptId, observedAt: c.updated_at, snapshotId: x.snapshotId, phaseReceiptId,
-    from: nativeLedger.from, through: nativeLedger.through, complete: true, cashflowsReconciled: true, feesIncluded: true, fundingAndSwapIncluded: true,
+    // Keep the proof's wire format for downstream snapshot equality only
+    // when the archive and the wallet observation denote the same instant.
+    from: nativeLedger.from, through: sameNativeInstant(nativeLedger.through,c.updated_at)?c.updated_at:nativeLedger.through, complete: true, cashflowsReconciled: true, feesIncluded: true, fundingAndSwapIncluded: true,
     netRealizedTradingProfitAmount: nativeLedger.netRealizedTradingProfitAmount, creditedTradingProfitAmount: nativeLedger.creditedTradingProfitAmount,
     depositsAmount: nativeLedger.depositsAmount, withdrawalsAmount: nativeLedger.withdrawalsAmount, nonTradingAdjustmentsAmount: nativeLedger.nonTradingAdjustmentsAmount,
     qualifyingDayIds: [...nativeLedger.qualifyingDayIds], entryDayIds:[...nativeLedger.entryDayIds],providerDayAtStart: nativeLedger.providerDayAtStart, providerDayAtObservation: nativeLedger.providerDayAtObservation,

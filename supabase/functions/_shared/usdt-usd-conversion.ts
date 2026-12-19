@@ -23,13 +23,25 @@ export function parseUsdtUsdTrade(value: unknown, now = Date.now()): UsdtUsdConv
 /** Pass one instance through a drain; independent accounts share only the public quote. */
 export function createUsdtUsdConversionReader(request: typeof fetch = fetch) {
   let cached: UsdtUsdConversion | null = null, inFlight: Promise<UsdtUsdConversion> | null = null;
-  return async (at?: number): Promise<UsdtUsdConversion> => {
+  return async (at?: number, retryStale=false): Promise<UsdtUsdConversion> => {
     const now=at??Date.now();
     if (cached && Date.parse(cached.observedAt) <= now && Date.parse(cached.expiresAt) > now) return structuredClone(cached);
     if (!inFlight) inFlight = (async () => {
       const response = await request(USDT_USD_TRADE_URL, { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(5000), headers: { accept: 'application/json' } });
       if (!response.ok) throw Error('USD_USDT_CONVERSION_READ_UNAVAILABLE');
-      const body=await response.json(),parsed = parseUsdtUsdTrade(body, at??Date.now()); cached = parsed; return parsed;
+      const body=await response.json();
+      try {cached=parseUsdtUsdTrade(body,at??Date.now());}
+      catch(error){
+        if(!retryStale||!(error instanceof Error)||error.message!=='USD_USDT_FRESH_ACTUAL_TRADE_REQUIRED')throw error;
+        // Request an uncached, bounded trade interval. Keep the same market,
+        // age and receipt checks even when Kraken has no recent trades.
+        const url=USDT_USD_TRADE_URL+'&since='+((at??Date.now())-15000)+'000000';
+        const next=await request(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(3000),headers:{accept:'application/json'}});
+        if(!next.ok)throw Error('USD_USDT_CONVERSION_READ_UNAVAILABLE');
+        const value=parseUsdtUsdTrade(await next.json(),at??Date.now());
+        cached={...value,sourceReference:url+'#trade='+value.tradeId};
+      }
+      return cached;
     })();
     try {
       const value = await inFlight;
