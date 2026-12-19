@@ -1,14 +1,14 @@
 {
   "schema": "hashibot-bolt-deployment/v1",
-  "sourceCommit": "56e058a5818e629642aa1f9e2781be9c85496ce1",
-  "sourceTree": "2bfd1d4f9bb91b7c15e13801a8a68add5448741c",
+  "sourceCommit": "313dc319e8747c4a072a4159d879972ec357159d",
+  "sourceTree": "bb8defdbdf766a1a20d99369b4add61fb3dbe587",
   "purpose": "Bolt hosting source snapshot; never merge archive omissions back into main.",
-  "archiveRecovery": "https://github.com/AbdiqafarHashi1/newhashibot/tree/56e058a5818e629642aa1f9e2781be9c85496ce1/docs/research",
+  "archiveRecovery": "https://github.com/AbdiqafarHashi1/newhashibot/tree/313dc319e8747c4a072a4159d879972ec357159d/docs/research",
   "omissionRule": "Only docs/research/**/*.json.gz, **/*.tar.gz and **/*.zip; summaries, CSVs, licenses and all public files retained.",
-  "sourceBytes": 195384269,
-  "retainedSourceBytes": 90854152,
+  "sourceBytes": 195431552,
+  "retainedSourceBytes": 90901435,
   "excludedBytes": 104530117,
-  "retainedFileCount": 4503,
+  "retainedFileCount": 4507,
   "excluded": [
     {
       "path": "docs/research/commercial-B-20261209/adaptive-history.json.gz",

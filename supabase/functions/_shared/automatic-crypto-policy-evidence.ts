@@ -1,3 +1,5 @@
+import {binanceTestnetFunding} from './binance-demo-sampling.ts';
+import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {currentBinanceSandboxRule} from './automatic-symbol-rules.ts';
 import type {AccountExecutionContext,AccountPolicy} from './account-execution-brain/types.ts';
 import type {CryptoContractSpecification} from './professional-capital-allocation.ts';
@@ -66,8 +68,14 @@ export async function prepareAutomaticCryptoEvidence(db:any,loaded:any,now=Date.
  const rule=await currentBinanceSandboxRule(db,loaded.signal.symbol,now,fetch,a.environment);
  let nativeAi:AiCryptoNativeInputs|undefined,trackedOrders:any[]|undefined;
  if(isAiExecutionSelected(a)){
-  trackedOrders=await readAiTrackedProtectionOrders(db,a);
-  nativeAi=await readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof);
+  const mirror=aiDemoSignalMirrorScope(a,loaded.ai_demo_signal_mirror,now);
+  const [tracked,inputs,funding]=await Promise.all([
+   readAiTrackedProtectionOrders(db,a),
+   readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof),
+   mirror?.provider==='BINANCE'?binanceTestnetFunding(loaded.signal.symbol):null,
+  ]);
+  trackedOrders=tracked;nativeAi=inputs;
+  if(funding)nativeAi.cost.binanceFunding=funding;
  }
  const errors=await db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString());if(errors.error||!Number.isInteger(errors.count))throw Error('SCOPED_RUNTIME_ERRORS_UNAVAILABLE');
  const publishNow=isAiExecutionSelected(a)?Date.now():now;

@@ -311,7 +311,7 @@ Deno.serve(async req=>{
    }
    if(action==='admin_account_controls'&&Object.hasOwn(body,'firm_profile')){
     if(body.firm_profile===CFT_BYBIT_PROGRAM){
-     if(!Number.isSafeInteger(body.expected_ai_version)||body.expected_ai_version<1)return reply({state:'BLOCKED',reason:'AI_ACCOUNT_POLICY_VERSION_CONFLICT'},409);
+     if(!Number.isSafeInteger(body.expected_ai_version)||(body.expected_ai_version as number)<1)return reply({state:'BLOCKED',reason:'AI_ACCOUNT_POLICY_VERSION_CONFLICT'},409);
      const setup=buildCftBybitProgramSetup(a,body.account_stage,body.stage_starting_balance);
      const {data,error}=await service.rpc('admin_set_ai_exchange_prop_program',{p_actor:user.id,p_customer:customer,p_account:account,p_expected_version:body.expected_ai_version,p_setup:setup});
      if(error)return reply({state:'BLOCKED',reason:error.message},409);
@@ -325,7 +325,7 @@ Deno.serve(async req=>{
     if(error)return reply({state:'BLOCKED',reason:error.message},409);
     return reply({state:'SAVED',data});
    }
-   if(action==='admin_account_controls'){const now=new Date().toISOString(),selected=personalRiskProfile(body.limits?.personalRiskProfile??a.policy_overrides?.policy_configuration?.personalRiskProfile),history=selected==='SMART_GROWTH'?await loadSmartGrowthHistory(service,customer,account,String(a.provider),now):undefined;const checked=validateAdminAccountControls(a,body,{actorRole:profile.role,forwardHistory:history,evaluatedAt:now});const {data,error}=await service.rpc('admin_set_account_controls',{p_actor:user.id,p_customer:customer,p_account:account,p_configuration:checked.configuration,p_prop_rules:checked.propRules});if(error)throw error;return reply({state:'SAVED',data});}
+   if(action==='admin_account_controls'){const now=new Date().toISOString(),selected=personalRiskProfile((body.limits as {personalRiskProfile?:unknown}|undefined)?.personalRiskProfile??a.policy_overrides?.policy_configuration?.personalRiskProfile),history=selected==='SMART_GROWTH'?await loadSmartGrowthHistory(service,customer,account,String(a.provider),now):undefined;const checked=validateAdminAccountControls(a,body,{actorRole:profile.role,forwardHistory:history,evaluatedAt:now});const {data,error}=await service.rpc('admin_set_account_controls',{p_actor:user.id,p_customer:customer,p_account:account,p_configuration:checked.configuration,p_prop_rules:checked.propRules});if(error)throw error;return reply({state:'SAVED',data});}
    if(action==='admin_account_detail')return reply({state:'LOADED',data:await loadAccountOperationsDetail(service,customer,account)});
    if(action==='admin_account_policy'){
     const {data,error}=await service.from('account_brain_assignments').select('id,brain_family,policy_version,risk_preference,strategy_permissions').eq('customer_id',customer).eq('execution_account_id',account).is('superseded_at',null).maybeSingle();
