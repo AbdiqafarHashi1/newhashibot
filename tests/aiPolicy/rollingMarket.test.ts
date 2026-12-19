@@ -135,3 +135,23 @@ test('a single half-open probe protects parallel timeframe reads and delayed can
  assert.equal(allowAlternate('SHADOW',true,q.receipt),true);
  assert.equal(allowAlternate('PUBLISH',true,q.receipt),false);
 });
+
+test('warm Bybit discovery closes 15m and 1h from complete 5m trades, excludes forming data and refuses gaps',async()=>{
+ const {rollBybitDiscoveryWindow}=await import('../../supabase/functions/_shared/bybit-discovery-rollup.ts');
+ const open=Date.parse('2026-12-19T06:00:00Z'),t=open+1000;
+ for(const [frame,width,n] of [['15m',900000,3],['1h',3600000,12]] as const){
+  const key='BYBIT:BTCUSDT:'+frame;
+  const snapshot=()=>({'BYBIT:BTCUSDT:5m':{open,rows:bars(61,300000,t)},[key]:{open:open-width,rows:bars(61,width,open-1)}});
+  const cache=snapshot(),five=cache['BYBIT:BTCUSDT:5m'].rows;
+  five[0][2]='500';five[0][5]='10000';five[1][4]='101';five[n][2]='105';five[n-1][3]='92';five[1][5]='0.007';
+  const windows=new CandleWindows(cache);
+  assert.equal(await rollBybitDiscoveryWindow(cache,windows,symbol,frame,t),true);
+  assert.deepEqual(windows.changed[key].rows[1],[String(open-width),'100','105','92','101',String(55*(n-1)+.007),String(n*5500)]);
+  assert.equal(windows.changed[key].rows.length,61);
+  for(const change of [(c:any)=>c['BYBIT:BTCUSDT:5m'].rows.splice(2,1),(c:any)=>c[key].rows[0][1]='101',(c:any)=>c[key].open-=width,(c:any)=>c['BYBIT:BTCUSDT:5m'].rows[2][0]='0',(c:any)=>c[key].rows[8][4]='-4']){
+   const c=snapshot();change(c);const w=new CandleWindows(c);
+   assert.equal(await rollBybitDiscoveryWindow(c,w,symbol,frame,t),false);assert.deepEqual(w.changed,{});
+  }
+  assert.equal(await rollBybitDiscoveryWindow(cache,windows,'SOLUSDT',frame,t),false);
+ }
+});
