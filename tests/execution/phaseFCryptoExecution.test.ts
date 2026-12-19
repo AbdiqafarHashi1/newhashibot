@@ -47,4 +47,27 @@ const adoption=readFileSync("supabase/functions/_shared/professional-execution-a
 assert.match(adoption,/lookupByClientId\(order\.client_order_id\)/); assert.match(adoption,/no retry submitted/i); assert.match(adoption,/ENTRY_PARTIALLY_FILLED/); assert.match(adoption,/PROTECTION_VERIFIED/);
 const migration=readFileSync("supabase/migrations/20260925210000_phase_f_crypto_execution.sql","utf8");
 assert.match(migration,/unique\(execution_account_id,intent_id\)/i); assert.match(migration,/LIVE_EXECUTION_FORBIDDEN/); assert.match(migration,/PROTECTION_PENDING/); assert.match(migration,/service_role/); assert.match(migration,/requested_quantity/);
+
+// Certified sampling already provides an authorized, step-aligned quantity.
+// Multiplying 28 * 0.1 can send a value greater than 2.8 to PostgreSQL.
+for(const provider of ['BYBIT','BINANCE'] as const){
+ const r=route(provider),l=lineage(provider);
+ const demoSignalSampling={mode:'SAMPLE_ALL_PUBLISHED' as const,accountId:r.executionAccountId,customerId:r.customerId,
+  provider,environment:r.environment,approvedBy:r.customerId};
+ const sampled=(approvedQuantity:number,stepSize:number,scope=demoSignalSampling)=>
+  createCryptoSubmissionEnvelope({lineage:{...l,approvedQuantity},route:{...r,minimumNotional:0,minimumQuantity:stepSize,stepSize},
+   demoSignalSampling:scope,deterministicClientOrderId:'native',requestedPrice:59.5,now,maximumIntentAgeMs:120000,maximumSymbolAgeMs:60000});
+ for(const [qty,step] of [[2.8,.1],[.29,.01],[.75,.001],[35,5],[.0000003,1e-7],[.15,.05],[.0000015,1.5e-7]]){
+  const result=sampled(qty,step);
+  assert.equal(result.submittedQuantity,qty);
+  assert.equal(result.normalization.some(x=>x.field==='quantity'),false);
+ }
+ for(const qty of [2.801,2.7999999999999994,2.8000000000000003,2.85]){
+  rejects('DEMO_APPROVED_QUANTITY_OFF_GRID',()=>sampled(qty,.1));
+ }
+ rejects('DEMO_APPROVED_QUANTITY_OFF_GRID',()=>sampled(2.8,.3));
+ rejects('DEMO_SUBMISSION_SCOPE_MISMATCH',()=>sampled(2.8,.1,{...demoSignalSampling,accountId:'different'}));
+ rejects('DEMO_SUBMISSION_SCOPE_MISMATCH',()=>sampled(2.8,.1,{...demoSignalSampling,approvedBy:'different'}));
+ rejects('DEMO_SUBMISSION_SCOPE_MISMATCH',()=>sampled(2.8,.1,{...demoSignalSampling,provider:provider==='BYBIT'?'BINANCE':'BYBIT'}));
+}
 console.log("Phase F Binance + Bybit execution and unified protection tests passed");
