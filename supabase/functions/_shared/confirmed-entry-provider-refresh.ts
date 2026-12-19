@@ -1,3 +1,5 @@
+import {internalFunctionHeaders} from './internal-function-headers.ts';
+
 const MAX_REFRESH_AGE_MS = 20_000;
 const MAX_CLOCK_SKEW_MS = 5_000;
 
@@ -35,6 +37,7 @@ export async function refreshConfirmedEntryProvider(db: any, account: AccountIde
   const before = await load();
   if (fresh(before)) return;
   const refreshed = await db.functions.invoke(endpoint, {
+    headers: internalFunctionHeaders(),
     body: { source: 'confirmed_entry_refresh', customer_id: account.customer_id, account_id: before.account_id },
   });
   if (refreshed.error || refreshed.data?.success !== true) throw Error('SCOPED_PROVIDER_REFRESH_FAILED');

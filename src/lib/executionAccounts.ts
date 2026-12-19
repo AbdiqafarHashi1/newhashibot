@@ -22,6 +22,7 @@ export type ExecutionAccount = {
   is_operational: boolean;
   monitor_enabled: boolean;
   execution_enabled: boolean;
+  runtime_control?: string | null;
   risk_profile_id: string | null;
   provider_health: string;
   last_synchronized_at: string | null;
@@ -43,10 +44,17 @@ export function executionAccountStatus(account: ExecutionAccount | null, provide
   const effectiveExecutionPermission = Boolean(
     providerEntryEnabled && configured && account?.enabled && account.execution_enabled && credentialsResolved && !killSwitch && !readOnly,
   );
+  // Saved account entry controls describe intent, not a provider fill or an
+  // eligibility approval. Legacy manual-executor permission remains separate.
+  const entryControl = !account ? 'NOT CONFIGURED' : !account.enabled || !account.execution_enabled ? 'DISABLED'
+    : ['START','RESUME'].includes(account.runtime_control ?? '') ? 'ENABLED'
+    : account.runtime_control === 'EMERGENCY_STOP' ? 'EMERGENCY STOP'
+    : ['PAUSE_NEW_ENTRIES','MANAGE_ONLY','STOP_AFTER_FLAT'].includes(account.runtime_control ?? '') ? 'PAUSED' : 'UNKNOWN';
   return {
     api: apiReachable ? 'API CONNECTED' : 'API NOT CONNECTED',
     account: configured ? 'CONFIGURED' : 'NOT CONFIGURED',
     execution: account?.execution_enabled ? 'EXECUTION ENABLED' : 'EXECUTION DISABLED',
+    entryControl,
     write: configured ? (effectiveExecutionPermission ? 'WRITE OPERATIONS PERMITTED' : 'WRITE OPERATIONS BLOCKED') : 'WRITE OPERATIONS BLOCKED',
     firstBlocker: !configured
       ? 'No canonical execution-account identity'
