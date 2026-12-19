@@ -1,3 +1,4 @@
+import {assertAiDemoSamplingScope} from '../ai-demo-signal-mirror.ts';
 /**
  * HashiBot Account Execution Brain — Bybit Personal Brain Implementation
  * Phase 5 Bybit Personal Account Execution Brain
@@ -95,6 +96,7 @@ export class BybitPersonalBrain implements AccountExecutionBrain {
     context: AccountExecutionContext,
     policy: AccountPolicy
   ): AccountLock | null {
+    if(context.ai_demo_sampling){assertAiDemoSamplingScope(context.ai_demo_sampling,{accountId:context.account_id,customerId:context.user_id??'',provider:context.provider,environment:context.environment,accountPolicyVersion:policy.policy_version,accountType:context.account_type});return null;}
     const violations: RuleViolation[] = [];
 
     // 1. Daily Drawdown Violation
@@ -519,7 +521,9 @@ export class BybitPersonalBrain implements AccountExecutionBrain {
     const theoreticalNotional = theoreticalQuantity * signal.entry_price;
     const requiredMargin = theoreticalNotional / effectiveLeverage;
 
-    if (context.free_margin < requiredMargin) {
+    // Sample admission supplies the current all-in cost and native margin budget.
+    // Its Capital Manager chooses an affordable quantity/leverage below.
+    if (!(context.ai_demo_sampling && context.ai_capital) && context.free_margin < requiredMargin) {
       const marginViolation = createRuleViolation({
         rule_id: "rule_bybit_insufficient_margin",
         rule_category: "RISK_CAP",
@@ -604,7 +608,7 @@ export class BybitPersonalBrain implements AccountExecutionBrain {
 
     // Safety buffer reduction: if daily drawdown is >= 75% of max daily drawdown cap
     const drawdownThreshold = policy.max_daily_drawdown_pct * 0.75;
-    if (context.daily_drawdown.current_drawdown_pct >= drawdownThreshold) {
+    if (!context.ai_demo_sampling && context.daily_drawdown.current_drawdown_pct >= drawdownThreshold) {
       const safetyScaledRisk = Number((authorizedRiskPct * 0.5).toFixed(6));
       if (safetyScaledRisk < authorizedRiskPct) {
         authorizedRiskPct = Math.min(authorizedRiskPct, safetyScaledRisk);

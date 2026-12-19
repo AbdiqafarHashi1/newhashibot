@@ -15,7 +15,7 @@ import {loadProductEntryQuality,productEntryQuality} from './strategy-deployment
 import {VIP_CONFIG_IDS,CRYPTO_VIP_SOURCE_POLICY,assertVipStrategy,removeRawWinRates} from './vip-signal-policy.ts';
 import {subscriberCopySafe,subscriberDiagnosticsSafe,escapeSubscriberHtml,subscriberPrice,subscriberSymbol,subscriberSourceLabel,subscriberDisplayTime} from './subscriber-copy.ts';
 import {resolveHubChat} from './telegram-hub.ts';
-import {authorizeCanonicalTelegramDispatch} from './telegram-content-policy.ts';
+import {authorizeCanonicalTelegramDispatch,checkTelegramContentPolicy} from './telegram-content-policy.ts';
 import {validateEditorialPublication,renderEditorialPublication,renderCanonicalVipSignal} from "./telegram-product.ts";
 import {loadPublishableSignal} from "./signal-publication-guard.ts";
 import {processCanonicalPublicationBatch,type CanonicalPublicationTruth,type PublicationClaim,type PublicationStore,type PublicationTransport,type SendResult} from "./canonical-publication-worker.ts";
@@ -97,6 +97,13 @@ export class SupabasePublicationStore implements PublicationStore{
    if(proof.error||proof.data?.allowed!==true)data.payload={...data.payload,_publication_hold:proof.data?.reason??'AI_OPPORTUNITY_SOURCE_UNAVAILABLE'};
    else if(!await verifyAiOpportunityPlanHash(proof.data.plan))data.payload={...data.payload,_publication_hold:'AI_OPPORTUNITY_HASH_INVALID'};
    else data.payload={...data.payload,...proof.data};
+   // Optional acquisition copy is permissioned independently. A muted or
+   // unavailable promotions policy never blocks an otherwise valid signal.
+   data.payload._signal_upgrade_allowed=false;
+   if(!data.payload._publication_hold&&data.payload.event_type==='ACTIVE'&&['free','vip_crypto','vip_forex_gold'].includes(c.destination)){
+    try{data.payload._signal_upgrade_allowed=(await checkTelegramContentPolicy(this.db,{audience:c.destination==='free'?'FREE':c.destination==='vip_crypto'?'VIP_CRYPTO':'VIP_FOREX_GOLD',category:'promotions'})).allowed;}
+    catch{data.payload._signal_upgrade_allowed=false;}
+   }
    if(['ACTIVE','INVALIDATED','EXPIRED'].includes(data.payload?.event_type)&&!data.payload?._publication_hold)this.watchStatusWorkIds.add(c.id);
   }
   const vipEntry=data.event_type==='VIP_CONDITIONAL'&&data.payload?.channel==='vip_crypto'&&

@@ -27,7 +27,7 @@ const getSignalEnv=()=>signalServiceEnvironment(db,key=>Deno.env.get(key));
 try{if(SIGNAL_SETUP_ACTIONS.some(value=>value===action)){if(!user.email_confirmed_at)return reply({error:'CONFIRMED_HASHIBOT_ADMIN_REQUIRED'},403);return reply(await handleSignalSetupAction(db,user.id,body,key=>Deno.env.get(key)));}
 if(SIGNAL_FOREX_ACTIONS.some(value=>value===action)){if(!user.email_confirmed_at)return reply({error:'CONFIRMED_HASHIBOT_ADMIN_REQUIRED'},403);return reply(await handleSignalForexAction(db,user.id,body,key=>Deno.env.get(key)));}
 if(SIGNAL_MEMBERSHIP_ACTIONS.some(value=>value===action)){if(!user.email_confirmed_at)return reply({error:'CONFIRMED_HASHIBOT_ADMIN_REQUIRED'},403);return reply(await handleSignalMembershipAction(db,user.id,body));}
-if(['AI_EXECUTION_OVERVIEW','SAVE_AI_EXECUTION_POLICY','AI_EXECUTION_BASELINE_PREVIEW','CONFIRM_AI_EXECUTION_BASELINE'].includes(action))return reply(await handleAiExecutionAdminAction(db,user.id,body));
+if(['AI_EXECUTION_OVERVIEW','SAVE_AI_EXECUTION_POLICY','AI_EXECUTION_BASELINE_PREVIEW','CONFIRM_AI_EXECUTION_BASELINE','CONFIGURE_AI_DEMO_SIGNAL_MIRROR'].includes(action))return reply(await handleAiExecutionAdminAction(db,user.id,body));
 if(action==='SCANNER_AI_OVERVIEW'||action==='SAVE_SCANNER_AI_POLICY')return reply(await handleScannerAiAdminAction(db,user.id,body));
 if(['AI_OPPORTUNITY_OVERVIEW','SAVE_AI_OPPORTUNITY_PROGRAM','SAVE_STRATEGY_GPT_CONFIGURATION','AI_CONSUMER_PROFILE_EDIT_STATE','SAVE_AI_CONSUMER_PROFILE'].includes(action))return reply(await handleAiOpportunityAdminAction(db,user.id,body));
 if(action==='OPPORTUNITY_SCOUT_OVERVIEW'||action==='SAVE_OPPORTUNITY_SCOUT_POLICY')return reply(await handleOpportunityScoutAdminAction(db,user.id,body));

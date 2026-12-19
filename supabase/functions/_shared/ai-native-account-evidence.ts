@@ -9,6 +9,7 @@ import type { AiExchangePropDayEvidence } from './ai-exchange-prop-day-evidence.
 
 export interface AiNativeCostEvidence {
   receiptId: string; observedAt: string; costPerQuantity: number;
+  funding?: import('./ai-bybit-funding.ts').AiBybitFundingEvidence;
   minimumClosingQuantity: number; minimumClosingNotionalAmount: number;
   leverageStep: number; minimumLeverage: number; bracketMaximumLeverage: number; bracketMaximumNotionalAmount: number;
   marginEvidenceId: string; providerCalculatedMarginPerQuantity?: number;

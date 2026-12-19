@@ -79,6 +79,7 @@ async function fixture(options:Options={}){
    context_decision:args.p_context_decision,context_reason:args.p_context_reason,opportunity_id:options.existing?'already-active':null},error:null};}
   if(name==='admit_strategy_gpt_opportunity'){admitted.push(args);return {data:options.ack??{allowed:true,opportunity_id:args.p_plan.id,created:true},error:null};}
   if(name==='publish_ai_opportunity_events'){published.push(args.p_opportunity_id);return {data:1,error:null};}
+  if(name==='project_ai_opportunity_for_execution')return {data:p.mode==='PUBLISH'?1:0,error:null};
   if(name==='begin_strategy_gpt_context')return {data:options.claim?{state:'CLAIMED',run:{id:'44444444-4444-4444-8444-444444444444',claim_token:'55555555-5555-4555-8555-555555555555'}}:{state:'HELD',reason:'AI_OPPORTUNITY_DAILY_LIMIT'},error:null};
   if(name==='finish_strategy_gpt_context')return {data:{state:'COMPLETE'},error:null};
   throw Error('UNEXPECTED_RPC:'+name);
@@ -102,7 +103,7 @@ async function fixture(options:Options={}){
   async freshQuote(symbol){forexQuotes++;return {provider:forexSource.provider,identity:forexSource.identity,priceBasis:forexSource.priceBasis,symbol,
    observedAt:iso(at-(options.quoteLagMs??1000)),bid:1.1014,ask:1.10142,spreadBps:(1.10142-1.1014)/1.1014*10000};}
  };
- const run=()=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
+ const run=()=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,drain:async()=>{calls.push({name:'drain_ai',args:{}})},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
   generate:async(_db,input)=>{generations.push(input);return {response:(await contextRun(rows,at,'APPROVE',false,p)).response,generation:{} as any};}});
  return {run,db,p,context,calls,requests,records,admitted,published,generations,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
 }
@@ -119,7 +120,12 @@ test('cached candidates are admitted and enqueue only ACTIVE before any paid con
   assert.deepEqual(args.p_plan.consumerProfile.profileIds,[args.p_plan.market==='crypto'?'SIGNAL_CRYPTO':'SIGNAL_FOREX']);assert(await verifyAiOpportunityPlanHash(args.p_plan));}
  assert(f.records.find(r=>r.p_candidate.market==='crypto').p_admission.marketEvidence);
  assert.equal(f.records.find(r=>r.p_candidate.market==='forex').p_admission.marketEvidence,null);
- assert(!f.calls.some(c=>/project_ai_opportunity_for_execution|account|begin_ai_opportunity_generation/.test(c.name)));
+ const projections=f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution');
+ assert.equal(projections.length,f.admitted.filter(a=>a.p_plan.source.source===BYBIT_SOURCE).length);
+ assert(projections.every(c=>f.admitted.some(a=>a.p_plan.id===c.args.p_opportunity_id&&a.p_plan.source.source===BYBIT_SOURCE)));
+ const drain=f.calls.findIndex(c=>c.name==='drain_ai');assert(drain>0&&drain<refresh);
+ assert(f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution').every(c=>f.calls.indexOf(c)<drain));
+ assert(!f.calls.some(c=>/begin_ai_opportunity_generation/.test(c.name)));
  assert(f.generations[0].consumerScopes.every(s=>s.profileId.startsWith('SIGNAL_')));
 });
 

@@ -16,6 +16,7 @@ import type {ScannerObservation} from './scanner-observation.ts';
 import {boundSignalCandidates,type SignalRuntimeSettings} from './signal-runtime-settings.ts';
 import {createConfiguredSignalForexReader} from './signal-forex-settings.ts';
 import {observedSignalForexQuote,type SignalForexReader} from './signal-forex-feed.ts';
+import {crossesForexWeekend,forexWeekendEntryAllowed} from './forex-weekend-policy.ts';
 
 const iso=(n:number)=>new Date(n).toISOString();
 const failCode=(e:unknown)=>e instanceof Error&&/^[A-Z][A-Z0-9_:.-]{3,160}$/.test(e.message)?e.message:'STRATEGY_GPT_RUNTIME_UNAVAILABLE';
@@ -44,8 +45,8 @@ export function strategyBybitMarketReasons(c:StrategyCandidate,q:BybitBook,polic
  if(size<q.minQty||size*price<q.minValue)reasons.push('STRATEGY_ENTRY_DEPTH_LIMIT');
  if(policy.fundingBps>30)reasons.push('STRATEGY_FUNDING_COST_LIMIT');
  if(Math.abs(q.mark-price)/price>0.005)reasons.push('STRATEGY_MARK_PRICE_DIVERGENCE');
- if(c.track==='SWING'&&c.market==='forex')for(let t=now;t<=now+AI_FRAME_MS[c.timeframe]*c.maxHoldBars;t+=3600000){
-  const d=new Date(t);if(d.getUTCDay()===0||d.getUTCDay()===6||d.getUTCDay()===5&&d.getUTCHours()>=20){reasons.push('STRATEGY_SWING_WEEKEND_RISK');break;}}
+ if(!forexWeekendEntryAllowed(c.market,now,c.symbol))reasons.push('AI_FOREX_WEEKEND_CLOSED');
+ if(c.track==='SWING'&&c.market==='forex'&&crossesForexWeekend(now,now+AI_FRAME_MS[c.timeframe]*c.maxHoldBars,c.symbol))reasons.push('STRATEGY_SWING_WEEKEND_RISK');
  return reasons;
 }
 /** Use the newest assessment covering this exact source. A newer HOLD or
@@ -93,10 +94,11 @@ export async function strategyOpportunityPlan(c:StrategyCandidate,o:ScannerObser
 /** Every scheduled pass scans closed bars. Paid context refresh happens AFTER
  * admissions, so a current setup never waits for a new model response. */
 export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;
- runtime?:SignalRuntimeSettings;generate?:typeof generateStrategyContext}={}):Promise<StrategyGptPass>{
+ runtime?:SignalRuntimeSettings;generate?:typeof generateStrategyContext;drain?:()=>Promise<void>}={}):Promise<StrategyGptPass>{
  const clock=options.now??Date.now,now=clock(),out:StrategyGptPass={status:'COMPLETE',created:0,confirmed:0,candidates:0,candles:0,
   coverage:{requested:0,available:0,failed:[]},holds:{},context:{state:'CACHED'}};
  const hold=(reason:string)=>{out.holds[reason]=(out.holds[reason]??0)+1;};
+ let projected=0;
  let refreshClaim:any,saveLateMarketReceipt:(()=>Promise<void>)|undefined;
  try{
   const {program,roster}=await loadAiOpportunityProgram(db);
@@ -107,7 +109,9 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   if(!scopes.length)return {...out,status:'HELD',reason:'STRATEGY_GPT_NO_SIGNAL_DEMAND'};
   const tracks:StrategyTrack[]=[...(program.scalp_enabled&&program.frames.includes('5m')?['SCALP' as const]:[]),...(program.intraday_enabled&&program.frames.includes('15m')?['INTRADAY' as const]:[]),...(program.swing_enabled&&program.frames.includes('1h')?['SWING' as const]:[])];
   if(!tracks.length)return {...out,status:'HELD',reason:'STRATEGY_GPT_NO_TRACKS'};
-  const eligible=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&scopes.some(s=>s.symbols.includes(r.symbol)&&getAiConsumerProfile(s.profileId,catalog)?.market===r.market));
+  const enabled=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&scopes.some(s=>s.symbols.includes(r.symbol)&&getAiConsumerProfile(s.profileId,catalog)?.market===r.market));
+  const eligible=enabled.filter(r=>forexWeekendEntryAllowed(r.market,now,r.symbol));
+  for(const row of enabled)if(!forexWeekendEntryAllowed(row.market,now,row.symbol))hold('AI_FOREX_WEEKEND_CLOSED');
   const rotate=(market:string)=>{const rows=eligible.filter(r=>r.market===market).sort((a,b)=>a.position-b.position),offset=rows.length?Math.floor(now/300000)%rows.length:0;return rows.slice(offset).concat(rows.slice(0,offset));};
   const crypto=rotate('crypto'),fx=rotate('forex'),interleaved=Array.from({length:Math.max(crypto.length,fx.length)},(_,i)=>[crypto[i],fx[i]].filter(Boolean)).flat();
   const bounded=options.runtime?boundSignalCandidates(interleaved.map(row=>({row})),options.runtime).map(x=>x.row):interleaved;
@@ -195,11 +199,14 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     if(admitted?.allowed!==true||admitted.opportunity_id!==plan.id){hold(admitted?.reason??'STRATEGY_OPPORTUNITY_ADMISSION_UNCONFIRMED');continue;}
     if(admitted.created===true){out.created++;if(program.mode==='PUBLISH')out.confirmed++;}
     await result(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:plan.id}),'STRATEGY_PUBLICATION_ENQUEUE_FAILED');
+    if(plan.source.source===BYBIT_SOURCE&&plan.source.provider==='BYBIT'&&plan.source.instrumentType==='USDT_PERPETUAL'&&plan.decision?.schema==='bybit-decision/v1')
+     projected+=Number(await result(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:plan.id,p_plan_hash:plan.provenance.planHash}),'STRATEGY_EXECUTION_PROJECTION_UNAVAILABLE'))||0;
    }catch(e){hold(failCode(e));}
   }
   // Share a quote hold before a potentially slow paid context refresh. The
   // finally path covers early exits; attempted receipt deltas are not retried.
   try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
+  if(projected>0&&options.drain)try{await options.drain();}catch{hold('AI_EXECUTION_DRAIN_UNAVAILABLE');}
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
   if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){

@@ -23,13 +23,12 @@ export function educationPublication(audience:'free'|'vip', at=new Date(), progr
  const editionAt=new Date(`${day}T13:00:00.000Z`); // Fixed Nairobi 16:00 edition; worker retries keep identical payloads.
  return {
   content_id:contentId, content_type:'EDUCATION', audience, title:`HASHIBOT ACADEMY · ${title}`,
-  sections:[{body}, {body:'Educational guidance. Apply your own loss budget and the original signal’s management instructions.'},
-   ...(audience==='free'?[{heading:'Explore VIP',body:'Crypto and Forex & Gold analysis, published plans and linked updates. View the current plan at https://hashibot.netlify.app/vip'}]:[])],
+  sections:[{body}, {body:'Educational guidance. Apply your own loss budget and the original signal’s management instructions.'}],
   source_type:'HUMAN_APPROVED', source_ids:[`${EDUCATION_VERSION}:${id}`,`signal-program:${programVersion}`],
   generated_at:editionAt.toISOString(), expires_at:new Date(editionAt.getTime()+90*60000).toISOString(),
   market_scope:['all'], evidence_class:'RESEARCH', author_type:'ADMIN', requires_approval:true,
   approval_state:'APPROVED',compliance_state:'APPROVED',dedupe_key:contentId,
-  includes_invitation:audience==='free',
+  includes_invitation:false,
  };
 }
 

@@ -5,9 +5,11 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { generateIntelligence,generateForexIntelligence, storeIntelligenceEvent } from "../_shared/intelligence-engine.ts";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { authJsonResponse, authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
-import { professionalSignalProgramEnabled, runScheduledEducation } from '../_shared/professional-signal-program.ts';
+import { professionalSignalProgramEnabled } from '../_shared/professional-signal-program.ts';
+import {runScheduledChannelProgram} from '../_shared/signal-channel-program.ts';
 import {generateIntelligenceWhenAllowed} from '../_shared/telegram-content-policy.ts';
 import {signalConnectionInspection} from '../_shared/signal-connection-inspection.ts';
+import {forexWeekendEntryAllowed} from '../_shared/forex-weekend-policy.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,11 +40,12 @@ Deno.serve(async (req: Request) => {
     const now = Date.now();
     if (body.action === "scheduled") {
       if (!await professionalSignalProgramEnabled(supabase)) return new Response(JSON.stringify({success:true,state:'EDITORIAL_PROGRAM_PAUSED',results:[]}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
-      const education = await runScheduledEducation(supabase, new Date(now));
+      const education = await runScheduledChannelProgram(supabase, new Date(now));
       const results=[];
       for(const kind of dueIntelligenceKinds(new Date(now))) {
         // Both markets share the pass clock; a source failure in one cannot erase the other's receipt.
         const markets = await settleIntelligenceMarkets(now,async (market,time) => {
+          if(market==='forex'&&!forexWeekendEntryAllowed('forex',now))return {kind,market,state:'SUPPRESSED',reason:'FOREX_WEEKEND_REVIEW_SCHEDULED'};
           const output = await generateIntelligenceWhenAllowed(supabase,{market,kind,at:new Date(now)},()=>{
             const acquired=intelligenceAcquisitionTime(time.requestAt);
             return market === 'forex' ? generateForexIntelligence(supabase,kind,acquired.now,{requestAt:acquired.requestAt})

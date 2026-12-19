@@ -6,6 +6,8 @@
  * account, atomic reservation and provider preflight gates. This pure module
  * remains a proposal; it never replaces context.balance with eligible capital.
  */
+import {assertAiDemoSamplingScope,type AiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
+
 export const PERSONAL_CAPITAL_SCHEMA = "personal-capital-envelope/v1" as const;
 export type CapitalProvider = "BINANCE" | "BYBIT" | "MT5_PERSONAL";
 export interface CapitalScope {
@@ -97,6 +99,7 @@ export interface SettledPersonalProfit {
   nonTradingAdjustmentsAmount: number;
 }
 export interface PersonalCapitalInput {
+  demoSignalSampling?: AiDemoSignalMirrorScope;
   scope: CapitalScope;
   approval: PersonalCapitalApproval;
   snapshot: PersonalCapitalSnapshot;
@@ -306,7 +309,7 @@ function reconciledPrincipal(x: PersonalCapitalInput, now: number): ReconciledPr
 }
 /** Growth requires the exact cashflow-reconciled ledger. Its absence is never reported as verified zero PnL. */
 export function evaluatePersonalCapitalEnvelope(value: unknown, nowMs: number): PersonalCapitalEnvelope {
-  try { validateInput(value, nowMs); }
+  try { validateInput(value, nowMs); const x=value as PersonalCapitalInput;if(x.demoSignalSampling)assertAiDemoSamplingScope(x.demoSignalSampling,x.scope); }
   catch (error) { return result(nowMs, "WAIT", [error instanceof Error ? error.message : "CAPITAL_INPUT_INVALID"]); }
   const x = value as PersonalCapitalInput, a = x.approval, s = x.snapshot, p = verifiedProfit(x, nowMs);
   const principal = p ? null : reconciledPrincipal(x, nowMs);
@@ -327,16 +330,17 @@ export function evaluatePersonalCapitalEnvelope(value: unknown, nowMs: number): 
   const reservedRisk = s.openRiskAmount + s.pendingRiskAmount + s.uncertainRiskAmount;
   const portfolioLimit = Math.min(a.hardPortfolioRiskAmount,a.maximumPortfolioRiskPct===undefined?Infinity:eligible*a.maximumPortfolioRiskPct/100);
   const dailyLimit = Math.min(a.hardDailyLossAmount,a.maximumDailyLossPct===undefined?Infinity:eligible*a.maximumDailyLossPct/100);
-  const portfolioRemaining = moneyDown(portfolioLimit - reservedRisk);
+  const sampling=!!x.demoSignalSampling,perTrade=moneyDown(Math.min(eligible*a.riskPerTradePct/100,a.hardPerTradeRiskAmount));
+  const portfolioRemaining = sampling?perTrade:moneyDown(portfolioLimit - reservedRisk);
   // Full committed residual risk is conservative even if dailyLossUsed already includes part of a floating loss.
-  const dailyRemaining = moneyDown(dailyLimit - s.dailyLossUsedAmount - reservedRisk);
+  const dailyRemaining = sampling?perTrade:moneyDown(dailyLimit - s.dailyLossUsedAmount - reservedRisk);
   const risk = moneyDown(Math.min(eligible * a.riskPerTradePct / 100, a.hardPerTradeRiskAmount, portfolioRemaining, dailyRemaining));
-  const marginPct = Math.min(a.maximumMarginUtilizationPct, tier.maximumMarginPct);
-  const freeReserve = eligible * a.minimumFreeMarginReservePct / 100;
-  const margin = moneyDown(Math.min(eligible * marginPct / 100 - s.usedMargin - s.reservedMarginAmount,
+  const marginPct = sampling?100:Math.min(a.maximumMarginUtilizationPct, tier.maximumMarginPct);
+  const freeReserve = sampling?0:eligible * a.minimumFreeMarginReservePct / 100;
+  const margin = sampling?moneyDown(s.freeMargin-s.reservedMarginAmount):moneyDown(Math.min(eligible * marginPct / 100 - s.usedMargin - s.reservedMarginAmount,
     s.freeMargin - s.reservedMarginAmount - freeReserve));
-  const notional = moneyDown(eligible * a.maximumGrossExposureMultiple - s.grossNotionalAmount - s.reservedNotionalAmount);
-  const positions = Math.min(a.maximumConcurrentPositions, tier.maximumPositions, s.supportedMaximumPositions);
+  const notional = sampling?moneyDown(margin*a.maximumCryptoLeverage):moneyDown(eligible * a.maximumGrossExposureMultiple - s.grossNotionalAmount - s.reservedNotionalAmount);
+  const positions = sampling?s.activeOrReservedPositionCount+1:Math.min(a.maximumConcurrentPositions, tier.maximumPositions, s.supportedMaximumPositions);
   const slots = Math.max(0, positions - s.activeOrReservedPositionCount);
   const budget: PersonalCapitalBudget = {
     approvalId: a.approvalId, snapshotId: s.snapshotId, baselineId: a.baselineId,

@@ -24,6 +24,18 @@ test('V5 current open is separate from continuous completed candles and errors f
  assert.equal(result.observation,null);assert.match(result.error!,/UNAVAILABLE/);
 });
 
+test('flat but genuine native candles remain usable for lifecycle tracking without creating discovery evidence',async()=>{
+ const reader=bybitMarketReader(async url=>{
+  const symbol=new URL(String(url)).searchParams.get('symbol');
+  return Response.json({retCode:0,time:now,result:{category:'linear',symbol,
+   list:Array.from({length:61},(_,i)=>[String(now-i*300000),'100','100','100','100','0','0'])}});
+ },()=>now);
+ const result=await reader.load({market:'forex',symbol:'GBPUSDUSDT',source_symbol:'GBPUSDUSDT',position:1,enabled:true},'5m');
+ assert.equal(result.observation,null);assert.equal(result.error,'BYBIT_OBSERVATION_INVALID');
+ assert.equal(result.feed.error,undefined,'no feed gap is invented from a zero-ATR discovery rejection');
+ assert.equal(result.feed.bars.length,60);assert.equal(result.feed.bars.at(-1)?.at,now);
+});
+
 test('failed quotes settle their already-issued sibling before a caller checkpoints a longer Retry-After',async()=>{
  let release!:()=>void,started!:()=>void,at=now,calls=0,finished=false;
  const slow=new Promise<void>(resolve=>{release=resolve;}),bothStarted=new Promise<void>(resolve=>{started=resolve;});

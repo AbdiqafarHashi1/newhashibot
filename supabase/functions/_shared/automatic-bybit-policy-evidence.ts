@@ -110,7 +110,7 @@ export async function prepareAutomaticBybitEvidence(db:any,loaded:any,now=Date.n
    if(cycle.error||!cycle.data)throw Error('AI_CURRENT_VERIFIED_PROFIT_CYCLE_REQUIRED');profitCycle=cycle.data;
   }
   const baseline=owner.personal_capital?.baselineAt??profitCycle?.baseline_observed_at??tracking.data.tracking.inception_at;
-  nativeAi=await readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof,fetch,baseline);
+  nativeAi=await readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof,fetch,baseline,native.instrument);
  }
  const errors=await db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString());if(errors.error||!Number.isInteger(errors.count))throw Error('SCOPED_RUNTIME_ERRORS_UNAVAILABLE');
  const evidence=assembleFlatBybitEvidence({account:a,proof:tracking.data.proof,tracking:tracking.data.tracking,policy:loaded.policy,symbol:loaded.signal.symbol,...native,nativeAi,trackedOrders,profitCycle,hyro,recentRuntimeFailures:errors.count},Date.now());

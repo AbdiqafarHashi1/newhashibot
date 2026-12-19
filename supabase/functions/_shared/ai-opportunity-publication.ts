@@ -1,6 +1,7 @@
 import {AI_FRAME_MS,aiTime,aiOpportunityEntryWindowMs,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
 import {escapeSubscriberHtml as esc,subscriberPrice as price,subscriberDisplayTime,subscriberSymbol,subscriberSourceLabel} from './subscriber-copy.ts';
+import {signalUpgradeFooter} from './telegram-incentive-engine.ts';
 const names:Record<string,string>={DATA_GAP:'Source data gap',WATCH:'Conditional watch',ACTIVE:'Entry condition confirmed',TP1:'TP1 reached',TP2:'TP2 reached',SL:'Stop level reached',BREAK_EVEN:'Runner stop at entry reached',TIMEOUT:'Declared holding window ended',INVALIDATED:'Conditional plan cancelled',EXPIRED:'Conditional plan expired'};
 const publicationEntryDeadline=(p:AiOpportunityPlan,s:AiOpportunityState)=>Math.min(aiTime(p.expiresAt),
  aiTime(s.confirmedAt)+aiOpportunityEntryWindowMs(p),p.decision?aiTime(p.decision.rankExpiresAt):Infinity,
@@ -61,17 +62,19 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
   ...(p.origin==='STRATEGY_GPT'?['🧠 Strategy + GPT']:[]),
   ...(audience==='free'?['Selected free signal']:[]),'',
   `📍 Entry reference: ${level(s.entryPrice!)}`,`🛑 SL: ${level(p.stop)}`,...targets,'',
-  `⏳ Entry until ${subscriberDisplayTime(publicationEntryDeadline(p,s),true)} · max hold ${holding}`,
+  `⏳ Entry until ${subscriberDisplayTime(publicationEntryDeadline(p,s),true,true)} · max hold ${holding}`,
   ...(p.management.kind==='TP1_THEN_RUNNER'?[`Plan: ${Math.round(p.management.tp1Fraction*10000)/100}% at TP1; ${p.management.breakEvenAfterTp1?'runner stop to entry after TP1.':'original stop stays.'}`]:[]),
-  stamp,
+  'Skip a missed entry.',stamp,
+  ...(payload._signal_upgrade_allowed===true?[signalUpgradeFooter(audience)]:[]),
  ].join('\n');
  const heading:Record<string,string>={TP1:'🎯 TP1 REACHED',TP2:'🏁 TP2 REACHED',SL:'🛑 STOP REACHED',BREAK_EVEN:'🛡 RUNNER STOP REACHED',TIMEOUT:'⌛ HOLDING WINDOW ENDED',INVALIDATED:'🚫 WATCH CANCELLED',EXPIRED:'⌛ WATCH EXPIRED'};
- const rows=[`<b>${heading[e.type]} · ${symbol}</b>`,''];
+ const label=e.type==='TP1'&&p.management.kind==='FULL_TARGET'?'🎯 FULL TARGET REACHED':heading[e.type];
+ const rows=[`<b>${label} · ${symbol}</b>`,''];
  if(e.type==='INVALIDATED'||e.type==='EXPIRED')rows.push('No entry activated.');
  else {
   if(e.price!==null)rows.push(`Observed price: ${level(e.price)}`);
   if(e.type==='TP1'&&p.management.kind==='TP1_THEN_RUNNER')rows.push(`Next target: ${level(p.tp2)}`,`Stop ${p.management.breakEvenAfterTp1?'at entry':'remains'}: ${level(p.management.breakEvenAfterTp1?s.entryPrice!:p.stop)}`);
-  if(s.status==='CLOSED')rows.push(e.type==='SL'&&s.tp1Reached?'Signal closed after TP1.':e.type==='BREAK_EVEN'?'Runner closed at entry after TP1.':'Signal closed.');
+  if(s.status==='CLOSED')rows.push(e.type==='TP1'&&p.management.kind==='FULL_TARGET'?'Full target complete · signal closed.':e.type==='SL'&&s.tp1Reached?'Signal closed after TP1.':e.type==='BREAK_EVEN'?'Runner closed at entry after TP1.':'Signal closed.');
  }
  rows.push('',stamp);
  return rows.join('\n');

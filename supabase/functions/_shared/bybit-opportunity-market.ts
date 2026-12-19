@@ -115,7 +115,11 @@ export function bybitMarketReader(fetcher:typeof fetch,clock:()=>number,queue=ne
    requireData(symbol===bybitSymbol(row.symbol)&&row.market===nativeMarket(symbol),'ROSTER_MISMATCH');
    const candles=await history(symbol,frame),now=clock();
    const observation=scannerObservation(symbol,row.market==='crypto'?'vip_crypto':'vip_forex_gold',frame,candles.bars,source,[],now);
-   requireData(observation&&observation.symbol===row.symbol,'OBSERVATION_INVALID');
+   // Zero-ATR history is unsuitable for discovering a new setup. The same
+   // genuine, validated bars can still manage an existing reference position.
+   // Keep that distinction: a quiet market is not missing price history.
+   if(!observation)return {observation:null,feed:{...feed,...candles,observedAt:new Date(now).toISOString()},error:'BYBIT_OBSERVATION_INVALID'};
+   requireData(observation.symbol===row.symbol,'OBSERVATION_INVALID');
    return {observation,feed:{...feed,...candles,observedAt:new Date(now).toISOString()},error:null};
   }catch(e){
    const error=e instanceof Error&&/^BYBIT_[A-Z_]+$/.test(e.message)?e.message:'BYBIT_EVIDENCE_UNAVAILABLE';

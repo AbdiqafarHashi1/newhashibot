@@ -3,7 +3,7 @@ import {MediaRaster,MEDIA_COLORS as C,drawHashibotLogo,encodeMediaPng} from './s
 import {aiObject,aiTime,canonicalAiValue,validateAiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {validateAiOpportunityState} from './ai-opportunity-lifecycle.ts';
 import {escapeSubscriberHtml,subscriberPrice,subscriberSymbol,subscriberDisplayTime,subscriberSourceLabel} from './subscriber-copy.ts';
-export const SUBSCRIBER_MEDIA_TEMPLATE = 'lifecycle-png/v2';
+export const SUBSCRIBER_MEDIA_TEMPLATE = 'lifecycle-png/v3';
 export type MediaAudience = 'vip_crypto' | 'vip_forex_gold' | 'admin';
 type SourceMediaAudience = Exclude<MediaAudience,'admin'>;
 export type MediaOutcome = 'TP1' | 'TP2' | 'STOP';
@@ -40,6 +40,7 @@ const positive = (value: unknown): value is number => typeof value === 'number' 
 const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(a, b) * 1e-10;
 const price = subscriberPrice;
 const OUTCOME_TITLES: Record<MediaOutcome,string> = {TP1:'TP1 reached',TP2:'TP2 reached',STOP:'Stop reached'};
+const outcomeDisplayLabel=(card:SubscriberMediaCard)=>card.outcome==='TP1'&&card.terminal?'TARGET':card.outcome;
 const text = (value: unknown, max: number): string => {
   if (typeof value !== 'string' || !value.trim() || value.length > max || /[\u0000-\u001f\u007f]/.test(value)) throw Error('MEDIA_SOURCE_TEXT_INVALID');
   return value.trim();
@@ -133,9 +134,9 @@ export function lifecyclePhotoCaption(card: LifecycleCard): string {
   assertOutcomeCard(card);
   const esc=escapeSubscriberHtml,next=card.outcome==='TP1'&&!card.terminal?card.levels.find(level=>level.label==='TP2'):undefined;
   const source=subscriberSourceLabel(card.priceBasis,'Source reference');
-  return `${card.outcome==='STOP'?'🛑':'🎯'} <b>${esc(subscriberSymbol(card.symbol))} · ${card.outcome} HIT</b>\n`
+  return `${card.outcome==='STOP'?'🛑':'🎯'} <b>${esc(subscriberSymbol(card.symbol))} · ${outcomeDisplayLabel(card)} HIT</b>\n`
     + `${card.outcome==='STOP'?'Stop':'Target'} <b>${esc(price(card.level))}</b> · ${card.direction==='LONG'?'BUY':'SELL'}\n`
-    + (next?`Next target <b>${esc(price(next.value))}</b>\n`:card.terminal?'Signal closed.\n':'')
+    + (next?`Next target <b>${esc(price(next.value))}</b>\n`:card.terminal?(card.outcome==='TP1'?'Full target complete. Signal closed.\n':'Signal closed.\n'):'')
     + `<i>${esc(source)} · ${esc(subscriberDisplayTime(card.asOf,true))}</i>`;
 }
 
@@ -230,8 +231,8 @@ export function lifecycleCardPresentation(card:LifecycleCard) {
   const next=card.outcome==='TP1'&&!card.terminal?card.levels.find(level=>level.label==='TP2'):undefined;
   return Object.freeze({
     instrument:subscriberSymbol(card.symbol).replace('/', ' / '),direction:card.direction==='LONG'?'BUY':'SELL',
-    headline:card.outcome+' HIT',priceLabel:card.outcome==='STOP'?'STOP PRICE':'TARGET PRICE',value:price(card.level),
-    nextTarget:next?price(next.value):null,status:card.terminal?'SIGNAL CLOSED':'FIRST TARGET REACHED',
+    headline:outcomeDisplayLabel(card)+' HIT',priceLabel:card.outcome==='STOP'?'STOP PRICE':'TARGET PRICE',value:price(card.level),
+    nextTarget:next?price(next.value):null,status:card.outcome==='TP1'&&card.terminal?'FULL TARGET COMPLETE':card.terminal?'SIGNAL CLOSED':'FIRST TARGET REACHED',
     source:subscriberSourceLabel(card.priceBasis,'Source reference'),time:subscriberDisplayTime(card.asOf,true).replace(', ',' · '),
   });
 }
@@ -258,8 +259,8 @@ function outcomeMark(r:MediaRaster,outcome:MediaOutcome,x:number,y:number) {
   }
 }
 
-function outcomeHeadline(r:MediaRaster,outcome:MediaOutcome,y:number) {
-  const value=outcome+' HIT',size=r.fit(value,r.width-300,108,'bold'),width=r.measure(value,size,'bold');
+function outcomeHeadline(r:MediaRaster,outcome:MediaOutcome,y:number,label:string=outcome) {
+  const value=label+' HIT',size=r.fit(value,r.width-300,108,'bold'),width=r.measure(value,size,'bold');
   const x=(r.width-width-130)/2;outcomeMark(r,outcome,x+49,y+52);
   r.text(value,x+130,y,size,outcome==='STOP'?C.red:C.green,'bold');
 }
@@ -284,7 +285,7 @@ export async function renderLifecyclePng(card:LifecycleCard,options:MediaRenderO
   const sideColor=card.direction==='LONG'?C.green:C.red;
   r.roundRect(x+symbolWidth+gap,192,badgeWidth,76,17,sideColor);
   r.text(p.direction,x+symbolWidth+gap+(badgeWidth-r.measure(p.direction,31,'bold'))/2,214,31,C.navy,'bold');
-  outcomeHeadline(r,card.outcome,309);
+  outcomeHeadline(r,card.outcome,309,outcomeDisplayLabel(card));
   r.goldRule(168,468,190,.9);r.goldRule(842,468,190,.9);
   r.center(p.priceLabel,455,18,C.white,'bold',3);
   r.center(p.value,509,98,C.white,'bold',0,1088);

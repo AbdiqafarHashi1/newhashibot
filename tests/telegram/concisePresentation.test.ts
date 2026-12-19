@@ -57,6 +57,11 @@ test('selected AI free signals retain the complete plan under the existing proof
   assert.match(rendered,/SL: <b>95,400<\/b>\n🎯 TP1: <b>94,500<\/b>\n🎯 TP2: <b>94,000<\/b>/);
   assert.match(text,/Selected free signal[\s\S]*Entry reference: 94,980[\s\S]*SL: 95,400[\s\S]*TP1: 94,500[\s\S]*TP2: 94,000/);
   assert.match(text,/max hold 1h/);assert.match(text,/BINANCE · Spot trade candles/);
+  assert.match(text,/Entry until \d+ \w+, \d\d:\d\d:\d\d EAT/);assert.match(text,/Skip a missed entry/);
+  assert.doesNotMatch(rendered,/hashibot.app\//);
+  const promoted=renderAiOpportunity({...payload,_signal_upgrade_allowed:true},'free',at);
+  assert.match(promoted,/<a href="https:\/\/hashibot.app\/vip">Get VIP signals &amp; updates<\/a>/);
+  assert.match(renderAiOpportunity({...payload,_signal_upgrade_allowed:true},'vip_crypto',at),/https:\/\/hashibot.app\/execution/);
   assert.doesNotMatch(text,/Reasoning:|Ref |source entry.*fill|move.*entry/i);
   assert(!text.includes(p.id));assert(!text.includes(p.thesis));
   assert.throws(()=>renderAiOpportunity({...payload,free_sampled:false},'free',at),/AI_OPPORTUNITY_PUBLICATION_INVALID/);

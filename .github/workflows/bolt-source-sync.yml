@@ -1,0 +1,111 @@
+name: Synchronize Bolt production source
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hashibot-bolt-production-source
+  cancel-in-progress: false
+
+jobs:
+  synchronize:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BOLT_SOURCE_SHA: ${{ github.sha }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_hashibot_browser_fixture
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit
+      - name: Prepare the exact source snapshot
+        run: |
+          node scripts/hosting/prepare-bolt-deployment.mjs --source "$BOLT_SOURCE_SHA" --output "$RUNNER_TEMP/bolt-source"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/bolt-source/node_modules"
+      - name: Verify the packaged application has identical build output
+        run: |
+          npm run build:web
+          npm --prefix "$RUNNER_TEMP/bolt-source" run build:web
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          def fingerprints(root):
+              return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in root.rglob('*') if p.is_file() and p.name != 'hashibot-release.json'}
+          canonical = fingerprints(Path('dist'))
+          packaged = fingerprints(Path(os.environ['RUNNER_TEMP']) / 'bolt-source' / 'dist')
+          assert canonical and canonical == packaged, 'Bolt packaging changed application build output'
+          PY
+      - name: Advance the Bolt source branch without rewriting its history
+        run: |
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$BOLT_SOURCE_SHA" ]; then
+            echo 'A newer main release is queued; skipping the superseded snapshot.'
+            exit 0
+          fi
+          export GIT_INDEX_FILE="$RUNNER_TEMP/bolt-source-index"
+          git read-tree "$BOLT_SOURCE_SHA"
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          stage = Path(os.environ['RUNNER_TEMP']) / 'bolt-source'
+          manifest_path = 'docs/operations/bolt-deployment-manifest.json'
+          marker_path = 'public/hashibot-release.json'
+          manifest = json.loads((stage / manifest_path).read_text())
+          assert manifest['sourceCommit'] == os.environ['BOLT_SOURCE_SHA']
+          for entry in manifest['excluded']:
+              subprocess.run(['git', 'update-index', '--force-remove', '--', entry['path']], check=True)
+          for path in [manifest_path, marker_path]:
+              blob = subprocess.check_output(['git', 'hash-object', '-w', str(stage / path)], text=True).strip()
+              subprocess.run(['git', 'update-index', '--add', '--cacheinfo', '100644', blob, path], check=True)
+          changed = set(subprocess.check_output(['git', 'diff', '--cached', '--name-only', os.environ['BOLT_SOURCE_SHA']], text=True).splitlines())
+          assert changed == {x['path'] for x in manifest['excluded']} | {manifest_path, marker_path}
+          PY
+          BOLT_TREE=$(git write-tree)
+          BOLT_PREVIOUS=$(git ls-remote origin refs/heads/deploy/bolt-production | cut -f1)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -n "$BOLT_PREVIOUS" ]; then
+            git fetch origin deploy/bolt-production
+            export BOLT_PREVIOUS
+            node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {createHash} from 'node:crypto';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'});
+          const previous=process.env.BOLT_PREVIOUS;
+          const manifestPath='docs/operations/bolt-deployment-manifest.json',markerPath='public/hashibot-release.json';
+          const raw=git('show',`${previous}:${manifestPath}`),manifest=JSON.parse(raw);
+          const marker=JSON.parse(git('show',`${previous}:${markerPath}`));
+          assert.match(manifest.sourceCommit,/^[a-f0-9]{40}$/);
+          assert.equal(marker.sourceCommit,manifest.sourceCommit);
+          assert.equal(marker.sourceTree,git('rev-parse',`${manifest.sourceCommit}^{tree}`).trim());
+          assert.equal(marker.deploymentManifestSha256,createHash('sha256').update(raw).digest('hex'));
+          const expected=new Set([`A\t${manifestPath}`,`A\t${markerPath}`]);
+          for(const file of manifest.excluded){
+            assert.match(file.path,/^docs\/research\/.*\.(?:json\.gz|tar\.gz|zip)$/);
+            expected.add(`D\t${file.path}`);
+          }
+          const actual=new Set(git('diff','--no-renames','--name-status',manifest.sourceCommit,previous).trim().split('\n'));
+          assert.deepEqual(actual,expected,'Bolt source has independent edits. Preserve and merge those edits to main before synchronizing.');
+          JS
+            BOLT_COMMIT=$(git commit-tree "$BOLT_TREE" -p "$BOLT_PREVIOUS" -p "$BOLT_SOURCE_SHA" -m "Sync Bolt source from $BOLT_SOURCE_SHA")
+          else
+            BOLT_COMMIT=$(git commit-tree "$BOLT_TREE" -p "$BOLT_SOURCE_SHA" -m "Sync Bolt source from $BOLT_SOURCE_SHA")
+          fi
+          git push origin "$BOLT_COMMIT:refs/heads/deploy/bolt-production"
+          echo "### Bolt source synchronized" >> "$GITHUB_STEP_SUMMARY"
+          echo "Canonical release: $BOLT_SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo 'The Bolt project follows deploy/bolt-production. Publish its update and verify https://hashibot.app/hashibot-release.json before reporting the release live.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Validation builds use fixture keys and are never uploaded; Bolt builds source with its existing production environment.' >> "$GITHUB_STEP_SUMMARY"
