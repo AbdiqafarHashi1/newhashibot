@@ -120,3 +120,40 @@ test('Bybit does not acknowledge a leverage change when its subsequent position 
  }),/POSITION_BOUNDARY_CONFLICT/);
  assert.deepEqual(calls.map(c=>c.method),['GET','POST','GET','GET']);
 });
+
+const demoGrid={minimumLeverage:1,leverageStep:0.01,maximumLeverage:20};
+const fractional={...payload,requiredLeverage:String(1+253*0.01)};
+
+test('approved Bybit demo uses the exact decimal leverage step and checks native readback',async()=>{
+ assert.equal(fractional.requiredLeverage,'3.5300000000000002');
+ let current='20';const calls:Call[]=[];
+ const request=async(method:Call['method'],path:string,params:Params)=>{
+  calls.push({method,path,params});
+  if(method==='POST'){current='3.53';return {}}
+  return page([flat(current)]);
+ };
+ await applyBybitCertifiedConfiguration('SET_LEVERAGE',fractional,request,true,demoGrid);
+ assert.deepEqual(calls.map(c=>c.method),['GET','POST','GET']);
+ assert.deepEqual(calls[1].params,{category:'linear',symbol:'BTCUSDT',buyLeverage:'3.53',sellLeverage:'3.53'});
+ await applyBybitCertifiedConfiguration('SET_LEVERAGE',fractional,request,true,demoGrid);
+ await applyBybitCertifiedConfiguration('VERIFY_PRECONFIGURED_LEVERAGE',fractional,request,true,demoGrid);
+ assert.deepEqual(calls.slice(3).map(c=>c.method),['GET','GET']);
+});
+
+test('demo rejects off-grid or out-of-bounds leverage before a write and never rounds a native mismatch',async()=>{
+ let writes=0;
+ const request=async(method:Call['method'])=>{
+  if(method==='POST'){writes++;return {}}
+  return page([flat('3.54')]);
+ };
+ for(const requiredLeverage of ['3.531','3.5300001','20.01','0.99']){
+  await assert.rejects(applyBybitCertifiedConfiguration('SET_LEVERAGE',{...payload,requiredLeverage},request,true,demoGrid),/LEVERAGE_GRID/);
+ }
+ for(const grid of [null,{...demoGrid,leverageStep:0},{...demoGrid,leverageStep:0.1},{...demoGrid,maximumLeverage:3.52}]){
+  await assert.rejects(applyBybitCertifiedConfiguration('SET_LEVERAGE',fractional,request,true,grid),/LEVERAGE_GRID/);
+ }
+ assert.equal(writes,0);
+ await assert.rejects(applyBybitCertifiedConfiguration('SET_LEVERAGE',fractional,request,true,demoGrid),/LEVERAGE_NOT_CONFIRMED/);
+ assert.equal(writes,1);
+ await assert.rejects(applyBybitCertifiedConfiguration('VERIFY_PRECONFIGURED_LEVERAGE',fractional,async()=>page([flat('3.53')]),false,demoGrid),/LEVERAGE_MISMATCH/);
+});
