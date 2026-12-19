@@ -1,3 +1,4 @@
+import {cryptoSignalConfirmation} from './crypto-signal-confirmation.ts';
 import {rollBybitDiscoveryWindow} from './bybit-discovery-rollup.ts';
 import {signalWakeup} from './signal-wakeup.ts';
 import {AI_FRAME_MS,aiOpportunityHash,canonicalAiValue,verifyAiOpportunityPlanHash,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
@@ -190,10 +191,18 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     if(book){const reasons=strategyBybitMarketReasons(c,book,policy,clock());if(reasons.length)admission={...admission,eligible:false,reasons:[...admission.reasons,...reasons]};}
    }catch(e){admission=heldAdmission(failCode(e));}
    if(context&&admission.entryPrice!==null)review=await reviewStrategyCandidate(c,context,context.input,context.response,clock(),admission.entryPrice);
+   // Keep market eligibility intact so the comparison worker can still
+   // score held setups. A local hold cannot manufacture a model approval.
+   const confirmation=admission.eligible&&c.market==='crypto'&&c.track!=='SWING'
+    ?{schema:'crypto-signal-confirmation/v1',contextDecision:review.decision,
+      reasons:cryptoSignalConfirmation(c,o.bars,admission)}:null;
+   if(confirmation?.reasons.length&&review.decision==='APPROVE'){
+    review={...review,decision:'HOLD',reason:confirmation.reasons[0]};
+   }
    const candidateHash=await strategyCandidateHash(c);
    let record:any;
    try{record=await result(db.rpc('record_strategy_gpt_candidate',{p_candidate_key:c.id,p_candidate_hash:candidateHash,p_candidate:c,
-    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null},
+    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,...(confirmation?{confirmation}:{})},
     p_context_run_id:context?.id??null,p_context_decision:review.decision,p_context_reason:review.reason}),'STRATEGY_CANDIDATE_RECEIPT_FAILED');}
    catch(e){hold(failCode(e));continue;}
    if(!admission.eligible){admission.reasons.forEach(hold);continue;}

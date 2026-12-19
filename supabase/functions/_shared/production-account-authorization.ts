@@ -1,3 +1,4 @@
+import {refreshDemoBook} from './demo-quote-refresh.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {AI_PERSONAL_DEMO_RISK_PROFILE} from './ai-personal-demo-risk.ts';
 import {planAccountObjective,type AccountObjectiveCandidate} from './account-objective-planner.ts';
@@ -31,13 +32,26 @@ import {loadAccountPerformanceHistory} from './provider-outcome-history.ts';
 import {assertCompleteProductionContext} from './observed-account-policy-evidence.ts';
 import {reconcileAiReservationObservation} from './ai-reservation-runtime.ts';
 /** IDs enter from the operator; every financial/policy fact is reloaded using service authority. */
-export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:string;accountId:string;signalId:string;idempotencyKey:string},now=new Date().toISOString(),options:{alternatives?:AccountObjectiveCandidate[];sourceQuote?:any;clock?:()=>number}={}){
+export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:string;accountId:string;signalId:string;idempotencyKey:string},now=new Date().toISOString(),options:{alternatives?:AccountObjectiveCandidate[];sourceQuote?:any;clock?:()=>number;refreshDemoQuote?:boolean}={}){
  if(!input.customerId||!input.accountId||!input.signalId||!input.idempotencyKey||input.idempotencyKey.length>200)throw Error('AUTHORIZATION_IDENTIFIERS_REQUIRED');
  const loaded=await db.rpc('load_production_account_authorization_input',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId});if(loaded.error||!loaded.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
- const x=loaded.data,account=x.account,signal=x.signal,provider=String(account.provider).toUpperCase() as AccountEvaluationInput['account']['provider'];
+ let x=loaded.data;
+ const aiSelected=isAiExecutionSelected(x.account);
+ let ai=aiSelected?await prepareAiExecutionAdmission(db,x,now,options):null;
+ if(ai&&options.refreshDemoQuote&&!options.sourceQuote){
+  const next=await refreshDemoBook(x,ai,async()=>{
+   return ai!.demoSignalSampling!.provider==='BINANCE'?prepareAutomaticCryptoEvidence(db,x):prepareAutomaticBybitEvidence(db,x);
+  },async()=>{
+   const r=await db.rpc('load_production_account_authorization_input',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId});
+   if(!r.error)return r.data;
+  },options.clock);
+  if(next){
+   x=next;
+   ai=await prepareAiExecutionAdmission(db,x,new Date((options.clock??Date.now)()).toISOString(),options);
+  }
+ }
+ const account=x.account,signal=x.signal,provider=String(account.provider).toUpperCase() as AccountEvaluationInput['account']['provider'];
  let at=Date.parse(now);const observed=Date.parse(x.observed_at),context=x.context;
- const aiSelected=isAiExecutionSelected(account);
- const ai=aiSelected?await prepareAiExecutionAdmission(db,x,now,options):null;
  if(ai){now=ai.evaluatedAt;at=Date.parse(now);}
  const ownerTrial=!aiSelected&&signal.source==='owner_trial'?assertOwnerForexTrialLineage(x,at):null;
  const ownerApproved=!aiSelected&&!ownerTrial&&x.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(x):null;
@@ -130,8 +144,8 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
  const processAccount=async(jobs:any[])=>{
   const results:any[]=[],refreshed=new Set<string>(),groups=new Map<string,{job:any;admission:Awaited<ReturnType<typeof prepareAiExecutionAdmission>>}[]>();
   const mark=async(job:any,fields:any)=>{const saved=await db.from('account_signal_authorization_jobs').update({...fields,updated_at:new Date().toISOString()}).eq('id',job.id).eq('state','PENDING');if(saved.error)throw Error('ACCOUNT_AUTHORIZATION_JOB_NOT_PERSISTED')};
-  const authorize=async(job:any,alternatives:AccountObjectiveCandidate[]=[])=>{
-   const decision=await authorizeCanonicalAccountSignal(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id,idempotencyKey:`job:${job.id}`},new Date().toISOString(),{alternatives});
+  const authorize=async(job:any,alternatives:AccountObjectiveCandidate[]=[],refreshDemoQuote=false)=>{
+   const decision=await authorizeCanonicalAccountSignal(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id,idempotencyKey:`job:${job.id}`},new Date().toISOString(),{alternatives,refreshDemoQuote});
    await mark(job,{state:'RECORDED',decision_id:decision.id,last_error:null});results.push({id:job.id,decision:decision.decision});
    // After persistence, a dispatch failure must never turn the recorded
    // decision back into a retriable authorization.
@@ -151,7 +165,7 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
    const fresh=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(fresh.error||!fresh.data)throw Error('CURRENT_AI_ACCOUNT_EVIDENCE_REQUIRED');
    // Demo sampling reviews every fresh signal separately; each authorization
    // reloads native evidence and prior reservations before allocating margin.
-   if(aiDemoSignalMirrorScope(fresh.data.account,fresh.data.ai_demo_signal_mirror)){await authorize(job);continue;}
+   if(aiDemoSignalMirrorScope(fresh.data.account,fresh.data.ai_demo_signal_mirror)){await authorize(job,[],true);continue;}
    const admission=await prepareAiExecutionAdmission(db,fresh.data);
    const group=groups.get(job.execution_account_id)??[];group.push({job,admission});groups.set(job.execution_account_id,group);
   }catch(error){const code=error instanceof Error?error.message:'AUTHORIZATION_FAILED';await mark(job,{last_error:code});results.push({id:job.id,error:code})}}

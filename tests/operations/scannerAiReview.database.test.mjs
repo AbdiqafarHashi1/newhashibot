@@ -21,6 +21,9 @@ create table phase_o_audit(id bigint generated always as identity,actor_id uuid,
 `;
 
 test('scanner AI SQL policy, claims, shared allowance and immutable selection receipts',async(t)=>{
+ // Start at 00:01 EAT to reproduce the midnight boundary. Advance the
+ // PGlite clock instead of moving reviews into the preceding Nairobi day.
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-19T21:01:00Z')});
  const db=new PGlite(),owner=crypto.randomUUID(),customer=crypto.randomUUID(),run=crypto.randomUUID();
  try{
   await db.exec(schema);
@@ -46,7 +49,7 @@ test('scanner AI SQL policy, claims, shared allowance and immutable selection re
   const reserve=async(row,provider='openai')=>(await db.query("select reserve_ai_generation($1,'scanner_candidate_review','CONTENT_PROOF','MARKET_CONTEXT',$2,'gpt-6.2-sol','deep',1000,512,null,null) value",['scanner-review:'+row.batch_key,provider])).rows[0].value;
   const settle=async(g)=>(await db.query("select settle_ai_generation($1,$2,'SUCCEEDED','gpt-6.2-sol','resp_fixture','req_fixture',100,20,120,5,10,0,200,null) value",[g.generation_id,g.reservation_token])).rows[0].value;
   const finish=async(row,g,order=['b','a','c'],winners=['b','c'],reason=null,token=row.claim_token)=>(await db.query('select finish_scanner_ai_review($1,$2,$3,$4::jsonb,$5::text[],$6::text[],$7::jsonb,$8) value',[row.id,token,g?.generation_id??null,reason?null:JSON.stringify({assessment:[],ranking:order.map(candidateId=>({candidateId})),conflicts:[],researchSuggestions:[],uncertainties:[]}),reason?null:order,reason?null:winners,JSON.stringify({provider:'forged',responseId:'forged',generationId:'forged'}),reason])).rows[0].value;
-  const allowNext=()=>db.exec("update scanner_ai_reviews set created_at=created_at-interval '301 seconds'");
+  const allowNext=()=>t.mock.timers.tick(301000);
   let first,firstGeneration;
   await t.test('starts OFF; explicit expiring admin authority and optimistic version are required',async()=>{
    assert.equal((await getPolicy()).mode,'OFF');assert.equal((await begin('a')).reason,'SCANNER_AI_POLICY_INACTIVE');
