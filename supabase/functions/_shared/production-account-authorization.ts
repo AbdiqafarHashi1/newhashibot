@@ -1,3 +1,4 @@
+import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {AI_PERSONAL_DEMO_RISK_PROFILE} from './ai-personal-demo-risk.ts';
 import {planAccountObjective,type AccountObjectiveCandidate} from './account-objective-planner.ts';
 import {prepareAiExecutionAdmission,aiAdmissionReceipt,validateAiPersonalPosition} from './ai-execution-admission.ts';
@@ -82,7 +83,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  if(aiSelected){
   ownerTrialRiskCeiling=ai?.objective?.authorizedRiskPct;
   // The explicit capital approval owns profit reinvestment for AI accounts; do not stack a legacy multiplier.
-  delete config.houseMoney;config.personalRiskProfile='STANDARD';config.allowedStrategies=[signal.strategy_id];config.allowedSymbols=[signal.symbol];
+  delete config.houseMoney;if(ai?.demoSignalSampling){delete config.lossResponse;delete config.allowedSessions;}config.personalRiskProfile='STANDARD';config.allowedStrategies=[signal.strategy_id];config.allowedSymbols=[signal.symbol];
   if(ai?.capital&&context){config.riskPerTradePct=Math.min(Number(config.riskPerTradePct??x.policy?.max_risk_per_trade_pct),ai.capital.maximumRiskAmount/context.balance*100);config.maxConcurrentPositions=Math.min(Number(config.maxConcurrentPositions??x.policy?.max_open_positions_total),ai.capital.maximumPositions);}
  }
  if(ownerTrial||ownerApproved){
@@ -98,7 +99,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  let forwardHistoryEvidence;if(personalRiskProfile(config.personalRiskProfile)==='SMART_GROWTH')forwardHistoryEvidence=await loadSmartGrowthHistory(db,input.customerId,input.accountId,provider,now);
  let houseMoneyFacts;if(config.houseMoney==='house-money/v1'){houseMoneyFacts=await loadHouseMoneyFacts(db,x,now);}
  let decision:AccountDecisionRecord;
- if(!reasons.length){decision=evaluateAccountSignal({...(aiSelected&&account.policy_overrides?.ai_execution?.risk_profile===AI_PERSONAL_DEMO_RISK_PROFILE?{aiPersonalDemoRiskPolicy:account.policy_overrides.ai_execution}:{}),admissionRiskCeilingPct:ownerTrialRiskCeiling,liveAuthorization:x.live_authorization,signal:{signal_id:signal.id,symbol:signal.symbol,market_type:signal.market_type,direction:String(signal.direction).toUpperCase() as 'BUY'|'SELL',entry_price:ai?.observedEntry||Number(signal.entry_low),...(ai?.plan?{ai_management:aiManagementForOpportunity(ai.plan),ai_market:ai.plan.market}:{}),stop_loss:Number(signal.stop_loss),tp1:Number(signal.tp1),tp2:signal.tp2===null?null:Number(signal.tp2),confidence_score:Number(signal.confidence_score),grade:signal.grade,strategy_id:signal.strategy_id,timeframe:signal.timeframe,created_at:signal.created_at},account:ownership,context,basePolicy:x.policy,configuration:config,entitlement:x.entitlement,product:x.product,eligibility:x.eligibility,evaluatedAt:now,houseMoneyFacts,forwardHistoryEvidence,performanceEvidence:performance,duplicateSignalForAccount:x.duplicate===true,activeSymbolConflict:x.active_symbol_conflict===true});}
+ if(!reasons.length){decision=evaluateAccountSignal({...(ai?.demoSignalSampling?{demoSignalSampling:ai.demoSignalSampling}:{}),...(aiSelected&&account.policy_overrides?.ai_execution?.risk_profile===AI_PERSONAL_DEMO_RISK_PROFILE?{aiPersonalDemoRiskPolicy:account.policy_overrides.ai_execution}:{}),admissionRiskCeilingPct:ownerTrialRiskCeiling,liveAuthorization:x.live_authorization,signal:{signal_id:signal.id,symbol:signal.symbol,market_type:signal.market_type,direction:String(signal.direction).toUpperCase() as 'BUY'|'SELL',entry_price:ai?.observedEntry||Number(signal.entry_low),...(ai?.plan?{ai_management:aiManagementForOpportunity(ai.plan),ai_market:ai.plan.market}:{}),stop_loss:Number(signal.stop_loss),tp1:Number(signal.tp1),tp2:signal.tp2===null?null:Number(signal.tp2),confidence_score:Number(signal.confidence_score),grade:signal.grade,strategy_id:signal.strategy_id,timeframe:signal.timeframe,created_at:signal.created_at},account:ownership,context,basePolicy:x.policy,configuration:config,entitlement:x.entitlement,product:x.product,eligibility:x.eligibility,evaluatedAt:now,houseMoneyFacts,forwardHistoryEvidence,performanceEvidence:performance,duplicateSignalForAccount:x.duplicate===true,activeSymbolConflict:x.active_symbol_conflict===true});}
  else{decision={authorityVersion:'account-policy-authority/v1',decisionId:'pending',customerId:input.customerId,accountId:input.accountId,immutableAccountIdentity:ownership.immutableIdentity,signalId:signal.id,decision:'BLOCK',reasonCodes:reasons,authorizedRiskPct:0,brainFamily:account.account_mode==='PERSONAL'?'PERSONAL':'PROP',brainProvider:provider,brainVersion:getExecutionBrain(provider).brain_version,policyProfileId:account.policy_profile_id,policyVersion:account.policy_version,configuration:config,evaluatedAt:now,executionIntent:null};}
  if(ai){
   if(decision.executionIntent)try{validateAiPersonalPosition(ai,x,decision.executionIntent.positionPlan as any,at)}catch(e){decision={...decision,decision:'BLOCK',authorizedRiskPct:0,executionIntent:null,reasonCodes:[...decision.reasonCodes,e instanceof Error?e.message:'AI_PERSONAL_CAPITAL_REJECTED']};}
@@ -134,6 +135,9 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
   const reconcile=await db.rpc('reconcile_ai_execution_reservations',{p_customer:job.customer_id,p_account:job.execution_account_id});if(reconcile.error)throw Error('AI_RESERVATION_RECONCILIATION_REQUIRED');
   await reconcileAiReservationObservation(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id});
   const fresh=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(fresh.error||!fresh.data)throw Error('CURRENT_AI_ACCOUNT_EVIDENCE_REQUIRED');
+  // Demo sampling reviews every fresh signal separately; each authorization
+  // reloads native evidence and prior reservations before allocating margin.
+  if(aiDemoSignalMirrorScope(fresh.data.account,fresh.data.ai_demo_signal_mirror)){await authorize(job);continue;}
   const admission=await prepareAiExecutionAdmission(db,fresh.data);
   const group=groups.get(job.execution_account_id)??[];group.push({job,admission});groups.set(job.execution_account_id,group);
  }catch(error){const code=error instanceof Error?error.message:'AUTHORIZATION_FAILED';await mark(job,{last_error:code});results.push({id:job.id,error:code})}}

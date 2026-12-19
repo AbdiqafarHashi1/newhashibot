@@ -117,6 +117,7 @@ export interface AiCapitalConstraints {
   readonly pendingExposure?:ReadonlyArray<{symbol:string;open_risk_pct:number}>;
 }
 export interface AccountExecutionContext {
+  readonly ai_demo_sampling?: import("../ai-demo-signal-mirror.ts").AiDemoSignalMirrorScope;
   /** Derived only from bound provider/owner receipts, never a replacement account balance. */
   readonly ai_capital?: AiCapitalConstraints;
   /** Required by the production authorization loader; isolated historical fixtures may omit it. */

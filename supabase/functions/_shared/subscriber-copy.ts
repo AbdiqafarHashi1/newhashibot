@@ -8,11 +8,12 @@ export function escapeSubscriberHtml(value: unknown): string {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-export function subscriberDisplayTime(value: string | number | Date, includeDate = false): string {
+export function subscriberDisplayTime(value: string | number | Date, includeDate = false, includeSeconds = false): string {
   const date = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(date.getTime())) throw Error('SUBSCRIBER_TIMESTAMP_INVALID');
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Africa/Nairobi', hour: '2-digit', minute: '2-digit', hour12: false,
+    ...(includeSeconds ? {second:'2-digit'} as const : {}),
     ...(includeDate ? { day: 'numeric', month: 'short' } as const : {}),
   }).format(date) + ' EAT';
 }

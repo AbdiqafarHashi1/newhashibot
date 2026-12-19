@@ -28,7 +28,7 @@ function fixture(provider: 'BYBIT' | 'BINANCE' = 'BYBIT'): any {
   const tracking = { execution_account_id: account.id, customer_id: account.customer_id, currency: 'USDT', continuity_state: 'OBSERVED', inception_at: BASE, initial_balance: 1000, total_peak_equity: 1000, daily_starting_balance: 1000, daily_peak_equity: 1000, last_observed_at: AT };
   const nativeAi: AiCryptoNativeInputs = { quote: { price: 100, bid: 99.9, ask: 100.1, observedAt: AT, identity: `${provider}:${environment}:BTCUSDT:USDT_PERPETUAL`, priceBasis: 'BID_ASK', instrumentType: 'USDT_PERPETUAL', quoteCurrency: 'USDT' }, cost: { receiptId: 'signed-fee-42', observedAt: AT, costPerQuantity: 0.2, minimumClosingQuantity: 0.01, minimumClosingNotionalAmount: 5, minimumLeverage: 1, leverageStep: 1, bracketMaximumLeverage: 20, bracketMaximumNotionalAmount: 1000000, marginEvidenceId: 'native-bracket-42', source: 'FIXTURE_NATIVE_FEE_AND_QUOTE', sourceIds: ['native-fee-response-1'] }, costsBySymbol: { BTCUSDT: 0.2 }, transactions: [], executions: [], historyFrom: BASE, historyThrough: AT, conversion: parseUsdtUsdTrade({ error: [], result: { USDTZUSD: [['0.99', '1', Date.parse(AT) / 1000, 'b', 'l', '', 42]], last: '42' } }, NOW), feeRows: [] };
   return { account, policy, proof, tracking, nativeAi, trackedOrders: [{ symbol: 'BTCUSDT', sl_order_id: 'stop-1' }], symbol: 'BTCUSDT', recentRuntimeFailures: 0,
-    instrument: { symbol: 'BTCUSDT', status: 'Trading', contractType: 'LinearPerpetual', quoteCoin: 'USDT', settleCoin: 'USDT', lotSizeFilter: { qtyStep: '.01', minOrderQty: '.01', maxMktOrderQty: '100', minNotionalValue: '5' }, priceFilter: { tickSize: '.1' }, leverageFilter: { minLeverage: '1', maxLeverage: '100', leverageStep: '1' } }, position, accountInfo: { marginMode: 'REGULAR_MARGIN' },
+    instrument: { symbol: 'BTCUSDT', status: 'Trading', contractType: 'LinearPerpetual', quoteCoin: 'USDT', settleCoin: 'USDT', fundingInterval:480, lotSizeFilter: { qtyStep: '.01', minOrderQty: '.01', maxMktOrderQty: '100', minNotionalValue: '5' }, priceFilter: { tickSize: '.1' }, leverageFilter: { minLeverage: '1', maxLeverage: '100', leverageStep: '1' } }, position, accountInfo: { marginMode: 'REGULAR_MARGIN' },
     symbolRule: { provider: 'binance', environment, symbol: 'BTCUSDT', status: 'TRADING', last_synced_at: AT, raw_exchange_info: { quoteAsset: 'USDT', contractType: 'PERPETUAL', filters: [{ filterType: 'MARKET_LOT_SIZE', stepSize: '.01', minQty: '.01', maxQty: '100' }, { filterType: 'PRICE_FILTER', tickSize: '.1' }, { filterType: 'MIN_NOTIONAL', notional: '5' }] } } };
 }
 
@@ -217,15 +217,24 @@ test('actual native reader signs exact account fee/history reads and rejects mis
     if (u.host === 'api.kraken.com') return Response.json({ error: [], result: { USDTZUSD: [['0.99', '1', (now - 1000) / 1000, 'b', 'l', '', 42]], last: '42' } });
     assert.equal(u.origin, 'https://api-demo.bybit.com'); assert.equal(init?.method, 'GET'); assert.equal(init?.redirect, 'error'); assert.ok((init?.headers as Record<string, string>)['X-BAPI-SIGN']);
     let result: any;
-    if (u.pathname.endsWith('/tickers')) result = { list: [{ symbol: 'BTCUSDT', bid1Price: '99.9', ask1Price: '100.1' }] };
-    else if (u.pathname.endsWith('/fee-rate')) result = { list: [{ symbol: 'BTCUSDT', takerFeeRate: missing ? undefined : '0.0006' }] };
+    if (u.pathname.endsWith('/tickers')) result = { list: [{ symbol: u.searchParams.get('symbol'), bid1Price: '99.9', ask1Price: '100.1',fundingRate:'0.0001',nextFundingTime:String(now+3600000) }] };
+    else if (u.pathname.endsWith('/fee-rate')) result = { list: [{ symbol: u.searchParams.get('symbol'), takerFeeRate: missing ? undefined : '0.0006' }] };
     else if (u.pathname.endsWith('/risk-limit')) result = { list: [{ symbol: 'BTCUSDT', riskLimitValue: '1000000', maxLeverage: '20' }] };
     else if (u.pathname.endsWith('/transaction-log') || u.pathname.endsWith('/execution/list')) { assert.equal(u.searchParams.get('startTime'), String(now - 3000)); assert.equal(u.searchParams.get('endTime'), String(now - 1000)); result = { list: [], nextPageCursor: '' }; }
     else throw Error('UNEXPECTED_NATIVE_ENDPOINT');
     return Response.json({ retCode: 0, result, time: now - 500 });
   };
-  const r = await readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request); assert.ok(r.cost.costPerQuantity > 0.2); assert.equal(r.conversion.rate, 0.99); assert.ok(calls.includes('/v5/account/transaction-log')); assert.ok(calls.includes('/v5/execution/list'));
-  missing = true; await assert.rejects(readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request), /TAKER_FEE/);
+  const r = await readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request,undefined,x.instrument); assert.ok(r.cost.costPerQuantity > 0.2); assert.equal(r.conversion.rate, 0.99); assert.ok(calls.includes('/v5/account/transaction-log')); assert.ok(calls.includes('/v5/execution/list'));
+  assert.deepEqual(r.cost.funding,{schema:'bybit-native-funding/v1',symbol:'BTCUSDT',observedAt:new Date(now-500).toISOString(),rate:0.0001,nextFundingAt:new Date(now+3600000).toISOString(),intervalMinutes:480});
+  missing = true; await assert.rejects(readAiCryptoNativeInputs(db, x.account, 'BTCUSDT', x.proof, request,undefined,x.instrument), /TAKER_FEE/);
+  missing=false;
+  const symbols=['BTCUSDT',...Array.from({length:13},(_,i)=>`FIXTURE${i}USDT`)];
+  x.proof.account_state.positions=symbols.map(symbol=>({symbol}));
+  const expanded=await readAiCryptoNativeInputs(db,x.account,'BTCUSDT',x.proof,request,undefined,x.instrument);
+  assert.deepEqual(Object.keys(expanded.costsBySymbol).sort(),symbols.sort(),'every position in the14-asset sampling roster receives native fees and quotes');
+  assert.equal(expanded.feeRows.length,14);
+  x.proof.account_state.positions=Array.from({length:25},(_,i)=>({symbol:`FIXTURE${i}USDT`}));
+  await assert.rejects(readAiCryptoNativeInputs(db,x.account,'BTCUSDT',x.proof,request,undefined,x.instrument),/BOUNDED_CURRENT_POSITIONS_REQUIRED/);
 });
 
 function internalBybit(phase:'PHASE_1'|'PHASE_2'|'FUNDED'|'INSTANT'='PHASE_1'){

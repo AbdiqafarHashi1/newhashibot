@@ -3,7 +3,8 @@ import test from 'node:test';
 import {mediaSnapshot,freeMediaSnapshot,mediaJob,adminStopSnapshot,adminStopJob} from './subscriberMedia.fixtures.ts';
 import {opportunity,SOURCE_AT,bar,feed} from '../aiPolicy/aiOpportunity.fixtures.ts';
 import {advanceAiOpportunity,initialAiOpportunityState} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
-import {projectLifecycleCard,projectFreeLifecycleCard,projectSubscriberMediaCard,lifecyclePhotoCaption,lifecycleCardPresentation,subscriberPhotoCaption,renderSubscriberMediaPng,type MediaSnapshot,type MediaOutcome} from '../../supabase/functions/_shared/subscriber-media-card.ts';
+import {projectLifecycleCard,projectFreeLifecycleCard,projectSubscriberMediaCard,lifecyclePhotoCaption,lifecycleCardPresentation,subscriberPhotoCaption,renderSubscriberMediaPng,SUBSCRIBER_MEDIA_TEMPLATE,type MediaSnapshot,type MediaOutcome} from '../../supabase/functions/_shared/subscriber-media-card.ts';
+import {renderAiOpportunity} from '../../supabase/functions/_shared/ai-opportunity-publication.ts';
 import {subscriberPrice} from '../../supabase/functions/_shared/subscriber-copy.ts';
 import {TelegramSubscriberPhotoTransport,processSubscriberMedia,type PhotoResult} from '../../supabase/functions/_shared/subscriber-media-runtime.ts';
 
@@ -78,6 +79,11 @@ test('AI outcome images follow actual engine transitions and reject stale, wrong
   const be=await aiOutcome('BREAK_EVEN');assert.throws(()=>projectSubscriberMediaCard(be.snapshot,'vip_crypto'),/AI_OUTCOME_SOURCE_MISMATCH/);
   const full=await aiOutcome('TP1',true),card=projectSubscriberMediaCard(full.snapshot,'vip_crypto');assert.ok('level' in card);
   assert.equal(card.terminal,true);assert.equal(lifecycleCardPresentation(card).nextTarget,null);assert.match(subscriberPhotoCaption(card),/Signal closed/);
+  assert.equal(lifecycleCardPresentation(card).headline,'TARGET HIT');assert.equal(lifecycleCardPresentation(card).status,'FULL TARGET COMPLETE');
+  assert.match(subscriberPhotoCaption(card),/TARGET HIT[\s\S]*Full target complete/);assert.doesNotMatch(subscriberPhotoCaption(card),/TP1|TP2/);
+  const payload={...(full.snapshot.ai_origin as object),allowed:true,opportunity_id:full.plan.id,plan_hash:full.plan.provenance.planHash,event_id:full.event.id,current_status:'CLOSED'};
+  const text=renderAiOpportunity(payload,'vip_crypto',Date.parse(full.event.at));
+  assert.match(text,/FULL TARGET REACHED[\s\S]*Full target complete · signal closed/);assert.doesNotMatch(text,/TP1 REACHED|Next target/);
 });
 
 test('only a durably selected AI Free sample exposes the same authoritative result levels',async()=>{
@@ -105,7 +111,7 @@ test('source text is HTML-escaped, demo artwork is conspicuously distinct and sn
 });
 
 test('production photo transport enables HTML and retires v1 jobs before storage or network dispatch',async()=>{
-  const job={...mediaJob(legacyOutcome('TP2')),template_version:'lifecycle-png/v2'};
+  const job={...mediaJob(legacyOutcome('TP2')),template_version:SUBSCRIBER_MEDIA_TEMPLATE};
   const caption=subscriberPhotoCaption(projectSubscriberMediaCard(job.source_snapshot,job.destination));
   const artifact={bytes:new Uint8Array([1,2,3]),sha256:'a'.repeat(64),bucket:'phase-o-artifacts',path:'fixture'};
   let networkCalls=0;

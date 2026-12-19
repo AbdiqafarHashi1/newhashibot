@@ -3053,7 +3053,10 @@ Deno.serve(async (req: Request) => {
           };
           const batch = await runSignalDiscoveryLane(scopedRuntime, {
             aiOnly:async()=>{
-              const collaboration=await discoverStrategyGptOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime});
+              const collaboration=await discoverStrategyGptOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,drain:async()=>{
+                const {error}=await supabase.functions.invoke('account-signal-authorization',{body:{action:'drain_ai'}});
+                if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
+              }});
               // Keep account AI discovery independent. A pass that refreshed GPT
               // context defers the original paid call to the next scheduled pass
               // instead of placing two long paid requests on the same deadline.

@@ -6,6 +6,7 @@ import { parseAiExecutionAccountPolicy } from './ai-execution-account-policy.ts'
 import { createUsdtUsdConversionReader, readUsdtUsdConversion, type UsdtUsdConversion } from './usdt-usd-conversion.ts';
 import { CFT_BYBIT_PROGRAM, cryptoPropProgramMatchesProvider } from './crypto-prop-program-binding.ts';
 import { parseAiExchangePropDayEvidence, type AiExchangePropDayEvidence } from './ai-exchange-prop-day-evidence.ts';
+import { observedAiBybitFunding } from './ai-bybit-funding.ts';
 
 const n = (v: unknown, name: string, min = 0) => observedFinancialNumber(v, name, min);
 const positive = (v: unknown, name: string) => n(v, name, Number.MIN_VALUE);
@@ -128,7 +129,7 @@ export function verifiedAiBinanceCurrentCredit(account: any, ledger: AiReconcile
   return baseline + ledger.positiveNonTradingAdjustmentsAmount;
 }
 /** A bounded signed reader. Its injected requester permits tests without any provider traffic. */
-export async function readAiCryptoNativeInputs(db: any, account: any, symbol: string, proof: any, request: typeof fetch = fetch, baselineAt?: string): Promise<AiCryptoNativeInputs> {
+export async function readAiCryptoNativeInputs(db: any, account: any, symbol: string, proof: any, request: typeof fetch = fetch, baselineAt?: string, bybitInstrument?: unknown): Promise<AiCryptoNativeInputs> {
   const provider = String(account.provider).toLowerCase();
   const owner=parseAiExecutionAccountPolicy(account.policy_overrides?.ai_execution);
   if (!['binance', 'bybit'].includes(provider) || !/^[A-Z0-9]{3,32}$/.test(symbol)) throw Error('AI_CRYPTO_NATIVE_SCOPE_REQUIRED');
@@ -147,7 +148,7 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
   }
   const raw = proof.account_state;
   const nativePositions = provider === 'binance' ? raw.open_binance_positions : raw.positions;
-  if (!Array.isArray(nativePositions) || nativePositions.length > 12) throw Error('AI_CRYPTO_BOUNDED_CURRENT_POSITIONS_REQUIRED');
+  if (!Array.isArray(nativePositions) || nativePositions.length > 24) throw Error('AI_CRYPTO_BOUNDED_CURRENT_POSITIONS_REQUIRED');
   const symbols = [...new Set([symbol, ...nativePositions.map((p: any) => p.symbol)])];
   if (symbols.some(s => typeof s !== 'string' || !/^[A-Z0-9]{3,32}$/.test(s))) throw Error('AI_CRYPTO_EXACT_SYMBOL_REQUIRED');
   const [tickers, fees, brackets, conversion] = await Promise.all([
@@ -181,7 +182,7 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
   const first = [...bracketRows].sort((a, b) => Number(a.notionalCap ?? a.riskLimitValue) - Number(b.notionalCap ?? b.riskLimitValue))[0];
   const maxNotional = positive(first.notionalCap ?? first.riskLimitValue, 'BRACKET_NOTIONAL'), maxLeverage = positive(first.initialLeverage ?? first.maxLeverage, 'BRACKET_LEVERAGE');
   return { quote: { price: (bid + ask) / 2, bid, ask, observedAt: at, identity: `${provider.toUpperCase()}:${account.environment}:${symbol}:USDT_PERPETUAL`, priceBasis: 'BID_ASK', instrumentType: 'USDT_PERPETUAL', quoteCurrency: 'USDT' },
-    cost: { receiptId: `${provider}:native-fee:${symbol}:${at}`, observedAt: at, costPerQuantity: costsBySymbol[symbol], minimumClosingQuantity: NaN, minimumClosingNotionalAmount: NaN,
+    cost: { receiptId: `${provider}:native-fee:${symbol}:${at}`, observedAt: at, costPerQuantity: costsBySymbol[symbol], ...(provider==='bybit'?{funding:observedAiBybitFunding(symbol,quoteRow,bybitInstrument,at,Date.now())}:{}), minimumClosingQuantity: NaN, minimumClosingNotionalAmount: NaN,
       leverageStep: 1, minimumLeverage: 1, bracketMaximumLeverage: maxLeverage, bracketMaximumNotionalAmount: maxNotional, marginEvidenceId: `${provider}:native-bracket:${symbol}:${at}`, source: 'SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK', sourceIds: [symbol, at] },
     costsBySymbol, transactions: [], executions: [], historyFrom: synced.scope.baselineAt, historyThrough: synced.archive.through, conversion, feeRows,
     archivedLedger: { scope: synced.scope, projection: synced.archive },...(exchangePropDay?{exchangePropDay}:{}) };

@@ -127,7 +127,8 @@ export function validateAiExecutionManagement(value:unknown):asserts value is Ai
 }
 export function aiManagementForOpportunity(plan:AiOpportunityPlan):AiExecutionManagement {
  validateAiOpportunityPlan(plan);if(plan.decision?.schema==='binance-analysis/v1')throw Error('AI_ANALYSIS_ONLY');
- if(plan.origin==='STRATEGY_GPT')throw Error('AI_STRATEGY_GPT_SIGNAL_ONLY');
+ // Management is a pure immutable artifact. Account admission separately requires
+ // the private admin-demo mirror authority for STRATEGY_GPT plans.
  return {schema:'ai-execution-management/v1',opportunityId:plan.id,planHash:plan.provenance.planHash,...plan.management,maxHoldingSeconds:plan.maxHoldBars*AI_FRAME_MS[plan.timeframe]/1000};
 }
 export function aiMappedPrice(plan:AiOpportunityPlan,value:number,role:'STOP'|'TP1'|'TP2',mapping:AiPriceMapping):number {

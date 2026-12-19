@@ -27,26 +27,32 @@ export async function handleAiExecutionAdminAction(db:any,actor:string,body:Reco
  if(account.error||!account.data)throw Error('ACCOUNT_OWNERSHIP_REQUIRED');const a=account.data;
  const policy=parseAiExecutionAccountPolicy(a.policy_overrides?.ai_execution);
  if(body.action==='AI_EXECUTION_OVERVIEW'){
-  const [roster,reviews,proofs,cycles,catalog]=await Promise.all([
+  const [roster,reviews,proofs,cycles,catalog,sampling]=await Promise.all([
    db.from('ai_opportunity_roster').select('market,symbol,source_symbol,enabled,position').order('position'),
    db.from('ai_account_objective_reviews').select('id,signal_id,review,observed_at').eq('customer_id',a.customer_id).eq('execution_account_id',a.id).order('observed_at',{ascending:false}).limit(15),
    db.from('account_policy_evidence').select('id,symbol,observed_at,capabilities,ai_evidence').eq('customer_id',a.customer_id).eq('execution_account_id',a.id).order('observed_at',{ascending:false}).limit(200),
    db.from('prop_profit_cycles').select('id,cycle_number,state,baseline_balance,target_pct,program_id,program_version,baseline_observed_at,provider_review,provider_reward_confirmation').eq('customer_id',a.customer_id).eq('execution_account_id',a.id).order('cycle_number',{ascending:false}).limit(1),
    loadAiConsumerCatalog(db).catch(()=>null),
+   db.rpc('admin_ai_demo_signal_mirror_status',{p_actor:actor,p_account:a.id}),
   ]);
-  if(roster.error||reviews.error||proofs.error||cycles.error)throw Error('AI_ACCOUNT_OVERVIEW_UNAVAILABLE');
+  if(roster.error||reviews.error||proofs.error||cycles.error||sampling.error)throw Error('AI_ACCOUNT_OVERVIEW_UNAVAILABLE');
   const forex=policy.market==='forex'?await createConfiguredSignalForexReader(db):createSignalForexReader(db),seen=new Set<string>(),proposals:any[]=[];
   for(const proof of proofs.data??[]){
    const r=roster.data?.find((r:any)=>r.market===policy.market&&r.symbol===proof.symbol),q=proof.ai_evidence?.quote,providerSymbol=proof.capabilities?.provider_symbol;
    if(!r||!q||!providerSymbol||seen.has(r.symbol)||(r.market==='forex'&&forex.configurationError))continue;seen.add(r.symbol);
    proposals.push({sourceProvider:r.market==='crypto'?'BINANCE':forex.provider,sourceIdentity:r.market==='crypto'?AI_SPOT_IDENTITY:forex.identity,sourcePriceBasis:r.market==='crypto'?AI_SPOT_BASIS:forex.priceBasis,sourceInstrumentType:r.market==='crypto'?'SPOT':'FOREX_CFD',executionProvider:String(a.provider).toUpperCase(),executionIdentity:q.identity,executionPriceBasis:q.priceBasis,executionInstrumentType:q.instrumentType,sourceCurrency:r.market==='crypto'?'USDT':r.symbol.slice(-3),executionCurrency:q.quoteCurrency,sourceSymbol:r.source_symbol,providerSymbol,maximumBasisBps:20});
   }
-  return {state:'LOADED',account:a,policy,roster:roster.data,reviews:reviews.data,cycle:cycles.data?.[0]??null,mapping_proposals:proposals,consumer_profile_catalog:catalog,evidence:proofs.data?.[0]?{observed_at:proofs.data[0].observed_at,unavailable_reasons:proofs.data[0].ai_evidence?.unavailableReasons??[]}:null};
+  return {state:'LOADED',account:a,policy,demo_signal_sampling:sampling.data,roster:roster.data,reviews:reviews.data,cycle:cycles.data?.[0]??null,mapping_proposals:proposals,consumer_profile_catalog:catalog,evidence:proofs.data?.[0]?{observed_at:proofs.data[0].observed_at,unavailable_reasons:proofs.data[0].ai_evidence?.unavailableReasons??[]}:null};
  }
  if(body.action==='AI_EXECUTION_BASELINE_PREVIEW'){
   return {state:'LOADED',snapshot:await readCurrentAiBaseline(db,a)};
  }
  if(!Number.isSafeInteger(body.expected_version)||body.expected_version!==policy.version)throw Error('AI_ACCOUNT_POLICY_VERSION_CONFLICT');
+ if(body.action==='CONFIGURE_AI_DEMO_SIGNAL_MIRROR'){
+  if(typeof body.enabled!=='boolean'||typeof body.reference!=='string')throw Error('AI_DEMO_SIGNAL_MIRROR_REFERENCE_REQUIRED');
+  const r=await db.rpc('configure_ai_demo_signal_mirror',{p_actor:actor,p_account:a.id,p_enabled:body.enabled,p_expected_ai_version:policy.version,p_reference:body.reference});
+  if(r.error||!r.data)throw Error(safeError(r.error,'AI_DEMO_SIGNAL_MIRROR_SAVE_UNAVAILABLE'));return{state:'SAVED',...r.data};
+ }
  if(body.action==='SAVE_AI_EXECUTION_POLICY'){
   const next=parseAiExecutionAccountPolicy(body.policy);assertAiPolicyAccountScope(next,a);
   if(next.version!==policy.version+1)throw Error('AI_ACCOUNT_POLICY_VERSION_CONFLICT');

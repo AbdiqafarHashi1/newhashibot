@@ -45,9 +45,13 @@ commit/tree and manifest checksum. It provides an exact release receipt at
    except for the expected additional `hashibot-release.json` source receipt.
    If an archive is needed by a new runtime feature, retain it and adjust the
    narrow packaging rule rather than remove that feature.
-3. Create a dedicated `deploy/bolt-<release>` branch whose parent is the source
-   release commit and whose tree is the staged snapshot. Only archive omissions
-   and the two generated provenance files should differ from that source.
+3. The `Synchronize Bolt production source` workflow runs on each `main` push.
+   It builds and compares both source forms, then advances the stable
+   `deploy/bolt-production` branch with the staged snapshot. Its commit retains
+   both the previous deployment and canonical release as parents, so updates
+   preserve history and require no force push. Only archive omissions and the
+   two generated provenance files differ from canonical source. A superseded
+   main event cannot replace a newer queued release.
 4. Switch the existing Bolt project to this deployment branch, verify the source
    version and environment, then publish. This preserves the existing project,
    domain, and hosting settings.
@@ -59,6 +63,25 @@ changes continue on canonical `main`; each release gets a fresh deployment
 snapshot. The omitted files remain in `main` and in the deployment commit's
 parent history. To restore an archive, use its source commit and path from the
 manifest, not a placeholder or a rerun of the research.
+
+## Source synchronization and live publication
+
+Keep the existing Bolt project on `deploy/bolt-production`. The workflow above
+updates that branch automatically; Bolt checks its selected GitHub branch for
+changes. Bolt still requires publishing from its Publish menu before those
+changes appear on the live site. Do that during every authorized release and
+verify the source marker on `hashibot.app`. A green source-sync workflow alone
+is not a production publication receipt. The release checklist in `AGENTS.md`
+also requires the affected backend and existing Netlify mirror to be verified.
+
+Treat this branch as generated deployment source. Make application edits in a
+branch from canonical main. If someone edits code in Bolt on the generated
+branch, the next synchronization detects the independent edits and stops before
+replacing them. Preserve and merge those changes into main, then regenerate the
+deployment snapshot; do not discard a user's Bolt edits to clear that check.
+
+Official distinction between project updates and live-site publication:
+https://support.bolt.new/collaboration/collaborate
 
 Local validation builds may use fixture environment values. Such builds are
 verification evidence only and must never be uploaded to production. Let Bolt

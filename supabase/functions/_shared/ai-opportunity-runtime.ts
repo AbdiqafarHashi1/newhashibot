@@ -17,6 +17,7 @@ import {loadAiOpportunityContext} from './ai-opportunity-context.ts';
 import {loadActiveOwnerGuidance} from './owner-weekly-review.ts';
 import {AI_CONTEXT_FRAMES,buildAiMultiTimeframeContext,type AiContextAcquisition} from './ai-opportunity-multiframe.ts';
 import type {ScannerObservation} from './scanner-observation.ts';
+import {forexWeekendEntryAllowed} from './forex-weekend-policy.ts';
 export {loadAiOpportunitySourceQuote} from './ai-opportunity-feed.ts';
 const code=(e:unknown)=>e instanceof Error&&/^[A-Z][A-Z0-9_:.-]{3,160}$/.test(e.message)?e.message:'AI_OPPORTUNITY_RUNTIME_UNAVAILABLE';
 const data=async(q:any,reason:string)=>{const r=await q;if(r.error)throw Error(reason);return r.data;};
@@ -32,7 +33,7 @@ export function aiOpportunityCandidates(program:AiOpportunityPolicy,roster:reado
  if(!activeAiOpportunityPolicy(program,now))return [];
  const frames=(['15m','5m','1h'] as const).filter(f=>program.frames.includes(f)&&(program.intraday_enabled||program.bybit_first&&program.swing_enabled||f!=='1h'));
  const permittedFrames=(row:AiRosterRow)=>frames.filter(f=>aiDemandAllowsFrame(scopes,row.market,row.symbol,f,program,catalog));
- const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&(r.market==='crypto'||(program.bybit_first?BYBIT_TRADFI:AI_FOCUSED_FOREX_SYMBOLS).includes(r.symbol))&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
+ const rows=roster.filter(r=>r.enabled&&program.enabled_markets.includes(r.market)&&forexWeekendEntryAllowed(r.market,now,r.symbol)&&(r.market==='crypto'||(program.bybit_first?BYBIT_TRADFI:AI_FOCUSED_FOREX_SYMBOLS).includes(r.symbol))&&permittedFrames(r).length).sort((a,b)=>a.position-b.position||a.symbol.localeCompare(b.symbol));
  return rows.map(row=>({row,frame:permittedFrames(row)[0]}));
 }
 /** Context coverage never expands executable permissions. Each distinct saved
@@ -212,9 +213,9 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
   const plan=row.plan as AiOpportunityPlan,state=row.state as AiOpportunityState;validateAiOpportunityPlan(plan);validateAiOpportunityState(plan,state);
   if(row.plan_hash!==plan.provenance.planHash||row.version!==state.version||row.status!==state.status||!await verifyAiOpportunityPlanHash(plan))throw Error('AI_OPPORTUNITY_PERSISTED_HASH_INVALID');
   let advanced:{state:AiOpportunityState;events:AiOpportunityEvent[]};
-  const entriesAllowed=activeAiOpportunityPolicy(program,now)&&program.version===plan.policyVersion&&(!options.runtime||(options.runtime.lane!=='OFF'&&options.runtime.lane===row.mode&&options.runtime.markets.includes(plan.market)));
+  const entriesAllowed=forexWeekendEntryAllowed(plan.market,now,plan.symbol)&&activeAiOpportunityPolicy(program,now)&&program.version===plan.policyVersion&&(!options.runtime||(options.runtime.lane!=='OFF'&&options.runtime.lane===row.mode&&options.runtime.markets.includes(plan.market)));
   if(state.status!=='ACTIVE'&&(!entriesAllowed||!activeAiOpportunityPolicy(program,now)||program.version!==plan.policyVersion)){
-   const at=new Date(now).toISOString(),event:AiOpportunityEvent={id:plan.id+':INVALIDATED:'+now,opportunityId:plan.id,planHash:row.plan_hash,type:'INVALIDATED',at,price:null,reason:'The source program changed or new entries were paused before activation.',stateVersion:row.version+1};
+   const at=new Date(now).toISOString(),event:AiOpportunityEvent={id:plan.id+':INVALIDATED:'+now,opportunityId:plan.id,planHash:row.plan_hash,type:'INVALIDATED',at,price:null,reason:forexWeekendEntryAllowed(plan.market,now,plan.symbol)?'The source program changed or new entries were paused before activation.':'Forex and Gold new entries are paused for the weekend.',stateVersion:row.version+1};
    advanced={state:{...state,version:row.version+1,status:'INVALIDATED',closedAt:at,closeReason:'INVALIDATED',evaluatedAt:at,holdReason:null},events:[event]};
   }else{
    const loaded:AiFeedResult=plan.source.source===BYBIT_SOURCE&&nativeFailure?
@@ -239,7 +240,7 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
   if(saved?.state!=='SAVED'){results.push({id:row.id,status:saved?.state??'HELD'});continue;}
   await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
   // Persisted source admission is mandatory; the execution projection has its own current account authorization.
-  if(plan.origin==='AI_ORIGIN'&&entriesAllowed&&advanced.state.status==='ACTIVE'&&row.mode==='PUBLISH'){
+  if(entriesAllowed&&advanced.state.status==='ACTIVE'&&row.mode==='PUBLISH'){
    const projection=await data(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:row.id,p_plan_hash:row.plan_hash}),'AI_OPPORTUNITY_EXECUTION_PROJECTION_UNAVAILABLE');
    const n=typeof projection==='number'?projection:Number(projection?.projected_count??projection?.projected??0);if(Number.isInteger(n)&&n>0)projected+=n;
   }

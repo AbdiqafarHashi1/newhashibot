@@ -126,7 +126,14 @@ export async function recordCampaignDelivery(
 }
 
 export const VIP_UPGRADE_LINK = "https://hashibot.app/vip";
+export const EXECUTION_UPGRADE_LINK = "https://hashibot.app/execution";
 export const VIP_CONTACT_HANDLE = "@Abdihashi1";
+
+/** An optional one-line footer; caller must check the room's promotions control. */
+export function signalUpgradeFooter(audience:string):string {
+  return audience==='free'?`💎 <a href="${VIP_UPGRADE_LINK}">Get VIP signals &amp; updates</a>`
+    :['vip_crypto','vip_forex_gold'].includes(audience)?`🤖 <a href="${EXECUTION_UPGRADE_LINK}">Explore automated sizing &amp; protection</a>`:'';
+}
 
 export function getUpgradeIncentiveBlock(customCta?: string): string {
   if (customCta) return `\n\n${customCta}`;

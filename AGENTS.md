@@ -19,3 +19,19 @@ by strategy research. Prefer fewer qualified strategies to preserving a count.
 
 These instructions concern Mission 1 and do not restart older missions or
 override the owner's latest instructions.
+
+## Production releases
+
+The owner's production domain is `https://hashibot.app`, hosted by the existing
+Bolt project. A release is complete only after the affected Supabase functions
+and migrations, the Netlify mirror, and that Bolt domain have been verified.
+Publishing only GitHub or `hashibot.netlify.app` is incomplete.
+
+Use the canonical `main` release. The `Synchronize Bolt production source`
+workflow generates the bounded source snapshot on `deploy/bolt-production`
+after each main update; keep the existing Bolt project on that branch. Follow
+`docs/operations/BOLT-DEPLOYMENT-PACKAGING.md`, publish the Bolt update, and
+verify `/hashibot-release.json` identifies the exact canonical release commit.
+GitHub synchronization alone does not publish the live Bolt website. Never merge
+the deployment snapshot branch into main, and never remove research archives
+from canonical main to meet the hosting size limit.

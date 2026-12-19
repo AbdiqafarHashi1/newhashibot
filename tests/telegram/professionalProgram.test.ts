@@ -25,15 +25,15 @@ test('Free selections cover opposite markets without simultaneous duplicate brie
   assert.equal(freeIntelligenceSlot('crypto','news_digest',at),false);
  }
 });
-test('all fourteen lessons are validated educational copy; Free invitation never appears in VIP',()=>{
+test('all fourteen lessons remain educational; invitations have their separate bounded program slot',()=>{
  const seen=new Set<string>();
  for(let day=1;day<=14;day++){
   const at=new Date(`2026-12-${String(day).padStart(2,'0')}T13:00:00Z`);seen.add(lessonForDay(at)[0]);
   for(const audience of ['free','vip'] as const){const p=educationPublication(audience,at,4);
    assert.equal(validateEditorialPublication(p,at).valid,true);
    assert.deepEqual(editorialDestinations(p),audience==='free'?['free']:['vip_crypto','vip_forex_gold']);
-   assert.equal(p.includes_invitation,audience==='free');assert(p.source_ids.includes('signal-program:4'));
-   assert.equal(JSON.stringify(p).includes('https://hashibot.netlify.app/vip'),audience==='free');
+   assert.equal(p.includes_invitation,false);assert(p.source_ids.includes('signal-program:4'));
+   assert.equal(JSON.stringify(p).includes('https://hashibot.netlify.app/vip'),false);
    assert.equal(JSON.stringify(p).includes('https://hashibot.app/vip'),false);
    assert.equal(validateEditorialPublication(p,new Date(+at+91*60000)).valid,false);
   }

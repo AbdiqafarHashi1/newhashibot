@@ -1,3 +1,4 @@
+import {assertAiDemoSamplingScope,type AiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 /**
  * Pure asset/capability intersection for NEW AI entries.
  *
@@ -20,7 +21,7 @@ export interface AiAssetSource {
   instrumentType: string;
 }
 export interface AiAssetCandidate extends AiCanonicalAsset {
-  origin: 'AI_ORIGIN'; sourceSymbol: string; source: AiAssetSource;
+  origin: 'AI_ORIGIN'|'STRATEGY_GPT'; sourceSymbol: string; source: AiAssetSource;
   track: AiAssetTrack; timeframe: AiAssetTimeframe; maxHoldBars: number;
   management: {kind: AiAssetManagementKind; tp1Fraction: number; breakEvenAfterTp1: boolean};
 }
@@ -44,6 +45,7 @@ export interface AiAssetSourceBridge {
   sourceSymbol: string; providerSymbol: string; maximumBasisBps: number;
 }
 export interface AiAssetAccount {
+  demoSignalSampling?:AiDemoSignalMirrorScope;
   executionAccountId: string; customerId: string; provider: AiAssetProvider;
   environment: AiAssetEnvironment; accountPolicyVersion: string;
   source: 'AI_ONLY'; enabled: boolean; assetSelection: AiAccountAssetSelection | null;
@@ -149,8 +151,9 @@ export function resolveAiAccountAssetEligibility(input: AiAccountAssetEligibilit
     deny('INPUT_INVALID'); return result();
   }
   const {candidate: c, program: p, account: a, providerReceipt: r, now, freshness} = input;
+  if(a?.demoSignalSampling)try{assertAiDemoSamplingScope(a.demoSignalSampling,{accountId:a.executionAccountId,customerId:a.customerId,provider:a.provider,environment:a.environment,accountPolicyVersion:a.accountPolicyVersion,accountType:'PERSONAL'});}catch{deny('ACCOUNT_SCOPE_INVALID');}
   const native=c?.source?.source==='BYBIT_LINEAR_KLINES'&&c.source.provider==='BYBIT'&&c.source.instrumentType==='USDT_PERPETUAL';
-  if (!asset(c) || c.origin !== 'AI_ORIGIN' || !text(c.sourceSymbol, 100) || !source(c.source)
+  if (!asset(c) || (c.origin !== 'AI_ORIGIN' && !(c.origin==='STRATEGY_GPT'&&a?.demoSignalSampling&&a.provider==='BYBIT'&&a.environment==='DEMO'&&c.source?.source==='BYBIT_LINEAR_KLINES')) || !text(c.sourceSymbol, 100) || !source(c.source)
     || !['SCALP', 'INTRADAY','SWING'].includes(c.track) || !Object.hasOwn(frames, c.timeframe)
     || !aiNewOpportunityHorizonAllowed(c.track,c.timeframe,c.maxHoldBars)
     || !object(c.management) || !['FULL_TARGET', 'TP1_THEN_RUNNER'].includes(c.management.kind)

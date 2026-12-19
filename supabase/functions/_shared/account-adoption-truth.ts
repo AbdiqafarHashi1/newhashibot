@@ -1,4 +1,5 @@
 import {immutableAiManagement} from './ai-opportunity-contract.ts';
+import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {isAiExecutionSelected} from './ai-execution-account-policy.ts';
 import {propEntryMarketPermissions} from './account-execution-brain/mt5-prop-brain.ts';
 import {livePermissionRiskCeiling} from './live-permission-policy.ts';
@@ -18,7 +19,9 @@ export function currentAccountAdoptionTruth(x:any,plan:Readonly<ExecutionPlan>,n
  if(!a||!route||a.id!==route.account_id||a.customer_id!==plan.risk_decision.account.customer_id||a.policy_version!==plan.risk_decision.authorized_envelope?.policy_version||a.policy_profile_id!==plan.risk_decision.authorized_envelope?.policy_id||a.enabled!==true||a.execution_enabled!==true||!['START','RESUME'].includes(a.runtime_control))throw Error('CURRENT_EXECUTION_ACCOUNT_REQUIRED');
  assertCompleteProductionContext(c,{customerId:a.customer_id,accountId:a.id,provider:String(a.provider).toUpperCase(),observedAt:x.observed_at},now);
  const aiSelected=isAiExecutionSelected(a),aiManagement=immutableAiManagement(plan);
+ const sampling=aiSelected?aiDemoSignalMirrorScope(a,x.ai_demo_signal_mirror,now):null;
  if(aiSelected){const proof=x.ai_admission;if(!aiManagement||!proof||proof.schema!=='ai-execution-admission/v1'||proof.opportunityId!==aiManagement.opportunityId||proof.planHash!==aiManagement.planHash||proof.sourceVersion!==a.policy_overrides.ai_execution.version||proof.assetEligibility?.eligible!==true||!['TAKE','REDUCE'].includes(proof.objective?.decision)||Date.parse(proof.objective.expiresAt)<=now||x.ai_entry_current!==true||stableFingerprint(plan.strategy_plan)!==stableFingerprint(x.strategy_plan))throw Error('CURRENT_AI_ACCOUNT_ADMISSION_REQUIRED');}
+ if(sampling?(x.ai_demo_signal_source_current!==true||stableFingerprint(x.ai_admission?.demoSignalSampling)!==stableFingerprint(sampling)):x.ai_admission?.demoSignalSampling)throw Error('CURRENT_AI_DEMO_SAMPLING_REQUIRED');
  const ownerTrial=!aiSelected&&x.signal?.source==='owner_trial'?assertOwnerForexTrialLineage(x,now):null;
  const ownerApproved=!aiSelected&&!ownerTrial&&x.strategy_plan?.provenance?.owner_approved_release_id?assertOwnerApprovedExecutionLineage(x):null;
  if(ownerTrial){
@@ -42,7 +45,7 @@ export function currentAccountAdoptionTruth(x:any,plan:Readonly<ExecutionPlan>,n
  const propPermissions=plan.provider==='MT5_PROP'?(aiSelected?propEntryMarketPermissions(c,x.policy):revalidateCurrentPropDispatch(a,c,x.policy)):null;
  const entryOrders=aiSelected?Number(x.ai_evidence?.pendingEntryOrders):x.pending_orders,unknownOrders=aiSelected?Number(x.ai_evidence?.unrecognizedOrders):0;
  if(!Number.isInteger(entryOrders)||entryOrders<0||!Number.isInteger(unknownOrders)||unknownOrders!==0)throw Error('CURRENT_AI_ORDER_CLASSIFICATION_REQUIRED');
- if(!c.runtime_health.is_healthy||c.daily_drawdown.is_violated||c.total_drawdown.is_violated)throw Error('CURRENT_ACCOUNT_LOCK');
+ if(!c.runtime_health.is_healthy||!sampling&&(c.daily_drawdown.is_violated||c.total_drawdown.is_violated))throw Error('CURRENT_ACCOUNT_LOCK');
  return {open_positions:c.open_positions,pending_orders:entryOrders,live_permission_verified:route.environment==='LIVE',observed_at:x.observed_at,freshness:'KNOWN',provider_health:String(a.provider_health).toUpperCase() as 'HEALTHY',account_health:'HEALTHY',provider:plan.provider,environment:route.environment,account_id:a.id,customer_id:a.customer_id,execution_mode:route.execution_mode,canonical_symbol:route.canonical_symbol,provider_symbol:route.provider_symbol,contract_fingerprint:stableFingerprint(x.contract),capability_fingerprint:stableFingerprint(x.capabilities),routing_fingerprint:plan.routing_fingerprint,execution_fingerprint:plan.execution_fingerprint,available_margin:c.free_margin,conflicting_position:(!aiSelected&&!plan.provider.startsWith('MT5')&&c.open_positions.length>0)||x.active_symbol_conflict===true,conflicting_open_entry:entryOrders>0,active_client_ids:[],configuration_change_safe:(aiSelected?x.active_symbol_conflict!==true:c.open_positions.length===0)&&entryOrders===0,provider_operational:a.enabled===true&&a.monitor_enabled===true,execution_scope_key:x.execution_scope_key??'',execution_instance_id:x.execution_instance_id??null,credential_ref:x.credential_ref??null,execution_product:x.product,
  ...(propPermissions?{prop:{account_mode:'MT5_PROP' as const,stage:a.account_mode,policy_version:a.policy_version,...propPermissions}}:{})};
 }

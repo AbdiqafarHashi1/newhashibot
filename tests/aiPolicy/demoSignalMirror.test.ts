@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {authorizationFixture,NOW,OBSERVED} from './authorization.fixtures.ts';
+import {aiOpportunityHash,validateAiOpportunityPlan,aiManagementForOpportunity} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
+import {BYBIT_SOURCE,BYBIT_IDENTITY,BYBIT_BASIS} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
+import {prepareAiExecutionAdmission} from '../../supabase/functions/_shared/ai-execution-admission.ts';
+import {authorizeCanonicalAccountSignal} from '../../supabase/functions/_shared/production-account-authorization.ts';
+import {evaluatePersonalCapitalEnvelope} from '../../supabase/functions/_shared/personal-capital-envelope.ts';
+import {aiDemoSignalMirrorScope} from '../../supabase/functions/_shared/ai-demo-signal-mirror.ts';
+import {currentAccountAdoptionTruth} from '../../supabase/functions/_shared/account-adoption-truth.ts';
+
+export async function mirrorFixture(){
+ const f=await authorizationFixture('BYBIT','crypto'),x=f.evidence,p=f.plan,a=x.account;
+ Object.assign(p.source,{source:BYBIT_SOURCE,provider:'BYBIT',identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS,instrumentType:'USDT_PERPETUAL',closedAt:'2026-12-14T12:00:00.000Z'});
+ p.origin='STRATEGY_GPT';p.expiresAt='2026-12-14T12:01:30.000Z';p.entry={kind:'CURRENT_QUOTE',maxChaseR:1};
+ p.decision={schema:'bybit-decision/v1',entryKind:'IMMEDIATE',rank:4,rankReason:'Observed breakout and paid market context agree.',rewardR:1.5,maxSpreadBps:8,maxFundingBps:1,confirmedClose:100,rankExpiresAt:p.expiresAt};
+ p.consumerProfile!.profileIds=['SIGNAL_CRYPTO'];
+ p.collaboration={schema:'strategy-gpt-collaboration/v1',candidateKey:'test-native-breakout',candidateHash:'d'.repeat(64),strategyId:'BREAKOUT_RETEST',strategyVersion:'1',contextRunId:'22222222-2222-4222-8222-222222222222',contextAsOf:'2026-12-14T11:55:00.000Z',contextExpiresAt:'2026-12-14T12:30:00.000Z',contextDecision:'APPROVE',contextReason:'Observed breakout and paid market context agree.',candidateCreatedAt:OBSERVED,confirmationBoundary:99,entryLow:99.5,entryHigh:101};
+ p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);validateAiOpportunityPlan(p);
+ x.ai_opportunity.plan_hash=p.provenance.planHash;x.ai_opportunity.state.planHash=p.provenance.planHash;x.strategy_plan.provenance.ai_origin.planHash=p.provenance.planHash;
+ x.signal.expires_at=p.expiresAt;x.strategy_plan.entry_plan.expires_at=p.expiresAt;
+ a.policy_overrides.ai_execution.quality_profile='A_PLUS_V1';a.policy_overrides.ai_execution.source_mappings=[];
+ x.ai_evidence.quote.identity='BYBIT:demo:BTCUSDT:USDT_PERPETUAL';x.ai_roster[0].source=BYBIT_SOURCE;
+ Object.assign(f.sourceQuote,{provider:'BYBIT',identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS,instrumentType:'USDT_PERPETUAL'});
+ x.ai_demo_signal_mirror={schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',accountId:a.id,customerId:a.customer_id,provider:'BYBIT',environment:'DEMO',providerAccountIdentity:a.provider_account_identity,accountPolicyVersion:a.policy_version,aiSourceVersion:a.policy_overrides.ai_execution.version,approvedBy:a.customer_id,approvedAt:'2026-12-14T11:00:00.000Z',reference:'Owner approved published demo quality samples'};
+ x.ai_demo_signal_source_current=true;
+ x.ai_evidence.cost.source='SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK';
+ x.ai_evidence.cost.funding={schema:'bybit-native-funding/v1',symbol:p.sourceSymbol,observedAt:OBSERVED,rate:0.0001,nextFundingAt:'2026-12-14T16:00:00.000Z',intervalMinutes:480};
+ return f;
+}
+async function authorize(f:Awaited<ReturnType<typeof mirrorFixture>>){
+ let commit:any;const x=f.evidence,db={rpc:async(name:string,args:any)=>{
+  if(name==='load_production_account_authorization_input')return{data:structuredClone(x)};
+  if(name==='commit_production_account_authorization'){commit=args;return{data:{id:args.p_decision.decisionId,decision:args.p_decision.decision}};}
+  throw Error('UNEXPECTED_RPC:'+name);
+ }};
+ await authorizeCanonicalAccountSignal(db,{customerId:x.account.customer_id,accountId:x.account.id,signalId:x.signal.id,idempotencyKey:'demo-mirror-fixture'},NOW,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
+ assert.ok(commit);return commit;
+}
+function busyLossHistory(f:Awaited<ReturnType<typeof mirrorFixture>>){
+ const x=f.evidence,c=x.context,pc=x.ai_evidence.personalCapital;
+ c.open_positions=['ETHUSDT','SOLUSDT','DOGEUSDT'].map((symbol,i)=>({ticket_or_id:'existing-'+i,symbol,canonical_symbol:symbol,side:'BUY',quantity:1,entry_price:100,current_price:100,stop_loss:95,take_profit:110,unrealized_pnl:0,swap:0,commission:0,open_risk_amount:300,open_risk_pct:3,notional_value:10000,opened_at:OBSERVED}));
+ c.exposure={total_notional_usd:30000,total_open_risk_usd:900,total_open_risk_pct:9,active_position_count:3,positions_by_symbol:Object.fromEntries(c.open_positions.map((p:any)=>[p.symbol,1]))};
+ c.used_margin=2000;c.free_margin=8000;
+ Object.assign(c.daily_drawdown,{current_drawdown_pct:10,current_drawdown_amount:1000,is_violated:true});
+ Object.assign(c.total_drawdown,{current_drawdown_pct:20,current_drawdown_amount:2000,is_violated:true});
+ Object.assign(pc.snapshot,{usedMargin:2000,freeMargin:8000,openRiskAmount:900,dailyLossUsedAmount:1000,grossNotionalAmount:30000,activeOrReservedPositionCount:3});
+ Object.assign(x.ai_evidence.objective.risk,{openRiskAmount:900,availablePositionSlots:0,providerRemainingRiskAmount:0,providerBreach:true});
+}
+
+test('published demo sample enters with three open symbols and loss-halt history, keeping exact per-trade risk and exits',async()=>{
+ const f=await mirrorFixture(),baseline=await authorize(f),before=structuredClone(f.plan);
+ assert.ok(['ALLOW','REDUCE'].includes(baseline.p_decision.decision),JSON.stringify(baseline.p_decision));
+ busyLossHistory(f);
+ const normal=evaluatePersonalCapitalEnvelope(f.evidence.ai_evidence.personalCapital,Date.parse(NOW));assert.notEqual(normal.status,'PROPOSED');
+ const r=await authorize(f),d=r.p_decision,p=r.p_execution_plan;
+ assert.ok(['ALLOW','REDUCE'].includes(d.decision),JSON.stringify({reasons:d.reasonCodes,admission:d.aiAdmission}));
+ assert.equal(d.aiAdmission.capacity.maximumPositions,4);assert.equal(d.aiAdmission.capacity.availablePhysicalPositions,1);
+ assert.equal(d.aiAdmission.personalCapital.budget.newEntryRiskAmount,baseline.p_decision.aiAdmission.personalCapital.budget.newEntryRiskAmount);
+ assert.equal(d.executionIntent.positionPlan.expected_risk_amount,baseline.p_decision.executionIntent.positionPlan.expected_risk_amount);
+ assert.deepEqual(p.ai_management,aiManagementForOpportunity(f.plan));assert.deepEqual(f.plan,before);
+ assert.equal(d.aiAdmission.entryQuality,undefined,'normal A+ rank filter does not sample away published rank4 signals');
+ f.evidence.ai_admission=d.aiAdmission;
+ assert.doesNotThrow(()=>currentAccountAdoptionTruth(f.evidence,p,Date.parse(NOW)),'last adoption keeps the explicit sample scope, even after ordinary loss-halt thresholds');
+ delete f.evidence.ai_demo_signal_mirror;
+ assert.throws(()=>currentAccountAdoptionTruth(f.evidence,p,Date.parse(NOW)),/CURRENT_AI_DEMO_SAMPLING_REQUIRED/);
+});
+
+test('tight scalp reaches cost-aware native sizing instead of a preliminary no-fee margin estimate',async()=>{
+ const f=await mirrorFixture(),p=f.plan,x=f.evidence;busyLossHistory(f);
+ p.stop=99.8;p.tp1=101;p.tp2=101.5;p.decision!.rewardR=6.25;
+ Object.assign(p.collaboration!,{confirmationBoundary:99.9,entryLow:99.95,entryHigh:100.2});
+ p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);validateAiOpportunityPlan(p);
+ x.ai_opportunity.plan_hash=p.provenance.planHash;x.ai_opportunity.state.planHash=p.provenance.planHash;x.strategy_plan.provenance.ai_origin.planHash=p.provenance.planHash;
+ Object.assign(x.signal,{stop_loss:p.stop,tp1:p.tp1,tp2:p.tp2});Object.assign(x.strategy_plan.risk_proposal,{initial_stop:p.stop,tp1:p.tp1,tp2:p.tp2});
+ x.context.free_margin=2000;x.context.used_margin=8000;x.ai_evidence.personalCapital.snapshot.freeMargin=2000;x.ai_evidence.personalCapital.snapshot.usedMargin=8000;
+ const r=await authorize(f),d=r.p_decision;
+ assert.ok(['ALLOW','REDUCE'].includes(d.decision),JSON.stringify(d.reasonCodes));
+ assert.ok(d.executionIntent.positionPlan.required_margin+d.executionIntent.positionPlan.cost_reserve_amount<=2000);
+ assert.ok(d.executionIntent.positionPlan.expected_risk_amount<=50);
+ assert.equal(r.p_execution_plan.strategy_plan.risk_proposal.initial_stop,99.8);
+});
+
+test('demo sampling cannot cross provider, customer, environment, account version, or source authority',async()=>{
+ const f=await mirrorFixture(),x=f.evidence;
+ for(const patch of [{environment:'live'},{provider:'binance'},{account_mode:'PROP_EVALUATION'},{customer_id:'other-owner'},{policy_version:'changed'},{provider_account_identity:'other-native'}])
+  assert.throws(()=>aiDemoSignalMirrorScope({...x.account,...patch},x.ai_demo_signal_mirror,Date.parse(NOW)),/SCOPE_REQUIRED/);
+ delete x.ai_demo_signal_mirror;
+ assert.ok((await authorize(f)).p_decision.reasonCodes.includes('AI_STRATEGY_GPT_SIGNAL_ONLY'));
+ const unpub=await mirrorFixture();unpub.evidence.ai_demo_signal_source_current=false;
+ assert.ok((await authorize(unpub)).p_decision.reasonCodes.includes('AI_STRATEGY_GPT_SIGNAL_ONLY'));
+});
+
+test('sampling keeps native margin, same-symbol, pending orders, stale quotes, expiry and chase guards',async()=>{
+ const cases:[(f:Awaited<ReturnType<typeof mirrorFixture>>)=>void,RegExp][]=[
+  [f=>{busyLossHistory(f);f.evidence.context.free_margin=0;f.evidence.ai_evidence.personalCapital.snapshot.freeMargin=0},/MARGIN/],
+  [f=>{busyLossHistory(f);f.evidence.context.open_positions[0].symbol='BTCUSDT';f.evidence.context.open_positions[0].canonical_symbol='BTCUSDT'},/SYMBOL/],
+  [f=>{f.evidence.ai_evidence.pendingEntryOrders=1},/PENDING_ORDER/],
+  [f=>{f.evidence.ai_evidence.quote.observedAt='2026-12-14T11:59:00Z'},/CURRENT_QUOTES/],
+  [f=>{f.evidence.signal.expires_at=NOW},/EXPIRED/],
+  [f=>{Object.assign(f.evidence.ai_evidence.quote,{price:106,bid:106,ask:106})},/CHASE_BOUND|PRICE_BASIS/],
+ ];
+ for(const [change,reason]of cases){const f=await mirrorFixture();change(f);const result=await authorize(f);assert.equal(result.p_execution_plan,null);assert.match(result.p_decision.reasonCodes.join(','),reason);}
+ const f=await mirrorFixture();f.evidence.ai_evidence.cost.costPerQuantity=20;
+ const expensive=await prepareAiExecutionAdmission({},f.evidence,NOW,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
+ assert.equal(expensive.eligibility?.decision,'INELIGIBLE');assert.ok(expensive.reasons.some(r=>/NET_REWARD|COST/.test(r)),expensive.reasons.join(','));
+});

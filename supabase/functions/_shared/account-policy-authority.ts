@@ -1,3 +1,4 @@
+import {assertAiDemoSamplingScope} from './ai-demo-signal-mirror.ts';
 import {livePermissionRiskCeiling} from './live-permission-policy.ts';
 import {isSourceBoundPhase3PropRules} from './prop-program.ts';
 import {PERSONAL_RISK_PROFILES,personalRiskProfile,validatePersonalGrowthScope,concurrentCryptoRiskMultiplier,personalCryptoGuardEnabled,assertSmartGrowthHistory,type ForwardHistoryEvidence,type PersonalRiskProfile} from './personal-growth-policy.ts';
@@ -54,6 +55,7 @@ export interface PolicyConfiguration {
 }
 
 export interface AccountEvaluationInput {
+  readonly demoSignalSampling?: import("./ai-demo-signal-mirror.ts").AiDemoSignalMirrorScope;
   /** Canonical saved AI approval; scope is checked against the actual observed context. */
   readonly aiPersonalDemoRiskPolicy?: AiPersonalDemoRiskPolicy;
   readonly historicalResearch?: true;
@@ -156,6 +158,7 @@ export function resolveVersionedAccountPolicy(account: OwnedExecutionAccount, ba
 
 /** Canonical signal -> owned account -> entitlement -> mode/policy -> brain -> controller -> intent. */
 export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDecisionRecord {
+  if(input.demoSignalSampling)assertAiDemoSamplingScope(input.demoSignalSampling,{accountId:input.account.id,customerId:input.account.customerId,provider:input.account.provider,environment:input.context.environment,accountPolicyVersion:input.account.policyVersion,accountType:input.account.accountType});
   const signalBefore = JSON.stringify(input.signal);
   if (input.account.customerId !== input.context.user_id || input.account.id !== input.context.account_id || input.account.provider !== input.context.provider || input.account.accountType !== input.context.account_type) throw new Error("ACCOUNT_CONTEXT_OWNERSHIP_MISMATCH");
   const dynamic=input.configuration.houseMoney==='house-money/v1',instant=input.account.accountType==='PROP_INSTANT';
@@ -163,7 +166,7 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
   const growth=personalRiskProfile(input.configuration.personalRiskProfile);validatePersonalGrowthScope(growth,input.account.accountType,input.context.environment);
   if(growth==='SMART_GROWTH')assertSmartGrowthHistory(input.forwardHistoryEvidence,input.account.customerId,input.account.id,input.account.provider,input.evaluatedAt);
   const growthBounds=growth==='STANDARD'?null:PERSONAL_RISK_PROFILES[growth];
-  const performance=accountPerformanceGate({policy:dynamic?undefined:input.configuration.lossResponse,evidence:input.performanceEvidence,customerId:input.account.customerId,accountId:input.account.id,provider:input.account.provider,evaluatedAt:input.evaluatedAt,dailyDrawdownPct:input.context.daily_drawdown.current_drawdown_pct});
+  const performance=accountPerformanceGate({policy:dynamic||input.demoSignalSampling?undefined:input.configuration.lossResponse,evidence:input.performanceEvidence,customerId:input.account.customerId,accountId:input.account.id,provider:input.account.provider,evaluatedAt:input.evaluatedAt,dailyDrawdownPct:input.context.daily_drawdown.current_drawdown_pct});
   if(input.historicalResearch&&(input.account.customerId!=='isolated-research-customer'||!input.account.immutableIdentity.startsWith('historical:')||input.context.environment!=='DEMO'))throw Error('ISOLATED_RESEARCH_POLICY_REQUIRED');
   const approvedPolicy = resolveVersionedAccountPolicy(input.account, input.basePolicy, input.configuration,input.historicalResearch===true,input.aiPersonalDemoRiskPolicy?{policy:input.aiPersonalDemoRiskPolicy,context:input.context}:undefined);
   let policy=performance.riskMultiplier>0&&performance.riskMultiplier<1?composeAccountPolicy(approvedPolicy,{max_risk_per_trade_pct:approvedPolicy.max_risk_per_trade_pct*performance.riskMultiplier}):approvedPolicy;
@@ -177,9 +180,13 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
    if(personalCryptoGuardEnabled(growth,input.configuration.concurrentCryptoGuard)&&input.account.accountType==='PERSONAL')house={...house,applied_risk_pct:house.applied_risk_pct*concurrentCryptoRiskMultiplier(input.signal.symbol,input.context.open_positions)};
    policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:((growthBounds||instant||providerManaged)?Math.min(house.applied_risk_pct,approvedPolicy.max_risk_per_trade_pct):house.applied_risk_pct)||.1,max_daily_drawdown_pct:instant?approvedPolicy.max_daily_drawdown_pct:growthBounds?Math.min(approvedPolicy.max_daily_drawdown_pct,growthBounds.daily):4,max_total_drawdown_pct:instant?approvedPolicy.max_total_drawdown_pct:growthBounds?Math.min(approvedPolicy.max_total_drawdown_pct,growthBounds.peak):input.account.accountType==='PERSONAL'?18:input.account.accountType==='PROP_EVALUATION'?7.5:8});
    if(input.liveAuthorization)policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:Math.min(policy.max_risk_per_trade_pct,input.liveAuthorization.maximum_risk_pct)});
-  }else if(rotation.weekend)policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:policy.max_risk_per_trade_pct*rotation.riskMultiplier});
+  }else if(rotation.weekend&&!input.demoSignalSampling)policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:policy.max_risk_per_trade_pct*rotation.riskMultiplier});
   if(rotation.weekend&&rotation.allowed&&input.account.provider.startsWith('MT5')&&(input.account.accountType==='PERSONAL'||input.context.prop_rules?.weekend_holding_allowed===true))policy=composeAccountPolicy(policy,{weekend_restriction:{mode:'ALLOW'}} as Partial<AccountPolicy>);
   if(input.admissionRiskCeilingPct!==undefined){if(!Number.isFinite(input.admissionRiskCeilingPct)||input.admissionRiskCeilingPct<=0)throw Error('ACCOUNT_ADMISSION_RISK_LIMIT_REQUIRED');policy=composeAccountPolicy(policy,{max_risk_per_trade_pct:Math.min(policy.max_risk_per_trade_pct,input.admissionRiskCeilingPct)});}
+  if(input.demoSignalSampling){
+   const extra=input.context.ai_capital?.reservedPositionSlots??0;
+   policy=composeAccountPolicy(policy,{max_open_positions_total:input.context.open_positions.length+extra+1,max_portfolio_risk_pct:input.context.exposure.total_open_risk_pct+(input.context.ai_capital?.pendingExposure??[]).reduce((n,p)=>n+p.open_risk_pct,0)+policy.max_risk_per_trade_pct+1});
+  }
   const brain = getExecutionBrain(input.account.provider);
   const preReasons: string[] = performance.blocked?[...performance.reasonCodes]:[];
   if(!rotation.allowed)preReasons.push(rotation.reason!);
@@ -196,9 +203,10 @@ export function evaluateAccountSignal(input: AccountEvaluationInput): AccountDec
   if (input.configuration.allowedStrategies && !input.configuration.allowedStrategies.includes(input.signal.strategy_id)) preReasons.push("STRATEGY_NOT_ALLOWED");
   if (input.configuration.allowedSessions && !input.configuration.allowedSessions.includes(input.context.session_state.active_session_name)) preReasons.push("SESSION_NOT_ALLOWED");
   const f=input.houseMoneyFacts;
-  const brainContext=dynamic&&f&&!instant&&!providerManaged?{...input.context,daily_drawdown:{...input.context.daily_drawdown,current_drawdown_pct:Math.max(0,-f.dailyPnlPct),is_violated:-f.dailyPnlPct>=policy.max_daily_drawdown_pct},total_drawdown:{...input.context.total_drawdown,current_drawdown_pct:input.account.accountType==='PERSONAL'?f.peakDrawdownPct:f.totalDrawdownPct,is_violated:(input.account.accountType==='PERSONAL'?f.peakDrawdownPct:f.totalDrawdownPct)>=policy.max_total_drawdown_pct}}:input.context;
+  let brainContext=dynamic&&f&&!instant&&!providerManaged?{...input.context,daily_drawdown:{...input.context.daily_drawdown,current_drawdown_pct:Math.max(0,-f.dailyPnlPct),is_violated:-f.dailyPnlPct>=policy.max_daily_drawdown_pct},total_drawdown:{...input.context.total_drawdown,current_drawdown_pct:input.account.accountType==='PERSONAL'?f.peakDrawdownPct:f.totalDrawdownPct,is_violated:(input.account.accountType==='PERSONAL'?f.peakDrawdownPct:f.totalDrawdownPct)>=policy.max_total_drawdown_pct}}:input.context;
+  if(input.demoSignalSampling)brainContext={...brainContext,ai_demo_sampling:input.demoSignalSampling};
   const brainDecision = brain.evaluateSignal(input.signal, brainContext, policy);
-  if(brainDecision.authorized_risk_pct>0){const portfolio=portfolioRiskGate({symbol:input.signal.symbol,positions:[...input.context.open_positions.map(p=>({symbol:p.canonical_symbol??p.symbol,open_risk_pct:p.open_risk_pct})),...(input.context.ai_capital?.pendingExposure??[])],requestedRiskPct:brainDecision.authorized_risk_pct,portfolioLimitPct:policy.max_portfolio_risk_pct,correlatedLimitPct:input.configuration.maxCorrelatedRiskPct??(growthBounds?growthBounds.correlated:dynamic?(input.account.accountType==='PERSONAL'?3:1.5):policy.max_portfolio_risk_pct)});preReasons.push(...portfolio.reasons);}
+  if(brainDecision.authorized_risk_pct>0&&!input.demoSignalSampling){const portfolio=portfolioRiskGate({symbol:input.signal.symbol,positions:[...input.context.open_positions.map(p=>({symbol:p.canonical_symbol??p.symbol,open_risk_pct:p.open_risk_pct})),...(input.context.ai_capital?.pendingExposure??[])],requestedRiskPct:brainDecision.authorized_risk_pct,portfolioLimitPct:policy.max_portfolio_risk_pct,correlatedLimitPct:input.configuration.maxCorrelatedRiskPct??(growthBounds?growthBounds.correlated:dynamic?(input.account.accountType==='PERSONAL'?3:1.5):policy.max_portfolio_risk_pct)});preReasons.push(...portfolio.reasons);}
   const productProvider = input.account.provider;
   const gate = decideAccountExecution({ attempt: "NEW_ENTRY", signalId: input.signal.signal_id, accountId: input.account.id, customerId: input.account.customerId, product: input.product, assignedProvider: productProvider, requestedProvider: productProvider, eligibility: input.eligibility, runtimeControl: input.account.runtimeControl, openPositions: input.context.exposure.active_position_count, pendingOrders: 0, duplicateSignalForAccount: input.duplicateSignalForAccount ?? false, activeSymbolConflict: input.activeSymbolConflict ?? false, canonicalRiskApproved: true, canonicalCapitalApproved: true, accountRuleApproved: preReasons.length === 0 && !["SKIP", "LOCK_ACCOUNT"].includes(brainDecision.decision), propDecision: input.product.endsWith("PROP") ? { decision: brainDecision.decision === "LOCK_ACCOUNT" || brainDecision.decision === "SKIP" ? "BLOCK" : brainDecision.decision === "REDUCE_RISK" ? "REDUCE" : "ALLOW", reasonCodes: [brainDecision.decision_code], riskMultiplier: policy.max_risk_per_trade_pct ? brainDecision.authorized_risk_pct / policy.max_risk_per_trade_pct : 0, managementEnabled: true } : null });
   if (JSON.stringify(input.signal) !== signalBefore) throw new Error("CANONICAL_SIGNAL_MUTATED");

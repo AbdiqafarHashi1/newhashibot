@@ -142,7 +142,7 @@ test('a strategy entry at 150 seconds renders for another 90 seconds while legac
  const payload={allowed:true,opportunity_id:plan.id,plan_hash:plan.provenance.planHash,event_id:event.id,plan,state,event,current_status:'ACTIVE',free_sampled:true};
  for(const audience of ['vip_forex_gold','free']){
   const text=renderAiOpportunity(payload,audience,ENTRY+60000);assert.match(text,/CONFIRMED/);assert.match(text,/Strategy \+ GPT/);
-  assert(text.includes('Entry until '+subscriberDisplayTime(ENTRY+90000,true)));
+  assert(text.includes('Entry until '+subscriberDisplayTime(ENTRY+90000,true,true)));
   assert.throws(()=>renderAiOpportunity(payload,audience,ENTRY+95000),/ENTRY_SUPERSEDED_OR_EXPIRED/);
  }
  const legacy=await opportunity(),confirmed=SOURCE_AT+300000,observed=confirmed+10000;
