@@ -6,6 +6,7 @@ import {enqueueCustomPropDemo} from '../_shared/cell47-custom-market.ts';
 import {publishCell47MarketBatch} from '../_shared/cell47-market.ts';
 import {drainCell47Accounts} from '../_shared/cell47-dispatch.ts';
 import {refreshConfirmedEntryProvider} from '../_shared/confirmed-entry-provider-refresh.ts';
+import {internalFunctionHeaders} from '../_shared/internal-function-headers.ts';
 import {drainAccountDispatch} from '../_shared/account-dispatch.ts';
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import {createClient} from 'npm:@supabase/supabase-js@2';
@@ -31,8 +32,7 @@ Deno.serve(async req=>{
    if(body.action!=='drain_ai')try{ownerForex=await enqueueOwnerForexPhase3Trials(db,Date.now(),{feedIdentity:Deno.env.get('MT5_MARKET_DATA_FEED_ID')??undefined});}catch(error){ownerForex={state:'EVIDENCE_REQUIRED',reason:error instanceof Error?error.message:'OWNER_FOREX_TRIAL_FEED_UNAVAILABLE'};}
    const authorizations=await drainProductionAccountAuthorizations(db,25,account=>refreshConfirmedEntryProvider(db,account));
    const dispatches=await drainAccountDispatch(db,async(plan,version)=>{
-    const secret=Deno.env.get('HASHIBOT_INTERNAL_SECRET');if(!secret)throw Error('INTERNAL_DISPATCH_AUTH_REQUIRED');
-    const response=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/binance-testnet-execution`,{method:'POST',headers:{'content-type':'application/json','x-hashibot-internal-secret':secret},body:JSON.stringify({action:'adopt_execution_plan',execution_plan:plan,expected_policy_version:version}),signal:AbortSignal.timeout(25000)});
+    const response=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/binance-testnet-execution`,{method:'POST',headers:{'content-type':'application/json',...internalFunctionHeaders()},body:JSON.stringify({action:'adopt_execution_plan',execution_plan:plan,expected_policy_version:version}),signal:AbortSignal.timeout(25000)});
     const receipt=await response.json().catch(()=>null);if(!receipt||typeof receipt.success!=='boolean')return {accepted:false,uncertain:true,receipt:{reason:'DISPATCH_RECEIPT_UNKNOWN'}};
     return {accepted:response.ok&&receipt.success===true,uncertain:receipt.uncertain===true,receipt:{success:receipt.success,reason:receipt.blocker??receipt.reason??null,execution_plan_id:receipt.execution_plan_id??plan.execution_plan_id,canonical_state:receipt.canonical_state??null}};
    });

@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {transform} from 'esbuild';
 import ts from 'typescript';
+import {internalFunctionHeaders} from '../../supabase/functions/_shared/internal-function-headers.ts';
 
 async function actualDrainCallback(endpoint:string){
  const path=`supabase/functions/${endpoint}/index.ts`,source=await readFile(path,'utf8');
@@ -20,13 +21,20 @@ test('actual AI scanner and watcher drains satisfy the strict authorization HTTP
  const source=await readFile('supabase/functions/account-signal-authorization/index.ts','utf8');
  const compiled=await transform(source.slice(source.indexOf('const headers=')),{loader:'ts',target:'es2022'});
  let handler!: (request:Request)=>Promise<Response>;
- const limits:number[]=[],sent:unknown[]=[];let dispatches=0,legacyCalls=0;
+ const limits:number[]=[],sent:unknown[]=[];let dispatches=0,nativeSubmissions=0,legacyCalls=0;
  const forbidden=()=>{legacyCalls++;throw Error('LEGACY_DRAIN_FORBIDDEN');};
  runInNewContext(compiled.code,{
   Deno:{env:{get:(name:string)=>name==='CELL47_NATIVE_ENABLED'?'true':'fixture'},serve:(fn:typeof handler)=>{handler=fn;}},
-  Response,Request,Error,createClient:()=>({}),authorizeInternalOrAdmin:async()=>({ok:true,method:'service_role'}),
+  Response,Request,Error,AbortSignal,createClient:()=>({}),authorizeInternalOrAdmin:async()=>({ok:true,method:'service_role'}),
+  internalFunctionHeaders:()=>internalFunctionHeaders(name=>name==='HASHIBOT_INTERNAL_SECRET'?'fixture-internal-secret':undefined),
   drainProductionAccountAuthorizations:async(_db:unknown,limit:number)=>{limits.push(limit);return [];},
-  drainAccountDispatch:async()=>{dispatches++;return [];},
+  drainAccountDispatch:async(_db:unknown,send:any)=>{dispatches++;const result=await send({execution_plan_id:'fixture-plan'},'fixture-version');assert.equal(result.accepted,true);return [];},
+  fetch:async(url:string,init:RequestInit)=>{
+   assert.equal(url,'fixture/functions/v1/binance-testnet-execution');
+   assert.equal(new Headers(init.headers).get('x-hashibot-internal-secret'),'fixture-internal-secret');
+   assert.deepEqual(JSON.parse(String(init.body)),{action:'adopt_execution_plan',execution_plan:{execution_plan_id:'fixture-plan'},expected_policy_version:'fixture-version'});
+   nativeSubmissions++;return Response.json({success:true,execution_plan_id:'fixture-plan'});
+  },
   enqueueOwnerForexPhase3Trials:forbidden,enqueueOwnerPersonalTrials:forbidden,drainOwnerPersonalTrials:forbidden,
   publishCell47MarketBatch:forbidden,enqueueCustomPropDemo:forbidden,drainCell47Accounts:forbidden,
  });
@@ -41,7 +49,9 @@ test('actual AI scanner and watcher drains satisfy the strict authorization HTTP
   for(const code of await actualDrainCallback(endpoint)){
   const drain=runInNewContext(code+'\ndrain',{
    Deno:{env:{get:(name:string)=>name==='SUPABASE_URL'?'https://fixture.test':'fixture'}},AbortSignal,Error,
-   supabase:{functions:{invoke:async(name:string,{body}:{body:unknown})=>{
+   internalFunctionHeaders:()=>internalFunctionHeaders(name=>name==='HASHIBOT_INTERNAL_SECRET'?'fixture-internal-secret':undefined),
+   supabase:{functions:{invoke:async(name:string,{body,headers}:{body:unknown;headers:Record<string,string>})=>{
+    assert.equal(headers['x-hashibot-internal-secret'],'fixture-internal-secret');
     assert.equal(name,'account-signal-authorization');const response=await deliver(body),data=await response.json();
     return {data,error:response.ok?null:data};
    }}},
@@ -54,5 +64,5 @@ test('actual AI scanner and watcher drains satisfy the strict authorization HTTP
   }
  }
  assert.equal(sent.length,3);assert(sent.every(body=>JSON.stringify(body)===JSON.stringify({action:'drain_ai'})));
- assert.deepEqual(limits,[25,25,25]);assert.equal(dispatches,3);assert.equal(legacyCalls,0);
+ assert.deepEqual(limits,[25,25,25]);assert.equal(dispatches,3);assert.equal(nativeSubmissions,3);assert.equal(legacyCalls,0);
 });

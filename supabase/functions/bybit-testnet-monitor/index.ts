@@ -356,7 +356,6 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
   const stats: Json = { account_sync: false, balance_sync: false, open_positions_sync: false, open_orders_sync: false, protection_sync: false, recovery_sync: false, profit_lock_sync: false, rows_checked: 0, rows_updated: 0, protections_created: 0, protections_missing: 0, stale_orders_cleaned: 0, positions_closed: 0, warnings: [], stage_timings: stageTimings, bounded_limits: { timeout_ms: MONITOR_TIMEOUT_MS, row_limit: MONITOR_ROW_LIMIT, cancel_limit: MONITOR_CANCEL_LIMIT, repair_limit: MONITOR_REPAIR_LIMIT } };
   const aiRowErrors:string[]=[];
 
-  const providerControl = await supabase.from("execution_provider_controls").select("enabled").eq("provider_name", "bybit").maybeSingle().then((r) => r.data, () => null);
   const hasKeys = Boolean(credential.apiKey && credential.apiSecret);
   markStage(stageTimings, "bootstrap", startedMs);
 
@@ -369,8 +368,9 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     return result;
   }
 
-  // Entry controls never suspend supervision of existing positions.
-  if(providerControl&&!providerControl.enabled)(stats.warnings as unknown[]).push({warning:"NEW_ENTRIES_DISABLED_PROTECTION_MONITORING_CONTINUES"});
+  // Account supervision continues independently of entry controls. A legacy
+  // provider-wide switch cannot describe this account's admission permission;
+  // canonical account controls are checked separately for each new entry.
 
   if (!hasKeys) {
     if (baselineOnly) {

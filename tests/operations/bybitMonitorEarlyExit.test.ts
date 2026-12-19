@@ -53,7 +53,7 @@ test('actual untracked Bybit truth cannot borrow same-symbol protection from ano
  }
 });
 
-test('actual Bybit monitor persists post-close balance and exact live environment while entry controls remain off',async()=>{
+test('actual Bybit monitor persists post-close balance and live environment without legacy entry claims',async()=>{
  const source=await readFile('supabase/functions/bybit-testnet-monitor/index.ts','utf8');
  const begin=source.indexOf('async function monitorBybit('),end=source.indexOf('\nDeno.serve',begin);
  assert.ok(begin>=0&&end>begin);
@@ -63,6 +63,7 @@ test('actual Bybit monitor persists post-close balance and exact live environmen
  const row={id:'row',symbol:'BTCUSDT',status:'protected_native',raw_exchange_response:{certified_execution_plan_id:'plan'}};
  let managed=false;
  const db={from(table:string){
+  if(table==='execution_provider_controls')throw Error('LEGACY_PROVIDER_SWITCH_IS_NOT_ACCOUNT_ENTRY_AUTHORITY');
   const q:any={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,
    maybeSingle:async()=>({data:{enabled:false},error:null}),
    limit:async()=>({data:table==='execution_orders'?[row]:[],error:null}),
@@ -96,7 +97,7 @@ test('actual Bybit monitor persists post-close balance and exact live environmen
  assert.equal(proofs[0].account_state.flat_verified,true);assert.equal(proofs[0].account_state.bybit_positions_count,0);
  assert.equal(observations[0].ownership.environment,'live');assert.deepEqual(observations[0].positions,[]);assert.deepEqual(observations[0].orders,[]);
  assert.equal(observations[0].observedAt,proofs[0].observed_at);assert.equal(heartbeats[0].positions_seen,0);assert.equal(heartbeats[0].orders_seen,0);
- assert.ok(result.warnings.some((warning:any)=>warning.warning==='NEW_ENTRIES_DISABLED_PROTECTION_MONITORING_CONTINUES'));
+ assert.ok(!result.warnings.some((warning:any)=>warning.warning==='NEW_ENTRIES_DISABLED_PROTECTION_MONITORING_CONTINUES'));
  for(const compact of [heartbeats[0].metadata,providerUpdates[0].metadata.bybit_monitor,settings[0].bybit_latest_monitor_result]){
   assert.equal(compact.account_wallet_balance,1008);assert.equal(compact.bybit_snapshot,undefined);assert.equal(compact.positions,undefined);
   assert.equal(compact.native_snapshot_reference.executionScopeKey,owner.execution_scope_key);
