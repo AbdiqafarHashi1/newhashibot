@@ -191,3 +191,22 @@ test('provider read errors propagate without returning a partial position set', 
   }, exactScope), error => error === unavailable);
   assert.equal(calls, 2);
 });
+
+test('only approved demo management can retain the signed active row before a terminal default slot matching a native fill',async()=>{
+ const base={riskId:101,riskLimitValue:'10000',isReduceOnly:false,stopLoss:'',takeProfit:'',trailingStop:'',activePrice:''};
+ const position=active({...base,positionStatus:'Normal',createdTime:'100',updatedTime:'200',seq:92,leverage:'19.26'});
+ const tail=flat({...base,seq:-1,createdTime:'',updatedTime:'',positionStatus:'',side:'',avgPrice:'',markPrice:''});
+ const fill={quantity:0.2,side:'BUY' as const,price:100};
+ const options={...exactScope,demo:true,managedDemoFill:fill};
+ const pages=(p:Row={},s:Row={})=>reader([page([{...position,...p}],'next'),page([{...tail,...s}])]).read;
+ const result=await readBybitPositionPages(pages(),options);
+ assert.deepEqual(result.list,[position]);
+ for(const opts of [exactScope,{...exactScope,demo:true},{...options,demo:false},
+  ...[{price:99},{quantity:0.1},{side:'SELL' as const}].map(p=>({...options,managedDemoFill:{...fill,...p}}))]){
+  await assert.rejects(readBybitPositionPages(pages(),opts));
+ }
+ for(const patch of [{seq:1},{side:'Sell'},{updatedTime:'300'},{markPrice:'100'},{stopLoss:'91'},{size:'0.1'},{riskId:102},{isReduceOnly:true},{positionStatus:'Normal'}])
+  await assert.rejects(readBybitPositionPages(pages({},patch),options));
+ for(const patch of [{seq:-1},{updatedTime:''},{side:'Sell'},{takeProfit:'110'},{leverage:''}])
+  await assert.rejects(readBybitPositionPages(pages(patch),options));
+});

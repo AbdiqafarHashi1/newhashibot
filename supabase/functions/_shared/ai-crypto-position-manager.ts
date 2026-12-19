@@ -16,7 +16,7 @@ export interface AiCryptoPosition {symbol: string; side: 'BUY' | 'SELL'; quantit
 export interface AiCryptoRequest {clientId: string; symbol: string; side: 'BUY' | 'SELL'; kind: 'STOP' | 'TARGET' | 'CLOSE'; quantity: number; triggerPrice: number | null;triggerReference?:'MARK_PRICE'|'LAST_PRICE'}
 export interface AiCryptoVenue {
   externalExits?(entry:AiCryptoOrder,known:AiCryptoOrder[],remaining:number,now:number):Promise<import('./bybit-exit-history.ts').ExternalExit[]>;
-  position(symbol: string): Promise<AiCryptoPosition | null>;
+  position(symbol: string,managedDemoFill?:import('./bybit-position-pages.ts').ManagedDemoFill): Promise<AiCryptoPosition | null>;
   priceTick(symbol: string): Promise<number>;
   lookup(symbol: string, clientId: string, kind: AiCryptoOrderKind, id?: string): Promise<AiCryptoOrder | null>;
   place(request: AiCryptoRequest): Promise<{id: string}>;
@@ -25,6 +25,7 @@ export interface AiCryptoVenue {
 export interface AiCryptoMonitorInput {
   plan: Row; row: Row; venue: AiCryptoVenue; now: string;
   demoClock?:()=>string;
+  approvedBybitDemo?:boolean;
   /** The caller holds the existing account execution lease. Every write must be durable. */
   persist: (patch: Row) => Promise<void>;
   forceCloseReason?: 'EXECUTION_ACCESS_EXPIRED';
@@ -111,7 +112,11 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   state.entry_order_id = entry.id;
   if (entry.filledQuantity > 0) state.entry_fill = receipt(entry);
   await save({entry_order_id:entry.id});
-  let pos = await venue.position(p.symbol);
+  const readPosition=()=>venue.position(p.symbol,
+    input.approvedBybitDemo && plan.provider==='BYBIT' && plan.routing.environment==='DEMO' &&
+    entry && entry.filledQuantity>0 && positive(entry.averagePrice) && entry.fillOrderId
+     ? {side:entry.side,quantity:entry.filledQuantity,price:entry.averagePrice!} : undefined);
+  let pos = await readPosition();
   const positionOwned = () => {
     if (pos) requireTruth(pos.symbol === p.symbol && pos.side === p.side && positive(pos.quantity) && pos.quantity <= entry!.filledQuantity+1e-9 && positive(pos.entryPrice) && positive(pos.price), 'AI_NATIVE_POSITION_OWNERSHIP_UNCONFIRMED');
   };
@@ -180,7 +185,7 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   const unaccounted=entry.filledQuantity-exits.reduce((sum,o)=>sum+o.filledQuantity,0)-(pos?.quantity??0);
   if(plan.provider==='BYBIT'&&venue.externalExits&&entry.status==='FILLED'&&unaccounted>1e-8){
     const external=await venue.externalExits(entry,exits,pos?.quantity??0,at);
-    const verified=await venue.position(p.symbol);
+    const verified=await readPosition();
     requireTruth(near(verified?.quantity??0,pos?.quantity??0)&&verified?.side===pos?.side&&
       external.length>0&&near(external.reduce((v,x)=>v+x.filledQuantity,0),unaccounted),'AI_BYBIT_EXTERNAL_POSITION_CHANGED');
     exits.push(...external);
@@ -212,7 +217,7 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
       if (!await cancel('entry_cancel',entry!)) return;
       entry=await lookup(p.entry,'ENTRY',entry!.id);requireTruth(entry && terminal(entry),'AI_ENTRY_CANCELLATION_UNCONFIRMED');
     }
-    pos=await venue.position(p.symbol);positionOwned();
+    pos=await readPosition();positionOwned();
     if (!pos) return; // Next pass needs authoritative exit receipts before cleanup.
     const pending = Object.values(state.commands).find((c: any)=>c.request?.kind==='CLOSE'&&!['TERMINAL'].includes(c.state)) as Row|undefined;
     if (pending) {await ensure(pending.key ?? Object.keys(state.commands).find(k=>state.commands[k]===pending)!,pending.request);return;}
@@ -264,6 +269,8 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   if (!protectedPosition) {state.protection_pending_since??=now;if(at-Date.parse(state.protection_pending_since)>=30000){await close('PROTECTION_FAILURE');return state;}}
   else delete state.protection_pending_since;
   await save({status:protectedPosition?(fullTp1||reduced?'partially_closed':'protected_native'):'pending_protection',lifecycle_state:state.state,
+    ...(protectedPosition&&input.approvedBybitDemo&&String(row.latest_monitor_error??'').endsWith('BYBIT_POSITION_BOUNDARY_CONFLICT')
+      ?{latest_monitor_error:'',recovery_status:'reconciled'}:{}),
     sl_order_id:sl?.id??null,tp1_order_id:tp1?.id??null,tp2_order_id:tp2?.id??null,
     sl_confirmed:working(stop),tp1_confirmed:m.kind!=='FULL_TARGET'&&working(tp1),tp2_confirmed:working(tp2),tp1_status:m.kind==='FULL_TARGET'?'not_applicable':fullTp1?'filled':working(tp1)?'working':'pending',
     tp1_filled:fullTp1,position_confirmed:true,remaining_quantity:pos.quantity,remaining_qty:pos.quantity,runner_active:fullTp1,
@@ -284,7 +291,7 @@ export async function monitorAiCryptoRow(input:{store:any;row:Row;ownership:Row;
   requireTruth(row.customer_id===o.customer_id&&row.account_id===o.account_id&&row.execution_scope_key===o.execution_scope_key&&plan.routing?.account_id===accountId,'AI_MONITOR_ACCOUNT_SCOPE_MISMATCH');
   let demoClock:(()=>string)|undefined;
   if((input.provider==='BINANCE'&&plan.routing.environment==='TESTNET'||input.provider==='BYBIT'&&plan.routing.environment==='DEMO')
-    &&(!raw.ai_monitor||Object.values(raw.ai_monitor.commands??{}).some((c:any)=>['REQUESTED','UNCERTAIN','ACKNOWLEDGED'].includes(c?.state)))){
+    &&(input.provider==='BYBIT'||!raw.ai_monitor||Object.values(raw.ai_monitor.commands??{}).some((c:any)=>['REQUESTED','UNCERTAIN','ACKNOWLEDGED'].includes(c?.state)))){
     // Missing optional audit metadata must never interrupt native management.
     try{
       const decision=await store.from('execution_account_policy_decisions').select('decision_evidence')
@@ -296,7 +303,8 @@ export async function monitorAiCryptoRow(input:{store:any;row:Row;ownership:Row;
         grant.customerId===o.customer_id&&grant.accountId===accountId)demoClock=()=>new Date().toISOString();
     }catch{/* Keep the existing protection pass even without the optional audit clock. */}
   }
-  await manageAiCryptoPosition({...input,plan,demoClock,persist:async patch=>{
+  const approvedBybitDemo=input.provider==='BYBIT'&&plan.routing.environment==='DEMO'&&!!demoClock;
+  await manageAiCryptoPosition({...input,plan,demoClock,approvedBybitDemo,persist:async patch=>{
     const saved=await store.from('execution_orders').update(patch).eq('id',row.id).eq('customer_id',o.customer_id).eq('account_id',o.account_id).eq('execution_scope_key',o.execution_scope_key).select('id').maybeSingle();
     requireTruth(!saved.error&&saved.data?.id===row.id,'AI_MONITOR_JOURNAL_NOT_PERSISTED');
     Object.assign(row,structuredClone(patch));
