@@ -102,6 +102,16 @@ end$$;
 revoke all on function public.ai_account_entry_current(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.ai_account_entry_current(uuid,uuid) to service_role;
 
+-- A Strategy+GPT quote may qualify up to five minutes after its completed
+-- source candle. This is separate from the immutable publication deadline:
+-- the admitted quote is still at most 90 seconds old and the projected entry
+-- expires at the earlier of quote+90 seconds and the source plan's expiry.
+-- Only the private native demo mirror uses the strategy qualification window.
+select pg_temp.patch_demo_mirror('public.ai_account_entry_current_before_profiles(uuid,uuid)',
+ $s$(o.state->>'confirmedAt')::timestamptz+interval '90 seconds'$s$,
+ $s$(o.state->>'confirmedAt')::timestamptz+(case when o.plan->>'origin'='STRATEGY_GPT'
+  and hashibot_private.ai_demo_signal_mirror_scope(a) is not null
+  then interval '5 minutes' else interval '90 seconds' end)$s$);
 
 create or replace function public.project_ai_opportunity_for_execution(p_opportunity_id uuid,p_plan_hash text) returns integer
 language plpgsql security definer set search_path='' as $$

@@ -7,6 +7,7 @@ import {other} from './authority.database.fixtures.ts';
 import {authorizationFixture,NOW,OBSERVED} from '../aiPolicy/authorization.fixtures.ts';
 import {assessAiExecutionCapacity,resolveAiCapacityPolicy} from '../../supabase/functions/_shared/ai-execution-capacity.ts';
 import {evaluatePersonalCapitalEnvelope} from '../../supabase/functions/_shared/personal-capital-envelope.ts';
+import {SOURCE_AT} from '../aiPolicy/aiOpportunity.fixtures.ts';
 
 async function database(){
  const db=await createStrategyDatabase();
@@ -98,4 +99,34 @@ test('SQL independently recomputes demo capacity and capital while preserving na
   await assert.rejects(guard(),/AI_DEMO_SIGNAL_MIRROR_SCOPE_REQUIRED/);
   assert.equal((await capacity()).maximumPositions,2);
  }finally{await db.close();}
+});
+
+test('delayed strategy qualification retains its original 90-second publication deadline and tighter plan expiry',async()=>{
+ for(const delay of [150000,270000]){
+  const db=await database();try{
+   const id=await configuredProfileAccount(db),ordinary=await configuredProfileAccount(db);
+   const configure=(enabled:boolean)=>db.query('select configure_ai_demo_signal_mirror($1,$2,$3,1,$4)',[owner,id,enabled,'Owner approved delayed-source demo sample']);
+   await configure(true);
+   const early=await strategyPacket(db),context=await completeContext(db,early),admittedAt=SOURCE_AT+delay;
+   const clock=(at:number)=>db.query("select set_config('fixture.ai.now',$1,false)",[new Date(at).toISOString()]);
+   await clock(admittedAt);
+   const packet=await strategyPacket(db,'BTCUSDT',admittedAt);
+   await recordCandidate(db,packet,context);const p=await planPacket(packet,context,admittedAt);
+   assert.equal(Date.parse(p.state.entryObservedAt!)-Date.parse(p.state.confirmedAt!),delay);
+   assert.equal((await admit(db,packet.candidate.id,p)).created,true);
+   await db.query('select publish_ai_opportunity_events($1)',[p.plan.id]);
+   assert.equal((await row(db,'select project_ai_opportunity_for_execution($1,$2) n',[p.plan.id,p.plan.provenance.planHash])).n,1);
+   const deadline=Math.min(admittedAt+90000,Date.parse(p.plan.expiresAt));
+   const projected=await row(db,'select expires_at from ai_execution_signals where id=$1',[p.plan.id]);
+   assert.equal(projected.expires_at.getTime(),deadline);
+   const current=(account=id)=>row(db,'select ai_account_entry_current($1,$2) ok',[account,p.plan.id]).then(r=>r.ok);
+   assert.equal(await current(),true,'a fresh publication may use a source candle older than 90 seconds');
+   assert.equal(await current(ordinary),false,'ordinary account source authority remains unchanged');
+   await configure(false);assert.equal(await current(),false,'revocation immediately closes admission');
+   await configure(true);
+   await clock(deadline-1);assert.equal(await current(),true);
+   await clock(deadline);assert.equal(await current(),false,'neither fresh policy nor quote can extend the published entry deadline');
+   await clock(admittedAt+90001);assert.equal(await current(),false,'the original admitted quote never becomes current again');
+  }finally{await db.close();}
+ }
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {authorizationFixture,NOW,OBSERVED} from './authorization.fixtures.ts';
 import {aiOpportunityHash,validateAiOpportunityPlan,aiManagementForOpportunity} from '../../supabase/functions/_shared/ai-opportunity-contract.ts';
 import {BYBIT_SOURCE,BYBIT_IDENTITY,BYBIT_BASIS} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
-import {prepareAiExecutionAdmission} from '../../supabase/functions/_shared/ai-execution-admission.ts';
+import {prepareAiExecutionAdmission,assertAiExecutionLineage} from '../../supabase/functions/_shared/ai-execution-admission.ts';
 import {authorizeCanonicalAccountSignal} from '../../supabase/functions/_shared/production-account-authorization.ts';
 import {evaluatePersonalCapitalEnvelope} from '../../supabase/functions/_shared/personal-capital-envelope.ts';
 import {aiDemoSignalMirrorScope} from '../../supabase/functions/_shared/ai-demo-signal-mirror.ts';
@@ -28,13 +28,13 @@ export async function mirrorFixture(){
  x.ai_evidence.cost.funding={schema:'bybit-native-funding/v1',symbol:p.sourceSymbol,observedAt:OBSERVED,rate:0.0001,nextFundingAt:'2026-12-14T16:00:00.000Z',intervalMinutes:480};
  return f;
 }
-async function authorize(f:Awaited<ReturnType<typeof mirrorFixture>>){
+async function authorize(f:Awaited<ReturnType<typeof mirrorFixture>>,nowIso=NOW){
  let commit:any;const x=f.evidence,db={rpc:async(name:string,args:any)=>{
   if(name==='load_production_account_authorization_input')return{data:structuredClone(x)};
   if(name==='commit_production_account_authorization'){commit=args;return{data:{id:args.p_decision.decisionId,decision:args.p_decision.decision}};}
   throw Error('UNEXPECTED_RPC:'+name);
  }};
- await authorizeCanonicalAccountSignal(db,{customerId:x.account.customer_id,accountId:x.account.id,signalId:x.signal.id,idempotencyKey:'demo-mirror-fixture'},NOW,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
+ await authorizeCanonicalAccountSignal(db,{customerId:x.account.customer_id,accountId:x.account.id,signalId:x.signal.id,idempotencyKey:'demo-mirror-fixture'},nowIso,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(nowIso)});
  assert.ok(commit);return commit;
 }
 function busyLossHistory(f:Awaited<ReturnType<typeof mirrorFixture>>){
@@ -104,4 +104,32 @@ test('sampling keeps native margin, same-symbol, pending orders, stale quotes, e
  const f=await mirrorFixture();f.evidence.ai_evidence.cost.costPerQuantity=20;
  const expensive=await prepareAiExecutionAdmission({},f.evidence,NOW,{sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
  assert.equal(expensive.eligibility?.decision,'INELIGIBLE');assert.ok(expensive.reasons.some(r=>/NET_REWARD|COST/.test(r)),expensive.reasons.join(','));
+});
+
+test('demo admission accepts a 150-second-old source only within the original fresh publication window',async()=>{
+ const late=Date.parse('2026-12-14T12:02:30.000Z'),stamp=new Date(late).toISOString();
+ const refresh=(v:any):any=>typeof v==='string'?(v===OBSERVED?stamp:v):Array.isArray(v)?v.map(refresh):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,value])=>[k,refresh(value)])):v;
+ const f=refresh(await mirrorFixture()) as Awaited<ReturnType<typeof mirrorFixture>>,x=f.evidence,p=f.plan;
+ delete x.strategy_plan.provenance.ai_origin.priceMapping; // Same native USDT contract needs no currency mapping.
+ p.expiresAt='2026-12-14T12:05:00.000Z';p.decision!.rankExpiresAt=p.expiresAt;
+ p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);
+ x.ai_opportunity.plan=p;x.strategy_plan.evidence.strategy_specific.ai_origin.plan=p;
+ x.ai_opportunity.plan_hash=p.provenance.planHash;x.ai_opportunity.state.planHash=p.provenance.planHash;x.strategy_plan.provenance.ai_origin.planHash=p.provenance.planHash;
+ x.signal.expires_at=new Date(late+90000).toISOString();x.strategy_plan.entry_plan.expires_at=x.signal.expires_at;
+ f.sourceQuote.expiresAt=new Date(late+30000).toISOString();
+ const result=await authorize(f,new Date(late+5000).toISOString());
+ assert.ok(['ALLOW','REDUCE'].includes(result.p_decision.decision),JSON.stringify(result.p_decision.reasonCodes));
+ await assertAiExecutionLineage(x,late+89999);
+ await assert.rejects(assertAiExecutionLineage(x,late+90000),/ENTRY_REFERENCE_EXPIRED/);
+ // A longer forged projection cannot override either source or quote expiry.
+ x.signal.expires_at='2026-12-14T12:10:00.000Z';
+ await assert.rejects(assertAiExecutionLineage(x,late+90000),/ENTRY_REFERENCE_EXPIRED/);
+ const stale=structuredClone(f);stale.evidence.ai_evidence.quote.observedAt=new Date(late-40000).toISOString();
+ assert.match((await authorize(stale,new Date(late+5000).toISOString())).p_decision.reasonCodes.join(','),/CURRENT_QUOTES/);
+ const revoked=structuredClone(x);delete revoked.ai_demo_signal_mirror;
+ await assert.rejects(assertAiExecutionLineage(revoked,late+5000),/STRATEGY_GPT_SIGNAL_ONLY/);
+ p.expiresAt=new Date(late+20000).toISOString();p.decision!.rankExpiresAt=p.expiresAt;
+ p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);
+ x.ai_opportunity.plan_hash=p.provenance.planHash;x.ai_opportunity.state.planHash=p.provenance.planHash;x.strategy_plan.provenance.ai_origin.planHash=p.provenance.planHash;
+ await assert.rejects(assertAiExecutionLineage(x,late+20000),/EXPIRED/,'a tighter immutable plan expiry still wins');
 });
