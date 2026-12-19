@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { refreshConfirmedEntryProvider } from '../../supabase/functions/_shared/confirmed-entry-provider-refresh.ts';
+import {before,after} from 'node:test';
+
+const priorDeno=(globalThis as any).Deno;
+before(()=>{(globalThis as any).Deno={env:{get:(key:string)=>key==='HASHIBOT_INTERNAL_SECRET'?'fixture-internal-secret':undefined}};});
+after(()=>{if(priorDeno===undefined)delete (globalThis as any).Deno;else (globalThis as any).Deno=priorDeno;});
 
 const now = Date.parse('2026-12-05T06:00:00Z');
 
@@ -37,7 +42,7 @@ for (const provider of ['binance', 'bybit'] as const) {
     await refreshConfirmedEntryProvider(f.db, f.account, () => now);
     await refreshConfirmedEntryProvider(f.db, f.account, () => now);
     assert.equal(f.requests.length, 2);
-    assert.deepEqual(f.requests[0], [`${provider}-testnet-monitor`, { body: {
+    assert.deepEqual(f.requests[0], [`${provider}-testnet-monitor`, { headers:{'x-hashibot-internal-secret':'fixture-internal-secret'},body: {
       source: 'confirmed_entry_refresh', customer_id: 'owner', account_id: 'provider-account',
     }}]);
     assert.ok(f.filters.every(where => JSON.stringify(where) === JSON.stringify([['id', 'execution-account'], ['customer_id', 'owner']])));

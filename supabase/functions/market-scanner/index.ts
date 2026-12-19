@@ -31,6 +31,7 @@ import {microScalperRuntimeParams} from "../_shared/micro-scalper-runtime.ts";
 import {classifyMarketContext,arbitrationScore,arbitrationNoTradeReason,strategyIdentityFit,marketRoleFit,strategyFreshnessScore,scoreBreakdownNumber,scoreBreakdownBool,overextensionPenalty,type MarketContext} from "../_shared/scanner-market-context.ts";
 import {measuredRuntimeConfiguration} from "../_shared/measured-strategy-runtime.ts";
 import {drainProductionAccountAuthorizations} from '../_shared/production-account-authorization.ts';
+import {internalFunctionHeaders} from '../_shared/internal-function-headers.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runVipBatch } from '../_shared/vip-engine/runtime.ts';
 import { runNativeSignalBatch } from '../_shared/vip-engine/native-runtime.ts';
@@ -3054,7 +3055,7 @@ Deno.serve(async (req: Request) => {
           const batch = await runSignalDiscoveryLane(scopedRuntime, {
             aiOnly:async()=>{
               const collaboration=await discoverStrategyGptOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,drain:async()=>{
-                const {error}=await supabase.functions.invoke('account-signal-authorization',{body:{action:'drain_ai'}});
+                const {error}=await supabase.functions.invoke('account-signal-authorization',{headers:internalFunctionHeaders(),body:{action:'drain_ai'}});
                 if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
               }});
               // Keep account AI discovery independent. A pass that refreshed GPT
@@ -3063,7 +3064,7 @@ Deno.serve(async (req: Request) => {
               const discovery=collaboration.context.paidAttempted?{status:'HELD',reason:'AI_CONTEXT_REFRESH_PASS',created:0}:
                 await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,
                 drain:async()=>{
-                  const {error}=await supabase.functions.invoke('account-signal-authorization',{body:{action:'drain_ai'}});
+                  const {error}=await supabase.functions.invoke('account-signal-authorization',{headers:internalFunctionHeaders(),body:{action:'drain_ai'}});
                   if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
                 }});
               // Reference comparison runs after timely signal/account discovery;
