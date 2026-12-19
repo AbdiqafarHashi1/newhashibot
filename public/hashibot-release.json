@@ -1,6 +1,6 @@
 {
   "schema": "hashibot-bolt-deployment/v1",
-  "sourceCommit": "de57e5d9750de6e02f3290b8036345726f3d64e9",
-  "sourceTree": "c187e6929dc7879a5b8c44db79c7920ee3502149",
-  "deploymentManifestSha256": "89c1a685b7373fd313efd9cc817f0d7c0fca1b51ad57242cc18f74b6c934ff7d"
+  "sourceCommit": "b40e7fb1435441b0e3148045e8681087986de76c",
+  "sourceTree": "28d035a86b3cd88e96e43ccff2861799e727dcdb",
+  "deploymentManifestSha256": "f827e6907b0baa75573da6c5eff26846baa965c7de6e5a49888d486f97cc85e4"
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {groundIntelligence} from '../../supabase/functions/_shared/grounded-intelligence-runtime.ts';
+import {subscriberFact} from '../../supabase/functions/_shared/grounded-subscriber-sections.ts';
 import {intelligencePublication} from '../../supabase/functions/_shared/intelligence-publication.ts';
 import {renderEditorialPublication} from '../../supabase/functions/_shared/telegram-product.ts';
 import {storeIntelligenceEvent,type IntelligenceOutput} from '../../supabase/functions/_shared/intelligence-engine.ts';
@@ -85,9 +86,44 @@ test('legacy long conditions, negation and every numeric fact reference survive 
  }});
  const before=structuredClone(output),publication=intelligencePublication(output,'vip',now),text=visible(renderEditorialPublication(publication));
  for(const complete of [interpretation,watch,uncertainty])assert(text.includes(complete),'legacy conditions must not be clipped or split at a semicolon');
- assert(text.includes(`USDJPY range low: ${String(rangeLow)}.`));assert(text.includes(`XAUUSD window change percent: ${String(change)}.`));
+ assert(text.includes('USDJPY low 160.491'));assert(text.includes('XAUUSD −0.65%'));
+ assert(!text.includes(String(rangeLow))&&!text.includes(String(change)));
+ const facts=requireGroundedAnalysis(output.metadata.analysis,now).evidence.map(e=>e.facts);
+ assert(facts.some(e=>e.rangeLow===rangeLow)&&facts.some(e=>e.windowChangePercent===change));
  assert.doesNotMatch(text,/…|\.\.\./);assert.deepEqual(output,before);
  assert.equal(publication.sections.filter(s=>s.heading!=='Sources').length,5,'long history does not reintroduce every scenario');
+});
+
+test('the crypto wrap pairs readable changes with the matching window, confirmation and invalidation',async()=>{
+ const {output,now,calls}=await generated('market_wrap',{source:source=>{
+  source.market='crypto';source.symbols=['BTCUSDT','ETHUSDT'];source.title='HashiBot AI Crypto Analysis';
+  const snapshots=source.metadata.snapshots as any[];
+  snapshots.forEach((s,i)=>Object.assign(s,{symbol:source.symbols[i],dataSource:'BYBIT_LINEAR_KLINES',windowStart:new Date(Date.parse(s.observedAt)-48*3600000).toISOString(),
+    last:i?1550:47000,changePct:i?4.701347455922765:1.9589489726434508,rangeHigh:i?1589.49:47472.3,rangeLow:i?1450:43000,averageClose:i?1499.876666666667:45870.36666666666}));
+ },adjust:(c,evidence)=>{
+  const sources=evidence.filter(e=>e.kind==='CLOSED_CANDLES');
+  const both=(text:string,field:string)=>({text,sourceIds:sources.map(s=>s.id),factRefs:sources.map(s=>({sourceId:s.id,field}))});
+  c.observations[0]=both('ETHUSDT outpaced BTCUSDT over the same period.','windowChangePercent');
+  c.watchNext[0]=both('Look for both markets to close above their highs.','rangeHigh');
+  c.alternativeScenario=both('If both close below their averages, the rise could fade.','averageClose');
+ }});
+ const before=structuredClone(output);
+ for(const audience of ['free','vip'] as const){
+  const text=visible(renderEditorialPublication(intelligencePublication(output,audience,now)));
+  assert.match(text,/48h window/);assert.match(text,/BTCUSDT \+1\.96% · ETHUSDT \+4\.70%/);
+  assert(text.includes('BTCUSDT high 47,472.3 · ETHUSDT high 1,589.49'));
+  assert(text.includes('What would change this'));assert(text.includes('ETHUSDT average 1,499.88'));
+  assert.doesNotMatch(text,/window change percent|\.\d{6,}/);
+ }
+ assert.deepEqual(output,before);
+ assert.match(calls[0].instructions,/relative strength/);
+ const e=(output.metadata.analysis as any).evidence[0];
+ const fact=(field:string,n:number)=>subscriberFact({...e,symbol:'BTCUSDT',facts:{[field]:n}},field);
+ assert.equal(fact('windowChangePercent',.00002),'BTCUSDT up <0.01%');
+ assert.equal(fact('windowChangePercent',-.00002),'BTCUSDT down <0.01%');
+ assert.equal(fact('windowChangePercent',0),'BTCUSDT 0%');
+ assert.equal(fact('fundingRate',.0001),'BTCUSDT funding +0.01%');
+ assert.equal(fact('lastClose',.0000123456),'BTCUSDT last close 0.000012346');
 });
 
 test('new presentation keeps existing evidence, expiry and source-binding rejection paths',async()=>{

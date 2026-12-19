@@ -6,6 +6,7 @@
  * account, atomic reservation and provider preflight gates. This pure module
  * remains a proposal; it never replaces context.balance with eligible capital.
  */
+import {demoLeverageLevels,demoLeverageFor} from './demo-leverage.ts';
 import {assertAiDemoSamplingScope,type AiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 
 export const PERSONAL_CAPITAL_SCHEMA = "personal-capital-envelope/v1" as const;
@@ -451,7 +452,8 @@ export function assessPersonalCapitalCandidate(input: unknown, candidate: unknow
     if (m.providerCalculatedMarginAmount > usableMargin) return finish("REDUCE_REQUIRED", "MT5_PROVIDER_MARGIN_RECALCULATION_REQUIRED");
   } else {
     const ceiling = Math.min(b.maximumCryptoLeverage, m.maximumLeverage, m.bracketMaximumLeverage);
-    const maximumGridLeverage = m.minimumLeverage + Math.floor((ceiling - m.minimumLeverage) / m.leverageStep) * m.leverageStep;
+    const levels = x.demoSignalSampling ? demoLeverageLevels(m.minimumLeverage,m.leverageStep,ceiling) : undefined;
+    const maximumGridLeverage = levels ? (levels.at(-1)??0) : m.minimumLeverage + Math.floor((ceiling - m.minimumLeverage) / m.leverageStep) * m.leverageStep;
     receipt.leverageAction = "VERIFY_OR_SET_BEFORE_ENTRY";
     receipt.marginBasis = "LINEAR_NOTIONAL_OVER_LEVERAGE_ESTIMATE";
     receipt.maximumNotionalAtPermittedLeverage = Math.max(0, Math.min(b.newEntryNotionalBudgetAmount,
@@ -459,10 +461,15 @@ export function assessPersonalCapitalCandidate(input: unknown, candidate: unknow
     if (ceiling < m.minimumLeverage || proposed.notionalAmount > receipt.maximumNotionalAtPermittedLeverage) {
       return finish("REDUCE_REQUIRED", "CRYPTO_MARGIN_OR_BRACKET_RECALCULATION_REQUIRED");
     }
-    const required = Math.max(m.minimumLeverage, proposed.notionalAmount / usableMargin);
-    let leverage = m.minimumLeverage + Math.ceil((required - m.minimumLeverage) / m.leverageStep) * m.leverageStep;
-    leverage = Number(leverage.toFixed(8));
-    if (proposed.notionalAmount / leverage > usableMargin) leverage = Number((leverage + m.leverageStep).toFixed(8));
+    let leverage:number;
+    if (levels) {
+      leverage=demoLeverageFor(levels,proposed.notionalAmount,usableMargin)??0;
+    } else {
+      const required = Math.max(m.minimumLeverage, proposed.notionalAmount / usableMargin);
+      leverage = m.minimumLeverage + Math.ceil((required - m.minimumLeverage) / m.leverageStep) * m.leverageStep;
+      leverage = Number(leverage.toFixed(8));
+      if (proposed.notionalAmount / leverage > usableMargin) leverage = Number((leverage + m.leverageStep).toFixed(8));
+    }
     if (!positive(leverage) || leverage > ceiling || leverage < m.minimumLeverage) {
       return finish("REDUCE_REQUIRED", "CRYPTO_MARGIN_OR_BRACKET_RECALCULATION_REQUIRED");
     }

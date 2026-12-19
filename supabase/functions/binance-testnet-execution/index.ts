@@ -35,6 +35,7 @@ import type { ExecutionPlan } from "../_shared/professional-execution-planning.t
 import {bybitBook,bybitContract} from '../_shared/bybit-opportunity-market.ts';
 import {validateBybitEntry} from '../_shared/ai-opportunity-lifecycle.ts';
 import {immutableAiManagement,type AiOpportunityPlan} from '../_shared/ai-opportunity-contract.ts';
+import {demoProtectionReads} from '../_shared/demo-native-readback.ts';
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
 import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
 import { adoptExecutionPlan, type AdoptionTruth, type AtomicExecutionClaimStore, type AppendOnlyExecutionEventStore, type ClaimRequest, type AtomicClaimResult, type ExecutionAdoptionPolicy, type ExecutionEvent } from "../_shared/professional-execution-adoption.ts";
@@ -2778,9 +2779,11 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, t
               const contract=bybitContract(symbol,filters.list[0]);
               const now=Date.now(),book=bybitBook(contract,quote.list[0],Number(quote._bybit_response_time),now);
               const price=validateBybitEntry(original,book,now),qty=Number(entryOrder.quantity);
-              if(contract.tick!==Number(observedContract.tick_size)||contract.step!==Number(observedContract.quantity_step)||
-                !(qty>=contract.minQty&&qty<=contract.maxQty&&qty*price>=contract.minValue&&
-                  qty<=(original.side==='buy'?book.askSize:book.bidSize)))throw Error('AI_CURRENT_NATIVE_SIZE_OR_LIQUIDITY_REQUIRED');
+              const sampling=ai?.demoSignalSampling?.provider==='BYBIT'&&plan.routing?.environment==='DEMO';
+              const reject=(reason:string)=>{throw Error(sampling?reason:'AI_CURRENT_NATIVE_SIZE_OR_LIQUIDITY_REQUIRED');};
+              if(contract.tick!==Number(observedContract.tick_size)||contract.step!==Number(observedContract.quantity_step))reject('AI_DEMO_NATIVE_GRID_CHANGED');
+              if(!(qty>=contract.minQty&&qty<=contract.maxQty&&qty*price>=contract.minValue))reject('AI_DEMO_NATIVE_ORDER_SIZE_INVALID');
+              if(!(qty<=(original.side==='buy'?book.askSize:book.bidSize)))reject('AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT');
             }
            }
            admitExecutionQuote({side:String(plan.strategy_plan.decision.action),bid,ask,stop:Number(plan.strategy_plan.risk_proposal.initial_stop),tp1:Number(plan.strategy_plan.risk_proposal.tp1),quantity:Number(entryOrder.quantity),contractMultiplier:Number(observedContract.contract_multiplier),quoteConversion:plan.capital_allocation_plan.account.account_currency===observedContract.quote_currency?1:Number(observedContract.quote_to_account_conversion),maximumRiskAmount:Number(plan.risk_decision.authorized_envelope?.maximum_authorized_risk_amount)});
@@ -2989,11 +2992,11 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
           let completed=false;
           try {
             await withEdgeProviderCredential(credential,async()=>{
-              const venue=createAiCryptoNativeVenue(plan.provider as 'BINANCE'|'BYBIT',async(method,path,params)=>{
+              const venue=createAiCryptoNativeVenue(plan.provider as 'BINANCE'|'BYBIT',demoProtectionReads(async(method,path,params)=>{
                 if(plan.provider==='BINANCE')return binanceRequest(method,path,params,true);
                 if(method==='DELETE')throw Error('BYBIT_DELETE_METHOD_UNSUPPORTED');
                 return bybitRequest(method,path,params);
-              });
+              },ai?.demoSignalSampling,plan.routing!.account_id,customerId,plan.routing!.environment));
               const handled=await monitorAiCryptoRow({store:db,row:monitorRow,ownership:credential.ownership,provider:plan.provider as 'BINANCE'|'BYBIT',venue,now:new Date().toISOString()});
               if(!handled)throw Error('AI_IMMEDIATE_MANAGEMENT_SOURCE_MISSING');
               immediateManagement={state:monitorRow.raw_exchange_response?.ai_monitor?.state??'RECONCILING',protection_verified:monitorRow.native_protection_verified===true};

@@ -95,7 +95,7 @@ export function renderEditorialPublication(publication: EditorialPublication,now
       `🕒 ${formatEastAfricaTime(publication.generated_at,false)}`].join('\n');
   }
   // Grounded intelligence already selected complete, fact-bound claims. Keep their
-  // conditions, negations and exact numeric values intact, including legacy claims.
+  // conditions and negations intact. Escape formatted facts like <0.01% here.
   const intelligenceHeadings=new Set(['Observation','Interpretation','Watch next','Uncertainty']);
   if(publication.source_type==='APPROVED_INTELLIGENCE'&&publication.sections.some(s=>intelligenceHeadings.has(s.heading??''))){
     const rows=[`<b>🗞 ${html(compactSubscriberText(publication.title,8,75))}</b>`,''];
