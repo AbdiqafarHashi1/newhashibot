@@ -31,9 +31,11 @@ export async function observeStrategyGptComparisons(db:any,options:{now?:()=>num
   if(clock()-now>=8000||deadline.aborted)break;
   try{
    const c=row.candidate as StrategyCandidate;
-   // SQL keeps the native book receipt beside the pure economic admission.
-   // It is not an input to the deterministic outcome replay comparison.
+   // Both receipts describe selection. Replay the original economics for
+   // approved and held setups, keeping unexpected fields in the strict check.
    const {marketEvidence:_book,...baseline}=row.baseline_admission;
+   if(c.market==='crypto'&&c.track!=='SWING'&&baseline.confirmation?.schema==='crypto-signal-confirmation/v1')
+    delete baseline.confirmation;
    const admission=baseline as StrategyAdmission;
    const source:AiOpportunityPlan['source']={...c.source,
     instrumentType:c.source.source==='BYBIT_LINEAR_KLINES'||c.source.source==='BINANCE_USDM_KLINES'?'USDT_PERPETUAL':c.market==='forex'?'FOREX_CFD':'SPOT',

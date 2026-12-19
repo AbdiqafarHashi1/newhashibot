@@ -19,6 +19,7 @@ export interface AiNativeCostEvidence {
 }
 export interface AiNativeQuoteEvidence {
   price: number; bid: number; ask: number; observedAt: string; identity: string;
+  bidSize?: number; askSize?: number;
   priceBasis: string; instrumentType: string; quoteCurrency: string;
 }
 export interface AiReconciledNativeLedger {

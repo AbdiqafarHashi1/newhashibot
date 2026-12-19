@@ -22,6 +22,7 @@ export async function mirrorFixture(provider:'BYBIT'|'BINANCE'='BYBIT'){
  x.signal.expires_at=p.expiresAt;x.strategy_plan.entry_plan.expires_at=p.expiresAt;
  a.policy_overrides.ai_execution.quality_profile='A_PLUS_V1';a.policy_overrides.ai_execution.source_mappings=[];
  x.ai_evidence.quote.identity='BYBIT:demo:BTCUSDT:USDT_PERPETUAL';x.ai_roster[0].source=BYBIT_SOURCE;
+ Object.assign(x.ai_evidence.quote,{bidSize:10000,askSize:10000});
  Object.assign(f.sourceQuote,{provider:'BYBIT',identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS,instrumentType:'USDT_PERPETUAL'});
  x.ai_demo_signal_mirror={schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',accountId:a.id,customerId:a.customer_id,provider:'BYBIT',environment:'DEMO',providerAccountIdentity:a.provider_account_identity,accountPolicyVersion:a.policy_version,aiSourceVersion:a.policy_overrides.ai_execution.version,approvedBy:a.customer_id,approvedAt:'2026-12-14T11:00:00.000Z',reference:'Owner approved published demo quality samples'};
  x.ai_demo_signal_source_current=true;
@@ -54,6 +55,54 @@ function busyLossHistory(f:Awaited<ReturnType<typeof mirrorFixture>>){
  Object.assign(c.total_drawdown,{current_drawdown_pct:20,current_drawdown_amount:2000,is_violated:true});
  Object.assign(pc.snapshot,{usedMargin:2000,freeMargin:8000,openRiskAmount:900,dailyLossUsedAmount:1000,grossNotionalAmount:30000,activeOrReservedPositionCount:3});
  Object.assign(x.ai_evidence.objective.risk,{openRiskAmount:900,availablePositionSlots:0,providerRemainingRiskAmount:0,providerBreach:true});
+}
+
+for (const venue of ['BYBIT','BINANCE'] as const) {
+ test(venue+' sizes the approved sample against its own ask before recording the plan',async()=>{
+  const f=await mirrorFixture(venue),x=f.evidence;
+  const baseline=await authorize(f),before=structuredClone(f.plan);
+  Object.assign(x.ai_evidence.quote,{bidSize:3000,askSize:2.001});
+  const result=await authorize(f),d=result.p_decision,pos=d.executionIntent?.positionPlan;
+  assert.ok(pos,JSON.stringify(d.reasonCodes));
+  assert.equal(pos.quantity,1);
+  assert.ok(pos.expected_risk_amount<baseline.p_decision.executionIntent.positionPlan.expected_risk_amount);
+  assert.equal(d.aiAdmission.capital.maximumRiskAmount,baseline.p_decision.aiAdmission.capital.maximumRiskAmount);
+  assert.equal(pos.leverage,5);
+  assert.equal(result.p_execution_plan.capital_allocation_plan.allocation.quantity,pos.quantity);
+  assert.deepEqual(result.p_execution_plan.ai_management,aiManagementForOpportunity(before));
+  assert.deepEqual(f.plan,before);
+  x.ai_admission=d.aiAdmission;
+  assert.doesNotThrow(()=>currentAccountAdoptionTruth(x,result.p_execution_plan,Date.parse(NOW)));
+ });
+ test(venue+' rejects missing, untrusted or sub-minimum sample depth before dispatch',async()=>{
+  const f=await mirrorFixture(venue);
+  for(const value of [undefined,0,-1,0.01,NaN,Infinity,'100',true]){
+   f.evidence.ai_evidence.quote.askSize=value;
+   const result=await authorize(f);
+   assert.equal(result.p_execution_plan,null,String(value));
+   assert.ok(result.p_decision.reasonCodes.includes('AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT'));
+  }
+ });
+ test(venue+' short uses the bid and can use a minimum-sized whole exit when the book is thin',async()=>{
+  const f=await mirrorFixture(venue),x=f.evidence,p=f.plan;
+  p.side='sell';p.confirmation.operator='BELOW';p.stop=105;p.tp1=92.5;p.tp2=92.5;
+  Object.assign(p.management,{kind:'FULL_TARGET',tp1Fraction:1,breakEvenAfterTp1:false});
+  Object.assign(p.collaboration!,{confirmationBoundary:101,entryLow:99,entryHigh:100.5});
+  p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);validateAiOpportunityPlan(p);
+  x.ai_opportunity.plan_hash=x.ai_opportunity.state.planHash=x.strategy_plan.provenance.ai_origin.planHash=p.provenance.planHash;
+  Object.assign(x.signal,{direction:'sell',stop_loss:p.stop,tp1:p.tp1,tp2:p.tp2});
+  x.strategy_plan.decision.action='SELL';
+  Object.assign(x.strategy_plan.risk_proposal,{initial_stop:p.stop,tp1:p.tp1,tp2:p.tp2,proposed_risk_reward:1.5});
+  Object.assign(x.ai_evidence.quote,{bidSize:3.345,askSize:1000});
+  const result=await authorize(f);
+  assert.equal(result.p_decision.executionIntent?.positionPlan.quantity,1.672,JSON.stringify(result.p_decision.reasonCodes));
+  assert.equal(result.p_execution_plan.ai_management.kind,'FULL_TARGET');
+  x.ai_evidence.quote.bidSize=0.06;
+  const small=await authorize(f);
+  assert.equal(small.p_decision.executionIntent?.positionPlan.quantity,0.05,JSON.stringify(small.p_decision.reasonCodes));
+  x.ai_evidence.quote.bidSize=0.049;
+  assert.equal((await authorize(f)).p_execution_plan,null);
+ });
 }
 
 test('published demo sample enters with three open symbols and loss-halt history, keeping exact per-trade risk and exits',async()=>{
