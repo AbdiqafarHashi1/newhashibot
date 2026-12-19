@@ -46,7 +46,8 @@ export function assertAiPolicyAccountScope(policy:AiExecutionAccountPolicy,accou
  if(!['BINANCE','BYBIT','MT5_PERSONAL','MT5_PROP'].includes(provider)||(['BINANCE','BYBIT'].includes(provider)&&policy.market!=='crypto')||(provider==='MT5_PERSONAL'&&!personal)||(provider==='MT5_PROP'&&personal))throw Error('AI_ACCOUNT_PROVIDER_MODE_MISMATCH');
  const personalBybitDemo=personal&&provider==='BYBIT'&&String(account.environment).toLowerCase()==='demo'&&policy.source==='AI_ONLY';
  if(policy.quality_profile==='A_PLUS_V1'&&!personalBybitDemo)throw Error('AI_ACCOUNT_QUALITY_PROFILE_SCOPE_REQUIRED');
- if(policy.risk_profile==='DEMO_AGGRESSIVE_COMPOUND_V1'&&(!personalBybitDemo||!policy.personal_capital))throw Error('AI_ACCOUNT_RISK_PROFILE_SCOPE_REQUIRED');
+ const personalBinanceTestnet=personal&&provider==='BINANCE'&&String(account.environment).toLowerCase()==='testnet'&&policy.source==='AI_ONLY';
+ if(policy.risk_profile==='DEMO_AGGRESSIVE_COMPOUND_V1'&&(!(personalBybitDemo||personalBinanceTestnet)||!policy.personal_capital))throw Error('AI_ACCOUNT_RISK_PROFILE_SCOPE_REQUIRED');
  if(policy.personal_capital && (!personal||policy.personal_capital.scope.accountId!==account.id||policy.personal_capital.scope.customerId!==account.customer_id||policy.personal_capital.scope.provider!==provider||policy.personal_capital.scope.environment!==String(account.environment).toUpperCase()||policy.personal_capital.scope.accountPolicyVersion!==account.policy_version))throw Error('AI_PERSONAL_CAPITAL_APPROVAL_SCOPE_MISMATCH');
  if(policy.risk_profile==='DEMO_AGGRESSIVE_COMPOUND_V1')assertAiPersonalDemoRiskScope(policy,account);
 }

@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createStrategyDatabase,strategyPacket,completeContext,recordCandidate,planPacket,admit,row,now,owner,frozen} from '../aiPolicy/strategyGpt.database.fixtures.ts';
 import {configuredProfileAccount} from './standardProfiles.database.fixtures.ts';
+import {DEFAULT_BINANCE_PERSONAL_POLICY} from '../../supabase/functions/_shared/account-execution-brain/contracts.ts';
+import {buildAiPersonalDemoCapitalLimits} from '../../supabase/functions/_shared/ai-personal-demo-risk.ts';
+import {assertAiPolicyAccountScope} from '../../supabase/functions/_shared/ai-execution-account-policy.ts';
 import {other} from './authority.database.fixtures.ts';
 import {authorizationFixture,NOW,OBSERVED} from '../aiPolicy/authorization.fixtures.ts';
 import {assessAiExecutionCapacity,resolveAiCapacityPolicy} from '../../supabase/functions/_shared/ai-execution-capacity.ts';
@@ -12,7 +15,7 @@ import {SOURCE_AT} from '../aiPolicy/aiOpportunity.fixtures.ts';
 async function database(){
  const db=await createStrategyDatabase();
  try{
-  for(const file of ['20261218103000_ai_personal_demo_compound.sql','20261219004806_forex_weekend_entry_policy.sql','20261219004824_admin_demo_signal_mirror.sql','20261219005708_strategy_funding_horizon_reserve.sql','20261219050645_binance_testnet_signal_sampling.sql'])
+  for(const file of ['20261218103000_ai_personal_demo_compound.sql','20261219004806_forex_weekend_entry_policy.sql','20261219004824_admin_demo_signal_mirror.sql','20261219005708_strategy_funding_horizon_reserve.sql','20261219050645_binance_testnet_signal_sampling.sql','20261219060000_owner_binance_testnet_capital.sql'])
    await db.exec(frozen(await readFile('supabase/migrations/'+file,'utf8')));
   return db;
  }catch(e){await db.close();throw e;}
@@ -167,5 +170,36 @@ test('Binance requires a separate owner approval and projects once per eligible 
   assert.deepEqual(await monitor(),[]);
   assert.equal((await status(binance)).result.enabled,false);
   await assert.rejects(configure(binance),/SCOPE_REQUIRED/);
+ }finally{await db.close();}
+});
+
+test('only separately approved owner testnet can use the 3% profile, with a verified Binance balance and separate assignment',async()=>{
+ const db=await database();try{
+  const id=await configuredProfileAccount(db,{running:false});
+  const base=DEFAULT_BINANCE_PERSONAL_POLICY;
+  await db.query(`update connected_execution_accounts set provider='binance',environment='testnet',policy_profile_id=$2,policy_version='1.0.0',
+    policy_overrides=policy_overrides||$3::jsonb where id=$1`,[id,base.policy_id,JSON.stringify({base_policy:base,policy_configuration:{preset:'CONSERVATIVE',riskPerTradePct:.5,allowedStrategies:[]}})]);
+  await db.query("insert into account_brain_assignments(customer_id,execution_account_id,brain_family,policy_version,risk_preference,strategy_permissions,assignment_reason,assigned_by) values($1,$2,'PERSONAL_BINANCE_CRYPTO','1.0.0',.5,array['AI_ORIGIN'],'FIXTURE_ORIGINAL',$1)",[owner,id]);
+  await db.query(`insert into execution_account_runtime_proof(customer_id,provider,account_id,execution_instance_id,credential_ref,observed_at,account_state,environment,monitor_status)
+   select customer_id,provider,account_id,execution_instance_id,credential_ref,fixture_ai_now(),$2::jsonb,environment,'healthy' from connected_execution_accounts where id=$1`,[id,JSON.stringify({flat_verified:true,account_total_wallet_balance:5000,account_total_margin_balance:5000,provider_account_currency:'USDT'})]);
+  const setup={reviewed:true,reference:'Owner approved separate sandbox test',baseline_credit_amount:0,risk_profile:'DEMO_AGGRESSIVE_COMPOUND_V1',personal_capital:buildAiPersonalDemoCapitalLimits(5000,50000)};
+  const confirm=()=>row(db,'select admin_confirm_ai_execution_baseline($1,$1,$2,1,$3) result',[owner,id,JSON.stringify(setup)]);
+  await assert.rejects(confirm(),/AI_BINANCE_TESTNET_APPROVAL_REQUIRED/);
+  await db.query("select configure_ai_demo_signal_mirror($1,$2,true,1,'Separate owner testnet approval')",[owner,id]);
+  await db.query("update connected_execution_accounts set environment='live' where id=$1",[id]);
+  await assert.rejects(confirm(),/AI_ACCOUNT_RISK_PROFILE_SCOPE_REQUIRED/);
+  await db.query("update connected_execution_accounts set environment='testnet' where id=$1",[id]);
+  const {result}=await confirm();assert.equal(result.state,'SAVED_PAUSED');
+  const a=await row(db,'select * from connected_execution_accounts where id=$1',[id]);
+  const approval=result.policy.personal_capital;
+  assert.equal(approval.scope.provider,'BINANCE');assert.equal(approval.scope.environment,'TESTNET');
+  assert.equal(approval.baselineCashBalanceAmount,5000);assert.equal(approval.riskPerTradePct,3);
+  assert.equal(a.execution_enabled,false);
+  assert.doesNotThrow(()=>assertAiPolicyAccountScope(result.policy,a));
+  assert.throws(()=>assertAiPolicyAccountScope(result.policy,{...a,environment:'live'}));
+  const forged=structuredClone(result.policy);forged.personal_capital.approvedBy=other;
+  assert.throws(()=>assertAiPolicyAccountScope(forged,a));
+  const brain=await row(db,'select * from account_brain_assignments where execution_account_id=$1 and superseded_at is null',[id]);
+  assert.equal(brain.brain_family,'PERSONAL_BINANCE_CRYPTO');assert.equal(Number(brain.risk_preference),3);
  }finally{await db.close();}
 });
