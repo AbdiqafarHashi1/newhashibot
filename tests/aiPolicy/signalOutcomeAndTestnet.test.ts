@@ -3,11 +3,22 @@ import assert from 'node:assert/strict';
 import {opportunity,SOURCE_AT,bar,feed} from './aiOpportunity.fixtures.ts';
 import {advanceAiOpportunity,initialAiOpportunityState} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
 import {renderAiOpportunity} from '../../supabase/functions/_shared/ai-opportunity-publication.ts';
-import {subscriberCopySafe} from '../../supabase/functions/_shared/subscriber-copy.ts';
+import {subscriberCopySafe,subscriberPrice} from '../../supabase/functions/_shared/subscriber-copy.ts';
 import {PublicMarketQueue} from '../../supabase/functions/_shared/opportunity-transport.ts';
 import {binanceTestnetFunding,binanceDemoReserveBps,assertSampleBook} from '../../supabase/functions/_shared/binance-demo-sampling.ts';
 import {observeBinanceSamples} from '../../supabase/functions/_shared/binance-sampling-monitor.ts';
 
+test('Telegram prices use compact levels without merging stops and entries',()=>{
+ assert.equal(subscriberPrice(47005.3493,'BTCUSDT'),'47,005.35');
+ assert.equal(subscriberPrice(59.1849286,'SOLUSDT'),'59.185');
+ assert.equal(subscriberPrice(0.591929286,'DOTUSDT'),'0.5919');
+ assert.equal(subscriberPrice(0.00002345123,'TINYUSDT'),'0.00002345');
+ assert.equal(subscriberPrice(1.08452873,'EURUSD'),'1.08453');
+ assert.equal(subscriberPrice(158.19459,'USDJPY'),'158.195');
+ const levels=[0.59193,0.59194];
+ assert.equal(new Set(levels.map(v=>subscriberPrice(v,'DOTUSDT',levels))).size,2);
+ assert.throws(()=>subscriberPrice(Infinity));
+});
 async function timeout(exit:number,side:'buy'|'sell'='buy',takePart=false){
  const sell=side==='sell',plan=await opportunity({maxHoldBars:1,side,...(sell?{confirmation:{kind:'CLOSED_CANDLE' as const,operator:'BELOW' as const,price:100},stop:105,tp1:95,tp2:90}:{})});
  const t=SOURCE_AT+300000,now=t+310000;
@@ -27,7 +38,8 @@ test('time exits report short and long moves, near-flat outcomes and weighted pa
  assert.match(await timeout(101),/Gain <b>\+1.00%/);
  assert.match(await timeout(101,'sell'),/Loss <b>−1.00%/);
  assert.match(await timeout(99,'sell'),/Gain <b>\+1.00%/);
- assert.match(await timeout(100.0002),/Near flat <b>\+0.0002%/);
+ assert.match(await timeout(100.0002),/Near flat <b>up under 0\.01%/);
+ assert.match(await timeout(99.99998),/Near flat <b>down under 0\.01%/);
  assert.match(await timeout(100),/Near flat <b>0%/);
  assert.match(await timeout(102,'buy',true),/Runner exit[\s\S]*TP1[\s\S]*\+3.50%/);
 });
