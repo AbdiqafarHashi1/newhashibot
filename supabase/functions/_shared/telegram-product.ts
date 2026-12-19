@@ -3,11 +3,12 @@ import { containsAccountResult } from './subscriber-delivery.ts';
 import type { TelegramChannelKey } from "./telegram-registry.ts";
 import { formatEastAfricaTime, formatInstrumentPrice } from "./telegram-templates.ts";
 import {escapeSubscriberHtml as html,compactSubscriberText,subscriberSymbol,subscriberSourceLabel,subscriberSourceLink} from './subscriber-copy.ts';
+import type {ChannelProgramProof} from './signal-channel-program.ts';
 
 export type ProductAudience = "admin" | "free" | "vip";
 export type EvidenceClass = "LIVE" | "FORWARD" | "RESEARCH";
 export type EditorialAuthor = "SYSTEM" | "ADMIN" | "EDITORIAL_AGENT" | "NEWS_AGENT" | "GROWTH_AGENT";
-export type EditorialContentType = "MORNING_BRIEF" | "NEWS_DIGEST" | "MARKET_WRAP" | "WATCHLIST_UPDATE" | "SESSION_BRIEF" | "EDUCATION" | "PRODUCT_UPDATE" | "FEATURE_ANNOUNCEMENT" | "VIP_INVITATION" | "VERIFIED_RECAP" | "DAILY_RECAP" | "WEEKLY_RECAP" | "OPERATIONS_DIGEST" | "INCIDENT_SUMMARY";
+export type EditorialContentType = "MORNING_BRIEF" | "NEWS_DIGEST" | "MARKET_WRAP" | "WATCHLIST_UPDATE" | "SESSION_BRIEF" | "EDUCATION" | "PRODUCT_UPDATE" | "FEATURE_ANNOUNCEMENT" | "VIP_INVITATION" | "EXECUTION_INVITATION" | "VERIFIED_RECAP" | "DAILY_RECAP" | "WEEKLY_RECAP" | "OPERATIONS_DIGEST" | "INCIDENT_SUMMARY";
 
 export interface EditorialPublication {
   content_id: string;
@@ -28,11 +29,12 @@ export interface EditorialPublication {
   compliance_state: "PENDING" | "APPROVED" | "REJECTED";
   dedupe_key: string;
   includes_invitation?: boolean;
+  channel_program?: ChannelProgramProof;
 }
 
 const PROHIBITED_TRADING_FIELDS = /(^|[\s_*])(entry|stop(?: loss)?|sl|tp\d*|take profit|leverage|risk override|qualification result|execution command)([\s_*:]|$)/i;
 const ADMIN_CONTENT = new Set<EditorialContentType>(["OPERATIONS_DIGEST", "INCIDENT_SUMMARY"]);
-const PROMOTIONAL_CONTENT = new Set<EditorialContentType>(["VIP_INVITATION", "PRODUCT_UPDATE", "FEATURE_ANNOUNCEMENT"]);
+const PROMOTIONAL_CONTENT = new Set<EditorialContentType>(["VIP_INVITATION", "EXECUTION_INVITATION", "PRODUCT_UPDATE", "FEATURE_ANNOUNCEMENT"]);
 
 /** Market-specific editorial must not leak into the other paid market channel. */
 export function editorialDestinations(publication: EditorialPublication): string[] {
@@ -51,7 +53,15 @@ export function validateEditorialPublication(publication: EditorialPublication, 
   if (publication.compliance_state !== "APPROVED") return { valid: false, reason: "COMPLIANCE_NOT_APPROVED" };
   if (publication.requires_approval && publication.approval_state !== "APPROVED") return { valid: false, reason: "EDITORIAL_APPROVAL_REQUIRED" };
   if (publication.audience === "admin" && !ADMIN_CONTENT.has(publication.content_type)) return { valid: false, reason: "ADMIN_OPERATIONS_ONLY" };
-  if (publication.audience === "vip" && PROMOTIONAL_CONTENT.has(publication.content_type)) return { valid: false, reason: "VIP_SALES_CONTENT_BLOCKED" };
+  const program=publication.channel_program;
+  const expectedType=program&&({FREE_INVITATION:'VIP_INVITATION',EXECUTION_INVITATION:'EXECUTION_INVITATION',FOREX_CLOSE:'SESSION_BRIEF',FOREX_WEEKEND:'EDUCATION'} as const)[program.kind];
+  const programBound=!!program&&program.schema==='channel-program/v1'&&Number.isSafeInteger(program.program_version)&&program.program_version>0
+    &&['LAUNCH','SCHEDULED'].includes(program.edition)&&publication.content_id.startsWith('channel-program:v1:')&&publication.dedupe_key===publication.content_id
+    &&publication.source_type==='HUMAN_APPROVED'&&publication.author_type==='ADMIN'&&publication.requires_approval===true&&publication.approval_state==='APPROVED'
+    &&publication.source_ids.includes('channel-program/v1')&&publication.source_ids.includes('signal-program:'+program.program_version)
+    &&!!expectedType&&expectedType===publication.content_type&&publication.audience===(program.kind==='FREE_INVITATION'?'free':'vip')&&!!publication.expires_at;
+  if((program||publication.content_id.startsWith('channel-program:')||publication.content_type==='EXECUTION_INVITATION')&&!programBound)return {valid:false,reason:'CHANNEL_PROGRAM_BINDING_REQUIRED'};
+  if (publication.audience === "vip" && PROMOTIONAL_CONTENT.has(publication.content_type)&&!(programBound&&program!.kind==='EXECUTION_INVITATION')) return { valid: false, reason: "VIP_SALES_CONTENT_BLOCKED" };
   if (publication.author_type.endsWith("AGENT") && publication.sections.some((s) => PROHIBITED_TRADING_FIELDS.test(`${s.heading ?? ""} ${s.body}`))) {
     return { valid: false, reason: "EDITORIAL_TRADING_AUTHORITY_VIOLATION" };
   }
@@ -66,6 +76,13 @@ export function renderEditorialPublication(publication: EditorialPublication): s
   const validation = validateEditorialPublication(publication);
   if (!validation.valid) throw new Error(validation.reason);
   if(publication.audience==='admin')return [`<b>${html(publication.title)}</b>`,...publication.sections.flatMap(s=>[s.heading?`<b>${html(s.heading)}</b>`:'',html(s.body)]),`🕒 ${formatEastAfricaTime(publication.generated_at,true)}`].filter(Boolean).join('\n');
+  if(publication.channel_program){
+    const kind=publication.channel_program.kind,icon=kind==='FREE_INVITATION'?'💎':kind==='EXECUTION_INVITATION'?'🤖':kind==='FOREX_CLOSE'?'🔔':'☕';
+    const linkLabel=kind==='FREE_INVITATION'?'View VIP plans':kind==='EXECUTION_INVITATION'?'Explore execution & setup':'Source';
+    return [`<b>${icon} ${html(publication.title)}</b>`,'',...publication.sections.map(section=>{
+      const link=subscriberSourceLink([section.body],linkLabel);return link||html(section.body);
+    }),'',`🕒 ${formatEastAfricaTime(publication.generated_at,true)}`].join('\n');
+  }
   // Grounded intelligence already selected complete, fact-bound claims. Keep their
   // conditions, negations and exact numeric values intact, including legacy claims.
   const intelligenceHeadings=new Set(['Observation','Interpretation','Watch next','Uncertainty']);

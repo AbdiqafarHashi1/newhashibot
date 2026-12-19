@@ -1,0 +1,71 @@
+name: Prepare Bolt production source
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/hosting/**'
+      - 'tests/hosting/**'
+      - '.github/workflows/bolt-release-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hashibot-bolt-production-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  branch-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/hosting/boltRelease.test.mjs
+  prepare:
+    needs: branch-safety
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit
+      - name: Export exact canonical source below Bolt's project-size limit
+        run: node scripts/hosting/prepare-bolt-deployment.mjs --source "$GITHUB_SHA" --output .tmp/bolt-release
+      - name: Build and compare canonical and packaged application assets
+        env:
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_hashibot_browser_fixture
+        run: node scripts/hosting/verify-bolt-build.mjs .tmp/bolt-release
+      - name: Refresh the stable Bolt branch without overwriting project edits
+        env:
+          GIT_AUTHOR_NAME: HashiBot release workflow
+          GIT_AUTHOR_EMAIL: actions@users.noreply.github.com
+          GIT_COMMITTER_NAME: HashiBot release workflow
+          GIT_COMMITTER_EMAIL: actions@users.noreply.github.com
+        run: node scripts/hosting/sync-bolt-release.mjs --source "$GITHUB_SHA" --snapshot .tmp/bolt-release --push
+      - name: Record the remaining publication step
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
+          ### Bolt source is ready; website publication is still required
+
+          Bolt project: https://bolt.new/~/sb1-dmpz5iwa
+
+          Keep Bolt on `deploy/bolt-current`, refresh its GitHub sync, then use **Publish → Update**.
+          Verify https://hashibot.app/hashibot-release.json matches this workflow's canonical commit.
+          The generated local builds use fixture values and are verification evidence only; do not deploy them.
+          A green source-preparation job does not establish that the website has been published.
+          SUMMARY

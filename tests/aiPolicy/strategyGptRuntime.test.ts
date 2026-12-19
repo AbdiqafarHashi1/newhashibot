@@ -56,14 +56,15 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={now?:number;projected?:number;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
 async function fixture(options:Options={}){
- const rows=options.rows??roster,p={...program,...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
- let at=NOW,forexReads=0,forexQuotes=0,receiptWrites=0;
- const context=options.context==='missing'?undefined:await contextRun(rows,options.context==='old'?NOW-1860000:NOW-600000,options.context==='hold'?'HOLD':'APPROVE',options.context==='empty',p);
+ const currentNow=options.now??NOW;
+ const rows=options.rows??roster,p={...program,...(options.now?{approved_at:iso(currentNow-86400000),valid_until:iso(currentNow+86400000)}:{}),...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
+ let at=currentNow,forexReads=0,forexQuotes=0,receiptWrites=0;const drains:number[]=[];
+ const context=options.context==='missing'?undefined:await contextRun(rows,options.context==='old'?currentNow-1860000:currentNow-600000,options.context==='hold'?'HOLD':'APPROVE',options.context==='empty',p);
  const db={from(table:string){
   const q:any={};for(const key of ['select','eq','gt','in','order','limit','single','maybeSingle'])q[key]=()=>q;
   q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?p:table==='ai_opportunity_roster'?rows:table==='ai_opportunity_runs'?(options.contexts??(context?[context]:[])):[],error:null}).then(resolve);return q;
@@ -79,6 +80,7 @@ async function fixture(options:Options={}){
    context_decision:args.p_context_decision,context_reason:args.p_context_reason,opportunity_id:options.existing?'already-active':null},error:null};}
   if(name==='admit_strategy_gpt_opportunity'){admitted.push(args);return {data:options.ack??{allowed:true,opportunity_id:args.p_plan.id,created:true},error:null};}
   if(name==='publish_ai_opportunity_events'){published.push(args.p_opportunity_id);return {data:1,error:null};}
+  if(name==='project_ai_opportunity_for_execution')return {data:options.projected??0,error:null};
   if(name==='begin_strategy_gpt_context')return {data:options.claim?{state:'CLAIMED',run:{id:'44444444-4444-4444-8444-444444444444',claim_token:'55555555-5555-4555-8555-555555555555'}}:{state:'HELD',reason:'AI_OPPORTUNITY_DAILY_LIMIT'},error:null};
   if(name==='finish_strategy_gpt_context')return {data:{state:'COMPLETE'},error:null};
   throw Error('UNEXPECTED_RPC:'+name);
@@ -103,8 +105,9 @@ async function fixture(options:Options={}){
    observedAt:iso(at-(options.quoteLagMs??1000)),bid:1.1014,ask:1.10142,spreadBps:(1.10142-1.1014)/1.1014*10000};}
  };
  const run=()=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
+  drain:async n=>{drains.push(n);calls.push({name:'DEMO_DRAIN',args:{n}});},
   generate:async(_db,input)=>{generations.push(input);return {response:(await contextRun(rows,at,'APPROVE',false,p)).response,generation:{} as any};}});
- return {run,db,p,context,calls,requests,records,admitted,published,generations,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
+ return {run,db,p,context,calls,requests,records,admitted,published,generations,drains,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
 }
 
 test('cached candidates are admitted and enqueue only ACTIVE before any paid context refresh',async()=>{
@@ -119,7 +122,8 @@ test('cached candidates are admitted and enqueue only ACTIVE before any paid con
   assert.deepEqual(args.p_plan.consumerProfile.profileIds,[args.p_plan.market==='crypto'?'SIGNAL_CRYPTO':'SIGNAL_FOREX']);assert(await verifyAiOpportunityPlanHash(args.p_plan));}
  assert(f.records.find(r=>r.p_candidate.market==='crypto').p_admission.marketEvidence);
  assert.equal(f.records.find(r=>r.p_candidate.market==='forex').p_admission.marketEvidence,null);
- assert(!f.calls.some(c=>/project_ai_opportunity_for_execution|account|begin_ai_opportunity_generation/.test(c.name)));
+ assert.equal(f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution').length,2,'projection checks only the explicitly opted-in demo; the source does not gain general account authority');
+ assert(!f.calls.some(c=>/account|begin_ai_opportunity_generation/.test(c.name)));
  assert(f.generations[0].consumerScopes.every(s=>s.profileId.startsWith('SIGNAL_')));
 });
 
@@ -293,4 +297,26 @@ test('a source quote one second before plan creation remains valid for Bybit aft
  assert(Date.parse(state.entryObservedAt)>=Date.parse(plan.source.closedAt));
  assert(Date.parse(state.entryObservedAt)<Date.parse(plan.collaboration.candidateCreatedAt));
  assert.equal(plan.provenance.generatedAt,f.context!.response.generatedAt);
+});
+
+
+test('weekend strategy pass skips all Forex reads and paid context while preserving crypto discovery',async()=>{
+ const now=Date.parse('2026-12-19T08:00:10Z');
+ const onlyFx=await fixture({now,rows:roster.filter(r=>r.market==='forex'),claim:true,context:'missing'}),closed=await onlyFx.run();
+ assert.equal(closed.reason,'FOREX_WEEKEND_MARKET_CLOSED');assert.equal(closed.context.state,'MARKET_CLOSED');
+ assert.equal(onlyFx.forexReads(),0);assert.equal(onlyFx.forexQuotes(),0);assert.equal(onlyFx.requests.length,0);assert.equal(onlyFx.generations.length,0);
+ const mixed=await fixture({now,claim:true,context:'missing'}),out=await mixed.run();
+ assert.equal(out.coverage.requested,1);assert.equal(out.holds.FOREX_WEEKEND_MARKET_CLOSED,1);
+ assert.equal(mixed.forexReads(),0);assert.equal(mixed.generations.length,1);
+ assert(mixed.generations[0].observations.every(o=>o.channel==='vip_crypto'));
+ assert(mixed.generations[0].consumerScopes.every(s=>s.profileId==='SIGNAL_CRYPTO'));
+});
+
+test('opted-in demo projection drains before paid refresh but waits for a shared quote receipt',async()=>{
+ const f=await fixture({rows:roster.filter(r=>r.market==='crypto'),context:'old',claim:true,projected:1});
+ await f.run();assert.deepEqual(f.drains,[1]);
+ assert(f.calls.findIndex(c=>c.name==='DEMO_DRAIN')<f.calls.findIndex(c=>c.name==='begin_strategy_gpt_context'));
+ const failed=await fixture({rows:roster.filter(r=>r.market==='crypto'),projected:1,lateReceiptFailure:true});
+ const out=await failed.run();assert.equal(out.created,1);assert.deepEqual(failed.drains,[]);
+ assert(out.holds.AI_MARKET_RECEIPT_FAILED>0);
 });

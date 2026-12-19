@@ -9,6 +9,7 @@ import {admitExecutionQuote} from '../../supabase/functions/_shared/execution-qu
 import {bybitContract,bybitBook} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
 import {validateBybitEntry} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
 import {stableFingerprint} from '../../supabase/functions/_shared/strategy-plan.ts';
+import {isForexWeekendClosed} from '../../supabase/functions/_shared/forex-market-session.ts';
 import {instrument,ticker} from '../aiPolicy/bybitMarket.fixtures.ts';
 
 const source=await readFile('supabase/functions/binance-testnet-execution/index.ts','utf8');
@@ -27,7 +28,7 @@ function fixture(provider:'BYBIT'|'BINANCE',ai=true){
  // Source certification is upstream; retain the actual native quote, cost,
  // capacity and submission-envelope checks at this transport boundary.
  const original={sourceSymbol:'BTCUSDT',side:'buy',timeframe:'5m',track:'SCALP',market:'crypto',maxHoldBars:6,stop:95,tp1:105,tp2:110,confirmation:{price:100},entry:{maxChaseR:.5},management:{tp1Fraction:.5},provenance:{generatedAt:iso(at-1000)},expiresAt:iso(at+300000),decision:{schema:'bybit-decision/v1',rankExpiresAt:iso(at+300000),maxSpreadBps:10,maxFundingBps:10}};
- const plan:any={provider,execution_plan_id:'plan',routing:{account_id:'account',provider_symbol:'BTCUSDT',environment:account.environment.toUpperCase()},risk_decision:{decision_id:'decision',authorized_envelope:{maximum_authorized_risk_amount:6}},capital_allocation_plan:{diagnostics:{contract_fingerprint:stableFingerprint(contract)},account:{account_currency:'USDT'},allocation:{entry_reference:100.01}},orders:[{role:'ENTRY',client_order_id:'entry',quantity:1}],strategy_plan:{decision:{action:'BUY'},risk_proposal:{initial_stop:95,tp1:105},evidence:{strategy_specific:{ai_origin:{plan:original}}}}};
+ const plan:any={provider,execution_plan_id:'plan',routing:{account_id:'account',provider_symbol:'BTCUSDT',environment:account.environment.toUpperCase()},risk_decision:{decision_id:'decision',authorized_envelope:{maximum_authorized_risk_amount:6}},capital_allocation_plan:{diagnostics:{contract_fingerprint:stableFingerprint(contract)},account:{account_currency:'USDT'},allocation:{entry_reference:100.01}},orders:[{role:'ENTRY',client_order_id:'entry',quantity:1}],strategy_plan:{identity:{asset_class:'CRYPTO'},decision:{action:'BUY'},risk_proposal:{initial_stop:95,tp1:105},evidence:{strategy_specific:{ai_origin:{plan:original}}}}};
  const requests:Array<{method:string;path:string}>=[],truth:any[]=[],positionEvidence={ageMs:0,omitTimestamp:false};
  let expireAfterTruth=false;
  const db={from(table:string){
@@ -58,7 +59,7 @@ function fixture(provider:'BYBIT'|'BINANCE',ai=true){
   return [];
  };
  const transport=runInNewContext(compiled.code+'\nexactTransport',{
-  Date,Error,stableFingerprint,createCryptoSubmissionEnvelope,admitExecutionQuote,bybitContract,bybitBook,validateBybitEntry,
+  Date,Error,stableFingerprint,createCryptoSubmissionEnvelope,admitExecutionQuote,bybitContract,bybitBook,validateBybitEntry,isForexWeekendClosed,
   assertAiCryptoNativeEntryCapacity,assertAiNativeCapacityFresh,activeQuarantine:async()=>false,
   immutableAiManagement:()=>ai?{schema:'ai-execution-management/v1'}:null,readAiTrackedProtectionOrders:async()=>[],
   bybitRequest:request,binanceRequest:request,

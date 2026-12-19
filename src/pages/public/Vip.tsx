@@ -20,7 +20,7 @@ export default function Vip() {
       </div>
     </section>
 
-    <div className="mx-auto max-w-3xl px-4 py-5 text-center text-sm text-zinc-400">Conditional setups, entry zones, protective stops and follow-ups in one clear format. Signal frequency varies with market conditions.</div>
+    <div className="mx-auto max-w-3xl px-4 py-5 text-center text-sm text-zinc-400">Confirmed setups, entry ranges, protective stops and follow-ups in one clear format. Signal frequency varies with market conditions.</div>
     <SignalDemo />
     <SignalIntelligenceOverview/>
 

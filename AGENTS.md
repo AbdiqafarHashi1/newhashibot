@@ -19,3 +19,13 @@ by strategy research. Prefer fewer qualified strategies to preserving a count.
 
 These instructions concern Mission 1 and do not restart older missions or
 override the owner's latest instructions.
+
+## HashiBot production releases
+
+The owner uses `https://hashibot.app`, hosted in the existing Bolt project
+`https://bolt.new/~/sb1-dmpz5iwa`. Every authorized production update includes
+that actual domain. Follow `docs/operations/BOLT-DEPLOYMENT-PACKAGING.md`: keep
+Bolt on `deploy/bolt-current`, publish the reviewed release, then verify the
+domain's release receipt and changed routes. A merged PR, backend deployment,
+Netlify mirror or Bolt GitHub sync alone is not a completed website release.
+Never merge a generated `deploy/bolt-*` branch into canonical `main`.

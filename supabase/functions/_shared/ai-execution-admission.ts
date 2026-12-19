@@ -1,4 +1,4 @@
-import {immutableAiManagement,aiManagementForOpportunity,aiTime,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
+import {immutableAiManagement,aiManagementForOpportunity,aiOpportunityPlanCreatedAt,aiTime,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {validateAiOpportunityState} from './ai-opportunity-lifecycle.ts';
 import {parseAiExecutionAccountPolicy,assertAiPolicyAccountScope,type AiExecutionAccountPolicy} from './ai-execution-account-policy.ts';
 import {resolveAiAccountAssetEligibility,type AiAccountAssetEligibilityInput} from './ai-account-asset-eligibility.ts';
@@ -12,11 +12,17 @@ import {assessAiExecutionCapacity,resolveAiCapacityPolicy,type AiCapacityReceipt
 import {aiConsumerProfileForAccount,aiConsumerProfilePlanReasons,type AiConsumerProfileId} from './ai-consumer-profiles.ts';
 import {parseAiConsumerCatalog} from './ai-consumer-catalog.ts';
 import {assessAiAPlusEntry,type AiEntryQualityReceipt} from './ai-entry-quality.ts';
+import {adminDemoMirror,demoMirrorCapacityPolicy,demoMirrorObjective,type AdminDemoMirrorReceipt} from './admin-demo-signal-mirror.ts';
+import {isForexWeekendClosed} from './forex-market-session.ts';
 
 export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{policy:AiExecutionAccountPolicy;plan:AiOpportunityPlan}> {
  const policy=parseAiExecutionAccountPolicy(x?.account?.policy_overrides?.ai_execution);assertAiPolicyAccountScope(policy,x.account);
  const row=x.ai_opportunity,plan=row?.plan;validateAiOpportunityPlan(plan);validateAiOpportunityState(plan,row?.state);
- if(!await verifyAiOpportunityPlanHash(plan)||row.id!==plan.id||row.plan_hash!==plan.provenance.planHash||row.policy_version!==plan.policyVersion||x.admission!=='AI_ORIGIN'||x.signal?.source!=='ai_origin'||x.signal.id!==plan.id||x.signal.status!=='active'||row.status!=='ACTIVE'||row.state.status!=='ACTIVE'||row.mode!=='PUBLISH'||x.ai_entry_current!==true||!policy.enabled||
+ const mirror=adminDemoMirror(x,now),origin=plan.origin==='STRATEGY_GPT'?'STRATEGY_GPT':'AI_ORIGIN';
+ if(plan.origin==='STRATEGY_GPT'&&!mirror)throw Error('AI_STRATEGY_GPT_SIGNAL_ONLY');
+ if(mirror&&(aiOpportunityPlanCreatedAt(plan)<Date.parse(mirror.approvedFrom)||x.admin_demo_source_admitted!==true))throw Error('ADMIN_DEMO_NEW_SUBSCRIBER_SIGNAL_REQUIRED');
+ if(isForexWeekendClosed(plan.market,now))throw Error('FOREX_WEEKEND_MARKET_CLOSED');
+ if(!await verifyAiOpportunityPlanHash(plan)||row.id!==plan.id||row.plan_hash!==plan.provenance.planHash||row.policy_version!==plan.policyVersion||x.admission!==origin||x.signal?.source!==(origin==='STRATEGY_GPT'?'strategy_gpt':'ai_origin')||x.signal.id!==plan.id||x.signal.status!=='active'||row.status!=='ACTIVE'||row.state.status!=='ACTIVE'||row.mode!=='PUBLISH'||x.ai_entry_current!==true||!policy.enabled||
   (policy.market!==plan.market&&!(x.account.account_mode==='PERSONAL'&&String(x.account.provider).toUpperCase()==='BYBIT'&&plan.source.source==='BYBIT_LINEAR_KLINES')))throw Error('CURRENT_AI_ORIGIN_ENTRY_REQUIRED');
  const program=x.ai_program,approved=aiTime(program?.approved_at),validUntil=aiTime(program?.valid_until);
  if(program?.mode!=='PUBLISH'||program?.version!==plan.policyVersion||typeof program?.approved_by!=='string'||!program.approved_by.trim()||!Number.isFinite(approved)||approved>now||!Number.isFinite(validUntil)||validUntil<=now)throw Error('CURRENT_AI_SOURCE_PROGRAM_REQUIRED');
@@ -28,7 +34,7 @@ export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{po
  if(mapping&&(!fresh(mapping.observedAt,now)||mapping.tickSize!==x.contract?.tick_size||mapping.executionCurrency!==x.ai_evidence?.quote?.quoteCurrency))throw Error('AI_PRICE_MAPPING_STALE_OR_CHANGED');
  const observed=aiTime(row.state.entryObservedAt),expiry=aiTime(x.signal.expires_at);
  if(plan.decision&&(now>=aiTime(plan.decision.rankExpiresAt)||row.state.holdReason||row.state.tp1Reached))throw Error('AI_COMPARISON_EXPIRED');
- if(!Number.isFinite(now)||observed>now||now-observed>90000||expiry<=now||!Number.isFinite(expiry)||!close(x.signal.entry_low,row.state.entryPrice*rate)||!close(x.signal.entry_high,row.state.entryPrice*rate)||x.signal.stop_loss!==x.strategy_plan.risk_proposal.initial_stop||x.signal.tp1!==x.strategy_plan.risk_proposal.tp1||x.signal.tp2!==x.strategy_plan.risk_proposal.tp2)throw Error('AI_ENTRY_REFERENCE_EXPIRED_OR_CHANGED');
+ if(!Number.isFinite(now)||observed>now||now-observed>(mirror&&plan.origin==='STRATEGY_GPT'?300000:90000)||expiry<=now||!Number.isFinite(expiry)||!close(x.signal.entry_low,row.state.entryPrice*rate)||!close(x.signal.entry_high,row.state.entryPrice*rate)||x.signal.stop_loss!==x.strategy_plan.risk_proposal.initial_stop||x.signal.tp1!==x.strategy_plan.risk_proposal.tp1||x.signal.tp2!==x.strategy_plan.risk_proposal.tp2)throw Error('AI_ENTRY_REFERENCE_EXPIRED_OR_CHANGED');
  const sp=x.strategy_plan,source=sp?.evidence?.strategy_specific?.ai_origin;
  if(sp?.provenance?.ai_origin?.opportunityId!==plan.id||sp?.provenance?.ai_origin?.planHash!==plan.provenance.planHash||sp?.provenance?.ai_origin?.sourcePolicyVersion!==plan.policyVersion||canonicalAiValue(source?.plan)!==canonicalAiValue(plan)||canonicalAiValue(source?.management)!==canonicalAiValue(plan.management))throw Error('AI_EXECUTION_SOURCE_PLAN_CHANGED');
  return {policy,plan};
@@ -55,6 +61,7 @@ export interface AiExecutionAdmission {
  cost:any;minimumQuantity:number;observedEntry:number;
  evaluatedAt:string;
  entryQuality?:AiEntryQualityReceipt;
+ demoMirror?:AdminDemoMirrorReceipt;
  objectiveCandidate?:AccountObjectiveCandidate;objectiveEvidence?:ReturnType<typeof deriveAccountObjectiveEvidence>;
 }
 /** Bound server evidence -> account objective -> sole Capital Manager constraints. No order is sent here. */
@@ -66,10 +73,11 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   const loadedAt=clock();if(!Number.isFinite(now)||!Number.isFinite(loadedAt)||loadedAt<now)throw Error('AI_TRUSTED_RECEIPT_CLOCK_REQUIRED');
   now=loadedAt;nowIso=new Date(now).toISOString();out.evaluatedAt=nowIso;
   const {policy,plan}=await assertAiExecutionLineage(x,now);out.policy=policy;out.plan=plan;
+  const mirror=adminDemoMirror(x,now);if(mirror)out.demoMirror=mirror;
   const c=x.context,spec=x.contract,raw=x.ai_evidence,provider=String(x.account.provider).toUpperCase();
   if(!c||!spec||!raw?.objective)throw Error('AI_ACCOUNT_PROVIDER_EVIDENCE_REQUIRED');
   const scope:AccountObjectiveScope={accountId:x.account.id,customerId:x.account.customer_id,provider:provider as any,providerAccountIdentity:x.account.provider_account_identity??x.account.account_id,environment:String(x.account.environment).toUpperCase() as any,market:policy.market,accountMode:x.account.account_mode,accountCurrency:spec.account_currency??spec.quote_currency,accountPolicyVersion:x.account.policy_version,aiSourceVersion:policy.version};out.scope=scope;
-  const capacityPolicy=resolveAiCapacityPolicy(x.policy,{preset:x.account.policy_preset,...x.account.policy_overrides?.policy_configuration});
+  const capacityPolicy=mirror?demoMirrorCapacityPolicy():resolveAiCapacityPolicy(x.policy,{preset:x.account.policy_preset,...x.account.policy_overrides?.policy_configuration});
   const capacityInput={accountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,providerEvidenceId:x.provider_evidence_id,symbol:plan.decision?plan.sourceSymbol:plan.symbol,providerSymbol:x.capabilities?.provider_symbol,management:plan.management,context:c,policy:capacityPolicy,reservations:x.ai_reservations};
   let capacity=assessAiExecutionCapacity(capacityInput);out.capacity=capacity;
   const reserved={risk:capacity.reservedRiskAmount,margin:capacity.reservedMarginAmount,notional:capacity.reservedNotionalAmount,count:capacity.reservedPhysicalPositions},objectiveInput=structuredClone(raw.objective);
@@ -92,8 +100,11 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   // This is a new-entry suitability check; existing source levels and position
   // management are never rewritten to fit another mode after generation.
   const catalog=parseAiConsumerCatalog(x.consumer_profile_catalog);
-  const profile=aiConsumerProfileForAccount(scope.accountMode,plan.market,catalog);
-  const profileReasons=profile?aiConsumerProfilePlanReasons(plan,profile.id,catalog):['AI_ACCOUNT_STANDARD_PROFILE_REQUIRED'];
+  const profile=mirror?catalog.profiles.find(p=>p.id===(plan.market==='crypto'?'SIGNAL_CRYPTO':'SIGNAL_FOREX')):aiConsumerProfileForAccount(scope.accountMode,plan.market,catalog);
+  const profileReasons=profile?(mirror&&plan.origin==='STRATEGY_GPT'?
+   (plan.consumerProfile?.revision!==catalog.revision||!plan.consumerProfile.profileIds.includes(profile.id)||profile.market!==plan.market||
+   (plan.track!=='SWING'&&(!profile.allowedTracks.includes(plan.track)||plan.maxHoldBars*({ '5m':300,'15m':900,'1h':3600 }[plan.timeframe])>(profile.maximumHoldingSeconds[plan.track]??0)))?['AI_SIGNAL_CONSUMER_PROFILE_MISMATCH']:[]):
+   aiConsumerProfilePlanReasons(plan,profile.id,catalog)):['AI_ACCOUNT_STANDARD_PROFILE_REQUIRED'];
   out.profileSuitability={profileId:profile?.id??null,revision:profile?.revision??null,eligible:profileReasons.length===0,reasonCodes:profileReasons};
   out.reasons.push(...profileReasons);
   let sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
@@ -112,18 +123,20 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   const g=x.ai_program,roster=x.ai_roster;
   if(!g||!Array.isArray(roster))throw Error('AI_PROGRAM_ROSTER_REQUIRED');
   const supported=provider.startsWith('MT5')?raw.management?.schema==='ai-execution-management/v1'&&raw.management?.version==='1':true;
-  if(plan.origin!=='AI_ORIGIN')throw Error('AI_STRATEGY_GPT_SIGNAL_ONLY');
+  if(plan.origin!=='AI_ORIGIN'&&!mirror)throw Error('AI_STRATEGY_GPT_SIGNAL_ONLY');
   const management=aiManagementForOpportunity(plan),quoteCurrency=quote.quoteCurrency;
   const input:AiAccountAssetEligibilityInput={purpose:'NEW_ENTRY',candidate:{...plan,origin:plan.origin},ownerWatched:roster.filter((r:any)=>r.enabled).map((r:any)=>({market:r.market,symbol:r.symbol})),
    program:{mode:g.mode==='PUBLISH'?'ACTIVE':g.mode,valid_until:g.valid_until,crypto_symbols:roster.filter((r:any)=>r.enabled&&r.market==='crypto').map((r:any)=>r.symbol),forex_symbols:roster.filter((r:any)=>r.enabled&&r.market==='forex').map((r:any)=>r.symbol),scalp_enabled:g.scalp_enabled===true,intraday_enabled:g.intraday_enabled===true,swing_enabled:g.swing_enabled===true,timeframes:g.frames,assets:roster.filter((r:any)=>r.enabled).map((r:any)=>({market:r.market.toUpperCase(),symbol:r.symbol,source_symbol:r.source_symbol,source:r.source??(r.symbol===plan.symbol&&r.market===plan.market?plan.source.source:''),feed_state:r.symbol===plan.symbol&&sourceQuote?'CONFIGURED':'UNAVAILABLE'}))},
-   account:{executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,source:'AI_ONLY',enabled:policy.enabled,assetSelection:policy.asset_selection,executionSourceMapping:sourceBridge},
-   providerReceipt:{schema:'ai-provider-asset-support/v1',receiptId:x.provider_evidence_id,executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,market:plan.market,symbol:plan.symbol,observedAt:x.observed_at,expiresAt:new Date(Date.parse(x.observed_at)+60000).toISOString(),verified:true,supported:spec.symbol===plan.symbol,source:plan.source,sourceSymbol:plan.sourceSymbol,providerSymbol:x.capabilities.provider_symbol,executionInstrumentType:quote.instrumentType,rulesAllowed:evidence.state==='VERIFIED'?evidence.evidence.providerEntryAllowed:null,quoteComparison:{sourceCurrency:sourceQuote.quoteCurrency,executionCurrency:quoteCurrency,executionIdentity:quote.identity,executionPriceBasis:quote.priceBasis},management:supported?(provider.startsWith('MT5')?{kinds:raw.management.kinds,breakEven:raw.management.breakEven,maximumHoldingSeconds:raw.management.maximumHoldingSeconds}:{kinds:['FULL_TARGET','TP1_THEN_RUNNER'],breakEven:true,maximumHoldingSeconds:plan.track==='SWING'&&provider==='BYBIT'?259200:86400}):null},
+   account:{executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,source:'AI_ONLY',enabled:policy.enabled,assetSelection:policy.asset_selection,executionSourceMapping:sourceBridge,...(mirror?{subscriberMirror:true}:{})},
+   providerReceipt:{schema:'ai-provider-asset-support/v1',receiptId:x.provider_evidence_id,executionAccountId:scope.accountId,customerId:scope.customerId,provider:scope.provider,environment:scope.environment,accountPolicyVersion:scope.accountPolicyVersion,market:plan.market,symbol:plan.symbol,observedAt:x.observed_at,expiresAt:new Date(Date.parse(x.observed_at)+60000).toISOString(),verified:true,supported:spec.symbol===(plan.decision?plan.sourceSymbol:plan.symbol),source:plan.source,sourceSymbol:plan.sourceSymbol,providerSymbol:x.capabilities.provider_symbol,executionInstrumentType:quote.instrumentType,rulesAllowed:evidence.state==='VERIFIED'?evidence.evidence.providerEntryAllowed:null,quoteComparison:{sourceCurrency:sourceQuote.quoteCurrency,executionCurrency:quoteCurrency,executionIdentity:quote.identity,executionPriceBasis:quote.priceBasis},management:supported?(provider.startsWith('MT5')?{kinds:raw.management.kinds,breakEven:raw.management.breakEven,maximumHoldingSeconds:raw.management.maximumHoldingSeconds}:{kinds:['FULL_TARGET','TP1_THEN_RUNNER'],breakEven:true,maximumHoldingSeconds:plan.track==='SWING'&&provider==='BYBIT'?259200:86400}):null},
    quotes:{source:sourceQuote,execution:{provider,identity:quote.identity,symbol:x.capabilities.provider_symbol,instrumentType:quote.instrumentType,priceBasis:quote.priceBasis,quoteCurrency,price:quote.price,observedAt:quote.observedAt,expiresAt:new Date(Date.parse(quote.observedAt)+30000).toISOString(),executionAccountId:scope.accountId,customerId:scope.customerId,environment:scope.environment},conversion:raw.quoteConversion??null},now,freshness:{providerMaxAgeMs:60000,quoteMaxAgeMs:30000,quoteMaxSkewMs:30000}};
   out.assetEligibility=resolveAiAccountAssetEligibility(input);
   if(!out.assetEligibility.eligible)out.reasons.push(...out.assetEligibility.reasons);
   const mapping=x.strategy_plan.provenance.ai_origin.priceMapping,rate=mapping?.rate??1;
   if(sourceQuote.quoteCurrency!==quote.quoteCurrency&&(!mapping||mapping.rate!==raw.quoteConversion?.rate||mapping.evidenceId!==raw.quoteConversion?.sourceReference))throw Error('AI_PRICE_CURRENCY_MAPPING_REQUIRED');
   const price=plan.side==='buy'?quote.ask:quote.bid,reference=x.signal.entry_low,slDistance=Math.abs(price-x.signal.stop_loss),sign=plan.side==='buy'?1:-1;
+  if(plan.origin==='STRATEGY_GPT'&&(!plan.collaboration||price<plan.collaboration.entryLow*rate||price>plan.collaboration.entryHigh*rate||sign*(price-plan.collaboration.confirmationBoundary*rate)<=0))
+   throw Error('AI_STRATEGY_PROVIDER_ENTRY_OUTSIDE_RANGE');
   if(sign*(price-x.signal.stop_loss)<=0||sign*(x.signal.tp1-price)<=0||Math.abs(price-reference)>Math.abs(reference-x.signal.stop_loss)*plan.entry.maxChaseR)throw Error('AI_PROVIDER_ENTRY_CHASE_BOUND');out.observedEntry=price;
   // Source levels remain immutable. A price-domain mapping permits comparison, never target rewriting.
   const riskPerPriceUnit=spec.kind==='MT5'?spec.tick_value_account_currency/spec.tick_size:spec.contract_multiplier*(spec.quote_to_account_conversion??(spec.account_currency===spec.quote_currency?1:NaN));
@@ -131,7 +144,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   const perQuantity=slDistance*riskPerPriceUnit+cost.costPerQuantity,step=(spec.kind==='MT5'?spec.lot_step:spec.quantity_step)*aiExitQuantityMultiplier(plan),minQty=spec.kind==='MT5'?spec.minimum_lot:spec.minimum_quantity,notionalPerQuantity=price*(spec.kind==='MT5'?spec.contract_size:spec.contract_multiplier)*(spec.quote_to_account_conversion??(spec.account_currency===spec.quote_currency?1:NaN));
   const minEntryNotional=spec.kind==='MT5'?0:spec.minimum_notional*(spec.quote_to_account_conversion??1),minExit=Number(cost.minimumClosingQuantity),minExitNotional=Number(cost.minimumClosingNotionalAmount);
   if(!positive(step)||!positive(notionalPerQuantity)||![minExit,minExitNotional].every(n=>finite(n)&&n>=0))throw Error('AI_WHOLE_PLAN_PROVIDER_MINIMUMS_REQUIRED');
-  if(policy.quality_profile==='A_PLUS_V1'){
+  if(policy.quality_profile==='A_PLUS_V1'&&!mirror){
    out.entryQuality=assessAiAPlusEntry({plan,entryPrice:price,stopPrice:x.signal.stop_loss,tp1Price:x.signal.tp1,tp2Price:x.signal.tp2,
     bid:quote.bid,ask:quote.ask,sourceToExecutionRate:rate,riskPerPriceUnit,costPerQuantity:cost.costPerQuantity});
    out.reasons.push(...out.entryQuality.reasonCodes);
@@ -140,7 +153,26 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   const minimum=Math.ceil(Math.max(minQty,minEntryNotional/notionalPerQuantity,...fractions.map(f=>Math.max(minExit,minExitNotional/notionalPerQuantity)/f))/step-1e-10)*step;out.minimumQuantity=minimum;
   let riskAmount=Math.min(c.balance*Number(x.assignment?.risk_preference??x.policy?.max_risk_per_trade_pct)/100,Number(evidence.state==='VERIFIED'?evidence.evidence.riskHeadroomAmount:0));
   let maxMargin=c.free_margin-reserved.margin,maxNotional=spec.kind==='CRYPTO'?spec.maximum_notional*(spec.quote_to_account_conversion??1):c.balance*Number(x.policy.max_leverage_allowed),maxPositions=capacity.maximumPositions,maxLeverage=Math.min(x.policy.max_leverage_allowed,spec.maximum_leverage);
-  if(scope.accountMode==='PERSONAL'){
+  if(mirror){
+   if(evidence.state!=='VERIFIED')throw Error(evidence.reasonCodes.join(',')||'ADMIN_DEMO_NATIVE_EVIDENCE_REQUIRED');
+   // Keep the current approved per-order risk and exchange margin/leverage. The
+   // source already passed its public quality gate; this account samples those
+   // signals without a second rank/A+ filter or a trading-history cooldown.
+   const approvedPct=Math.min(Number(x.assignment?.risk_preference??x.policy.max_risk_per_trade_pct),Number(x.policy.max_risk_per_trade_pct),Number(policy.personal_capital?.riskPerTradePct));
+   const maximumCapital=policy.personal_capital?.maximumTradingCapitalAmount,hardPerTrade=policy.personal_capital?.hardPerTradeRiskAmount;
+   if(!positive(approvedPct)||!positive(maximumCapital)||!positive(hardPerTrade))throw Error('ADMIN_DEMO_APPROVED_RISK_REQUIRED');
+   if(!raw.personalCapital||!policy.personal_capital)throw Error('AI_PERSONAL_CAPITAL_BASELINE_REQUIRED');
+   const pc=structuredClone(raw.personalCapital) as PersonalCapitalInput;pc.approval=policy.personal_capital;
+   const allocation=evaluatePersonalCapitalEnvelope(pc,now);
+   // Retain the approved allocation, losses, withdrawals and verified growth.
+   // The ordinary envelope's aggregate/day/count throttles do not determine this
+   // demo's next sample, but they cannot enlarge its per-order capital grant.
+   if(!allocation.budget||!positive(allocation.budget.eligibleCapitalAmount))throw Error(allocation.reasonCodes.join(',')||'ADMIN_DEMO_APPROVED_CAPITAL_REQUIRED');
+   riskAmount=Math.min(allocation.budget.eligibleCapitalAmount*approvedPct/100,hardPerTrade!);
+   maxLeverage=Math.min(maxLeverage,Number(policy.personal_capital?.maximumCryptoLeverage));
+   if(!positive(maxMargin)||!positive(maxLeverage))throw Error('ADMIN_DEMO_AVAILABLE_MARGIN_REQUIRED');
+  }
+  if(scope.accountMode==='PERSONAL'&&!mirror){
    if(!policy.personal_capital||!raw.personalCapital)throw Error('AI_PERSONAL_CAPITAL_BASELINE_REQUIRED');
    const pc=structuredClone(raw.personalCapital) as PersonalCapitalInput;pc.approval=policy.personal_capital;
    pc.snapshot.pendingRiskAmount+=reserved.risk;pc.snapshot.reservedMarginAmount+=reserved.margin;pc.snapshot.reservedNotionalAmount+=reserved.notional;pc.snapshot.activeOrReservedPositionCount+=reserved.count;
@@ -154,7 +186,13 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   out.reasons.push(...capacity.reasonCodes);
   const candidate:AccountObjectiveCandidate={signalId:x.signal.id,plan,lifecycleState:x.ai_opportunity.status,scope,accountSnapshotId:raw.objective.snapshotId,providerEvidenceId:x.provider_evidence_id,costEvidenceId:cost.receiptId,observedAt:cost.observedAt,assetEligible:out.assetEligibility.eligible,assetReasonCodes:out.assetEligibility.reasons,preflight:{eligible:out.reasons.length===0,reasonCodes:[...new Set(out.reasons)]},entryPrice:price/rate,proposedRiskAmount:riskAmount,minimumRiskAmount:minimum*perQuantity,costRiskFraction:cost.costPerQuantity/perQuantity,correlatedOpenRiskAmount:capacity.correlatedOpenRiskAmount,correlatedRiskLimitAmount:c.balance*capacity.correlatedRiskPct/100,personalCapital:out.personalCapital};
   out.objectiveCandidate=candidate;out.objectiveEvidence=evidence;
-  const batch=await planAccountObjective({scope,policy,evidence,candidates:[candidate,...(options.alternatives??[])],now:nowIso});out.objective=batch.decisions.find(d=>d.opportunityId===plan.id)??null;
+  if(mirror){
+   const reward=(plan.management.tp1Fraction*sign*(x.signal.tp1-price)+(1-plan.management.tp1Fraction)*sign*(x.signal.tp2-price))*riskPerPriceUnit;
+   out.objective=demoMirrorObjective({receipt:mirror,scope,plan,signalId:x.signal.id,now:nowIso,equity:c.balance,riskAmount,minimumRiskAmount:minimum*perQuantity,
+    netRewardR:(reward-cost.costPerQuantity)/perQuantity,reasons:out.reasons,snapshotId:raw.objective.snapshotId,providerEvidenceId:x.provider_evidence_id,costEvidenceId:cost.receiptId});
+  }else{
+   const batch=await planAccountObjective({scope,policy,evidence,candidates:[candidate,...(options.alternatives??[])],now:nowIso});out.objective=batch.decisions.find(d=>d.opportunityId===plan.id)??null;
+  }
   if(!out.objective||!['TAKE','REDUCE'].includes(out.objective.decision))out.reasons.push(...(out.objective?.reasonCodes??['AI_ACCOUNT_OBJECTIVE_WAIT']));
   out.capital={opportunityId:plan.id,planHash:plan.provenance.planHash,maximumRiskAmount:out.objective?.authorizedRiskAmount??0,maximumMarginAmount:maxMargin,maximumNotionalAmount:maxNotional,maximumPositions:maxPositions,reservedPositionSlots:capacity.reservedPhysicalPositions,pendingExposure:capacity.pendingExposure,costPerQuantity:cost.costPerQuantity,quantityStepMultiplier:aiExitQuantityMultiplier(plan),maximumLeverage:maxLeverage,minimumLeverage:provider.startsWith('MT5')?c.leverage:cost.minimumLeverage,leverageStep:provider.startsWith('MT5')?1:cost.leverageStep,...(provider.startsWith('MT5')?{providerMarginPerQuantity:cost.providerCalculatedMarginPerQuantity}:{})};
   out.eligibility={version:'ai-origin-admission/v1',decision:out.reasons.length?'INELIGIBLE':'ELIGIBLE',reasonCodes:out.reasons,product:x.product,market:plan.market==='crypto'?'CRYPTO':'FOREX',qualifiedSetId:null,qualifiedSetVersion:null,configId:plan.id,configVersion:plan.provenance.planHash,pinnedStrategyParameters:null,signalPolicyVersion:String(plan.policyVersion)};
@@ -162,11 +200,19 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
  return out;
 }
 
-export function aiAdmissionReceipt(a:AiExecutionAdmission){return {schema:'ai-execution-admission/v1',opportunityId:a.plan?.id,planHash:a.plan?.provenance.planHash,sourceVersion:a.policy?.version,assetEligibility:a.assetEligibility,profileSuitability:a.profileSuitability,...(a.entryQuality?{entryQuality:a.entryQuality}:{}),objective:a.objective,capital:a.capital,capacity:a.capacity,personalCapital:a.personalCapital};}
+export function aiAdmissionReceipt(a:AiExecutionAdmission){return {schema:'ai-execution-admission/v1',opportunityId:a.plan?.id,planHash:a.plan?.provenance.planHash,sourceVersion:a.policy?.version,sourceOrigin:a.plan?.origin,assetEligibility:a.assetEligibility,profileSuitability:a.profileSuitability,...(a.demoMirror?{demoMirror:a.demoMirror}:{}),...(a.entryQuality?{entryQuality:a.entryQuality}:{}),objective:a.objective,capital:a.capital,capacity:a.capacity,personalCapital:a.personalCapital};}
 
 /** Independently checks the sized whole-plan proposal against the Personal capital envelope. */
 export function validateAiPersonalPosition(a:AiExecutionAdmission,x:any,p:PositionPlan,now=Date.now()){
  if(a.scope?.accountMode!=='PERSONAL')return;
+ if(a.demoMirror){
+  adminDemoMirror(x,now);
+  if(!a.capital||![p.expected_risk_amount,p.quantity,p.leverage,p.expected_notional,a.capital.maximumRiskAmount,a.capital.maximumMarginAmount,a.capital.maximumNotionalAmount,a.capital.maximumLeverage].every(positive)||
+    ![p.required_margin,p.cost_reserve_amount??0].every(n=>finite(n)&&n>=0)||p.leverage>a.capital.maximumLeverage||p.expected_risk_amount>a.capital.maximumRiskAmount+1e-8||
+    p.required_margin+(p.cost_reserve_amount??0)>a.capital.maximumMarginAmount+1e-8||p.expected_notional>a.capital.maximumNotionalAmount+1e-8)
+   throw Error('ADMIN_DEMO_NATIVE_CAPITAL_CHANGED');
+  return;
+ }
  if(!a.personalInput||!a.plan||!a.personalCapital?.budget||!a.cost)throw Error('AI_PERSONAL_CAPITAL_EVIDENCE_REQUIRED');
  const spec=x.contract,plan=a.plan,cost=a.cost,unit=p.expected_notional/p.quantity,riskUnit=p.expected_risk_amount/p.quantity;
  const quantityEvidence=(quantity:number)=>({quantity,notionalAmount:quantity*unit,riskAmountIncludingCosts:quantity*riskUnit,children:(plan.management.kind==='FULL_TARGET'?[{role:'FULL_TARGET' as const,fraction:1}]:[{role:'TP1' as const,fraction:plan.management.tp1Fraction},{role:'TP2' as const,fraction:1-plan.management.tp1Fraction}]).map(c=>({role:c.role,quantity:quantity*c.fraction,notionalAmount:quantity*unit*c.fraction}))});

@@ -1,5 +1,11 @@
 # Mission 1 experiment registry
 
+## December 19, 2026 · Admin demo sampling and channel completion (engineering and forward observation)
+
+The [owner-authorized completion release](../releases/ADMIN-DEMO-CHANNEL-COMPLETION-20261219.md) connects newly admitted subscriber signals to one explicitly opted-in admin Bybit demo, preserving actual strategy/GPT provenance and immutable entry/protection rules. Discretionary sampling caps are removed for that demo only; current-price, native-margin and provider back-off checks remain. All three styles, a DST-aware Forex/Gold weekend policy, channel invitations, accurate target labels and actual Bolt publication are part of the requested implementation.
+
+Existing recorded ADA/LINK subscriber target milestones are reference observations, not account trades. Functional SQL/provider/transport fixtures verify execution and delivery contracts; genuine subsequent broker receipts must establish demo fills separately. No historical dataset, saved 1,159-trade ledger or held-out economic study is regenerated. More usable entry timing and better source wiring are not a profitability qualification or guaranteed daily supply.
+
 ## December 18, 2026 · Strategy and GPT signal collaboration (engineering and forward observation)
 
 The owner authorized a closed-candle strategy scanner with cached GPT regime assessment, preserving Scalp/Intraday/optional Swing and keeping public conditionals off. The [release specification](../releases/STRATEGY-GPT-COLLABORATION-20261218.md) records three complementary rule families, source-specific quote/cost admission, truthful context provenance, ACTIVE-only daily accounting, and a frozen first-decision comparison ledger. Original AI account discovery and execution authority remain separate.

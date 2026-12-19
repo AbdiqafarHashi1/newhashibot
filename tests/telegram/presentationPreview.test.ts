@@ -52,6 +52,19 @@ test('preview mode has no network or database mutation and exposes no arbitrary 
  assert.equal(result.mode,'preview');assert.equal(e.calls.length,0);assert.equal(e.writes.length,0);assert.doesNotMatch(JSON.stringify(result),/UNTRUSTED CUSTOM TRADE/);
 });
 
+test('Forex design review uses fixed labelled weekday examples even when requested on Saturday',async(t)=>{
+ t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-19T12:00:00Z')});
+ const saturday=await buildTelegramPresentationPreview('VIP_FOREX_GOLD');
+ t.mock.timers.setTime(Date.parse('2026-12-21T12:00:00Z'));
+ const monday=await buildTelegramPresentationPreview('VIP_FOREX_GOLD');
+ for(const key of ['watch','signal']){
+  const example=saturday.find(c=>c.key===key)!;
+  assert.match(example.text,/DESIGN TEST · NOT LIVE/);
+  assert.match(example.text,/16 Dec/);
+  assert.equal(example.text,monday.find(c=>c.key===key)!.text);
+ }
+});
+
 test('live-format smoke records native reply/photo receipts once and only in audit storage',async()=>{
  const e=environment(),request={audience:'VIP_CRYPTO',suite:'smoke',send:true,run_id:RUN};
  const pauses:number[]=[];

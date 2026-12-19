@@ -17,19 +17,19 @@ export function lessonForDay(at = new Date()) {
  const index = ((Math.floor(Date.parse(day+'T00:00:00Z')/86400000) % SIGNAL_LESSONS.length) + SIGNAL_LESSONS.length) % SIGNAL_LESSONS.length;
  return SIGNAL_LESSONS[index];
 }
-export function educationPublication(audience:'free'|'vip', at=new Date(), programVersion=1):EditorialPublication {
+export function educationPublication(audience:'free'|'vip', at=new Date(), programVersion=1, includeInvitation=audience==='free'):EditorialPublication {
  const [id,title,body] = lessonForDay(at);
  const day=nairobiDay(at),contentId=`education:${EDUCATION_VERSION}:${day}:${audience}`;
  const editionAt=new Date(`${day}T13:00:00.000Z`); // Fixed Nairobi 16:00 edition; worker retries keep identical payloads.
  return {
   content_id:contentId, content_type:'EDUCATION', audience, title:`HASHIBOT ACADEMY · ${title}`,
   sections:[{body}, {body:'Educational guidance. Apply your own loss budget and the original signal’s management instructions.'},
-   ...(audience==='free'?[{heading:'Explore VIP',body:'Crypto and Forex & Gold analysis, published plans and linked updates. View the current plan at https://hashibot.netlify.app/vip'}]:[])],
+   ...(includeInvitation?[{heading:'Explore VIP',body:'Crypto and Forex & Gold analysis, published plans and linked updates. View the current plan at https://hashibot.app/vip'}]:[])],
   source_type:'HUMAN_APPROVED', source_ids:[`${EDUCATION_VERSION}:${id}`,`signal-program:${programVersion}`],
   generated_at:editionAt.toISOString(), expires_at:new Date(editionAt.getTime()+90*60000).toISOString(),
   market_scope:['all'], evidence_class:'RESEARCH', author_type:'ADMIN', requires_approval:true,
   approval_state:'APPROVED',compliance_state:'APPROVED',dedupe_key:contentId,
-  includes_invitation:audience==='free',
+  includes_invitation:includeInvitation,
  };
 }
 

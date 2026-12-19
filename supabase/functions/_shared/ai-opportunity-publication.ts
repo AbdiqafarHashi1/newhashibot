@@ -1,9 +1,14 @@
 import {AI_FRAME_MS,aiTime,aiOpportunityEntryWindowMs,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
 import {escapeSubscriberHtml as esc,subscriberPrice as price,subscriberDisplayTime,subscriberSymbol,subscriberSourceLabel} from './subscriber-copy.ts';
+import {FOREX_WEEKEND_REASON,isForexWeekendClosed,forexMarketSession} from './forex-market-session.ts';
 const names:Record<string,string>={DATA_GAP:'Source data gap',WATCH:'Conditional watch',ACTIVE:'Entry condition confirmed',TP1:'TP1 reached',TP2:'TP2 reached',SL:'Stop level reached',BREAK_EVEN:'Runner stop at entry reached',TIMEOUT:'Declared holding window ended',INVALIDATED:'Conditional plan cancelled',EXPIRED:'Conditional plan expired'};
-const publicationEntryDeadline=(p:AiOpportunityPlan,s:AiOpportunityState)=>Math.min(aiTime(p.expiresAt),
+// The source plan's immutable entry window differs from the deadline for
+// publishing its first quote. Late messages still fail after 90 seconds.
+export const subscriberEntryDeadline=(p:AiOpportunityPlan,s:AiOpportunityState)=>Math.min(aiTime(p.expiresAt),
  aiTime(s.confirmedAt)+aiOpportunityEntryWindowMs(p),p.decision?aiTime(p.decision.rankExpiresAt):Infinity,
+ p.market==='forex'?forexMarketSession(aiTime(s.entryObservedAt??s.confirmedAt??p.source.closedAt)).nextCloseAt:Infinity);
+const publicationEntryDeadline=(p:AiOpportunityPlan,s:AiOpportunityState)=>Math.min(subscriberEntryDeadline(p,s),
  p.origin==='STRATEGY_GPT'?aiTime(s.entryObservedAt)+90000:Infinity);
 const entryHoldReasons:Record<string,string>={
  AI_BYBIT_FRESH_BOOK_REQUIRED:'A fresh executable quote is unavailable.',
@@ -21,6 +26,7 @@ const entryHoldReasons:Record<string,string>={
 export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):string {
  const p=payload?.plan as AiOpportunityPlan,s=payload?.state as AiOpportunityState,e=payload?.event as AiOpportunityEvent;
  validateAiOpportunityPlan(p);validateAiOpportunityState(p,s);
+ if(['WATCH','ACTIVE'].includes(e?.type)&&isForexWeekendClosed(p.market,now))throw Error(FOREX_WEEKEND_REASON);
  const adminOnly=['DATA_GAP','SL','BREAK_EVEN'].includes(e?.type);
  if(payload.allowed!==true||payload.opportunity_id!==p.id||payload.plan_hash!==p.provenance.planHash||payload.event_id!==e?.id||e.opportunityId!==p.id||e.planHash!==p.provenance.planHash||e.stateVersion!==s.version||!Object.hasOwn(names,e.type)||!Number.isFinite(aiTime(e.at))||aiTime(e.at)>now||!(adminOnly?['admin']:['free',p.market==='crypto'?'vip_crypto':'vip_forex_gold']).includes(audience)||audience==='free'&&payload.free_sampled!==true)throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  if(['WATCH','ACTIVE'].includes(e.type)&&(now>=aiTime(p.expiresAt)||payload.current_status!==e.type||e.type==='ACTIVE'&&now>=publicationEntryDeadline(p,s)))throw Error('AI_OPPORTUNITY_ENTRY_SUPERSEDED_OR_EXPIRED');
@@ -60,12 +66,15 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
   `✅ CONFIRMED · ${esc(p.track)} · ${esc(p.timeframe)}`,
   ...(p.origin==='STRATEGY_GPT'?['🧠 Strategy + GPT']:[]),
   ...(audience==='free'?['Selected free signal']:[]),'',
-  `📍 Entry reference: ${level(s.entryPrice!)}`,`🛑 SL: ${level(p.stop)}`,...targets,'',
-  `⏳ Entry until ${subscriberDisplayTime(publicationEntryDeadline(p,s),true)} · max hold ${holding}`,
+  `📍 Entry reference: ${level(s.entryPrice!)}`,
+  ...(p.origin==='STRATEGY_GPT'?[`Entry range: ${level(p.collaboration!.entryLow)}–${level(p.collaboration!.entryHigh)}`]:[]),
+  `🛑 SL: ${level(p.stop)}`,...targets,'',
+  `⏳ Entry until ${subscriberDisplayTime(subscriberEntryDeadline(p,s),true)} · max hold ${holding}`,
+  ...(p.origin==='STRATEGY_GPT'?['Skip outside the range or after the deadline.']:[]),
   ...(p.management.kind==='TP1_THEN_RUNNER'?[`Plan: ${Math.round(p.management.tp1Fraction*10000)/100}% at TP1; ${p.management.breakEvenAfterTp1?'runner stop to entry after TP1.':'original stop stays.'}`]:[]),
   stamp,
  ].join('\n');
- const heading:Record<string,string>={TP1:'🎯 TP1 REACHED',TP2:'🏁 TP2 REACHED',SL:'🛑 STOP REACHED',BREAK_EVEN:'🛡 RUNNER STOP REACHED',TIMEOUT:'⌛ HOLDING WINDOW ENDED',INVALIDATED:'🚫 WATCH CANCELLED',EXPIRED:'⌛ WATCH EXPIRED'};
+ const heading:Record<string,string>={TP1:p.management.kind==='FULL_TARGET'?'🎯 TARGET HIT':'🎯 TP1 REACHED',TP2:'🏁 TP2 REACHED',SL:'🛑 STOP REACHED',BREAK_EVEN:'🛡 RUNNER STOP REACHED',TIMEOUT:'⌛ HOLDING WINDOW ENDED',INVALIDATED:'🚫 WATCH CANCELLED',EXPIRED:'⌛ WATCH EXPIRED'};
  const rows=[`<b>${heading[e.type]} · ${symbol}</b>`,''];
  if(e.type==='INVALIDATED'||e.type==='EXPIRED')rows.push('No entry activated.');
  else {

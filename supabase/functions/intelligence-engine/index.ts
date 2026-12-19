@@ -8,6 +8,8 @@ import { authJsonResponse, authorizeInternalOrAdmin } from "../_shared/internal-
 import { professionalSignalProgramEnabled, runScheduledEducation } from '../_shared/professional-signal-program.ts';
 import {generateIntelligenceWhenAllowed} from '../_shared/telegram-content-policy.ts';
 import {signalConnectionInspection} from '../_shared/signal-connection-inspection.ts';
+import {runScheduledChannelProgram} from '../_shared/signal-channel-program.ts';
+import {isForexWeekendClosed} from '../_shared/forex-market-session.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,17 +34,20 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
   const inspection = await signalConnectionInspection(supabase, body, key=>Deno.env.get(key));
   if (inspection) return new Response(JSON.stringify(inspection), {status:inspection.success?200:503,headers:{...corsHeaders,'Content-Type':'application/json'}});
-  if (body.action != null && body.action !== 'scheduled' && body.action !== 'generate')
+  if (body.action != null && body.action !== 'scheduled' && body.action !== 'generate' && body.action !== 'channel_program_launch')
     return new Response(JSON.stringify({error:'UNKNOWN_ACTION'}),{status:400,headers:{...corsHeaders,'Content-Type':'application/json'}});
   try {
     const now = Date.now();
+    if(body.action==='channel_program_launch')return new Response(JSON.stringify({success:true,...await runScheduledChannelProgram(supabase,new Date(now),true)}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
     if (body.action === "scheduled") {
       if (!await professionalSignalProgramEnabled(supabase)) return new Response(JSON.stringify({success:true,state:'EDITORIAL_PROGRAM_PAUSED',results:[]}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
       const education = await runScheduledEducation(supabase, new Date(now));
+      const channelProgram = await runScheduledChannelProgram(supabase, new Date(now));
       const results=[];
       for(const kind of dueIntelligenceKinds(new Date(now))) {
         // Both markets share the pass clock; a source failure in one cannot erase the other's receipt.
         const markets = await settleIntelligenceMarkets(now,async (market,time) => {
+          if(isForexWeekendClosed(market,now))return {kind,market,state:'MARKET_CLOSED',reason:'FOREX_WEEKEND_MARKET_CLOSED'};
           const output = await generateIntelligenceWhenAllowed(supabase,{market,kind,at:new Date(now)},()=>{
             const acquired=intelligenceAcquisitionTime(time.requestAt);
             return market === 'forex' ? generateForexIntelligence(supabase,kind,acquired.now,{requestAt:acquired.requestAt})
@@ -65,9 +70,10 @@ Deno.serve(async (req: Request) => {
           }
         }
       }
-      return new Response(JSON.stringify({success:true,timezone:"Africa/Nairobi",education,results}),{headers:{...corsHeaders,"Content-Type":"application/json"}});
+      return new Response(JSON.stringify({success:true,timezone:"Africa/Nairobi",education,channelProgram,results}),{headers:{...corsHeaders,"Content-Type":"application/json"}});
     }
     const kind = isContentKind(body.kind) ? body.kind : "morning_brief";
+    if(body.market==='forex'&&isForexWeekendClosed('forex',now))return new Response(JSON.stringify({success:true,state:'MARKET_CLOSED',reason:'FOREX_WEEKEND_MARKET_CLOSED'}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
     const output = await generateIntelligenceWhenAllowed(supabase,{market:body.market==='forex'?'forex':'crypto',kind,at:new Date(now)},()=>body.market==='forex'?generateForexIntelligence(supabase,kind,now):generateIntelligence(supabase,kind,{now}));
     if(!output)return new Response(JSON.stringify({success:true,state:'SUPPRESSED',reason:'TELEGRAM_CONTENT_MUTED'}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
     await storeIntelligenceEvent(supabase, output);
