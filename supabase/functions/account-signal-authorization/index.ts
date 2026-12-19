@@ -1,3 +1,4 @@
+import {demoManagementReceipt} from '../_shared/demo-entry-followup.ts';
 import {signalBotToken} from '../_shared/signal-service-settings.ts';
 import {enqueueOwnerPersonalTrials} from '../_shared/owner-crypto-personal-market.ts';
 import {enqueueOwnerForexPhase3Trials} from '../_shared/owner-forex-phase3-market.ts';
@@ -42,7 +43,7 @@ Deno.serve(async req=>{
     const sent=await drainAccountDispatch(db,async(plan,version)=>{
     const response=await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/binance-testnet-execution`,{method:'POST',headers:{'content-type':'application/json',...internalFunctionHeaders()},body:JSON.stringify({action:'adopt_execution_plan',execution_plan:plan,expected_policy_version:version}),signal:AbortSignal.timeout(25000)});
     const receipt=await response.json().catch(()=>null);if(!receipt||typeof receipt.success!=='boolean')return {accepted:false,uncertain:true,receipt:{reason:'DISPATCH_RECEIPT_UNKNOWN'}};
-    return {accepted:response.ok&&receipt.success===true,uncertain:receipt.uncertain===true,receipt:{success:receipt.success,reason:receipt.blocker??receipt.reason??null,execution_plan_id:receipt.execution_plan_id??plan.execution_plan_id,canonical_state:receipt.canonical_state??null,...(receipt.entry_timing?{entry_timing:receipt.entry_timing}:{})}};
+    return {accepted:response.ok&&receipt.success===true,uncertain:receipt.uncertain===true,receipt:{success:receipt.success,reason:receipt.blocker??receipt.reason??null,execution_plan_id:receipt.execution_plan_id??plan.execution_plan_id,canonical_state:receipt.canonical_state??null,...demoManagementReceipt(receipt.management),...(receipt.entry_timing?{entry_timing:receipt.entry_timing}:{})}};
     });
     dispatches.push(...sent);
    };

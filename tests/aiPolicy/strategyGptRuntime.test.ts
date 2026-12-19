@@ -56,7 +56,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
@@ -96,6 +96,7 @@ async function fixture(options:Options={}){
   if(options.quoteRateLimit&&u.pathname.endsWith('/tickers'))return new Response('',{status:429,headers:{'Retry-After':'120'}});
   let list:any[];
   if(interval){const frame=({'5':'5m','15':'15m','60':'1h'} as const)[interval as '5'|'15'|'60'],history=bars(frame,at),width=W[frame],closed=Math.floor(at/width)*width;
+   if(options.weakClose&&frame==='5m')history[59].high=102;
    const current={at:closed+width,open:101.4,high:101.5,low:101.3,close:101.4,volume:100};
    list=[current,...history.slice().reverse()].map(b=>[String(b.at-width),String(b.open),String(b.high),String(b.low),String(b.close),String(b.volume),'10000']);
   }else if(u.pathname.endsWith('instruments-info'))list=[instrument(symbol)];
@@ -379,4 +380,16 @@ test('a failed Telegram worker leaves committed execution eligible and a hold em
  const held=await fixture({context:'hold'});let notified=false;
  await held.run({notify:async()=>{notified=true;}});
  assert.equal(notified,false);
+});
+
+test('a weak crypto confirmation preserves baseline economics and suppresses both delivery paths despite GPT approval',async()=>{
+ const f=await fixture({rows:[roster[0]],weakClose:true}),out=await f.run();
+ const held=f.records.find(x=>x.p_context_reason==='CRYPTO_WEAK_TRIGGER_CLOSE');
+ assert.ok(held);
+ assert.equal(held.p_admission.eligible,true);
+ assert.equal(held.p_admission.confirmation.contextDecision,'APPROVE');
+ assert.equal(held.p_context_decision,'HOLD');
+ assert.equal(out.confirmed,0);
+ assert.equal(f.published.length,0);
+ assert(!f.calls.some(c=>c.name==='project_ai_opportunity_for_execution'));
 });

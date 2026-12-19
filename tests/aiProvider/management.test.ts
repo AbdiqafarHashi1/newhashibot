@@ -1,3 +1,4 @@
+import {immediateDemoVenue} from "../../supabase/functions/_shared/demo-entry-followup.ts";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {manageAiCryptoPosition,aiCryptoOrderPlan,type AiCryptoVenue,type AiCryptoOrder,type AiCryptoPosition,type AiCryptoRequest} from '../../supabase/functions/_shared/ai-crypto-position-manager.ts';
@@ -299,3 +300,29 @@ test('immediate and recurring management retain the signed V5 response clock and
  const position=await createAiCryptoNativeVenue('BYBIT',async()=>checked).position('BTCUSDT');
  assert.equal(position,null);
 });
+
+for(const provider of ['BINANCE','BYBIT'])for(const full of [true,false]){
+ test(provider+' owner demo delayed fill, position and conditional visibility protect exactly once '+(full?'full':'split'),async()=>{
+  const f=fixture(full,true,provider),v=new Venue();
+  let reads=0,positions=0;
+  const hidden=new Set<string>();
+  const delayed:AiCryptoVenue={
+   lookup:async(symbol,client,kind,id)=>{
+    if(kind==='ENTRY'&&++reads===1)return null;
+    if(kind==='ENTRY'&&reads===2)return {...v.orders.get('entry')!,status:'OPEN',filledQuantity:0,averagePrice:null,fillOrderId:null};
+    if(kind!=='ENTRY'&&id&&!hidden.has(client)){hidden.add(client);return null;}
+    return v.lookup(symbol,client);
+   },
+   position:async()=>++positions===1?null:v.position(),
+   place:r=>v.place(r),cancel:o=>v.cancel(o),priceTick:()=>v.priceTick()
+  };
+  const venue=immediateDemoVenue(delayed,async()=>{});
+  const pass=()=>manageAiCryptoPosition({...f,venue,now:later(2000),demoClock:()=>later(2100),persist:async patch=>{Object.assign(f.row,structuredClone(patch));}});
+  const result=await pass();
+  assert.equal(result.state,'PROTECTED');assert.equal(result.entry_fill.status,'FILLED');
+  for(const key of full?['sl','tp2']:['sl','tp1','tp2'])assert.equal(result.commands[key].state,'VERIFIED');
+  await pass();
+  assert.equal(v.calls.filter(c=>c.startsWith('place:STOP')).length,1);
+  assert.equal(v.calls.filter(c=>c.startsWith('place:TARGET')).length,full?1:2);
+ });
+}
