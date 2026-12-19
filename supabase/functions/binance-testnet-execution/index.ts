@@ -35,6 +35,7 @@ import type { ExecutionPlan } from "../_shared/professional-execution-planning.t
 import {bybitBook,bybitContract} from '../_shared/bybit-opportunity-market.ts';
 import {validateBybitEntry} from '../_shared/ai-opportunity-lifecycle.ts';
 import {immutableAiManagement,type AiOpportunityPlan} from '../_shared/ai-opportunity-contract.ts';
+import {acquireDemoFollowup,approvedDemoFollowup,demoManagementReceipt,immediateDemoVenue} from '../_shared/demo-entry-followup.ts';
 import {demoProtectionReads} from '../_shared/demo-native-readback.ts';
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
 import {createAiCryptoNativeVenue} from '../_shared/ai-crypto-native-venue.ts';
@@ -2983,20 +2984,40 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
       // account lease serializes this pass with the scheduled monitor. A lost
       // management response never changes an accepted entry into a retryable one.
       const runId=globalThis.crypto.randomUUID();
+      const demo=approvedDemoFollowup(ai?.demoSignalSampling,plan.provider,plan.routing.environment,plan.routing.account_id,customerId);
       try {
         const resolved=await resolveOperatorProviderCredential(db,plan.provider.toLowerCase() as 'binance'|'bybit',plan.routing.environment.toLowerCase() as 'testnet'|'demo'|'live',{customerId,accountId:credentialAccount.account_id});
         const credential={...resolved.credential,canonicalLiveAuthorized:truth.live_permission_verified===true};
-        const acquired=await acquireExecutionLease(db,credential.ownership,runId);
+        const acquire=()=>acquireExecutionLease(db,credential.ownership,runId);
+        const acquired=demo?await acquireDemoFollowup(acquire):await acquire();
         if (!acquired) immediateManagement={state:'LEASE_HELD',protection_verified:false};
         else {
           let completed=false;
           try {
             await withEdgeProviderCredential(credential,async()=>{
-              const venue=createAiCryptoNativeVenue(plan.provider as 'BINANCE'|'BYBIT',demoProtectionReads(async(method,path,params)=>{
+              // The scheduled monitor can finish between insertion and lease
+              // acquisition. Never discard a command it has already journaled.
+              if(demo){
+                const current=await db.from('execution_orders').select('*').eq('id',monitorRow.id)
+                 .eq('customer_id',customerId).eq('account_id',credentialAccount.account_id)
+                 .eq('execution_scope_key',credential.ownership.execution_scope_key)
+                 .eq('execution_instance_id',credential.ownership.execution_instance_id)
+                 .eq('credential_ref',credentialAccount.credential_ref)
+                 .eq('execution_provider',plan.provider.toLowerCase()).eq('environment',plan.routing!.environment.toLowerCase()).single();
+                if(current.error||current.data?.raw_exchange_response?.certified_execution_plan_id!==plan.execution_plan_id)
+                  throw Error('DEMO_JOURNAL_SCOPE_MISMATCH');
+                Object.assign(monitorRow,current.data);
+                if(!ACTIVE_STATUSES.includes(monitorRow.status)){
+                  immediateManagement={state:monitorRow.status==='synced_closed'?'CLOSED':'RECONCILING',protection_verified:false};
+                  return;
+                }
+              }
+              const nativeVenue=createAiCryptoNativeVenue(plan.provider as 'BINANCE'|'BYBIT',demoProtectionReads(async(method,path,params)=>{
                 if(plan.provider==='BINANCE')return binanceRequest(method,path,params,true);
                 if(method==='DELETE')throw Error('BYBIT_DELETE_METHOD_UNSUPPORTED');
                 return bybitRequest(method,path,params);
               },ai?.demoSignalSampling,plan.routing!.account_id,customerId,plan.routing!.environment));
+              const venue=demo?immediateDemoVenue(nativeVenue):nativeVenue;
               const handled=await monitorAiCryptoRow({store:db,row:monitorRow,ownership:credential.ownership,provider:plan.provider as 'BINANCE'|'BYBIT',venue,now:new Date().toISOString()});
               if(!handled)throw Error('AI_IMMEDIATE_MANAGEMENT_SOURCE_MISSING');
               immediateManagement={state:monitorRow.raw_exchange_response?.ai_monitor?.state??'RECONCILING',protection_verified:monitorRow.native_protection_verified===true};
@@ -3005,8 +3026,10 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
           } finally {await releaseExecutionLease(db,credential.ownership,runId,completed?'completed':'failed');}
         }
       } catch(error) {
-        immediateManagement={state:'RECONCILING',protection_verified:false,error:error instanceof Error?error.message:String(error)};
+        const message=error instanceof Error?error.message:String(error);
+        immediateManagement={state:'RECONCILING',protection_verified:false,...(demo?{code:message}:{error:message})};
       }
+      if(demo)immediateManagement=demoManagementReceipt({schema:'demo-immediate-management/v1',...(immediateManagement??{})}).management??null;
     }
   }
   return { ...receipt, ...(timing.request_started_at?{entry_timing:timing}:{}), shadow_only:adopted.shadow_only, execution_plan_id:plan.execution_plan_id, errors:adopted.projection.errors, ...(immediateManagement?{management:immediateManagement}:{}) };
