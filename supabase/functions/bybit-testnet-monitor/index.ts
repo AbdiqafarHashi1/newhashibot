@@ -1,3 +1,4 @@
+import {monitorRequest, monitorIssue, safeMonitorDetail} from '../_shared/monitor-transport.ts';
 import {executionAccessBoundary,ownedExpiryQuantity,type ExecutionAccessBoundary} from '../_shared/execution-access-expiry.ts';
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
 import {maintainAiNativeLedgerAfterProof} from '../_shared/ai-native-ledger-monitor.ts';
@@ -191,16 +192,14 @@ async function bybitRequest<T>(credential: EdgeProviderCredential, path: string,
   const { apiKey, apiSecret } = credential;
   if (!apiKey || !apiSecret) throw new Error(`Bybit API credentials are required for ${bybitEnvironment()}`);
   const recvWindow = 5000;
-  const timestamp = String(Date.now());
   const query = stringifyParams(params);
-  const signature = await hmacSha256Hex(apiSecret, `${timestamp}${apiKey}${recvWindow}${query}`);
-  const res = await fetch(`${bybitBaseUrl()}${path}${query ? `?${query}` : ""}`, {
-    redirect: "error",
-    headers: { "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": timestamp, "X-BAPI-RECV-WINDOW": String(recvWindow), "X-BAPI-SIGN": signature, "X-BAPI-SIGN-TYPE": "2" },
-    signal: AbortSignal.timeout(10000),
+  const {res, text} = await monitorRequest("GET", path, async () => {
+    const timestamp = String(Date.now());
+    const signature = await hmacSha256Hex(apiSecret, `${timestamp}${apiKey}${recvWindow}${query}`);
+    return {url: `${bybitBaseUrl()}${path}${query ? `?${query}` : ""}`,
+      headers: { "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": timestamp, "X-BAPI-RECV-WINDOW": String(recvWindow), "X-BAPI-SIGN": signature, "X-BAPI-SIGN-TYPE": "2" }};
   });
-  const data = await res.json().catch(() => ({})) as { retCode?: number; retMsg?: string; result?: T;time?:number };
-  if (!res.ok || data.retCode !== 0) throw new Error(`Bybit ${path} failed: ${data.retCode ?? res.status} ${data.retMsg ?? res.statusText}`);
+  const data = parseBybitReply<T>(res, text, path);
   return freshBybitResult(data);
 }
 
@@ -212,17 +211,19 @@ async function bybitPost<T>(credential: EdgeProviderCredential, path: string, bo
   const timestamp = String(Date.now());
   const body = JSON.stringify(bodyParams);
   const signature = await hmacSha256Hex(apiSecret, `${timestamp}${apiKey}${recvWindow}${body}`);
-  const res = await fetch(`${bybitBaseUrl()}${path}`, {
-    method: "POST",
+  const {res, text} = await monitorRequest("POST", path, async () => ({
+    url: `${bybitBaseUrl()}${path}`, body,
     headers: { "Content-Type": "application/json", "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": timestamp, "X-BAPI-RECV-WINDOW": String(recvWindow), "X-BAPI-SIGN": signature, "X-BAPI-SIGN-TYPE": "2" },
-    body,
-    signal: AbortSignal.timeout(10000),
-  });
-  const data = await res.json().catch(() => ({})) as { retCode?: number; retMsg?: string; result?: T };
-  if (!res.ok || data.retCode !== 0) throw new Error(`Bybit ${path} failed: ${data.retCode ?? res.status} ${data.retMsg ?? res.statusText}`);
-  return data.result as T;
+  }));
+  return parseBybitReply<T>(res, text, path).result as T;
 }
 
+function parseBybitReply<T>(res: Response, text: string, path: string) {
+  let data: {retCode?: number; retMsg?: string; result?: T; time?: number} = {};
+  try { data = JSON.parse(text); } catch { /* reject incomplete replies below */ }
+  if (!res.ok || data?.retCode !== 0) throw new Error(safeMonitorDetail(`Bybit ${path} failed: ${data?.retCode ?? res.status} ${data?.retMsg ?? res.statusText}`));
+  return data;
+}
 
 type SymbolFailureReason = "EXCHANGE_MAX_QTY_EXCEEDED" | "MIN_NOTIONAL_NOT_MET" | "INVALID_TRIGGER_DIRECTION" | "UNSUPPORTED_CONDITIONAL_ORDER" | "PROTECTION_VERIFICATION_FAILED" | "PRECISION_RULE_VIOLATION" | "STALE_ORDER_LOOP" | "REPEATED_REPAIR_FAILURE" | "EXCHANGE_REJECT" | "UNKNOWN_PROVIDER_FAILURE";
 function classifySymbolFailure(error: unknown): SymbolFailureReason {
@@ -314,7 +315,7 @@ function telegramText(row: Json, event: string, state: Json) {
 }
 async function sendLifecycleTelegram(supabase: SupabaseClient, row: Json, event: string, state: Json) {
   const ownership = ownershipFromMonitoredRow(row);
-  await enqueueCanonicalLifecycle(supabase,{eventKey:`${ownership.execution_scope_key}:${lifecycleEventKey(row,event)}`,eventType:canonicalLifecycleType(event),signalId:String(row.signal_id??"")||null,executionId:String(row.id),customerId:ownership.customer_id,accountId:ownership.account_id,payload:{...state,details:telegramText(row,event,state),symbol:row.symbol,provider:"bybit"},destinations:lifecycleAudience({customerId:ownership.customer_id,accountId:ownership.account_id})});
+  await enqueueCanonicalLifecycle(supabase,{eventKey:`${ownership.execution_scope_key}:${lifecycleEventKey(row,event)}`,eventType:canonicalLifecycleType(event),signalId:String(row.signal_id??"")||null,executionId:String(row.id),customerId:ownership.customer_id,accountId:ownership.account_id,payload:{...state,details:safeMonitorDetail(telegramText(row,event,state)),symbol:row.symbol,provider:"bybit"},destinations:lifecycleAudience({customerId:ownership.customer_id,accountId:ownership.account_id})});
   await supabase.from("execution_orders").update({ latest_telegram_event_at: new Date().toISOString() }).eq("id", row.id);
   return true;
 }
@@ -328,15 +329,55 @@ function ownershipFromMonitoredRow(row: Json): EdgeExecutionOwnership {
 }
 
 
+// Called inside the account lease. Keep only the last queued incident on
+// the heartbeat, so another account or a busy lease cannot clear its alert.
+async function bybitMonitorNotice(supabase: SupabaseClient, owner: EdgeExecutionOwnership, heartbeat: Json) {
+  if (heartbeat.monitor_status === 'rejected') return {};
+  const metadata = (heartbeat.metadata ?? {}) as Json;
+  const warnings = Array.isArray(metadata.warnings) ? metadata.warnings : [];
+  const unsafe = Number(heartbeat.protections_missing) > 0 ||
+    warnings.some(w => w?.warning === 'unsafe_untracked_position');
+  const healthy = !unsafe && heartbeat.success === true && heartbeat.monitor_status === 'healthy';
+  const {data, error} = await supabase.from('execution_monitor_heartbeats')
+    .select('metadata->admin_monitor_alert')
+    .eq('provider', 'bybit').eq('environment', owner.environment)
+    .eq('execution_scope_key', owner.execution_scope_key)
+    .in('monitor_status', ['healthy', 'degraded', 'critical_error'])
+    .order('started_at', {ascending:false}).limit(1).maybeSingle();
+  const marker = data?.admin_monitor_alert;
+  const previous = marker && typeof marker === 'object' && !Array.isArray(marker) &&
+    typeof marker.queuedAt === 'string' && typeof marker.issue === 'string'
+    ? {queuedAt:marker.queuedAt, issue:marker.issue} : null;
+  if (healthy && (error || !previous)) return {};
+  const issue = unsafe ? 'Check position protection immediately.' : monitorIssue(heartbeat.errors);
+  const now = Date.now();
+  const carry = previous ? {metadata:{...metadata, admin_monitor_alert:previous}} : {};
+  const elapsed = now - Date.parse(previous?.queuedAt ?? "");
+  if (!healthy && previous?.issue === issue && elapsed >= 0 && elapsed < 600000) return carry;
+  const eventType = healthy ? 'provider_bybit_monitor_recovered' : 'provider_bybit_monitor_failure';
+  const text = healthy ? '✅ Bybit monitor recovered. Account checks passed.'
+    : '🚨 Bybit monitor · ' + (unsafe ? 'CRITICAL' : 'DEGRADED') + '\n' + issue;
+  const [delivery] = await routeTelegramEvent(supabase, {
+    event_id: `${owner.execution_instance_id}:${heartbeat.run_id}`, event_type: eventType,
+    text, source: 'bybit-testnet-monitor', channels: ['admin'], dedupe: true,
+  }).catch(() => []);
+  if (delivery?.status !== 'queued' && delivery?.status !== 'sent') return carry;
+  if (healthy) return {latest_telegram_event:eventType};
+  return {latest_telegram_event:eventType, metadata: {...metadata,
+    admin_monitor_alert:{issue, queuedAt:new Date(now).toISOString()}}};
+}
+
 async function writeMonitorHeartbeat(supabase: SupabaseClient, heartbeat: Json) {
+  const owner = currentEdgeProviderCredential('bybit').ownership;
+  const notice = await bybitMonitorNotice(supabase, owner, heartbeat).catch(() => ({}));
   await supabase.from("execution_monitor_heartbeats").upsert({
-    ...runtimeOwnershipFields(currentEdgeProviderCredential('bybit').ownership),
+    ...runtimeOwnershipFields(owner),
     provider: "bybit",
     trigger_source: String(heartbeat.trigger_source ?? "unknown"),
     is_automatic: heartbeat.is_automatic === true,
     environment: bybitEnvironment() === "live" ? "live" : bybitEnvironment(),
     updated_at: new Date().toISOString(),
-    ...heartbeat,
+    ...heartbeat, ...notice,
   }, { onConflict: "provider,environment,run_id" });
 }
 
@@ -757,7 +798,6 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
     await updateProvider(supabase, { status: "degraded", last_status_at: new Date().toISOString(), last_error: latestError, metadata: { bybit_monitor: { ...stats, run_id: runId, environment: bybitEnvironment(), base_url: bybitBaseUrl(), last_monitor_run_at: startedAt, monitor_health: "degraded", latest_error: latestError } } });
     await supabase.from("execution_account_runtime_proof").upsert({ ...runtimeOwnershipFields(ownership), environment: bybitEnvironment(), monitor_status: "degraded", account_state: { ...stats, latest_error: latestError }, observed_at: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: "execution_scope_key" }).then(() => undefined, () => undefined);
     await supabase.from("execution_settings").update({ bybit_latest_monitor_run_at: startedAt, bybit_latest_monitor_error: latestError, bybit_latest_monitor_result: releaseBybitMonitorLease({ ...stats, last_monitor_run_at: startedAt, monitor_health: "degraded", latest_error: latestError }, "failed", runId, startedAt), updated_at: new Date().toISOString() }).eq("id", 1);
-    await routeTelegramEvent(supabase, { event_id: `provider_bybit_monitor_error:${startedAt}`, event_type: "provider_bybit_monitor_failure", text: `Bybit monitor failure\nFreshness: ${startedAt}\nError: ${latestError}`, source: "bybit-testnet-monitor", channels: ["admin"], dedupe: true, cooldown_minutes: 60 });
     await releaseExecutionLease(supabase, ownership, runId, "failed").catch(() => null);
     return { success: false, provider: "bybit", ownership: ownershipFields(ownership), last_monitor_run_at: startedAt, monitor_health: "degraded", latest_error: latestError, ...stats };
   }
