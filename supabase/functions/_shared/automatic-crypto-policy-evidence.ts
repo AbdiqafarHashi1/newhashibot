@@ -1,3 +1,4 @@
+import {currentEntryTracking} from './demo-entry-evidence.ts';
 import {binanceTestnetFunding} from './binance-demo-sampling.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {currentBinanceSandboxRule} from './automatic-symbol-rules.ts';
@@ -40,7 +41,7 @@ function assembleAiBinanceEvidence(input:Parameters<typeof assembleFlatBinanceEv
  const {account:a,proof:p,tracking:t,policy,symbol,symbolRule:row}=input,raw=p?.account_state,native=input.nativeAi,owner=parseAiExecutionAccountPolicy(a.policy_overrides.ai_execution);
  if(a.provider!=='binance'||a.account_mode!=='PERSONAL'||owner.market!=='crypto'||!['testnet','live'].includes(a.environment))throw Error('AI_BINANCE_VERIFIED_PERSONAL_PROGRAM_REQUIRED');
  if(p.customer_id!==a.customer_id||p.account_id!==a.account_id||p.execution_instance_id!==a.execution_instance_id||p.credential_ref!==a.credential_ref||p.provider!=='binance'||p.environment!==a.environment||p.monitor_status!=='healthy'||!fresh(p.observed_at,now))throw Error('CURRENT_OWNED_CRYPTO_OBSERVATION_REQUIRED');
- if(!native||!Array.isArray(input.trackedOrders)||!Array.isArray(raw.open_binance_positions)||!Array.isArray(raw.open_binance_orders)||raw.multi_assets_margin!==false||raw.provider_account_currency!=='USDT'||!Number.isInteger(input.recentRuntimeFailures)||input.recentRuntimeFailures<0)throw Error('AI_BINANCE_COMPLETE_NATIVE_EVIDENCE_REQUIRED');
+ if(!native?.conversion||!Array.isArray(input.trackedOrders)||!Array.isArray(raw.open_binance_positions)||!Array.isArray(raw.open_binance_orders)||raw.multi_assets_margin!==false||raw.provider_account_currency!=='USDT'||!Number.isInteger(input.recentRuntimeFailures)||input.recentRuntimeFailures<0)throw Error('AI_BINANCE_COMPLETE_NATIVE_EVIDENCE_REQUIRED');
  if(t.execution_account_id!==a.id||t.customer_id!==a.customer_id||t.currency!=='USDT'||t.continuity_state!=='OBSERVED'||Date.parse(t.last_observed_at)!==Date.parse(p.observed_at))throw Error('CONTINUOUS_ACCOUNT_BASELINE_REQUIRED');
  if(policy.provider!=='BINANCE'||policy.account_type!=='PERSONAL'||policy.policy_id!==a.policy_profile_id||policy.policy_version!==a.policy_version)throw Error('CURRENT_POLICY_REQUIRED');
  if(!row||row.provider!=='binance'||row.environment!==a.environment||row.symbol!==symbol||row.status!=='TRADING'||!fresh(row.last_synced_at,now,300000)||row.raw_exchange_info?.quoteAsset!=='USDT'||row.raw_exchange_info?.contractType!=='PERPETUAL')throw Error('CURRENT_SANDBOX_SYMBOL_RULE_REQUIRED');
@@ -64,14 +65,14 @@ function assembleAiBinanceEvidence(input:Parameters<typeof assembleFlatBinanceEv
 export async function prepareAutomaticCryptoEvidence(db:any,loaded:any,now=Date.now()){
  const identity=loaded.account;if(String(identity.provider).toUpperCase()!=='BINANCE')return;
  const owned=await db.from('connected_execution_accounts').select('*').eq('id',identity.id).eq('customer_id',identity.customer_id).single();if(owned.error||!owned.data)throw Error('ACCOUNT_OWNERSHIP_REQUIRED');
- const a=owned.data,tracking=await db.rpc('track_current_provider_risk',{p_customer:a.customer_id,p_account:a.id});if(tracking.error||tracking.data?.state!=='READY')throw Error('ACCOUNT_BASELINE_NOT_READY');
+ const a=owned.data,tracking=await currentEntryTracking(db,a,loaded.ai_demo_signal_mirror);
  const rule=await currentBinanceSandboxRule(db,loaded.signal.symbol,now,fetch,a.environment);
  let nativeAi:AiCryptoNativeInputs|undefined,trackedOrders:any[]|undefined;
  if(isAiExecutionSelected(a)){
   const mirror=aiDemoSignalMirrorScope(a,loaded.ai_demo_signal_mirror,now);
   const [tracked,inputs,funding]=await Promise.all([
    readAiTrackedProtectionOrders(db,a),
-   readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof),
+   readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof,fetch,undefined,undefined,mirror),
    mirror?.provider==='BINANCE'?binanceTestnetFunding(loaded.signal.symbol):null,
   ]);
   trackedOrders=tracked;nativeAi=inputs;

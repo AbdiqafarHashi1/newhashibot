@@ -168,3 +168,23 @@ test('Binance sampling rejects live switches, the Bybit grant, mismatched contra
   assert.ok(a.reasons.length>0,tamper.toString());
  }
 });
+
+for(const provider of ['BINANCE','BYBIT'] as const){
+ test(provider+' demo sizes down inside the first leverage bracket while preserving the signal and stop',async()=>{
+  const f=await mirrorFixture(provider),x=f.evidence,plan=structuredClone(f.plan);
+  const max=500;
+  x.contract.maximum_notional=max;
+  x.context.provider_contract=x.contract;
+  x.ai_evidence.cost.bracketMaximumNotionalAmount=max;
+  const r=await authorize(f),d=r.p_decision;
+  assert.ok(['ALLOW','REDUCE'].includes(d.decision),JSON.stringify(d.reasonCodes));
+  const pos=d.executionIntent.positionPlan;
+  assert.ok(pos.expected_notional<=max&&pos.expected_notional>0);
+  assert.ok(pos.expected_risk_amount<=d.aiAdmission.personalCapital.budget.newEntryRiskAmount);
+  assert.equal(pos.stop_loss,plan.stop);
+  assert.deepEqual(f.plan,plan);
+  assert.equal(r.p_execution_plan.status,'PLANNED');
+  x.contract.maximum_notional=x.context.provider_contract.maximum_notional=x.ai_evidence.cost.bracketMaximumNotionalAmount=0.001;
+  assert.equal((await authorize(f)).p_decision.decision,'BLOCK');
+ });
+}

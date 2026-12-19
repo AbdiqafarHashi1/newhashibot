@@ -2710,7 +2710,8 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, t
           return {outcome:"ACKNOWLEDGED",provider_order_id:identity,provider_position_id:null,provider_timestamp:new Date().toISOString(),raw_status:"CONFIGURATION_VERIFIED",redacted_evidence:{operation},error:null};
         }
         if(plan.provider==="BYBIT"&&["SET_LEVERAGE","VERIFY_PRECONFIGURED_LEVERAGE","SET_MARGIN_MODE","VERIFY_PRECONFIGURED_MARGIN_MODE"].includes(operation)){
-          await applyBybitCertifiedConfiguration(operation,payload,(method,path,params)=>bybitRequest(method,path,params));
+          await applyBybitCertifiedConfiguration(operation,payload,(method,path,params)=>bybitRequest(method,path,params),
+            plan.routing?.environment==='DEMO' && ai?.demoSignalSampling?.provider==='BYBIT');
           return {outcome:"ACKNOWLEDGED",provider_order_id:identity,provider_position_id:null,provider_timestamp:new Date().toISOString(),raw_status:"CONFIGURATION_VERIFIED",redacted_evidence:{operation},error:null};
         }
         if (operation.startsWith("VERIFY_")) return { outcome:"ACKNOWLEDGED", provider_order_id:identity, provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:"VERIFIED_FROM_CERTIFIED_TRUTH", redacted_evidence:{ operation }, error:null };

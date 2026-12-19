@@ -2,7 +2,7 @@ import {collectBybitPages} from './bybit-managed-protection.ts';
 
 type Fields=Record<string,any>;
 type Read=(cursor?:string)=>Promise<Fields>;
-type Options={symbol?:string;oneWay?:boolean;now?:()=>number;maxPages?:number};
+type Options={demo?:boolean;symbol?:string;oneWay?:boolean;now?:()=>number;maxPages?:number};
 function requireTruth(value:unknown,reason:string):asserts value {if(!value)throw Error(reason);}
 const number=(value:unknown):number|null=>(typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))?Number(value):null;
 const positive=(value:unknown)=>{const n=number(value);return n!==null&&n>0;};
@@ -39,6 +39,17 @@ export async function readBybitPositionPages(read:Read,options:Options={}){
    if(prior&&observed){
     requireTruth(!!cursor&&index===0&&lastBoundary===key,'BYBIT_POSITION_NON_BOUNDARY_DUPLICATE');
     const priorSize=number(prior.size),flat=priorSize===0&&size===0;
+    // Bybit Demo can append an uninitialized, empty default slot after
+    // the actual flat record. Only ignore that terminal sentinel, never a
+    // second timestamped record, active exposure, or a protected position.
+    if(options.demo && options.symbol===raw.symbol && options.oneWay && flat &&
+       page.list.length===1 && page.nextPageCursor==='' && raw.seq===-1 &&
+       raw.createdTime==='' && raw.updatedTime==='' && raw.positionStatus==='' &&
+       raw.markPrice==='' && raw.avgPrice==='' && raw.side==='' && prior.side==='' &&
+       prior.positionStatus==='Normal' && positive(prior.createdTime) && positive(prior.updatedTime) &&
+       positive(prior.markPrice) && positive(prior.leverage) && positive(raw.leverage) &&
+       prior.riskId===raw.riskId && positive(raw.riskLimitValue) && raw.riskLimitValue===prior.riskLimitValue &&
+       [prior,raw].every(r=>r.isReduceOnly===false && ['stopLoss','takeProfit','trailingStop','activePrice'].every(k=>absentProtection(r[k]))))continue;
     requireTruth(slot===0&&positive(prior.leverage)&&positive(raw.leverage)&&number(prior.leverage)===number(raw.leverage),'BYBIT_POSITION_BOUNDARY_CONFLICT');
     if(!flat)requireTruth(priorSize!==null&&priorSize>0&&size>0&&priorSize===size&&prior.side===raw.side
      &&number(prior.avgPrice)===number(raw.avgPrice)&&prior.tpslMode===raw.tpslMode

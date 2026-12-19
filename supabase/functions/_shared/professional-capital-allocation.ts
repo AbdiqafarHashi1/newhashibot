@@ -369,7 +369,19 @@ export function calculateCapitalManagerPositionPlan(params: {
       if(!Number.isFinite(observed.contract_multiplier)||observed.contract_multiplier<=0)return null;
       const conversion=cryptoQuoteConversion(observed);if(!finitePositive(conversion))return null;
       contractSize=observed.contract_multiplier;riskPerPriceUnit=contractSize*conversion;
-      quantity=floorToIncrement(Math.min(max,targetRiskAmount/(slDistance*riskPerPriceUnit+(ai?.costPerQuantity??0))),step,observed.quantity_precision);
+      let ceiling=max;
+      if(ai && context.ai_demo_sampling && context.account_type==='PERSONAL' &&
+        ((provider==='BINANCE'&&context.environment==='TESTNET')||(provider==='BYBIT'&&context.environment==='DEMO'))){
+        // A narrow stop can size above the first native bracket. Treat risk
+        // as a ceiling and round down to the affordable whole-plan grid.
+        const limit=Math.min(ai.maximumLeverage,policy.max_leverage_allowed,observed.maximum_leverage);
+        const leverage=ai.minimumLeverage+Math.floor((limit-ai.minimumLeverage)/ai.leverageStep+1e-12)*ai.leverageStep;
+        const unit=signal.entry_price*riskPerPriceUnit;
+        if(!(leverage>=ai.minimumLeverage&&unit>0))return null;
+        ceiling=Math.min(max,ai.maximumNotionalAmount/unit,observed.maximum_notional*conversion/unit,
+          Math.min(context.free_margin,ai.maximumMarginAmount)/(unit/leverage+ai.costPerQuantity));
+      }
+      quantity=floorToIncrement(Math.min(ceiling,targetRiskAmount/(slDistance*riskPerPriceUnit+(ai?.costPerQuantity??0))),step,observed.quantity_precision);
       expectedNotional=quantity*signal.entry_price*contractSize*conversion;
       if(!Number.isFinite(observed.minimum_notional)||observed.minimum_notional<0||!Number.isFinite(observed.maximum_notional)||observed.maximum_notional<=0||expectedNotional<observed.minimum_notional*conversion||expectedNotional>observed.maximum_notional*conversion)return null;
     }

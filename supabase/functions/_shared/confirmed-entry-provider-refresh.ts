@@ -11,7 +11,7 @@ interface AccountIdentity {
 }
 
 /** Keep a failed provider refresh retryable before the durable account decision. */
-export async function refreshConfirmedEntryProvider(db: any, account: AccountIdentity, clock = Date.now) {
+export async function refreshConfirmedEntryProvider(db: any, account: AccountIdentity, clock = Date.now, force = false) {
   const provider = String(account.provider).toUpperCase();
   if (provider.startsWith('MT5')) return; // The bridge publishes MT5 account evidence independently.
   const endpoint = provider === 'BINANCE' ? 'binance-testnet-monitor'
@@ -35,7 +35,7 @@ export async function refreshConfirmedEntryProvider(db: any, account: AccountIde
   }
 
   const before = await load();
-  if (fresh(before)) return;
+  if (!force && fresh(before)) return;
   const refreshed = await db.functions.invoke(endpoint, {
     headers: internalFunctionHeaders(),
     body: { source: 'confirmed_entry_refresh', customer_id: account.customer_id, account_id: before.account_id },

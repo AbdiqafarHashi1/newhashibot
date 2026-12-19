@@ -1,3 +1,5 @@
+import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
+import {currentEntryTracking} from './demo-entry-evidence.ts';
 import {verifiedBybitRead} from './bybit-signed-settings.ts';
 import {readBybitPositionPages} from './bybit-position-pages.ts';
 import {internalDemoPropForAccount,internalDemoTerms} from './internal-demo-prop.ts';
@@ -75,7 +77,7 @@ function assembleAiBybitEvidence(input:Parameters<typeof assembleFlatBybitEviden
  const ai=assembleAiNativeAccountEvidence({account:a,proof:{...p,currency:'USDT'},tracking:t,policy,context,snapshotId:String(p.id??p.observed_at),ledger,profitCycle:input.profitCycle,hyroReview,exchangePropDay:day,cost,quote:native.quote,management:{schema:'ai-execution-management/v1',version:'1',sourceReference:'native-cloud-ai-manager/v1',kinds:['FULL_TARGET','TP1_THEN_RUNNER'],breakEven:true,maximumHoldingSeconds:86400},orderSummary:orders,balanceCreditAmount:wallet.credit,equityCreditAmount:wallet.credit,accountToUsdRate:wallet.accountToUsdRate,conversionEvidenceId:`bybit-wallet-valuation:${p.id??p.observed_at}`});
  return {customer_id:a.customer_id,execution_account_id:a.id,provider:'BYBIT',symbol,observed_at:p.observed_at,account_context:context,contract_specification:contract,pending_orders:raw.open_orders.length,ai_evidence:ai,routing_policy:{schema_version:'execution-routing-policy/v1',policy_id:a.policy_profile_id,version:a.policy_version,provider:'BYBIT',allowed_environments:[String(a.environment).toUpperCase()],execution_mode:String(a.environment).toUpperCase(),entry_order_type:'MARKET',time_in_force:'GTC',post_only:false,protection_mode:'NATIVE_CONDITIONAL',tp1_quantity_fraction:.5,tp2_quantity_fraction:.5,trigger_reference:'MARK_PRICE',maximum_provider_truth_age_ms:60000},capabilities:{provider:'BYBIT',provider_symbol:symbol,supported_entry_types:['MARKET'],supported_time_in_force:['GTC'],supported_leverage_modes:[contract.leverage_mode],minimum_stop_distance_price:0,supports_reduce_only:true,supports_close_on_trigger:true,supports_post_only:false,leverage_configuration:'SET_BEFORE_ENTRY',margin_mode_configuration:'PRECONFIGURED_ACCOUNT',current_bid:native.quote.bid,current_ask:native.quote.ask,quote_observed_at:native.quote.observedAt}};
 }
-export async function readBybitDemoPolicyInputs(db:any,a:any,symbol:string,request:typeof fetch=fetch){
+export async function readBybitDemoPolicyInputs(db:any,a:any,symbol:string,request:typeof fetch=fetch,approval?:unknown){
  if(a.provider!=='bybit'||!['demo','live'].includes(a.environment)||!/^[A-Z0-9]{3,32}$/.test(symbol))throw Error('BYBIT_DEMO_SCOPE_REQUIRED');
  const secret=await db.rpc('resolve_execution_account_credentials',{p_customer_id:a.customer_id,p_provider:'bybit',p_account_id:a.account_id,p_execution_instance_id:a.execution_instance_id,p_credential_ref:a.credential_ref});
  const row=Array.isArray(secret.data)?secret.data[0]:secret.data;if(secret.error||!row?.api_key||!row?.api_secret)throw Error('OWNED_BYBIT_CREDENTIAL_REQUIRED');const credential={apiKey:row.api_key,apiSecret:row.api_secret};
@@ -85,7 +87,7 @@ export async function readBybitDemoPolicyInputs(db:any,a:any,symbol:string,reque
  };
  const [instruments,positions,accountInfo]=await Promise.all([
   get('/v5/market/instruments-info',{category:'linear',symbol}),
-  readBybitPositionPages(cursor=>get('/v5/position/list',{category:'linear',symbol,...(cursor?{cursor}:{})}),{symbol,oneWay:true}),
+  readBybitPositionPages(cursor=>get('/v5/position/list',{category:'linear',symbol,...(cursor?{cursor}:{})}),{symbol,oneWay:true,demo:aiDemoSignalMirrorScope(a,approval)?.provider==='BYBIT'}),
   get('/v5/account/info',{}),
  ]);
  if(instruments.nextPageCursor||!Array.isArray(instruments.list)||instruments.list.length!==1||positions.list.length!==1)throw Error('BYBIT_UNIQUE_NATIVE_SYMBOL_REQUIRED');
@@ -98,12 +100,11 @@ export async function prepareAutomaticBybitEvidence(db:any,loaded:any,now=Date.n
  // four results are still mandatory before evidence can be persisted.
  const aiSelected=isAiExecutionSelected(a);
  const [tracking,native,trackedOrders,errors]=await Promise.all([
-  db.rpc('track_current_provider_risk',{p_customer:a.customer_id,p_account:a.id}),
-  readBybitDemoPolicyInputs(db,a,loaded.signal.symbol),
+  currentEntryTracking(db,a,loaded.ai_demo_signal_mirror),
+  readBybitDemoPolicyInputs(db,a,loaded.signal.symbol,fetch,loaded.ai_demo_signal_mirror),
   aiSelected?readAiTrackedProtectionOrders(db,a):undefined,
   db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString()),
  ]);
- if(tracking.error||tracking.data?.state!=='READY')throw Error('ACCOUNT_BASELINE_NOT_READY');
  if(errors.error||!Number.isInteger(errors.count))throw Error('SCOPED_RUNTIME_ERRORS_UNAVAILABLE');
  let nativeAi:AiCryptoNativeInputs|undefined,profitCycle:any=null,hyro:any=null;
  if(aiSelected){
@@ -118,7 +119,7 @@ export async function prepareAutomaticBybitEvidence(db:any,loaded:any,now=Date.n
    if(cycle.error||!cycle.data)throw Error('AI_CURRENT_VERIFIED_PROFIT_CYCLE_REQUIRED');profitCycle=cycle.data;
   }
   const baseline=owner.personal_capital?.baselineAt??profitCycle?.baseline_observed_at??tracking.data.tracking.inception_at;
-  nativeAi=await readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof,fetch,baseline,native.instrument);
+  nativeAi=await readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof,fetch,baseline,native.instrument,loaded.ai_demo_signal_mirror);
  }
  const evidence=assembleFlatBybitEvidence({account:a,proof:tracking.data.proof,tracking:tracking.data.tracking,policy:loaded.policy,symbol:loaded.signal.symbol,...native,nativeAi,trackedOrders,profitCycle,hyro,recentRuntimeFailures:errors.count},Date.now());
  const c=evidence.contract_specification,stamp=new Date().toISOString();const cache=await db.from('provider_symbol_cache').upsert({provider:'bybit',environment:a.environment,symbol:c.symbol,status:'TRADING',tick_size:c.tick_size,step_size:c.quantity_step,qty_step:c.quantity_step,min_qty:c.minimum_quantity,min_notional:c.minimum_notional,base_asset:native.instrument.baseCoin??null,quote_asset:'USDT',raw_exchange_info:native.instrument,last_synced_at:stamp,updated_at:stamp},{onConflict:'provider,symbol'});if(cache.error)throw Error('BYBIT_NATIVE_RULE_PERSISTENCE_REQUIRED');
