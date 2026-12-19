@@ -20,7 +20,7 @@ async function setup(){
   create function hashibot_private.telegram_event_content_categories_before_ai_opportunities(text,jsonb) returns text[] language sql as $$select array['preserved']$$;
   create table subscriber_lifecycle_media(id int primary key,template_version text default 'lifecycle-png/v2' constraint subscriber_lifecycle_media_template_version_check check(template_version in('lifecycle-png/v1','lifecycle-png/v2')),state text,last_error text,lease_token uuid,lease_expires_at timestamptz,updated_at timestamptz);
   insert into subscriber_lifecycle_media(id,template_version,state) values(1,'lifecycle-png/v2','SENT'),(2,'lifecycle-png/v2','SENDING'),(3,'lifecycle-png/v2','UNCERTAIN'),(4,'lifecycle-png/v2','PENDING');`);
- await db.exec(readFileSync(migration,'utf8').replaceAll('clock_timestamp()','fixture_now()'));
+ await db.exec(readFileSync(migration,'utf8').replaceAll('clock_timestamp()','fixture_now()').replaceAll('random()','0.0'));
  const rows=async(sql:string,args:any[]=[]) => (await db.query<any>(sql,args)).rows;
  const make=async(editorial:any,destination='vip_crypto')=>{
   const [w]=await rows("insert into signal_publication_work(entity_id,event_type,destination) values(gen_random_uuid(),'EDITORIAL',$1) returning *",[destination]);
@@ -61,6 +61,48 @@ test('rolling invitation caps and normal trade priority remain enforced for paid
   await rows('delete from telegram_editorial_slots');
   await rows("insert into signal_publication_work(entity_id,event_type,destination,status,next_attempt_at) values(gen_random_uuid(),'AI_OPPORTUNITY','vip_crypto','pending',fixture_now())");
   const held=await reserve(w);assert.equal(held.allowed,false);assert(Date.parse(held.next_attempt_at)>=Date.parse('2026-12-19T13:40:00Z'));
+ }finally{await db.close();}
+});
+
+test('first program invitation waits for the exact rolling day, reserves once and retains ordinary invitation limits',async()=>{
+ const {db,rows,make,reserve}=await setup();try{
+  await db.exec("set fixture.at='2026-12-19T13:04:00Z'");
+  await rows("insert into telegram_editorial_slots(work_id,destination,eligible_at,granted_at,includes_invitation) values(gen_random_uuid(),'free','2026-12-18T13:09:02.019521Z','2026-12-18T13:09:02.019521Z',true)");
+  const p=invitationPublication('free',new Date('2026-12-19T13:04:00Z'),2),w=await make(p,'free');
+  const held=await reserve(w);assert.equal(held.allowed,false);assert.equal(held.terminal,undefined);assert.equal(held.reason,'INVITATION_DAILY_ALLOWANCE_WAIT');
+  assert.equal((await rows("select $1::timestamptz='2026-12-19T13:09:02.019521Z'::timestamptz exact",[held.next_attempt_at]))[0].exact,true);
+  assert.deepEqual(await reserve(w),held,'repeated deferral keeps one immutable slot');
+  await db.exec("set fixture.at='2026-12-19T13:09:02.019520Z'");assert.equal((await reserve(w)).allowed,false,'a microsecond early is still inside the rolling day');
+  const ordinary=await make({...p,content_id:'ordinary:invitation'},'free');assert.equal((await reserve(ordinary)).reason,'INVITATION_DAILY_ALLOWANCE_REACHED');
+  await db.exec("set fixture.at='2026-12-19T13:09:02.019521Z'");
+  assert.equal((await reserve(w)).allowed,true);assert.equal((await reserve(w)).allowed,true,'same work reuses its grant');
+  const [grant]=await rows("select count(*)::int n,min(granted_at) granted_at from telegram_editorial_slots where work_id=$1",[w.id]);
+  assert.equal(grant.n,1);assert.equal(new Date(grant.granted_at).toISOString(),'2026-12-19T13:09:02.019Z');
+  const duplicate=await make({...p,content_id:p.content_id+':duplicate'},'free');
+  assert.deepEqual(await reserve(duplicate),{allowed:false,terminal:true,reason:'INVITATION_DAILY_ALLOWANCE_REACHED'},'a second same-day grant cannot fit before expiry');
+  assert.equal((await rows("select count(*)::int n from telegram_editorial_slots where destination='free' and granted_at>'2026-12-18T13:09:02.019521Z'::timestamptz"))[0].n,1);
+ }finally{await db.close();}
+});
+
+test('daily invitation waits preserve expiry, weekly allowance and later trade priority',async()=>{
+ const {db,rows,make,reserve}=await setup();try{
+  await db.exec("set fixture.at='2026-12-19T13:04:00Z'");
+  const p=invitationPublication('vip',new Date('2026-12-19T13:04:00Z'),2);
+  await rows("insert into telegram_editorial_slots(work_id,destination,eligible_at,granted_at,includes_invitation) values(gen_random_uuid(),'vip_crypto','2026-12-18T13:09:00Z','2026-12-18T13:09:00Z',true)");
+  for(const expiry of ['2026-12-19T13:09:00Z','2026-12-19T13:08:00Z']){
+   const expired=await make({...p,expires_at:expiry});
+   assert.deepEqual(await reserve(expired),{allowed:false,terminal:true,reason:'INVITATION_DAILY_ALLOWANCE_REACHED'});
+  }
+  const w=await make(p);assert.equal((await reserve(w)).reason,'INVITATION_DAILY_ALLOWANCE_WAIT');
+  for(const days of [2,4])await rows("insert into telegram_editorial_slots(work_id,destination,eligible_at,granted_at,includes_invitation) values(gen_random_uuid(),'vip_crypto',fixture_now()-$1::int*interval '1 day',fixture_now()-$1::int*interval '1 day',true)",[days]);
+  assert.deepEqual(await reserve(w),{allowed:false,terminal:true,reason:'INVITATION_WEEKLY_ALLOWANCE_REACHED'},'a deferred edition rechecks all three prior weekly grants');
+  await rows("delete from telegram_editorial_slots where granted_at<fixture_now()-interval '1 day'");
+  await rows("insert into signal_publication_work(entity_id,event_type,destination,status,next_attempt_at) values(gen_random_uuid(),'AI_OPPORTUNITY','vip_crypto','pending',fixture_now())");
+  const tradeHold=await reserve(w);assert.equal(tradeHold.allowed,false);assert.equal(tradeHold.reason,'INVITATION_DAILY_ALLOWANCE_WAIT');
+  assert.equal(Date.parse(tradeHold.next_attempt_at),Date.parse('2026-12-19T13:34:00Z'),'trade priority may defer beyond the daily allowance');
+  await rows("update signal_publication_work set status='suppressed' where event_type='AI_OPPORTUNITY'");
+  await db.exec("set fixture.at='2026-12-19T13:09:00Z'");assert.equal((await reserve(w)).allowed,false,'daily allowance does not erase the later trade slot');
+  await db.exec("set fixture.at='2026-12-19T13:34:00Z'");assert.equal((await reserve(w)).allowed,true);
  }finally{await db.close();}
 });
 

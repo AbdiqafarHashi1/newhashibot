@@ -240,7 +240,8 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
   if(saved?.state!=='SAVED'){results.push({id:row.id,status:saved?.state??'HELD'});continue;}
   await data(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:row.id}),'AI_OPPORTUNITY_PUBLICATION_UNAVAILABLE');
   // Persisted source admission is mandatory; the execution projection has its own current account authorization.
-  if(entriesAllowed&&advanced.state.status==='ACTIVE'&&row.mode==='PUBLISH'){
+  const executionSource=plan.origin==='AI_ORIGIN'||plan.source.source===BYBIT_SOURCE&&plan.source.provider==='BYBIT'&&plan.source.instrumentType==='USDT_PERPETUAL'&&plan.decision?.schema==='bybit-decision/v1';
+  if(executionSource&&entriesAllowed&&advanced.state.status==='ACTIVE'&&row.mode==='PUBLISH'){
    const projection=await data(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:row.id,p_plan_hash:row.plan_hash}),'AI_OPPORTUNITY_EXECUTION_PROJECTION_UNAVAILABLE');
    const n=typeof projection==='number'?projection:Number(projection?.projected_count??projection?.projected??0);if(Number.isInteger(n)&&n>0)projected+=n;
   }

@@ -13,6 +13,8 @@ import {resolveSignalRuntimeSettings} from '../../supabase/functions/_shared/sig
 import {watchAiOpportunities} from '../../supabase/functions/_shared/ai-opportunity-runtime.ts';
 import {opportunityPolicy} from './aiOpportunity.fixtures.ts';
 import {loadAiOpportunitySourceQuote} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
+import {assertAiExecutionLineage} from '../../supabase/functions/_shared/ai-execution-admission.ts';
+import {authorizationFixture} from './authorization.fixtures.ts';
 
 const CREATED=SOURCE_AT+120000,ENTRY=SOURCE_AT+150000;
 async function rehash(plan:AiOpportunityPlan){plan.provenance.planHash='';plan.provenance.planHash=await aiOpportunityHash(plan);return plan;}
@@ -34,10 +36,14 @@ function quote(plan:AiOpportunityPlan,at=ENTRY):StrategyGptQuote{return {source:
 function costs(plan:AiOpportunityPlan):StrategyGptCostProof{return {schema:'strategy-gpt-cost-proof/v1',candidateHash:plan.collaboration!.candidateHash,costEvidenceId:'configured-oanda-cost-policy:v1',roundTripFeeBps:0,slippageBps:1,fundingBps:0,spreadReserveFraction:0.5,minimumNetRewardR:1};}
 function nativeQuote(at=ENTRY,bid=99.5,ask=99.51){return bybitBook(bybitContract('BTCUSDT',instrument('BTCUSDT')),{...ticker('BTCUSDT',at),bid1Price:String(bid),ask1Price:String(ask),markPrice:String(bid)},at,at);}
 
-test('strategy origin requires its actual context binding and never impersonates AI origin or account management',async()=>{
+test('strategy origin requires its actual context binding; management conversion grants no account authority',async()=>{
  const p=await strategyPlan();validateAiOpportunityPlan(p);assert(await verifyAiOpportunityPlanHash(p));
  assert.equal(p.provenance.generatedAt,iso(SOURCE_AT-1790000));assert.equal(p.collaboration!.contextAsOf,iso(SOURCE_AT-1800000));assert.equal(aiOpportunityPlanCreatedAt(p),CREATED);
- assert.throws(()=>aiManagementForOpportunity(p),/AI_STRATEGY_GPT_SIGNAL_ONLY/);
+ const before=structuredClone(p),management=aiManagementForOpportunity(p);
+ assert.equal(management.planHash,p.provenance.planHash);assert.equal(management.opportunityId,p.id);assert.equal(management.kind,'FULL_TARGET');assert.deepEqual(p,before);
+ const native=await strategyPlan(true),ordinary=await authorizationFixture('BYBIT','crypto');
+ ordinary.evidence.ai_opportunity={plan:native,state:initialAiOpportunityState(native,nativeQuote(),ENTRY)};
+ await assert.rejects(assertAiExecutionLineage(ordinary.evidence,ENTRY),/AI_STRATEGY_GPT_SIGNAL_ONLY/,'ordinary Bybit admission still requires the private demo approval');
  const legacy=await opportunity();validateAiOpportunityPlan(legacy);assert(aiManagementForOpportunity(legacy));
  for(const change of [
   (x:any)=>delete x.collaboration,(x:any)=>x.origin='AI_ORIGIN',(x:any)=>x.collaboration.contextDecision='REJECT',
@@ -222,6 +228,7 @@ async function nativeWatcherFixture(options:{cached?:boolean;blockedForMs?:numbe
    if(name==='save_ai_market_context'){Object.assign(market.windows,structuredClone(args.p_windows));Object.assign(market.health,structuredClone(args.p_health));return {data:null,error:null};}
    if(name==='advance_ai_opportunity'){row.state=args.p_state;row.status=args.p_state.status;row.version=args.p_state.version;return {data:{state:'SAVED'},error:null};}
    if(name==='publish_ai_opportunity_events')return {data:1,error:null};
+   if(name==='project_ai_opportunity_for_execution')return {data:0,error:null};
    throw Error('UNEXPECTED_RPC:'+name);
   }};
  const fetcher:typeof fetch=async url=>{
@@ -239,8 +246,11 @@ test('native watcher respects shared cooldown, persists a repairable gap, and re
  const f=await nativeWatcherFixture({blockedForMs:60000}),original=structuredClone(f.plan),health=structuredClone(f.market.health);
  const held=await f.run();assert.equal(held.projected,0);assert.equal(f.requests.length,0);assert.equal(f.row.status,'ACTIVE');
  assert.equal(f.row.state.holdReason,'AI_OPPORTUNITY_SOURCE_UNAVAILABLE');assert.deepEqual(f.market.health,health);
- f.setNow(f.clock()+60001);await f.run();assert.equal(f.requests.length,1);assert.equal(f.row.state.holdReason,null);assert.equal(f.row.status,'ACTIVE');
- assert.deepEqual(f.plan,original);assert.deepEqual(f.market.health,health);assert(!f.calls.some(c=>/project|execution|admit/.test(c.name)));
+ f.setNow(f.clock()+60001);const resumed=await f.run();assert.equal(f.requests.length,1);assert.equal(f.row.state.holdReason,null);assert.equal(f.row.status,'ACTIVE');
+ assert.deepEqual(f.plan,original);assert.deepEqual(f.market.health,health);assert.equal(resumed.projected,0,'projection RPC retains SQL account/expiry authority');
+ const projections=f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution');assert.ok(projections.length>0);
+ assert(projections.every(c=>c.args.p_opportunity_id===f.plan.id&&c.args.p_plan_hash===f.plan.provenance.planHash));
+ assert(!f.calls.some(c=>/^(?:admit_|commit_production_account_authorization)/.test(c.name)));
 });
 
 test('native watcher reuses exact cached windows during cooldown and persists a new rate hold with no candle writes',async()=>{

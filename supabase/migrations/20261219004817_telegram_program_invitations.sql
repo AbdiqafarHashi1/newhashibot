@@ -25,7 +25,7 @@ end$$;
 create or replace function public.reserve_editorial_channel_slot(p_work uuid,p_lease uuid)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare w public.signal_publication_work; slot public.telegram_editorial_slots; program public.signal_editorial_program;
- due timestamptz; recent timestamptz; now_at timestamptz:=clock_timestamp();day_start timestamptz; local_clock timestamp;
+ due timestamptz; recent timestamptz; invitation_due timestamptz; now_at timestamptz:=clock_timestamp();day_start timestamptz; local_clock timestamp;
  e jsonb; used integer; allowed_count integer; invitation boolean; scout_verified boolean:=false; source_proof jsonb;
  program_edition boolean:=false;weekend_notice boolean:=false;close_notice boolean:=false;invitation_edition boolean:=false;
  ny_clock timestamp;friday date;expected_close timestamptz;expected_review timestamptz;expected_reopen timestamptz;expected_id text;
@@ -93,7 +93,13 @@ begin
   select count(*) into used from public.telegram_editorial_slots where destination=w.destination and granted_at>=day_start and granted_at<day_start+interval '1 day';
   if used>=allowed_count then return jsonb_build_object('allowed',false,'terminal',true,'reason','EDITORIAL_DAILY_ALLOWANCE_REACHED');end if;
   if invitation and exists(select 1 from public.telegram_editorial_slots where destination=w.destination and granted_at>=now_at-interval '24 hours' and includes_invitation) then
-   return jsonb_build_object('allowed',false,'terminal',true,'reason','INVITATION_DAILY_ALLOWANCE_REACHED');end if;
+   select max(granted_at)+interval '24 hours' into invitation_due from public.telegram_editorial_slots
+    where destination=w.destination and includes_invitation;
+   -- A fixed program edition may wait for its rolling allowance, never bypass
+   -- it or survive past expiry. Other invitation policies remain unchanged.
+   if not invitation_edition or e->>'expires_at' is null or invitation_due>=(e->>'expires_at')::timestamptz then
+    return jsonb_build_object('allowed',false,'terminal',true,'reason','INVITATION_DAILY_ALLOWANCE_REACHED');end if;
+  end if;
   if invitation and (select count(*) from public.telegram_editorial_slots where destination=w.destination and granted_at>=now_at-interval '7 days' and includes_invitation)>=3 then
    return jsonb_build_object('allowed',false,'terminal',true,'reason','INVITATION_WEEKLY_ALLOWANCE_REACHED');end if;
  end if;
@@ -102,7 +108,7 @@ begin
   due:=greatest(case when scout_verified or close_notice then now_at else now_at+interval '2 minutes'+random()*interval '10 minutes' end,coalesce(due,now_at));
   insert into public.telegram_editorial_slots(work_id,destination,eligible_at,content_type,includes_invitation) values(p_work,w.destination,due,e->>'content_type',invitation) returning * into slot;
  end if;
- due:=slot.eligible_at;
+ due:=greatest(slot.eligible_at,coalesce(invitation_due,slot.eligible_at));
  select max(granted_at)+interval '2 hours' into recent from public.telegram_editorial_slots where destination=w.destination and work_id<>p_work;
  due:=greatest(due,coalesce(recent,due));
  select max(updated_at)+interval '2 hours' into recent from public.signal_publication_work where destination=w.destination and event_type='EDITORIAL' and status='sent' and id<>p_work;
@@ -111,7 +117,11 @@ begin
  due:=greatest(due,coalesce(recent,due));
  if exists(select 1 from public.signal_publication_work where destination=w.destination and event_type<>'EDITORIAL' and status in('pending','processing','failed') and next_attempt_at<=now_at+interval '30 minutes' and attempt_count<5) then due:=greatest(due,now_at+interval '30 minutes');end if;
  if e->>'expires_at' is not null and due>=(e->>'expires_at')::timestamptz then return jsonb_build_object('allowed',false,'terminal',true,'reason','EDITORIAL_EXPIRES_BEFORE_SLOT');end if;
- if due>now_at then update public.telegram_editorial_slots set eligible_at=due where work_id=p_work;return jsonb_build_object('allowed',false,'next_attempt_at',due);end if;
+ if due>now_at then
+  update public.telegram_editorial_slots set eligible_at=due where work_id=p_work;
+  if invitation_due>now_at then return jsonb_build_object('allowed',false,'next_attempt_at',due,'reason','INVITATION_DAILY_ALLOWANCE_WAIT');end if;
+  return jsonb_build_object('allowed',false,'next_attempt_at',due);
+ end if;
  update public.telegram_editorial_slots set granted_at=coalesce(granted_at,now_at) where work_id=p_work;
  return jsonb_build_object('allowed',true,'next_attempt_at',now_at);
 end$$;

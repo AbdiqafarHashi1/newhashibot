@@ -120,7 +120,9 @@ test('cached candidates are admitted and enqueue only ACTIVE before any paid con
   assert.deepEqual(args.p_plan.consumerProfile.profileIds,[args.p_plan.market==='crypto'?'SIGNAL_CRYPTO':'SIGNAL_FOREX']);assert(await verifyAiOpportunityPlanHash(args.p_plan));}
  assert(f.records.find(r=>r.p_candidate.market==='crypto').p_admission.marketEvidence);
  assert.equal(f.records.find(r=>r.p_candidate.market==='forex').p_admission.marketEvidence,null);
- assert.equal(f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution').length,f.admitted.length);
+ const projections=f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution');
+ assert.equal(projections.length,f.admitted.filter(a=>a.p_plan.source.source===BYBIT_SOURCE).length);
+ assert(projections.every(c=>f.admitted.some(a=>a.p_plan.id===c.args.p_opportunity_id&&a.p_plan.source.source===BYBIT_SOURCE)));
  const drain=f.calls.findIndex(c=>c.name==='drain_ai');assert(drain>0&&drain<refresh);
  assert(f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution').every(c=>f.calls.indexOf(c)<drain));
  assert(!f.calls.some(c=>/begin_ai_opportunity_generation/.test(c.name)));

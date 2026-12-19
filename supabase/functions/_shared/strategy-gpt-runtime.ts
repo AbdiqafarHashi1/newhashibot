@@ -199,7 +199,8 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     if(admitted?.allowed!==true||admitted.opportunity_id!==plan.id){hold(admitted?.reason??'STRATEGY_OPPORTUNITY_ADMISSION_UNCONFIRMED');continue;}
     if(admitted.created===true){out.created++;if(program.mode==='PUBLISH')out.confirmed++;}
     await result(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:plan.id}),'STRATEGY_PUBLICATION_ENQUEUE_FAILED');
-    projected+=Number(await result(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:plan.id,p_plan_hash:plan.provenance.planHash}),'STRATEGY_EXECUTION_PROJECTION_UNAVAILABLE'))||0;
+    if(plan.source.source===BYBIT_SOURCE&&plan.source.provider==='BYBIT'&&plan.source.instrumentType==='USDT_PERPETUAL'&&plan.decision?.schema==='bybit-decision/v1')
+     projected+=Number(await result(db.rpc('project_ai_opportunity_for_execution',{p_opportunity_id:plan.id,p_plan_hash:plan.provenance.planHash}),'STRATEGY_EXECUTION_PROJECTION_UNAVAILABLE'))||0;
    }catch(e){hold(failCode(e));}
   }
   // Share a quote hold before a potentially slow paid context refresh. The

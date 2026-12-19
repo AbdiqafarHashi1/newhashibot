@@ -11,6 +11,10 @@ import { installAdminStopPresentation } from './adminStopPolicy.database.fixture
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',customer='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const migration=readFileSync('supabase/migrations/20261213014035_subscriber_lifecycle_media.sql','utf8');
 const tp1Migration=readFileSync('supabase/migrations/20261213023600_subscriber_tp1_only_media.sql','utf8');
+const channelProgramMigration=readFileSync('supabase/migrations/20261219004817_telegram_program_invitations.sql','utf8');
+// This lifecycle fixture applies the actual media upgrade; editorial scheduling
+// has its own complete migration fixture in channelProgram.database.test.ts.
+const currentMediaTemplateMigration=channelProgramMigration.slice(channelProgramMigration.indexOf('alter table public.subscriber_lifecycle_media'),channelProgramMigration.indexOf('create or replace function hashibot_private.telegram_event_content_categories'));
 const old=readFileSync('supabase/migrations/20261002120000_phase_m_canonical_reporting_validation.sql','utf8');
 const realTextFinish=old.slice(old.indexOf('CREATE OR REPLACE FUNCTION public.finish_canonical_delivery_part'),old.indexOf('CREATE OR REPLACE FUNCTION public.retry_signal_publication_work'));
 const baseline=`
@@ -148,6 +152,7 @@ test('crash after SENDING becomes UNCERTAIN, never an automatic duplicate; accep
 test('current presentation SQL, source renderer, PNG photo transport and receipt persistence complete one lifecycle without production calls',async()=>{
   const db=await createAiOpportunityDatabase();try{
     await installAdminStopPresentation(db);
+    await db.exec(currentMediaTemplateMigration);
     await enabled(db);const seeded=await seed(db);const calls:string[]=[],files=new Map<string,Uint8Array>();let posts=0;
     const queued=(await db.query<any>('select * from subscriber_lifecycle_media')).rows[0];
     assert.equal(queued?.state,'PENDING');assert.equal(queued.template_version,SUBSCRIBER_MEDIA_TEMPLATE);
