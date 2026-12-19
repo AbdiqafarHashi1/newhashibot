@@ -1,4 +1,6 @@
-import {prepareAiExecutionAdmission,aiAdmissionReceipt} from '../_shared/ai-execution-admission.ts';
+import {assertSampleBook} from '../_shared/binance-demo-sampling.ts';
+import {aiDemoSignalMirrorScope} from '../_shared/ai-demo-signal-mirror.ts';
+import {prepareAiExecutionAdmission,aiAdmissionReceipt,type AiExecutionAdmission} from '../_shared/ai-execution-admission.ts';
 import {assertAiCryptoNativeEntryCapacity,assertAiNativeCapacityFresh} from '../_shared/ai-native-entry-capacity.ts';
 import {readAiTrackedProtectionOrders} from '../_shared/crypto-ai-objective-evidence.ts';
 import {isAiExecutionSelected} from '../_shared/ai-execution-account-policy.ts';
@@ -722,7 +724,7 @@ async function diagnoseBybitTestnetConnection(supabase: SupabaseClient): Promise
   return { success: connected, connected, environment: bybitEnvironment(), base_url: bybitBaseUrl(), api_key_source: creds.keySource, api_secret_source: creds.secretSource, latest_error_code: checks.latest_error_code ?? null, latest_error_message: checks.latest_error_message ?? null, current_api_key_status: checks.current_api_key_status, current_provider_status: checks.current_provider_status, account_reachable: checks.account_reachable === true, wallet_reachable: checks.wallet_reachable === true, linear_instruments_reachable: checks.linear_instruments_reachable === true, order_creation_allowed: checks.order_creation_allowed === true, auth_ok: checks.auth_ok === true, balances_ok: checks.balances_ok === true, positions_ok: checks.positions_ok === true, orders_ok: checks.orders_ok === true, safe_for_test_order: safeForTestOrder, missing_permissions: missingPermissions, error_reason: errorReason || null, checks, balances: balancesPayload, positions: positionsPayload, open_orders: openOrdersPayload };
 }
 
-async function binanceRequest<T>(method: "GET" | "POST" | "DELETE", path: string, params: Record<string, string | number | boolean> = {}, signed = false): Promise<T> {
+async function binanceRequest<T>(method: "GET" | "POST" | "DELETE", path: string, params: Record<string, string | number | boolean> = {}, signed = false, onSubmit?:()=>void): Promise<T> {
   let apiKey = "";
   let apiSecret = "";
   if (signed) {
@@ -739,6 +741,7 @@ async function binanceRequest<T>(method: "GET" | "POST" | "DELETE", path: string
   let qs = stringifyParams(allParams);
   if (signed) qs += `&signature=${await hmacSha256Hex(apiSecret, qs)}`;
   const url = `${baseUrl}${path}${qs ? `?${qs}` : ""}`;
+  onSubmit?.();
   const res = await fetch(url, { method, redirect: "error", headers: apiKey ? { "X-MBX-APIKEY": apiKey } : undefined, signal: AbortSignal.timeout(10000) });
   const data = await res.json().catch(() => ({})) as T & { msg?: string; code?: number };
   if (!res.ok) throw new BinanceApiError(path, res.status, data.msg ?? res.statusText, data.code);
@@ -2685,7 +2688,7 @@ class SupabaseCertifiedEvents implements AppendOnlyExecutionEventStore {
 }
 
 type EntryTiming={request_started_at?:string;acknowledged_at?:string};
-function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, timing:EntryTiming={}): ExactProviderTransport {
+function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, timing:EntryTiming={}, ai?:AiExecutionAdmission|null): ExactProviderTransport {
   const clean = (payload: Readonly<Record<string, unknown>>) => {
     const native:Record<string,string|number|boolean>={};
     for(const [key,value] of Object.entries(payload)){
@@ -2744,7 +2747,17 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, t
             nativeCapacity=capacity.data;
            };
            let bid:number,ask:number;
-           if(plan.provider==='BINANCE'){await verifyCapacity();const quote=await binanceRequest<Json>('GET','/fapi/v1/ticker/bookTicker',{symbol});bid=Number(quote.bidPrice);ask=Number(quote.askPrice)}
+           if(plan.provider==='BINANCE'){
+            const [quote]=await Promise.all([binanceRequest<Json>('GET','/fapi/v1/ticker/bookTicker',{symbol}),verifyCapacity()]);
+            bid=Number(quote.bidPrice);ask=Number(quote.askPrice);
+            if(ai?.demoSignalSampling){
+             const now=Date.now(),current=scopedRule.data,scope=aiDemoSignalMirrorScope(current.account,current.ai_demo_signal_mirror,now);
+             if(!ai.plan||!ai.binanceReference||scope?.provider!=='BINANCE'||scope.environment!=='TESTNET'||
+              stableFingerprint(scope)!==stableFingerprint(ai.demoSignalSampling)||current.ai_entry_current!==true||
+              current.ai_demo_signal_source_current!==true||symbol!==ai.plan.sourceSymbol)throw Error('AI_DEMO_SIGNAL_MIRROR_SCOPE_REQUIRED');
+             assertSampleBook(ai.plan,ai.binanceReference,quote,Number(entryOrder.quantity),now);
+            }
+           }
            else{
             const original=immutableAiManagement(plan)
               ?(plan.strategy_plan.evidence.strategy_specific.ai_origin as {plan:AiOpportunityPlan}).plan:null;
@@ -2790,8 +2803,10 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, t
           if(nativeCapacity)assertAiNativeCapacityFresh(nativeCapacity);
           const native = clean(payload), endpoint = String(native.endpoint ?? "/fapi/v1/order"), method = String(native.method ?? "POST") as "POST"; delete native.endpoint; delete native.method;
           externalOrderAttempted=true;
-          const result = await binanceRequest<Json>(method, endpoint, native, true);
+          const firstEntry=!timing.request_started_at&&plan.orders.some(o=>o.client_order_id===identity&&o.role.startsWith('ENTRY'));
+          const result = await binanceRequest<Json>(method, endpoint, native, true,firstEntry?()=>{timing.request_started_at=new Date().toISOString();}:undefined);
           if (!result.orderId) throw Error("NATIVE_ORDER_ID_UNCONFIRMED");
+          if(firstEntry&&timing.request_started_at)timing.acknowledged_at=new Date().toISOString();
           return { outcome:"ACKNOWLEDGED", provider_order_id:String(result.orderId), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:String(result.status ?? "ACKNOWLEDGED"), redacted_evidence:{ orderId:result.orderId ?? null, status:result.status ?? null }, error:null };
         }
         if (plan.provider === "BYBIT") {
@@ -2940,7 +2955,7 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   await db.from("certified_runtime_events").insert({ event_id:`account-gate:${plan.execution_plan_id}:${plan.routing.account_id}`,execution_plan_id:plan.execution_plan_id,account_id:plan.routing.account_id,event_type:"ACCOUNT_GATE_DECIDED",normalized_status:gate.decision.toLowerCase(),occurred_at:new Date().toISOString(),payload:gate });
   if (gate.decision === "BLOCK") return { success:false, blocker:gate.reasonCodes[0] ?? "account_execution_blocked", gate };
   const timing:EntryTiming={};
-  const transport = exactTransport(db, plan, timing);
+  const transport = exactTransport(db, plan, timing, ai);
   const port = plan.routing.environment==='LIVE'?new ApprovedLiveAdoptionAdapter(plan,transport,(truth as AdoptionTruth).live_permission_verified===true):plan.provider === "BINANCE" ? new BinanceTestnetAdoptionAdapter(plan,transport) : plan.provider === "BYBIT" ? new BybitDemoAdoptionAdapter(plan,transport) : plan.provider === "MT5_PERSONAL" ? new Mt5PersonalDemoAdoptionAdapter(plan,transport) : new Mt5PropDemoAdoptionAdapter(plan,transport);
   const runAdoption = () => adoptExecutionPlan({ plan, policy, truth, now:new Date().toISOString(), executor_identity:"active-root-executor", attempt_number:1, lease_ms:30_000, claim_store:new SupabaseCertifiedClaims(db,plan), event_store:new SupabaseCertifiedEvents(db), port });
   const adopted = plan.provider === "BINANCE" || plan.provider === "BYBIT"

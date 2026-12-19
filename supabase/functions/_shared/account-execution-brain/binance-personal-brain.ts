@@ -1,3 +1,4 @@
+import {assertAiDemoSamplingScope} from '../ai-demo-signal-mirror.ts';
 /**
  * HashiBot Account Execution Brain — Binance Personal Brain Implementation
  * Phase 4 Binance Personal Account Execution Brain
@@ -47,6 +48,11 @@ export class BinancePersonalBrain implements AccountExecutionBrain {
     context: AccountExecutionContext,
     policy: AccountPolicy
   ): AccountLock | null {
+    if (context.ai_demo_sampling) {
+      assertAiDemoSamplingScope(context.ai_demo_sampling,{accountId:context.account_id,customerId:context.user_id??'',provider:this.provider,environment:context.environment,accountPolicyVersion:policy.policy_version,accountType:context.account_type});
+      if (context.provider !== this.provider) throw Error('AI_DEMO_SIGNAL_MIRROR_SCOPE_REQUIRED');
+      return null;
+    }
     const violations: RuleViolation[] = [];
 
     // 1. Daily Drawdown Violation
@@ -360,7 +366,7 @@ export class BinancePersonalBrain implements AccountExecutionBrain {
     const theoreticalNotional = theoreticalQuantity * signal.entry_price;
     const requiredMargin = theoreticalNotional / effectiveLeverage;
 
-    if (context.free_margin < requiredMargin) {
+    if (!(context.ai_demo_sampling && context.ai_capital) && context.free_margin < requiredMargin) {
       const marginViolation = createRuleViolation({
         rule_id: "rule_binance_insufficient_margin",
         rule_category: "RISK_CAP",
@@ -445,7 +451,7 @@ export class BinancePersonalBrain implements AccountExecutionBrain {
 
     // Safety buffer reduction: if daily drawdown is >= 75% of max daily drawdown cap
     const drawdownThreshold = policy.max_daily_drawdown_pct * 0.75;
-    if (context.daily_drawdown.current_drawdown_pct >= drawdownThreshold) {
+    if (!context.ai_demo_sampling && context.daily_drawdown.current_drawdown_pct >= drawdownThreshold) {
       const safetyScaledRisk = Number((authorizedRiskPct * 0.5).toFixed(6));
       if (safetyScaledRisk < authorizedRiskPct) {
         authorizedRiskPct = Math.min(authorizedRiskPct, safetyScaledRisk);

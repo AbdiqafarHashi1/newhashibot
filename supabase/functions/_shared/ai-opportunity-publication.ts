@@ -34,7 +34,13 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
    const reason=entryHoldReasons[e.reason.split(':')[1]]??'The entry check did not pass this plan’s limits.';
    return `<b>⏸ ENTRY HELD · ${esc(subscriberSymbol(p.sourceSymbol))}</b>\n${reason}\nNo entry activated.\n${esc(p.source.provider)} · ${esc(p.timeframe)} · ${subscriberDisplayTime(e.at,true)}`;
   }
-  return '<b>⚠️ MARKET DATA GAP · '+esc(p.sourceSymbol)+'</b>\n'+esc(p.source.provider)+' · '+esc(p.timeframe)+' · '+subscriberDisplayTime(e.at,true)+'\nCheck source continuity. Reference '+esc(p.id);
+  const cause=e.reason==='AI_OPPORTUNITY_SOURCE_RATE_LIMIT'?'Feed rate limit.':
+    e.reason==='AI_OPPORTUNITY_DATA_GAP'?'Missing candle.':'Fresh candles unavailable.';
+  return [`<b>⚠️ MARKET DATA GAP · ${esc(subscriberSymbol(p.sourceSymbol))}</b>`,
+   `${esc(p.source.provider)} · ${esc(p.timeframe)} · ${subscriberDisplayTime(e.at,true)}`,
+   `${cause} Last verified close ${subscriberDisplayTime(s.lastClosedAt,true)}.`,
+   s.status==='ACTIVE'?'Tracking delayed. No exit confirmed.':'Entry check paused.',
+   'Automatic recheck pending.'].join('\n');
  }
  if(['TP1','TP2','SL','BREAK_EVEN','TIMEOUT'].includes(e.type)&&(s.entryPrice===null||!Number.isFinite(aiTime(s.entryObservedAt))||aiTime(e.at)<aiTime(s.entryObservedAt)))throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  if(['SL','BREAK_EVEN'].includes(e.type)&&(s.status!=='CLOSED'||s.closeReason!==e.type||aiTime(s.closedAt)!==aiTime(e.at)
@@ -62,12 +68,31 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
   ...(p.origin==='STRATEGY_GPT'?['🧠 Strategy + GPT']:[]),
   ...(audience==='free'?['Selected free signal']:[]),'',
   `📍 Entry reference: ${level(s.entryPrice!)}`,`🛑 SL: ${level(p.stop)}`,...targets,'',
-  `⏳ Entry until ${subscriberDisplayTime(publicationEntryDeadline(p,s),true,true)} · max hold ${holding}`,
+  `⏳ Entry until ${subscriberDisplayTime(publicationEntryDeadline(p,s),true,true)}`,
+  `⏱ Time exit ${subscriberDisplayTime(aiTime(s.confirmedAt)+holdMinutes*60000,true)} · max hold ${holding}`,
   ...(p.management.kind==='TP1_THEN_RUNNER'?[`Plan: ${Math.round(p.management.tp1Fraction*10000)/100}% at TP1; ${p.management.breakEvenAfterTp1?'runner stop to entry after TP1.':'original stop stays.'}`]:[]),
   'Skip a missed entry.',stamp,
   ...(payload._signal_upgrade_allowed===true?[signalUpgradeFooter(audience)]:[]),
  ].join('\n');
- const heading:Record<string,string>={TP1:'🎯 TP1 REACHED',TP2:'🏁 TP2 REACHED',SL:'🛑 STOP REACHED',BREAK_EVEN:'🛡 RUNNER STOP REACHED',TIMEOUT:'⌛ HOLDING WINDOW ENDED',INVALIDATED:'🚫 WATCH CANCELLED',EXPIRED:'⌛ WATCH EXPIRED'};
+ if(e.type==='TIMEOUT'){
+  const entry=s.entryPrice!,exit=e.price,at=aiTime(e.at);
+  if(s.status!=='CLOSED'||s.closeReason!=='TIMEOUT'||aiTime(s.closedAt)!==at||aiTime(s.lastClosedAt)!==at||
+   at<aiTime(s.confirmedAt)+holdMinutes*60000||exit===null||!Number.isFinite(exit)||exit<=0||!(entry>0))
+   throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
+  const partial=s.tp1Reached&&p.management.kind==='TP1_THEN_RUNNER';
+  const fraction=partial?p.management.tp1Fraction:0;
+  const move=(p.side==='buy'?1:-1)*100*((exit-entry)*(1-fraction)+(p.tp1-entry)*fraction)/entry;
+  if(!Number.isFinite(move))throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
+  const amount=Math.abs(move),nearFlat=amount<0.01;
+  const display=amount===0?'0%':(move>0?'+':'−')+(amount<0.0001?'&lt;0.0001':amount.toFixed(nearFlat?4:2))+'%';
+  return [`<b>⏱ TIME EXIT · ${symbol} · ${side}</b>`,
+   `${holding} limit reached. Signal closed for all remaining size.`,'',
+   `Entry ${level(entry)} → ${partial?'Runner exit':'Exit'} ${level(exit)}`,
+   ...(partial?[`TP1 ${level(p.tp1)} · ${Math.round(fraction*10000)/100}% of size`]:[]),
+   `${nearFlat?'⚪ Near flat':move>0?'🟢 Gain':'🔴 Loss'} <b>${display}</b> before costs`,
+   'Signal prices only. Check your exchange for fills.',stamp].join('\n');
+ }
+ const heading:Record<string,string>={TP1:'🎯 TP1 REACHED',TP2:'🏁 TP2 REACHED',SL:'🛑 STOP REACHED',BREAK_EVEN:'🛡 RUNNER STOP REACHED',INVALIDATED:'🚫 WATCH CANCELLED',EXPIRED:'⌛ WATCH EXPIRED'};
  const label=e.type==='TP1'&&p.management.kind==='FULL_TARGET'?'🎯 FULL TARGET REACHED':heading[e.type];
  const rows=[`<b>${label} · ${symbol}</b>`,''];
  if(e.type==='INVALIDATED'||e.type==='EXPIRED')rows.push('No entry activated.');

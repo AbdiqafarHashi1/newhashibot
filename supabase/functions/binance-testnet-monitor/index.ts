@@ -11,7 +11,7 @@ import {synchronizeCanonicalMonitor} from '../_shared/canonical-monitor-observat
 import {admitBinanceConditionalOrders,admitProviderPositions} from "../_shared/provider-snapshot-admission.ts";
 import {confirmedProviderClose,stableCloseIdentity} from "../_shared/confirmed-provider-close.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { routeTelegramEvent } from "../_shared/telegram-router.ts";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
 import { persistTradeManagementTruth as upsertTradeManagementTruth, persistTradeManagementTruthRow as upsertTradeManagementTruthRow, persistTradeManagementTruthByIdentity as updateTradeManagementTruthByIdentity } from "../_shared/trade-truth/index.ts";
@@ -29,13 +29,12 @@ const ACTIVE_STATUSES = ["pending_submit", "pending", "entry_submitted", "entry_
 const ENTRY_OPEN_STATUSES = ["NEW", "PARTIALLY_FILLED"];
 const TERMINAL_ORDER_STATUSES = ["CANCELED", "EXPIRED", "EXPIRED_IN_MATCH"];
 
-type SupabaseClient = ReturnType<typeof createClient>;
 type Row = Record<string, unknown> & { id: string; symbol: string; direction: string; status: string; signal_id?: string | null };
 type BinanceOrder = Record<string, unknown> & { orderId?: string | number; algoId?: string | number; status?: string; algoStatus?: string; symbol?: string };
 type BinancePosition = Record<string, unknown> & { symbol?: string; positionAmt?: string; markPrice?: string; unRealizedProfit?: string; unrealizedProfit?: string };
 
 type RowError = { id: string; symbol: string; status: string; error: string; stack?: string; action: string; severity?: "warning" | "critical" };
-type MonitorWarning = { id?: string; symbol?: string; status?: string; warning: string; action: string; source: "row" | "account_sync" | "order_lookup" | "cleanup" };
+type MonitorWarning = { id?: string; symbol?: string; status?: string; warning: string; action: string; source: "execution_settings" | "row" | "account_sync" | "order_lookup" | "cleanup" };
 type MonitorLevel = "healthy" | "completed_with_warnings" | "partial_sync_warning" | "row_errors_only" | "degraded" | "critical_error";
 
 
@@ -401,7 +400,6 @@ function monitorResult(stats: MonitorStats): Record<string, unknown> {
     action: "binance_testnet_monitor",
     monitor_version: MONITOR_VERSION,
     monitor_started: true,
-    monitor_status: stats.monitor_status,
     warnings_count: stats.warnings.length,
     row_errors_count: stats.row_errors.length,
     critical_errors_count: stats.critical_errors.length,
@@ -1878,9 +1876,18 @@ Deno.serve(async (req: Request) => {
     }
     // Entry switches do not disable account observation or protection of existing scoped positions.
     const requested = parsedPayload.payload;
+    const sampling=triggerSource==='approved_binance_testnet_watch';
+    if(sampling){
+      const allowed=await supabase.rpc('binance_sampling_monitor_accounts');
+      if(!requested.customer_id||!requested.account_id||!requested.execution_instance_id||!requested.execution_account_id||
+        allowed.error||!Array.isArray(allowed.data)||!allowed.data.some((a:any)=>a.customer_id===requested.customer_id&&
+        a.account_id===requested.account_id&&a.execution_instance_id===requested.execution_instance_id&&a.execution_account_id===requested.execution_account_id))
+        throw Error('BINANCE_SAMPLE_MONITOR_SCOPE_REQUIRED');
+    }
     if (Boolean(requested.customer_id) !== Boolean(requested.account_id)) throw Error('EXPLICIT_ACCOUNT_SCOPE_REQUIRED');
     let ordersQuery = supabase.from("execution_orders").select("*").eq("execution_provider", "binance")
       .not("execution_scope_key", "is", null).in("status", ACTIVE_STATUSES);
+    if(sampling)ordersQuery=ordersQuery.eq('environment','testnet').eq('execution_instance_id',String(requested.execution_instance_id));
     if (requested.customer_id && requested.account_id) {
       ordersQuery = ordersQuery.eq("customer_id", requested.customer_id).eq("account_id", requested.account_id);
     }
@@ -1897,7 +1904,7 @@ Deno.serve(async (req: Request) => {
         const credential = await resolveEdgeProviderCredential(supabase, ownership);
         if (!await acquireExecutionLease(supabase, ownership, runId)) throw new Error(`monitor_lease_unavailable:${ownership.execution_scope_key}`);
         /* legacy proof pattern: monitorRow(supabase, row, stats) */
-        await withEdgeProviderCredential(credential, () => monitorRow(supabase, row, scopedStats, settings as MonitorSettings, runId));
+        await withEdgeProviderCredential(credential, () => monitorRow(supabase!, row, scopedStats, settings as MonitorSettings, runId));
         await releaseExecutionLease(supabase, ownership, runId, "completed");
       } catch (rowErr) {
         if (ownership) await releaseExecutionLease(supabase, ownership, runId, "failed").catch(() => null);
@@ -1910,7 +1917,7 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
-    const accounts = (await enumerateExecutionAccounts(supabase, "binance")).filter((account) => ['testnet','live'].includes(account.environment)&&(!requested.customer_id||(account.customer_id===requested.customer_id&&account.account_id===requested.account_id)));
+    const accounts = (await enumerateExecutionAccounts(supabase, "binance")).filter((account) => (!sampling||account.environment==='testnet'&&account.execution_instance_id===requested.execution_instance_id)&&['testnet','live'].includes(account.environment)&&(!requested.customer_id||(account.customer_id===requested.customer_id&&account.account_id===requested.account_id)));
     const accountSync = await settleExecutionAccounts(accounts, async (ownership) => {
       const scopedStats=accountStatistics.get(ownership.execution_scope_key)??freshMonitorStats();accountStatistics.set(ownership.execution_scope_key,scopedStats);
       try{const credential = await resolveEdgeProviderCredential(supabase!, ownership);
@@ -1939,16 +1946,16 @@ Deno.serve(async (req: Request) => {
         updated_at: new Date().toISOString(),
       });
       await writeMonitorHeartbeat(supabase, heartbeatFromStats(runId, startedAt, new Date().toISOString(), true, stats, triggerSource, isAutomatic)).catch(() => null);
-      return jsonResponse({ success: true, overall_status: accounts.length === 0 || accountSync.some((result) => result.status === "rejected") ? "DEGRADED" : "PASS", action: "binance_testnet_monitor", monitor_version: MONITOR_VERSION, monitor_started: accounts.length > 0, monitor_status: accounts.length > 0 ? stats.monitor_status : "not_configured", account_configuration: accounts.length > 0 ? "CONFIGURED" : "NOT CONFIGURED", execution_adoption: "EXECUTION DISABLED", configured_account: accounts.length > 0, writes_skipped: accounts.length === 0, first_blocker: accounts.length === 0 ? "No canonical execution-account identity" : null, accounts_total: accounts.length, accounts_fulfilled: accountSync.filter((result) => result.status === "fulfilled").length, accounts_rejected: accountSync.filter((result) => result.status === "rejected").length, global_error: "", run_id: runId, ...stats });
+      return jsonResponse({ success: true, overall_status: accounts.length === 0 || accountSync.some((result) => result.status === "rejected") ? "DEGRADED" : "PASS", action: "binance_testnet_monitor", monitor_version: MONITOR_VERSION, monitor_started: accounts.length > 0, account_configuration: accounts.length > 0 ? "CONFIGURED" : "NOT CONFIGURED", execution_adoption: "EXECUTION DISABLED", configured_account: accounts.length > 0, writes_skipped: accounts.length === 0, first_blocker: accounts.length === 0 ? "No canonical execution-account identity" : null, accounts_total: accounts.length, accounts_fulfilled: accountSync.filter((result) => result.status === "fulfilled").length, accounts_rejected: accountSync.filter((result) => result.status === "rejected").length, global_error: "", run_id: runId, ...stats, monitor_status: accounts.length > 0 ? stats.monitor_status : "not_configured" });
     }
     await writeMonitorHeartbeat(supabase, heartbeatFromStats(runId, startedAt, new Date().toISOString(), true, stats, triggerSource, isAutomatic)).catch(() => null);
-    return jsonResponse({ success: true, overall_status: accounts.length === 0 || accountSync.some((result) => result.status === "rejected") ? "DEGRADED" : "PASS", action: "binance_testnet_monitor", monitor_version: MONITOR_VERSION, monitor_started: accounts.length > 0, monitor_status: accounts.length > 0 ? stats.monitor_status : "not_configured", account_configuration: accounts.length > 0 ? "CONFIGURED" : "NOT CONFIGURED", execution_adoption: "EXECUTION DISABLED", configured_account: accounts.length > 0, writes_skipped: accounts.length === 0, first_blocker: accounts.length === 0 ? "No canonical execution-account identity" : null, accounts_total: accounts.length, accounts_fulfilled: accountSync.filter((result) => result.status === "fulfilled").length, accounts_rejected: accountSync.filter((result) => result.status === "rejected").length, global_error: "", run_id: runId, ...stats });
+    return jsonResponse({ success: true, overall_status: accounts.length === 0 || accountSync.some((result) => result.status === "rejected") ? "DEGRADED" : "PASS", action: "binance_testnet_monitor", monitor_version: MONITOR_VERSION, monitor_started: accounts.length > 0, account_configuration: accounts.length > 0 ? "CONFIGURED" : "NOT CONFIGURED", execution_adoption: "EXECUTION DISABLED", configured_account: accounts.length > 0, writes_skipped: accounts.length === 0, first_blocker: accounts.length === 0 ? "No canonical execution-account identity" : null, accounts_total: accounts.length, accounts_fulfilled: accountSync.filter((result) => result.status === "fulfilled").length, accounts_rejected: accountSync.filter((result) => result.status === "rejected").length, global_error: "", run_id: runId, ...stats, monitor_status: accounts.length > 0 ? stats.monitor_status : "not_configured" });
   } catch (err) {
     const errorMsg = errorMessage(err);
     addCriticalMonitorError(stats, errorMsg);
     stats.monitor_status = "critical_error";
     await safeSettingsUpdate(supabase, { latest_monitor_run_at: new Date().toISOString(), latest_monitor_status: stats.monitor_status, latest_monitor_error: errorMessage(err), latest_sync_error: errorMessage(err), latest_monitor_result: { error: errorMessage(err), monitor_version: MONITOR_VERSION, ...monitorResult(stats) }, updated_at: new Date().toISOString() });
     if (supabase) await writeMonitorHeartbeat(supabase, heartbeatFromStats(runId, startedAt, new Date().toISOString(), false, stats, triggerSource, isAutomatic)).catch(() => null);
-    return jsonResponse({ success: false, action: "binance_testnet_monitor", monitor_version: MONITOR_VERSION, monitor_started: false, monitor_status: stats.monitor_status, global_error: "startup_exception", error: errorMessage(err), run_id: runId, ...stats }, 500);
+    return jsonResponse({ success: false, action: "binance_testnet_monitor", monitor_version: MONITOR_VERSION, monitor_started: false, global_error: "startup_exception", error: errorMessage(err), run_id: runId, ...stats }, 500);
   }
 });

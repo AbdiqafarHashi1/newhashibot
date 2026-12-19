@@ -236,6 +236,11 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
     loaded.feed.book=await reader.bybit.quote(plan.sourceSymbol,true).catch(()=>undefined);
    }
    advanced=advanceAiOpportunity(plan,state,loaded.feed,clock());
+   // Record the actual venue hold on the first diagnostic. Keep the
+   // state reason stable so one ongoing outage cannot spam Admin.
+   if(loaded.feed.error&&plan.source.source===BYBIT_SOURCE&&queue.receipt.reason==='MARKET_RATE_LIMIT'&&queue.receipt.blockedUntil>clock()){
+    for(const e of advanced.events)if(e.type==='DATA_GAP'&&e.reason==='AI_OPPORTUNITY_SOURCE_UNAVAILABLE')e.reason='AI_OPPORTUNITY_SOURCE_RATE_LIMIT';
+   }
   }
   // Keep evaluating the feed on every pass, but an unchanged conditional watch
   // does not need another database version/WAL record just for its check time.

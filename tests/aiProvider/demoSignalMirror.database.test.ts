@@ -12,7 +12,7 @@ import {SOURCE_AT} from '../aiPolicy/aiOpportunity.fixtures.ts';
 async function database(){
  const db=await createStrategyDatabase();
  try{
-  for(const file of ['20261218103000_ai_personal_demo_compound.sql','20261219004806_forex_weekend_entry_policy.sql','20261219004824_admin_demo_signal_mirror.sql'])
+  for(const file of ['20261218103000_ai_personal_demo_compound.sql','20261219004806_forex_weekend_entry_policy.sql','20261219004824_admin_demo_signal_mirror.sql','20261219005708_strategy_funding_horizon_reserve.sql','20261219050645_binance_testnet_signal_sampling.sql'])
    await db.exec(frozen(await readFile('supabase/migrations/'+file,'utf8')));
   return db;
  }catch(e){await db.close();throw e;}
@@ -129,4 +129,43 @@ test('delayed strategy qualification retains its original 90-second publication 
    await clock(admittedAt+90001);assert.equal(await current(),false,'the original admitted quote never becomes current again');
   }finally{await db.close();}
  }
+});
+
+test('Binance requires a separate owner approval and projects once per eligible exchange',async()=>{
+ const db=await database();try{
+  const time=Date.parse('2026-12-19T01:00:00Z'),iso=(t:number)=>new Date(time+t).toISOString();
+  const funding={schema:'binance-testnet-funding/v1',symbol:'BTCUSDT',rate:0.0001,observedAt:iso(0),nextFundingAt:iso(3600000)};
+  const reserve=async(bars:number,f=funding)=>Number((await row(db,'select hashibot_private.ai_binance_testnet_reserve($1,$2,$3) n',[
+   JSON.stringify({market:'crypto',sourceSymbol:'BTCUSDT',timeframe:'5m',maxHoldBars:bars,source:{provider:'BYBIT',source:'BYBIT_LINEAR_KLINES',instrumentType:'USDT_PERPETUAL'},decision:{schema:'bybit-decision/v1',maxFundingBps:2}}),
+   JSON.stringify({binanceFunding:f}),iso(0)])).n);
+  assert.equal(await reserve(11),0);assert.equal(await reserve(12),2);
+  await assert.rejects(reserve(36),/FUNDING_CEILING/);
+  await assert.rejects(reserve(12,{...funding,observedAt:iso(-31000)}),/FUNDING_UNAVAILABLE/);
+  const bybit=await configuredProfileAccount(db),binance=await configuredProfileAccount(db);
+  const configure=(id:string,enabled=true)=>row(db,'select configure_ai_demo_signal_mirror($1,$2,$3,1,$4) result',[owner,id,enabled,'Approved for separate sandbox contract testing']);
+  const status=(id:string)=>row(db,'select admin_ai_demo_signal_mirror_status($1,$2) result',[owner,id]);
+  const monitor=async()=> (await db.query('select execution_account_id from binance_sampling_monitor_accounts()')).rows;
+  await configure(bybit);await configure(binance);
+  await db.query("update connected_execution_accounts set provider='binance',environment='testnet' where id=$1",[binance]);
+  assert.equal((await status(binance)).result.enabled,false);
+  assert.deepEqual(await monitor(),[]);
+  const s=(await configure(binance)).result.scope;
+  assert.equal(s.provider,'BINANCE');assert.equal(s.environment,'TESTNET');
+  assert.deepEqual(await monitor(),[{execution_account_id:binance}]);
+  const packet=await strategyPacket(db),ctx=await completeContext(db,packet);
+  await recordCandidate(db,packet,ctx);const p=await planPacket(packet,ctx);
+  assert.equal((await admit(db,packet.candidate.id,p)).created,true);
+  const project=()=>row(db,'select project_ai_opportunity_for_execution($1,$2) n',[p.plan.id,p.plan.provenance.planHash]);
+  assert.equal((await project()).n,0);
+  await db.query('select publish_ai_opportunity_events($1)',[p.plan.id]);
+  assert.equal((await project()).n,2);assert.equal((await project()).n,0);
+  await configure(binance,false);
+  assert.equal((await row(db,'select ai_account_entry_current($1,$2) ok',[binance,p.plan.id])).ok,false);
+  assert.equal((await row(db,'select ai_account_entry_current($1,$2) ok',[bybit,p.plan.id])).ok,true);
+  await configure(binance);
+  await db.query("update connected_execution_accounts set environment='live' where id=$1",[binance]);
+  assert.deepEqual(await monitor(),[]);
+  assert.equal((await status(binance)).result.enabled,false);
+  await assert.rejects(configure(binance),/SCOPE_REQUIRED/);
+ }finally{await db.close();}
 });
