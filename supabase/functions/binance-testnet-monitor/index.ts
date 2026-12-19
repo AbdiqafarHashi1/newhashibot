@@ -1707,7 +1707,7 @@ async function refreshAccountState(supabase: SupabaseClient, stats: MonitorStats
     latest_monitor_result: monitorResult(stats),
     latest_monitor_error: stats.latest_monitor_error,
     latest_sync_error: stats.latest_sync_error,
-    last_managed_exit_action: stats.last_managed_action,
+    ...(stats.last_managed_action == null ? {} : {last_managed_exit_action: stats.last_managed_action}),
     open_binance_positions: positions,
     open_binance_orders: orders,
     pnl_snapshot: { unrealized_pnl: unrealized, total_margin_balance: totalMargin, total_wallet_balance: totalWallet },

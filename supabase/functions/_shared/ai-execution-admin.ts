@@ -70,7 +70,8 @@ export async function handleAiExecutionAdminAction(db:any,actor:string,body:Reco
   if(!setup||setup.reviewed!==true||typeof setup.reference!=='string'||!setup.reference.trim()||setup.reference.length>1000||setup.baseline_credit_amount!==undefined&&!num(setup.baseline_credit_amount,0,1e9))throw Error('REVIEWED_PROVIDER_BASELINE_REFERENCE_REQUIRED');
   const riskProfile=setup.risk_profile??policy.risk_profile??'STANDARD';
   if(!['STANDARD',AI_PERSONAL_DEMO_RISK_PROFILE].includes(riskProfile))throw Error('AI_ACCOUNT_RISK_PROFILE_INVALID');
-  if(riskProfile===AI_PERSONAL_DEMO_RISK_PROFILE&&(a.account_mode!=='PERSONAL'||String(a.provider).toUpperCase()!=='BYBIT'||a.environment!=='demo'||policy.source!=='AI_ONLY'||policy.market!=='crypto'))throw Error('AI_ACCOUNT_RISK_PROFILE_SCOPE_REQUIRED');
+  const demoVenue=String(a.provider).toUpperCase()==='BYBIT'&&a.environment==='demo'||String(a.provider).toUpperCase()==='BINANCE'&&a.environment==='testnet'&&a.customer_id===actor;
+  if(riskProfile===AI_PERSONAL_DEMO_RISK_PROFILE&&(a.account_mode!=='PERSONAL'||!demoVenue||policy.source!=='AI_ONLY'||policy.market!=='crypto'))throw Error('AI_ACCOUNT_RISK_PROFILE_SCOPE_REQUIRED');
   const personalCapital=a.account_mode==='PERSONAL'?validateAiCapitalLimits(setup.personal_capital):null;
   if(riskProfile===AI_PERSONAL_DEMO_RISK_PROFILE){
    const expected=buildAiPersonalDemoCapitalLimits(personalCapital!.approvedPrincipalAmount,personalCapital!.maximumTradingCapitalAmount);

@@ -32,9 +32,11 @@ export interface AiPersonalDemoStoredAccount {
 /** Checks canonical approval identity and profile limits, never just an opt-in flag. */
 export function assertAiPersonalDemoRiskScope(policy:AiPersonalDemoRiskPolicy,account:AiPersonalDemoStoredAccount):PersonalCapitalApproval{
  const a=policy.personal_capital,s=a?.scope;
+ const venue=account.provider.toUpperCase(),network=account.environment.toUpperCase();
+ const approvedTestnet=venue==='BINANCE'&&network==='TESTNET'&&a?.approvedBy===account.customer_id;
  if(policy.risk_profile!==AI_PERSONAL_DEMO_RISK_PROFILE||policy.source!=='AI_ONLY'||policy.market!=='crypto'||policy.objective!=='PERSONAL_GROWTH'
-  ||account.provider.toUpperCase()!=='BYBIT'||account.environment.toUpperCase()!=='DEMO'||account.account_mode!=='PERSONAL'
-  ||!a||!s||s.accountId!==account.id||s.customerId!==account.customer_id||s.accountType!=='PERSONAL'||s.provider!=='BYBIT'||s.environment!=='DEMO'
+  ||!((venue==='BYBIT'&&network==='DEMO')||approvedTestnet)||account.account_mode!=='PERSONAL'
+  ||!a||!s||s.accountId!==account.id||s.customerId!==account.customer_id||s.accountType!=='PERSONAL'||s.provider!==venue||s.environment!==network
   ||s.accountCurrency!=='USDT'||s.accountPolicyVersion!==account.policy_version||!Number.isSafeInteger(s.capitalPolicyVersion)||s.capitalPolicyVersion<1
   ||![a.approvalId,a.approvedBy,a.baselineId].every(text)||!Number.isFinite(Date.parse(a.approvedAt))||!Number.isFinite(Date.parse(a.baselineAt))
   ||Date.parse(a.baselineAt)>Date.parse(a.approvedAt)||!amount(a.baselineCashBalanceAmount)||a.approvedPrincipalAmount>a.baselineCashBalanceAmount)throw Error('AI_ACCOUNT_RISK_PROFILE_SCOPE_REQUIRED');
@@ -49,6 +51,6 @@ export interface AiPersonalDemoRiskAuthority {
 }
 export function assertAiPersonalDemoRiskAuthority(authority:AiPersonalDemoRiskAuthority,account:{id:string;customerId:string;provider:string;accountType:string;policyVersion:string}):void{
  const c=authority.context;
- if(!c||c.account_id!==account.id||c.user_id!==account.customerId||c.provider!==account.provider||c.account_type!==account.accountType||c.environment!=='DEMO')throw Error('AI_ACCOUNT_RISK_PROFILE_CONTEXT_REQUIRED');
+ if(!c||c.account_id!==account.id||c.user_id!==account.customerId||c.provider!==account.provider||c.account_type!==account.accountType||!(c.environment==='DEMO'||c.provider==='BINANCE'&&c.environment==='TESTNET'))throw Error('AI_ACCOUNT_RISK_PROFILE_CONTEXT_REQUIRED');
  assertAiPersonalDemoRiskScope(authority.policy,{id:account.id,customer_id:account.customerId,provider:account.provider,account_mode:account.accountType,environment:c.environment,policy_version:account.policyVersion});
 }
