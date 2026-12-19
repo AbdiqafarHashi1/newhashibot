@@ -2,7 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
-import {forexWeekendPublication,invitationPublication} from '../../supabase/functions/_shared/signal-channel-program.ts';
+import {forexWeekendPublication} from '../../supabase/functions/_shared/signal-channel-program.ts';
+import type {EditorialPublication} from '../../supabase/functions/_shared/telegram-product.ts';
+
+// These tests rehearse the historical v1 migration, whose ordinary policies the
+// current four-hour campaign must preserve. Freeze its original edition shape.
+function invitationPublication(audience:'free'|'vip',at:Date,version:number):EditorialPublication {
+ const day=new Date(+at+3*3600000).toISOString().slice(0,10),id=`channel-program:v1:invitation:${day}:${audience}`;
+ return {content_id:id,dedupe_key:id,content_type:audience==='vip'?'EXECUTION_INVITATION':'VIP_INVITATION',audience,
+  title:'Review your access',sections:[{body:'Choose the access and settings that fit your routine.'}],
+  source_type:'HUMAN_APPROVED',source_ids:['channel-program:v1:invitation',`signal-program:${version}`],
+  generated_at:`${day}T13:00:00.000Z`,expires_at:`${day}T17:00:00.000Z`,market_scope:['all'],evidence_class:'RESEARCH',author_type:'ADMIN',
+  requires_approval:true,approval_state:'APPROVED',compliance_state:'APPROVED',includes_invitation:true};
+}
 
 const migration='supabase/migrations/20261219004817_telegram_program_invitations.sql';
 async function setup(){

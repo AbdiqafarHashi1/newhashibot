@@ -1,4 +1,6 @@
 import {BybitApiOnboarding} from '../../components/operations/BybitApiOnboarding';
+import {AccountSnapshot} from '../../components/operations/AccountSnapshot';
+import {isOwnerPreview} from '../../lib/ownerPreview/state';
 import {Cell47ProviderAccounts} from '../../components/operations/Cell47AccountControls';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AdminLayout } from '../../components/layout/AdminLayout';
@@ -914,10 +916,12 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
     : 'MT5 Operations Workspace';
 
   return (
-    <AdminLayout title={providerTitle} description={`Institutional backend truth, monitoring, protection, risk governor, and demo/testnet execution controls for ${provider.toUpperCase()}`}>
+    <AdminLayout title={providerTitle} description={`Account controls, balances and trade monitoring for ${provider.toUpperCase()}`}>
+      {canonicalAccount&&<div className="mb-6"><AccountSnapshot key={canonicalAccount.id} accountId={canonicalAccount.id} customerId={canonicalAccount.customer_id} admin compactAccount={{...canonicalAccount,runtime_control:canonicalAccount.runtime_control??'UNKNOWN'}} controlsDisabled={acting||isOwnerPreview()} onControlSaved={load}/></div>}
+      <details open={!canonicalAccount||searchParams.has('tab')||undefined} className="min-w-0 rounded-2xl border border-blue-900/50 bg-zinc-950 p-4 sm:p-6"><summary className="cursor-pointer text-sm font-semibold text-blue-200">God Mode · Provider setup, controls &amp; diagnostics</summary><div className="mt-6 min-w-0">
       {provider==='bybit'&&<><BybitApiOnboarding customerId={canonicalAccount?.customer_id} onSaved={load}/><Cell47ProviderAccounts provider="bybit"/></>}
       {/* 1. Sticky Header & Environment Control Bar */}
-      <div className="sticky top-0 z-20 -mx-6 -mt-6 mb-6 border-b border-zinc-800 bg-zinc-950/90 px-6 py-3.5 backdrop-blur-md shadow-2xl">
+      <div className="mb-6 rounded-xl border border-zinc-800 bg-zinc-950/90 p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg font-mono font-bold text-xs uppercase tracking-wider ${
@@ -1036,7 +1040,7 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
 
       {/* Primary Page Navigation Tabs */}
       <div className="mb-6 border-b border-zinc-800">
-        <nav className="-mb-px flex space-x-6 text-sm font-medium">
+        <nav className="-mb-px flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
           {[
             { id: 'overview', label: '1. Overview & Lifecycle', icon: Activity },
             { id: 'positions_orders', label: '2. Positions & Orders Workspace', icon: Layers },
@@ -2442,6 +2446,7 @@ export function ProviderOperationsWorkspace({ provider, mode = 'binance_testnet'
           </div>
         </div>
       )}
+      </div></details>
     </AdminLayout>
   );
 }

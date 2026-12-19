@@ -3,6 +3,10 @@
 export type Venue='BYBIT'|'BINANCE';
 export type MarketReceipt={calls:Record<string,number>;weight:number;blockedUntil:number;failures:number;reason:string|null;lastGood:number};
 const delay=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
+// Both hosts are official Bybit mainnet endpoints. This is transport failover,
+// not a different venue, instrument, price basis, or credential destination.
+// https://bybit-exchange.github.io/docs/v5/guide#authentication
+const BYBIT_PUBLIC_ROOTS=['https://api.bybit.com/v5/market/','https://api.bytick.com/v5/market/'] as const;
 export class PublicMarketQueue{
  readonly receipt:MarketReceipt;
  private tokens=16;
@@ -10,6 +14,8 @@ export class PublicMarketQueue{
  private active=0;
  private waiting:(()=>void)[]=[];
  private probe:Promise<void>|null=null;
+ private bybitBackup=false;
+ private backupSucceeded=false;
  constructor(readonly venue:Venue,readonly fetcher:typeof fetch,readonly clock:()=>number,prior?:Partial<MarketReceipt>,private wait=delay){
   this.updated=clock();
   this.receipt={blockedUntil:prior?.blockedUntil??0,failures:prior?.failures??0,reason:prior?.reason??null,lastGood:prior?.lastGood??0,calls:{},weight:0};
@@ -23,6 +29,8 @@ export class PublicMarketQueue{
   const r=this.receipt;r.lastGood=Math.max(r.lastGood,close);
   if(this.clock()>=r.blockedUntil){r.failures=0;r.reason=null;r.blockedUntil=0;}
  }
+ /** Call only after the consumer validates native evidence. */
+ healthyStatus(){return this.backupSucceeded?'FALLBACK_HEALTHY':'PRIMARY_HEALTHY';}
  private async token(weight:number){
   for(;;){
    const now=this.clock();
@@ -34,7 +42,6 @@ export class PublicMarketQueue{
   }
  }
  async read(path:string,params:URLSearchParams,weight=1){
-  const root=this.venue==='BYBIT'?'https://api.bybit.com/v5/market/':'https://fapi.binance.com/fapi/v1/';
   if(this.active>=4)await new Promise<void>(resolve=>this.waiting.push(resolve));else this.active++;
   let releaseProbe:(()=>void)|undefined;
   try{
@@ -42,30 +49,45 @@ export class PublicMarketQueue{
    // its result and recheck the cooldown before touching the network.
    while(this.probe)await this.probe;
    if(this.receipt.failures>=3)this.probe=new Promise<void>(resolve=>{releaseProbe=resolve;});
+   let transientFailures=0,lastFailure='MARKET_TIMEOUT';
    for(let attempt=0;attempt<3;attempt++){
     await this.token(weight);
-    const r=this.receipt;r.calls[path]=(r.calls[path]??0)+1;r.weight+=weight;
+    const backup=this.venue==='BYBIT'&&this.bybitBackup;
+    const root=this.venue==='BYBIT'?BYBIT_PUBLIC_ROOTS[backup?1:0]:'https://fapi.binance.com/fapi/v1/';
+    const endpoint=backup?'api.bytick.com/'+path:path;
+    const r=this.receipt;r.calls[endpoint]=(r.calls[endpoint]??0)+1;r.weight+=weight;
     let reason='MARKET_TIMEOUT';
     try{
      const res=await this.fetcher(root+path+'?'+params,{method:'GET',redirect:'error',signal:AbortSignal.timeout(6000)});
-     const body=res.ok?await res.json():null;
-     if([403,418,429].includes(res.status)||body?.retCode===10006){
+     let body:any=null;
+     if(res.ok){
+      try{body=await res.json();}catch{
+       this.failed('MARKET_RESPONSE_INVALID');throw Error('MARKET_REQUEST_INVALID');
+      }
+     }
+     if([403,418,429,451].includes(res.status)||body?.retCode===10006){
       const after=res.headers.get('Retry-After')??'';
       const until=/^\d+$/.test(after)?this.clock()+Number(after)*1000:Date.parse(after);
-      const denied=[403,418].includes(res.status);
-      this.failed(denied?'MARKET_ACCESS_DENIED':'MARKET_RATE_LIMIT',Math.max(this.clock()+(denied?600000:60000),Number.isFinite(until)?until:0));
+      const reset=Number(res.headers.get('X-Bapi-Limit-Reset-Timestamp'));
+      const denied=[403,418,451].includes(res.status);
+      this.failed(denied?'MARKET_ACCESS_DENIED':'MARKET_RATE_LIMIT',Math.max(this.clock()+(denied?600000:60000),Number.isSafeInteger(until)?until:0,Number.isSafeInteger(reset)?reset:0));
       throw Error('MARKET_PUBLIC_RESPONSE_UNAVAILABLE');
      }
-     if(res.ok)return body;
+     if(res.ok){if(backup&&body?.retCode===0)this.backupSucceeded=true;return body;}
      reason='MARKET_HTTP_'+res.status;
      if(res.status<500)throw Error('MARKET_REQUEST_INVALID');
     }catch(e){
      if(e instanceof Error&&['MARKET_PUBLIC_RESPONSE_UNAVAILABLE','MARKET_REQUEST_INVALID'].includes(e.message))throw e;
     }
-    this.failed(reason);
+    // Count exhausted logical reads against the circuit. Three concurrent
+    // primary failures must not close it before any official backup can answer.
+    // Every network attempt still uses the same venue token/concurrency budget.
+    if(this.venue==='BYBIT'){transientFailures++;lastFailure=reason;this.bybitBackup=true;}
+    else this.failed(reason);
     if(this.receipt.blockedUntil>this.clock())break;
     if(attempt<2)await this.wait(200*2**attempt+Math.floor(Math.random()*100));
    }
+   if(this.receipt.blockedUntil<=this.clock())for(let i=0;i<transientFailures;i++)this.failed(lastFailure);
    throw Error('MARKET_PUBLIC_RESPONSE_UNAVAILABLE');
   }finally{
    if(releaseProbe){this.probe=null;releaseProbe();}
@@ -84,16 +106,25 @@ export class CandleWindows{
  constructor(private windows:Windows={}){}
  async read(key:string,width:number,now:number,get:(limit:number)=>Promise<string[][]>,validate:(rows:string[][])=>void){
   const open=Math.floor(now/width)*width,entry=this.windows[key],age=entry?(open-entry.open)/width:Infinity;
-  if(age===0){validate(entry.rows);return entry.rows;}
+  let rebuild=false;
+  if(age===0){try{validate(entry.rows);return entry.rows;}catch{rebuild=true;}}
   if(age<0)throw Error('MARKET_WINDOW_CLOCK_SKEW');
   const id=key+':'+open;
   const existing=this.pending.get(id);if(existing)return existing;
   const load=(async()=>{
-   const limit=age<60?age+1:61;
-   const fresh=await get(limit);
-   if(!Array.isArray(fresh)||fresh.length<limit||Number(fresh[0]?.[0])!==open)throw Error('MARKET_CANDLE_DELAY_OR_GAP');
-   const rows=fresh.slice(0,limit).concat(limit===61?[]:entry.rows.slice(1,62-limit));
-   validate(rows);
+   const limit=!rebuild&&age<60?age+1:61;
+   const freshRows=async(count:number)=>{
+    const fresh=await get(count);
+    if(!Array.isArray(fresh)||fresh.length<count||Number(fresh[0]?.[0])!==open)throw Error('MARKET_CANDLE_DELAY_OR_GAP');
+    return fresh.slice(0,count);
+   };
+   let rows=(await freshRows(limit)).concat(limit===61?[]:entry.rows.slice(1,62-limit));
+   try{validate(rows);}catch(error){
+    if(limit===61)throw error;
+    // A corrupt cached suffix may be repaired once using a complete native
+    // window. Never return stale rows when fresh candles are delayed or absent.
+    rows=await freshRows(61);validate(rows);
+   }
    if(Object.keys(this.windows).length>=200&&!this.windows[key])delete this.windows[Object.keys(this.windows)[0]];
    this.windows[key]=this.changed[key]={open,rows};
    return rows;

@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { accountEntryState, accountStage, fleetQueryFilters, fleetScope, tradingWorkspaces } from '../../lib/adminModeWorkspace';
 import { supabase } from '../../lib/supabase';
 import { providerProofUrl } from '../../lib/executionAccounts';
+import { isOwnerPreview } from '../../lib/ownerPreview/state';
 
 type Account = {
   id: string; customer_id: string; provider: string; environment: string; account_mode: string;
@@ -157,10 +158,12 @@ export default function ProviderOverview() {
     </nav>
     {selected && <section aria-label="Selected provider account" className="space-y-4 rounded-2xl border border-blue-900/70 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="break-words text-lg font-bold">{selected.display_label || selected.provider} · {selected.environment}</h2><p className="mt-1 break-all text-xs text-zinc-500">{selected.customer_id} · {selected.id}</p></div><button className="text-sm text-zinc-400" onClick={() => setSelection({ scope: scopeKey, id: '' })}>Close account</button></div>
-      <AccountSnapshot key={selected.id} accountId={selected.id} customerId={selected.customer_id} admin/>
-      {proofUrl && <Link className="inline-block rounded-lg border border-blue-700 px-3 py-2 text-sm font-semibold text-blue-300" to={proofUrl}>Open this account's read-only provider proof →</Link>}
-      <AccountStrategySelection key={`${selected.id}:${JSON.stringify(selected.policy_overrides)}`} account={selected} onSaved={saved}/>
-      <Link className="inline-block text-sm text-blue-300" to={`/admin/customer-fleet?customer=${encodeURIComponent(selected.customer_id)}&account=${encodeURIComponent(selected.id)}`}>Open this account's risk and execution controls →</Link>
+      <AccountSnapshot key={selected.id} accountId={selected.id} customerId={selected.customer_id} admin compactAccount={selected} controlsDisabled={isOwnerPreview()} onControlSaved={saved}/>
+      <details className="rounded-2xl border border-blue-900/50 bg-blue-950/10 p-5"><summary className="cursor-pointer text-sm font-semibold text-blue-200">God Mode · Account configuration</summary><div className="mt-4 space-y-4"><p className="text-xs leading-5 text-zinc-400">Admin controls for this selected account. Saved account policies and provider permissions still govern every trade.</p>
+       {proofUrl && <Link className="inline-block rounded-lg border border-blue-700 px-3 py-2 text-sm font-semibold text-blue-300" to={proofUrl}>Open this account's provider operations &amp; evidence →</Link>}
+       <AccountStrategySelection key={`${selected.id}:${JSON.stringify(selected.policy_overrides)}`} account={selected} onSaved={saved}/>
+       <Link className="inline-block text-sm text-blue-300" to={`/admin/customer-fleet?customer=${encodeURIComponent(selected.customer_id)}&account=${encodeURIComponent(selected.id)}`}>Open this account's risk and execution controls →</Link>
+      </div></details>
     </section>}
     {!pending && !currentError && (!scope.account || selected) && <details className="rounded-2xl border border-zinc-800 p-4">
       <summary className="cursor-pointer font-semibold">Connect another Personal API account</summary>

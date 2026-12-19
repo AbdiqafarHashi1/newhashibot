@@ -1,28 +1,28 @@
 import {editorialDestinations,validateEditorialPublication,type EditorialPublication} from './telegram-product.ts';
 import {checkTelegramContentPolicy,editorialContentCategory,type TelegramPolicyAudience} from './telegram-content-policy.ts';
-import {educationDue,nairobiDay} from './signal-education.ts';
+import {educationDue} from './signal-education.ts';
 import {loadProfessionalSignalProgram,runScheduledEducation} from './professional-signal-program.ts';
 import {forexWeekendPublicationSlot} from './forex-weekend-policy.ts';
 import {subscriberDisplayTime} from './subscriber-copy.ts';
+import {fourHourInvitationSlot,INVITATION_SOURCE} from './invitation-schedule.ts';
 
 export const CHANNEL_PROGRAM_VERSION='channel-program:v1';
-export const invitationDay=(at:Date)=>[2,4,6].includes(new Date(at.getTime()+3*3600000).getUTCDay());
-
-/** Three weekly invitations use the existing 16:00 slot instead of adding posts. */
+/** One immutable invitation every four hours, every day, in each enabled room. */
 export function invitationPublication(audience:'free'|'vip',at:Date,programVersion:number):EditorialPublication {
- const day=nairobiDay(at),contentId=`${CHANNEL_PROGRAM_VERSION}:invitation:${day}:${audience}`;
- const generatedAt=`${day}T13:00:00.000Z`,execution=audience==='vip';
+ const slot=fourHourInvitationSlot(at),contentId=`${INVITATION_SOURCE}:${slot.key}:${audience}`,execution=audience==='vip';
+ const copy=execution?[
+  ['LESS MANUAL ORDER ENTRY','Prefer not to enter each trade yourself? Connect your account and choose your risk settings.','HashiBot sizes eligible orders and manages supported stop and target protection.'],
+  ['MAKE POSITION SIZING MORE CONSISTENT','Manual quantity calculations take time. Set your risk preferences before enabling automated execution.','HashiBot checks eligible orders against your account and provider rules.'],
+  ['SET UP YOUR EXECUTION ROUTINE','Prefer automation alongside your VIP signals? Review execution access and connect your supported account.','Choose your sizing settings and check the connection before enabling your bot.'],
+ ][slot.rotation]:[
+  ['GET THE COMPLETE SIGNAL STREAMS','Free gives you selected signals. VIP includes the Crypto and Forex & Gold streams with clear plans and linked updates.','Review the plans, choose your access and follow the onboarding steps.'],
+  ['KEEP YOUR SIGNAL PLAN TOGETHER','VIP brings the Crypto and Forex & Gold streams together with entry windows, targets and linked lifecycle updates.','Choose the access that fits your routine. Check every signal before acting.'],
+  ['BUILD A CLEARER SIGNAL ROUTINE','Ready for more than the Free selection? Explore the VIP Crypto and Forex & Gold streams.','See the plans and onboarding details before upgrading. Trading can result in losses.'],
+ ][slot.rotation];
  return {content_id:contentId,content_type:execution?'EXECUTION_INVITATION':'VIP_INVITATION',audience,
-  title:execution?'LESS MANUAL ORDER ENTRY':'GET THE COMPLETE SIGNAL STREAMS',
-  sections:execution?[
-   {body:'Prefer not to enter each trade yourself? Connect your account and choose your risk settings.'},
-   {body:'HashiBot sizes eligible orders and manages supported stop and target protection.'},
-   {body:'Check your provider connection before enabling the bot. Trading risk remains.'},
-  ]:[
-   {body:'Free gives you selected signals. VIP includes the Crypto and Forex & Gold streams with clear plans and linked updates.'},
-   {body:'Review the plans, choose your access and follow the onboarding steps.'},
-  ],source_type:'HUMAN_APPROVED',source_ids:[`${CHANNEL_PROGRAM_VERSION}:invitation`,`signal-program:${programVersion}`],
-  generated_at:generatedAt,expires_at:`${day}T17:00:00.000Z`,market_scope:['all'],evidence_class:'RESEARCH',author_type:'ADMIN',
+  title:copy[0],sections:[{body:copy[1]},{body:copy[2]},...(execution?[{body:'Trading risk remains. Market and account checks apply.'}]:[])],
+  source_type:'HUMAN_APPROVED',source_ids:[INVITATION_SOURCE,`signal-program:${programVersion}`],
+  generated_at:slot.generatedAt,expires_at:slot.expiresAt,market_scope:['all'],evidence_class:'RESEARCH',author_type:'ADMIN',
   requires_approval:true,approval_state:'APPROVED',compliance_state:'APPROVED',dedupe_key:contentId,includes_invitation:true};
 }
 
@@ -80,11 +80,8 @@ export async function runScheduledChannelProgram(db:any,at=new Date()){
  const events=[];
  const weekend=forexWeekendPublication(at,program.version);
  if(weekend)events.push({kind:'WEEKEND',...await queueChannelProgramEdition(db,weekend,at)});
- if(educationDue(at)){
-  if(invitationDay(at)){
-   for(const audience of ['vip',...(program.free_enabled?['free']:[])] as ('vip'|'free')[])
-    events.push({kind:'INVITATION',audience,...await queueChannelProgramEdition(db,invitationPublication(audience,at,program.version),at)});
-  }else events.push({kind:'EDUCATION',...await runScheduledEducation(db,at)});
- }
+ for(const audience of ['vip',...(program.free_enabled?['free']:[])] as ('vip'|'free')[])
+  events.push({kind:'INVITATION',audience,...await queueChannelProgramEdition(db,invitationPublication(audience,at,program.version),at)});
+ if(educationDue(at))events.push({kind:'EDUCATION',...await runScheduledEducation(db,at)});
  return {state:events.length?'OBSERVED':'OUTSIDE_PROGRAM_WINDOW',events};
 }

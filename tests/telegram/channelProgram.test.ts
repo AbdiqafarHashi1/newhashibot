@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {forexWeekendPublication,invitationDay,invitationPublication,queueChannelProgramEdition,runScheduledChannelProgram} from '../../supabase/functions/_shared/signal-channel-program.ts';
+import {forexWeekendPublication,invitationPublication,queueChannelProgramEdition,runScheduledChannelProgram} from '../../supabase/functions/_shared/signal-channel-program.ts';
+import {fourHourInvitationSlot,INVITATION_SOURCE} from '../../supabase/functions/_shared/invitation-schedule.ts';
 import {renderEditorialPublication,validateEditorialPublication,editorialDestinations} from '../../supabase/functions/_shared/telegram-product.ts';
 import {editorialContentCategory} from '../../supabase/functions/_shared/telegram-content-policy.ts';
 import {SupabasePublicationStore} from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
@@ -19,10 +20,23 @@ function fixture(){
  return {db,config,calls,editions,mute:()=>{muted=true}};
 }
 
-test('invitations use three weekly slots with short distinct VIP and execution links',()=>{
- const days=[];
- for(let day=14;day<=20;day++){const at=new Date(`2026-12-${day}T13:04:00Z`);if(invitationDay(at))days.push(day);}
- assert.deepEqual(days,[15,17,19]);
+test('invitations have six immutable Nairobi slots every day, including nights and weekends',()=>{
+ const ids=new Set<string>(),titles=new Set<string>();
+ for(let day=14;day<=20;day++)for(const hour of [0,4,8,12,16,20]){
+  const at=new Date(Date.UTC(2026,11,day,hour-3)),slot=fourHourInvitationSlot(at);
+  assert.equal(slot.key,`2026-12-${day}:${String(hour).padStart(2,'0')}`);
+  assert.equal(Date.parse(slot.expiresAt)-Date.parse(slot.generatedAt),4*3600000);
+  const p=invitationPublication('vip',at,2);ids.add(p.content_id);titles.add(p.title);
+  assert.equal(validateEditorialPublication(p,at).valid,true);
+  assert.deepEqual(invitationPublication('vip',new Date(+at+4*3600000-1),2),p);
+  assert.notEqual(invitationPublication('vip',new Date(+at+4*3600000),2).content_id,p.content_id);
+  assert.equal(validateEditorialPublication(p,new Date(+at+4*3600000)).valid,false,'expired slots cannot catch up');
+ }
+ assert.equal(ids.size,42);assert.equal(titles.size,3);
+ assert.throws(()=>fourHourInvitationSlot(new Date('invalid')),/INVALID_INVITATION_TIME/);
+});
+
+test('rotating invitations keep short distinct links and exact source, scope and approval bindings',()=>{
  const at=new Date('2026-12-19T13:04:00Z');
  for(const audience of ['free','vip'] as const){
   const p=invitationPublication(audience,at,2),copy=renderEditorialPublication(p,at);
@@ -30,8 +44,15 @@ test('invitations use three weekly slots with short distinct VIP and execution l
   assert.match(copy,audience==='free'?/href="https:\/\/hashibot.app\/vip"/:/href="https:\/\/hashibot.app\/execution"/);
   assert.doesNotMatch(copy,/netlify|zero delay|guaranteed|maximum profit|risk-free|Source<\/a>/i);assert.ok(copy.length<700);
   assert.deepEqual(p,invitationPublication(audience,new Date('2026-12-19T13:24:00Z'),2));
+  assert.deepEqual(editorialDestinations(p),audience==='free'?['free']:['vip_crypto','vip_forex_gold']);
+  for(const patch of [
+   {source_ids:[]},{source_ids:[INVITATION_SOURCE,'signal-program:2','other']},
+   {market_scope:['crypto']},{source_type:'CANONICAL_RUNTIME'},{author_type:'SYSTEM'},
+   {requires_approval:false},{approval_state:'PENDING'},{includes_invitation:false},
+   {generated_at:'2026-12-19T13:01:00.000Z'},{expires_at:'2026-12-20T13:00:00.000Z'},
+   {dedupe_key:p.content_id+':other'},
+  ])assert.equal(validateEditorialPublication({...p,...patch} as any,at).valid,false,JSON.stringify(patch));
  }
- const bad=invitationPublication('vip',at,2);bad.source_ids=[];assert.equal(validateEditorialPublication(bad,at).valid,false);
 });
 
 test('weekend notices use actual DST policy clocks, no entry call, and only the Forex/Gold channel',()=>{
@@ -71,12 +92,22 @@ test('edition retries preserve evidence and a new approval cannot resend the sam
  f.mute();assert.equal((await queueChannelProgramEdition(f.db,invitationPublication('free',new Date('2026-12-19T13:10:00Z'),2),new Date('2026-12-19T13:10:00Z'))).state,'MUTED');assert.equal(f.calls.length,1);
 });
 
-test('Saturday invitation replaces the education slot and all work respects a paused program',async()=>{
+test('invitations repeat only in new slots, preserve daily education, and respect program controls',async()=>{
  const f=fixture(),at=new Date('2026-12-19T13:04:00Z');
  await runScheduledChannelProgram(f.db,at);await runScheduledChannelProgram(f.db,new Date(+at+300000));
- assert.equal(f.calls.length,3,'one weekend notice plus one Free and one VIP invitation, reused on retry');
- assert.equal(f.calls.some(call=>call.args.p_payload.editorial.content_type==='EDUCATION'),false);
- f.config.enabled=false;assert.equal((await runScheduledChannelProgram(f.db,at)).state,'PROGRAM_PAUSED');assert.equal(f.calls.length,3);
+ assert.equal(f.calls.length,5,'one weekend notice, Free and VIP invitations, and two daily education editions; retry reuses each');
+ assert.equal(f.calls.filter(call=>call.args.p_payload.editorial.content_type==='EDUCATION').length,2);
+ assert.deepEqual(f.calls.find(call=>call.args.p_payload.editorial.content_type==='EXECUTION_INVITATION').args.p_destinations,['vip_crypto','vip_forex_gold']);
+ await runScheduledChannelProgram(f.db,new Date('2026-12-19T17:04:00Z'));assert.equal(f.calls.length,7);
+ f.config.free_enabled=false;await runScheduledChannelProgram(f.db,new Date('2026-12-19T21:04:00Z'));assert.equal(f.calls.length,8,'night edition still runs for both VIP streams');
+ f.config.enabled=false;assert.equal((await runScheduledChannelProgram(f.db,at)).state,'PROGRAM_PAUSED');assert.equal(f.calls.length,8);
+});
+
+test('program approval changes cannot resend an already queued four-hour edition',async()=>{
+ const f=fixture(),at=new Date('2026-12-19T01:04:00Z');
+ assert.equal((await queueChannelProgramEdition(f.db,invitationPublication('vip',at,2),at)).state,'QUEUED');
+ assert.equal((await queueChannelProgramEdition(f.db,invitationPublication('vip',at,3),at)).state,'SUPERSEDED_EDITION');
+ assert.equal(f.calls.length,1);assert.deepEqual(f.calls[0].args.p_destinations,['vip_crypto','vip_forex_gold']);
 });
 
 test('optional signal links need a current room permission; mute and lookup failure keep the signal but remove its link',async()=>{

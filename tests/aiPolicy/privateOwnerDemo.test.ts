@@ -121,7 +121,8 @@ test('private executable source asks canonical projection without invoking a pub
  assert(!execution.calls.some(c=>c.name==='publish_ai_opportunity_events'));
  const failed=await runtimeFixture();failed.setAllowed(true);failed.failPrimary();
  const held=await failed.run();assert.equal(held.reason,'AI_OPPORTUNITY_MULTIFRAME_EVIDENCE_UNAVAILABLE',JSON.stringify(held));
- assert.equal(failed.paid(),0);assert(failed.reads.length>0);assert(failed.reads.every(url=>new URL(url).hostname==='api.bybit.com'));
+ assert.equal(failed.paid(),0);assert(failed.reads.length>0);
+ assert(failed.reads.every(url=>['api.bybit.com','api.bytick.com'].includes(new URL(url).hostname)));
 });
 
 
