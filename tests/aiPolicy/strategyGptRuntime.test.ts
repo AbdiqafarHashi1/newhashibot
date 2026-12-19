@@ -57,11 +57,11 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
 type Options={rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
- nativeFailure?:boolean;nativeRights?:boolean;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
+ nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
 async function fixture(options:Options={}){
- const rows=options.rows??roster,p={...program,...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
+ const rows=options.rows??roster,p={...program,...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],hosts:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
  let at=NOW,forexReads=0,forexQuotes=0,receiptWrites=0;
  const context=options.context==='missing'?undefined:await contextRun(rows,options.context==='old'?NOW-1860000:NOW-600000,options.context==='hold'?'HOLD':'APPROVE',options.context==='empty',p);
  const db={from(table:string){
@@ -85,7 +85,13 @@ async function fixture(options:Options={}){
   throw Error('UNEXPECTED_RPC:'+name);
  }};
  const fetcher:typeof fetch=async url=>{
-  const u=new URL(String(url));requests.push(u.pathname);const symbol=u.searchParams.get('symbol')!,interval=u.searchParams.get('interval');
+  const u=new URL(String(url));requests.push(u.pathname);hosts.push(u.host);const symbol=u.searchParams.get('symbol')!,interval=u.searchParams.get('interval');
+  if(u.host==='api.bybit.com'){
+   if(options.primaryTransportFailure)throw new TypeError('fixture transport unavailable');
+   if(options.primaryStatus)return new Response('',{status:options.primaryStatus});
+   if(options.primaryQuoteStatus&&u.pathname.endsWith('/tickers'))return new Response('',{status:options.primaryQuoteStatus});
+  }
+  if(options.failedSeries===symbol+':'+interval)return Response.json({retCode:0,time:at,result:{category:'linear',symbol,list:[]}});
   if(options.nativeFailure)return Response.json({retCode:10001,time:at,result:{category:'linear',symbol,list:[]}});
   if(options.quoteRateLimit&&u.pathname.endsWith('/tickers'))return new Response('',{status:429,headers:{'Retry-After':'120'}});
   let list:any[];
@@ -105,8 +111,54 @@ async function fixture(options:Options={}){
  };
  const run=()=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,drain:async()=>{calls.push({name:'drain_ai',args:{}})},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
   generate:async(_db,input)=>{generations.push(input);return {response:(await contextRun(rows,at,'APPROVE',false,p)).response,generation:{} as any};}});
- return {run,db,p,context,calls,requests,records,admitted,published,generations,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
+ return {run,db,p,context,calls,requests,hosts,records,admitted,published,generations,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
 }
+
+test('official same-venue backup restores actual Strategy+GPT publication and exact Bybit projection',async()=>{
+ for(const failure of [{primaryStatus:503},{primaryTransportFailure:true}]){
+  const f=await fixture({rows:[roster[0]],...failure,context:'old',claim:true}),out=await f.run();
+  assert.equal(out.created,1,JSON.stringify(out));assert.equal(f.published.length,1);assert.equal(f.generations.length,1);
+  const plan=f.admitted[0].p_plan;assert(await verifyAiOpportunityPlanHash(plan));
+  assert.equal(plan.source.source,BYBIT_SOURCE);assert.equal(plan.source.provider,'BYBIT');assert.equal(plan.source.identity,BYBIT_IDENTITY);
+  assert.equal(plan.source.priceBasis,BYBIT_BASIS);assert.equal(plan.sourceSymbol,'BTCUSDT');
+  assert.equal(f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution').length,1);
+  assert(f.hosts.includes('api.bybit.com'));assert(f.hosts.includes('api.bytick.com'));assert(f.hosts.every(h=>['api.bybit.com','api.bytick.com'].includes(h)));
+  const health=f.calls.filter(c=>c.name==='save_ai_market_context').map(c=>c.args.p_health.BYBIT);
+  assert(health.every(h=>h.status==='FALLBACK_HEALTHY'&&h.reason===null));
+  assert.equal(health[0].calls['api.bytick.com/kline'],3);
+  assert.equal(health.at(-1).calls['api.bytick.com/tickers'],1);assert.equal(health.at(-1).calls['api.bytick.com/instruments-info'],1);
+  assert.equal(health.reduce((n,h)=>n+h.weight,0),f.requests.length);
+  assert(f.generations[0].observations.every(o=>o.source===BYBIT_SOURCE&&o.provider==='BYBIT'&&o.identity===BYBIT_IDENTITY));
+ }
+});
+
+test('access and rate holds never try the official backup or publish from incomplete evidence',async()=>{
+ for(const primaryStatus of [403,429,451]){
+  const f=await fixture({rows:[roster[0]],primaryStatus}),out=await f.run();
+  assert.equal(out.created,0);assert.equal(f.published.length,0);assert.equal(f.hosts.includes('api.bytick.com'),false);
+  const health=f.calls.find(c=>c.name==='save_ai_market_context')!.args.p_health.BYBIT;
+  assert.equal(health.reason,primaryStatus===429?'MARKET_RATE_LIMIT':'MARKET_ACCESS_DENIED');assert(health.blockedUntil>NOW);
+ }
+});
+
+test('late fresh-quote failover preserves publication and checkpoints backup status without recounting candles',async()=>{
+ const f=await fixture({rows:[roster[0]],primaryQuoteStatus:503}),out=await f.run();
+ assert.equal(out.created,1);assert.equal(f.published.length,1);
+ const health=f.calls.filter(c=>c.name==='save_ai_market_context').map(c=>c.args.p_health.BYBIT);
+ assert.equal(health.length,2);assert.equal(health[0].status,'PRIMARY_HEALTHY');assert.equal(health[1].status,'FALLBACK_HEALTHY');
+ assert.equal(health[0].calls.kline,3);assert.equal(health[1].calls.kline,undefined);assert.equal(health[1].calls['api.bytick.com/tickers'],1);
+ assert.equal(health[0].weight+health[1].weight,f.requests.length);assert.equal(health[1].reason,null);
+});
+
+test('a missing instrument/frame leaves unrelated actual candidates and GPT observations available',async()=>{
+ const f=await fixture({failedSeries:'BTCUSDT:5',context:'old',claim:true}),out=await f.run();
+ assert.equal(out.created,1);assert.equal(f.admitted[0].p_plan.market,'forex');assert.equal(f.published.length,1);
+ assert(out.coverage.failed.some(s=>s.startsWith('BTCUSDT:5m:')));assert.equal(out.coverage.available,2);
+ const observations=f.generations[0].observations;
+ assert(!observations.some(o=>o.symbol==='BTCUSDT'&&o.frame==='5m'));
+ assert(observations.some(o=>o.symbol==='BTCUSDT'&&o.frame==='15m'));assert(observations.some(o=>o.symbol==='EURUSD'&&o.frame==='5m'));
+ assert.equal(f.hosts.includes('api.bytick.com'),false,'invalid candle evidence is not a transport outage');
+});
 
 test('cached candidates are admitted and enqueue only ACTIVE before any paid context refresh',async()=>{
  const f=await fixture({context:'old',claim:true}),out=await f.run();

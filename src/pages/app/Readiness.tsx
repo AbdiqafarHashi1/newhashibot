@@ -8,11 +8,13 @@ import {LiveExecutionPermission} from '../../components/operations/LiveExecution
 import {HYRO_INSTANT_PRESET} from '../../../supabase/functions/_shared/hyro-instant-program';
 import {usePreviewViewer} from '../../contexts/OwnerPreviewContext';
 import {supabase} from '../../lib/supabase';
+import {usePortalAccess} from '../../lib/portalAccess';
 type Account={id:string;customer_id:string;display_label:string;provider:string;environment:string;account_mode:string;policy_profile_id:string|null;policy_version:string|null;policy_preset:string;runtime_control:string;execution_enabled:boolean;policy_overrides?:{approved_prop_rules?:{firm_profile?:string};owner_crypto_personal_trial?:{strategy_lineup?:string[];live_consent?:{expires_at:string;maximum_equity:number;maximum_risk_pct:number;demo_account_id:string}}}};
 /** Customers review their accounts and grant/revoke their own live consent.
  * Connection, strategy and risk configuration remain in Admin operations. */
 export default function Readiness(){
  const {subject:user}=usePreviewViewer();const userId=user?.id;
+ const access=usePortalAccess(userId);
  const [accounts,setAccounts]=useState<Account[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true);
  const [reportRevision,setReportRevision]=useState<Record<string,number>>({});const generation=useRef(0);
  const invalidate=useCallback(()=>{generation.current++;},[]);
@@ -33,18 +35,15 @@ export default function Readiness(){
   await load();setReportRevision(current=>({...current,[accountId]:(current[accountId]??0)+1}));
  }
  return <AppLayout><main className="mx-auto max-w-6xl space-y-6 p-4 text-zinc-100 sm:p-8">
-  <header><h1 className="text-3xl font-bold">My trading accounts</h1><p className="mt-2 text-zinc-400">View your account, assigned trading policy, positions and results. Your administrator manages connections, strategies and risk settings. You can authorize or revoke live entries for your own accounts below.</p></header>
+  <header><h1 className="text-3xl font-bold">My trading accounts</h1><p className="mt-2 text-zinc-400">Start or stop new entries and follow your balances, positions and results. Your assigned strategies and account limits are managed by your administrator.</p></header>
   <p className="text-sm text-amber-200">{PERSONAL_CAPITAL_NOTICE}</p>
   {error&&<p role="alert" className="text-amber-300">{error}</p>}
-  {loading?<p>Loading your accounts…</p>:!accounts.length&&!error?<p>No trading accounts have been assigned. Contact support to arrange setup.</p>:accounts.map(a=><article key={a.id} className="rounded-xl border border-zinc-800 p-4">
-   <h2 className="text-xl font-semibold">{a.display_label||a.provider}</h2>
-   <p className="mt-2 text-sm text-zinc-400">{a.provider} · {a.environment} · {a.account_mode}</p>
-   <p className="mt-2 text-sm">Policy: {a.policy_profile_id??'Awaiting assignment'} · {a.policy_version??'—'} · {a.policy_preset}</p>
-   <p className="text-sm">Trading: {a.execution_enabled?'Enabled':'Paused'} · {a.runtime_control}</p>
+  {loading?<p>Loading your accounts…</p>:!accounts.length&&!error?<p>No trading accounts have been assigned. Contact support to arrange setup.</p>:accounts.map(a=><article key={a.id} className="min-w-0 space-y-4">
+   <h2 className="sr-only">{a.display_label||a.provider}</h2>
+   <AccountSnapshot key={`snapshot:${a.id}:${reportRevision[a.id]??0}`} accountId={a.id} compactAccount={a} allowStart={access.execution}/>
    {a.policy_overrides?.approved_prop_rules?.firm_profile===HYRO_INSTANT_PRESET&&<HyroInstantStatus accountId={a.id} customerId={a.customer_id}/>}
    {a.environment==='live'&&<LiveExecutionPermission accountId={a.id} provider={a.provider} mode={a.account_mode} ownerTrial={a.policy_overrides?.owner_crypto_personal_trial} onChanged={()=>permissionChanged(a.id)}/>}
-   <CustomerStrategyAvailability key={`availability:${a.id}:${reportRevision[a.id]??0}`} accountId={a.id}/>
-   <AccountSnapshot key={`snapshot:${a.id}:${reportRevision[a.id]??0}`} accountId={a.id}/>
+   <details className="rounded-2xl border border-zinc-800 p-5"><summary className="cursor-pointer text-sm font-semibold">Assigned account details</summary><p className="mt-4 text-sm text-zinc-400">{a.provider} · {a.environment} · {a.account_mode.replaceAll('_',' ')}</p><p className="mt-2 break-words text-xs text-zinc-400">Policy: {a.policy_profile_id??'Awaiting assignment'} · {a.policy_version??'—'} · {a.policy_preset}</p><CustomerStrategyAvailability key={`availability:${a.id}:${reportRevision[a.id]??0}`} accountId={a.id}/></details>
   </article>)}
  </main></AppLayout>;
 }

@@ -133,6 +133,7 @@ test('accepted strategy changes with failed readback show unavailable data and c
     return route.fulfill({ json: [] });
 });
   await page.goto(scopedUrl);
+  await page.getByText('God Mode · Account configuration', {exact: true}).click();
   const preset = page.getByRole('region', { name: 'Account strategy selection', exact: true }).getByRole('button', { name: 'Apply default account tier preset', exact: true });
   await expect(preset).toBeEnabled();
   await preset.click();

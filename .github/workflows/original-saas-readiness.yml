@@ -52,6 +52,7 @@ jobs:
           tests/telegram/professionalProgram.database.test.ts
           tests/telegram/channelProgram.test.ts
           tests/telegram/channelProgram.database.test.ts
+          tests/telegram/fourHourInvitations.database.test.ts
           tests/telegram/scoutEditorialCapacity.database.test.ts
           tests/telegram/subscriberMedia.test.ts
           tests/telegram/subscriberMedia.database.test.ts

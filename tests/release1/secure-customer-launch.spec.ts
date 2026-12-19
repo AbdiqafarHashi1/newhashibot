@@ -59,7 +59,7 @@ test('raw VIP entitlement rows do not manufacture paid subscription access',asyn
  await expect(page.getByRole('heading',{name:'VIP signals & updates',exact:true})).toHaveCount(0);
 });
 
-test('execution power control records scoped requests and preserves management when paused or stopping after flat',async({page})=>{
+test('execution power control records only scoped Start and safe Stop requests for customers',async({page})=>{
  let runtime='PAUSE_NEW_ENTRIES';const requests:any[]=[];
  await customer(page,async(route,url)=>{
   if(url.pathname.endsWith('/my_release1_customer_subscription'))return route.fulfill({json:null});
@@ -79,15 +79,14 @@ test('execution power control records scoped requests and preserves management w
  await expect(page.getByRole('status').filter({hasText:'Start request recorded.'})).toBeVisible();
  await expect(controls).toContainText('Start requested');
  await expect(controls).not.toContainText('Bot active');
- await controls.getByRole('button',{name:'Pause new entries',exact:true}).click();
- await expect(page.getByRole('status').filter({hasText:'Pause recorded.'})).toBeVisible();
- await controls.getByRole('button',{name:'Stop after positions close',exact:true}).click();
- await expect(page.getByRole('status').filter({hasText:'Stop after flat recorded.'})).toBeVisible();
- expect(requests).toEqual(['START','PAUSE_NEW_ENTRIES','STOP_AFTER_FLAT'].map(control=>({action:'set_account_control',execution_account_id:accountId,control})));
+ await controls.getByRole('button',{name:'Stop bot',exact:true}).click();
+ await expect(page.getByRole('status').filter({hasText:'Stop recorded.'})).toBeVisible();
+ await expect(controls.getByRole('button',{name:'Stop after positions close',exact:true})).toHaveCount(0);
+ expect(requests).toEqual(['START','PAUSE_NEW_ENTRIES'].map(control=>({action:'set_account_control',execution_account_id:accountId,control})));
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
 });
 
-test('expired execution access keeps pause and stop available without enabling Start',async({page})=>{
+test('expired execution access keeps safe Stop available without enabling Start',async({page})=>{
  await customer(page,async(route,url)=>{
   if(url.pathname.endsWith('/my_release1_customer_subscription'))return route.fulfill({json:null});
   if(url.pathname.endsWith('/phase_h_entitlements'))return route.fulfill({json:[{product_code:'FOUNDING_AUTO_EXECUTION',state:'EXPIRED',valid_from:'2025-01-01',valid_until:'2025-02-01'}]});
@@ -98,7 +97,7 @@ test('expired execution access keeps pause and stop available without enabling S
  await page.goto('/app/dashboard');
  const controls=page.getByRole('region',{name:'Bot controls'});
  await expect(controls.getByRole('button',{name:'Start bot',exact:true})).toBeDisabled();
- await expect(controls.getByRole('button',{name:'Pause new entries',exact:true})).toBeEnabled();
- await expect(controls.getByRole('button',{name:'Stop after positions close',exact:true})).toBeEnabled();
+ await expect(controls.getByRole('button',{name:'Stop bot',exact:true})).toBeEnabled();
+ await expect(controls.getByRole('button',{name:'Stop after positions close',exact:true})).toHaveCount(0);
  await expect(page.getByText('Execution access is inactive.',{exact:false})).toBeVisible();
 });

@@ -130,10 +130,10 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
      histories=[{...target,acquired,triggers,error:null}];analysisOnly=context;
     }catch(err){backup.failed(code(err));}
    }
-   const health={BYBIT:{...queue.receipt,status:good.length?(histories.length===loaded.length&&histories.every(h=>!h.error)?'PRIMARY_HEALTHY':'DEGRADED'):'UNAVAILABLE'},
+   const health={BYBIT:{...queue.receipt,status:good.length?(histories.length===loaded.length&&histories.every(h=>!h.error)?queue.healthyStatus():'DEGRADED'):'UNAVAILABLE'},
     ...(backup.receipt.weight?{BINANCE:{...backup.receipt,status:analysisOnly?'FALLBACK_HEALTHY':'UNAVAILABLE'}}:{})};
    await data(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:health}),'AI_MARKET_RECEIPT_FAILED');
-   saveLateMarketReceipt=createBybitMarketReceiptCheckpoint(db,queue,()=>queue.receipt.reason?'DEGRADED':health.BYBIT.status);
+   saveLateMarketReceipt=createBybitMarketReceiptCheckpoint(db,queue,()=>queue.receipt.reason?'DEGRADED':health.BYBIT.status==='PRIMARY_HEALTHY'?queue.healthyStatus():health.BYBIT.status);
   }
   const observations=histories.flatMap(x=>x.triggers);
   if(!observations.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MULTIFRAME_EVIDENCE_UNAVAILABLE',created:0,
