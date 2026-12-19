@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 
 const migration=readFileSync('supabase/migrations/20261219175630_demo_rejected_configuration_reservation.sql','utf8');
+const quantityMigration=readFileSync('supabase/migrations/20261219180830_demo_pretransport_quantity_rejection.sql','utf8');
 const owner='11111111-1111-4111-8111-111111111111',account='22222222-2222-4222-8222-222222222222',signal='33333333-3333-4333-8333-333333333333';
 
 test('only terminal pre-entry demo leverage failures release margin after fresh flat proof',async()=>{
@@ -25,7 +26,7 @@ test('only terminal pre-entry demo leverage failures release margin after fresh 
    create table execution_account_policy_decisions(id text,execution_account_id uuid,customer_id uuid,signal_id uuid,policy_version text,decision text,decision_evidence jsonb);
    create table execution_account_runtime_proof(customer_id uuid,account_id text,provider text,environment text,execution_instance_id text,credential_ref text,monitor_status text,observed_at timestamptz,account_state jsonb);
    create table certified_runtime_artifacts(account_id text,execution_plan jsonb,execution_attempt jsonb);
-   create table certified_runtime_events(account_id text,execution_plan_id text,event_type text,sequence int,payload jsonb);
+   create table certified_runtime_events(account_id text,execution_plan_id text,event_type text,sequence int,payload jsonb,normalized_status text);
    create table execution_orders(customer_id uuid,account_id text,execution_provider text,environment text,raw_exchange_response jsonb,signal_id uuid);
    insert into ai_execution_reservations values ('${owner}','${account}','${signal}','d','plan','RESERVED',now()-interval '10 minutes');
    insert into connected_execution_accounts values ('${account}','${owner}','venue','bybit','demo','instance','ref','PERSONAL',null,true,true,'v','native');
@@ -37,6 +38,8 @@ test('only terminal pre-entry demo leverage failures release margin after fresh 
    insert into certified_runtime_events values ('${account}','plan','CONFIGURATION_REQUESTED',1,'{"normalized_status":"SET_LEVERAGE"}'),('${account}','plan','PLAN_REJECTED',3,'{"error":{"message":"BYBIT_LEVERAGE_NOT_CONFIRMED"}}');
   `);
   await db.exec(migration);
+  await db.exec(quantityMigration);
+  await db.exec(quantityMigration);
   for(const change of [
    "update hashibot_profiles set role='customer'",
    "update connected_execution_accounts set environment='live'",
@@ -58,6 +61,24 @@ test('only terminal pre-entry demo leverage failures release margin after fresh 
   }
   await db.exec("begin;update account_signal_authorization_jobs set dispatch_state='UNKNOWN'");
   assert.equal(await check(),'UNCERTAIN');
+  await db.exec('rollback');
+  await db.exec(`begin;
+    update certified_runtime_events set event_type='ENTRY_SUBMISSION_REQUESTED' where sequence=1;
+    update certified_runtime_events set event_type='ENTRY_REJECTED',normalized_status='rejected',
+      payload='{"error":{"message":"SOME_OTHER_REJECTION"}}' where sequence=3;`);
+  assert.equal(await check(),'RESERVED');
+  await db.exec(`update certified_runtime_events set payload='{"error":{"message":"phase_f_truth_binding_failed:PHASE_D_QUANTITY_LINEAGE_MISMATCH"}}' where sequence=3`);
+  for(const unsafe of [
+   "update certified_runtime_events set payload=payload||jsonb_build_object('provider_order_id','native') where sequence=3",
+   "update account_signal_authorization_jobs set dispatch_receipt=dispatch_receipt||jsonb_build_object('entry_timing','present')",
+   `insert into certified_runtime_events values ('${account}','plan','ENTRY_ACKNOWLEDGED',2,'{}')`,
+   `insert into execution_orders values ('${owner}','venue','bybit','demo','{"ai_management":{"opportunityId":"${signal}"}}',null)`
+  ]){
+   await db.exec('savepoint before_change;'+unsafe);
+   assert.equal(await check(),'RESERVED',unsafe);
+   await db.exec('rollback to before_change');
+  }
+  assert.equal(await check(),'RELEASED');
   await db.exec('rollback');
   assert.equal(await check(),'RELEASED');
   assert.equal(await check(),'RELEASED');
