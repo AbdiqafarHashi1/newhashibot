@@ -1,3 +1,4 @@
+import {monitorRequest, monitorIssue, safeMonitorDetail} from '../_shared/monitor-transport.ts';
 import {initializeBinanceSampleSymbols} from '../_shared/binance-sample-config.ts';
 import {admitCertifiedBinanceEntry, binanceLifecycleLabel, certifiedBinanceProtectionErrors} from "../_shared/binance-certified-entry-monitor.ts";
 import {monitorAiCryptoRow} from '../_shared/ai-crypto-position-manager.ts';
@@ -179,15 +180,6 @@ function addCriticalMonitorError(stats: MonitorStats, error: string): void {
   stats.latest_sync_error = error;
 }
 
-function eatTimestamp(date = new Date()): string {
-  return new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true, year: "numeric", month: "short", day: "2-digit" }).format(date);
-}
-
-function shortText(value: unknown, max = 250): string {
-  const text = String(value ?? "").replace(/\s+/g, " ").trim();
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
-
 function monitorDisplayStatus(status: MonitorLevel): "HEALTHY" | "DEGRADED" | "CRITICAL" {
   return status === "critical_error" ? "CRITICAL" : status === "healthy" ? "HEALTHY" : "DEGRADED";
 }
@@ -213,23 +205,7 @@ function affectedSymbols(stats: MonitorStats): string[] {
     const match = String(row).match(/\b[A-Z0-9]{2,15}USDT\b/);
     if (match?.[0]) symbols.add(match[0]);
   }
-  return Array.from(symbols).sort();
-}
-
-function affectedSymbolLines(stats: MonitorStats): string[] {
-  const classifications = (stats.reconciliation_summary?.classifications ?? {}) as Record<string, Record<string, unknown>>;
-  const symbols = affectedSymbols(stats);
-  const lines = symbols.slice(0, 12).map((symbol) => {
-    const item = classifications[symbol] ?? {};
-    const states = [
-      item.missing_protection ? "missing SL" : "protected",
-      n(item.duplicate_conditional) > 0 ? "duplicate orders" : "",
-      n(item.stale_conditional) + n(item.orphan_binance_order) > 0 ? "stale/orphan orders" : "",
-      stats.warnings.some((w) => w.symbol === symbol) || stats.row_errors.some((e) => e.symbol === symbol) ? "degraded" : "",
-    ].filter(Boolean).join(" / ");
-    return `• ${symbol} — ${states || "healthy"}`;
-  });
-  return lines.length ? lines : ["• None"];
+  return Array.from(symbols).filter(symbol => /^[A-Z0-9]{2,24}$/.test(symbol)).sort();
 }
 
 type MonitorAlertSeverity = "healthy" | "degraded" | "critical";
@@ -241,7 +217,7 @@ function monitorAlertSeverity(stats: MonitorStats): MonitorAlertSeverity {
 
 function monitorAlertFingerprint(stats: MonitorStats): { fingerprint: string; latestErrorShort: string; severity: MonitorAlertSeverity } {
   const symbols = affectedSymbols(stats);
-  const latestErrorShort = shortText(stats.latest_monitor_error || stats.latest_sync_error || stats.latest_monitor_warning || "", 220);
+  const latestErrorShort = monitorReason(stats);
   const severity = monitorAlertSeverity(stats);
   const fingerprint = JSON.stringify({
     monitor_status: stats.monitor_status,
@@ -278,51 +254,23 @@ function shouldSendMonitorAlert(current: { fingerprint: string; severity: Monito
   return nowMs - previousMs >= cooldownMs(current.severity);
 }
 
+function monitorReason(stats: MonitorStats) {
+  if (monitorAlertSeverity(stats) === 'healthy') return '';
+  const summary = stats.reconciliation_summary;
+  if (stats.unsafe_positions > 0 || n(summary?.unprotected_position_count) > 0 || n(summary?.missing_sl_count) > 0)
+    return 'Check position protection immediately.';
+  return monitorIssue(stats.latest_monitor_error || stats.latest_sync_error || stats.latest_monitor_warning);
+}
+
 function monitorAlertText(stats: MonitorStats, recovery: boolean): string {
-  if (recovery) {
-    return [
-      "✅ HashiBot Binance Monitor Recovery",
-      "",
-      `Status: ${monitorDisplayStatus(stats.monitor_status)}`,
-      `Time: ${eatTimestamp()}`,
-      "",
-      "Monitor is healthy again. Repeated recovery alerts are suppressed until the monitor degrades or becomes critical again.",
-    ].join("\n");
-  }
-  const reconciliation = stats.reconciliation_summary as Record<string, unknown>;
-  const cleanupEvents = Array.isArray(reconciliation.cleanup_events) ? reconciliation.cleanup_events as Record<string, unknown>[] : [];
-  const cancelledCleanup = cleanupEvents.filter((event) => String(event.cleanup_action ?? "").includes("cancel")).length;
-  const skippedUnsafe = cleanupEvents.filter((event) => String(event.cleanup_action ?? "").includes("skip")).length;
+  if (recovery) return '✅ Binance monitor recovered. Account checks passed.';
+  const symbols = affectedSymbols(stats).slice(0, 12);
   return [
-    "🚨 HashiBot Binance Monitor Alert",
-    "",
-    `Status: ${monitorDisplayStatus(stats.monitor_status)}`,
-    `Time: ${eatTimestamp()}`,
-    "",
-    "Summary:",
-    `• Critical errors: ${stats.critical_errors.length}`,
-    `• Unsafe positions: ${stats.unsafe_positions}`,
-    `• Open positions: ${Array.isArray(reconciliation.open_position_symbols) ? reconciliation.open_position_symbols.length : 0}`,
-    `• Open orders: ${Array.isArray(reconciliation.open_order_symbols) ? reconciliation.open_order_symbols.length : 0}`,
-    `• Protected positions: ${Math.max(0, (Array.isArray(reconciliation.open_position_symbols) ? reconciliation.open_position_symbols.length : 0) - n(reconciliation.unprotected_position_count))}`,
-    `• Duplicate conditionals: ${n(reconciliation.duplicate_conditional_count)}`,
-    `• Stale/orphan orders: ${n(reconciliation.stale_or_orphan_order_count)}`,
-    `• Cleanup cancelled: ${stats.cancelled_orders}`,
-    "",
-    "Affected Symbols:",
-    ...affectedSymbolLines(stats),
-    "",
-    "Actions Taken:",
-    `• Cancelled stale orders: ${cancelledCleanup || stats.cancelled_orders}`,
-    `• Preserved valid SL: ${n(reconciliation.protection_degraded_count)}`,
-    `• Skipped unsafe cleanup: ${skippedUnsafe}`,
-    "",
-    "Latest Error:",
-    shortText(stats.latest_monitor_error || stats.latest_monitor_warning || "None"),
-    "",
-    "Operator Note:",
-    "Full reconciliation is stored in Execution UI / DB logs.",
-  ].filter(Boolean).join("\n");
+    '🚨 Binance monitor · ' + monitorDisplayStatus(stats.monitor_status),
+    monitorReason(stats),
+    stats.unsafe_positions ? 'Unsafe positions · ' + stats.unsafe_positions : '',
+    symbols.length ? 'Affected · ' + symbols.join(', ') : '',
+  ].filter(Boolean).join('\n');
 }
 
 async function readMonitorAlertState(supabase: SupabaseClient): Promise<MonitorAlertState | null> {
@@ -343,14 +291,16 @@ async function sendAdminMonitorAlert(supabase: SupabaseClient, stats: MonitorSta
   if (current.severity === "healthy" && !wasUnhealthy(previous)) return;
 
   const recovery = current.severity === "healthy";
-  await routeTelegramEvent(supabase, {
+  const [delivery] = await routeTelegramEvent(supabase, {
     event_id: `admin_binance_monitor_alert:${recovery ? "recovery" : stats.monitor_status}:${fingerprintKey(current.fingerprint)}:${now.toISOString().slice(0, 16)}`,
     event_type: recovery ? "admin_binance_monitor_recovered" : stats.monitor_status === "critical_error" ? "admin_binance_monitor_critical_error" : "admin_binance_monitor_protection_degraded",
     text: monitorAlertText(stats, recovery),
     source: "binance-testnet-monitor",
     channels: ["admin"],
     dedupe: true,
-  }).then(() => { stats.telegram_sent += 1; }).catch(() => undefined);
+  });
+  if (delivery?.status !== 'queued' && delivery?.status !== 'sent') return;
+  stats.telegram_sent += 1;
 
   await writeMonitorAlertState(supabase, {
     fingerprint: current.fingerprint,
@@ -459,13 +409,14 @@ async function binanceRequest(path: string, params: Record<string, string | numb
   if (!apiKey || !apiSecret) throw new Error("Binance testnet API keys are not configured");
   const baseUrl = binanceEnvironment()==='live'?'https://fapi.binance.com':'https://demo-fapi.binance.com';
   const target=new URL(baseUrl);if(target.protocol!=="https:"||!["demo-fapi.binance.com","fapi.binance.com"].includes(target.hostname)||target.pathname!=="/"||target.search||target.username||target.password)throw new Error("SANDBOX_PROVIDER_HOST_REQUIRED");
-  const search = new URLSearchParams({ ...params, timestamp: String(Date.now()), recvWindow: "5000" });
-  search.set("signature", await hmacSha256(apiSecret, search.toString()));
-  const res = await fetch(`${baseUrl}${path}?${search.toString()}`, { method, redirect:"error", headers: { "X-MBX-APIKEY": apiKey } });
-  const text = await res.text();
+  const {res, text} = await monitorRequest(method, path, async () => {
+    const search = new URLSearchParams({ ...params, timestamp: String(Date.now()), recvWindow: "5000" });
+    search.set("signature", await hmacSha256(apiSecret, search.toString()));
+    return {url: `${baseUrl}${path}?${search.toString()}`, headers: { "X-MBX-APIKEY": apiKey }};
+  });
   let body: unknown = text;
   try { body = JSON.parse(text); } catch { /* keep text */ }
-  if (!res.ok) throw new Error(`Binance ${method} ${path} failed (${res.status}): ${typeof body === "string" ? body : JSON.stringify(body)}`);
+  if (!res.ok) throw new Error(safeMonitorDetail(`Binance ${method} ${path} failed (${res.status}): ${typeof body === "string" ? body : JSON.stringify(body)}`));
   return body;
 }
 
@@ -476,7 +427,7 @@ async function verifyCronOrService(req: Request, supabase: SupabaseClient, servi
 }
 
 async function logEvent(supabase: SupabaseClient, row: Row, type: string, message: string, metadata: Record<string, unknown>, stats: MonitorStats) {
-  const fullMessage = `${binanceLifecycleLabel(binanceEnvironment())}\n${message}`;
+  const fullMessage = `${binanceLifecycleLabel(binanceEnvironment())}\n${safeMonitorDetail(message)}`;
   const {data:event,error}=await supabase.from("execution_event_logs").insert({ execution_order_id: row.id, signal_id: row.signal_id ?? null, symbol: row.symbol, event_type: type, message: fullMessage, metadata, telegram_sent: false }).select("id,created_at").single();if(error)throw error;
   const customerId=String(row.customer_id??"")||null,accountId=String(row.account_id??"")||null;await enqueueCanonicalLifecycle(supabase,{eventKey:`binance:${row.id}:${type}`,eventType:canonicalLifecycleType(type),signalId:row.signal_id??null,executionId:row.id,customerId,accountId,occurredAt:event.created_at,payload:{...metadata,details:fullMessage,symbol:row.symbol,provider:"binance"},destinations:lifecycleAudience({customerId,accountId})});
   stats.events += 1;
@@ -1937,7 +1888,7 @@ Deno.serve(async (req: Request) => {
     for (const failed of accountSync.filter((result) => result.status === "rejected")) addCriticalMonitorError(stats, `account_sync_failed:${errorMessage((failed as PromiseRejectedResult).reason)}`);
     stats.monitor_status = classifyMonitor(stats);
     try {
-      await sendAdminMonitorAlert(supabase, stats);
+      if (accounts.length || stats.monitor_status !== "healthy") await sendAdminMonitorAlert(supabase, stats);
     } catch (syncErr) {
       const message = errorMessage(syncErr);
       addCriticalMonitorError(stats, message);
