@@ -1,0 +1,2420 @@
+{
+  "schema": "hashibot-bolt-deployment/v1",
+  "sourceCommit": "ea80d58bc9ddb8ea837a1571cb14c74f01bf1737",
+  "sourceTree": "c3d811ec5c5066a93ed4d7de0de6cfb0f22a5442",
+  "purpose": "Bolt hosting source snapshot; never merge archive omissions back into main.",
+  "archiveRecovery": "https://github.com/AbdiqafarHashi1/newhashibot/tree/ea80d58bc9ddb8ea837a1571cb14c74f01bf1737/docs/research",
+  "omissionRule": "Only docs/research/**/*.json.gz, **/*.tar.gz and **/*.zip; summaries, CSVs, licenses and all public files retained.",
+  "sourceBytes": 195251100,
+  "retainedSourceBytes": 90720983,
+  "excludedBytes": 104530117,
+  "retainedFileCount": 4488,
+  "excluded": [
+    {
+      "path": "docs/research/commercial-B-20261209/adaptive-history.json.gz",
+      "blob": "cb26b6193d6efde396ae2d8d0a497bf4795ecb3d",
+      "bytes": 30311,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/adaptive-internal.json.gz",
+      "blob": "7da755d900cfa8c86e6eb92a65c5467e2cc67266",
+      "bytes": 302402,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/adaptive-selection.json.gz",
+      "blob": "e87341a891af977fd5fbdc1ed3eb35787742f6a9",
+      "bytes": 187456,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/adaptive-spring.json.gz",
+      "blob": "d3284ccecb213e1983dc16216fab2a311cd29266",
+      "bytes": 444903,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/adaptive-summer.json.gz",
+      "blob": "d52a177749e6d1202566f44dedc89cd87531b5f2",
+      "bytes": 414089,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/benchmark-development.json.gz",
+      "blob": "395c7723dc2cc19a9700a33ae1a6e2d586a9d630",
+      "bytes": 2707,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/chain-BTC-development.json.gz",
+      "blob": "6cfa127281f00a506948aea9758ef661c37083eb",
+      "bytes": 1406,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/chain-ETH-blocks-0221.json.gz",
+      "blob": "96f72db133542dc996f5c0c662ce54e26279952b",
+      "bytes": 30207,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/chain-ETH-prefix-0221.json.gz",
+      "blob": "2a2adbbfe164ed9019e3a17fcc628677842acf36",
+      "bytes": 553,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/chain-ETH-prefix.json.gz",
+      "blob": "35f2ea4f0d3578ea610770c23d02a55cf147e8d1",
+      "bytes": 556,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/chain-ETH-verified-blocks.json.gz",
+      "blob": "2516fddda97b2b61b34a93fa5708143a61c2a424",
+      "bytes": 29818,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/dated-development.json.gz",
+      "blob": "f75ef3d6c7401364a9fdd988fab2a6214bf3acb7",
+      "bytes": 2055,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/dated-transfer.json.gz",
+      "blob": "8b859c005db931f8b908191694366c7cbca701de",
+      "bytes": 615,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/discovery-chosen.json.gz",
+      "blob": "9b9349d974a4f93fc42ee9d8090d352386ae3191",
+      "bytes": 87326,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/forced-pilot.json.gz",
+      "blob": "f82cf1190fb2fa9592299ede41be12d6111595a0",
+      "bytes": 3743,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/g1-discovery.json.gz",
+      "blob": "1510ec2f0c9b62396394da7aa770261c9e0cd911",
+      "bytes": 1156803,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/g2-discovery.json.gz",
+      "blob": "c6a370c3dfe18d5be994854f26778280d6a63114",
+      "bytes": 854613,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/g3-discovery.json.gz",
+      "blob": "fc0cd829a414eaae7f687bda2acf0f32b5772665",
+      "bytes": 681300,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/g4-discovery.json.gz",
+      "blob": "c6c413b2eda362412b65c390409baa30cff0ea4e",
+      "bytes": 596159,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/g5-discovery.json.gz",
+      "blob": "d999eaca1c4227cb0dbde6dcdecfbf0b7a0b85c9",
+      "bytes": 339460,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/g6-discovery.json.gz",
+      "blob": "8bd932cf6587d8b329d7a33bf23c6db88349369e",
+      "bytes": 170342,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/intraday-pilot.json.gz",
+      "blob": "d6b66493a3e1015ba9bf904f0b8ffec0dcc44b05",
+      "bytes": 66509,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/inventory-discovery.json.gz",
+      "blob": "910f9abca3edebe48cab99e27acc05fa2dc076a1",
+      "bytes": 168611,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/inventory-selection.json.gz",
+      "blob": "90472aa20e8ce919fdcd6d45a2a91ada80c8c14b",
+      "bytes": 55624,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/inventory-transfer.json.gz",
+      "blob": "03aef74b701899f08f1142cae05fe4434f49fb59",
+      "bytes": 40675,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/issue-development.json.gz",
+      "blob": "82c47ce5c53d095b6434b6009f28b9c91d94b6e4",
+      "bytes": 30052,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/issue-transfer.json.gz",
+      "blob": "aa92d36ec2015fe6860d784920934a7910bf75e0",
+      "bytes": 27321,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/overlay.json.gz",
+      "blob": "3e7316fa44390d60d6c54852c01ac260ea150adb",
+      "bytes": 109092,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/pairs-discovery.json.gz",
+      "blob": "d0340ee86071a907cdd7e14101614a46ba54b45d",
+      "bytes": 219504,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/passive-autumn.json.gz",
+      "blob": "7303e53bef9e6b4f1910df766cc79e5a27092650",
+      "bytes": 47740,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/passive-december.json.gz",
+      "blob": "f1bdd7df02928302e16f31afdf343f57bce6159c",
+      "bytes": 114333,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/passive-discovery.json.gz",
+      "blob": "8763a4b1121ff126f57f43699653df16a8209bba",
+      "bytes": 378672,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/passive-spring.json.gz",
+      "blob": "c79725db7b2f89244f8916b4028b938f60027150",
+      "bytes": 61006,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/passive-summer.json.gz",
+      "blob": "b3989d8e2b3073a4b24f50f861c32446eb1efc0a",
+      "bytes": 63549,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/passive-winter.json.gz",
+      "blob": "c57e467b2b70f4dfa42e67365ed2faf2aa1ea174",
+      "bytes": 42184,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-autumn-comparison.json.gz",
+      "blob": "21357526411f4dcccadb37f55a4045b0d8e9e8c3",
+      "bytes": 98348,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-autumn-tape.json.gz",
+      "blob": "105da3e884a5fe6bf2c52b5aff67035035ef659b",
+      "bytes": 357436,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-december-comparison.json.gz",
+      "blob": "0e581610ca384ac3c4b5456991f1c9d98daed9ad",
+      "bytes": 50905,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-december-tape.json.gz",
+      "blob": "36253d2891b07551e002f30a35888a22ef90dbf7",
+      "bytes": 167163,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-discovery-comparison.json.gz",
+      "blob": "67bf12355c336086d45dfeef3a717f0c591e8cea",
+      "bytes": 142266,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-discovery-tape.json.gz",
+      "blob": "248ecc0d2de264892664e9d373ec38118f5e839c",
+      "bytes": 545802,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-retrospective.json.gz",
+      "blob": "71157748861a064ff1a5fdb16ece25846a41db00",
+      "bytes": 34885,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-selection.json.gz",
+      "blob": "d90e443abd4ff232e34305d7fa0a5b1c6b17b5ff",
+      "bytes": 244429,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-spring-comparison.json.gz",
+      "blob": "8d29018825c2b0d7a8f3edbf2b33d471085e99fd",
+      "bytes": 141345,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-spring-tape.json.gz",
+      "blob": "07076e2daa1366a68dc1dfd75d3a40981fe33499",
+      "bytes": 497295,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-summer-comparison.json.gz",
+      "blob": "dbab7ed29440c5ec3a764296066650f181d98bb1",
+      "bytes": 143302,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-summer-tape.json.gz",
+      "blob": "72602f69ff8da5e9e90e52668958486bfe10f561",
+      "bytes": 483608,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-winter-comparison.json.gz",
+      "blob": "21af8eeb7eafaaa81b08bc61cf73e23e484e5fb6",
+      "bytes": 94329,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/profit-winter-tape.json.gz",
+      "blob": "b57206ef9f6f4d455c686b20d6140102ebdf5968",
+      "bytes": 346383,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/quote-audit.json.gz",
+      "blob": "bed423899ef9ca270e341c51a4b0c52d18661534",
+      "bytes": 3535,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/reopening-development.json.gz",
+      "blob": "0cc6a1129e9be238f7c8e9bb02c5a8596aaad662",
+      "bytes": 1945,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/selection-chosen.json.gz",
+      "blob": "d1162729681d2c8b0c1e742963d718642e0fcfcb",
+      "bytes": 38721,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/selection.json.gz",
+      "blob": "59a60b1f41857f8b8aa53a1427646ff8c8c771c2",
+      "bytes": 378775,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/spot-flow-discovery.json.gz",
+      "blob": "1253f7d168e22754c7bd74f1df5e4c9d06040b66",
+      "bytes": 328606,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/spot-flow-selection.json.gz",
+      "blob": "e1d81f586b85efd79a19094c947aa25960dfe146",
+      "bytes": 408162,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/spot-flow-transfer.json.gz",
+      "blob": "80b0b27a4f6a4e7845d693ad1ce0f85c706e1255",
+      "bytes": 55064,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/sweep-quotes.json.gz",
+      "blob": "7283513d38181f8eb3250b596979d2c42eb21a83",
+      "bytes": 23706,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/transfer-chosen.json.gz",
+      "blob": "6ae1193bcaf0606d639b919307792aad7d4a553f",
+      "bytes": 56479,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-B-20261209/value-trap-screen.json.gz",
+      "blob": "59c839177c54ef8772eba7f5bcb0a14ba6b108fb",
+      "bytes": 10458,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/as-screened-g1-discovery.json.gz",
+      "blob": "f0ad445d6907a283bb69c740fda5e9a6f9bbc479",
+      "bytes": 314261,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/discovery-excursions.json.gz",
+      "blob": "8ec09a7197cb65fa1d3cb441b3cef18adec17fa2",
+      "bytes": 1845944,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/events-discovery.json.gz",
+      "blob": "5d0f6cfb88f8cc6b52308a96178989480f720819",
+      "bytes": 166873,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/events-july.json.gz",
+      "blob": "a967beea43430f928e00a0eb843b172cc01d3af6",
+      "bytes": 85938,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/events-review.json.gz",
+      "blob": "e862e00eeba15e31b4a1a8a33fd5a7d21cfbe6fc",
+      "bytes": 77278,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/events-selection.json.gz",
+      "blob": "2e4926ffa4d0be38ce4ec0d4f0e1a919185c587d",
+      "bytes": 63159,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/events-transfer.json.gz",
+      "blob": "a38f80173f148e81efe07d70632da5a60aa6823b",
+      "bytes": 186131,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/frozen-review.json.gz",
+      "blob": "9c43f4fafa1e8e5d3f9f134868a35fd6e39c4e1d",
+      "bytes": 10565,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/g1-discovery.json.gz",
+      "blob": "998e39f2a24ffc0eff0d812a96470773fb3fa4aa",
+      "bytes": 314274,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/g2-discovery.json.gz",
+      "blob": "badee1b3ab93589a9dee41df913ebbf16149ea07",
+      "bytes": 173080,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/g3-discovery.json.gz",
+      "blob": "d46612ace35e2a056e52ba5be42a109c29805edc",
+      "bytes": 46024,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/july-publisher.json.gz",
+      "blob": "ae8c3de20e77a77b3427b1c7c43353b55466a646",
+      "bytes": 17129,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/score-discovery.json.gz",
+      "blob": "f22ab329e278370bc250595711d6952f6390eb98",
+      "bytes": 20410,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/score-july.json.gz",
+      "blob": "59cf292c5e52522d8d8a93065df747ed09bd5b33",
+      "bytes": 17611,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/score-review.json.gz",
+      "blob": "6d12154f2c1ab905b84b0ae921b52c6ec60b9790",
+      "bytes": 18210,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/score-selection.json.gz",
+      "blob": "a32fe51c6038645e5b8d43deff30863b8f6f875e",
+      "bytes": 16736,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/score-transfer.json.gz",
+      "blob": "6214bf283800bbcfff097d5aa97394f376e6836b",
+      "bytes": 21634,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/shortlist-selection.json.gz",
+      "blob": "8b4b9be57d578bffe3ccdac6933d695906963329",
+      "bytes": 12722,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/six-module-funnel.json.gz",
+      "blob": "6715f8002053f4388be1b14964c91fde29cfec50",
+      "bytes": 71423,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/ticks-july.json.gz",
+      "blob": "32e9cb4d0fedb5ab95f82f3dc0ad19ff0e420599",
+      "bytes": 75748,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/ticks-review.json.gz",
+      "blob": "d72742c95bd6b8ad72a512bda7f25c112e312380",
+      "bytes": 68111,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261209/ticks-transfer.json.gz",
+      "blob": "195c72e16decdf42634174956548bd4cd8c37df9",
+      "bytes": 312951,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/adaptive-august-channel.json.gz",
+      "blob": "c1ac6a9ffb9f1a7cf832baea7356b62a85bdf919",
+      "bytes": 70715,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/adaptive-june-channel.json.gz",
+      "blob": "ad68c82dda6a3f67960e129a494305640a08b354",
+      "bytes": 75182,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/adaptive-replay.json.gz",
+      "blob": "67f8143df18a93a086328e2e5d62f242e60701ea",
+      "bytes": 257766,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/adaptive-replication-replay.json.gz",
+      "blob": "d4db3b20b4d3da30b028f8a4cf91994e5324a49b",
+      "bytes": 366233,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/commodity-USOIL-discovery.json.gz",
+      "blob": "687d5a2a1b5fd058b07db4d268ef743555e6bcc8",
+      "bytes": 5581,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/commodity-XAUUSD-discovery.json.gz",
+      "blob": "c43b21292fd19f7473a1c46a44a06f7d60d42fca",
+      "bytes": 5412,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/flow-fx-discovery.json.gz",
+      "blob": "4d645781f893bbe459646072f14fe55c0f0db0c1",
+      "bytes": 660556,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/flow-gold-discovery.json.gz",
+      "blob": "a313a9c8c5ecd570d9c86818867ec405216044be",
+      "bytes": 434073,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/flow-gold-july-ordered.json.gz",
+      "blob": "eb6340d80474792ca87ce715be501eb000555ce2",
+      "bytes": 131420,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/flow-gold-september-ordered.json.gz",
+      "blob": "98293a15a80a4d8248749efac7fa1d91533c2b90",
+      "bytes": 100506,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/flow-gold-transfer.json.gz",
+      "blob": "90955cdcc84d0cbd09d4f5c321acaa7b27e8e429",
+      "bytes": 216826,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/flow-transfer-ordered.json.gz",
+      "blob": "a1c0c00161d2313e4bc123dcc8c7094bf7ee030c",
+      "bytes": 203948,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/observed-commodity-USOIL-discovery.json.gz",
+      "blob": "71fa47f01cc3bd15d3807ef01a262ff3483426a0",
+      "bytes": 29287,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/observed-commodity-XAUUSD-discovery.json.gz",
+      "blob": "404da97071dbd93a48f52239310aa40fc3329339",
+      "bytes": 49419,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/payoff-discovery-paths.json.gz",
+      "blob": "870505f21483902f0ce0b877a14484eaa559956f",
+      "bytes": 197460,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/payoff-january2026-paths.json.gz",
+      "blob": "a42c9aaa75732518b9eae28769a508a8b6ffaedf",
+      "bytes": 77742,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/payoff-native-january2026-paths.json.gz",
+      "blob": "3c660eccd0029d961909034aa3bfc86fc8016729",
+      "bytes": 2627,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/payoff-native-october2025-paths.json.gz",
+      "blob": "a8a61190eb695b391df71a651c1f1420bf4faa04",
+      "bytes": 14498,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/payoff-october2025-paths.json.gz",
+      "blob": "a04cae1ab136e17af896400ed7c19bde708066ab",
+      "bytes": 91981,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/payoff-subsets.json.gz",
+      "blob": "825332d3bf198cbd7a93f9ffd58629f1a75b9675",
+      "bytes": 99312,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/position-august-ordered.json.gz",
+      "blob": "f217bad15d48bb42dd6ab858a5b76490b3a2501e",
+      "bytes": 71002,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/position-june-ordered.json.gz",
+      "blob": "bd647806f083364f57ada66088f62c8ec3250dc0",
+      "bytes": 60719,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/premium-discovery.json.gz",
+      "blob": "83fe9c5f1ea3fa2cc550cf2ce019a5108fe614b6",
+      "bytes": 330834,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/session-discovery.json.gz",
+      "blob": "db85c8b26ad5780134440f711779f172b6b26e57",
+      "bytes": 948190,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-20261210/treasury-discovery.json.gz",
+      "blob": "b2f16cbc897bb5809560cbf9aaea5a9cb5ef608e",
+      "bytes": 63221,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/aud_transfer-momentum-paths.json.gz",
+      "blob": "40885a223821f1faa0da653cb72b6c561650cfa3",
+      "bytes": 14213,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/autumn-carry-paths.json.gz",
+      "blob": "2164e21c999a6204b2f7b859b2eb123f2d031416",
+      "bytes": 8534,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/autumn-momentum-paths.json.gz",
+      "blob": "aec1beaeffaf71058bc93a6559f08e05a2e7e75b",
+      "bytes": 69195,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/autumn-options-paths.json.gz",
+      "blob": "2953aa281515b40c3d76feef95f1c80168b4cdef",
+      "bytes": 20421,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/autumn-petroleum-paths.json.gz",
+      "blob": "842656a274f0cb1d8751c46df63ae1e515c850c1",
+      "bytes": 5118,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/autumn-range-paths.json.gz",
+      "blob": "3577ca5ec23fbb75065d9e741b00e3011b2b937f",
+      "bytes": 13409,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/autumn-yield-paths.json.gz",
+      "blob": "09bebeeecc02a1edb1307969eaa06863e2df81c3",
+      "bytes": 4253,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/directional-feasibility-paths.json.gz",
+      "blob": "f95650e8da6d99a6334b12e782cb47020044d902",
+      "bytes": 36660,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/early_summer-momentum-paths.json.gz",
+      "blob": "2cba549599ccb0c619b79e01ab6a25e05b71a325",
+      "bytes": 52870,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/early_summer-petroleum-paths.json.gz",
+      "blob": "501a1a6ef28b7866601fea5d0c1dcb506b3ea58b",
+      "bytes": 4914,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/early_summer-sterling-paths.json.gz",
+      "blob": "f6de7eb202eb740ca682efdc81ea27ce96a1c7fb",
+      "bytes": 5090,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/early_summer-yield-paths.json.gz",
+      "blob": "ff36f960bf9da7147d70eccc3da2b5e21e72e04e",
+      "bytes": 1495,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/oil_2023-petroleum-paths.json.gz",
+      "blob": "606e2147427c93ba5fc9f5dc98756d732ce50def",
+      "bytes": 27008,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/oil_2024-petroleum-paths.json.gz",
+      "blob": "c3fa3bdf6b495f4e75f49ce3f22d0d58b62f2701",
+      "bytes": 16077,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/spring-momentum-paths.json.gz",
+      "blob": "3ef4f1fb218e33cc0608f454cf664383b62798fa",
+      "bytes": 54492,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/spring-petroleum-paths.json.gz",
+      "blob": "e5e744b7831b2185e0a039cdc06d25a65479837c",
+      "bytes": 5822,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/spring-sterling-paths.json.gz",
+      "blob": "1bed0c77661c2dc4b4bb5785dfa1bd4150f30587",
+      "bytes": 5163,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/spring-yield-paths.json.gz",
+      "blob": "f37c448741ed8e667db4e7f17df63f418e15c98f",
+      "bytes": 2978,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/winter-carry-paths.json.gz",
+      "blob": "c81413cab3ea11713fbc4d0109f9a523bdd63225",
+      "bytes": 13718,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/winter-momentum-paths.json.gz",
+      "blob": "6d874066c8b30ed83ded88e74edd9609892f5504",
+      "bytes": 67149,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/winter-options-paths.json.gz",
+      "blob": "5d51c2cd76124321d010c9dae2fee6b9e4da0b31",
+      "bytes": 9638,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/winter-petroleum-paths.json.gz",
+      "blob": "bf4b5d3c26ec18c1ea2ee6fbe25745b9d803c701",
+      "bytes": 2642,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/winter-range-paths.json.gz",
+      "blob": "e9eaaa83c2c38142752c825ccaf8d8368845aa7d",
+      "bytes": 11101,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/commercial-C-standalone-20261210/winter-yield-paths.json.gz",
+      "blob": "eca9f2db5f06d9370ac0c3c9f91613b4f9235fff",
+      "bytes": 1444,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-ETHUSDT.json.gz",
+      "blob": "fe84755d36d15139cf9ee7d61724ee962a34e247",
+      "bytes": 108511,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-entry-ETHUSDT.json.gz",
+      "blob": "ba1a407446c4dc4e92c29c5d16c61b0ef8b926b2",
+      "bytes": 94150,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-entry-before-repair-ETHUSDT.json.gz",
+      "blob": "0bf5ca75bbdc56c0b16ff3c73af98eaf95fb6de5",
+      "bytes": 65037,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-final-gold-entry-XAUUSD.json.gz",
+      "blob": "02f76467ac022a504ccab6bba7adf2d06a7d02eb",
+      "bytes": 37289,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-final-hourly.json.gz",
+      "blob": "b923ce07b0c423431a5169d363d3976cd6e660bb",
+      "bytes": 638385,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-final-intraday.json.gz",
+      "blob": "61280dc80592c2fc06491b5651d243b1d35f99aa",
+      "bytes": 151295,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-final-spot-entry-ETHUSDT.json.gz",
+      "blob": "bbd01e582c57c78272331ac8b37d304c915c5887",
+      "bytes": 93851,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-gold-profile.json.gz",
+      "blob": "e17ceecd6d926c66aae4254e30f6afbfbd04f103",
+      "bytes": 19536,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-production-baseline.json.gz",
+      "blob": "a558783a456c3c4730cf17aa31b080c013d623b3",
+      "bytes": 51625,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence-swing.json.gz",
+      "blob": "61b57bc40106bf8ebfd1197b82371d9775f22085",
+      "bytes": 61261,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/evidence.json.gz",
+      "blob": "f6493dbd1f8c05203617b786f3c7d8e918ce9c44",
+      "bytes": 634247,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/source-baseline-driver.json.gz",
+      "blob": "9e2c0a84690b24f218bf9a75b2dd27d23f1e1a16",
+      "bytes": 3696,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/source-before-calendar-cache.json.gz",
+      "blob": "fe3e61f06f2848c655fc04d68602f89f0002f8e0",
+      "bytes": 49178,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/source-before-entry-repair.json.gz",
+      "blob": "6dd1e549d4a72ce39082b817c9a5ee6ee6a23415",
+      "bytes": 48590,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/complementary/source-before-session-repair.json.gz",
+      "blob": "4d08fb2d294f23aaefc5834aa8c27462133b0cbe",
+      "bytes": 48986,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/admission-all-capacity.json.gz",
+      "blob": "e822c450cbf3a8f536c2752a252f770e012fbd17",
+      "bytes": 197402,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/admission-all-production.json.gz",
+      "blob": "2036d90f71014f302d86f4be7498583e756eb033",
+      "bytes": 197401,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/admission-conditional-capacity.json.gz",
+      "blob": "4d5756844cde91973ea2eb8a2a0c7d007f49045f",
+      "bytes": 82293,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/admission-focused-production.json.gz",
+      "blob": "5bb233136c02c76177264f129b86f47d29abe2be",
+      "bytes": 123931,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/admission-immediate-capacity.json.gz",
+      "blob": "fc451c83d8ebaafe76c9dcdffc193dd52c5e7737",
+      "bytes": 197405,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/canonical-source.tar.gz",
+      "blob": "837611ae64eac35b195b3b1a82b21da65fa59bbd",
+      "bytes": 473601,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/challenge-original.json.gz",
+      "blob": "31a7114d800381566479681e92d68a6ed23599c0",
+      "bytes": 215075,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/challenge-selected.json.gz",
+      "blob": "d30daf8adc44011bdf7a20147877198b0fe603bf",
+      "bytes": 257258,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/cost-stress-results.json.gz",
+      "blob": "4ac1aa52db66038ea89a1fae8471fadea282de4a",
+      "bytes": 162865,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/crypto-results.json.gz",
+      "blob": "ae8c54def0ac379194d7612a353b6a9f116e1f85",
+      "bytes": 71847,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/earlier-peak-results.json.gz",
+      "blob": "2188248756e979d81385762e01cb695ae12e4fbf",
+      "bytes": 481234,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/focused-results.json.gz",
+      "blob": "71b96f134fa76484f1610cf583f8f4fcd724c938",
+      "bytes": 203027,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/management-results.json.gz",
+      "blob": "971949432ffc3ab8a14176c53c10a77d78eea9e2",
+      "bytes": 723319,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/native-results.json.gz",
+      "blob": "f1ddca2c9025568638f6321964f717942bab5a18",
+      "bytes": 872415,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/research-source.tar.gz",
+      "blob": "4ce334ce8f53bd2e5795ab1d080423aac146e890",
+      "bytes": 40132,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/selected-income-results.json.gz",
+      "blob": "408022c41ac2b02f7f0ca37c2946e7f9f4ffc956",
+      "bytes": 84692,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/continuous-income-20261114/small-gold-results.json.gz",
+      "blob": "15e5dc4b6c170354a14e674d02fce801f9e07182",
+      "bytes": 339094,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-hourly-reversal/receipt.json.gz",
+      "blob": "79d5b3f09f489c1346b5838ec893a1e04896a13e",
+      "bytes": 26612,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-performance-20261212/development.json.gz",
+      "blob": "85c4820d585d3a8bffa4d6729a7c93c380084895",
+      "bytes": 3807919,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-performance-20261212/nominee-ledgers.json.gz",
+      "blob": "9e6af82b2efeab274ca2b15a3e525779b1b63599",
+      "bytes": 924962,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-performance-20261212/validation.json.gz",
+      "blob": "1c671290c860c7e2f63fef80127f89d1764f89e2",
+      "bytes": 2764745,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-2step-campaign-20261207/receipt.json.gz",
+      "blob": "5be2384705bfe2b7c2ec6a72e796fb28fdcd14d0",
+      "bytes": 227693,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-4h-upgrade-20261207/receipt.json.gz",
+      "blob": "88510f96eb0335cb685d0abc490b46d5a9579cb6",
+      "bytes": 304717,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-breadth-c5-20261207/receipt.json.gz",
+      "blob": "bb7dbc9abeac0f35c5899785859d3840879bb743",
+      "bytes": 327252,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-c1-c2-macro-20261207/receipt.json.gz",
+      "blob": "e03ac9cc6524966ec8145e9b8f0de02752dadd7b",
+      "bytes": 276343,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-ceiling-sweep-20261208/receipt.json.gz",
+      "blob": "a8977750d15087682a7791ae87e0426197533ac0",
+      "bytes": 6650,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-equity-ramp-20261208/receipt.json.gz",
+      "blob": "da1bbcb0b431c2abef2319c352c7df6513d631e3",
+      "bytes": 74868,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-multi-firm-20261208/receipt.json.gz",
+      "blob": "942cf0c3ddba8108b22edf9ab6e9ebbfc9a9d9cf",
+      "bytes": 69634,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-recovery-20261208/challenge-ledger.json.gz",
+      "blob": "4f565dd586a72f712c4a2f2618ee75a7a6f28533",
+      "bytes": 283451,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-recovery-20261208/funded-ledger.json.gz",
+      "blob": "2b293b86ef980c1b00d9ed293489f0424037bea7",
+      "bytes": 69728,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-recovery-20261208/receipt.json.gz",
+      "blob": "9a31b89ffcb5b8346693372b384a2a6c0aa64b7d",
+      "bytes": 84614,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-regime-20261208/challenge-ledger.json.gz",
+      "blob": "0199bc8723d18760440ed78abfd9968d56170ba2",
+      "bytes": 53393,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-regime-20261208/funded-ledger.json.gz",
+      "blob": "9086e90b317238dba0c5f055c813645ad4a2a976",
+      "bytes": 60661,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-regime-20261208/receipt.json.gz",
+      "blob": "22a7e4191ad84ac60a3fe0075b61085f3e4accb5",
+      "bytes": 103857,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-ten-coin-20261208/challenge-ledger.json.gz",
+      "blob": "ea565a69acc9c0b39a4f6c17bf0c58199638c663",
+      "bytes": 224551,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-ten-coin-20261208/funded-ledger.json.gz",
+      "blob": "cbec18027e92d0635abd6023271b00a790accee7",
+      "bytes": 120001,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-prop-ten-coin-20261208/receipt.json.gz",
+      "blob": "57fd5d3299d0a8118b2a0967a167d446e556fc0b",
+      "bytes": 79817,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-202410/core-confirmed.json.gz",
+      "blob": "e243da0c839e6c416c27cec82a7e6a026f0a8b49",
+      "bytes": 7205,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-202410/scored.json.gz",
+      "blob": "9916c81d8cbe04eaff8e9e1bf790ac7b3c2fd171",
+      "bytes": 8949,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-202410/ten-confirmed.json.gz",
+      "blob": "e6ec522d51ae95c43c1ae4aaaa441b8140e02886",
+      "bytes": 17089,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-c6-transfer/receipt.json.gz",
+      "blob": "775aeb87f5eaa08d3cda7446767a076cb7b68533",
+      "bytes": 5724,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-canonical-smoke/core-confirmed.json.gz",
+      "blob": "5536b096dcbb96502f8971a327358b38e6d47be0",
+      "bytes": 4387,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-canonical-smoke/scored.json.gz",
+      "blob": "c72ee1cf39457d3a78aaa70193dd7e3bd60f62f1",
+      "bytes": 4199,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-canonical-smoke/ten-confirmed.json.gz",
+      "blob": "0a8ddb1960c285ba0821577a068b5dea85499646",
+      "bytes": 10470,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-native-5m/manifest.json.gz",
+      "blob": "79b7adc97ad1604828a43d55caee2b65e09988de",
+      "bytes": 10635,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-native-5m/scored.json.gz",
+      "blob": "0aa908115e778a6ead9fcddcb851e4caaeed6d1c",
+      "bytes": 3262,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-relative-strength/november.json.gz",
+      "blob": "b14c1a5d913a02c293d1c9dacfc55c6c29acadbb",
+      "bytes": 6923,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/december-candidates.json.gz",
+      "blob": "05fc0ef3d68fc685ebce570b4769aaa00fc00767",
+      "bytes": 34494,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/december-results.json.gz",
+      "blob": "73d3cb9866490cbf1772e91a72df68f0b6eda6d9",
+      "bytes": 12046,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/discovery-candidates.json.gz",
+      "blob": "590a0fed2c9d59cc53a28354b65f996949dcb4be",
+      "bytes": 121496,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/discovery-results.json.gz",
+      "blob": "43c2ad6df14b0e0bd153c042697c9dc057e21c5d",
+      "bytes": 15832,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/flow-verification.json.gz",
+      "blob": "cf93a6d1ad7ee0b3503a110c34304b553b8b86eb",
+      "bytes": 6651,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/persistence.json.gz",
+      "blob": "803eb270bdf61eba0c4afe3cac262acb6ccdf202",
+      "bytes": 15661,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/target-comparison.json.gz",
+      "blob": "ccca0fcd67a3a8a66c510576a33a477294993315",
+      "bytes": 10835,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/winter-candidates.json.gz",
+      "blob": "931dbe53c6ae6bde1a2eabaf2bd1636bce228e1c",
+      "bytes": 68922,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/crypto-vip-signal-mode/winter-results.json.gz",
+      "blob": "99b493d8732aebef8c070af19fc7126394587796",
+      "bytes": 14488,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/demo-completion-20261114/account-source.tar.gz",
+      "blob": "55aa9a394059494eca883acafcd0fd445dc9d4b7",
+      "bytes": 496279,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/demo-completion-20261114/admission-control-early.json.gz",
+      "blob": "0dd38a6ebb86bb7361ed65449c9cd615062038cb",
+      "bytes": 295532,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/demo-completion-20261114/canonical-source.tar.gz",
+      "blob": "3ece8d0dd62188376cebd060974c2c0b9ec8872f",
+      "bytes": 478411,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/demo-completion-20261114/gold-rsi-early.json.gz",
+      "blob": "dc62a12c47b3fa714c651a897fafe85d20590cf0",
+      "bytes": 256547,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/demo-completion-20261114/gold-rsi-later.json.gz",
+      "blob": "4def0f8473aae0f68dc8f71416a0d1f28daf4222",
+      "bytes": 570559,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/demo-completion-20261114/invalid-immutable-state-early.json.gz",
+      "blob": "f085bbe00dbed6da6d15d3216e94bf833802d889",
+      "bytes": 180652,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/demo-completion-20261114/invalid-immutable-state-later.json.gz",
+      "blob": "5dcc5162f2ff4550b3276592e8c562882d30a19a",
+      "bytes": 331433,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/demo-completion-20261114/invalid-resume-account-later.json.gz",
+      "blob": "571d5282a9720405c525f04e47b12d9754ff3b86",
+      "bytes": 293064,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/edge-evidence-20261127/native-gold-receipts.json.gz",
+      "blob": "42be142d7198a093854788849ff8fc6361c78df5",
+      "bytes": 22114,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/edge-evidence-20261127/simple-scalp-receipts.json.gz",
+      "blob": "d4c4ef3f596423f2dc79ceeb2dae2ba1c688359a",
+      "bytes": 63679,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/canonical-source.tar.gz",
+      "blob": "d01681038f2538bf59187a9a104a033f14ae16b3",
+      "bytes": 483890,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/compression-canonical-capacity.json.gz",
+      "blob": "d33d0c5ed77af6a49c795a664523d4ebf853e9e6",
+      "bytes": 361784,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/compression-canonical-development-final.json.gz",
+      "blob": "7c2a7443ce8788b3c1ff78c6e5cfb766b8d65609",
+      "bytes": 384528,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/compression-canonical-first-v2.json.gz",
+      "blob": "8729ec5c45ca19e721ac7e353c1626284fcd1097",
+      "bytes": 330508,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/compression-canonical-first.json.gz",
+      "blob": "456045ecdd11952057a8aacf848ad4a25bcfe750",
+      "bytes": 170903,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/compression-canonical-later.json.gz",
+      "blob": "392028b7bc6102f6bb5854e12c20e77eb4f1a416",
+      "bytes": 341056,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/compression-canonical-november.json.gz",
+      "blob": "e6cc127d00206adcefe211071004042fdc186add",
+      "bytes": 58366,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/compression-canonical-validation-final.json.gz",
+      "blob": "f13d8749c5071700cc1fdeeb96b1a60413f0eb88",
+      "bytes": 823965,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/continuous.json.gz",
+      "blob": "e5e37c32b12928e8c7676afff67f2c62b37734bc",
+      "bytes": 106274,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/develop-EURUSD.json.gz",
+      "blob": "79232d43c13f1335a12162834350a2bcc1623406",
+      "bytes": 313147,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/develop-GBPUSD.json.gz",
+      "blob": "c6ed0b84f152cc4668032a638640673bf68fbc13",
+      "bytes": 315735,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/develop-USDJPY.json.gz",
+      "blob": "6fd50f85e1ee13be173b044e8a9a4ee26d9a427b",
+      "bytes": 290361,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/develop-XAUUSD.json.gz",
+      "blob": "0f0f62496b0a6a8532888a25282b3a6ccb1a93a0",
+      "bytes": 314323,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/followup.json.gz",
+      "blob": "076a49e43a8aeab37291375e53be4084d8ef138f",
+      "bytes": 232231,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/frozen.json.gz",
+      "blob": "f27961fcda5875d501fb72883ba0857fea638812",
+      "bytes": 18624,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/holdout.json.gz",
+      "blob": "71bf330fab595de123ba1b520b48b743ff668517",
+      "bytes": 260787,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/literature-EURUSD.json.gz",
+      "blob": "18635698f6334898e8dcd7fd21048eace69c84eb",
+      "bytes": 51662,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/literature-USDJPY.json.gz",
+      "blob": "4d2cafd74d5c762b6702e19b5f5c76e2f847be04",
+      "bytes": 50310,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/literature-XAUUSD.json.gz",
+      "blob": "7868673e16d9217639a0b252a15916cfbf9453ac",
+      "bytes": 40103,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/literature-frozen.json.gz",
+      "blob": "821296d93c845ec8eb023f3487db14b8dee79569",
+      "bytes": 1954,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/literature-native.json.gz",
+      "blob": "5e5985b288b514948925d80b32809e32ad3efd2b",
+      "bytes": 104819,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/literature-protocol.json.gz",
+      "blob": "1fe93204bf1bd4b61d7e71c62892e04eb740aacd",
+      "bytes": 1003,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/november.json.gz",
+      "blob": "aca2e68c8efc1c509b3b46e9dd126bb1c2aa9d25",
+      "bytes": 57571,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/protocol.json.gz",
+      "blob": "a82edb2a090c972594aa327ff203405875c27ee6",
+      "bytes": 12095,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/research-source.tar.gz",
+      "blob": "cceb800caf049eb6d1deddfe3caadbd50d4c4e90",
+      "bytes": 35973,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/swing-EURUSD.json.gz",
+      "blob": "aba6f9c71b538957fce6b3ba0a12cfb5d1e41f44",
+      "bytes": 151623,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/swing-USDJPY.json.gz",
+      "blob": "776e009abaf32778623ff580af0f3ff83036a386",
+      "bytes": 141516,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/swing-XAUUSD.json.gz",
+      "blob": "685b25564207062e774641dcaeaa0d84736610a0",
+      "bytes": 160931,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/swing-frozen.json.gz",
+      "blob": "339c8033989d6eefa033f85c992a03442373be77",
+      "bytes": 3998,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/swing-native.json.gz",
+      "blob": "a608ab990d2a9b75ff19245dc4b7c619a98170fa",
+      "bytes": 201285,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/swing-protocol.json.gz",
+      "blob": "fc987a1eaa49476143d9ff63f5ad6fd08ef9a16d",
+      "bytes": 2127,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/ticks.json.gz",
+      "blob": "5c22251d72c3c416120451a3fb0285575efdd542",
+      "bytes": 160292,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/v1-literature-EURUSD.json.gz",
+      "blob": "49a704d52cd245e31b57b7c2ce4d048941b6d374",
+      "bytes": 57432,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/v1-literature-USDJPY.json.gz",
+      "blob": "b9e50facc8bf6beef7ce1c281c2a2ba44f3a3183",
+      "bytes": 60725,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/execution-frontier-20261114/v1-literature-XAUUSD.json.gz",
+      "blob": "7ffd2a06d732b874e7de08259bf90825307078a9",
+      "bytes": 73087,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/focused-portfolio-20261118/expansion-results.json.gz",
+      "blob": "73732397936f693086152da60cc773acb9ac0ce7",
+      "bytes": 20679,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/focused-portfolio-20261118/growth-results.json.gz",
+      "blob": "c3672cf449dd81ad7a1145edbc879359cba76115",
+      "bytes": 77968,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/focused-portfolio-20261118/selection-lock.json.gz",
+      "blob": "5b20ae4548bd5b9d66a24b8190eced64a0f174d5",
+      "bytes": 167754,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/focused-portfolio-20261118/smart-growth-results.json.gz",
+      "blob": "877649c86145e7b7dacee6d6fad690a90e677165",
+      "bytes": 5137,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/forex-vip-strategy-layer/discovery-followup.json.gz",
+      "blob": "eb6759bfa6eee4c616365d23b925f59b5746e267",
+      "bytes": 218448,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/forex-vip-strategy-layer/discovery-gold-control.json.gz",
+      "blob": "f8083d4f8b469d335a1fd7b1b9d259d3c63c8aeb",
+      "bytes": 34723,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/forex-vip-strategy-layer/discovery-paths.json.gz",
+      "blob": "f08e10058a8f79e15868cafcf4f354c767ddfd55",
+      "bytes": 83177,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/forex-vip-strategy-layer/july-gold-control.json.gz",
+      "blob": "4fc769a724a0b50827e1056762dc2078830f644e",
+      "bytes": 21384,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/forex-vip-strategy-layer/june-gold-control.json.gz",
+      "blob": "1daddb9d2744d8a656f6db3c4776415f5e9ce5ab",
+      "bytes": 13418,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/forex-vip-strategy-layer/transfer-followup.json.gz",
+      "blob": "4d969dae6705fb8a104c88d9467c7898099ca60f",
+      "bytes": 248617,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/forex-vip-strategy-layer/transfer-gold-control.json.gz",
+      "blob": "8727131738a87c97f1339dd40c39f63666a1ab94",
+      "bytes": 46323,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/forex-vip-strategy-layer/transfer-paths.json.gz",
+      "blob": "8261570b63d613ccb456fb65c6c8e2e2215f73d0",
+      "bytes": 92338,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-context-20261127/receipts.json.gz",
+      "blob": "b516741f6a96e543b651b2ca23b796e180bdc422",
+      "bytes": 528830,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-context-execution-20261127/receipts.json.gz",
+      "blob": "b1b2bc44fc3a6748bd26db52c8629ed9aa9bc307",
+      "bytes": 233533,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-context-september-20261127/receipts.json.gz",
+      "blob": "ebdd29c029db10663ddec6da68a2ceaf6d353a6a",
+      "bytes": 47807,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-family-transfer-20261127/receipts.json.gz",
+      "blob": "740eee940fe756f8952e2ebc4e665804f4bcd5c9",
+      "bytes": 912821,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-micro-20261114/closed-tick-source.tar.gz",
+      "blob": "837d75d904190970b45c5fc7498b125998a58e4e",
+      "bytes": 6182,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-micro-20261114/completed-studies.json.gz",
+      "blob": "8f5ab048955174628bff09771e29ffadc44729b0",
+      "bytes": 2723998,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-micro-20261114/context-source.tar.gz",
+      "blob": "a129d8ae2f333eb62be594b3d478950c65955ef4",
+      "bytes": 7778,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-micro-20261114/exits-source.tar.gz",
+      "blob": "d8e0950bf7bb13f49c38fbb60ddcb5c10ff9ce2b",
+      "bytes": 7956,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-micro-20261114/holdout-source.tar.gz",
+      "blob": "7bdfdfb34475ae6b439181435de4d9d0d9f922c1",
+      "bytes": 9361,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-micro-20261114/initial-source.tar.gz",
+      "blob": "945ee350bddcb82fef48b89345eb05c02473c24f",
+      "bytes": 5190,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-micro-20261114/model2-source.tar.gz",
+      "blob": "db72e62ddb6b454f6ee45efa31006466a008817f",
+      "bytes": 8338,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-micro-20261114/watch-native-source.tar.gz",
+      "blob": "38942b1a49e3784fa4e0a61d74c76632958ec422",
+      "bytes": 7224,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-one-hour-exit/receipts.json.gz",
+      "blob": "d150d2de78410d09ed6d5ae0a7bb461bb994ed6f",
+      "bytes": 15211,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-tick-context-20261127/receipts.json.gz",
+      "blob": "f2cdc7d7decf1baeccc015bafd99cdc6e2c21e49",
+      "bytes": 154337,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-turbo-20261126/baseline-receipts.json.gz",
+      "blob": "b7f7963dce6670cb5f37c04d7e63bc70965e1042",
+      "bytes": 117252,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-turbo-20261126/redesign/receipts.json.gz",
+      "blob": "0b04dff00aca8096161d95ac0982fccf767fcbc9",
+      "bytes": 276289,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/gold-turbo-20261126/step9/comparison-receipts.json.gz",
+      "blob": "9d1f6929e715040eccc1969165bd0fec961ff599",
+      "bytes": 338690,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/integrated-signal-mode/final-customer-fills.json.gz",
+      "blob": "124f578571ffc2c3030321b0b40fc77a08253ff1",
+      "bytes": 26856,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/integrated-signal-mode/final-retest-validation-fills.json.gz",
+      "blob": "8f04175b091f6f554eb3911e178d08408f1cf4f4",
+      "bytes": 2078,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/integrated-signal-mode/gold-scanner-trades.json.gz",
+      "blob": "3ad99feb54ab94d361f0cdf7e4fbc39667b8e999",
+      "bytes": 84443,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/integrated-signal-mode/january2026-gold-control.json.gz",
+      "blob": "71749c78d8e4c42db5307001ea777a7680a246d1",
+      "bytes": 14228,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/integrated-signal-mode/october2025-gold-control.json.gz",
+      "blob": "88bd47939a024daedbdd529189cb9e0725dfb19d",
+      "bytes": 12344,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/integrated-signal-mode/spot-arrival-bars.json.gz",
+      "blob": "35723337af863b12495d4e03c92256dc98f5e8e6",
+      "bytes": 18607,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-doge-vwap-early.json.gz",
+      "blob": "df2630e0b8b4d4afa310d0db047b055add8d4b4f",
+      "bytes": 255472,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-doge-vwap-later.json.gz",
+      "blob": "287029e476b1fbb0570327f97813be76c5122877",
+      "bytes": 310065,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-ltc-range-2026.json.gz",
+      "blob": "f5833c051224d3d5e05932e9f167636a854e5513",
+      "bytes": 309659,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-ltc-range-early.json.gz",
+      "blob": "f9915f60dc1114b8609b4b0775a91db95f37cd9a",
+      "bytes": 262281,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-ltc-range-later.json.gz",
+      "blob": "6a39b4c5c10ab1fb6550f3b2b09400e9c195d15f",
+      "bytes": 357381,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-pullback-72-early.json.gz",
+      "blob": "f81dfce66804085b84038e66621dcd9ea568688a",
+      "bytes": 1200462,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-pullback-72-later.json.gz",
+      "blob": "d9fbe170593736393ab7dccfabeab9dbbc3ae636",
+      "bytes": 824796,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-rsi-72-early.json.gz",
+      "blob": "ed50b16554ab929ce8c44dfd6d1d312aaa9f3220",
+      "bytes": 1243916,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/crypto-rsi-72-later.json.gz",
+      "blob": "716ebb8b9e502a940f1437bf368d5ab01dbce84e",
+      "bytes": 908155,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/forex-gbp-rsi-early.json.gz",
+      "blob": "394351a06d8073f507739c5fb80b2e6c9adf99c1",
+      "bytes": 199428,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/forex-gbp-rsi-later.json.gz",
+      "blob": "c44cb18922f87ea388354c3a3e1c0a014e983ef5",
+      "bytes": 244725,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/yen-scalp-early.json.gz",
+      "blob": "421a90e0079d137dfb93484300a6039f0411c4d5",
+      "bytes": 251494,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/yen-scalp-later.json.gz",
+      "blob": "c750558fa7bdb72b4ebe2c4a18c420f3cf629fde",
+      "bytes": 287523,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/yen-sweep-early.json.gz",
+      "blob": "8e05274a1e4e482098b1c7f7229a6015c92ac8f5",
+      "bytes": 272369,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/canonical/yen-sweep-later.json.gz",
+      "blob": "b805953074b6909e7356b620daace015f1a2b505",
+      "bytes": 498887,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/cost-aware-crypto-scalp-screens.json.gz",
+      "blob": "f5f318793ef187e7459791ca1b830a8f8ecdb13c",
+      "bytes": 200889,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/launch-20261113/cost-aware-forex-scalp-screens.json.gz",
+      "blob": "6b05df3efecc197c14a9a90fdbe7d1359bad8a8a",
+      "bytes": 47395,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-20261202/crypto-candidate-signals.json.gz",
+      "blob": "85b004385285d4e4593b3b2d30745f6b218b126d",
+      "bytes": 31056,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-20261202/crypto-development-receipts.json.gz",
+      "blob": "b0b7160d6b311f2a4d32a728b36f7dfb5405e026",
+      "bytes": 606803,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-c-20261202/combined-receipts.json.gz",
+      "blob": "c5cc701a7c5816b84f02aae31267095efc04f625",
+      "bytes": 423728,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-c-20261202/pair-receipts.json.gz",
+      "blob": "c7b7f09e67bd41ab971466c79aa6f6ec2f675902",
+      "bytes": 10853,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-c-20261202/screen-receipts.json.gz",
+      "blob": "d23fce93476874f067e80b7908edba7ca71faed9",
+      "bytes": 218883,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-c-20261202/signals-HISTORY.json.gz",
+      "blob": "c409f449ba31f98cfd7f8e1b76eb30c4941c825d",
+      "bytes": 114035,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-c-20261202/signals-NOVEMBER.json.gz",
+      "blob": "d07ed3bb99db7937c5f634a31c601acd20fa8cba",
+      "bytes": 27684,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-d-20261203/data/SOLUSDT-aggTrades-2025-06-05.zip",
+      "blob": "2bdbb08a1556f2032710d0f1b85483f54d0ecc4f",
+      "bytes": 7245959,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-d-20261203/data/SOLUSDT-bookDepth-2025-06-05.zip",
+      "blob": "95da8372285eb03d001343162df69ce065285191",
+      "bytes": 466898,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-d-20261203/flow-events.json.gz",
+      "blob": "ccec2a918d056334de794e9443a6874f27b84e96",
+      "bytes": 24810,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-d-20261203/risk-receipts.json.gz",
+      "blob": "1c9b4c013b3ea054c7c6ad47b494ff86ee022c1c",
+      "bytes": 2107611,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-d-20261203/vip-receipts.json.gz",
+      "blob": "3560a11de4724eaa87a807c8847d73fd19be657b",
+      "bytes": 389584,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/breakeven-receipts.json.gz",
+      "blob": "1074b14d21d93a3deb3bd90fec0425924fcc5543",
+      "bytes": 52135,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/capital-receipts.json.gz",
+      "blob": "6a7a7810f32111aecef737653f6f90eb0df13037",
+      "bytes": 60470,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/confirmation-receipts.json.gz",
+      "blob": "70329591dcd4496359f201c23c72207415f940d3",
+      "bytes": 35831,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/coverage-receipts.json.gz",
+      "blob": "9c234ac153296019083dee3d3f997dace3559a83",
+      "bytes": 21170,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/cross-venue-events.json.gz",
+      "blob": "751eec7cb608602f2a02e400bd807534c218243b",
+      "bytes": 462,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/exit-receipts.json.gz",
+      "blob": "f8e2f2904ef9186bd6aa0835bd553bd5a74ba219",
+      "bytes": 45416,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/ranking-receipts.json.gz",
+      "blob": "ca9a5cdffdb239f78232604906ef06d7e2d8fa73",
+      "bytes": 20737,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/vip-native-delay-receipts.json.gz",
+      "blob": "197c7911b1c3b3abe67d90ec7f8790db681f2a75",
+      "bytes": 7239,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-commercial-e-20261203/vip-recovery-receipts.json.gz",
+      "blob": "d76ffe273edf85a43dc27b4618c03607c77241c9",
+      "bytes": 49030,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-forex-20261203/data/GBPUSD-5m-2026-02.json.gz",
+      "blob": "59489d582fa6797ea35485acd323e0e65a43e847",
+      "bytes": 150400,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-forex-20261203/data/GBPUSD-5m-2026-03.json.gz",
+      "blob": "d5543027020c1c2cd5e2651df6abc84276133ade",
+      "bytes": 173061,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-forex-20261203/data/USDJPY-5m-2026-02.json.gz",
+      "blob": "ea18a6b3a3b85bb01266e13d050964f25f6965f5",
+      "bytes": 157960,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-forex-20261203/data/USDJPY-5m-2026-03.json.gz",
+      "blob": "8fe66524a65e955acdf5babba246e5abd3bf5306",
+      "bytes": 171913,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-forex-20261203/receipts.json.gz",
+      "blob": "6f06f4d60e46b2b02027d781802427b2e7a59b2d",
+      "bytes": 2744063,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/funding-BTCUSDT-rates-1746057600000-1754006400000.json.gz",
+      "blob": "bbfba586847db03d85dab845217b08fe803a234a",
+      "bytes": 4087,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/funding-ETHUSDT-rates-1746057600000-1754006400000.json.gz",
+      "blob": "8c4512e8388d6093002ba5d6ca4b6b8fd67c97f4",
+      "bytes": 4053,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/funding-SOLUSDT-rates-1746057600000-1754006400000.json.gz",
+      "blob": "ef1783aa867b0b67c033538b6f77bfe627bed08d",
+      "bytes": 3861,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-BTCUSDT-15m-1746057600000-1754006400000.json.gz",
+      "blob": "120a8bbfbb2ba6a66b2478821849077e96525899",
+      "bytes": 444137,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-BTCUSDT-4h-1740787200000-1746057600000.json.gz",
+      "blob": "9b61e932b7d844d2b303063520af2910c02cb1fa",
+      "bytes": 21015,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-ETHUSDT-15m-1746057600000-1754006400000.json.gz",
+      "blob": "07c58dc1f0cc147227ff32b833e3dee26a9bd80d",
+      "bytes": 465052,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-ETHUSDT-4h-1740787200000-1746057600000.json.gz",
+      "blob": "22777f1418fb1f83465f3b402e698e82e2b2cc25",
+      "bytes": 21612,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-SOLUSDT-15m-1746057600000-1754006400000.json.gz",
+      "blob": "8da0de729924ae0913ab0bfbfaf248907064d456",
+      "bytes": 425287,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/data/klines-SOLUSDT-4h-1740787200000-1746057600000.json.gz",
+      "blob": "a53f1eb0da4275095842cc72a016fad53c78bce5",
+      "bytes": 19191,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/receipts.json.gz",
+      "blob": "b46727d408d4195d2dbd0534569a39a461691b34",
+      "bytes": 164640,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/mission1-qualification-b-20261202/signals.json.gz",
+      "blob": "385ad5ac02d3a2278c7929a86e32b438bc90ad80",
+      "bytes": 14962,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/crypto.launch-trend-pullback-48-1.5-5-59d506aa5c52.json.gz",
+      "blob": "5c516dee36492c7d64a6e5265d22c96fc6b66022",
+      "bytes": 841233,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/crypto.launch-trend-pullback-48-1.5-5-67154760abab.json.gz",
+      "blob": "ea295cd5701df431d1db303cbadb359bc662a4ad",
+      "bytes": 1214393,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/forex.native-band-reentry-60-12-2-5-882fb61ee636.json.gz",
+      "blob": "e751e3ef6e9cbc4742f61237e0cbe93a4d317dbf",
+      "bytes": 457254,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/forex.native-band-reentry-60-12-2-5-fb55e6b9e790.json.gz",
+      "blob": "9dc5d39634741fee26a3e3f71fbd1f386d1c3082",
+      "bytes": 273213,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/gold.native-band-reentry-15-48-3-5-3b58d3c61592.json.gz",
+      "blob": "7ce346437c9e38d11fee115145de2960d5f3070f",
+      "bytes": 331754,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/gold.native-band-reentry-15-48-3-5-df751e4e0127.json.gz",
+      "blob": "5e97578f9278000b4ee9060ca1b7714fca0e7831",
+      "bytes": 200288,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/gold.native-momentum-15-48-2-5-2390f420f281.json.gz",
+      "blob": "d09258718f1af2f41bc3f980206880ea01d2d235",
+      "bytes": 430661,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/gold.native-momentum-15-48-2-5-ea06fb59006d.json.gz",
+      "blob": "7dc1fac28cd1ae8647c56911f8488a783a7eee6b",
+      "bytes": 262871,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/gold.native-momentum-60-24-2-5-202672ba70a2.json.gz",
+      "blob": "8402c305620f0a0df6d329dc1e46eb17855d810f",
+      "bytes": 386914,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/part1-backfill/gold.native-momentum-60-24-2-5-f0b879bbe756.json.gz",
+      "blob": "9f89bbc6f9c1ffd76e07656de9dd5504482da7e7",
+      "bytes": 208095,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-crypto-doubling-20261207/trades.json.gz",
+      "blob": "d5f8cd273eeadb115852bf3d288ed1ae52a17adf",
+      "bytes": 43583,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-crypto-exits-20261207/trades.json.gz",
+      "blob": "ba36b42fc7d83da9ade6c026b69c130b0725b4fd",
+      "bytes": 69967,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-crypto-managed-scalp-20261207/trades.json.gz",
+      "blob": "4624949e24c3574bab92cc5e246f1db96f4ed984",
+      "bytes": 18402,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-crypto-monthly-upside-20261207/trades.json.gz",
+      "blob": "b409141aa2d34c2f9cb092e6b56228278d3d1983",
+      "bytes": 13285,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-crypto-selection-20261205/entries.json.gz",
+      "blob": "3cfb943c5c2561f92b1302fd3c0d46cba9e8ceef",
+      "bytes": 47965,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-crypto-two-slots-20261207/trades.json.gz",
+      "blob": "d26fce106947ea8ec9c3d6b41d600954f73dbaec",
+      "bytes": 43128,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/crypto-source-data.tar.gz",
+      "blob": "fe4b12ce18046bbe0d090ba7f8b5dea2d2e6d2a4",
+      "bytes": 1587620,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/fresh-crypto-receipts.json.gz",
+      "blob": "2c9bb9768d6b1234ce234c5ba547138a680e7bd1",
+      "bytes": 530653,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/fresh-crypto-signals.json.gz",
+      "blob": "bdae4fce017f9525e7fcaa6ce01f568adbedfad9",
+      "bytes": 16493,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/personal-gold-receipts.json.gz",
+      "blob": "3487831221d1ca77673a20862633417918caac70",
+      "bytes": 26665,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/turbo-cadence-200-receipts.json.gz",
+      "blob": "4e5293a524a558ef5906a8151a5a8906dc5596ff",
+      "bytes": 4391,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/turbo-cadence-5000-receipts.json.gz",
+      "blob": "de9e2350595aa15fd4ec46c3db83711ebb0f3907",
+      "bytes": 3960,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/turbo-corrected-1-receipts.json.gz",
+      "blob": "09efc82b7a0db09e623bb484fd03ec7c12384294",
+      "bytes": 646966,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/turbo-corrected-3-receipts.json.gz",
+      "blob": "89f096109de69a513762feb2143ad8e58d8e841b",
+      "bytes": 717124,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/turbo-corrected-5-receipts.json.gz",
+      "blob": "7cf69aeb7db4aeeaf5f34ad6f9d5acb6a42e52ca",
+      "bytes": 696008,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/turbo-target-0.2-receipts.json.gz",
+      "blob": "fc479c13d84bae26f96aa0dbda0bf05d12ff90ff",
+      "bytes": 94344,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/personal-edge-20261127/turbo-target-0.4-receipts.json.gz",
+      "blob": "9c02735d0ce5a47cfd7a95ef48c79bda3bf08225",
+      "bytes": 94480,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/phase3-distinct-20261212/development.json.gz",
+      "blob": "271df2f5902a7b6d96de7ad1d6f30e0004f4aaec",
+      "bytes": 431682,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/phase3-distinct-20261212/evaluation.json.gz",
+      "blob": "314ff55e2206627c99063aa63a44bf49e0e35cb3",
+      "bytes": 117675,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/phase3-distinct-20261212/frozen-events.json.gz",
+      "blob": "204baf4190597a3f58cb9aaf569fe85d467f05eb",
+      "bytes": 241595,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/phase3-distinct-20261212/personal-portfolios.json.gz",
+      "blob": "b5142d5e7433783aaf86a11397779f288fcdf06f",
+      "bytes": 2418273,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/phase3-distinct-20261212/priced-candidates.json.gz",
+      "blob": "034a5c54026ed903ce94def0a2953fa5afaaf183",
+      "bytes": 807381,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/phase3-distinct-20261212/prop-portfolios.json.gz",
+      "blob": "f5af1c9c62deee0b09fd7b76a8893b3c983f8a35",
+      "bytes": 252545,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/phase3-distinct-20261212/trade-ledgers.json.gz",
+      "blob": "0ab69b0808433f07dcc0e7552091f7373879c4db",
+      "bytes": 2419892,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/phase3-distinct-20261212/vip-admissions.json.gz",
+      "blob": "a53364582ff4e099705d3c17508dc8474db81292",
+      "bytes": 13934,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-20261113/cohorts.json.gz",
+      "blob": "be5c8d6d1388da0c500893b82efb4249f0812510",
+      "bytes": 752558,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-20261113/scanner-source.tar.gz",
+      "blob": "06d61373e23513feb9e2c850e92d1015409647d6",
+      "bytes": 463186,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-20261113/scanner.json.gz",
+      "blob": "b7f1ff5ba75e397eb4a9fecbb26642c36f2143d8",
+      "bytes": 447324,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-expansion-20261205/replay.json.gz",
+      "blob": "23ad6c867bcefac1b9e4ed0e69e267d237c79ac4",
+      "bytes": 12421,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-expansion-20261205/strict-minute-diagnostic.json.gz",
+      "blob": "eae1dfd00918501df4e84d45d0f0bec1089b46b7",
+      "bytes": 6651,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-objective-frontier-20261114/recurring-results.json.gz",
+      "blob": "5813d09a88f434788f12eafe44122d4e4ea50c8b",
+      "bytes": 504659,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-objective-frontier-20261114/results-expanded.json.gz",
+      "blob": "75292a9ad1974665b96647e9dd5b59f1a3d99937",
+      "bytes": 637394,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-objective-frontier-20261114/results.json.gz",
+      "blob": "063b8341f676cf5bebe0b940b469f2f8277dcb66",
+      "bytes": 110241,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-objective-frontier-20261114/source.tar.gz",
+      "blob": "e5aefceee8b78554e8bd81741cdf97cf0e2494ca",
+      "bytes": 11065,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-objectives-20261113/all-scenarios.json.gz",
+      "blob": "42dc0f330c46aa5fd9effb3a58c903ef447b9aca",
+      "bytes": 615697,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-objectives-20261113/canonical-source.tar.gz",
+      "blob": "7efebfa14117d51c90b60c60a4c5feafeeb46134",
+      "bytes": 495272,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-objectives-20261113/gold-scanner.json.gz",
+      "blob": "64c2b12be06532e00789b3bbd8abd37b4e8a71c9",
+      "bytes": 649710,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-solution-20261113/all-scenarios.json.gz",
+      "blob": "4d3cf759b1cab3f15eaf7cb86bb09c0526fe739c",
+      "bytes": 134897,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-solution-20261113/canonical-source.tar.gz",
+      "blob": "e40b8ce1633e897fc18ff33602005ac02861c917",
+      "bytes": 486618,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-solution-20261113/gold-trend-scanner.json.gz",
+      "blob": "468e690c70a8e64d9a50fc9460e7bb11b923d899",
+      "bytes": 857488,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-solution-20261113/yen-london-scanner.json.gz",
+      "blob": "9c99b5a16646391a7771615617be77cb6ac98826",
+      "bytes": 604641,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-speed-20261113/account-study-source.tar.gz",
+      "blob": "577dc6aad841225e319cb85e44ed581935638369",
+      "bytes": 488074,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-speed-20261113/all-scenarios.json.gz",
+      "blob": "2e4f4054a6207bb15f1130fbbf74eaa29f914ffe",
+      "bytes": 818327,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-speed-20261113/baseline-ledger.json.gz",
+      "blob": "a7e8285acb5560ce7485ccfb3fb9ffc796c91cad",
+      "bytes": 1008836,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-speed-20261113/capacity-probe.json.gz",
+      "blob": "8e54c798a2e8217e7a38a0695e2f6b8aa394c6c5",
+      "bytes": 311065,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/prop-speed-20261113/capacity-source.tar.gz",
+      "blob": "4945b3e687193c6580aa870bb56b3fe2c5e94e04",
+      "bytes": 486662,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/baseline-receipts.json.gz",
+      "blob": "f97de156070b3d30db5d089012643cc8e638b0f9",
+      "bytes": 75686,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/full-exits-receipts.json.gz",
+      "blob": "226cc9931fadcf0a5eeb9ba44cb96213bcb167d4",
+      "bytes": 283295,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/opening-receipts.json.gz",
+      "blob": "0b6d9cf1b3d3dee171e68ea953037ac98dccddec",
+      "bytes": 76592,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/orb-runtime-receipts.json.gz",
+      "blob": "7a63af4723a8a15a193007e667d74361b64403a7",
+      "bytes": 18377,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/orb-source.tar.gz",
+      "blob": "b1bd4fc09df6734b530c9610df6e74227f2095c4",
+      "bytes": 44147,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/orb-stress-receipts.json.gz",
+      "blob": "456c66085f9a2c8cfe82549225846c3bf362c9cf",
+      "bytes": 18394,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/paired-source.tar.gz",
+      "blob": "08548b7a231b30d49e06dddbeca98e28a814f844",
+      "bytes": 44113,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/simple-qualification-baseline.json.gz",
+      "blob": "a7d5a4329649c6dd56dcb670a3df985d6b4bca21",
+      "bytes": 87572,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/simple-receipts.json.gz",
+      "blob": "58fe67c68dd73ebb233652e2ed4c36f506189a17",
+      "bytes": 97763,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/research/strategy-recovery-20261127/strategy-exits-receipts.json.gz",
+      "blob": "102eac75a38c774a0e7170ae23ffbe7349ba666f",
+      "bytes": 75410,
+      "mode": "100644"
+    }
+  ]
+}
