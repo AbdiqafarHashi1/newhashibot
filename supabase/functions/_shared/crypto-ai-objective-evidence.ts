@@ -191,7 +191,9 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
   const maxNotional = positive(first.notionalCap ?? first.riskLimitValue, 'BRACKET_NOTIONAL'), maxLeverage = positive(first.initialLeverage ?? first.maxLeverage, 'BRACKET_LEVERAGE');
   return { quote: { price: (bid + ask) / 2, bid, ask, observedAt: at, identity: `${provider.toUpperCase()}:${account.environment}:${symbol}:USDT_PERPETUAL`, priceBasis: 'BID_ASK', instrumentType: 'USDT_PERPETUAL', quoteCurrency: 'USDT' },
     cost: { receiptId: `${provider}:${demoCost?'demo-taker-budget':'native-fee'}:${symbol}:${at}`, observedAt: at, costPerQuantity: costsBySymbol[symbol], ...(provider==='bybit'?{funding:observedAiBybitFunding(symbol,quoteRow,bybitInstrument,at,Date.now())}:{}), minimumClosingQuantity: NaN, minimumClosingNotionalAmount: NaN,
-      leverageStep: 1, minimumLeverage: 1, bracketMaximumLeverage: maxLeverage, bracketMaximumNotionalAmount: maxNotional, marginEvidenceId: `${provider}:native-bracket:${symbol}:${at}`, source: demoCost?'SIGNED_DEMO_TAKER_HISTORY_AND_NATIVE_BID_ASK':'SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK',
+      leverageStep: 1, minimumLeverage: 1, bracketMaximumLeverage: maxLeverage, bracketMaximumNotionalAmount: maxNotional, marginEvidenceId: `${provider}:native-bracket:${symbol}:${at}`, // Both paths require a signed account fee and a current native book.
+      // The receipt records whether the fee was paid or quoted and the buffer.
+      source: 'SIGNED_ACCOUNT_FEE_AND_NATIVE_BID_ASK',
       sourceIds: demoCost?[symbol,at,`bybit:demo-taker:${demoCost.observed}:${demoCost.observedRate}:budget:${demoCost.rate}`]:[symbol,at] },
     costsBySymbol, transactions: [], executions: [], historyFrom: synced.scope.baselineAt, historyThrough: synced.archive.through, conversion, feeRows,
     archivedLedger: { scope: synced.scope, projection: synced.archive },...(exchangePropDay?{exchangePropDay}:{}) };

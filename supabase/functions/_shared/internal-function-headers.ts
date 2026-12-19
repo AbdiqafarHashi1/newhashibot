@@ -1,3 +1,5 @@
+declare const Deno: {env: {get(key: string): string | undefined}};
+
 /** Authenticate server-to-server calls explicitly. New-format Supabase secret
  * keys identify the project through apikey but functions.invoke does not use
  * them as a bearer token. Receiver authorization remains unchanged. */
