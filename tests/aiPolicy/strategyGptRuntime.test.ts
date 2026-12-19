@@ -109,7 +109,7 @@ async function fixture(options:Options={}){
   async freshQuote(symbol){forexQuotes++;return {provider:forexSource.provider,identity:forexSource.identity,priceBasis:forexSource.priceBasis,symbol,
    observedAt:iso(at-(options.quoteLagMs??1000)),bid:1.1014,ask:1.10142,spreadBps:(1.10142-1.1014)/1.1014*10000};}
  };
- const run=()=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,drain:async()=>{calls.push({name:'drain_ai',args:{}})},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
+ const run=(hooks:{notify?:()=>Promise<unknown>;onDrain?:()=>void}={})=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,notify:hooks.notify,drain:async()=>{calls.push({name:'drain_ai',args:{}});hooks.onDrain?.()},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
   generate:async(_db,input)=>{generations.push(input);return {response:(await contextRun(rows,at,'APPROVE',false,p)).response,generation:{} as any};}});
  return {run,db,p,context,calls,requests,hosts,records,admitted,published,generations,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
 }
@@ -351,4 +351,32 @@ test('a source quote one second before plan creation remains valid for Bybit aft
  assert(Date.parse(state.entryObservedAt)>=Date.parse(plan.source.closedAt));
  assert(Date.parse(state.entryObservedAt)<Date.parse(plan.collaboration.candidateCreatedAt));
  assert.equal(plan.provenance.generatedAt,f.context!.response.generatedAt);
+});
+
+test('delivery starts on commit and a slow Telegram response never gates execution',async()=>{
+ const f=await fixture({context:'old',claim:true});
+ let started=0,release!:()=>void;
+ const blocked=new Promise<void>(resolve=>{release=resolve;});
+ let atDispatch:string[]=[];
+ const out=await f.run({
+  notify:async()=>{started++;f.calls.push({name:'telegram_wakeup',args:{}});await blocked;},
+  onDrain:()=>{atDispatch=f.calls.map(x=>x.name);release();},
+ });
+ assert.equal(out.confirmed,2);
+ assert.ok(started>=1);
+ const published=atDispatch.indexOf('publish_ai_opportunity_events'),wake=atDispatch.indexOf('telegram_wakeup');
+ assert.ok(published>=0&&wake>published&&wake<atDispatch.indexOf('drain_ai'));
+ assert.equal(atDispatch.filter(n=>n==='admit_strategy_gpt_opportunity').length,1);
+ assert.equal(atDispatch.includes('begin_strategy_gpt_context'),false);
+});
+
+test('a failed Telegram worker leaves committed execution eligible and a hold emits no wake-up',async()=>{
+ const f=await fixture({rows:[roster[0]],context:'old'});
+ const result=await f.run({notify:async()=>{throw Error('worker offline');}});
+ assert.equal(result.confirmed,1);
+ assert.ok(f.calls.some(c=>c.name==='drain_ai'));
+ assert.equal(result.holds.AI_PUBLICATION_WORKER_UNAVAILABLE,1);
+ const held=await fixture({context:'hold'});let notified=false;
+ await held.run({notify:async()=>{notified=true;}});
+ assert.equal(notified,false);
 });

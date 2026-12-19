@@ -115,46 +115,72 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
 }
 
 /** One selected opportunity per account snapshot; subsequent entries reload provider truth and reservations. */
-export async function drainProductionAccountAuthorizations(db:any,limit=25,refresh?: (account:any)=>Promise<void>){
+export async function drainProductionAccountAuthorizations(db:any,limit=25,refresh?: (account:any)=>Promise<void>,onApproved?:()=>Promise<void>){
  if(!Number.isInteger(limit)||limit<1||limit>100)throw Error('AUTHORIZATION_BATCH_BOUND');
  const queued=await db.rpc('enqueue_production_account_authorizations');if(queued.error)throw Error('ACCOUNT_AUTHORIZATION_ENQUEUE_FAILED');
  const pending=await db.from('account_signal_authorization_jobs').select('*').eq('state','PENDING').order('updated_at').order('id').limit(limit);if(pending.error||!Array.isArray(pending.data))throw Error('ACCOUNT_AUTHORIZATION_JOBS_UNAVAILABLE');
- const results:any[]=[],refreshed=new Set<string>(),groups=new Map<string,{job:any;admission:Awaited<ReturnType<typeof prepareAiExecutionAdmission>>}[]>();
- const mark=async(job:any,fields:any)=>{const saved=await db.from('account_signal_authorization_jobs').update({...fields,updated_at:new Date().toISOString()}).eq('id',job.id).eq('state','PENDING');if(saved.error)throw Error('ACCOUNT_AUTHORIZATION_JOB_NOT_PERSISTED')};
- const authorize=async(job:any,alternatives:AccountObjectiveCandidate[]=[])=>{
-  const decision=await authorizeCanonicalAccountSignal(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id,idempotencyKey:`job:${job.id}`},new Date().toISOString(),{alternatives});
-  await mark(job,{state:'RECORDED',decision_id:decision.id,last_error:null});results.push({id:job.id,decision:decision.decision});
- };
- for(const job of pending.data){try{
-  const source=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(source.error||!source.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
-  if(Date.parse(source.data.signal.expires_at)<=Date.now()||!['waiting','active'].includes(source.data.signal.status)){await mark(job,{state:'RECORDED',dispatch_state:'EXPIRED',last_error:'SIGNAL_NO_LONGER_EXECUTABLE'});results.push({id:job.id,state:'SIGNAL_NO_LONGER_EXECUTABLE'});continue;}
-  if(source.data.signal.status==='waiting'){await mark(job,{last_error:'WAITING_FOR_CONFIRMATION'});continue;}
-  if(refresh&&!refreshed.has(job.execution_account_id)){await refresh(source.data.account);refreshed.add(job.execution_account_id);}
-  await prepareAutomaticMt5Evidence(db,source.data);await prepareAutomaticCryptoEvidence(db,source.data);await prepareAutomaticBybitEvidence(db,source.data);
-  if(!isAiExecutionSelected(source.data.account)){await authorize(job);continue;}
-  const reconcile=await db.rpc('reconcile_ai_execution_reservations',{p_customer:job.customer_id,p_account:job.execution_account_id});if(reconcile.error)throw Error('AI_RESERVATION_RECONCILIATION_REQUIRED');
-  await reconcileAiReservationObservation(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id});
-  const fresh=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(fresh.error||!fresh.data)throw Error('CURRENT_AI_ACCOUNT_EVIDENCE_REQUIRED');
-  // Demo sampling reviews every fresh signal separately; each authorization
-  // reloads native evidence and prior reservations before allocating margin.
-  if(aiDemoSignalMirrorScope(fresh.data.account,fresh.data.ai_demo_signal_mirror)){await authorize(job);continue;}
-  const admission=await prepareAiExecutionAdmission(db,fresh.data);
-  const group=groups.get(job.execution_account_id)??[];group.push({job,admission});groups.set(job.execution_account_id,group);
- }catch(error){const code=error instanceof Error?error.message:'AUTHORIZATION_FAILED';await mark(job,{last_error:code});results.push({id:job.id,error:code})}}
- for(const group of groups.values()){
-  const ready=group.filter(g=>g.admission.objectiveCandidate&&g.admission.scope&&g.admission.policy&&g.admission.objectiveEvidence);
-  const first=ready[0]?.admission;
-  if(!first){for(const g of group){await mark(g.job,{last_error:g.admission.reasons.join(',')||'AI_ACCOUNT_EVIDENCE_WAIT'});results.push({id:g.job.id,state:'WAIT',reasons:g.admission.reasons})}continue;}
-  const candidates=ready.map(g=>g.admission.objectiveCandidate!);
-  const batch=await planAccountObjective({scope:first.scope!,policy:first.policy!,evidence:first.objectiveEvidence!,candidates,now:new Date().toISOString()});
-  const reviewRows=batch.decisions.map(review=>({customer_id:review.customerId,execution_account_id:review.accountId,signal_id:review.signalId,source_version:review.aiSourceVersion,review,observed_at:review.observedAt}));
-  if(reviewRows.length){const saved=await db.from('ai_account_objective_reviews').insert(reviewRows);if(saved.error)throw Error('AI_OBJECTIVE_REVIEW_NOT_PERSISTED');}
-  for(const g of group){
-   const selected=g.admission.plan?.id===batch.selectedOpportunityId;
-   try{if(selected)await authorize(g.job,candidates.filter(c=>c.plan.id!==batch.selectedOpportunityId));
-    else{const review=batch.decisions.find(r=>r.signalId===g.job.signal_id);const reasons=review?.reasonCodes??g.admission.reasons;await mark(g.job,{last_error:reasons.join(',')||'AI_ACCOUNT_OBJECTIVE_WAIT'});results.push({id:g.job.id,state:review?.decision??'WAIT',reasons})}
-   }catch(error){const reason=error instanceof Error?error.message:'AI_ACCOUNT_AUTHORIZATION_FAILED';await mark(g.job,{last_error:reason});results.push({id:g.job.id,error:reason})}
-  }
+ // Each account ranks its own full batch. One slow provider must not
+ // delay unrelated accounts. Within an account, keep the original FIFO
+ // order and reload reservations between entries.
+ const byAccount=new Map<string,any[]>();
+ for(const job of pending.data){
+  const queue=byAccount.get(job.execution_account_id)??[];
+  queue.push(job);byAccount.set(job.execution_account_id,queue);
  }
- return results;
+ const processAccount=async(jobs:any[])=>{
+  const results:any[]=[],refreshed=new Set<string>(),groups=new Map<string,{job:any;admission:Awaited<ReturnType<typeof prepareAiExecutionAdmission>>}[]>();
+  const mark=async(job:any,fields:any)=>{const saved=await db.from('account_signal_authorization_jobs').update({...fields,updated_at:new Date().toISOString()}).eq('id',job.id).eq('state','PENDING');if(saved.error)throw Error('ACCOUNT_AUTHORIZATION_JOB_NOT_PERSISTED')};
+  const authorize=async(job:any,alternatives:AccountObjectiveCandidate[]=[])=>{
+   const decision=await authorizeCanonicalAccountSignal(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id,idempotencyKey:`job:${job.id}`},new Date().toISOString(),{alternatives});
+   await mark(job,{state:'RECORDED',decision_id:decision.id,last_error:null});results.push({id:job.id,decision:decision.decision});
+   // After persistence, a dispatch failure must never turn the recorded
+   // decision back into a retriable authorization.
+   if(onApproved&&['ALLOW','REDUCE'].includes(decision.decision)){
+    try{await onApproved();}catch{console.warn('CLAIMED_DISPATCH_RECONCILIATION_REQUIRED');}
+   }
+  };
+  for(const job of jobs){try{
+   const source=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(source.error||!source.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
+   if(Date.parse(source.data.signal.expires_at)<=Date.now()||!['waiting','active'].includes(source.data.signal.status)){await mark(job,{state:'RECORDED',dispatch_state:'EXPIRED',last_error:'SIGNAL_NO_LONGER_EXECUTABLE'});results.push({id:job.id,state:'SIGNAL_NO_LONGER_EXECUTABLE'});continue;}
+   if(source.data.signal.status==='waiting'){await mark(job,{last_error:'WAITING_FOR_CONFIRMATION'});continue;}
+   if(refresh&&!refreshed.has(job.execution_account_id)){await refresh(source.data.account);refreshed.add(job.execution_account_id);}
+   await prepareAutomaticMt5Evidence(db,source.data);await prepareAutomaticCryptoEvidence(db,source.data);await prepareAutomaticBybitEvidence(db,source.data);
+   if(!isAiExecutionSelected(source.data.account)){await authorize(job);continue;}
+   const reconcile=await db.rpc('reconcile_ai_execution_reservations',{p_customer:job.customer_id,p_account:job.execution_account_id});if(reconcile.error)throw Error('AI_RESERVATION_RECONCILIATION_REQUIRED');
+   await reconcileAiReservationObservation(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id});
+   const fresh=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(fresh.error||!fresh.data)throw Error('CURRENT_AI_ACCOUNT_EVIDENCE_REQUIRED');
+   // Demo sampling reviews every fresh signal separately; each authorization
+   // reloads native evidence and prior reservations before allocating margin.
+   if(aiDemoSignalMirrorScope(fresh.data.account,fresh.data.ai_demo_signal_mirror)){await authorize(job);continue;}
+   const admission=await prepareAiExecutionAdmission(db,fresh.data);
+   const group=groups.get(job.execution_account_id)??[];group.push({job,admission});groups.set(job.execution_account_id,group);
+  }catch(error){const code=error instanceof Error?error.message:'AUTHORIZATION_FAILED';await mark(job,{last_error:code});results.push({id:job.id,error:code})}}
+  for(const group of groups.values()){
+   const ready=group.filter(g=>g.admission.objectiveCandidate&&g.admission.scope&&g.admission.policy&&g.admission.objectiveEvidence);
+   const first=ready[0]?.admission;
+   if(!first){for(const g of group){await mark(g.job,{last_error:g.admission.reasons.join(',')||'AI_ACCOUNT_EVIDENCE_WAIT'});results.push({id:g.job.id,state:'WAIT',reasons:g.admission.reasons})}continue;}
+   const candidates=ready.map(g=>g.admission.objectiveCandidate!);
+   const batch=await planAccountObjective({scope:first.scope!,policy:first.policy!,evidence:first.objectiveEvidence!,candidates,now:new Date().toISOString()});
+   const reviewRows=batch.decisions.map(review=>({customer_id:review.customerId,execution_account_id:review.accountId,signal_id:review.signalId,source_version:review.aiSourceVersion,review,observed_at:review.observedAt}));
+   if(reviewRows.length){const saved=await db.from('ai_account_objective_reviews').insert(reviewRows);if(saved.error)throw Error('AI_OBJECTIVE_REVIEW_NOT_PERSISTED');}
+   for(const g of group){
+    const selected=g.admission.plan?.id===batch.selectedOpportunityId;
+    try{if(selected)await authorize(g.job,candidates.filter(c=>c.plan.id!==batch.selectedOpportunityId));
+     else{const review=batch.decisions.find(r=>r.signalId===g.job.signal_id);const reasons=review?.reasonCodes??g.admission.reasons;await mark(g.job,{last_error:reasons.join(',')||'AI_ACCOUNT_OBJECTIVE_WAIT'});results.push({id:g.job.id,state:review?.decision??'WAIT',reasons})}
+    }catch(error){const reason=error instanceof Error?error.message:'AI_ACCOUNT_AUTHORIZATION_FAILED';await mark(g.job,{last_error:reason});results.push({id:g.job.id,error:reason})}
+   }
+  }
+  return results;
+ };
+ const queues=[...byAccount.values()],completed:any[][]=[];
+ let cursor=0;
+ const worker=async()=>{
+  while(cursor<queues.length){
+   const index=cursor++;
+   completed[index]=await processAccount(queues[index]);
+  }
+ };
+ const workers=await Promise.allSettled(Array.from({length:Math.min(4,queues.length)},worker));
+ for(const w of workers)if(w.status==='rejected')throw w.reason;
+ return completed.flat();
 }

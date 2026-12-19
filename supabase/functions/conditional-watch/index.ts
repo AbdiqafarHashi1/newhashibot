@@ -1,3 +1,4 @@
+import {runCanonicalPublicationWorker} from '../_shared/canonical-publication-runtime.ts';
 import {GOLD_DOLLAR_EXECUTION_ID} from '../_shared/execution-entry-strategies.ts';
 import {loadMT5Candles} from '../_shared/mt5-market-data-provider.ts';
 import {watchedHistoryBars,watchedCryptoInstrument} from '../_shared/strategy-runtime-parameters.ts';
@@ -35,7 +36,7 @@ Deno.serve(async(req:Request)=>{
   const trackingRuntime={...runtime,markets,lane:cfg.data.is_enabled===true?runtime.lane:'OFF' as const};
   const legacyDiscovery=cfg.data.is_enabled===true&&runtime.lane!=='OFF'&&runtime.source_mode==='AI_PLUS_APPROVED';
   const discovery={crypto:legacyDiscovery&&markets.includes('crypto'),forex:legacyDiscovery&&markets.includes('forex')};
-  ai=await watchAiOpportunities(db,{runtime:trackingRuntime,drain:async()=>{
+  ai=await watchAiOpportunities(db,{runtime:trackingRuntime,notify:()=>runCanonicalPublicationWorker(db,{workerId:'watch-'+crypto.randomUUID(),limit:8}),drain:async()=>{
   const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');if(!url||!key)throw Error('AI_EXECUTION_DRAIN_CONFIGURATION_REQUIRED');
   const response=await fetch(url+'/functions/v1/account-signal-authorization',{method:'POST',headers:{Authorization:'Bearer '+key,apikey:key,'Content-Type':'application/json'},body:JSON.stringify({action:'drain_ai'}),signal:AbortSignal.timeout(20000),redirect:'error'});
   if(!response.ok)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');

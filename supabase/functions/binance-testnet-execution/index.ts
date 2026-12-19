@@ -657,7 +657,7 @@ function bybitCredentials(): { apiKey: string; apiSecret: string; keySource: str
   }
 }
 
-async function bybitRequest<T>(method: "GET" | "POST", path: string, params: Record<string, string | number | boolean> = {}): Promise<T> {
+async function bybitRequest<T>(method: "GET" | "POST", path: string, params: Record<string, string | number | boolean> = {}, onSend?:()=>void): Promise<T> {
   const { apiKey, apiSecret, keySource, secretSource } = bybitCredentials();
   if (!apiKey || !apiSecret) throw new Error(`Bybit API credentials are required for ${bybitEnvironment()} (${keySource}/${secretSource})`);
   const recvWindow = 5000;
@@ -667,7 +667,9 @@ async function bybitRequest<T>(method: "GET" | "POST", path: string, params: Rec
   const preSign = `${timestamp}${apiKey}${recvWindow}${method === "GET" ? query : body}`;
   const signature = await hmacSha256Hex(apiSecret, preSign);
   logBybitAuthDebug({ endpoint: path, method, timestamp, recvWindow, preSign, signature, apiKey, query });
-  const res = await fetch(`${bybitBaseUrl()}${path}${query ? `?${query}` : ""}`, {
+  const endpoint=bybitBaseUrl();
+  onSend?.();
+  const res = await fetch(`${endpoint}${path}${query ? `?${query}` : ""}`, {
     method, redirect: "error",
     headers: { "Content-Type": "application/json", "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": timestamp, "X-BAPI-RECV-WINDOW": String(recvWindow), "X-BAPI-SIGN": signature, "X-BAPI-SIGN-TYPE": "2" },
     body: method === "POST" ? body : undefined,
@@ -2682,7 +2684,8 @@ class SupabaseCertifiedEvents implements AppendOnlyExecutionEventStore {
   async list(executionPlanId: string) { const { data, error } = await this.db.from("certified_runtime_events").select("payload").eq("execution_plan_id",executionPlanId).order("sequence"); if (error) throw new Error(`certified_event_read_failed:${error.message}`); return (data ?? []).map((row) => row.payload as ExecutionEvent); }
 }
 
-function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): ExactProviderTransport {
+type EntryTiming={request_started_at?:string;acknowledged_at?:string};
+function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, timing:EntryTiming={}): ExactProviderTransport {
   const clean = (payload: Readonly<Record<string, unknown>>) => {
     const native:Record<string,string|number|boolean>={};
     for(const [key,value] of Object.entries(payload)){
@@ -2713,10 +2716,12 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           const { data: decision, error: decisionError } = await db.from("execution_account_policy_decisions").select("id,customer_id,execution_account_id,signal_id,decision,authorized_risk_pct,brain_version,policy_profile_id,policy_version,intent_id,approved_quantity,created_at,connected_execution_accounts!inner(immutable_identity,provider,environment,enabled,credentials_verified_at,execution_enabled,provider_health)").eq("execution_account_id",plan.routing!.account_id).eq("id",plan.risk_decision.decision_id).maybeSingle();
           if (decisionError || !decision) throw new Error("phase_d_execution_decision_missing");
           const account = decision.connected_execution_accounts as unknown as Json;
-          const {data:connection,error:permissionError}=await db.from('provider_connections').select('capabilities').eq('execution_account_id',decision.execution_account_id).eq('customer_id',decision.customer_id).maybeSingle();
+          const [{data:connection,error:permissionError}, scopedRule]=await Promise.all([
+            db.from('provider_connections').select('capabilities').eq('execution_account_id',decision.execution_account_id).eq('customer_id',decision.customer_id).maybeSingle(),
+            db.rpc('load_production_account_authorization_input',{p_customer_id:decision.customer_id,p_account_id:decision.execution_account_id,p_signal_id:decision.signal_id}),
+          ]);
           if(permissionError||!connection)throw Error('CURRENT_PROVIDER_CAPABILITIES_REQUIRED');
           const symbol = String(payload.symbol ?? plan.routing!.provider_symbol).toUpperCase();
-          const scopedRule=await db.rpc('load_production_account_authorization_input',{p_customer_id:decision.customer_id,p_account_id:decision.execution_account_id,p_signal_id:decision.signal_id});
           const observedContract=scopedRule.data?.contract;
           if(scopedRule.error||!observedContract||observedContract.symbol!==symbol||stableFingerprint(observedContract)!==plan.capital_allocation_plan.diagnostics.contract_fingerprint)throw Error('CURRENT_SCOPED_SYMBOL_RULES_REQUIRED');
           const rules={status:'TRADING',last_synced_at:scopedRule.data.observed_at,tick_size:observedContract.tick_size,step_size:observedContract.quantity_step,min_qty:observedContract.minimum_quantity,min_notional:observedContract.minimum_notional};
@@ -2724,18 +2729,22 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           if(entryOrder){
            if(!plan.capital_allocation_plan.account)throw Error('CERTIFIED_CAPITAL_ACCOUNT_REQUIRED');
            if(await activeQuarantine(db,plan.provider==='BYBIT'?'bybit':'binance',symbol,'execution'))throw Error('SYMBOL_QUARANTINED');
-           if(immutableAiManagement(plan)){
-            const capacity=await db.rpc('assert_ai_reserved_entry_capacity',{p_account:decision.execution_account_id,p_plan:plan.execution_plan_id});
+           const entryProvider=plan.provider;
+           const verifyCapacity=async()=>{
+            if(!immutableAiManagement(plan))return;
+            const [capacity, tracked]=await Promise.all([
+              db.rpc('assert_ai_reserved_entry_capacity',{p_account:decision.execution_account_id,p_plan:plan.execution_plan_id}),
+              readAiTrackedProtectionOrders(db,scopedRule.data.account),
+            ]);
             if(capacity.error||!capacity.data)throw Error('AI_NATIVE_CAPACITY_REVALIDATION_REQUIRED');
-            const tracked=await readAiTrackedProtectionOrders(db,scopedRule.data.account);
-            await assertAiCryptoNativeEntryCapacity({provider:plan.provider,accountId:String(decision.execution_account_id),customerId:String(decision.customer_id),planId:plan.execution_plan_id,symbol,receipt:capacity.data,tracked,request:(method,path,params)=>{
+            await assertAiCryptoNativeEntryCapacity({provider:entryProvider,accountId:String(decision.execution_account_id),customerId:String(decision.customer_id),planId:plan.execution_plan_id,symbol,receipt:capacity.data,tracked,request:(method,path,params)=>{
               if(method!=='GET')throw Error('CAPACITY_READ_ONLY');
               return plan.provider==='BINANCE'?binanceRequest(method,path,params,true):bybitRequest(method,path,params);
             }});
             nativeCapacity=capacity.data;
-           }
+           };
            let bid:number,ask:number;
-           if(plan.provider==='BINANCE'){const quote=await binanceRequest<Json>('GET','/fapi/v1/ticker/bookTicker',{symbol});bid=Number(quote.bidPrice);ask=Number(quote.askPrice)}
+           if(plan.provider==='BINANCE'){await verifyCapacity();const quote=await binanceRequest<Json>('GET','/fapi/v1/ticker/bookTicker',{symbol});bid=Number(quote.bidPrice);ask=Number(quote.askPrice)}
            else{
             const original=immutableAiManagement(plan)
               ?(plan.strategy_plan.evidence.strategy_specific.ai_origin as {plan:AiOpportunityPlan}).plan:null;
@@ -2743,6 +2752,9 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
             const [quote,filters]=await Promise.all([
               bybitRequest<Json>('GET','/v5/market/tickers',params),
               original?.decision?bybitRequest<Json>('GET','/v5/market/instruments-info',params):null,
+              // Only reads overlap. Validate the book after the capacity
+              // check and recheck reservation expiry just before the POST.
+              verifyCapacity(),
             ]);
             if(!Array.isArray(quote.list)||quote.list.length!==1||quote.list[0].symbol!==symbol)throw Error('UNIQUE_NATIVE_ENTRY_QUOTE_REQUIRED');
             bid=Number(quote.list[0].bid1Price);ask=Number(quote.list[0].ask1Price);
@@ -2785,8 +2797,12 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
         if (plan.provider === "BYBIT") {
           if(nativeCapacity)assertAiNativeCapacityFresh(nativeCapacity);
           externalOrderAttempted=true;
-          const result = await bybitRequest<Json>("POST", "/v5/order/create", clean(payload));
+          // Measure the first entry request after signing. Configuration,
+          // exits and fills are different operations and cannot replace it.
+          const firstEntry=!timing.request_started_at&&plan.orders.some(o=>o.client_order_id===identity&&o.role.startsWith('ENTRY'));
+          const result = await bybitRequest<Json>("POST", "/v5/order/create", clean(payload),firstEntry?()=>{timing.request_started_at=new Date().toISOString();}:undefined);
           if (!result.orderId) throw Error("NATIVE_ORDER_ID_UNCONFIRMED");
+          if(firstEntry&&timing.request_started_at)timing.acknowledged_at=new Date().toISOString();
           return { outcome:"ACKNOWLEDGED", provider_order_id:String(result.orderId), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:"ACKNOWLEDGED", redacted_evidence:{ orderId:result.orderId ?? null }, error:null };
         }
         const { data: decision, error: decisionError } = await db.from("execution_account_policy_decisions").select("id,customer_id,execution_account_id,signal_id,decision,authorized_risk_pct,brain_version,policy_profile_id,policy_version,intent_id,approved_quantity,created_at,connected_execution_accounts!inner(immutable_identity,provider,environment,account_mode,enabled,is_operational,execution_enabled,provider_health,account_id,customer_id,provider_account_identity,policy_overrides)").eq("execution_account_id",plan.routing!.account_id).eq("id",plan.risk_decision.decision_id).maybeSingle();
@@ -2851,16 +2867,21 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   assertCertifiedExecutionInput(plan, plan.routing.account_id);
 
 
-  const { data: policyRow, error: policyError } = await db.from("certified_execution_adoption_policies").select("policy,version,enabled,rollout_percentage").eq("account_id",plan.routing.account_id).eq("provider",plan.provider).eq("environment",plan.routing.environment).eq("current",true).maybeSingle();
+  const [{ data: policyRow, error: policyError }, {data:authorized,error:decisionError}, {data:stored,error:artifactError}]=await Promise.all([
+    db.from("certified_execution_adoption_policies").select("policy,version,enabled,rollout_percentage").eq("account_id",plan.routing.account_id).eq("provider",plan.provider).eq("environment",plan.routing.environment).eq("current",true).maybeSingle(),
+    db.from('execution_account_policy_decisions').select('id,customer_id,execution_account_id,signal_id,policy_version').eq('id',plan.risk_decision.decision_id).eq('execution_account_id',plan.routing.account_id).maybeSingle(),
+    db.from('certified_runtime_artifacts').select('execution_plan').eq('evaluation_id',plan.evaluation_id).eq('account_id',plan.routing.account_id).maybeSingle(),
+  ]);
   if (policyError || !policyRow) return { success:false, blocker:"adoption_policy_missing" };
   if (!expectedPolicyVersion || policyRow.version !== expectedPolicyVersion) return { success:false, blocker:"adoption_policy_version_mismatch" };
   const policy = deepFreeze(policyRow.policy as ExecutionAdoptionPolicy);
   if (!policyRow.enabled || policyRow.rollout_percentage <= 0 || policy.enabled !== policyRow.enabled || policy.rollout_percentage !== policyRow.rollout_percentage) return { success:false, blocker:"adoption_disabled" };
-  const {data:authorized,error:decisionError}=await db.from('execution_account_policy_decisions').select('id,customer_id,execution_account_id,signal_id,policy_version').eq('id',plan.risk_decision.decision_id).eq('execution_account_id',plan.routing.account_id).maybeSingle();
   if(decisionError||!authorized)return {success:false,blocker:'canonical_account_decision_required'};
-  const {data:stored,error:artifactError}=await db.from('certified_runtime_artifacts').select('execution_plan').eq('evaluation_id',plan.evaluation_id).eq('account_id',plan.routing.account_id).maybeSingle();
   if(artifactError||stableFingerprint(stored?.execution_plan)!==stableFingerprint(raw))return {success:false,blocker:'persisted_execution_plan_required'};
-  const {data:current,error:currentError}=await db.rpc('load_production_account_authorization_input',{p_customer_id:authorized.customer_id,p_account_id:authorized.execution_account_id,p_signal_id:authorized.signal_id});
+  const [{data:current,error:currentError}, {data:credentialAccount,error:credentialScopeError}]=await Promise.all([
+    db.rpc('load_production_account_authorization_input',{p_customer_id:authorized.customer_id,p_account_id:authorized.execution_account_id,p_signal_id:authorized.signal_id}),
+    db.from('connected_execution_accounts').select('account_id,execution_instance_id,credential_ref').eq('id',authorized.execution_account_id).eq('customer_id',authorized.customer_id).single(),
+  ]);
   if(currentError||!current)return {success:false,blocker:'current_account_evidence_required'};
   const aiSelected=isAiExecutionSelected(current.account);
   const ai=aiSelected?await prepareAiExecutionAdmission(db,{...current,ai_reservations:(current.ai_reservations??[]).filter((r:any)=>r.decision_id!==authorized.id)}):null;
@@ -2879,7 +2900,6 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
    if(risk.block_reason||Number(plan.risk_decision.authorized_envelope?.authorized_risk_percent)>risk.applied_risk_pct+1e-9)return {success:false,blocker:risk.block_reason??'HOUSE_MONEY_PLAN_REAUTHORIZATION_REQUIRED'};
   }
 
-  const {data:credentialAccount,error:credentialScopeError}=await db.from('connected_execution_accounts').select('account_id,execution_instance_id,credential_ref').eq('id',authorized.execution_account_id).eq('customer_id',authorized.customer_id).single();
   if(credentialScopeError||!credentialAccount)return {success:false,blocker:'current_credential_scope_required'};
   let executionScope='';
   if(plan.provider==='BINANCE'||plan.provider==='BYBIT')executionScope=edgeScopeKey({customer_id:authorized.customer_id,provider:plan.provider.toLowerCase() as 'binance'|'bybit',account_id:credentialAccount.account_id,execution_instance_id:credentialAccount.execution_instance_id});
@@ -2906,9 +2926,11 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   }
   const openPositions = Array.isArray((truth as unknown as Json).open_positions) ? ((truth as unknown as Json).open_positions as unknown[]).length : Number((truth as unknown as Json).open_positions ?? 0);
   const pendingOrders = Number((truth as unknown as Json).pending_orders ?? 0);
-  const { count: duplicates } = await db.from("certified_runtime_events").select("event_id",{count:"exact",head:true}).eq("execution_plan_id",plan.execution_plan_id).eq("account_id",plan.routing.account_id).in("normalized_status",["acknowledged","filled","protected"]);
-  const { count: activeSymbol, error: activeSymbolError } = await db.from("execution_orders").select("id",{count:"exact",head:true}).eq("customer_id",customerId).eq("account_id",credentialAccount.account_id).eq("symbol",plan.routing.provider_symbol).in("status",ACTIVE_STATUSES);
-  if(activeSymbolError||activeSymbol===null)return {success:false,blocker:"current_local_execution_evidence_required"};
+  const [{ count: duplicates, error: duplicateError }, { count: activeSymbol, error: activeSymbolError }]=await Promise.all([
+    db.from("certified_runtime_events").select("event_id",{count:"exact",head:true}).eq("execution_plan_id",plan.execution_plan_id).eq("account_id",plan.routing.account_id).in("normalized_status",["acknowledged","filled","protected"]),
+    db.from("execution_orders").select("id",{count:"exact",head:true}).eq("customer_id",customerId).eq("account_id",credentialAccount.account_id).eq("symbol",plan.routing.provider_symbol).in("status",ACTIVE_STATUSES),
+  ]);
+  if(duplicateError||duplicates===null||activeSymbolError||activeSymbol===null)return {success:false,blocker:"current_local_execution_evidence_required"};
   if(plan.provider==='BINANCE'||plan.provider==='BYBIT'){const active=await db.from("crypto_account_execution_truth").select("id",{count:"exact",head:true}).eq("customer_id",customerId).eq("execution_account_id",plan.routing.account_id).not("lifecycle_state","in","(CLOSED,REJECTED)");if(active.error||active.count===null||(!aiSelected&&active.count>0))return {success:false,blocker:"crypto_account_reconciliation_required"};}
   const propState = String(propAccount?.current_state ?? "NORMAL_TRADING"), propBlocked = new Set(["PAYOUT_READY","NO_NEW_ENTRIES","MANAGE_EXISTING_POSITIONS_ONLY","MANUAL_PAUSE","MANAGE_ONLY","STOP_AFTER_FLAT","ACCOUNT_BREACHED","FIRM_RULE_LOCK","DAILY_SAFETY_LOCK"]), softGuard = propState === "SOFT_PROFIT_GUARD";
   const softMultiplier = softGuard ? Number((propAccount?.configuration as Json|null)?.softGuardRiskMultiplier ?? .5) : 1;
@@ -2917,7 +2939,8 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   const gate = decideAccountExecution({ attempt:"NEW_ENTRY", signalId:plan.evaluation_id, accountId:plan.routing.account_id, customerId, product, assignedProvider:plan.provider, requestedProvider:plan.provider, eligibility:eligibility ?? { version:"production-eligibility-router/v1",decision:"INELIGIBLE",reasonCodes:["ELIGIBILITY_DECISION_MISSING"],product,market:product.startsWith("FOREX")?"FOREX":"CRYPTO",qualifiedSetId:null,qualifiedSetVersion:null,configId:null,configVersion:null,pinnedStrategyParameters:null,signalPolicyVersion:null }, runtimeControl:control, openPositions, pendingOrders, duplicateSignalForAccount:(duplicates??0)>0, activeSymbolConflict:(activeSymbol??0)>0, canonicalRiskApproved:plan.risk_decision.decision!=="REJECT"&&Boolean(plan.risk_decision.authorized_envelope), canonicalCapitalApproved:plan.capital_allocation_plan.status==="ALLOCATED", accountRuleApproved, propDecision:product.endsWith("PROP")?{decision:propBlocked.has(propState)?"BLOCK":softGuard?"REDUCE":"ALLOW",reasonCodes:propBlocked.has(propState)?[propState]:softGuard?["SOFT_PROFIT_GUARD"]:[],riskMultiplier:softMultiplier,managementEnabled:true}:null });
   await db.from("certified_runtime_events").insert({ event_id:`account-gate:${plan.execution_plan_id}:${plan.routing.account_id}`,execution_plan_id:plan.execution_plan_id,account_id:plan.routing.account_id,event_type:"ACCOUNT_GATE_DECIDED",normalized_status:gate.decision.toLowerCase(),occurred_at:new Date().toISOString(),payload:gate });
   if (gate.decision === "BLOCK") return { success:false, blocker:gate.reasonCodes[0] ?? "account_execution_blocked", gate };
-  const transport = exactTransport(db, plan);
+  const timing:EntryTiming={};
+  const transport = exactTransport(db, plan, timing);
   const port = plan.routing.environment==='LIVE'?new ApprovedLiveAdoptionAdapter(plan,transport,(truth as AdoptionTruth).live_permission_verified===true):plan.provider === "BINANCE" ? new BinanceTestnetAdoptionAdapter(plan,transport) : plan.provider === "BYBIT" ? new BybitDemoAdoptionAdapter(plan,transport) : plan.provider === "MT5_PERSONAL" ? new Mt5PersonalDemoAdoptionAdapter(plan,transport) : new Mt5PropDemoAdoptionAdapter(plan,transport);
   const runAdoption = () => adoptExecutionPlan({ plan, policy, truth, now:new Date().toISOString(), executor_identity:"active-root-executor", attempt_number:1, lease_ms:30_000, claim_store:new SupabaseCertifiedClaims(db,plan), event_store:new SupabaseCertifiedEvents(db), port });
   const adopted = plan.provider === "BINANCE" || plan.provider === "BYBIT"
@@ -2965,7 +2988,7 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
       }
     }
   }
-  return { ...receipt, shadow_only:adopted.shadow_only, execution_plan_id:plan.execution_plan_id, errors:adopted.projection.errors, ...(immediateManagement?{management:immediateManagement}:{}) };
+  return { ...receipt, ...(timing.request_started_at?{entry_timing:timing}:{}), shadow_only:adopted.shadow_only, execution_plan_id:plan.execution_plan_id, errors:adopted.projection.errors, ...(immediateManagement?{management:immediateManagement}:{}) };
 }
 
 Deno.serve(async (req: Request) => {
