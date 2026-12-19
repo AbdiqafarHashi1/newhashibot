@@ -5,7 +5,7 @@ import {advanceAiOpportunity,initialAiOpportunityState,initialStrategyGptOpportu
 import {BYBIT_BASIS,BYBIT_IDENTITY,BYBIT_SOURCE,bybitBook,bybitContract} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
 import {opportunity,SOURCE_AT,iso,bar,feed} from './aiOpportunity.fixtures.ts';
 import {instrument,ticker} from './bybitMarket.fixtures.ts';
-import {renderAiOpportunity} from '../../supabase/functions/_shared/ai-opportunity-publication.ts';
+import {renderAiOpportunity,subscriberEntryDeadline} from '../../supabase/functions/_shared/ai-opportunity-publication.ts';
 import {subscriberDisplayTime} from '../../supabase/functions/_shared/subscriber-copy.ts';
 import {SupabasePublicationStore,renderCanonicalTruth} from '../../supabase/functions/_shared/canonical-publication-runtime.ts';
 import {processCanonicalPublicationBatch} from '../../supabase/functions/_shared/canonical-publication-worker.ts';
@@ -34,10 +34,11 @@ function quote(plan:AiOpportunityPlan,at=ENTRY):StrategyGptQuote{return {source:
 function costs(plan:AiOpportunityPlan):StrategyGptCostProof{return {schema:'strategy-gpt-cost-proof/v1',candidateHash:plan.collaboration!.candidateHash,costEvidenceId:'configured-oanda-cost-policy:v1',roundTripFeeBps:0,slippageBps:1,fundingBps:0,spreadReserveFraction:0.5,minimumNetRewardR:1};}
 function nativeQuote(at=ENTRY,bid=99.5,ask=99.51){return bybitBook(bybitContract('BTCUSDT',instrument('BTCUSDT')),{...ticker('BTCUSDT',at),bid1Price:String(bid),ask1Price:String(ask),markPrice:String(bid)},at,at);}
 
-test('strategy origin requires its actual context binding and never impersonates AI origin or account management',async()=>{
+test('strategy origin requires its actual context binding and preserves management without granting account admission',async()=>{
  const p=await strategyPlan();validateAiOpportunityPlan(p);assert(await verifyAiOpportunityPlanHash(p));
  assert.equal(p.provenance.generatedAt,iso(SOURCE_AT-1790000));assert.equal(p.collaboration!.contextAsOf,iso(SOURCE_AT-1800000));assert.equal(aiOpportunityPlanCreatedAt(p),CREATED);
- assert.throws(()=>aiManagementForOpportunity(p),/AI_STRATEGY_GPT_SIGNAL_ONLY/);
+ assert.equal(aiManagementForOpportunity(p).planHash,p.provenance.planHash);
+ assert.equal(p.origin,'STRATEGY_GPT');
  const legacy=await opportunity();validateAiOpportunityPlan(legacy);assert(aiManagementForOpportunity(legacy));
  for(const change of [
   (x:any)=>delete x.collaboration,(x:any)=>x.origin='AI_ORIGIN',(x:any)=>x.collaboration.contextDecision='REJECT',
@@ -136,13 +137,15 @@ test('historical monitoring preserves original source and brackets after context
  assert.equal(p.stop,1.097);assert.equal(p.tp1,1.106);validateAiOpportunityState(p,done.state);
 });
 
-test('a strategy entry at 150 seconds renders for another 90 seconds while legacy confirmation deadlines stay unchanged',async()=>{
+test('five-minute strategy entry range is distinct from the unchanged 90-second first-publication freshness deadline',async()=>{
  const plan=await strategyPlan(),state=initialStrategyGptOpportunityState(plan,quote(plan),costs(plan),ENTRY);
  const event={id:plan.id+':ACTIVE:'+ENTRY,opportunityId:plan.id,planHash:plan.provenance.planHash,type:'ACTIVE',at:iso(ENTRY),price:state.entryPrice,reason:'Source quote admitted.',stateVersion:state.version};
  const payload={allowed:true,opportunity_id:plan.id,plan_hash:plan.provenance.planHash,event_id:event.id,plan,state,event,current_status:'ACTIVE',free_sampled:true};
  for(const audience of ['vip_forex_gold','free']){
   const text=renderAiOpportunity(payload,audience,ENTRY+60000);assert.match(text,/CONFIRMED/);assert.match(text,/Strategy \+ GPT/);
-  assert(text.includes('Entry until '+subscriberDisplayTime(ENTRY+90000,true)));
+  assert.equal(subscriberEntryDeadline(plan,state),SOURCE_AT+300000);
+  assert(text.includes('Entry until '+subscriberDisplayTime(SOURCE_AT+300000,true)));
+  assert.match(text,/Entry range:/);assert.match(text,/Skip outside the range or after the deadline/);
   assert.throws(()=>renderAiOpportunity(payload,audience,ENTRY+95000),/ENTRY_SUPERSEDED_OR_EXPIRED/);
  }
  const legacy=await opportunity(),confirmed=SOURCE_AT+300000,observed=confirmed+10000;
@@ -150,6 +153,31 @@ test('a strategy entry at 150 seconds renders for another 90 seconds while legac
  const old={allowed:true,opportunity_id:legacy.id,plan_hash:legacy.provenance.planHash,event_id:e.id,plan:legacy,state:active.state,event:e,current_status:'ACTIVE'};
  assert.doesNotMatch(renderAiOpportunity(old,'vip_crypto',confirmed+85000),/Strategy \+ GPT/);
  assert.throws(()=>renderAiOpportunity(old,'vip_crypto',confirmed+95000),/ENTRY_SUPERSEDED_OR_EXPIRED/);
+});
+
+test('the displayed strategy window requires a new valid quote and ends at the immutable five-minute boundary',async()=>{
+ const plan=await strategyPlan(),late=SOURCE_AT+299000;
+ assert.equal(validateStrategyGptEntry(plan,quote(plan,late),costs(plan),late),1.10002);
+ assert.throws(()=>validateStrategyGptEntry(plan,quote(plan,ENTRY),costs(plan),late),/FRESH_QUOTE_REQUIRED/);
+ assert.throws(()=>validateStrategyGptEntry(plan,{...quote(plan,late),bid:1.1011,ask:1.1012},costs(plan),late),/ENTRY_RANGE_INVALID/);
+ assert.throws(()=>validateStrategyGptEntry(plan,quote(plan,SOURCE_AT+300000),costs(plan),SOURCE_AT+300000),/FRESH_QUOTE_REQUIRED/);
+ const native=await strategyPlan(true),book=nativeQuote(late);
+ assert.equal(validateBybitEntry(native,book,late),book.ask);
+ assert.throws(()=>validateBybitEntry(native,nativeQuote(ENTRY),late),/FRESH_BOOK_REQUIRED/);
+});
+
+test('Friday entry copy stops at the actual market close and a weekend resend is rejected',async()=>{
+ const friday=Date.parse('2026-12-18T21:55:00Z'),offset=friday-SOURCE_AT;
+ const shift=(v:any):any=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(v)?iso(Date.parse(v)+offset):
+  Array.isArray(v)?v.map(shift):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,shift(x)])):v;
+ const plan=await rehash(shift(await strategyPlan())),entry=ENTRY+offset;
+ const state=initialStrategyGptOpportunityState(plan,quote(plan,entry),costs(plan),entry);
+ const event={id:plan.id+':ACTIVE:'+entry,opportunityId:plan.id,planHash:plan.provenance.planHash,type:'ACTIVE',at:iso(entry),price:state.entryPrice,reason:'Source quote admitted.',stateVersion:state.version};
+ const payload={allowed:true,opportunity_id:plan.id,plan_hash:plan.provenance.planHash,event_id:event.id,plan,state,event,current_status:'ACTIVE'};
+ const close=Date.parse('2026-12-18T21:59:00Z');
+ assert.equal(subscriberEntryDeadline(plan,state),close);
+ assert.match(renderAiOpportunity(payload,'vip_forex_gold',entry),/Entry range:/);
+ assert.throws(()=>renderAiOpportunity(payload,'vip_forex_gold',close),/FOREX_WEEKEND_MARKET_CLOSED/);
 });
 
 test('canonical publisher admits strategy provenance only with current database qualification and matching audience',async()=>{

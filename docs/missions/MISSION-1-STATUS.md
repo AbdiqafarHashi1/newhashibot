@@ -1,3 +1,11 @@
+## 2026-12-19 — Owner demo sampling, weekend policy and channel completion
+
+The owner approved the [admin demo and channel completion release](../releases/ADMIN-DEMO-CHANNEL-COMPLETION-20261219.md), following merged #331/#332 and live publication of `hashibot.app` from `7a592a624dc7dcee1a46d84e783a57ca16b84d4a`. Strategy/GPT is active, public conditionals remain off, and the first two Crypto VIP signals have actual Telegram delivery receipts. Their reference target outcomes are not broker fills or measured profitability.
+
+The new explicit exception is account-bound **admin Bybit demo** sampling of eligible admitted VIP signals with genuine Strategy/GPT provenance and no discretionary sampling cooldown/caps. Customer/live/Prop source permissions remain unchanged. All three styles must be enabled, including the one-hour frame needed by Swing. Forex/Gold new entries pause over the conventional New York weekend while active management continues. The release also adds bounded upgrade invitations, close/weekend guidance, correct full-target labels, a usable immutable scalp entry window and repeatable Bolt source/publication verification.
+
+Use current source, focused tests, required CI and connected receipts before claiming deployment or demo fills. No saved ledger, final holdout, Gold research or strategy-performance experiment is rerun. This owner's current authorization supersedes historical no-activation and all-account AI-only wording only within the explicit scope above. Preserve the complete performance evidence and Beirut data.
+
 ## 2026-12-18 — Strategy/GPT signal-frequency repair
 
 Current work is on `codex/strategy-gpt-collaboration-20261218`, based on merged main `e7f717ca2dfc34d77af6609699575f16f06b907a` (PR #330). The owner explicitly authorized implementation and release of a strategy scanner with meaningful GPT context assessment, Scalp/Intraday/optional Swing, an audit of harsh filters, and public conditionals OFF. The [release specification](../releases/STRATEGY-GPT-COLLABORATION-20261218.md) and [filter audit](../audits/SIGNAL_FREQUENCY_FILTER_AUDIT_20261218.md) describe the exact source boundaries and validation.

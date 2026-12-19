@@ -1,3 +1,4 @@
+import {isForexWeekendClosed} from '../_shared/forex-market-session.ts';
 import {prepareAiExecutionAdmission,aiAdmissionReceipt} from '../_shared/ai-execution-admission.ts';
 import {assertAiCryptoNativeEntryCapacity,assertAiNativeCapacityFresh} from '../_shared/ai-native-entry-capacity.ts';
 import {readAiTrackedProtectionOrders} from '../_shared/crypto-ai-objective-evidence.ts';
@@ -2722,6 +2723,8 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           const rules={status:'TRADING',last_synced_at:scopedRule.data.observed_at,tick_size:observedContract.tick_size,step_size:observedContract.quantity_step,min_qty:observedContract.minimum_quantity,min_notional:observedContract.minimum_notional};
           const entryOrder=plan.orders.find(o=>o.client_order_id===identity&&o.role.startsWith('ENTRY'));
           if(entryOrder){
+           const entryMarket=immutableAiManagement(plan)?(plan.strategy_plan.evidence.strategy_specific.ai_origin as {plan:AiOpportunityPlan}).plan.market:['FOREX','GOLD'].includes(plan.strategy_plan.identity.asset_class)?'forex':'crypto';
+           if(isForexWeekendClosed(entryMarket,Date.now()))throw Error('FOREX_WEEKEND_MARKET_CLOSED');
            if(!plan.capital_allocation_plan.account)throw Error('CERTIFIED_CAPITAL_ACCOUNT_REQUIRED');
            if(await activeQuarantine(db,plan.provider==='BYBIT'?'bybit':'binance',symbol,'execution'))throw Error('SYMBOL_QUARANTINED');
            if(immutableAiManagement(plan)){
@@ -2783,6 +2786,7 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>): 
           return { outcome:"ACKNOWLEDGED", provider_order_id:String(result.orderId), provider_position_id:null, provider_timestamp:new Date().toISOString(), raw_status:String(result.status ?? "ACKNOWLEDGED"), redacted_evidence:{ orderId:result.orderId ?? null, status:result.status ?? null }, error:null };
         }
         if (plan.provider === "BYBIT") {
+          if(plan.orders.some(o=>o.client_order_id===identity&&o.role.startsWith("ENTRY"))&&immutableAiManagement(plan)&&isForexWeekendClosed((plan.strategy_plan.evidence.strategy_specific.ai_origin as {plan:AiOpportunityPlan}).plan.market,Date.now()))throw Error("FOREX_WEEKEND_MARKET_CLOSED");
           if(nativeCapacity)assertAiNativeCapacityFresh(nativeCapacity);
           externalOrderAttempted=true;
           const result = await bybitRequest<Json>("POST", "/v5/order/create", clean(payload));

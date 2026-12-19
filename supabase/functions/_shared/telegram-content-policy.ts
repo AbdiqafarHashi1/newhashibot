@@ -42,7 +42,7 @@ export function editorialContentCategory(type:string):TelegramContentCategory|nu
   if(type==='WATCHLIST_UPDATE')return 'opportunity_watchlist';
   if(type==='EDUCATION')return 'education';
   if(['DAILY_RECAP','WEEKLY_RECAP','VERIFIED_RECAP'].includes(type))return 'daily_recap';
-  if(['VIP_INVITATION','PRODUCT_UPDATE','FEATURE_ANNOUNCEMENT'].includes(type))return 'promotions';
+  if(['VIP_INVITATION','EXECUTION_INVITATION','PRODUCT_UPDATE','FEATURE_ANNOUNCEMENT'].includes(type))return 'promotions';
   if(['OPERATIONS_DIGEST','INCIDENT_SUMMARY'].includes(type))return 'admin_alerts';
   return null;
 }

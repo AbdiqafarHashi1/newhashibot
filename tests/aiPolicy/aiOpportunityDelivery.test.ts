@@ -36,6 +36,13 @@ test('selected AI Free image and text retain the full linked signal while hiding
  assert.doesNotMatch(text,/Ref |No outcome is guaranteed|Maximum hold from entry/);
  assert.throws(()=>renderAiOpportunity({allowed:true,opportunity_id:p.id,plan_hash:p.provenance.planHash,event_id:tp1.id,plan:p,state,event:tp1,free_sampled:false,current_status:'ACTIVE'},'free',now),/AI_OPPORTUNITY_PUBLICATION_INVALID/);
 });
+test('a single full target closes with TARGET HIT, without inventing a runner',async()=>{
+ const {p,state,tp1,now}=await media(true);
+ for(const audience of ['free','vip_crypto']){
+  const text=renderAiOpportunity({allowed:true,opportunity_id:p.id,plan_hash:p.provenance.planHash,event_id:tp1.id,plan:p,state,event:tp1,free_sampled:true,current_status:'CLOSED'},audience,now);
+  assert.match(text,/TARGET HIT/);assert.match(text,/Signal closed/);assert.doesNotMatch(text,/TP1 REACHED|TP2|Next target|runner/i);
+ }
+});
 test('cached web context needs the successful matching paid receipt and remains labelled as a cited summary',()=>{
  const row={generation_id:'g',market:'crypto',request_key:'web-news:crypto:slot',report:'A sourced research summary. It is not a candle or independently verified article.',sources:[{url:'https://www.federalreserve.gov/newsevents/pressreleases/test.htm'}],as_of:iso(SOURCE_AT),expires_at:iso(SOURCE_AT+1800000)},receipt={id:'g',operation:'web_news_research',status:'SUCCEEDED',provider:'openai',request_key:row.request_key,response_id:'resp'};
  const admitted=admitAiCachedWebContext([row],[receipt],SOURCE_AT+10000,['crypto']);assert.equal(admitted.length,1);assert.equal(admitted[0].kind,'WEB_RESEARCH');assert.match(String(admitted[0].facts.retrievalNote),/not.*full article/);

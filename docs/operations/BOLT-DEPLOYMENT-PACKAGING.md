@@ -63,3 +63,28 @@ manifest, not a placeholder or a rerun of the research.
 Local validation builds may use fixture environment values. Such builds are
 verification evidence only and must never be uploaded to production. Let Bolt
 build the reviewed source with its existing production frontend configuration.
+
+## Keep the same Bolt project current on every release
+
+The `Prepare Bolt production source` workflow runs on each update to canonical
+`main`. It exports the exact source, verifies canonical/package build parity,
+and fast-forwards `deploy/bolt-current`. Keep the existing Bolt project on this
+stable branch. The workflow never force-pushes: if someone edits application
+source inside Bolt, it stops so those edits can be reconciled into canonical
+`main` first. Prior deployment commits and canonical research remain available.
+
+**GitHub synchronization is not website publication.** Bolt's documented flow
+still requires **Publish → Update**. Every authorized release must include that
+step and read `https://hashibot.app/hashibot-release.json` back from the actual
+domain. Its `sourceCommit` and `sourceTree` must match the canonical release.
+Also verify the changed customer/admin routes. Do not report completion from
+the source-preparation check, a Netlify preview, or a cached Bolt preview.
+
+The stable branch is a hosting snapshot only: never merge it into `main` or
+use it as the source of research/application changes. If the workflow reports
+project edits, preserve them, bring them through ordinary review on `main`,
+and rerun source preparation. If main advances mid-run, the stale run stops;
+the next main workflow prepares the newer release.
+
+Bolt publication documentation:
+https://support.bolt.new/collaboration/collaborate

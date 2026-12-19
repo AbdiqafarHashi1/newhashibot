@@ -5,7 +5,8 @@ import {BYBIT_TRADFI} from '../../../supabase/functions/_shared/bybit-opportunit
 
 type Worker={observed_at:string;status:string;reason:string|null;skipped:number};
 type Account={id:string;provider:string;account_mode:string;environment:string;provider_health:string;last_synchronized_at:string|null;
- runtime_control:string;locked:boolean;used:number;bonus:boolean;bonusReady:boolean;uncertain:number;occupied:number;permissions:Record<string,string>|null};
+ runtime_control:string;locked:boolean;used:number;bonus:boolean;bonusReady:boolean;uncertain:number;occupied:number;permissions:Record<string,string>|null;
+ demoMirror?:{enabled:boolean;validUntil:string|null}};
 type Source={venue:string;licensed:boolean;observed:string|null;status:string|null;reason:string|null;lastGood:number;calls:number;weight:number;endpoints:Record<string,number>|null};
 type Status={sourceUse?:AiOpportunitySourceUse;privateScopeAllowed?:boolean;privateAccountLabel?:string;model?:string;sources?:Source[];day:string;crypto:number;forex:number;accounts:Account[];workers:Record<string,Worker>|null;
  usage:{calls:number;unsettled:number;input:number;output:number;cached:number;settled:number;remaining:number;todayRemaining:number;todayTokens:number;periodTokens:number;end:string|null;enabled:boolean}};
@@ -13,6 +14,7 @@ type Program={source_use?:AiOpportunitySourceUse;mode:string;version:number;min_
 const money=(n:number)=>(n/1000000).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:5});
 const stamp=(at:string|null|undefined)=>at?new Date(at).toLocaleString('en-GB',{timeZone:'Africa/Nairobi'})+' EAT':'Unavailable';
 const fresh=(at:string|null|undefined,maxAge=300000)=>at&&Date.parse(at)<=Date.now()&&Date.parse(at)>Date.now()-maxAge;
+const demoSampling=(a:Account)=>a.demoMirror?.enabled===true&&!!a.demoMirror.validUntil&&Date.parse(a.demoMirror.validUntil)>Date.now();
 const button='rounded-lg border border-teal-700 px-3 py-2 text-teal-200 disabled:opacity-40';
 
 export function OriginalStatus({program,demand,reload}:{program:Program;demand:boolean;reload:()=>Promise<unknown>}){
@@ -62,8 +64,9 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
   {!privateDemo&&<details><summary>Account limits, risk locks and verification · {data.accounts.length} accounts</summary>
    {data.accounts.map(a=><article key={a.id} className="mt-3 space-y-2 border-t border-zinc-800 pt-3 text-xs">
     <p className="break-all">{a.provider} · {a.environment} · {a.account_mode} · {a.id}</p>
-    <p>{a.runtime_control} · {a.locked?'Risk lock active':'No objective stop recorded'} · {fresh(a.last_synchronized_at)?a.provider_health:'Provider health unverified'} · {stamp(a.last_synchronized_at)}</p>
-    <p>{a.occupied} open or reserved · {a.uncertain} uncertain · {a.account_mode==='PERSONAL'?Math.min(3,a.used)+'/3 normal · '+(a.used>3?1:0)+'/1 bonus':'Firm policy applies'}</p>
+    <p>{a.runtime_control} · {!demoSampling(a)&&(a.locked?'Risk lock active · ':'No objective stop recorded · ')}{fresh(a.last_synchronized_at)?a.provider_health:'Provider health unverified'} · {stamp(a.last_synchronized_at)}</p>
+    <p>{a.occupied} open or reserved · {a.uncertain} uncertain{!demoSampling(a)&&' · '+(a.account_mode==='PERSONAL'?Math.min(3,a.used)+'/3 normal · '+(a.used>3?1:0)+'/1 bonus':'Firm policy applies')}</p>
+    {demoSampling(a)&&<p className="text-teal-200">Admin demo signal sampling ON · no discretionary daily, cooldown or position cap; native size, margin and protection apply. Valid until {stamp(a.demoMirror?.validUntil)}.</p>}
     {a.provider.toLowerCase()==='bybit'&&a.account_mode==='PERSONAL'&&<AccountVerification account={a} busy={busy} save={save}/>}
    </article>)}
   </details>}
@@ -75,8 +78,8 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
 function AccountVerification({account:a,busy,save}:{account:Account;busy:boolean;save:(name:string,args:Record<string,unknown>)=>Promise<boolean>}){
  const [symbol,setSymbol]=useState(BYBIT_TRADFI[0]),[ref,setRef]=useState('');
  return <fieldset className="space-y-2" disabled={busy||['START','RESUME'].includes(a.runtime_control)}>
-     <button className={button} onClick={()=>void save('admin_bybit_policy',{p_account:a.id,p_bonus:!a.bonus})}>{a.bonus?'Disable':'Authorize'} conditional fourth entry</button>
-     <p>{a.bonus?(a.bonusReady?'Daily prerequisites met. Final setup and risk review required.':'Fourth entry held pending daily prerequisites.'):'Fourth entry disabled.'}</p>
+     {!demoSampling(a)&&<><button className={button} onClick={()=>void save('admin_bybit_policy',{p_account:a.id,p_bonus:!a.bonus})}>{a.bonus?'Disable':'Authorize'} conditional fourth entry</button>
+     <p>{a.bonus?(a.bonusReady?'Daily prerequisites met. Final setup and risk review required.':'Fourth entry held pending daily prerequisites.'):'Fourth entry disabled.'}</p></>}
      <p>Record only verified agreement, account and region eligibility. Approval expires after seven days. Never enter credentials.</p>
      <div className="flex flex-wrap gap-2"><select aria-label="Contract verification" className="bg-zinc-900" value={symbol} onChange={e=>{setSymbol(e.target.value);setRef('');}}>{BYBIT_TRADFI.map(s=><option key={s}>{s}</option>)}</select>
       <input className="rounded bg-zinc-900 p-2" aria-label="Verification receipt ID" placeholder="Verification receipt ID" value={ref} onChange={e=>setRef(e.target.value)}/>

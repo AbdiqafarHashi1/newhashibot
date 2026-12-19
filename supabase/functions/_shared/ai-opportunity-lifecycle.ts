@@ -2,6 +2,7 @@ import type {BybitBook} from './bybit-opportunity-market.ts';
 import {AI_FRAME_MS,aiTime,aiObject,aiOpportunityEntryWindowMs,aiOpportunityPlanCreatedAt,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import type {Bar} from './vip-engine/types.ts';
 import {consecutiveMarketBars} from './conditional-market.ts';
+import {FOREX_WEEKEND_REASON,isForexWeekendClosed,forexHoldingCrossesWeekend} from './forex-market-session.ts';
 export type AiOpportunityStatus='WATCH'|'ARMED'|'ACTIVE'|'CLOSED'|'INVALIDATED'|'EXPIRED';
 export type AiOpportunityEventType='WATCH'|'ARMED'|'ACTIVE'|'TP1'|'TP2'|'SL'|'BREAK_EVEN'|'TIMEOUT'|'INVALIDATED'|'EXPIRED'|'DATA_GAP';
 export interface AiOpportunityState {
@@ -37,6 +38,7 @@ const strategyEntryWithinBounds=(plan:AiOpportunityPlan,price:number):boolean=>{
 };
 // Independent market admission. Account sizing, signed costs and fills remain separate.
 export function validateBybitEntry(plan:AiOpportunityPlan,q:BybitBook|undefined,now:number){
+ if(isForexWeekendClosed(plan.market,now))throw Error(FOREX_WEEKEND_REASON);
  const d=plan.decision;
  if(!d||d.schema!=='bybit-decision/v1'||!q||q.symbol!==plan.sourceSymbol||!Number.isFinite(now)||!Number.isSafeInteger(q.at)||now<q.at||now-q.at>15000
    ||now<aiOpportunityPlanCreatedAt(plan)||q.at<(plan.origin==='STRATEGY_GPT'?aiTime(plan.source.closedAt):aiOpportunityPlanCreatedAt(plan))||now>=aiTime(d.rankExpiresAt)||now>=aiTime(plan.expiresAt)
@@ -65,18 +67,14 @@ export function validateBybitEntry(plan:AiOpportunityPlan,q:BybitBook|undefined,
  if(Math.abs(q.mark-price)/price>0.005)throw Error('AI_BYBIT_MARK_PRICE_DIVERGENCE');
  if(plan.origin!=='STRATEGY_GPT'&&sign*(price-plan.confirmation.price)<=0)throw Error('AI_BYBIT_CONFIRMATION_RETRACE');
  // Additional swing guard across the less liquid underlying weekend, even though the perpetual trades.
- if(plan.track==='SWING'&&plan.market==='forex'){
-  for(let at=now;at<=now+hold;at+=3600000){
-   const t=new Date(at),day=t.getUTCDay();
-   if(day===0||day===6||day===5&&t.getUTCHours()>=20)throw Error('AI_SWING_WEEKEND_RISK');
-  }
- }
+ if(plan.track==='SWING'&&plan.market==='forex'&&forexHoldingCrossesWeekend(now,hold))throw Error('AI_SWING_WEEKEND_RISK');
  return price;
 }
 /** Fresh quote and actual cost admission for explicitly configured non-Bybit
  * sources. This only creates a signal reference, never an account fill. */
 export function validateStrategyGptEntry(plan:AiOpportunityPlan,q:StrategyGptQuote|undefined,proof:StrategyGptCostProof|undefined,now:number):number {
  validateAiOpportunityPlan(plan);
+ if(isForexWeekendClosed(plan.market,now))throw Error(FOREX_WEEKEND_REASON);
  const d=plan.decision,c=plan.collaboration,source=q?.source,observed=aiTime(q?.observedAt);
  if(plan.origin!=='STRATEGY_GPT'||d?.schema!=='strategy-gpt-decision/v1'||!c)throw Error('AI_STRATEGY_GPT_GENERIC_PLAN_REQUIRED');
  if(!source||source.source!==plan.source.source||source.provider!==plan.source.provider||source.identity!==plan.source.identity||source.priceBasis!==plan.source.priceBasis||source.sourceSymbol!==plan.sourceSymbol)
@@ -100,13 +98,7 @@ export function validateStrategyGptEntry(plan:AiOpportunityPlan,q:StrategyGptQuo
  if(!strategyEntryWithinBounds(plan,entry))throw Error('AI_STRATEGY_GPT_ENTRY_RANGE_INVALID');
  const cost=(q.ask-q.bid)*proof.spreadReserveFraction+entry*(proof.roundTripFeeBps+proof.slippageBps+proof.fundingBps)/10000;
  if((reward-cost)/(risk+cost)+1e-10<proof.minimumNetRewardR)throw Error('AI_STRATEGY_GPT_NET_REWARD_COST_LIMIT');
- if(plan.track==='SWING'&&plan.market==='forex'){
-  const hold=AI_FRAME_MS[plan.timeframe]*plan.maxHoldBars;
-  for(let at=now;at<=now+hold;at+=3600000){
-   const t=new Date(at),day=t.getUTCDay();
-   if(day===0||day===6||day===5&&t.getUTCHours()>=20)throw Error('AI_SWING_WEEKEND_RISK');
-  }
- }
+ if(plan.track==='SWING'&&plan.market==='forex'&&forexHoldingCrossesWeekend(now,AI_FRAME_MS[plan.timeframe]*plan.maxHoldBars))throw Error('AI_SWING_WEEKEND_RISK');
  return entry;
 }
 export function initialStrategyGptOpportunityState(plan:AiOpportunityPlan,quote:StrategyGptQuote,costProof:StrategyGptCostProof,now=Date.now()):AiOpportunityState {

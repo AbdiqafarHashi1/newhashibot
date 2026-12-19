@@ -33,8 +33,8 @@ test('all fourteen lessons are validated educational copy; Free invitation never
    assert.equal(validateEditorialPublication(p,at).valid,true);
    assert.deepEqual(editorialDestinations(p),audience==='free'?['free']:['vip_crypto','vip_forex_gold']);
    assert.equal(p.includes_invitation,audience==='free');assert(p.source_ids.includes('signal-program:4'));
-   assert.equal(JSON.stringify(p).includes('https://hashibot.netlify.app/vip'),audience==='free');
-   assert.equal(JSON.stringify(p).includes('https://hashibot.app/vip'),false);
+   assert.equal(JSON.stringify(p).includes('https://hashibot.app/vip'),audience==='free');
+   assert.equal(JSON.stringify(p).includes('https://hashibot.netlify.app/vip'),false);
    assert.equal(validateEditorialPublication(p,new Date(+at+91*60000)).valid,false);
   }
  }

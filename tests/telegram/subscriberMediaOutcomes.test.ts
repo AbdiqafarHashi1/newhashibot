@@ -78,6 +78,7 @@ test('AI outcome images follow actual engine transitions and reject stale, wrong
   const be=await aiOutcome('BREAK_EVEN');assert.throws(()=>projectSubscriberMediaCard(be.snapshot,'vip_crypto'),/AI_OUTCOME_SOURCE_MISMATCH/);
   const full=await aiOutcome('TP1',true),card=projectSubscriberMediaCard(full.snapshot,'vip_crypto');assert.ok('level' in card);
   assert.equal(card.terminal,true);assert.equal(lifecycleCardPresentation(card).nextTarget,null);assert.match(subscriberPhotoCaption(card),/Signal closed/);
+  assert.equal(lifecycleCardPresentation(card).headline,'TARGET HIT');assert.match(subscriberPhotoCaption(card),/TARGET HIT/);assert.doesNotMatch(subscriberPhotoCaption(card),/TP1/);
 });
 
 test('only a durably selected AI Free sample exposes the same authoritative result levels',async()=>{

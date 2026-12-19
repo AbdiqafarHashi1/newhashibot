@@ -81,6 +81,7 @@ try {
     }
   }
   mkdirSync(dirname(join(staged, manifestPath)), { recursive: true });
+  mkdirSync(dirname(join(staged, markerPath)), { recursive: true });
   writeFileSync(join(staged, manifestPath), serialized);
   writeFileSync(join(staged, markerPath), marker);
   renameSync(staged, output);
