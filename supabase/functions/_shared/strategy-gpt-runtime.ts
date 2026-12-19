@@ -2,6 +2,7 @@ import {AI_FRAME_MS,aiOpportunityHash,canonicalAiValue,verifyAiOpportunityPlanHa
 import {activeAiOpportunityPolicy,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import {loadAiOpportunityProgram} from './ai-opportunity-runtime.ts';
 import {createAiOpportunityFeed,aiOpportunityUsesBybit,type AiRosterRow} from './ai-opportunity-feed.ts';
+import {createBybitMarketReceiptCheckpoint} from './shared-bybit-market-context.ts';
 import {loadAiConsumerCatalog} from './ai-consumer-catalog.ts';
 import {loadAiConsumerDemand} from './ai-consumer-demand.ts';
 import {getAiConsumerProfile,AI_CONSUMER_PROFILE_BINDING_SCHEMA,type AiConsumerCatalog,type AiConsumerScope} from './ai-consumer-profiles.ts';
@@ -96,7 +97,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
  const clock=options.now??Date.now,now=clock(),out:StrategyGptPass={status:'COMPLETE',created:0,confirmed:0,candidates:0,candles:0,
   coverage:{requested:0,available:0,failed:[]},holds:{},context:{state:'CACHED'}};
  const hold=(reason:string)=>{out.holds[reason]=(out.holds[reason]??0)+1;};
- let refreshClaim:any;
+ let refreshClaim:any,saveLateMarketReceipt:(()=>Promise<void>)|undefined;
  try{
   const {program,roster}=await loadAiOpportunityProgram(db);
   if(program.strategy_gpt_enabled!==true||!activeAiOpportunityPolicy(program,now))return {...out,status:'OFF',reason:'STRATEGY_GPT_DISABLED'};
@@ -131,7 +132,12 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   out.coverage.available=new Set(observations.map(o=>o.sourceSymbol)).size;
   out.coverage.failed.push(...loaded.filter(x=>x.value.error).map(x=>x.row.symbol+':'+x.frame+':'+x.value.error));
   if(native.length&&!nativeFailure){if(observations.some(o=>o.source===BYBIT_SOURCE))queue.healthy(Math.max(...observations.filter(o=>o.source===BYBIT_SOURCE).map(o=>o.closedAt)));
-   await result(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:{BYBIT:{...queue.receipt,status:out.coverage.failed.length?'DEGRADED':'PRIMARY_HEALTHY'}}}),'AI_MARKET_RECEIPT_FAILED');}
+   await result(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:{BYBIT:{...queue.receipt,status:out.coverage.failed.length?'DEGRADED':'PRIMARY_HEALTHY'}}}),'AI_MARKET_RECEIPT_FAILED');
+   // Fresh entry books are read after the candle checkpoint. Flush their
+   // failures even if a later admission/context operation exits early. Only
+   // unsaved calls count again; the atomic database merge retains other holds.
+   saveLateMarketReceipt=createBybitMarketReceiptCheckpoint(db,queue,()=>out.coverage.failed.length||queue.receipt.reason?'DEGRADED':'PRIMARY_HEALTHY');
+  }
   const contextRows:ContextRun[]=await result(db.from('ai_opportunity_runs').select('id,input_hash,policy_version,input,response,created_at')
    .eq('input->>schema','strategy-gpt-context/v1').eq('policy_version',program.version).eq('status','COMPLETE')
    .gt('created_at',iso(now-2700000)).order('created_at',{ascending:false}).limit(4),'STRATEGY_CONTEXT_READ_UNAVAILABLE');
@@ -191,6 +197,9 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     await result(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:plan.id}),'STRATEGY_PUBLICATION_ENQUEUE_FAILED');
    }catch(e){hold(failCode(e));}
   }
+  // Share a quote hold before a potentially slow paid context refresh. The
+  // finally path covers early exits; attempted receipt deltas are not retried.
+  try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
   if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){
@@ -210,4 +219,8 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   }
   return out;
  }catch(e){return {...out,status:'HELD',reason:failCode(e)};}
+ finally{
+  // Receipt failure cannot undo a committed signal or trigger a paid retry.
+  try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
+ }
 }

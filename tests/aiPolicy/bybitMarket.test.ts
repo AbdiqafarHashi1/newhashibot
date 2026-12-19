@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {bybitBars,bybitBook,bybitContract,bybitMarketReader,nativeMarket,BYBIT_TRADFI} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
+import {PublicMarketQueue} from '../../supabase/functions/_shared/opportunity-transport.ts';
 const now=1800000000000;
 import {instrument,ticker} from './bybitMarket.fixtures.ts';
 test('V5 linear contract and fresh book required for exact FX and Gold perpetuals',()=>{
@@ -21,4 +22,35 @@ test('V5 current open is separate from continuous completed candles and errors f
  const reader=bybitMarketReader(async()=>Response.json({retCode:10006}),()=>now);
  const result=await reader.load({market:'forex',symbol:'XAUUSDT',source_symbol:'XAUUSDT',position:1,enabled:true},'5m');
  assert.equal(result.observation,null);assert.match(result.error!,/UNAVAILABLE/);
+});
+
+test('failed quotes settle their already-issued sibling before a caller checkpoints a longer Retry-After',async()=>{
+ let release!:()=>void,started!:()=>void,at=now,calls=0,finished=false;
+ const slow=new Promise<void>(resolve=>{release=resolve;}),bothStarted=new Promise<void>(resolve=>{started=resolve;});
+ const fetcher:typeof fetch=async url=>{
+  calls++;if(calls===2)started();
+  if(String(url).includes('tickers')){await slow;at+=2000;return new Response('',{status:429,headers:{'Retry-After':'180'}});}
+  return new Response('',{status:429,headers:{'Retry-After':'60'}});
+ };
+ const queue=new PublicMarketQueue('BYBIT',fetcher,()=>at),reader=bybitMarketReader(fetcher,()=>at,queue);
+ const attempt=reader.quote('BTCUSDT').finally(()=>{finished=true;});
+ await bothStarted;await new Promise<void>(resolve=>setImmediate(resolve));assert.equal(finished,false);
+ release();await assert.rejects(attempt,/MARKET_PUBLIC_RESPONSE_UNAVAILABLE/);
+ assert.equal(calls,2);assert.equal(queue.receipt.failures,2);assert.equal(queue.receipt.blockedUntil,now+182000);
+});
+
+test('failed context history also waits for an in-flight quote before checkpointing its longer provider hold',async()=>{
+ let release!:()=>void,started!:()=>void,at=now,calls=0,finished=false;
+ const slow=new Promise<void>(resolve=>{release=resolve;}),allStarted=new Promise<void>(resolve=>{started=resolve;});
+ const fetcher:typeof fetch=async url=>{
+  const path=new URL(String(url)).pathname;calls++;if(calls===3)started();
+  if(path.endsWith('/tickers')){await slow;at+=2000;return new Response('',{status:429,headers:{'Retry-After':'180'}});}
+  if(path.endsWith('/kline'))return new Response('',{status:429,headers:{'Retry-After':'60'}});
+  return Response.json({retCode:0,time:at,result:{category:'linear',list:[instrument('BTCUSDT')]}});
+ };
+ const queue=new PublicMarketQueue('BYBIT',fetcher,()=>at),reader=bybitMarketReader(fetcher,()=>at,queue);
+ const attempt=reader.context('BTCUSDT').finally(()=>{finished=true;});
+ await allStarted;await new Promise<void>(resolve=>setImmediate(resolve));assert.equal(finished,false);
+ release();await assert.rejects(attempt,/MARKET_PUBLIC_RESPONSE_UNAVAILABLE/);
+ assert.equal(calls,3);assert.equal(queue.receipt.failures,2);assert.equal(queue.receipt.blockedUntil,now+182000);
 });

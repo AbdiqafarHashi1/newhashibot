@@ -1,7 +1,8 @@
 import {parseAiOpportunitySourceUse,sameAiOpportunitySourceUse} from './ai-source-use.ts';
 import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
 import {allowAlternate,alternateEvidence,compareSources,type AlternateContext} from './opportunity-fallback.ts';
-import {BYBIT_TRADFI,BYBIT_AI_MAX_SYMBOLS_PER_PASS} from './bybit-opportunity-market.ts';
+import {BYBIT_SOURCE,BYBIT_TRADFI,BYBIT_AI_MAX_SYMBOLS_PER_PASS} from './bybit-opportunity-market.ts';
+import {loadSharedBybitMarketContext,createBybitMarketReceiptCheckpoint} from './shared-bybit-market-context.ts';
 import {AI_FRAME_MS,aiObject,aiTime,aiOpportunityHash,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan,type AiOpportunityFrame} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,buildAiOpportunityInput,generateAiOpportunities,aiOpportunityEvidenceScope,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
 import {loadAiConsumerDemand,aiDemandAllowsFrame} from './ai-consumer-demand.ts';
@@ -10,7 +11,7 @@ import {boundSignalCandidates,type SignalRuntimeSettings} from './signal-runtime
 import {loadAiConsumerCatalog} from './ai-consumer-catalog.ts';
 import {AI_FOCUSED_FOREX_SYMBOLS,focusedAiUniverse} from './ai-opportunity-universe.ts';
 import {initialAiOpportunityState,advanceAiOpportunity,validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
-import {createAiOpportunityFeed,type AiRosterRow} from './ai-opportunity-feed.ts';
+import {createAiOpportunityFeed,type AiRosterRow,type AiFeedResult} from './ai-opportunity-feed.ts';
 import type {SignalForexReader} from './signal-forex-feed.ts';
 import {loadAiOpportunityContext} from './ai-opportunity-context.ts';
 import {loadActiveOwnerGuidance} from './owner-weekly-review.ts';
@@ -54,7 +55,7 @@ export async function aiOpportunityOccupiedSymbols(db:any):Promise<ReadonlySet<s
  return new Set((rows??[]).map((r:any)=>r.plan?.market+':'+r.plan?.symbol));
 }
 export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;generate?:typeof generateAiOpportunities;drain?:(projected:number)=>Promise<void>;runtime?:SignalRuntimeSettings}={}){
- const clock=options.now??Date.now,now=clock();let run:any;let input:any;
+ const clock=options.now??Date.now,now=clock();let run:any;let input:any;let saveLateMarketReceipt:(()=>Promise<void>)|undefined;
  try{
   const {program,roster}=await loadAiOpportunityProgram(db);
   if(!activeAiOpportunityPolicy(program,now))return {status:'OFF',reason:'AI_OPPORTUNITY_PROGRAM_INACTIVE',created:0};
@@ -131,6 +132,7 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
    const health={BYBIT:{...queue.receipt,status:good.length?(histories.length===loaded.length&&histories.every(h=>!h.error)?'PRIMARY_HEALTHY':'DEGRADED'):'UNAVAILABLE'},
     ...(backup.receipt.weight?{BINANCE:{...backup.receipt,status:analysisOnly?'FALLBACK_HEALTHY':'UNAVAILABLE'}}:{})};
    await data(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:health}),'AI_MARKET_RECEIPT_FAILED');
+   saveLateMarketReceipt=createBybitMarketReceiptCheckpoint(db,queue,()=>queue.receipt.reason?'DEGRADED':health.BYBIT.status);
   }
   const observations=histories.flatMap(x=>x.triggers);
   if(!observations.length)return {status:'HELD',reason:'AI_OPPORTUNITY_MULTIFRAME_EVIDENCE_UNAVAILABLE',created:0,
@@ -175,6 +177,9 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
     return {...item,book,initial:initialAiOpportunityState(plan,book,clock())};
    }catch{return null;} // A failed fresh quote excludes only this candidate.
   }));
+  // The post-generation book may encounter a new provider hold. Share that
+  // receipt before committing, projecting or draining any new entry.
+  await saveLateMarketReceipt?.();
   const plans=admitted.filter(x=>x!==null);
   const finished=await data(db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:result.response.generationId,p_plans:plans,p_response:result.response,p_reason:null}),'AI_OPPORTUNITY_COMMIT_UNAVAILABLE');
   let projected=0;
@@ -192,12 +197,17 @@ export async function discoverAiOpportunities(db:any,options:{now?:()=>number;fe
    confirmed:plans.filter(x=>finished?.opportunity_ids?.includes(x.plan.id)&&x.plan.decision?.entryKind==='IMMEDIATE').length,
    candles:histories.reduce((n,h)=>n+h.acquired.reduce((total,a)=>total+a.bars.length,0),0),coverage:input.coverage,generationId:result.response.generationId};
  }catch(error){const reason=code(error);if(run)await db.rpc('finish_ai_opportunity_generation',{p_run_id:run.id,p_claim_token:run.claim_token,p_generation_id:null,p_plans:[],p_response:null,p_reason:reason});return {status:'HELD',reason,created:0,...(input?{coverage:input.coverage}:{})};}
+ finally{try{await saveLateMarketReceipt?.();}catch{console.warn('AI_MARKET_RECEIPT_FAILED');}}
 }
 export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetcher?:typeof fetch;forexReader?:SignalForexReader;drain?:(projected:number)=>Promise<void>;runtime?:SignalRuntimeSettings}={}){
  const clock=options.now??Date.now,now=clock(),results:any[]=[];let projected=0;
  const {program}=await loadAiOpportunityProgram(db);
  const rows=await data(db.from('ai_opportunity_plans').select('*').in('status',['WATCH','ARMED','ACTIVE']).order('updated_at').limit(100),'AI_OPPORTUNITY_TRACKING_UNAVAILABLE');
- const reader=createAiOpportunityFeed(db,{now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
+ const symbols=(rows??[]).filter((row:any)=>row.plan?.source?.source===BYBIT_SOURCE).map((row:any)=>row.plan.sourceSymbol);
+ let market:Awaited<ReturnType<typeof loadSharedBybitMarketContext>>|undefined,nativeFailure:string|null=null;
+ try{market=await loadSharedBybitMarketContext(db,symbols);}catch{nativeFailure='AI_MARKET_CONTEXT_REQUIRED';}
+ const prior=market?.health.BYBIT,windows=new CandleWindows(market?.windows??{}),queue=new PublicMarketQueue('BYBIT',options.fetcher??fetch,clock,prior);
+ const reader=createAiOpportunityFeed(db,{queue,windows,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
  for(const row of rows??[]){try{
   const plan=row.plan as AiOpportunityPlan,state=row.state as AiOpportunityState;validateAiOpportunityPlan(plan);validateAiOpportunityState(plan,state);
   if(row.plan_hash!==plan.provenance.planHash||row.version!==state.version||row.status!==state.status||!await verifyAiOpportunityPlanHash(plan))throw Error('AI_OPPORTUNITY_PERSISTED_HASH_INVALID');
@@ -207,7 +217,10 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
    const at=new Date(now).toISOString(),event:AiOpportunityEvent={id:plan.id+':INVALIDATED:'+now,opportunityId:plan.id,planHash:row.plan_hash,type:'INVALIDATED',at,price:null,reason:'The source program changed or new entries were paused before activation.',stateVersion:row.version+1};
    advanced={state:{...state,version:row.version+1,status:'INVALIDATED',closedAt:at,closeReason:'INVALIDATED',evaluatedAt:at,holdReason:null},events:[event]};
   }else{
-   const loaded=await reader.load({market:plan.market,symbol:plan.symbol,source_symbol:plan.sourceSymbol,enabled:true,position:0},plan.timeframe,plan.source);
+   const loaded:AiFeedResult=plan.source.source===BYBIT_SOURCE&&nativeFailure?
+    {observation:null,error:nativeFailure,feed:{provider:plan.source.provider,identity:plan.source.identity,priceBasis:plan.source.priceBasis,sourceSymbol:plan.sourceSymbol,
+     observedAt:new Date(clock()).toISOString(),bars:[],error:nativeFailure}}:
+    await reader.load({market:plan.market,symbol:plan.symbol,source_symbol:plan.sourceSymbol,enabled:true,position:0},plan.timeframe,plan.source);
    if(plan.decision&&state.status!=='ACTIVE'&&!loaded.error&&(state.status==='ARMED'||loaded.feed.bars.at(-1)!.at>aiTime(state.lastClosedAt))){
     loaded.feed.book=await reader.bybit.quote(plan.sourceSymbol,true).catch(()=>undefined);
    }
@@ -232,6 +245,15 @@ export async function watchAiOpportunities(db:any,options:{now?:()=>number;fetch
   }
   results.push({id:row.id,status:advanced.state.status,events:advanced.events.map(e=>e.type),hold:advanced.state.holdReason});
  }catch(error){results.push({id:row.id,status:'HELD',reason:code(error)});}}
- if(projected>0&&options.drain)await options.drain(projected);
+ // Existing lifecycles share the provider cooldown and native windows, but a
+ // partial tracker never resets scanner health. Persist a new failure before
+ // any downstream account admission can ask for its own fresh source quote.
+ const failed=queue.receipt.failures>(prior?.failures??0);
+ let unsavedProviderHold=false;
+ if(Object.keys(windows.changed).length||failed){
+  try{await data(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:failed?{BYBIT:{...queue.receipt,status:'DEGRADED'}}:{}}),'AI_MARKET_RECEIPT_FAILED');}
+  catch(error){unsavedProviderHold=failed;results.push({status:'HELD',reason:code(error)});}
+ }
+ if(projected>0&&options.drain&&!unsavedProviderHold)await options.drain(projected);
  return {results,projected};
 }

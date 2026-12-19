@@ -4,8 +4,10 @@ import {generateIntelligence,generateForexIntelligence,type IntelligenceOutput} 
 import {intelligencePublication} from '../../supabase/functions/_shared/intelligence-publication.ts';
 import {editorialDestinations} from '../../supabase/functions/_shared/telegram-product.ts';
 import {BYBIT_IDENTITY,BYBIT_BASIS} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
+import {acquireBybitIntelligence,selectBybitIntelligenceSource} from '../../supabase/functions/_shared/bybit-intelligence.ts';
 import type {IntelligenceGenerator} from '../../supabase/functions/_shared/grounded-intelligence-runtime.ts';
 import type {AiRosterRow} from '../../supabase/functions/_shared/ai-opportunity-feed.ts';
+import type {MarketReceipt} from '../../supabase/functions/_shared/opportunity-transport.ts';
 import {fixtureGroundedOutput,fixtureIntelligenceGenerator} from '../fixtures/groundedIntelligence.ts';
 
 const now=Date.parse('2026-12-18T06:07:00Z'),hour=3_600_000,open=Math.floor(now/hour)*hour;
@@ -15,7 +17,7 @@ const roster:AiRosterRow[]=symbols.map((symbol,position)=>({symbol,source_symbol
 const raw=(at=open)=>Array.from({length:61},(_,i)=>[String(at-i*hour),'100','103','99',String(100+(60-i)/100),'50','5000']);
 function fixture(){
  const program={bybit_first:true,enabled_markets:['crypto','forex'],source_use:{kind:'COMMERCIAL'} as any};
- const context={sourceUse:{kind:'COMMERCIAL'} as any,rights:{BYBIT:true},health:{},windows:Object.fromEntries(roster.map(r=>['BYBIT:'+r.source_symbol+':1h',{open,rows:raw()}]))};
+ const context={sourceUse:{kind:'COMMERCIAL'} as any,rights:{BYBIT:true},health:{} as {BYBIT?:Partial<MarketReceipt>&{status?:string}},windows:Object.fromEntries(roster.map(r=>['BYBIT:'+r.source_symbol+':1h',{open,rows:raw()}]))};
  const tables:string[]=[],rpcs:Array<{name:string;args:any}>=[],events:IntelligenceOutput[]=[];
  let readError=false,saveError=false;
  let webKey='';
@@ -39,7 +41,7 @@ function fixture(){
   if(name==='ai_market_context')return {data:structuredClone(context),error:null};
   if(name==='save_ai_market_context'){
    if(saveError)return {data:null,error:{message:'unavailable'}};
-   Object.assign(context.windows,args.p_windows);return {data:null,error:null};
+   Object.assign(context.windows,args.p_windows);Object.assign(context.health,args.p_health);return {data:null,error:null};
   }
   if(name==='persist_web_news_research')return {data:{generation_id:args.p_generation_id,request_key:webKey,market:'forex',report:args.p_report,sources:args.p_sources,
    as_of:new Date(now).toISOString(),expires_at:new Date(now+1800000).toISOString()},error:null};
@@ -133,6 +135,58 @@ test('rolled windows acquire exact Bybit deltas, retain original candle clocks, 
  const stale:typeof fetch=async(input)=>new Response(JSON.stringify({retCode:0,time:now,result:{category:'linear',symbol:new URL(String(input)).searchParams.get('symbol'),list:raw(open-hour).slice(0,2)}}));
  const held=await generateIntelligence(fail.db as never,'morning_brief',{now,fetcher:stale,generate:async()=>{paid++;throw Error('No stale generation');}});
  assert.equal(paid,0);assert.equal(held.status,'partial');assert.ok((held.metadata.missing_symbols as string[]).includes('BTCUSDT'));
+});
+
+test('an editorial rate limit persists its new provider hold even when no window changed',async()=>{
+ for(const status of [429,200]){
+  const f=fixture(),key='BYBIT:BTCUSDT:1h';f.context.windows[key]={open:open-hour,rows:raw(open-hour)};
+  const source=await selectBybitIntelligenceSource(f.db,'crypto');assert.ok(source);assert.equal(source.holdReason,null);
+  let calls=0;
+  const fetcher:typeof fetch=async(input)=>{calls++;assert.equal(new URL(String(input)).pathname,'/v5/market/kline');
+   return Response.json({retCode:10006},{status,headers:{'Retry-After':'120'}});};
+  const result=await acquireBybitIntelligence(f.db,source,()=>now,fetcher);
+  assert.equal(calls,1);assert.equal(result.acquisition.changedWindows,0);assert.equal(result.failures.length,1);
+  const saves=f.rpcs.filter(r=>r.name==='save_ai_market_context');assert.equal(saves.length,1);
+  assert.deepEqual(saves[0].args.p_windows,{});
+  assert.deepEqual(saves[0].args.p_health.BYBIT,{status:'DEGRADED',calls:{kline:1},weight:1,
+   blockedUntil:now+120000,failures:1,reason:'MARKET_RATE_LIMIT',lastGood:0});
+  assert.deepEqual(f.context.health.BYBIT,saves[0].args.p_health.BYBIT);
+  // A second worker obtains the saved hold and must not repeat the missing read.
+  const next=await selectBybitIntelligenceSource(f.db,'crypto');assert.ok(next);
+  await acquireBybitIntelligence(f.db,next,()=>now+1000,fetcher);
+  assert.equal(calls,1);assert.equal(f.rpcs.filter(r=>r.name==='save_ai_market_context').length,1);
+ }
+});
+
+test('a saved provider cooldown prevents editorial HTTP and is not cleared by partial cached coverage',async()=>{
+ const f=fixture(),key='BYBIT:BTCUSDT:1h';f.context.windows[key]={open:open-hour,rows:raw(open-hour)};
+ const prior={status:'UNAVAILABLE',calls:{kline:7},weight:7,blockedUntil:now+600000,failures:4,
+  reason:'MARKET_ACCESS_DENIED',lastGood:open};f.context.health.BYBIT=structuredClone(prior);
+ const source=await selectBybitIntelligenceSource(f.db,'crypto');assert.ok(source);
+ let calls=0;const fetcher:typeof fetch=async()=>{calls++;throw Error('Cooldown forbids provider acquisition');};
+ const result=await acquireBybitIntelligence(f.db,source,()=>now,fetcher);
+ assert.equal(calls,0);assert.equal(result.failures.length,1);assert.equal(result.acquisition.cacheWindows,9);
+ assert.deepEqual(result.acquisition.calls,{});assert.equal(result.acquisition.weight,0);
+ assert.deepEqual(f.context.health.BYBIT,prior);assert.equal(f.rpcs.filter(r=>r.name==='save_ai_market_context').length,0);
+});
+
+test('healthy cached editorial windows do not issue HTTP or replace a prior provider failure with healthy scanner status',async()=>{
+ const f=fixture(),prior={status:'DEGRADED',calls:{kline:3},weight:3,blockedUntil:now+60000,failures:3,
+  reason:'MARKET_RATE_LIMIT',lastGood:open};f.context.health.BYBIT=structuredClone(prior);
+ const source=await selectBybitIntelligenceSource(f.db,'crypto');assert.ok(source);
+ let calls=0;const fetcher:typeof fetch=async()=>{calls++;throw Error('Current windows must be reused');};
+ const result=await acquireBybitIntelligence(f.db,source,()=>now,fetcher);
+ assert.equal(calls,0);assert.equal(result.candles.length,10*48);assert.deepEqual(result.failures,[]);
+ assert.equal(result.acquisition.cacheWindows,10);assert.equal(result.acquisition.changedWindows,0);
+ assert.deepEqual(f.context.health.BYBIT,prior);assert.equal(f.rpcs.filter(r=>r.name==='save_ai_market_context').length,0);
+});
+
+test('an unpersisted editorial provider hold prevents use of otherwise cached candles',async()=>{
+ const f=fixture(),key='BYBIT:BTCUSDT:1h';f.context.windows[key]={open:open-hour,rows:raw(open-hour)};f.setSaveError();
+ const source=await selectBybitIntelligenceSource(f.db,'crypto');assert.ok(source);
+ const result=await acquireBybitIntelligence(f.db,source,()=>now,async()=>new Response('',{status:429}));
+ assert.equal(result.acquisition.changedWindows,0);assert.equal(result.holdReason,'INTELLIGENCE_MARKET_RECEIPT_UNAVAILABLE');
+ assert.deepEqual(result.candles,[]);assert.equal(f.rpcs.filter(r=>r.name==='save_ai_market_context').length,1);
 });
 
 test('native news digests retain the existing paid research receipt and cite its primary sources',async()=>{

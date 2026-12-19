@@ -93,3 +93,41 @@ test('Bybit discovery batches two markets, checks rights before network, project
  assert.deepEqual(saved.map(x=>x.plan.market),['crypto','forex']);
  assert.equal(calls.filter(x=>x==='publish_ai_opportunity_events').length,2);assert.equal(drained,1);
 });
+
+test('account AI discovery persists post-generation quote holds before committing or draining and does not double-count acquisition',async()=>{
+ const {discoverAiOpportunities}=await import('../../supabase/functions/_shared/ai-opportunity-runtime.ts');
+ const {AI_CONSUMER_PROFILES}=await import('../../supabase/functions/_shared/ai-consumer-profiles.ts');
+ const {publicMock}=await import('./gptFirst.fixtures.ts');
+ const {opportunityPolicy,opportunityResponse}=await import('./aiOpportunity.fixtures.ts');
+ for(const saveFails of [false,true]){
+  const program={...opportunityPolicy(),bybit_first:true},roster=[{symbol:'BTCUSDT',source_symbol:'BTCUSDT',market:'crypto',enabled:true,position:0}];
+  const calls:{name:string,args:any}[]=[],requests:string[]=[];let generated=false,drained=0;
+  const db={from(table:string){const q:any={};for(const key of ['select','eq','in','gt','gte','order','limit','single','maybeSingle'])q[key]=()=>q;
+   q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?program:table==='ai_opportunity_roster'?roster:[],error:null}).then(resolve);return q;},
+   async rpc(name:string,args:any){calls.push({name,args:structuredClone(args)});
+    if(name==='load_ai_owner_guidance')return {data:{revision:1,active:null}};
+    if(name==='ai_consumer_profile_catalog')return {data:AI_CONSUMER_PROFILES};
+    if(name==='ai_consumer_profile_demand')return {data:{revision:1,shadow:false,sourceUse:{kind:'COMMERCIAL'},scopes:[{profileId:'PERSONAL_CRYPTO',symbols:['BTCUSDT'],consumerCount:1,audienceCount:0,accountCount:1}]}};
+    if(name==='ai_market_context')return {data:{rights:{BYBIT:true},sourceUse:{kind:'COMMERCIAL'}}};
+    if(name==='save_ai_market_context')return {data:null,error:saveFails&&generated?{message:'receipt unavailable'}:null};
+    if(name==='ai_unreviewed_opportunity_observations')return {data:args.p_observations.map((o:any)=>o.id)};
+    if(name==='begin_ai_opportunity_generation')return {data:{state:'CLAIMED',run:{id:'fixture',claim_token:'fixture'}}};
+    if(name==='finish_ai_opportunity_generation'){assert.deepEqual(args.p_plans,[]);return {data:{state:'COMPLETE',opportunity_ids:[]}};}
+    throw Error('UNEXPECTED_RPC:'+name);
+   }};
+  const result=await discoverAiOpportunities(db,{now:()=>now,fetcher:async(url,init)=>{requests.push(String(url));
+   return generated&&String(url).includes('/tickers?')?new Response('',{status:429,headers:{'Retry-After':'120'}}):publicMock(url,init);},
+   drain:async()=>{drained++;},generate:async(d,input,policy)=>{generated=true;return generateAiOpportunities(d,input,policy,async()=>{
+    const response=await opportunityResponse(input),output=response.structured as any,example=await packet();
+    const observation=input.observations.find(o=>o.frame==='5m')!;
+    output.plans=[{...example.output.plans[0],observationId:observation.id,evidenceIds:[observation.id],profileIds:['PERSONAL_CRYPTO']}];
+    response.text=JSON.stringify(output);return response;
+   },()=>now);}});
+  assert.equal(result.status,saveFails?'HELD':'COMPLETE',JSON.stringify(result));assert.equal(result.created,0);assert.equal(drained,0);
+  if(saveFails)assert.equal(result.reason,'AI_MARKET_RECEIPT_FAILED');
+  const saves=calls.filter(c=>c.name==='save_ai_market_context');assert.equal(saves.length,2);
+  const late=saves[1].args.p_health.BYBIT;assert.equal(late.reason,'MARKET_RATE_LIMIT');assert.equal(late.blockedUntil,now+120000);
+  assert.deepEqual(late.calls,{tickers:1});assert.equal(saves[0].args.p_health.BYBIT.weight+late.weight,requests.length);
+  assert(calls.indexOf(saves[1])<calls.findIndex(c=>c.name==='finish_ai_opportunity_generation'));
+ }
+});

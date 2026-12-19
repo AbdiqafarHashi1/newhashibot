@@ -91,3 +91,26 @@ test('runtime pause invalidates unentered plans without a feed and continues ACT
  assert.equal(x.calls.some(c=>c.name==='project_ai_opportunity_for_execution'),false);
  assert(x.calls.some(c=>c.name==='publish_ai_opportunity_events'));
 });
+
+test('watcher keeps lifecycle updates but defers a new-entry drain when a later provider hold cannot be persisted',async()=>{
+ const {packet,now,publicMock}=await import('./gptFirst.fixtures.ts');
+ const {opportunityPlansFromResponse}=await import('../../supabase/functions/_shared/ai-opportunity-generation.ts');
+ const prepared=await packet(),plans=await opportunityPlansFromResponse(prepared.input,prepared.response,now);
+ const rows=plans.map((plan,i)=>{const state=initialAiOpportunityState(plan,i?undefined:prepared.input.bybit![0].book,now);
+  return {id:plan.id,mode:'PUBLISH',plan,plan_hash:plan.provenance.planHash,state,status:state.status,version:state.version};});
+ let drained=0,receipt:any;const calls:string[]=[];
+ const db={from(table:string){const q:any={};for(const key of ['select','eq','single','order','in','limit'])q[key]=()=>q;
+  q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?prepared.policy:table==='ai_opportunity_roster'?[]:structuredClone(rows),error:null}).then(resolve);return q;},
+  async rpc(name:string,args:any){calls.push(name);
+   if(name==='ai_market_context')return {data:{windows:{},health:{}},error:null};
+   if(name==='save_ai_market_context'){receipt=args;return {data:null,error:{message:'receipt unavailable'}};}
+   if(name==='advance_ai_opportunity'){const row=rows.find(r=>r.id===args.p_opportunity_id)!;row.state=args.p_state;row.status=args.p_state.status;row.version=args.p_state.version;return {data:{state:'SAVED'},error:null};}
+   if(name==='publish_ai_opportunity_events'||name==='project_ai_opportunity_for_execution')return {data:1,error:null};
+   throw Error('UNEXPECTED_RPC:'+name);
+  }};
+ const result=await watchAiOpportunities(db,{now:()=>now,fetcher:async(url,init)=>new URL(String(url)).searchParams.get('symbol')==='ETHUSDT'?
+  new Response('',{status:429,headers:{'Retry-After':'120'}}):publicMock(url,init),drain:async()=>{drained++;}});
+ assert.equal(result.projected,1);assert.equal(drained,0);assert.equal(rows[0].status,'ACTIVE');assert.equal(rows[1].status,'WATCH');
+ assert.equal(rows[1].state.holdReason,'AI_OPPORTUNITY_SOURCE_UNAVAILABLE');assert.equal(receipt.p_health.BYBIT.reason,'MARKET_RATE_LIMIT');
+ assert(result.results.some(r=>r.reason==='AI_MARKET_RECEIPT_FAILED'));assert.equal(calls.filter(n=>n==='publish_ai_opportunity_events').length,2);
+});

@@ -55,9 +55,13 @@ export async function acquireBybitIntelligence(db:any,source:BybitIntelligenceSo
  const reader=bybitMarketReader(fetcher,clock,queue,windows);
  const loaded=source.holdReason?[]:await Promise.all(source.rows.map(async row=>({row,result:await reader.load(row,'1h')})));
  let holdReason=source.holdReason;
- if(Object.keys(windows.changed).length){
-  // A partial editorial read must not overwrite the scanner's multiframe health.
-  try{await data(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:{}}),'INTELLIGENCE_MARKET_RECEIPT_UNAVAILABLE');}
+ const failed=queue.receipt.failures>(source.context.health?.BYBIT?.failures??0);
+ if(Object.keys(windows.changed).length||failed){
+  // Editorial reads never declare scanner coverage healthy. A new provider
+  // failure still needs a shared receipt even when no candle window completed;
+  // the database preserves any longer active concurrent cooldown atomically.
+  try{await data(db.rpc('save_ai_market_context',{p_windows:windows.changed,
+   p_health:failed?{BYBIT:{...queue.receipt,status:'DEGRADED'}}:{}}),'INTELLIGENCE_MARKET_RECEIPT_UNAVAILABLE');}
   catch{holdReason='INTELLIGENCE_MARKET_RECEIPT_UNAVAILABLE';}
  }
  const candles=loaded.flatMap(({row,result})=>result.error||holdReason?[]:result.feed.bars.slice(-48).map(bar=>({
