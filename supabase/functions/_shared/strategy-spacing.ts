@@ -26,7 +26,11 @@ export function spaceCryptoSetup(c:StrategyCandidate,bars:readonly Bar[]):Strate
  // A breakout also needs room on the far side of its broken range.
  const structure=c.stop+d*0.1*c.atr;
  const anchor=c.strategyId==='BREAKOUT_RETEST'?d*Math.min(d*structure,d*c.confirmationBoundary):structure;
- const distance=Math.max(d*(entry-c.stop),typical*floor,d*(entry-anchor)+buffer);
+ // This additional setup alone uses its completed, rolling 15m range.
+ // Decide once from the bars before any bid, ask, cost or model verdict.
+ const rolling=c.market==='crypto'&&c.track==='SCALP'&&c.evidence.trigger==='EARLY_SCALP_PULLBACK'
+  ?Number(c.evidence.rolling15mRange):0;
+ const distance=Math.max(d*(entry-c.stop),typical*floor,d*(entry-anchor)+buffer,rolling);
  const stop=Number((entry-d*distance).toPrecision(14));
  if(!(stop>0&&Number.isFinite(stop)))throw Error('STRATEGY_SPACING_INVALID');
  return Object.freeze({...c,stop,

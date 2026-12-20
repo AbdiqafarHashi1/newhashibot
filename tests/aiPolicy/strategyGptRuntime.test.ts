@@ -59,7 +59,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
@@ -75,7 +75,7 @@ async function fixture(options:Options={}){
   if(name==='ai_consumer_profile_demand')return {data:{sourceUse:{kind:'COMMERCIAL'},revision:AI_DEFAULT_CONSUMER_CATALOG.revision,shadow:p.mode==='SHADOW',
    scopes:(options.accountDemandOnly?[{profileId:'PERSONAL_CRYPTO',symbols:['BTCUSDT']}]:scopesFor(rows)).map(s=>({...s,consumerCount:1,audienceCount:options.accountDemandOnly?0:1,accountCount:options.accountDemandOnly?1:0}))},error:null};
   if(name==='record_strategy_learning')return {data:{schema:'signal-learning/v1',asOf:NOW-3600000,rows:[],priorities:[]},error:null};
-  if(name==='ai_market_context')return {data:{sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false},windows:{},health:{}},error:null};
+  if(name==='ai_market_context')return {data:{sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false,BINANCE:!!options.recoveryFeed},windows:{},health:{}},error:null};
   if(name==='save_ai_market_context')return {data:null,error:++receiptWrites>1&&options.lateReceiptFailure?{message:'receipt unavailable'}:null};
   if(name==='record_strategy_gpt_candidate'){records.push(args);at+=options.recordDelayMs??0;
    if(options.recordFailureMarket===args.p_candidate.market)return {data:null,error:{message:'FIXTURE_CANDIDATE_RECEIPT_REJECTED'}};
@@ -90,6 +90,7 @@ async function fixture(options:Options={}){
  }};
  const fetcher:typeof fetch=async url=>{
   const u=new URL(String(url));requests.push(u.pathname);hosts.push(u.host);const symbol=u.searchParams.get('symbol')!,interval=u.searchParams.get('interval');
+  if(u.host==='fapi.binance.com'&&options.recoveryFeed)return options.recoveryFeed(url);
   if(u.host==='api.bybit.com'){
    if(options.primaryTransportFailure)throw new TypeError('fixture transport unavailable');
    if(options.primaryStatus)return new Response('',{status:options.primaryStatus});
@@ -549,5 +550,90 @@ test('a new retest needs its own horizon and cannot replace an existing break',(
  for(const frame of ['5m','15m','1h'] as const){
   const base=scan(frame,'base').filter(c=>c.strategyId==='BREAKOUT_RETEST');
   assert.equal(base.length,1);assert.equal(base[0].tp1,103);assert.equal(base[0].evidence.trigger,undefined);
+ }
+});
+
+import {spaceCryptoSetup} from '../../supabase/functions/_shared/strategy-spacing.ts';
+import {recoverableScalpSpread} from '../../supabase/functions/_shared/strategy-gpt-runtime.ts';
+import {recoveryOrder} from '../../supabase/functions/_shared/strategy-binance-recovery.ts';
+
+function recoveryFeed(fault?:'gap'|'contract'|'blocked'):typeof fetch {
+ return async url=>{
+  const u=new URL(String(url));assert.equal(u.origin,'https://fapi.binance.com');
+  if(fault==='blocked')return new Response('',{status:429});
+  if(u.pathname==='/fapi/v1/exchangeInfo')return Response.json({timezone:'UTC',symbols:[
+   {symbol:'BTCUSDT',baseAsset:'BTC',quoteAsset:'USDT',marginAsset:'USDT',status:'TRADING',
+    contractType:fault==='contract'?'CURRENT_QUARTER':'PERPETUAL',underlyingType:'COIN',filters:[{filterType:'PRICE_FILTER',tickSize:'.01'}]}]});
+  assert.equal(u.pathname,'/fapi/v1/klines');assert.equal(u.searchParams.get('interval'),'5m');
+  const n=Number(u.searchParams.get('limit')),series=bars('5m',NOW);
+  return Response.json(Array.from({length:n},(_,i)=>{
+   const at=AT+(i+1-n)*300000,row=series[Math.max(0,i+61-n)]??series[0];
+   return [at,...[row.open,row.high,row.low,row.close,row.volume].map(String),at+299999+(fault==='gap'&&i===5?1:0),'10000'];
+  }));
+ };
+}
+
+test('licensed Binance recovery scans separate closed bars and prioritizes only the same-slot native retry',async()=>{
+ const f=await fixture({rows:[roster[0]],nativeLimit:true,recoveryFeed:recoveryFeed()});
+ const out=await f.run();
+ assert.equal(out.binanceRecovery?.checked,1,JSON.stringify(out));assert.equal(out.binanceRecovery?.prioritized,1);
+ assert.equal(out.created,0);assert.equal(out.candles,0);assert.equal(f.generations.length,0);assert.equal(f.published.length,0);
+ assert.equal(f.records.length,0);assert.equal(f.admitted.length,0);
+ const saved=f.calls.find(c=>c.name==='save_ai_market_context'&&c.args.p_health.BINANCE);
+ assert.deepEqual(saved?.args.p_windows,{});assert.deepEqual(Object.keys(saved!.args.p_health),['BINANCE']);
+ const hint=saved!.args.p_health.BINANCE.recovery;
+ const eth={...roster[0],symbol:'ETHUSDT',source_symbol:'ETHUSDT'},r=[eth,roster[0]];
+ assert.deepEqual(recoveryOrder(r,hint,AT+65000),[roster[0],eth]);assert.deepEqual(recoveryOrder(r,hint,AT+300000),r);
+ assert.deepEqual(recoveryOrder([eth],hint,AT+65000),[eth]);
+ assert.equal(f.hosts.filter(h=>h==='fapi.binance.com').length,2);
+});
+
+test('healthy primary, no rights, access denial, bad contract, gap and backup cooldown stay isolated',async()=>{
+ for(const options of [{},{nativeLimit:true,nativeRights:false},{primaryStatus:403}]){
+  const f=await fixture({rows:[roster[0]],recoveryFeed:recoveryFeed(),...options});await f.run();
+  assert(!f.hosts.includes('fapi.binance.com'));
+ }
+ for(const fault of ['contract','gap','blocked'] as const){
+  const f=await fixture({rows:[roster[0]],nativeLimit:true,recoveryFeed:recoveryFeed(fault),
+   program:{swing_enabled:true,intraday_enabled:true}});
+  const out=await f.run();
+  assert.equal(out.binanceRecovery?.checked,0);assert.equal(out.binanceRecovery?.prioritized,0);
+  assert.equal(out.created,0);assert.equal(f.admitted.length,0);
+  if(fault==='blocked')assert.equal(f.hosts.filter(h=>h==='fapi.binance.com').length,1);
+ }
+});
+
+test('spread-only recovery requires room at minimum observable costs and cannot rescue a weak candle',async()=>{
+ const f=await fixture({rows:[roster[0]]});await f.run();
+ const {p_admission:a,p_candidate:c}=structuredClone(f.records[0]);
+ const reasons=['CRYPTO_SCALP_COST_OVER_HALF_STOP'];
+ a.evidence.quote.bid=a.entryPrice-.09;
+ c.stop=a.entryPrice-.4;
+ assert(recoverableScalpSpread(c,a,reasons));
+ assert(!recoverableScalpSpread(c,a,[...reasons,'CRYPTO_WEAK_TRIGGER_CLOSE']));
+ assert(!recoverableScalpSpread({...c,stop:a.entryPrice-.3},a,reasons));
+ assert(!recoverableScalpSpread({...c,track:'INTRADAY'},a,reasons));
+ assert(recoverableScalpSpread({...c,side:'sell',stop:a.entryPrice+.4},a,reasons));
+});
+
+test('the new scalp keeps its two-hour target and protects both sides with completed rolling 15m ranges',()=>{
+ for(const d of [1,-1]){
+  const run=(target:number)=>{
+   const series=bars('5m',NOW);
+   for(let i=0;i<60;i++){
+    const close=i<40?100:i<56?100+(i-40)*.2:[103,102.9,102.4,102.8][i-56];
+    const open=i===59?102.45:i===58?102.95:close-.1;
+    const high=i===50?target:Math.max(open,close)+.2,low=Math.min(open,close)-.2;
+    const mirror=(p:number)=>d===1?p:200-p;
+    Object.assign(series[i],{open:mirror(open),close:mirror(close),high:mirror(d>0?high:low),low:mirror(d>0?low:high)});
+   }
+   const o=scannerObservation('BTCUSDT','vip_crypto','5m',series,{...nativeSource,url:null},[],NOW)!;
+   return {o,c:discoverStrategyCandidates(o,{now:NOW,tracks:['SCALP']}).candidates.find(x=>x.evidence.trigger==='EARLY_SCALP_PULLBACK')};
+  };
+  const {o,c}=run(106);assert(c);assert.equal(c.tp1,d===1?106:94);
+  const spaced=spaceCryptoSetup(c,o.bars);
+  assert(d*(c.referenceEntry-spaced.stop)+1e-10>=Number(c.evidence.rolling15mRange));
+  assert.equal(spaced.tp1,c.tp1);assert.equal(spaced.maxHoldBars,12);
+  assert.equal(run(103).c,undefined);
  }
 });

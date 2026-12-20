@@ -1,3 +1,4 @@
+import { nativeFeesBps, nativeSlippageBps } from './strategy-blocks.ts';
 import type { ScannerObservation } from './scanner-observation.ts';
 import type { Bar } from './vip-engine/types.ts';
 import { consecutiveMarketBars } from './conditional-market.ts';
@@ -304,6 +305,35 @@ function channelRetest(bars:readonly Bar[],atr:number):Proposal|null{
  return null;
 }
 
+// A 5m resumption within an hourly advance/decline, before a full reclaim
+// of the previous body. Use ten non-overlapping 15-minute ranges ending
+// at this close. These are rolling windows, not unfinished exchange candles.
+function earlyScalpPullback(bars:readonly Bar[],atr:number):Proposal|null{
+ if(bars.length<31)return null;
+ const last=bars.at(-1)!,prior=bars.at(-2)!,d=Math.sign(last.close-last.open);
+ if(!d||last.high<=last.low||d*(last.close-(d>0?last.low:last.high))<.6*(last.high-last.low))return null;
+ const history=bars.slice(-25,-1),fast=mean(history.slice(-9).map(b=>b.close)),slow=mean(history.slice(-21).map(b=>b.close));
+ if(d*(fast-slow)<=0||d*(last.close-slow)<=0||d*(last.close-bars.at(-13)!.close)<=0||
+    d*(last.close-prior.close)<=0||d*(prior.close-bars.at(-3)!.close)>=0||
+    d*(last.close-bars.at(-4)!.close)>=0)return null;
+ const window=bars.slice(-30);
+ const typical=mean(Array.from({length:10},(_,i)=>{
+  const block=window.slice(3*i,3*i+3);
+  const before=bars[bars.length-31+3*i].close;
+  return Math.max(high(block),before)-Math.min(low(block),before);
+ }));
+ const leg=bars.slice(-3),anchor=d>0?low(leg):high(leg),target=d>0?high(history):low(history);
+ // Check for room at the close before spending a quote. The normal
+ // admission still charges the actual spread and funding and checks depth.
+ const reserve=last.close*(nativeFeesBps+nativeSlippageBps)/10000;
+ const lossDistance=Math.max(typical,d*(last.close-anchor)+.1*atr,.8*atr);
+ if(!(typical>0&&lossDistance>=2*reserve&&d*(target-last.close)>=lossDistance+2*reserve))return null;
+ return {family:'TREND_PULLBACK',side:d>0?'buy':'sell',boundary:prior.close,stop:anchor-d*.1*atr,target,
+  thesis:'The five-minute close resumed the hourly trend inside a pullback. The stop covers the three-bar structure and typical 15-minute movement. Target is the prior two-hour extreme.',
+  evidence:{trigger:'EARLY_SCALP_PULLBACK',fastMean:fast,slowMean:slow,rolling15mRange:typical,
+   trendWindowStart:history[0].at,trendWindowEnd:prior.at,targetSource:'OBSERVED_PRIOR_EXTREME'}};
+}
+
 /** Pure closed-bar discovery. It neither buys a model request nor publishes a
  * WATCH. A caller must bind an honest strategy/context receipt before admission. */
 export function discoverStrategyCandidates(observation: ScannerObservation, options: StrategyDiscoveryOptions): {
@@ -326,7 +356,8 @@ export function discoverStrategyCandidates(observation: ScannerObservation, opti
   const extended=track!=='SCALP';
   const detectors: Readonly<Record<StrategyFamily, (bars: readonly Bar[], atr: number) => Proposal | null>> = {
     TREND_PULLBACK: (bars,range)=>trendPullback(bars,range)??firstMeanReclaim(bars,range)??
-      (track==='INTRADAY'&&observation.channel==='vip_crypto'?valueRetest(bars,range):null),
+      (track==='INTRADAY'&&observation.channel==='vip_crypto'?valueRetest(bars,range):null)??
+      (track==='SCALP'&&observation.channel==='vip_crypto'?earlyScalpPullback(bars,range):null),
     BREAKOUT_RETEST: (bars,range)=>breakoutRetest(bars,range,extended)??
       (track==='SWING'&&observation.channel==='vip_crypto'?channelRetest(bars,range):null),
     FAILED_BREAKOUT: (bars,range)=>failedBreakout(bars,range)??delayedReclaim(bars,range),
