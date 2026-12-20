@@ -1,3 +1,4 @@
+import {learningPriority} from './strategy-learning.ts';
 import {alignStrategyStop,spaceCryptoSetup} from './strategy-spacing.ts';
 import {intradayExit} from './strategy-intraday-exit.ts';
 import {cryptoSignalConfirmation} from './crypto-signal-confirmation.ts';
@@ -165,11 +166,12 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    .gt('created_at',iso(now-2700000)).order('created_at',{ascending:false}).limit(4),'STRATEGY_CONTEXT_READ_UNAVAILABLE');
   const context=contextRows[0];
   const triggerFrames=new Set<string>(tracks.map(track=>track==='SCALP'?'5m':track==='INTRADAY'?'15m':'1h'));
+  const misses:{candidate:StrategyCandidate;reason:string}[]=[];
   const found=observations.filter(o=>triggerFrames.has(o.frame)).flatMap(o=>{const discovery=discoverStrategyCandidates(o,{now:clock(),tracks});
    for(const d of discovery.diagnostics)if(d.status==='HELD')hold(d.reason);
    return discovery.candidates.flatMap(raw=>{
     try{return [{candidate:spaceCryptoSetup(raw,o.bars),observation:o}];}
-    catch(e){hold(failCode(e));return [];}
+    catch(e){misses.push({candidate:raw,reason:failCode(e)});hold(failCode(e));return [];}
    });});
   out.candidates=found.length;
   const prepared=await Promise.all(found.map(async x=>{const current=strategyContextForCandidate(x.candidate,contextRows);return {...x,context:current,
@@ -178,7 +180,8 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // An already qualified intraday thesis takes the first opportunity on its
   // symbol. Continue evaluating other tracks when it fails admission.
   const priority=(c:StrategyCandidate)=>c.market==='crypto'&&c.track==='INTRADAY'?0:1;
-  prepared.sort((a,b)=>a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||a.review.rank-b.review.rank||a.candidate.id.localeCompare(b.candidate.id));
+  const rank=(x:typeof prepared[number])=>x.review.rank-learningPriority(x.context?.input?.learning,x.candidate,now);
+  prepared.sort((a,b)=>a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||rank(a)-rank(b)||b.review.rank-a.review.rank||a.candidate.id.localeCompare(b.candidate.id));
   for(const item of prepared){
    const {observation:o,context}=item;let c=item.candidate,review=item.review;
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;
@@ -201,7 +204,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    }catch(e){admission=heldAdmission(failCode(e));}
    // Never freeze an unpriced stop under the same candle key. A later
    // valid quote may still arrive before the original entry expiry.
-   if(c.evidence.spacingModel==='range-wick/v1'&&!c.evidence.stopTick){admission.reasons.forEach(hold);continue;}
+   if(c.evidence.spacingModel==='range-wick/v1'&&!c.evidence.stopTick){misses.push({candidate:c,reason:admission.reasons[0]??"STRATEGY_QUOTE_UNAVAILABLE"});admission.reasons.forEach(hold);continue;}
    if(context&&admission.entryPrice!==null)review=await reviewStrategyCandidate(c,context,context.input,context.response,clock(),admission.entryPrice);
    // Keep market eligibility intact so the comparison worker can still
    // score held setups. A local hold cannot manufacture a model approval.
@@ -216,7 +219,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    try{record=await result(db.rpc('record_strategy_gpt_candidate',{p_candidate_key:c.id,p_candidate_hash:candidateHash,p_candidate:c,
     p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,...(confirmation?{confirmation}:{})},
     p_context_run_id:context?.id??null,p_context_decision:review.decision,p_context_reason:review.reason}),'STRATEGY_CANDIDATE_RECEIPT_FAILED');}
-   catch(e){hold(failCode(e));continue;}
+   catch(e){misses.push({candidate:c,reason:failCode(e)});hold(failCode(e));continue;}
    if(!admission.eligible){admission.reasons.forEach(hold);continue;}
    if(review.decision!=='APPROVE'||!context){hold(review.reason);continue;}
    if(record?.opportunity_id){hold('STRATEGY_CANDIDATE_ALREADY_ADMITTED');continue;}
@@ -251,11 +254,23 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // finally path covers early exits; attempted receipt deltas are not retried.
   try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
   await execution.join();
+  // Persist compact closed bars only after dispatch. An evidence outage must
+  // never prevent the normal context refresh or manufacture a permission.
+  let learning:unknown;
+  if(observations.length){
+   try{
+    const windows=observations.filter(o=>['5m','15m','1h'].includes(o.frame)).map(o=>({
+     feed:o.identity,symbol:o.sourceSymbol,frame:o.frame,bars:o.bars.slice(-6).map(b=>[b.at,b.open,b.high,b.low,b.close])
+    }));
+    const request=db.rpc('record_strategy_learning',{p_windows:windows,p_misses:misses});
+    learning=await result(typeof request?.abortSignal==='function'?request.abortSignal(AbortSignal.timeout(2500)):request,'STRATEGY_LEARNING_UNAVAILABLE');
+   }catch{hold('STRATEGY_LEARNING_UNAVAILABLE');}
+  }
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
   if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){
    try{
-    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog},clock());
+    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning},clock());
     const inputHash=await aiOpportunityHash(input),canonical=canonicalAiValue(input);
     const claim=await result(db.rpc('begin_strategy_gpt_context',{p_input_hash:inputHash,p_source_key:inputHash,p_input:input,p_input_canonical:canonical,p_policy_version:program.version,p_source_canonical:canonical}),'STRATEGY_CONTEXT_CLAIM_FAILED');
     out.context={state:claim?.state??'HELD',...(claim?.reason?{reason:claim.reason}:{})};

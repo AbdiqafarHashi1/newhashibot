@@ -1,4 +1,7 @@
 # Mission 1 experiment registry
+## 2026-12-20 — Daily strategy learning
+
+[Development comparison, controls and operator steps](../releases/DAILY-STRATEGY-LEARNING.md) document the fixed 774-key crypto cohort. Scalp cost and local confirmation reduced 544 repriced cases to 11. Only 21 intraday local passes had a complete horizon. Unseen days remain necessary. Next verify the midnight Nairobi snapshot and the next GPT context, then compare forward signal frequency and net R. No holdout or execution-policy change.
 
 ## 2026-12-20 — Crypto stop placement and demo depth
 
