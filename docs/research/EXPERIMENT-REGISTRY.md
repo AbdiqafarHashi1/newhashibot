@@ -1,4 +1,8 @@
 # Mission 1 experiment registry
+## 2026-12-20 — Same-scan review and forward studies
+
+[Reproduction and next checks](../releases/SETUP-DISCOVERY.md) cover a fresh quote after an exact same-cycle review, separate GPT nominations, and a wider scalp comparison. The December improvement reversed on the longer DOGE sample. No wider live stop or automatic promotion.
+
 ## 2026-12-20 — Closed-candle context and review order
 
 [Reproduction and next checks](../releases/CLOSED-FRAME-REVIEW.md) compare 31,812 public development windows and check 3,395 recent windows. All three tracks remained negative in the November rules-only simulation. The new evidence and ordering retain existing proposals. Rejected experimental entries remain offline. Measure paired sandbox coverage and cost-adjusted outcomes separately on later days.

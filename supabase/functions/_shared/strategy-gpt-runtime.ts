@@ -18,7 +18,7 @@ import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
 import {BYBIT_SOURCE,BYBIT_BASIS,BYBIT_IDENTITY,type BybitBook} from './bybit-opportunity-market.ts';
 import {initialAiOpportunityState,initialStrategyGptOpportunityState,type AiOpportunityEvent,type StrategyGptCostProof} from './ai-opportunity-lifecycle.ts';
 import {discoverStrategyCandidates,admitStrategyCandidate,strategyCandidateHash,type StrategyCandidate,type StrategyTrack,type StrategyQuote,type StrategyAdmissionPolicy,type StrategyAdmission} from './strategy-gpt-candidates.ts';
-import {buildStrategyContextInput,generateStrategyContext,reviewStrategyCandidate} from './strategy-gpt-context.ts';
+import {type CurrentSetup,buildStrategyContextInput,generateStrategyContext,reviewStrategyCandidate} from './strategy-gpt-context.ts';
 import type {ScannerObservation} from './scanner-observation.ts';
 import {boundSignalCandidates,type SignalRuntimeSettings} from './signal-runtime-settings.ts';
 import {createConfiguredSignalForexReader} from './signal-forex-settings.ts';
@@ -97,6 +97,23 @@ export async function strategyOpportunityPlan(c:StrategyCandidate,o:ScannerObser
  plan.provenance.planHash=await aiOpportunityHash(plan);
  if(!await verifyAiOpportunityPlanHash(plan))throw Error('STRATEGY_PLAN_HASH_INVALID');
  return plan;
+}
+
+// Read-only, prospective comparison. An unprofitable target stays put.
+// No study fields travel to the strategy plan, execution jobs or customers.
+export function widerScalpObservation(c:StrategyCandidate,o:ScannerObservation,q:StrategyQuote,
+ policy:StrategyAdmissionPolicy,actual:StrategyAdmission,book:BybitBook){
+ if(c.market!=='crypto'||c.track!=='SCALP'||c.evidence.spacingModel!=='range-wick/v1'||!actual.evidence)return;
+ const stop=Number(c.evidence.originalStop);
+ if(!(stop>0))return;
+ const raw=spaceCryptoSetup({...c,stop},o.bars);
+ const wider=alignStrategyStop({...raw,stop:raw.stop+(c.side==='buy'?-1:1)*c.atr*.5},q.tickSize);
+ const now=actual.evidence.evaluatedAt;
+ const test=admitStrategyCandidate(wider,q,policy,now);
+ const reasons=[...test.reasons,...strategyBybitMarketReasons(wider,book,policy,now),
+  ...cryptoSignalConfirmation(wider,o.bars,test)];
+ return {schema:'scalp-extra-half-atr/v1',stop:wider.stop,eligible:reasons.length===0,
+  netRewardR:test.netRewardR,reasons};
 }
 
 /** Every scheduled pass scans closed bars. Paid context refresh happens AFTER
@@ -198,7 +215,12 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||
    rank(a)-rank(b)||b.review.rank-a.review.rank||
    costHeadroomBps(b.candidate)-costHeadroomBps(a.candidate)||a.candidate.id.localeCompare(b.candidate.id));
-  for(const item of prepared){
+  // A review refresh used to finish after the last opportunity to consider
+  // this candle. Keep the fast path, then give *only* as-yet unadmitted,
+  // locally qualified candidates to this pass's normally scheduled review.
+  const pending=new Map<string,{item:typeof prepared[number];row:CurrentSetup;priorHold:string;tick:number}>();
+  const assess=async(items:typeof prepared,second=false)=>{
+  for(const item of items){
    const {observation:o,context}=item;let c=item.candidate,review=item.review;
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;
    const createdAt=clock();
@@ -215,6 +237,11 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
       tickSize:c.symbol.endsWith('JPY')?0.001:c.symbol.startsWith('XAU')?0.01:0.00001};
      policy={...costs,spreadReserveFraction:c.side==='buy'?0:1,minimumNetRewardR:1,maximumSpreadBps:10,maximumAdverseAtr:0.5,quoteMaxAgeMs:30000};
     }else throw Error('STRATEGY_SOURCE_QUOTE_UNSUPPORTED');
+    if(second){
+     const row=pending.get(c.id)?.row;
+     if(!row||!context||!(quote.observedAt>row.quotedAt&&quote.observedAt>=Date.parse(context.response.generatedAt))||
+        clock()>=c.confirmedAt+90000||quote.tickSize!==pending.get(c.id)?.tick||c.stop!==row.stop)continue;
+    }
     admission=admitStrategyCandidate(c,quote,policy,clock());
     if(book){const reasons=strategyBybitMarketReasons(c,book,policy,clock());if(reasons.length)admission={...admission,eligible:false,reasons:[...admission.reasons,...reasons]};}
    }catch(e){admission=heldAdmission(failCode(e));}
@@ -230,14 +257,28 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    if(confirmation?.reasons.length&&review.decision==='APPROVE'){
     review={...review,decision:'HOLD',reason:confirmation.reasons[0]};
    }
+   // Compare the wider scalp before looking at outcomes. Keep the immutable
+   // price levels, quote, primary decision and provider instructions separate.
+   const study=quote&&policy&&book&&c.track==='SCALP'&&c.market==='crypto'
+    ?widerScalpObservation(c,o,quote,policy,admission,book):undefined;
    const candidateHash=await strategyCandidateHash(c);
    let record:any;
    try{record=await result(db.rpc('record_strategy_gpt_candidate',{p_candidate_key:c.id,p_candidate_hash:candidateHash,p_candidate:c,
-    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,...(confirmation?{confirmation}:{})},
+    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,...(study?{widerScalp:study}:{}),...(confirmation?{confirmation}:{})},
     p_context_run_id:context?.id??null,p_context_decision:review.decision,p_context_reason:review.reason}),'STRATEGY_CANDIDATE_RECEIPT_FAILED');}
    catch(e){misses.push({candidate:c,reason:failCode(e)});hold(failCode(e));continue;}
    if(!admission.eligible){admission.reasons.forEach(hold);continue;}
-   if(review.decision!=='APPROVE'||!context){hold(review.reason);continue;}
+   if(review.decision!=='APPROVE'||!context){
+    if(!second&&item.review.decision!=='APPROVE'&&record?.opportunity_id===null&&record.candidate_key===c.id&&
+       record.candidate_hash===candidateHash&&!confirmation?.reasons.length&&quote&&book&&admission.entryPrice&&
+       admission.modeledCostPerUnit&&clock()<c.confirmedAt+90000){
+     pending.set(c.id,{item,priorHold:review.reason,tick:quote.tickSize,row:{observationId:c.observationId,
+      setup:[c.track,c.strategyId,c.side].join(':'),quotedAt:quote.observedAt,
+      entry:admission.entryPrice,stop:c.stop,target:c.tp1,cost:admission.modeledCostPerUnit}});
+    }
+    hold(review.reason);continue;
+   }
+   if(second&&clock()>=c.confirmedAt+90000){hold('STRATEGY_FRESH_REVIEW_LATE');continue;}
    if(record?.opportunity_id){hold('STRATEGY_CANDIDATE_ALREADY_ADMITTED');continue;}
    try{
     const plan=await strategyOpportunityPlan(c,o,admission,context,review,program,catalog,createdAt);
@@ -251,6 +292,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     const unsigned=structuredClone(plan);unsigned.provenance.planHash='';
     const admitted=await result(db.rpc('admit_strategy_gpt_opportunity',{p_candidate_key:c.id,p_plan:plan,p_plan_canonical:canonicalAiValue(unsigned),p_state:state,p_event:event}),'STRATEGY_OPPORTUNITY_ADMISSION_FAILED');
     if(admitted?.allowed!==true||admitted.opportunity_id!==plan.id){hold(admitted?.reason??'STRATEGY_OPPORTUNITY_ADMISSION_UNCONFIRMED');continue;}
+    if(second&&admitted.created===true){
+     const reason=pending.get(c.id)?.priorHold;
+     if(reason&&out.holds[reason]&&!--out.holds[reason])delete out.holds[reason];
+    }
     if(admitted.created===true){out.created++;if(program.mode==='PUBLISH')out.confirmed++;}
     const queued=await result(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:plan.id}),'STRATEGY_PUBLICATION_ENQUEUE_FAILED');
     if(program.mode==='PUBLISH'&&Number(queued)>0)messages.wake();
@@ -266,6 +311,8 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     }
    }catch(e){hold(failCode(e));}
   }
+  };
+  await assess(prepared);
   // Share a quote hold before a potentially slow paid context refresh. The
   // finally path covers early exits; attempted receipt deltas are not retried.
   try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
@@ -284,6 +331,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   }
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
+  let fresh:ContextRun|undefined;
   if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){
    // A venue cooldown at the hour can leave one symbol consuming the
    // whole 30-minute review slot. Defer only with a usable prior review
@@ -297,18 +345,34 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     return out;
    }
    try{
-    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true},clock());
+    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true,current:[...pending.values()].map(x=>x.row)},clock());
     const inputHash=await aiOpportunityHash(input),canonical=canonicalAiValue(input);
     const claim=await result(db.rpc('begin_strategy_gpt_context',{p_input_hash:inputHash,p_source_key:inputHash,p_input:input,p_input_canonical:canonical,p_policy_version:program.version,p_source_canonical:canonical}),'STRATEGY_CONTEXT_CLAIM_FAILED');
     out.context={state:claim?.state??'HELD',...(claim?.reason?{reason:claim.reason}:{})};
     if(claim?.state==='CLAIMED'){
      refreshClaim=claim.run;out.context={state:'CLAIMED',paidAttempted:true};
      const generation=await (options.generate??generateStrategyContext)(db,input,program,undefined,clock);
-     await result(db.rpc('finish_strategy_gpt_context',{p_run_id:refreshClaim.id,p_claim_token:refreshClaim.claim_token,p_generation_id:generation.response.generationId,p_response:generation.response,p_reason:null}),'STRATEGY_CONTEXT_COMMIT_FAILED');
+     const receipt=await result(db.rpc('finish_strategy_gpt_context',{p_run_id:refreshClaim.id,p_claim_token:refreshClaim.claim_token,p_generation_id:generation.response.generationId,p_response:generation.response,p_reason:null}),'STRATEGY_CONTEXT_COMMIT_FAILED');
+     if(receipt?.state==='COMPLETE'&&receipt.run_id===refreshClaim.id)
+      fresh={id:receipt.run_id,input_hash:inputHash,input,response:generation.response,policy_version:program.version,created_at:input.asOf};
      refreshClaim=undefined;out.context={state:'REFRESHED',paidAttempted:true};
     }
    }catch(e){out.context={state:'HELD',reason:failCode(e),paidAttempted:out.context.paidAttempted===true};
     if(refreshClaim){await db.rpc('finish_strategy_gpt_context',{p_run_id:refreshClaim.id,p_claim_token:refreshClaim.claim_token,p_generation_id:null,p_response:{},p_reason:failCode(e)});refreshClaim=undefined;}}
+  }
+  if(fresh&&pending.size){
+   const next:typeof prepared=[];
+   for(const {item,row} of pending.values()){
+    const c=item.candidate;
+    if(clock()>=c.confirmedAt+90000||!fresh.input.setupPolicy?.current?.includes(row))continue;
+    const review=await reviewStrategyCandidate(c,fresh,fresh.input,fresh.response,clock());
+    if(review.decision==='APPROVE'&&review.review?.evidenceIds.includes(c.observationId))
+     next.push({...item,review,context:fresh});
+   }
+   if(next.length){
+    await assess(next.sort((a,b)=>priority(a.candidate)-priority(b.candidate)||rank(a)-rank(b)),true);
+    await execution.join();
+   }
   }
   return out;
  }catch(e){return {...out,status:'HELD',reason:failCode(e)};}
