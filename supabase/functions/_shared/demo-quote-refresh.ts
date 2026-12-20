@@ -3,7 +3,7 @@ import type {AiExecutionAdmission} from './ai-execution-admission.ts';
 import {approvedDemoFollowup} from './demo-entry-followup.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 
-/** Before a durable decision, request at most one new book for a transient
+/** Before a durable decision, check whether we can read a new book for a transient
  * price failure. This never reruns dispatch or changes the admitted window. */
 export function demoQuoteMayRefresh(x:any,admission:AiExecutionAdmission,now:number){
  const p=admission.plan,a=x.account,j=x.signal,grant=admission.demoSignalSampling;
@@ -42,7 +42,8 @@ export async function refreshDemoBook(x:any,first:AiExecutionAdmission,read:()=>
   if(!updated||updated.provider!==first.demoSignalSampling?.provider||updated.environment!==first.demoSignalSampling.environment||
     updated.providerAccountIdentity!==first.demoSignalSampling.providerAccountIdentity||
     updated.accountPolicyVersion!==first.demoSignalSampling.accountPolicyVersion||
-    updated.aiSourceVersion!==first.demoSignalSampling.aiSourceVersion||updated.reference!==first.demoSignalSampling.reference)return null;
+    updated.aiSourceVersion!==first.demoSignalSampling.aiSourceVersion||updated.reference!==first.demoSignalSampling.reference||
+    updated.approvedAt!==first.demoSignalSampling.approvedAt||next.ai_opportunity?.state?.entryObservedAt!==x.ai_opportunity.state.entryObservedAt)return null;
   return next;
  }catch{console.warn('DEMO_REPLACEMENT_EVIDENCE_UNAVAILABLE');return null;}
 }
@@ -89,4 +90,28 @@ export async function recheckDemoSourceBeforeClaim(x:any,first:AiExecutionAdmiss
     admission.demoSignalSampling?.accountId!==grant.accountId)return null;
   return {current:next,admission};
  }catch{console.warn('DEMO_PRECLAIM_RECHECK_UNAVAILABLE');return null;}
+}
+
+/** Preserve the immediate replacement. Allow two further reads only when the
+ * SAME grant, entry time and plan produced fresh but transient price failures.
+ * No submission, reservation, or account decision is retried here. */
+export async function sampleDemoBooks(current:any,admission:AiExecutionAdmission,
+ read:(x:any,a:AiExecutionAdmission)=>Promise<any>,reload:()=>Promise<any>,
+ evaluate:(x:any)=>Promise<AiExecutionAdmission>,clock=Date.now,
+ pause:(ms:number)=>Promise<void>=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+ const start=clock();
+ for(const delay of [0,900,1800]){
+  if(!demoQuoteMayRefresh(current,admission,clock()))break;
+  const room=()=>clock()-start<12000&&demoQuoteMayRefresh(current,admission,clock()+15000);
+  if(delay){
+   if(!room())break;
+   await pause(delay);
+   if(!room())break;
+  }
+  const next=await refreshDemoBook(current,admission,()=>read(current,admission),reload,clock);
+  if(!next)break;
+  current=next;
+  admission=await evaluate(next);
+ }
+ return {current,admission};
 }

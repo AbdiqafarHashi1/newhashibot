@@ -13,7 +13,8 @@ const quantile=(values:number[],q:number)=>values.sort((a,b)=>a-b)[Math.ceil(val
 /** Space the original invalidation before pricing. Preserve the measured
  * breakout projection or observed opposing level, even if it now fails. */
 export function spaceCryptoSetup(c:StrategyCandidate,bars:readonly Bar[]):StrategyCandidate{
- if(c.market!=='crypto'||c.source.source!=='BYBIT_LINEAR_KLINES')return c;
+ if(c.source.source!=='BYBIT_LINEAR_KLINES'||(c.market!=='crypto'&&
+    !['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'].includes(c.sourceSymbol)))return c;
  const {floor,pad,window}=policy[c.track],d=c.side==='buy'?1:-1;
  const rows=bars.slice(-window),entry=c.referenceEntry;
  if(rows.length!==window||rows.at(-1)?.at!==c.confirmedAt||rows.at(-1)?.close!==entry)

@@ -179,7 +179,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // Independent per-market ordering prevents a busy crypto pool starving Forex.
   // An already qualified intraday thesis takes the first opportunity on its
   // symbol. Continue evaluating other tracks when it fails admission.
-  const priority=(c:StrategyCandidate)=>c.market==='crypto'&&c.track==='INTRADAY'?0:1;
+  const priority=(c:StrategyCandidate)=>c.track==='INTRADAY'?0:c.track==='SWING'?1:2;
   const rank=(x:typeof prepared[number])=>x.review.rank-learningPriority(x.context?.input?.learning,x.candidate,now);
   prepared.sort((a,b)=>a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||rank(a)-rank(b)||b.review.rank-a.review.rank||a.candidate.id.localeCompare(b.candidate.id));
   for(const item of prepared){
@@ -270,7 +270,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // budget and a separate context cadence/claim. It never retries a rejection.
   if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){
    try{
-    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning},clock());
+    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true},clock());
     const inputHash=await aiOpportunityHash(input),canonical=canonicalAiValue(input);
     const claim=await result(db.rpc('begin_strategy_gpt_context',{p_input_hash:inputHash,p_source_key:inputHash,p_input:input,p_input_canonical:canonical,p_policy_version:program.version,p_source_canonical:canonical}),'STRATEGY_CONTEXT_CLAIM_FAILED');
     out.context={state:claim?.state??'HELD',...(claim?.reason?{reason:claim.reason}:{})};
