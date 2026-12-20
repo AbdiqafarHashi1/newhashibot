@@ -1,4 +1,4 @@
-import {refreshDemoBook} from './demo-quote-refresh.ts';
+import {freshDemoObservation,refreshDemoBook} from './demo-quote-refresh.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {AI_PERSONAL_DEMO_RISK_PROFILE} from './ai-personal-demo-risk.ts';
 import {planAccountObjective,type AccountObjectiveCandidate} from './account-objective-planner.ts';
@@ -40,6 +40,10 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  let ai=aiSelected?await prepareAiExecutionAdmission(db,x,now,options):null;
  if(ai&&options.refreshDemoQuote&&!options.sourceQuote){
   const next=await refreshDemoBook(x,ai,async()=>{
+   if(!await freshDemoObservation(db,x,ai!,options.clock)){
+    console.warn('DEMO_NEW_FINANCIAL_OBSERVATION_REQUIRED');
+    return null;
+   }
    return ai!.demoSignalSampling!.provider==='BINANCE'?prepareAutomaticCryptoEvidence(db,x):prepareAutomaticBybitEvidence(db,x);
   },async()=>{
    const r=await db.rpc('load_production_account_authorization_input',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId});
