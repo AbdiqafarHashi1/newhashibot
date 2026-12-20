@@ -17,9 +17,10 @@ export function demoQuoteMayRefresh(x:any,admission:AiExecutionAdmission,now:num
  const q=x.ai_evidence?.quote;
  if(!q||!Number.isFinite(q.bid)||!Number.isFinite(q.ask)||q.bid<=0||q.ask<q.bid)return false;
  const wide=(q.ask-q.bid)/q.bid*10000>p.decision.maxSpreadBps;
- return admission.reasons.every(reason=>reason==='BASIS_LIMIT_EXCEEDED'||
+ return admission.reasons.every(reason=>reason==='BASIS_LIMIT_EXCEEDED'||reason==='AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT'||
+  (reason==='AI_BYBIT_MIRROR_PRICE_RANGE'&&grant.provider==='BYBIT')||
   (reason==='AI_BINANCE_MIRROR_PRICE_RANGE'&&grant.provider==='BINANCE')||
-  (reason==='AI_BYBIT_EXECUTION_INELIGIBLE'&&wide&&p.track!=='SWING'));
+  (reason==='AI_BYBIT_EXECUTION_INELIGIBLE'&&wide));
 }
 
 export async function refreshDemoBook(x:any,first:AiExecutionAdmission,read:()=>Promise<any>,

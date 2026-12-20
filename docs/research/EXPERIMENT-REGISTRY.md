@@ -1,5 +1,10 @@
 # Mission 1 experiment registry
 
+## 2026-12-20 — Intraday priority and owner demo sizing
+
+The [release notes and forward checks](../releases/INTRADAY-DEMO-20261220.md) document the 24-hour source review and split-exit policy. This is a development sample with original frozen comparison outcomes. The next check is the first qualifying fresh published plan, its two owner demo fills and verified native exits. Keep actual outcomes separate from the original full-target reference. No historical holdout was rerun and no commercial profitability is established.
+
+
 ## December 18, 2026 · Strategy and GPT signal collaboration (engineering and forward observation)
 
 The owner authorized a closed-candle strategy scanner with cached GPT regime assessment, preserving Scalp/Intraday/optional Swing and keeping public conditionals off. The [release specification](../releases/STRATEGY-GPT-COLLABORATION-20261218.md) records three complementary rule families, source-specific quote/cost admission, truthful context provenance, ACTIVE-only daily accounting, and a frozen first-decision comparison ledger. Original AI account discovery and execution authority remain separate.

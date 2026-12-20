@@ -7,7 +7,7 @@
  *  - Auto-purge of stale cache versions on upgrade
  */
 
-const CACHE_VERSION = 'hashibot-pwa-v1.0.1';
+const CACHE_VERSION = 'hashibot-pwa-v1.0.2';
 const STATIC_CACHE_NAME = `hashibot-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE_NAME = `hashibot-dynamic-${CACHE_VERSION}`;
 
@@ -37,7 +37,7 @@ const EXCLUDED_PATTERNS = [
 
 // Helper: Determine if request should bypass cache entirely
 function shouldBypassCache(url) {
-  return EXCLUDED_PATTERNS.some((pattern) => pattern.test(url.href));
+  return url.pathname === '/web-release.json' || url.pathname === '/hashibot-release.json' || EXCLUDED_PATTERNS.some((pattern) => pattern.test(url.href));
 }
 
 // Helper: Check if request is for static assets

@@ -187,9 +187,9 @@ function trendPullback(bars: readonly Bar[], atr: number): Proposal | null {
 
 /** The range and breakout are frozen before the retest bar. Its measured range
  * extension is an explicit formula, not a claimed observed resistance level. */
-function breakoutRetest(bars: readonly Bar[], atr: number): Proposal | null {
+function breakoutRetest(bars: readonly Bar[], atr: number,extended=false): Proposal | null {
   const last = bars.at(-1)!;
-  for (let i = bars.length - 2; i >= bars.length - 5; i--) {
+  for (let i = bars.length - 2; i >= bars.length - (extended?12:5); i--) {
     const base = bars.slice(i - 12, i), broken = bars[i], ceiling = high(base), floor = low(base);
     const side = broken.close > ceiling ? 'buy' : broken.close < floor ? 'sell' : null;
     if (!side || !(ceiling > floor)) continue;
@@ -199,6 +199,10 @@ function breakoutRetest(bars: readonly Bar[], atr: number): Proposal | null {
     // A failed intervening close cancels this breakout; it cannot be resurrected
     // as the same continuing retest after returning through the old range.
     if (bars.slice(i + 1, -1).some(b => direction * (b.close - boundary) <= 0)) continue;
+    // For a delayed intraday retest require a first pullback, not a worn
+    // level, and a close through the preceding candle's directional extreme.
+    if(i<bars.length-5&&(bars.slice(i+1,-1).some(b=>side==='buy'?b.low<=boundary+0.25*atr:b.high>=boundary-0.25*atr)
+      ||direction*(last.close-(side==='buy'?bars.at(-2)!.high:bars.at(-2)!.low))<=0))continue;
     const protection = side === 'buy' ? low(bars.slice(i + 1)) : high(bars.slice(i + 1));
     return { family: 'BREAKOUT_RETEST', side, boundary, stop: protection - direction * 0.1 * atr,
       target: boundary + direction * (ceiling - floor),
@@ -207,6 +211,25 @@ function breakoutRetest(bars: readonly Bar[], atr: number): Proposal | null {
         rangeWindowEnd: base.at(-1)!.at, targetSource: 'ONE_OBSERVED_RANGE_EXTENSION' } };
   }
   return null;
+}
+
+/** A prior sweep may finish outside its original range. Wait one full
+ * 15-minute bar for a reclaim through the swept candle's body. The target
+ * remains the opposite side of the pre-sweep range. */
+function delayedReclaim(bars:readonly Bar[],atr:number):Proposal|null{
+ const base=bars.slice(-22,-2),sweep=bars.at(-2)!,last=bars.at(-1)!;
+ const floor=low(base),ceiling=high(base);
+ if(!(ceiling>floor))return null;
+ const side=sweep.low<floor&&sweep.close<=floor?'buy':sweep.high>ceiling&&sweep.close>=ceiling?'sell':null;
+ if(!side)return null;
+ const dir=sign(side),boundary=side==='buy'?Math.max(sweep.open,floor):Math.min(sweep.open,ceiling);
+ if(dir*(last.close-boundary)<=0||dir*(last.close-last.open)<=0||
+    dir*(last.close-(last.high+last.low)/2)<=0)return null;
+ const extreme=side==='buy'?Math.min(sweep.low,last.low):Math.max(sweep.high,last.high);
+ return {family:'FAILED_BREAKOUT',side,boundary,stop:extreme-dir*0.1*atr,target:side==='buy'?ceiling:floor,
+  thesis:'The prior 15-minute candle broke the range. The next close reclaimed the boundary and the prior body.',
+  evidence:{sweepAt:sweep.at,rangeHigh:ceiling,rangeLow:floor,sweepPrice:extreme,rangeWindowStart:base[0].at,
+   rangeWindowEnd:base.at(-1)!.at,targetSource:'OBSERVED_OPPOSITE_RANGE_EXTREME'}};
 }
 
 /** A completed rejection through a prior extreme. Volume and four-timeframe
@@ -244,8 +267,10 @@ export function discoverStrategyCandidates(observation: ScannerObservation, opti
   if (options.now >= observation.closedAt + Math.min(widths[observation.frame as StrategyFrame], 300_000))
     return diagnostic('STRATEGY_ENTRY_EXPIRED');
   const atr = observedAtr(observation.bars), candidates: StrategyCandidate[] = [], diagnostics: StrategyDiagnostic[] = [];
+  const intraday=track==='INTRADAY'&&observation.channel==='vip_crypto';
   const detectors: Readonly<Record<StrategyFamily, (bars: readonly Bar[], atr: number) => Proposal | null>> = {
-    TREND_PULLBACK: trendPullback, BREAKOUT_RETEST: breakoutRetest, FAILED_BREAKOUT: failedBreakout,
+    TREND_PULLBACK: trendPullback, BREAKOUT_RETEST: (bars,range)=>breakoutRetest(bars,range,intraday),
+    FAILED_BREAKOUT: (bars,range)=>failedBreakout(bars,range)??(intraday?delayedReclaim(bars,range):null),
   };
   for (const family of STRATEGY_FAMILIES) {
     const proposal = detectors[family](observation.bars, atr);

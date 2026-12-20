@@ -123,8 +123,8 @@ test('published demo sample enters with three open symbols and loss-halt history
  assert.throws(()=>currentAccountAdoptionTruth(f.evidence,p,Date.parse(NOW)),/CURRENT_AI_DEMO_SAMPLING_REQUIRED/);
 });
 
-test('tight scalp reaches cost-aware native sizing instead of a preliminary no-fee margin estimate',async()=>{
- const f=await mirrorFixture(),p=f.plan,x=f.evidence;busyLossHistory(f);
+for(const venue of ['BYBIT','BINANCE'] as const) test(venue+' uses 3% free margin at 5x for tight scalps even with open positions',async()=>{
+ const f=await mirrorFixture(venue),p=f.plan,x=f.evidence;busyLossHistory(f);
  p.stop=99.8;p.tp1=101;p.tp2=101.5;p.decision!.rewardR=6.25;
  Object.assign(p.collaboration!,{confirmationBoundary:99.9,entryLow:99.95,entryHigh:100.2});
  p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);validateAiOpportunityPlan(p);
@@ -134,7 +134,19 @@ test('tight scalp reaches cost-aware native sizing instead of a preliminary no-f
  const r=await authorize(f),d=r.p_decision;
  assert.ok(['ALLOW','REDUCE'].includes(d.decision),JSON.stringify(d.reasonCodes));
  assert.ok(d.executionIntent.positionPlan.required_margin+d.executionIntent.positionPlan.cost_reserve_amount<=2000);
- assert.ok(d.executionIntent.positionPlan.expected_risk_amount<=50);
+ const pos=d.executionIntent.positionPlan;
+ assert.equal(pos.leverage,5);
+ assert.equal(d.aiAdmission.capital.maximumLeverage,5);
+ assert.equal(d.aiAdmission.capital.maximumNotionalAmount,300);
+ assert.ok(pos.required_margin<=60&&pos.required_margin>59.9);
+ assert.ok(pos.expected_risk_amount<=50);
+ x.context.free_margin=1000;x.context.used_margin=9000;
+ x.ai_evidence.personalCapital.snapshot.freeMargin=1000;x.ai_evidence.personalCapital.snapshot.usedMargin=9000;
+ const smaller=(await authorize(f)).p_decision.executionIntent.positionPlan;
+ assert.equal(smaller.leverage,5);
+ assert.ok(smaller.required_margin<=30&&smaller.required_margin>29.9);
+ x.ai_evidence.cost.bracketMaximumLeverage=4;
+ assert.ok((await authorize(f)).p_decision.reasonCodes.includes('AI_DEMO_FIVE_X_UNAVAILABLE'));
  assert.equal(r.p_execution_plan.strategy_plan.risk_proposal.initial_stop,99.8);
 });
 

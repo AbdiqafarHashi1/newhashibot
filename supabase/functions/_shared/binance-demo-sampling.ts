@@ -34,6 +34,11 @@ export function binanceDemoReserveBps(plan:AiOpportunityPlan,cost:{binanceFundin
  return cap;
 }
 
+// A valid, priced collaboration has its own enforceable entry interval.
+// Keep the independent instrument identity ceiling even inside that window.
+export function demoReferenceLimit(plan:AiOpportunityPlan) {
+ return plan.origin==='STRATEGY_GPT'&&plan.market==='crypto'&&plan.collaboration?50:5;
+}
 export interface BinanceSampleReference {
  price:number;observedAt:string;expiresAt:string;maximumBasisBps:number;
 }
@@ -47,6 +52,6 @@ export function assertSampleBook(p:AiOpportunityPlan,source:BinanceSampleReferen
   !Number.isFinite(at)||at>now||now-at>15000||!(now<Math.min(Date.parse(source.expiresAt),Date.parse(p.expiresAt),Date.parse(p.decision.rankExpiresAt)))||
   ![bid,ask,qty,depth,source.price,source.maximumBasisBps,p.decision.maxSpreadBps].every(v=>Number.isFinite(v)&&v>0)||
   bid>ask||qty>depth||(ask-bid)/bid*10000>p.decision.maxSpreadBps)throw Error('AI_BINANCE_FRESH_BOOK_OR_DEPTH_REQUIRED');
- if(Math.abs(price-source.price)/source.price*10000>Math.min(5,source.maximumBasisBps)+1e-9||
+ if(Math.abs(price-source.price)/source.price*10000>Math.min(demoReferenceLimit(p),source.maximumBasisBps)+1e-9||
   (p.collaboration&&!(price>=p.collaboration.entryLow&&price<=p.collaboration.entryHigh)))throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
 }

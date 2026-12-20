@@ -241,3 +241,25 @@ test('configured generic Forex uses its real bid/ask source and explicit costs, 
   assert.equal((await row(db,"select ai_opportunity_publication_truth($1,'vip_forex_gold') r",[event.id])).r.allowed,true);
  }finally{await db.close();}
 });
+
+test('the server verifies the exact intraday half exit and preserves the original comparison',async()=>{
+ const db=await createStrategyDatabase();try{
+  await db.exec(await readFile('supabase/migrations/20261220001500_strategy_intraday_runner.sql','utf8'));
+  await db.exec("update ai_opportunity_program set intraday_enabled=true,frames=array['5m','15m','1h']");
+  const p=await strategyPacket(db,'BTCUSDT',now,'15m'),c=await completeContext(db,p);
+  await recordCandidate(db,p,c);
+  const packet=await planPacket(p,c),plan=packet.plan;
+  assert.equal(plan.tp2,p.candidate.tp1);
+  assert.equal(plan.tp1,102.2);
+  assert.deepEqual(plan.management,{kind:'TP1_THEN_RUNNER',tp1Fraction:0.5,breakEvenAfterTp1:true});
+  const valid=async(value:unknown)=>(await row(db,"select hashibot_private.strategy_gpt_plan_receipt_valid($1,false) ok",[JSON.stringify(value)])).ok;
+  assert.equal(await valid(plan),true);
+  for(const change of [{tp1:plan.tp1+0.001},{tp2:plan.tp2+1},{stop:plan.stop+0.01},
+   {management:{...plan.management,tp1Fraction:0.2}},{management:{...plan.management,breakEvenAfterTp1:false}},
+   {decision:{...plan.decision,rewardR:100}}])assert.equal(await valid({...plan,...change}),false);
+  const result=await admit(db,p.candidate.id,packet);
+  assert.equal(result.allowed,true,JSON.stringify(result));
+  assert.equal((await row(db,"select ai_opportunity_publication_truth($1,'vip_crypto') r",[packet.event.id])).r.allowed,true);
+  assert.equal((await row(db,'select candidate from hashibot_private.strategy_gpt_candidates where candidate_key=$1',[p.candidate.id])).candidate.management.kind,'FULL_TARGET');
+ }finally{await db.close();}
+});

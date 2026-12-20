@@ -1,3 +1,8 @@
+
+## 2026-12-20 — Intraday priority and owner demo sizing
+
+The [release notes and forward checks](../releases/INTRADAY-DEMO-20261220.md) document the 24-hour source review and split-exit policy. This is a development sample with original frozen comparison outcomes. The next check is the first qualifying fresh published plan, its two owner demo fills and verified native exits. Keep actual outcomes separate from the original full-target reference. No historical holdout was rerun and no commercial profitability is established.
+
 ## 2026-12-18 — Strategy/GPT signal-frequency repair
 
 Current work is on `codex/strategy-gpt-collaboration-20261218`, based on merged main `e7f717ca2dfc34d77af6609699575f16f06b907a` (PR #330). The owner explicitly authorized implementation and release of a strategy scanner with meaningful GPT context assessment, Scalp/Intraday/optional Swing, an audit of harsh filters, and public conditionals OFF. The [release specification](../releases/STRATEGY-GPT-COLLABORATION-20261218.md) and [filter audit](../audits/SIGNAL_FREQUENCY_FILTER_AUDIT_20261218.md) describe the exact source boundaries and validation.
