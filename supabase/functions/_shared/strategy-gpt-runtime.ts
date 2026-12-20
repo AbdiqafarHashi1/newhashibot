@@ -1,3 +1,4 @@
+import {intradayPressure,needsReversalReview} from './intraday-pressure.ts';
 import {scanBinanceRecovery,recoveryOrder} from './strategy-binance-recovery.ts';
 import {costHeadroomBps,nativeFeesBps,nativeSlippageBps} from './strategy-blocks.ts';
 import {learningPriority} from './strategy-learning.ts';
@@ -329,9 +330,16 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    if(context&&admission.entryPrice!==null)review=await reviewStrategyCandidate(c,context,context.input,context.response,clock(),admission.entryPrice);
    // Keep market eligibility intact so the comparison worker can still
    // score held setups. A local hold cannot manufacture a model approval.
+   // Exact-setup review is available only on the normal paid cycle. A
+   // later price retry cannot stand in for review of the closed reversal.
+   const pressure=intradayPressure(o);
+   const needsReview=needsReversalReview(c,pressure);
    const confirmation=admission.eligible&&c.market==='crypto'&&c.track!=='SWING'
     ?{schema:'crypto-signal-confirmation/v1',contextDecision:review.decision,
       reasons:cryptoSignalConfirmation(c,o.bars,admission)}:null;
+   if(confirmation&&needsReview&&!pressure)confirmation.reasons.push('CRYPTO_CONFIRMATION_HISTORY_REQUIRED');
+   const revisit=!!confirmation&&!confirmation.reasons.length&&needsReview&&!second&&review.decision==='APPROVE';
+   if(revisit)confirmation.reasons.push('CRYPTO_INTRADAY_CURRENT_REVIEW_REQUIRED');
    if(confirmation?.reasons.length&&review.decision==='APPROVE'){
     review={...review,decision:'HOLD',reason:confirmation.reasons[0]};
    }
@@ -343,7 +351,8 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    if(recheck&&(candidateHash!==recheck.hash||review.decision!=='APPROVE'||clock()>=c.confirmedAt+90000))continue;
    let record:any;
    try{record=await result(db.rpc('record_strategy_gpt_candidate',{p_candidate_key:c.id,p_candidate_hash:candidateHash,p_candidate:c,
-    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,...(study?{widerScalp:study}:{}),...(confirmation?{confirmation}:{})},
+    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,
+     ...(pressure?{intraday:{schema:'intraday-review/v1',pressure,needsReview,sameScan:second}}:{}),...(study?{widerScalp:study}:{}),...(confirmation?{confirmation}:{})},
     p_context_run_id:context?.id??null,p_context_decision:review.decision,p_context_reason:review.reason}),'STRATEGY_CANDIDATE_RECEIPT_FAILED');}
    catch(e){misses.push({candidate:c,reason:failCode(e)});hold(failCode(e));continue;}
    if(record?.opportunity_id)taken.add(c.sourceSymbol);
@@ -363,8 +372,8 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     checks.set(c.sourceSymbol,{item,first:admission,hash:candidateHash,tick:quote.tickSize,at:quote.observedAt,spreadHold:confirmation.reasons[0]});
    }
    if(review.decision!=='APPROVE'||!context){
-    if(!second&&item.review.decision!=='APPROVE'&&record?.opportunity_id===null&&record.candidate_key===c.id&&
-       record.candidate_hash===candidateHash&&!confirmation?.reasons.length&&quote&&book&&admission.entryPrice&&
+    if(!second&&!recheck&&(item.review.decision!=='APPROVE'||revisit)&&record?.opportunity_id===null&&record.candidate_key===c.id&&
+       record.candidate_hash===candidateHash&&(revisit||!confirmation?.reasons.length)&&quote&&book&&admission.entryPrice&&
        admission.modeledCostPerUnit&&clock()<c.confirmedAt+90000){
      pending.set(c.id,{item,priorHold:review.reason,tick:quote.tickSize,row:{observationId:c.observationId,
       setup:[c.track,c.strategyId,c.side].join(':'),quotedAt:quote.observedAt,
