@@ -59,7 +59,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
@@ -85,7 +85,7 @@ async function fixture(options:Options={}){
   if(name==='publish_ai_opportunity_events'){published.push(args.p_opportunity_id);return {data:1,error:null};}
   if(name==='project_ai_opportunity_for_execution')return {data:p.mode==='PUBLISH'?1:0,error:null};
   if(name==='begin_strategy_gpt_context')return {data:options.claim?{state:'CLAIMED',run:{id:'44444444-4444-4444-8444-444444444444',claim_token:'55555555-5555-4555-8555-555555555555'}}:{state:'HELD',reason:'AI_OPPORTUNITY_DAILY_LIMIT'},error:null};
-  if(name==='finish_strategy_gpt_context')return {data:{state:'COMPLETE'},error:null};
+  if(name==='finish_strategy_gpt_context')return {data:{state:'COMPLETE',run_id:options.refresh==='wrongRun'?'mismatch':args.p_run_id},error:null};
   throw Error('UNEXPECTED_RPC:'+name);
  }};
  const fetcher:typeof fetch=async url=>{
@@ -105,7 +105,7 @@ async function fixture(options:Options={}){
    const current={at:closed+width,open:101.4,high:101.5,low:101.3,close:101.4,volume:100};
    list=[current,...history.slice().reverse()].map(b=>[String(b.at-width),String(b.open),String(b.high),String(b.low),String(b.close),String(b.volume),'10000']);
   }else if(u.pathname.endsWith('instruments-info'))list=[instrument(symbol)];
-  else {const price=options.expensive?102.3:101.4;list=[{...ticker(symbol,at),bid1Price:String(price-0.01),ask1Price:String(price),markPrice:String(price),...options.nativeTicker}];}
+  else {const price=options.expensive||options.refresh==='moved'&&generations.length>0?102.3:101.4;list=[{...ticker(symbol,at),bid1Price:String(price-0.01),ask1Price:String(price),markPrice:String(price),...options.nativeTicker}];}
   return Response.json({retCode:0,time:at-(interval?0:options.quoteLagMs??0),result:{category:'linear',symbol,list}});
  };
  const forexReader:SignalForexReader={...forexSource,configurationError:options.forexFailure?'SIGNAL_FOREX_FEED_ID_REQUIRED':null,
@@ -116,7 +116,20 @@ async function fixture(options:Options={}){
    observedAt:iso(at-(options.quoteLagMs??1000)),bid:1.1014,ask:1.10142,spreadBps:(1.10142-1.1014)/1.1014*10000};}
  };
  const run=(hooks:{notify?:()=>Promise<unknown>;onDrain?:()=>void}={})=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,notify:hooks.notify,drain:async()=>{calls.push({name:'drain_ai',args:{}});hooks.onDrain?.()},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
-  generate:async(_db,input)=>{generations.push(input);return {response:(await contextRun(rows,at,'APPROVE',false,p)).response,generation:{} as any};}});
+  generate:async(_db,input)=>{generations.push(input);
+   const response=(await contextRun(rows,at,'APPROVE',false,p)).response;
+   if(options.refresh){
+    at+=options.refresh==='expired'?80000:options.refresh==='oldBook'?0:5000;
+    response.inputHash=await aiOpportunityHash(input);
+    response.requestKey='ai-opportunity:'+response.inputHash;
+    response.generatedAt=iso(at);
+    for(const review of response.reviews){
+     review.study='SCALP:buy';
+     review.setups=[options.refresh==='studyOnly'?'SCALP:TREND_PULLBACK:buy':'SCALP:BREAKOUT_RETEST:buy'];
+     if(options.refresh==='uncited')review.evidenceIds=[input.observations.find(o=>o.frame==='1h')!.id];
+    }
+   }
+   return {response,generation:{} as any};}});
  return {run,db,p,context,calls,requests,hosts,records,admitted,published,generations,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
 }
 
@@ -442,5 +455,40 @@ test('partial feed deferral is bounded and cannot starve an expiring or missing 
   const out=await f.run();
   assert.equal(out.context.state,'REFRESHED');
   assert.ok(f.generations[0].observations.every(o=>o.symbol==='EURUSD'));
+ }
+});
+
+test('fresh paid review can catch a still-current setup once with a newer book and unchanged levels',async()=>{
+ const f=await fixture({rows:[roster[0]],context:'missing',refresh:'ok',claim:true});
+ const out=await f.run();
+ assert.equal(out.created,1,JSON.stringify([out,f.records.map(r=>r.p_context_reason)]));
+ assert.equal(f.generations.length,1);
+ assert.equal(f.generations[0].setupPolicy?.current?.length,1);
+ assert.equal(f.generations[0].setupPolicy!.current![0].setup,'SCALP:BREAKOUT_RETEST:buy');
+ assert.equal(f.records.length,2);
+ assert.deepEqual(f.records[0].p_candidate,f.records[1].p_candidate);
+ assert(f.records[1].p_admission.evidence.quote.observedAt>f.records[0].p_admission.evidence.quote.observedAt);
+ assert(f.records[0].p_admission.widerScalp.stop<f.records[0].p_candidate.stop);
+ assert.equal(f.admitted[0].p_plan.stop,f.records[0].p_candidate.stop);
+ assert.equal(f.published.length,1);
+ assert.equal(f.calls.filter(x=>x.name==='project_ai_opportunity_for_execution').length,1);
+});
+
+test('paper nominations, elapsed time, old quotes, missing citations and unproven commits grant no fresh entry',async()=>{
+ for(const refresh of ['studyOnly','expired','oldBook','wrongRun','uncited','moved'] as const){
+  const f=await fixture({rows:[roster[0]],context:'missing',refresh,claim:true});
+  const out=await f.run();
+  assert.equal(out.created,0,refresh);
+  assert.equal(f.admitted.length,0);
+  assert.equal(f.generations.length,1);
+  assert.equal(f.published.length,0);
+ }
+});
+test('a prior admission, failed cost check, or weak close stays outside the current setup list',async()=>{
+ for(const flag of [{existing:true},{weakClose:true},{expensive:true}]){
+  const f=await fixture({rows:[roster[0]],context:'missing',claim:true,refresh:'ok',...flag});
+  await f.run();
+  assert.deepEqual(f.generations[0].setupPolicy!.current,[]);
+  assert.equal(f.admitted.length,0);
  }
 });

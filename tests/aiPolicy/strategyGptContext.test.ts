@@ -263,3 +263,23 @@ test('fee headroom uses the original levels and direction, without changing admi
  assert.equal(costHeadroomBps({...c,source:{...source,source:'SIGNAL_FOREX_READER'}}),0);
  assert.equal(c.stop,99.8);
 });
+
+test('current setups have bounded, source-linked evidence and an independent, non-authorizing research idea',async()=>{
+ const o=observation(), current={observationId:o.id,setup:'SCALP:BREAKOUT_RETEST:buy',quotedAt:NOW-1,entry:101.4,stop:100,target:104,cost:0.16};
+ const build=(row:typeof current)=>buildStrategyContextInput([o,regimeObservation()],policy,{...options,pairedSetups:true,current:[row]},NOW);
+ const i=build(current);
+ assert.deepEqual(i.setupPolicy?.current,[current]);
+ for(const wrong of [{stop:103},{cost:-1},{observationId:'invented'},{setup:'INTRADAY:BREAKOUT_RETEST:buy'},{setup:'SCALP:FAKE:buy'}]){
+  assert.throws(()=>build({...current,...wrong}));
+ }
+ const r=await context(i),review=r.reviews[0];
+ review.study='SCALP:buy';review.setups=['SCALP:FAILED_BREAKOUT:buy'];
+ assert.equal((await reviewStrategyCandidate(candidate(),run(r),i,r,NOW)).decision,'HOLD');
+ await generateStrategyContext({},i,policy,async(_db,req:AiGenerationRequest)=>{
+  assert.match(req.instructions,/independently nominate/i);
+  assert.match(JSON.stringify(req.schema),/SWING:buy/);
+  return receipt(r);
+ },()=>NOW);
+ review.study='place trade';
+ await assert.rejects(validateStrategyContextResponse(i,r,NOW));
+});
