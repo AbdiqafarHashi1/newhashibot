@@ -12,6 +12,8 @@ Use the last completed bars of the Bybit linear contract being traded. One unit 
 
 The detector still supplies the final target from the observed range or previous extreme. Check current spread, depth, costs and the original range of viable entries. Skip setups with insufficient room. When the structural move offers at least twice the initial risk, require the first level to clear one risk unit, the admitted entry window and costs. Require the blended exit to pay at least one risk unit net of modeled costs. Take half at that first level and protect the remainder at entry after a verified fill. Otherwise retain a single structural exit if viable. An entry-price stop still incurs costs. No additional hold time, guarantee of profits or forced daily supply.
 
+For a potential hit inside an immediate entry candle, the published tracker verifies one-minute data against the original Bybit candle for both single and split targets. Ignore pre-entry wicks. Process later minutes in time order and use stop priority when a stop and target are both possible in the same minute. Keep the reporting time at the parent close. A missing or inconsistent window holds the cursor for retry. Account fills remain independent.
+
 ## Development replay
 
 Use stored crypto candidates with linked plans through 2026-12-20 01:08 UTC. Apply spaceCryptoSetup to the original candidate and observation bars. Use alignStrategyStop with the original admission quote tick, then admitStrategyCandidate with that same quote, policy and quote time. Evaluate intradayExit only for passes. This is a fixed-price comparison and does not simulate future candles, model decisions or fills.
@@ -32,4 +34,4 @@ Validate up to 20 levels on the same sandbox, symbol and side with matching best
 
 ## Release and forward check
 
-Apply the private exit validation migration first, then deploy binance-testnet-execution, account-signal-authorization and market-scanner. Verify old receipt validity and both web hosts. On the first new published range-wick/v1 signal, compare each sandbox's available balances, signed quantity, actual fills, exit quantities, stop and cleanup. Check TP1 evidence before counting runner protection. Keep provider outcomes separate from the reference. Do not replay earlier trades. Compare net outcomes after costs by track and symbol before changing the floors.
+Apply the private exit validation migration first, then deploy binance-testnet-execution, account-signal-authorization, conditional-watch and market-scanner. Verify old receipt validity and both web hosts. On the first new published range-wick/v1 signal, compare each sandbox's available balances, signed quantity, actual fills, exit quantities, stop and cleanup. Check TP1 evidence before counting runner protection. Keep provider outcomes separate from the reference. Do not replay earlier trades. Compare net outcomes after costs by track and symbol before changing the floors.
