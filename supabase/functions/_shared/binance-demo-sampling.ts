@@ -18,9 +18,10 @@ export async function binanceTestnetFunding(symbol:string,request:typeof fetch=f
  return {schema:'binance-testnet-funding/v1',symbol,observedAt:new Date(r.time).toISOString(),nextFundingAt:new Date(r.nextFundingTime).toISOString(),rate:Number(r.lastFundingRate)};
 }
 
-/** If the holding period reaches funding, reserve the full published cap.
- * Bound the last observed rate at an hourly cadence for the remaining horizon.
- * An observed rate is never treated as a guarantee of a future payment. */
+/** Bound the absolute observed rate at an hourly cadence through the
+ * maximum holding period. For Strategy+GPT mirrors, charge this estimate
+ * and enforce the published ceiling separately. Future payments can vary.
+ * Other origins retain their full-cap reserve. Keep in sync with SQL. */
 export function binanceDemoReserveBps(plan:AiOpportunityPlan,cost:{binanceFunding?:BinanceTestnetFunding},now:number){
  const f=cost.binanceFunding,at=Date.parse(f?.observedAt??''),next=Date.parse(f?.nextFundingAt??'');
  const end=now+AI_FRAME_MS[plan.timeframe]*plan.maxHoldBars,cap=plan.decision?.maxFundingBps;
@@ -30,8 +31,9 @@ export function binanceDemoReserveBps(plan:AiOpportunityPlan,cost:{binanceFundin
   !Number.isFinite(f.rate)||Math.abs(f.rate)>=1||!Number.isSafeInteger(end)||!(end>now)||end-now>259200000||
   typeof cap!=='number'||!Number.isFinite(cap)||cap<0||cap>30)throw Error('AI_BINANCE_FUNDING_UNAVAILABLE');
  if(end<next)return 0;
- if((1+Math.floor((end-next)/3600000))*Math.abs(f.rate)*10000>cap+1e-9)throw Error('AI_BINANCE_FUNDING_CEILING_EXCEEDED');
- return cap;
+ const reserve=(1+Math.floor((end-next)/3600000))*Math.abs(f.rate)*10000;
+ if(reserve>cap+1e-9)throw Error('AI_BINANCE_FUNDING_CEILING_EXCEEDED');
+ return plan.origin==='STRATEGY_GPT'?reserve:cap;
 }
 
 // A valid, priced collaboration has its own enforceable entry interval.
