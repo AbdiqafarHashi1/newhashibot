@@ -283,3 +283,32 @@ test('current setups have bounded, source-linked evidence and an independent, no
  review.study='place trade';
  await assert.rejects(validateStrategyContextResponse(i,r,NOW));
 });
+
+test('an unsupported bound holds its source and leaves an independent paid review unchanged',async()=>{
+ const eth={...observation(),id:'eth-observation',symbol:'ETHUSDT',sourceSymbol:'ETHUSDT'};
+ const i=buildStrategyContextInput([observation(),regimeObservation(),eth],policy,
+  {...options,consumerScopes:[{profileId:'SIGNAL_CRYPTO',symbols:['BTCUSDT','ETHUSDT']}],pairedSetups:true,current:[]},NOW);
+ const r=await context(i);
+ const good={...r.reviews[0],symbol:eth.symbol,evidenceIds:[eth.id],study:'NONE',setups:['SCALP:BREAKOUT_RETEST:buy']};
+ const bad={...good,symbol:'BTCUSDT',evidenceIds:[i.observations.find(o=>o.symbol==='BTCUSDT')!.id],invalidateBelow:98.12345};
+ r.reviews=[bad,good];
+ const original=structuredClone(r);
+ let calls=0;
+ const generate=()=>generateStrategyContext({},i,policy,async()=>{calls++;return receipt(r);},()=>NOW);
+ const out=await generate();
+ assert.equal(calls,1);
+ assert.deepEqual(out.response,{...original,reviews:[good]});
+ assert.deepEqual(out.generation.structured,{reviews:original.reviews});
+ assert.deepEqual(r,original);
+ await validateStrategyContextResponse(i,out.response,NOW);
+ await assert.rejects(validateStrategyContextResponse(i,r,NOW),/INVALIDATION_NOT_OBSERVED/);
+ assert.equal((await reviewStrategyCandidate(candidate(),run(r),i,out.response,NOW)).reason,'STRATEGY_CONTEXT_REVIEW_MISSING');
+ r.reviews=[good,{...bad,invalidateBelow:null,invalidateAbove:99}];
+ assert.deepEqual((await generate()).response.reviews,[good]);
+ r.reviews=[bad];
+ await assert.rejects(generate(),/INVALIDATION_NOT_OBSERVED/);
+ r.reviews=[bad,good,{...bad,invalidateBelow:null}];
+ await assert.rejects(generate(),/EVIDENCE_REFERENCE_INVALID/);
+ r.reviews=[bad,{...good,evidenceIds:['invented']}];
+ await assert.rejects(generate(),/EVIDENCE_REFERENCE_INVALID/);
+});

@@ -1,4 +1,8 @@
 # Mission 1 experiment registry
+## 2026-12-20 — Paired delivery and multi-market review
+
+[Evidence, reproduction and next worker](../releases/PAIRED-DELIVERY-AND-TRACK-REVIEW.md) cover a bounded owner demo monitor wait and a Telegram-to-entry comparison. New crypto and Forex studies include full, split and trailing exits. The positive November breakout result reversed over the earlier three-month sample. Retain the incumbent rules pending forward results.
+
 ## 2026-12-20 — Same-scan review and forward studies
 
 [Reproduction and next checks](../releases/SETUP-DISCOVERY.md) cover a fresh quote after an exact same-cycle review, separate GPT nominations, and a wider scalp comparison. The December improvement reversed on the longer DOGE sample. No wider live stop or automatic promotion.
@@ -487,3 +491,5 @@ Owner-directed pause, December 10. All Forex and metals implementations, wins, c
 ## 2026-12-13 AI execution engineering recovery checkpoint
 
 Rebuilding and joining AI original opportunities, account objectives, capital envelopes and native management under the user's AI-only execution instruction. Engineering verification only; no historical study or measured performance artifact changed. Supabase and provider activation deferred. This checkpoint is not evidence of profitability or a completed release.
+
+2026-12-20 · Invalid context isolation. A new mixed-source ingestion regression reproduces the bound failure seen at 08:40 EAT. No change to historical outcomes or evaluation data. See [protocol and next checks](../releases/PAIRED-DELIVERY-AND-TRACK-REVIEW.md).

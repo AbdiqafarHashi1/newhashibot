@@ -141,3 +141,37 @@ test('each sandbox can recover the third moving book, with a bounded clock and n
   }
  }
 });
+
+test('a competing monitor may supply the new proof on either sandbox without resubmission',async()=>{
+ for(const binance of [true,false]) for(const mode of ['ack','busy','missing','revoked','expired','invalid','stalled','error','ledger','same','future','budget']){
+  const provider=binance?'BINANCE':'BYBIT',environment=binance?'TESTNET':'DEMO';
+  const scope={...grant,provider,environment};
+  const original={...x,observed_at:iso(-3000),account:{...x.account,provider,environment,
+    execution_instance_id:'instance',account_id:'venue',last_synchronized_at:iso(-3000)},
+   signal:{...x.signal,expires_at:iso(mode==='expired'?5300:90000)},ai_demo_signal_mirror:mode==='revoked'?null:scope};
+  const admission={...ai,demoSignalSampling:scope,reasons:['AI_DEMO_SPREAD_LIMIT']};
+  let elapsed=0,forced=0,queries=0,proofs=0;
+  const db={from:(table:string)=>{
+    assert.equal(table,'connected_execution_accounts');
+    const query={select:()=>query,eq:()=>query,single:async()=>{
+     queries++;
+     if(mode==='stalled')elapsed+=8000;
+     return {data:{...original.account,provider_health:'healthy',account_id:mode==='invalid'?'other':'venue',last_synchronized_at:iso(elapsed)}};
+    }};
+    return query;
+   },rpc:async(name:string)=>{
+    assert.equal(name,'track_current_provider_risk');proofs++;
+    return {data:{state:mode==='ledger'?'CONTINUITY_GAP':mode==='missing'&&!queries?'CURRENT_FINANCIAL_OBSERVATION_REQUIRED':'READY',
+      proof:{observed_at:queries&&mode!=='same'?iso(mode==='future'?elapsed+100:elapsed):original.observed_at}}};
+   }};
+  const run=()=>freshDemoObservation(db,original,admission,()=>now+elapsed,async()=>{
+   forced++;
+   if(mode==='busy')throw Error('SCOPED_PROVIDER_OBSERVATION_UNAVAILABLE');
+   if(mode==='error')throw Error('SCOPED_PROVIDER_REFRESH_FAILED');
+  },async ms=>{elapsed+=ms;},now+(mode==='budget'?300:12000));
+  if(['ack','busy','missing'].includes(mode))assert.equal(await run(),true);
+  else assert.equal(await run().catch(()=>false),false);
+  assert.equal(forced,1);assert(queries<=1&&proofs<=2);
+  if(['revoked','expired','budget','ledger','error'].includes(mode))assert.equal(queries,0);
+ }
+});

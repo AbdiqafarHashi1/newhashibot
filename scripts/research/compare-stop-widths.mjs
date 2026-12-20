@@ -2,8 +2,8 @@
 // See docs/releases/SETUP-DISCOVERY.md for file formats and caveats.
 import { intradayExit } from "../../supabase/functions/_shared/strategy-intraday-exit.ts";
 const extra = Number(process.argv[3]);
-if (![0, 0.25, 0.5, 1].includes(extra))
-    throw Error("Expected folder and 0, .25, .5 or 1 ATR");
+if (![0, 0.25, 0.5, 0.75, 1].includes(extra))
+    throw Error("Expected folder and 0, .25, .5, .75 or 1 ATR");
 function wider(raw, b) { const c = spaceCryptoSetup(raw, b); return { ...c, stop: c.stop + (c.side === "buy" ? -1 : 1) * extra * c.atr }; }
 import { costHeadroomBps } from "../../supabase/functions/_shared/strategy-blocks.ts";
 import { readFileSync, readdirSync } from "node:fs";
