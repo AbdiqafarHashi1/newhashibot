@@ -8,7 +8,7 @@ const preflightMigration=readFileSync('supabase/migrations/20261219184433_demo_b
 const quantityMigration=readFileSync('supabase/migrations/20261219180830_demo_pretransport_quantity_rejection.sql','utf8');
 const owner='11111111-1111-4111-8111-111111111111',account='22222222-2222-4222-8222-222222222222',signal='33333333-3333-4333-8333-333333333333';
 
-test('only terminal pre-entry demo leverage failures release margin after fresh flat proof',async()=>{
+test('only proven terminal demo rejections release reservations after fresh flat proof',async()=>{
  const db=new PGlite();
  const check=async()=>{
   await db.query('select reconcile_ai_execution_reservations($1,$2)',[owner,account]);
@@ -43,6 +43,65 @@ test('only terminal pre-entry demo leverage failures release margin after fresh 
   await db.exec(quantityMigration);
   await db.exec(preflightMigration);
   await db.exec(preflightMigration);
+  await db.exec(`
+   create schema hashibot_private;
+   create function hashibot_private.ai_demo_signal_mirror_scope(a connected_execution_accounts)
+    returns jsonb language sql as $$select jsonb_build_object('schema','ai-demo-signal-mirror/v1',
+     'mode','SAMPLE_ALL_PUBLISHED','provider',upper(a.provider),'environment',upper(a.environment),
+     'accountId',a.id,'customerId',a.customer_id,'approvedBy',a.customer_id,'providerAccountIdentity',a.provider_account_identity)$$;
+   create table ai_opportunity_plans(id uuid,mode text,plan jsonb,plan_hash text);
+   insert into ai_opportunity_plans values ('${signal}','PUBLISH','{"market":"crypto"}','hash');
+   alter table account_signal_authorization_jobs add column last_error text;
+  `);
+  const rangeMigration=readFileSync('supabase/migrations/20261220022600_demo_unclaimed_range_reservation.sql','utf8');
+  await db.exec(rangeMigration);
+  await db.exec(rangeMigration);
+  await db.exec(`begin;
+   delete from certified_runtime_events;
+   update certified_runtime_artifacts set execution_attempt=null,
+    execution_plan=execution_plan||'{"status":"PLANNED","provider":"BYBIT","routing":{"account_id":"${account}","environment":"DEMO"},"ai_management":{"opportunityId":"${signal}","planHash":"hash"}}';
+   update account_signal_authorization_jobs set last_error='AI_STRATEGY_GPT_ENTRY_RANGE_INVALID',
+    dispatch_receipt='{"reason":"AI_STRATEGY_GPT_ENTRY_RANGE_INVALID","success":false,"canonical_state":null,"execution_plan_id":"plan"}';
+  `);
+  const remainsReserved=async(change:string)=>{
+   await db.exec('savepoint rejected;'+change);
+   assert.equal(await check(),'RESERVED',change);
+   await db.exec('rollback to rejected');
+  };
+  for(const change of [
+   "update hashibot_profiles set role='customer'",
+   "update connected_execution_accounts set environment='live'",
+   "update execution_account_policy_decisions set decision_evidence='{}'",
+   "update execution_account_runtime_proof set observed_at=now()-interval '3 minutes'",
+   "update execution_account_runtime_proof set credential_ref='other'",
+   "update execution_account_runtime_proof set account_state=jsonb_set(account_state,'{bybit_snapshot,positions}','[{}]')",
+   "update execution_account_runtime_proof set account_state=jsonb_set(account_state,'{bybit_snapshot,orders}','[{}]')",
+   "update account_signal_authorization_jobs set updated_at=now()-interval '1 minute'",
+   "update account_signal_authorization_jobs set last_error='OTHER'",
+   "update account_signal_authorization_jobs set dispatch_receipt=dispatch_receipt||jsonb_build_object('entry_timing',null)",
+   "update certified_runtime_artifacts set execution_attempt='{}'",
+   "update certified_runtime_artifacts set execution_plan=jsonb_set(execution_plan,'{ai_management,planHash}','\"other\"')",
+   "insert into certified_runtime_artifacts select * from certified_runtime_artifacts",
+   `insert into certified_runtime_events values ('${account}','plan','CLAIM_ACQUIRED',1,'{}','claimed')`,
+   `insert into execution_orders values ('${owner}','venue','bybit','demo','{"certified_execution_plan_id":"plan"}',null)`,
+   `insert into crypto_account_execution_truth values ('${owner}','${account}','plan','ENTRY_SUBMITTED','${signal}')`,
+  ])await remainsReserved(change);
+  await db.exec('savepoint bybit');
+  assert.equal(await check(),'RELEASED');
+  await db.exec('rollback to bybit');
+  await db.exec(`
+   update connected_execution_accounts set provider='binance',environment='testnet';
+   update execution_account_runtime_proof set provider='binance',environment='testnet',
+    account_state='{"flat_verified":true,"native_reads":{"positions":true,"orders":true},"open_positions_count":0,"open_binance_orders":[],"open_binance_positions":[]}';
+   update execution_account_policy_decisions set decision_evidence=jsonb_build_object(
+    'aiAdmission',jsonb_build_object('demoSignalSampling',hashibot_private.ai_demo_signal_mirror_scope(a))) from connected_execution_accounts a;
+   update certified_runtime_artifacts set execution_plan=execution_plan||
+    '{"provider":"BINANCE","routing":{"account_id":"${account}","environment":"TESTNET"}}';
+  `);
+  await remainsReserved("update execution_account_runtime_proof set account_state=jsonb_set(account_state,'{open_binance_orders}','[{}]')");
+  await remainsReserved("update execution_account_runtime_proof set account_state=account_state-'open_binance_positions'");
+  assert.equal(await check(),'RELEASED');
+  await db.exec('rollback');
   for(const change of [
    "update hashibot_profiles set role='customer'",
    "update connected_execution_accounts set environment='live'",
