@@ -2,19 +2,19 @@ import { X, Share, PlusSquare, CheckCircle, Smartphone, ArrowDown } from 'lucide
 import { usePWA } from '../../contexts/PWAContext';
 
 export function IOSInstallGuideModal() {
-  const { showIOSGuide, setShowIOSGuide, isSafari } = usePWA();
+  const { showIOSGuide, dismissPrompt, isSafari, rememberInstall } = usePWA();
 
   if (!showIOSGuide) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div role="dialog" aria-label="Install HashiBot" aria-modal="true" className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
         className="w-full max-w-md bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl shadow-black/80 text-zinc-100 relative pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
-          onClick={() => setShowIOSGuide(false)}
+          onClick={dismissPrompt}
           className="absolute top-4 right-4 p-2 rounded-full text-zinc-400 hover:text-white bg-zinc-800/80 hover:bg-zinc-700 transition-colors"
           aria-label="Close"
         >
@@ -28,7 +28,7 @@ export function IOSInstallGuideModal() {
           </div>
           <div>
             <h3 className="text-lg font-bold text-white leading-snug">Install HashiBot on iOS</h3>
-            <p className="text-xs text-zinc-400">Add to Home Screen for native fullscreen speed</p>
+            <p className="text-xs text-zinc-400">Open HashiBot from your Home Screen</p>
           </div>
         </div>
 
@@ -82,11 +82,11 @@ export function IOSInstallGuideModal() {
 
         {/* Action Button */}
         <button
-          onClick={() => setShowIOSGuide(false)}
+          onClick={rememberInstall}
           className="w-full mt-3 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30"
         >
           <CheckCircle size={16} />
-          Got It
+          Already added to my Home Screen
         </button>
       </div>
     </div>
