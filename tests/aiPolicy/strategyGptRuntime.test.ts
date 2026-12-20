@@ -74,6 +74,7 @@ async function fixture(options:Options={}){
   if(name==='ai_consumer_profile_catalog')return {data:AI_DEFAULT_CONSUMER_CATALOG.profiles,error:null};
   if(name==='ai_consumer_profile_demand')return {data:{sourceUse:{kind:'COMMERCIAL'},revision:AI_DEFAULT_CONSUMER_CATALOG.revision,shadow:p.mode==='SHADOW',
    scopes:(options.accountDemandOnly?[{profileId:'PERSONAL_CRYPTO',symbols:['BTCUSDT']}]:scopesFor(rows)).map(s=>({...s,consumerCount:1,audienceCount:options.accountDemandOnly?0:1,accountCount:options.accountDemandOnly?1:0}))},error:null};
+  if(name==='record_strategy_learning')return {data:{schema:'signal-learning/v1',asOf:NOW-3600000,rows:[],priorities:[]},error:null};
   if(name==='ai_market_context')return {data:{sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false},windows:{},health:{}},error:null};
   if(name==='save_ai_market_context')return {data:null,error:++receiptWrites>1&&options.lateReceiptFailure?{message:'receipt unavailable'}:null};
   if(name==='record_strategy_gpt_candidate'){records.push(args);at+=options.recordDelayMs??0;
@@ -168,7 +169,10 @@ test('cached candidates are admitted and enqueue only ACTIVE before any paid con
  const f=await fixture({context:'old',claim:true}),out=await f.run();
  assert.equal(out.status,'COMPLETE',JSON.stringify(out));assert.equal(out.created,2,JSON.stringify(out));assert.equal(out.confirmed,2);
  assert.equal(f.forexQuotes(),1);assert.equal(f.generations.length,1);assert.equal(out.context.state,'REFRESHED');
+ assert.equal(f.generations[0].learning?.asOf,NOW-3600000);
  const refresh=f.calls.findIndex(c=>c.name==='begin_strategy_gpt_context');
+ const batch=f.calls.findIndex(c=>c.name==='record_strategy_learning');
+ assert(batch>0&&batch<refresh);assert(f.calls[batch].args.p_windows.every((w:any)=>w.bars.length===6));
  assert(f.calls.filter(c=>c.name==='publish_ai_opportunity_events').every(c=>f.calls.indexOf(c)<refresh));
  for(const args of f.admitted){assert.equal(args.p_plan.origin,'STRATEGY_GPT');assert.equal(args.p_event.type,'ACTIVE');assert.equal(args.p_state.status,'ACTIVE');
   assert.equal(args.p_plan.collaboration.contextRunId,f.context!.id);assert.equal(args.p_plan.provenance.responseId,f.context!.response.responseId);
@@ -236,7 +240,9 @@ test('fresh quote throttling after successful candles is persisted at exit witho
  assert.equal(final.reason,'MARKET_RATE_LIMIT');assert.equal(final.blockedUntil,NOW+120000);assert.equal(final.failures,1);
  assert.equal(final.status,'DEGRADED');assert.equal(final.calls.kline,undefined);assert.equal(final.calls.tickers,1);assert.equal(final.calls['instruments-info'],1);
  assert.equal(saves[0].args.p_health.BYBIT.weight+final.weight,f.requests.length);assert.deepEqual(saves[1].args.p_windows,{});
- assert.equal(f.calls.at(-1)!.name,'save_ai_market_context');
+ assert.equal(f.calls.at(-2)!.name,'save_ai_market_context');
+ assert.equal(f.calls.at(-1)!.name,'record_strategy_learning');
+ assert.equal(f.calls.at(-1)!.args.p_misses.length,1);
 });
 
 test('late receipt outage is visible without undoing a committed signal or retrying its publication',async()=>{
