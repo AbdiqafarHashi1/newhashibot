@@ -1,3 +1,4 @@
+import {readDemoDepth} from './demo-depth.ts';
 import {sameNativeInstant} from './native-utc-instant.ts';
 import { createAiCryptoNativeGet, syncAiCryptoNativeLedgerArchive, parseAiNativeLedgerArchive, type AiNativeLedgerArchive, type AiNativeLedgerScope } from './ai-native-ledger-archive.ts';
 import { observedFinancialNumber } from './provider-snapshot-admission.ts';
@@ -157,13 +158,14 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
   const mirror=aiDemoSignalMirrorScope(account,approval);
   const demoBybit=mirror?.provider==='BYBIT';
   if(demoBybit&&symbols.some(s=>!s.endsWith('USDT')))throw Error('BYBIT_DEMO_USDT_REQUIRED');
-  const [tickers, fees, brackets, conversion, demoCost] = await Promise.all([
+  const [tickers, fees, brackets, conversion, demoCost, depthBook] = await Promise.all([
     Promise.all(symbols.map(s=>get(provider === 'binance' ? '/fapi/v1/ticker/bookTicker' : '/v5/market/tickers', provider === 'binance' ? { symbol:s } : { category: 'linear', symbol:s }))),
     demoBybit ? [] : Promise.all(symbols.map(s => get(provider === 'binance' ? '/fapi/v1/commissionRate' : '/v5/account/fee-rate', provider === 'binance' ? { symbol: s } : { category: 'linear', symbol: s }))),
     get(provider === 'binance' ? '/fapi/v1/leverageBracket' : '/v5/market/risk-limit', provider === 'binance' ? { symbol } : { category: 'linear', symbol }),
     // The demo Bybit context already verifies the native wallet USD valuation.
     demoBybit ? null : (request === fetch ? readUsdtUsdConversion : createUsdtUsdConversionReader(request))(undefined,mirror?.provider==='BINANCE'),
     demoBybit ? get('/v5/execution/list',{category:'linear',settleCoin:'USDT',limit:50}).then(r=>demoTakerCost(r)) : null,
+    mirror ? readDemoDepth(mirror.provider,symbol,request) : null,
   ]);
   const quotesBySymbol:Record<string,{bid:number;ask:number;at:string}>={};
   for(let i=0;i<symbols.length;i++){
@@ -190,7 +192,13 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
   const first = [...bracketRows].sort((a, b) => Number(a.notionalCap ?? a.riskLimitValue) - Number(b.notionalCap ?? b.riskLimitValue))[0];
   const maxNotional = positive(first.notionalCap ?? first.riskLimitValue, 'BRACKET_NOTIONAL'), maxLeverage = positive(first.initialLeverage ?? first.maxLeverage, 'BRACKET_LEVERAGE');
   // Retain the size from the same authenticated ticker, never the scanner's book.
+  const usdc=Number(raw.available_usdc);
   const depth = mirror ? {
+    ...(depthBook?{demoDepth:depthBook}:{}),
+    ...(mirror.provider==='BINANCE'&&raw.multi_assets_margin===false&&raw.provider_account_currency==='USDT'&&
+        Number.isFinite(usdc)&&usdc>0&&Number(raw.available_usdt)>0&&
+        Math.abs(Number(raw.available_usdt)-Number(raw.account_available_balance))<0.01
+      ?{demoUsdcReference:usdc}:{}),
     bidSize: n(provider === 'binance' ? quoteRow.bidQty : quoteRow.bid1Size, 'BID_SIZE'),
     askSize: n(provider === 'binance' ? quoteRow.askQty : quoteRow.ask1Size, 'ASK_SIZE'),
   } : {};

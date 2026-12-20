@@ -20,7 +20,7 @@ export function demoQuoteMayRefresh(x:any,admission:AiExecutionAdmission,now:num
  return admission.reasons.every(reason=>reason==='BASIS_LIMIT_EXCEEDED'||reason==='AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT'||
   (reason==='AI_BYBIT_MIRROR_PRICE_RANGE'&&grant.provider==='BYBIT')||
   (reason==='AI_BINANCE_MIRROR_PRICE_RANGE'&&grant.provider==='BINANCE')||
-  (reason==='AI_BYBIT_EXECUTION_INELIGIBLE'&&wide));
+  ((reason==='AI_BYBIT_EXECUTION_INELIGIBLE'||reason==='AI_DEMO_SPREAD_LIMIT')&&wide));
 }
 
 export async function refreshDemoBook(x:any,first:AiExecutionAdmission,read:()=>Promise<any>,

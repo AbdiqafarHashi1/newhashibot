@@ -1,3 +1,4 @@
+import {alignStrategyStop,spaceCryptoSetup} from './strategy-spacing.ts';
 import {intradayExit} from './strategy-intraday-exit.ts';
 import {cryptoSignalConfirmation} from './crypto-signal-confirmation.ts';
 import {rollBybitDiscoveryWindow} from './bybit-discovery-rollup.ts';
@@ -166,7 +167,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const triggerFrames=new Set<string>(tracks.map(track=>track==='SCALP'?'5m':track==='INTRADAY'?'15m':'1h'));
   const found=observations.filter(o=>triggerFrames.has(o.frame)).flatMap(o=>{const discovery=discoverStrategyCandidates(o,{now:clock(),tracks});
    for(const d of discovery.diagnostics)if(d.status==='HELD')hold(d.reason);
-   return discovery.candidates.map(candidate=>({candidate,observation:o}));});
+   return discovery.candidates.flatMap(raw=>{
+    try{return [{candidate:spaceCryptoSetup(raw,o.bars),observation:o}];}
+    catch(e){hold(failCode(e));return [];}
+   });});
   out.candidates=found.length;
   const prepared=await Promise.all(found.map(async x=>{const current=strategyContextForCandidate(x.candidate,contextRows);return {...x,context:current,
    review:current?await reviewStrategyCandidate(x.candidate,current,current.input,current.response,clock()):{decision:'HOLD' as const,reason:'STRATEGY_CONTEXT_MISSING',rank:40}};}));
@@ -176,11 +180,11 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const priority=(c:StrategyCandidate)=>c.market==='crypto'&&c.track==='INTRADAY'?0:1;
   prepared.sort((a,b)=>a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||a.review.rank-b.review.rank||a.candidate.id.localeCompare(b.candidate.id));
   for(const item of prepared){
-   const {candidate:c,observation:o,context}=item;let review=item.review;
+   const {observation:o,context}=item;let c=item.candidate,review=item.review;
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;
    const createdAt=clock();
    try{
-    if(c.source.source===BYBIT_SOURCE){book=await reader.bybit.quote(c.sourceSymbol,true);quote=bybitQuote(book);policy=strategyBybitCostPolicy(c,book,clock());}
+    if(c.source.source===BYBIT_SOURCE){book=await reader.bybit.quote(c.sourceSymbol,true);quote=bybitQuote(book);c=alignStrategyStop(c,quote.tickSize);policy=strategyBybitCostPolicy(c,book,clock());}
     else if(c.source.source==='SIGNAL_FOREX_READER'){
      const forex=options.forexReader??await createConfiguredSignalForexReader(db,{now:clock(),clock,fetcher:options.fetcher});
      if(forex.configurationError)throw Error(forex.configurationError);
@@ -195,6 +199,9 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     admission=admitStrategyCandidate(c,quote,policy,clock());
     if(book){const reasons=strategyBybitMarketReasons(c,book,policy,clock());if(reasons.length)admission={...admission,eligible:false,reasons:[...admission.reasons,...reasons]};}
    }catch(e){admission=heldAdmission(failCode(e));}
+   // Never freeze an unpriced stop under the same candle key. A later
+   // valid quote may still arrive before the original entry expiry.
+   if(c.evidence.spacingModel==='range-wick/v1'&&!c.evidence.stopTick){admission.reasons.forEach(hold);continue;}
    if(context&&admission.entryPrice!==null)review=await reviewStrategyCandidate(c,context,context.input,context.response,clock(),admission.entryPrice);
    // Keep market eligibility intact so the comparison worker can still
    // score held setups. A local hold cannot manufacture a model approval.

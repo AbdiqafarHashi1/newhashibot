@@ -20,6 +20,8 @@ export interface AiNativeCostEvidence {
 export interface AiNativeQuoteEvidence {
   price: number; bid: number; ask: number; observedAt: string; identity: string;
   bidSize?: number; askSize?: number;
+  demoDepth?: import('./demo-depth.ts').DemoDepth;
+  demoUsdcReference?: number;
   priceBasis: string; instrumentType: string; quoteCurrency: string;
 }
 export interface AiReconciledNativeLedger {
