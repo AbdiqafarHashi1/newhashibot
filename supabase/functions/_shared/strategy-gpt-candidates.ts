@@ -185,6 +185,30 @@ function trendPullback(bars: readonly Bar[], atr: number): Proposal | null {
   return null;
 }
 
+/** First return to the slow mean after an impulse. Require an actual
+ * rejection and a close through the preceding bar. Only use an observed
+ * impulse extreme. Do not add a second candidate for the same family. */
+function firstMeanReclaim(bars:readonly Bar[],atr:number):Proposal|null{
+ const slow=ema(bars.map(b=>b.close),21),i=bars.length-1;
+ const last=bars[i],prior=bars[i-1],impulse=bars.slice(-17,-2);
+ for(const side of ['buy','sell'] as const){
+  const d=sign(side),level=side==='buy'?prior.high:prior.low;
+  if(d*(slow[i-2]-slow[i-10])<0.5*atr||d*(last.close-last.open)<=0||
+     d*(last.close-level)<=0||d*(last.close-slow[i])<=0||
+     d*(last.close-(last.high+last.low)/2)<=0||d*(prior.close-bars[i-2].close)>=0)continue;
+  if(bars.slice(-6,-2).some((b,k)=>d*((d===1?b.low:b.high)-slow[i-5+k])<=0))continue;
+  const extreme=d===1?Math.min(last.low,prior.low):Math.max(last.high,prior.high);
+  const target=d===1?high(impulse):low(impulse);
+  if(d*(extreme-slow[i-1])>0||d*(extreme-slow[i-1])< -atr||
+     d*(target-last.close)<1.5*atr)continue;
+  return {family:'TREND_PULLBACK',side,boundary:level,stop:extreme-d*0.1*atr,target,
+   thesis:'Price returned to the sloping 21-bar mean after four clear bars and closed through the preceding extreme.',
+   evidence:{trigger:'FIRST_MEAN_RECLAIM',slowMean:slow[i-1],targetSource:'OBSERVED_PRIOR_EXTREME',
+    trendWindowStart:impulse[0].at,trendWindowEnd:impulse.at(-1)!.at}};
+ }
+ return null;
+}
+
 /** The range and breakout are frozen before the retest bar. Its measured range
  * extension is an explicit formula, not a claimed observed resistance level. */
 function breakoutRetest(bars: readonly Bar[], atr: number,extended=false): Proposal | null {
@@ -214,7 +238,7 @@ function breakoutRetest(bars: readonly Bar[], atr: number,extended=false): Propo
 }
 
 /** A prior sweep may finish outside its original range. Wait one full
- * 15-minute bar for a reclaim through the swept candle's body. The target
+ * trigger bar for a reclaim through the swept candle's body. The target
  * remains the opposite side of the pre-sweep range. */
 function delayedReclaim(bars:readonly Bar[],atr:number):Proposal|null{
  const base=bars.slice(-22,-2),sweep=bars.at(-2)!,last=bars.at(-1)!;
@@ -227,7 +251,7 @@ function delayedReclaim(bars:readonly Bar[],atr:number):Proposal|null{
     dir*(last.close-(last.high+last.low)/2)<=0)return null;
  const extreme=side==='buy'?Math.min(sweep.low,last.low):Math.max(sweep.high,last.high);
  return {family:'FAILED_BREAKOUT',side,boundary,stop:extreme-dir*0.1*atr,target:side==='buy'?ceiling:floor,
-  thesis:'The prior 15-minute candle broke the range. The next close reclaimed the boundary and the prior body.',
+  thesis:'The prior candle broke the range. The next close reclaimed the boundary and the prior body.',
   evidence:{sweepAt:sweep.at,rangeHigh:ceiling,rangeLow:floor,sweepPrice:extreme,rangeWindowStart:base[0].at,
    rangeWindowEnd:base.at(-1)!.at,targetSource:'OBSERVED_OPPOSITE_RANGE_EXTREME'}};
 }
@@ -267,10 +291,11 @@ export function discoverStrategyCandidates(observation: ScannerObservation, opti
   if (options.now >= observation.closedAt + Math.min(widths[observation.frame as StrategyFrame], 300_000))
     return diagnostic('STRATEGY_ENTRY_EXPIRED');
   const atr = observedAtr(observation.bars), candidates: StrategyCandidate[] = [], diagnostics: StrategyDiagnostic[] = [];
-  const intraday=track==='INTRADAY'&&observation.channel==='vip_crypto';
+  const extended=track!=='SCALP';
   const detectors: Readonly<Record<StrategyFamily, (bars: readonly Bar[], atr: number) => Proposal | null>> = {
-    TREND_PULLBACK: trendPullback, BREAKOUT_RETEST: (bars,range)=>breakoutRetest(bars,range,intraday),
-    FAILED_BREAKOUT: (bars,range)=>failedBreakout(bars,range)??(intraday?delayedReclaim(bars,range):null),
+    TREND_PULLBACK: (bars,range)=>trendPullback(bars,range)??firstMeanReclaim(bars,range),
+    BREAKOUT_RETEST: (bars,range)=>breakoutRetest(bars,range,extended),
+    FAILED_BREAKOUT: (bars,range)=>failedBreakout(bars,range)??delayedReclaim(bars,range),
   };
   for (const family of STRATEGY_FAMILIES) {
     const proposal = detectors[family](observation.bars, atr);

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {acquireDemoFollowup,approvedDemoFollowup,demoManagementReceipt,immediateDemoVenue} from '../../supabase/functions/_shared/demo-entry-followup.ts';
-import {demoQuoteMayRefresh,refreshDemoBook,freshDemoObservation,recheckDemoSourceBeforeClaim} from '../../supabase/functions/_shared/demo-quote-refresh.ts';
+import {sampleDemoBooks,demoQuoteMayRefresh,refreshDemoBook,freshDemoObservation,recheckDemoSourceBeforeClaim} from '../../supabase/functions/_shared/demo-quote-refresh.ts';
 const now=Date.UTC(2026,11,19,17),iso=(ms:number)=>new Date(now+ms).toISOString();
 const grant={schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',provider:'BINANCE',environment:'TESTNET',
  accountId:'account',customerId:'customer',approvedBy:'customer',providerAccountIdentity:'native',accountPolicyVersion:'v',
@@ -119,4 +119,25 @@ test('never repeat a submission or recheck expired, changed, revoked, live or mi
    {ai_opportunity:{...x.ai_opportunity,plan_hash:'other'}},{signal:{...x.signal,id:'other'}}])
   assert.equal(await check(original,first,{...original,...patch}),null);
  assert.equal(evaluations,0);
+});
+
+test('each sandbox can recover the third moving book, with a bounded clock and no retry after a hard failure',async()=>{
+ for(const binance of [true,false]){
+  const provider=binance?'BINANCE':'BYBIT',environment=binance?'TESTNET':'DEMO';
+  const scope={...grant,provider,environment};
+  const first={...ai,demoSignalSampling:scope,reasons:['AI_DEMO_SPREAD_LIMIT']};
+  for(const mode of ['clear','hard','wide','revoked','short','slow']){
+   let n=0,elapsed=0,evaluations=0;
+   const original={...x,account:{...x.account,provider,environment},ai_demo_signal_mirror:scope,
+    signal:{...x.signal,expires_at:iso(mode==='short'?15000:90000)}};
+   const outcome=await sampleDemoBooks(original,first,async()=>{n++;elapsed+=mode==='slow'?13000:300;return {id:'new'+n};},
+    async()=>({...original,provider_evidence_id:'new'+n,ai_demo_signal_mirror:mode==='revoked'?null:scope,
+     ai_evidence:{quote:{...x.ai_evidence.quote,observedAt:iso(elapsed)}}}),
+    async()=>{evaluations++;return {...first,reasons:mode==='hard'?['STALE_ACCOUNT']:mode==='clear'&&n===2?[]:first.reasons};},
+    ()=>now+elapsed,async ms=>{elapsed+=ms;});
+   assert.equal(n,mode==='wide'?3:mode==='clear'?2:1);
+   assert.equal(evaluations,mode==='revoked'?0:n);
+   assert.equal(outcome.admission.reasons.length===0,mode==='clear');
+  }
+ }
 });

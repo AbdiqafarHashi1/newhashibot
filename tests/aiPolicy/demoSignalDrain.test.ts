@@ -14,7 +14,7 @@ test('actual authorization drain samples each published demo job sequentially wi
  const customer='owner',account={id:'demo',customer_id:customer,provider:'bybit',provider_account_identity:'native-demo',environment:'demo',account_mode:'PERSONAL',policy_version:'v1',policy_overrides:{ai_execution:{version:3}}};
  const scope={schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',accountId:'demo',customerId:customer,provider:'BYBIT',environment:'DEMO',providerAccountIdentity:'native-demo',accountPolicyVersion:'v1',aiSourceVersion:3,approvedBy:customer,approvedAt:new Date(Date.now()-1000).toISOString(),reference:'Owner all-published quality test'};
  const jobs=['scalp','intraday','swing'].map((signal_id,i)=>({id:'job-'+i,customer_id:customer,execution_account_id:'demo',signal_id}));
- let reservations=0,refreshes=0;const snapshots:number[]=[],authorized:string[]=[],marks:any[]=[];
+ let reservations=0;const refreshes:number[]=[];const snapshots:number[]=[],authorized:string[]=[],marks:any[]=[];
  const db={rpc:async(name:string,args:any)=>{
   if(name==='enqueue_production_account_authorizations'||name==='reconcile_ai_execution_reservations')return{error:null};
   if(name==='load_production_account_authorization_input'){snapshots.push(reservations);return{data:{account,ai_demo_signal_mirror:scope,signal:{id:args.p_signal_id,status:'active',expires_at:new Date(Date.now()+60000).toISOString()}}};}
@@ -29,12 +29,12 @@ test('actual authorization drain samples each published demo job sequentially wi
   authorizeCanonicalAccountSignal:async(_db:any,input:any)=>{authorized.push(input.signalId);reservations++;return{id:'decision-'+input.signalId,decision:'ALLOW'}},
  });
  const dispatched:number[]=[];
- const result=await drain(db,25,async()=>{refreshes++},async()=>{
+ const result=await drain(db,25,async()=>{refreshes.push(reservations)},async()=>{
   assert.equal(marks.at(-1).state,'RECORDED');
   dispatched.push(authorized.length);
  });
  assert.deepEqual(dispatched,[1,2,3]);
- assert.deepEqual(authorized,['scalp','intraday','swing']);assert.equal(result.length,3);assert.equal(refreshes,1);
+ assert.deepEqual(authorized,['scalp','intraday','swing']);assert.equal(result.length,3);assert.deepEqual(refreshes,[0,1,2],'recheck financial observation age before each admin demo job');
  assert.deepEqual(snapshots,[0,0,1,1,2,2]);assert.equal(marks.length,3);assert(marks.every(m=>m.state==='RECORDED'));
 });
 

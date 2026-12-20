@@ -67,12 +67,12 @@ export async function strategyPacket(db:PGlite,symbol='BTCUSDT',observedAt=now,f
  assert.equal(admission.eligible,true,JSON.stringify(admission));
  return {program,catalog:cat,observation,candidate,input,hash,args,book,quote,policy,admission};
 }
-export async function completeContext(db:PGlite,packet:Awaited<ReturnType<typeof strategyPacket>>,decision:'APPROVE'|'HOLD'='APPROVE'){
+export async function completeContext(db:PGlite,packet:Awaited<ReturnType<typeof strategyPacket>>,decision:'APPROVE'|'HOLD'='APPROVE',setups?:string[]){
  const claim=(await row(db,'select begin_strategy_gpt_context($1,$2,$3,$4,$5,$6) result',packet.args)).result;
  assert.equal(claim.state,'CLAIMED',JSON.stringify(claim));
  const paid=(await row(db,"select reserve_ai_generation($1,'ai_opportunity_generation','CONTENT_PROOF','MARKET_CONTEXT','openai','gpt-6.2-sol','deep',20000,512) result",['ai-opportunity:'+packet.hash])).result;
  await db.query("select settle_ai_generation($1,$2,'SUCCEEDED','gpt-6.2-sol','resp-context-fixture','req-context-fixture',100,250,350,0,0,0,500,null)",[paid.generation_id,paid.reservation_token]);
- const review={symbol:packet.candidate.symbol,sourceIdentity:packet.candidate.source.identity,market:packet.candidate.market,regime:'TREND_UP',decision,
+ const review={...(setups?{setups}:{}),symbol:packet.candidate.symbol,sourceIdentity:packet.candidate.source.identity,market:packet.candidate.market,regime:'TREND_UP',decision,
   allowedSides:['buy'],allowedFamilies:['BREAKOUT_RETEST'],allowedTracks:[packet.candidate.track],rank:1,
   reason:decision==='APPROVE'?'Observed breakout holds above the completed range.':'Current context is mixed; wait for clearer structure.',evidenceIds:[packet.observation.id],invalidateBelow:packet.observation.facts.rangeLow,invalidateAbove:null};
  const response={generationId:paid.generation_id,responseId:'resp-context-fixture',model:'gpt-6.2-sol',generatedAt:new Date(now).toISOString(),

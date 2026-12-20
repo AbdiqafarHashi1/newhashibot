@@ -403,9 +403,9 @@ test('a weak crypto confirmation preserves baseline economics and suppresses bot
  assert(!f.calls.some(c=>c.name==='project_ai_opportunity_for_execution'));
 });
 
-test('intraday detects a two-bar failed break only after a directional reclaim of the prior body',()=>{
- for(const direction of [1,-1]){
-  const o=observation(roster[0],'15m',NOW);
+test('all tracks detect a two-bar failed break only after a directional reclaim of the prior body',()=>{
+ for(const [track,frame] of [['SCALP','5m'],['INTRADAY','15m'],['SWING','1h']] as const)for(const direction of [1,-1]){
+  const o=observation(roster[0],frame,NOW);
   const put=(i:number,open:number,high:number,low:number,close:number)=>{
     const flip=(price:number)=>100+direction*(price-100);
     Object.assign(o.bars[i],{open:flip(open),high:flip(direction===1?high:low),low:flip(direction===1?low:high),close:flip(close)});
@@ -413,7 +413,7 @@ test('intraday detects a two-bar failed break only after a directional reclaim o
   for(let i=0;i<o.bars.length;i++)put(i,100,102,98,100);
   put(o.bars.length-2,98.5,98.6,97.5,97.7);
   put(o.bars.length-1,97.7,99.2,97.6,99);
-  const read=()=>discoverStrategyCandidates(o,{now:NOW,tracks:['INTRADAY']}).candidates.find(c=>c.strategyId==='FAILED_BREAKOUT');
+  const read=()=>discoverStrategyCandidates(o,{now:NOW,tracks:[track]}).candidates.find(c=>c.strategyId==='FAILED_BREAKOUT');
   assert.equal(read()?.side,direction===1?'buy':'sell');
   assert.equal(read()?.tp1,direction===1?102:98);
   put(o.bars.length-1,97.7,98.4,97.6,98.3);
