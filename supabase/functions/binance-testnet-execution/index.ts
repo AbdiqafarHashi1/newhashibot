@@ -1,3 +1,4 @@
+import {readDemoDepth,demoDepthWindow} from '../_shared/demo-depth.ts';
 import {assertSampleBook} from '../_shared/binance-demo-sampling.ts';
 import {aiDemoSignalMirrorScope} from '../_shared/ai-demo-signal-mirror.ts';
 import {prepareAiExecutionAdmission,aiAdmissionReceipt,type AiExecutionAdmission} from '../_shared/ai-execution-admission.ts';
@@ -2751,23 +2752,33 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, t
            };
            let bid:number,ask:number;
            if(plan.provider==='BINANCE'){
-            const [quote]=await Promise.all([binanceRequest<Json>('GET','/fapi/v1/ticker/bookTicker',{symbol}),verifyCapacity()]);
+            const [quote,depthBook]=await Promise.all([binanceRequest<Json>('GET','/fapi/v1/ticker/bookTicker',{symbol}),
+              ai?.demoSignalSampling?readDemoDepth('BINANCE',symbol):null,verifyCapacity()]);
             bid=Number(quote.bidPrice);ask=Number(quote.askPrice);
             if(ai?.demoSignalSampling){
              const now=Date.now(),current=scopedRule.data,scope=aiDemoSignalMirrorScope(current.account,current.ai_demo_signal_mirror,now);
              if(!ai.plan||!ai.binanceReference||scope?.provider!=='BINANCE'||scope.environment!=='TESTNET'||
               stableFingerprint(scope)!==stableFingerprint(ai.demoSignalSampling)||current.ai_entry_current!==true||
               current.ai_demo_signal_source_current!==true||symbol!==ai.plan.sourceSymbol)throw Error('AI_DEMO_SIGNAL_MIRROR_SCOPE_REQUIRED');
-             assertSampleBook(ai.plan,ai.binanceReference,quote,Number(entryOrder.quantity),now);
+             const ladder=demoDepthWindow(ai.plan,'BINANCE',depthBook,bid,ask,now,Number(entryOrder.quantity));
+             const buy=ai.plan.side==='buy';
+             const checked=ladder?{...quote,[buy?'askQty':'bidQty']:ladder.size}:quote;
+             assertSampleBook(ai.plan,ai.binanceReference,checked,Number(entryOrder.quantity),now);
+             if(ladder){
+              if(buy)ask=ladder.worst;else bid=ladder.worst;
+              if(Math.abs(ladder.worst-ai.binanceReference.price)/ai.binanceReference.price*10000>ai.binanceReference.maximumBasisBps+1e-9)
+               throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
+             }
             }
            }
            else{
             const original=immutableAiManagement(plan)
               ?(plan.strategy_plan.evidence.strategy_specific.ai_origin as {plan:AiOpportunityPlan}).plan:null;
             const params={category:'linear',symbol};
-            const [quote,filters]=await Promise.all([
+            const [quote,filters,depthBook]=await Promise.all([
               bybitRequest<Json>('GET','/v5/market/tickers',params),
               original?.decision?bybitRequest<Json>('GET','/v5/market/instruments-info',params):null,
+              ai?.demoSignalSampling?readDemoDepth('BYBIT',symbol):null,
               // Only reads overlap. Validate the book after the capacity
               // check and recheck reservation expiry just before the POST.
               verifyCapacity(),
@@ -2784,7 +2795,9 @@ function exactTransport(db: SupabaseClient, plan: DeepReadonly<ExecutionPlan>, t
               const reject=(reason:string)=>{throw Error(sampling?reason:'AI_CURRENT_NATIVE_SIZE_OR_LIQUIDITY_REQUIRED');};
               if(contract.tick!==Number(observedContract.tick_size)||contract.step!==Number(observedContract.quantity_step))reject('AI_DEMO_NATIVE_GRID_CHANGED');
               if(!(qty>=contract.minQty&&qty<=contract.maxQty&&qty*price>=contract.minValue))reject('AI_DEMO_NATIVE_ORDER_SIZE_INVALID');
-              if(!(qty<=(original.side==='buy'?book.askSize:book.bidSize)))reject('AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT');
+              const ladder=sampling?demoDepthWindow(original,'BYBIT',depthBook,bid,ask,now,qty):null;
+              if(!(qty<=(ladder?.size??(original.side==='buy'?book.askSize:book.bidSize))))reject('AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT');
+              if(ladder){if(original.side==='buy')ask=ladder.worst;else bid=ladder.worst;}
             }
            }
            admitExecutionQuote({side:String(plan.strategy_plan.decision.action),bid,ask,stop:Number(plan.strategy_plan.risk_proposal.initial_stop),tp1:Number(plan.strategy_plan.risk_proposal.tp1),quantity:Number(entryOrder.quantity),contractMultiplier:Number(observedContract.contract_multiplier),quoteConversion:plan.capital_allocation_plan.account.account_currency===observedContract.quote_currency?1:Number(observedContract.quote_to_account_conversion),maximumRiskAmount:Number(plan.risk_decision.authorized_envelope?.maximum_authorized_risk_amount)});

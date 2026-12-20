@@ -1,5 +1,9 @@
 # Mission 1 experiment registry
 
+## 2026-12-20 — Crypto stop placement and demo depth
+
+The [development replay and forward checks](../releases/MARKET-SPACING-20261220.md) cover all 23 previously published crypto setups through 01:08 UTC. Fifteen still met price criteria after volatility spacing and outward tick rounding. No return estimate or holdout replay. Next verify the first new range-wick/v1 signal against each sandbox's actual entry, exits and cleanup before evaluating performance.
+
 ## 2026-12-20 — Intraday priority and owner demo sizing
 
 The [release notes and forward checks](../releases/INTRADAY-DEMO-20261220.md) document the 24-hour source review and split-exit policy. This is a development sample with original frozen comparison outcomes. The next check is the first qualifying fresh published plan, its two owner demo fills and verified native exits. Keep actual outcomes separate from the original full-target reference. No historical holdout was rerun and no commercial profitability is established.

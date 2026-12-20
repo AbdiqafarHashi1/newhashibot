@@ -6,9 +6,9 @@ import {opportunityPlansFromResponse} from '../../supabase/functions/_shared/ai-
 import {packet,now} from './gptFirst.fixtures.ts';
 import {bar,feed,SOURCE_AT} from './aiOpportunity.fixtures.ts';
 
-async function fixture(){
+async function fixture(split=false){
  const {input,response,output}=await packet();
- Object.assign(output.plans[0],{tp1:109.9,rewardR:2,management:{kind:'FULL_TARGET',tp1Fraction:1,breakEvenAfterTp1:false}});
+ if(!split)Object.assign(output.plans[0],{tp1:109.9,rewardR:2,management:{kind:'FULL_TARGET',tp1Fraction:1,breakEvenAfterTp1:false}});
  response.text=JSON.stringify(output);
  const [plan]=await opportunityPlansFromResponse(input,response,now);
  const state=initialAiOpportunityState(plan,input.bybit![0].book,now),end=SOURCE_AT+300000,at=end+1000;
@@ -52,4 +52,27 @@ test('wrong instrument, inconsistent parent or incomplete minutes hold the origi
 test('no additional request when the first bar stays inside the plan',async()=>{
  const f=await fixture();f.source.bars=[bar(f.end,100,101,99,100)];
  assert.equal((await f.run()).state.status,'ACTIVE');assert.equal(f.readCount(),0);
+});
+
+test('split plans catch stops inside the entry bar even after a recovery, with no earlier wick counted',async()=>{
+ const f=await fixture(true);
+ assert.equal(f.plan.management.kind,'TP1_THEN_RUNNER');
+ assert.equal((await f.run()).state.status,'ACTIVE');
+ f.list[2][3]='94';
+ const result=await f.run();
+ assert.equal(result.state.closeReason,'SL');
+ assert.deepEqual(result.events.map(e=>e.type),['SL']);
+ f.list[2][2]='111';
+ assert.equal((await f.run()).state.closeReason,'SL');
+});
+test('split plans track the runner in minute order and never replace a verified first target with a later original stop',async()=>{
+ const f=await fixture(true);
+ f.list[2][2]='105';f.list[2][4]='104';
+ f.list[3][2]='111';f.list[3][3]='102';f.list[3][1]='104';f.list[3][4]='104';
+ f.list[4][3]='94';
+ assert.deepEqual((await f.run()).events.map(e=>e.type),['TP1','TP2']);
+ f.list[3][3]='94';
+ assert.deepEqual((await f.run()).events.map(e=>e.type),['TP1','BREAK_EVEN']);
+ f.list[3][3]='102';f.list[2][4]='99';
+ assert.deepEqual((await f.run()).events.map(e=>e.type),['TP1','BREAK_EVEN']);
 });

@@ -1,3 +1,4 @@
+import {demoDepthWindow,demoMarginTarget} from './demo-depth.ts';
 import {aiDemoSignalMirrorScope,type AiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {forexWeekendEntryAllowed} from './forex-weekend-policy.ts';
 import {immutableAiManagement,aiManagementForOpportunity,aiTime,canonicalAiValue,validateAiOpportunityPlan,verifyAiOpportunityPlanHash,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
@@ -121,6 +122,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   out.reasons.push(...profileReasons);
   let sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
   if(plan.decision){
+   if(mirror&&(quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps)throw Error('AI_DEMO_SPREAD_LIMIT');
    if(plan.decision.schema!=='bybit-decision/v1'||(provider!=='BYBIT'&&!binanceMirror)||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
       (quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps||plan.track==='SWING'&&(scope.accountMode!=='PERSONAL'||x.ai_program?.swing_enabled!==true))
     throw Error('AI_BYBIT_EXECUTION_INELIGIBLE');
@@ -162,6 +164,8 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   // Source levels remain immutable. A price-domain mapping permits comparison, never target rewriting.
   const riskPerPriceUnit=spec.kind==='MT5'?spec.tick_value_account_currency/spec.tick_size:spec.contract_multiplier*(spec.quote_to_account_conversion??(spec.account_currency===spec.quote_currency?1:NaN));
   if(!positive(riskPerPriceUnit))throw Error('AI_PROVIDER_VALUATION_REQUIRED');
+  const ladder=mirror&&spec.kind==='CRYPTO'?demoDepthWindow(plan,mirror.provider,quote.demoDepth,quote.bid,quote.ask,now):null;
+  if(ladder)cost.costPerQuantity+=ladder.slippage*riskPerPriceUnit;
   const perQuantity=slDistance*riskPerPriceUnit+cost.costPerQuantity,step=(spec.kind==='MT5'?spec.lot_step:spec.quantity_step)*aiExitQuantityMultiplier(plan),minQty=spec.kind==='MT5'?spec.minimum_lot:spec.minimum_quantity,notionalPerQuantity=price*(spec.kind==='MT5'?spec.contract_size:spec.contract_multiplier)*(spec.quote_to_account_conversion??(spec.account_currency===spec.quote_currency?1:NaN));
   const minEntryNotional=spec.kind==='MT5'?0:spec.minimum_notional*(spec.quote_to_account_conversion??1),minExit=Number(cost.minimumClosingQuantity),minExitNotional=Number(cost.minimumClosingNotionalAmount);
   if(!positive(step)||!positive(notionalPerQuantity)||![minExit,minExitNotional].every(n=>finite(n)&&n>=0))throw Error('AI_WHOLE_PLAN_PROVIDER_MINIMUMS_REQUIRED');
@@ -176,12 +180,11 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   let maxMargin=c.free_margin-reserved.margin,maxNotional=spec.kind==='CRYPTO'?spec.maximum_notional*(spec.quote_to_account_conversion??1):c.balance*Number(x.policy.max_leverage_allowed),maxPositions=capacity.maximumPositions,maxLeverage=Math.min(x.policy.max_leverage_allowed,spec.maximum_leverage);
   if(mirror&&spec.kind==='CRYPTO')maxLeverage=Math.min(maxLeverage,cost.bracketMaximumLeverage);
   if(mirror&&spec.kind==='CRYPTO'&&plan.market==='crypto'){
-   // Size before signing the plan. Leave half the visible side for book
-   // movement unless the smallest valid entry and exits need more. The
-   // allocator still rounds down and dispatch checks the entire size again.
+   // A synchronized ladder bounds the complete intended market order.
+   // A single ticker alone cannot establish deeper liquidity.
    const depth=plan.side==='buy'?quote.askSize:quote.bidSize;
-   if(!positive(depth)||!positive(minimum)||depth<minimum)throw Error('AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT');
-   const available=Math.max(minimum,depth/2);
+   if(!positive(depth)||!positive(minimum)||(ladder?.size??depth)<minimum)throw Error('AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT');
+   const available=ladder?.size??depth;
    maxNotional=Math.min(maxNotional,available*notionalPerQuantity);
   }
   if(scope.accountMode==='PERSONAL'){
@@ -208,7 +211,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
    maxLeverage=leverage;
    // Keep the cost reserve outside initial margin. Existing affordability,
    // whole-lot, bracket, liquidity and protection checks can only reduce size.
-   const margin=free*0.03;
+   const margin=demoMarginTarget(free,binanceMirror?quote.demoUsdcReference:0);
    maxNotional=Math.min(maxNotional,margin*leverage);
    if(minimum*notionalPerQuantity>margin*leverage+1e-9)
     throw Error('AI_DEMO_MARGIN_BELOW_WHOLE_PLAN_MINIMUM');

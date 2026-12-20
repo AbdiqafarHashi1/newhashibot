@@ -7,12 +7,14 @@ import type {AiOpportunityManagement} from './ai-opportunity-contract.ts';
 export function intradayExit(c:StrategyCandidate,a:StrategyAdmission):{tp1:number;tp2:number;management:AiOpportunityManagement}{
  const full={tp1:c.tp1,tp2:c.tp2,management:{...c.management}};
  const tick=a.evidence?.quote.tickSize,entry=a.entryPrice,cost=a.modeledCostPerUnit;
- if(c.market!=='crypto'||c.track!=='INTRADAY'||c.source.source!=='BYBIT_LINEAR_KLINES'||
+ if(c.market!=='crypto'||(c.track!=='INTRADAY'&&c.evidence.spacingModel!=='range-wick/v1')||c.source.source!=='BYBIT_LINEAR_KLINES'||
     !a.eligible||!tick||tick<=0||!entry||cost===null||a.entryHigh===null||a.entryLow===null)return full;
  const sign=c.side==='buy'?1:-1,risk=sign*(c.referenceEntry-c.stop);
  const final=sign*(c.tp2-c.referenceEntry);
  if(!(risk>0&&final>=2*risk))return full;
- const units=(c.referenceEntry+c.tp2)/(2*tick);
+ // Bank earlier on a fast scalp. Give a swing longer to develop.
+ const fraction=c.track==='SCALP'?0.45:c.track==='SWING'?0.6:0.5;
+ const units=(c.referenceEntry+(c.tp2-c.referenceEntry)*fraction)/tick;
  // Nearest tick, ties upwards. Both base inputs are native prices.
  const tp1=Number((Math.floor(units+0.5+1e-8)*tick).toPrecision(14));
  if(!(sign*(tp1-c.referenceEntry)>=risk&&sign*(c.tp2-tp1)>0&&
