@@ -350,13 +350,16 @@ function protectedDemoInventory(){
 }
 test('approved Bybit demo reads signed protection for another open symbol instead of the compact display rows',()=>{
   const x=protectedDemoInventory(), r=assembleFlatBybitEvidence(x,NOW);
+  assert.ok('ai_evidence' in r);
   assert.equal(r.pending_orders,3);
   assert.equal(r.ai_evidence?.pendingEntryOrders,0);
   assert.equal(r.ai_evidence?.unrecognizedOrders,0);
   assert.equal(r.account_context.open_positions[0].symbol,'AVAXUSDT');
   assert.equal(r.account_context.open_positions[0].open_risk_amount,10.2);
   delete x.trackedOrders[0].tp1_order_id;
-  assert.equal(assembleFlatBybitEvidence(x,NOW).ai_evidence?.unrecognizedOrders,1);
+  const unknown=assembleFlatBybitEvidence(x,NOW);
+  assert.ok('ai_evidence' in unknown);
+  assert.equal(unknown.ai_evidence?.unrecognizedOrders,1);
   delete x.demoApproval;
   assert.throws(()=>assembleFlatBybitEvidence(x,NOW),/AI_UNIQUE_NATIVE_ORDER_REQUIRED/);
 });
