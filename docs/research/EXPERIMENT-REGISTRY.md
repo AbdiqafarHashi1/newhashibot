@@ -1,4 +1,8 @@
 # Mission 1 experiment registry
+## 2026-12-20 — Scalp room and Binance recovery
+
+[Protocol, results and next checks](../releases/SCALP-AND-RECOVERY.md) cover an earlier crypto pullback with a rolling range stop, bounded spread rechecks and source-separated Binance recovery ordering. Development evidence is limited and sensitive to slippage.
+
 ## 2026-12-20 — Public feed pacing and additional retests
 
 [Verification and next checks](../releases/ADDITIVE-RETESTS.md) cover immutable candidate replay, two additional entries, bounded rechecks and provider diagnostics.

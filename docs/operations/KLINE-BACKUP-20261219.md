@@ -1,5 +1,9 @@
 # Kline backup audit and release boundary — 19 December 2026
 
+## 20 December update
+
+The [recovery scanner](../releases/SCALP-AND-RECOVERY.md) can now screen missing crypto symbols on approved Binance USD-M data and prioritize the next native reads in the same slot. The original 19 December audit below predates this separate, read-only use. Bybit-origin publication and monitoring still require Bybit evidence.
+
 ## Actual publishing path
 
 `market-scanner` calls `discoverStrategyGptOpportunities`. Its 5m, 15m and 1h
