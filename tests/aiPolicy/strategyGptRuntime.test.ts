@@ -32,6 +32,9 @@ function bars(frame:keyof typeof W,asOf:number,forex=false):Bar[]{
  const closed=Math.floor(asOf/W[frame])*W[frame];
  const rows=Array.from({length:60},(_,i)=>({at:closed-(59-i)*W[frame],open:100,high:101,low:99,close:100,volume:100}));
  const put=(i:number,open:number,high:number,low:number,close:number)=>Object.assign(rows[i],{open,high,low,close});
+ // The measured range spans a real low, with narrower interior candles.
+ // A candle as large as the full range on every bar no longer has room after costs.
+ if(!forex){for(let i=0;i<56;i++)rows[i].low=99.6;rows[47].low=99;}
  put(56,100.7,101.6,100.6,101.4);put(57,101.4,101.7,101.1,101.6);put(58,101.6,101.7,101.2,101.5);put(59,101.1,101.6,100.95,101.4);
  if(forex)rows.forEach(b=>{for(const field of ['open','high','low','close'] as const)b[field]=1+b[field]/1000;});
  return rows;

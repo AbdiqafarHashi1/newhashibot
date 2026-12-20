@@ -14,7 +14,7 @@ export interface AiOpportunityState {
 export interface AiOpportunityEvent {id:string;opportunityId:string;planHash:string;type:AiOpportunityEventType;at:string;price:number|null;reason:string;stateVersion:number}
 export interface AiOpportunityFeed {
  identity:string;provider:string;priceBasis:string;sourceSymbol:string;
- firstMinuteHit?:{parentEnd:number;minuteEnd:number;entryAt:number;type:'SL'|'TP1'};
+ entryMinutes?:{parentEnd:number;entryAt:number;ranges:readonly Pick<Bar,'high'|'low'|'close'>[]};
  book?:BybitBook;bars:readonly Bar[];observedAt:string;currentOpen?:{openedAt:string;price:number};error?:string|null;
 }
 /** Actual source bid/ask, with its original observation time. No Bybit market
@@ -196,20 +196,27 @@ export function advanceAiOpportunity(plan:AiOpportunityPlan,previous:AiOpportuni
    // An immediate entry is mid-candle. Its first bar can contain pre-entry extrema.
    // Without validated finer candles only the close is unambiguously later.
    const partial=plan.decision?.entryKind==='IMMEDIATE'&&bar.at-w<aiTime(state.entryObservedAt);
-   const minute=feed.firstMinuteHit;
-   const refined=partial&&plan.management.kind==='FULL_TARGET'&&minute&&minute.parentEnd===bar.at&&
-    minute.entryAt===aiTime(state.entryObservedAt)&&minute.minuteEnd>minute.entryAt&&minute.minuteEnd<=bar.at&&minute.minuteEnd%60000===0
-    ?(minute.type==='SL'?plan.stop:plan.tp1):null;
-   const price=refined!==null&&refined>=bar.low&&refined<=bar.high?refined:bar.close;
-   const high=partial?price:bar.high,low=partial?price:bar.low;
-   const protectedStop=state.tp1Reached&&plan.management.breakEvenAfterTp1?state.entryPrice!:plan.stop;
-   if(sign===1?low<=protectedStop:high>=protectedStop){close('CLOSED',state.tp1Reached&&plan.management.breakEvenAfterTp1?'BREAK_EVEN':'SL',bar.at,protectedStop,'Observed bar reached protection; adverse milestone takes precedence when ordering is ambiguous.');break;}
-   if(!state.tp1Reached&&(sign===1?high>=plan.tp1:low<=plan.tp1)){
-    state.tp1Reached=true;state.tp1ReachedAt=iso(bar.at);
-    if(plan.management.kind==='FULL_TARGET'){close('CLOSED','TP1',bar.at,plan.tp1,'Full declared price target observed.');break;}
-    event('TP1',bar.at,plan.tp1,'First declared price target observed; runner retains the source management.');
+   const slice=feed.entryMinutes;
+   const ranges=!partial?[bar]:slice&&slice.parentEnd===bar.at&&slice.entryAt===aiTime(state.entryObservedAt)&&
+    slice.ranges.length===Math.ceil((bar.at-slice.entryAt)/60000)&&slice.ranges.at(-1)?.close===bar.close&&
+    slice.ranges.every(m=>m.low>=bar.low&&m.high<=bar.high&&m.low<=m.close&&m.close<=m.high)
+    ?slice.ranges:[{high:bar.close,low:bar.close,close:bar.close}];
+   for(const {high,low,close:finish} of ranges){
+    const protectedStop=state.tp1Reached&&plan.management.breakEvenAfterTp1?state.entryPrice!:plan.stop;
+    if(sign===1?low<=protectedStop:high>=protectedStop){close('CLOSED',state.tp1Reached&&plan.management.breakEvenAfterTp1?'BREAK_EVEN':'SL',bar.at,protectedStop,'Observed bar reached protection. Adverse milestone takes precedence when ordering is ambiguous.');break;}
+    if(!state.tp1Reached&&(sign===1?high>=plan.tp1:low<=plan.tp1)){
+     state.tp1Reached=true;state.tp1ReachedAt=iso(bar.at);
+     if(plan.management.kind==='FULL_TARGET'){close('CLOSED','TP1',bar.at,plan.tp1,'Full declared price target observed.');break;}
+     event('TP1',bar.at,plan.tp1,'First declared price target observed. Runner retains the source management.');
+    }
+    if(state.tp1Reached&&(sign===1?high>=plan.tp2:low<=plan.tp2)){close('CLOSED','TP2',bar.at,plan.tp2,'Second declared price target observed.');break;}
+    // On a TP1 minute, the wick may predate TP1 but a return by the
+    // minute close is unambiguously later. Do not infer a provider fill.
+    if(partial&&state.tp1Reached&&plan.management.breakEvenAfterTp1&&sign*(finish-state.entryPrice!)<=0){
+     close('CLOSED','BREAK_EVEN',bar.at,state.entryPrice!,'Entry price revisited after the first target.');break;
+    }
    }
-   if(state.tp1Reached&&(sign===1?high>=plan.tp2:low<=plan.tp2)){close('CLOSED','TP2',bar.at,plan.tp2,'Second declared price target observed.');break;}
+   if(terminal(state))break;
    if(bar.at>=aiTime(state.confirmedAt)+plan.maxHoldBars*w){close('CLOSED','TIMEOUT',bar.at,bar.close,'Declared holding horizon reached at an observed close.');break;}
   }
  }

@@ -14,8 +14,8 @@ const number=(raw:unknown)=>{
  * signal reporting time. An unreadable slice cannot assert a win or loss. */
 export async function entryWindowFeed(plan:AiOpportunityPlan,state:AiOpportunityState,feed:AiOpportunityFeed,
  queue:Pick<PublicMarketQueue,'read'>,clock:()=>number):Promise<AiOpportunityFeed>{
- if(feed.error||state.status!=='ACTIVE'||plan.market!=='crypto'||plan.management.kind!=='FULL_TARGET'||
-   plan.decision?.entryKind!=='IMMEDIATE'||!['5m','15m'].includes(plan.timeframe)||
+ if(feed.error||state.status!=='ACTIVE'||plan.market!=='crypto'||
+   plan.decision?.entryKind!=='IMMEDIATE'||!['5m','15m','1h'].includes(plan.timeframe)||
    plan.source.source!==BYBIT_SOURCE||feed.provider!=='BYBIT'||feed.identity!==BYBIT_IDENTITY||
    feed.priceBasis!==BYBIT_BASIS||feed.sourceSymbol!==plan.sourceSymbol)return feed;
  const width=AI_FRAME_MS[plan.timeframe],start=aiTime(state.lastClosedAt),end=start+width,entered=aiTime(state.entryObservedAt);
@@ -38,14 +38,12 @@ export async function entryWindowFeed(plan:AiOpportunityPlan,state:AiOpportunity
   });
   if(minutes[0].open!==parent.open||minutes[count-1].close!==parent.close||
     Math.min(...minutes.map(m=>m.low))!==parent.low||Math.max(...minutes.map(m=>m.high))!==parent.high)throw Error('PARENT_MISMATCH');
-  for(const m of minutes){
-   if(m.at+minute<=entered)continue;
-   // For the minute containing the quote only its close is definitely later.
-   const low=m.at<entered?m.close:m.low,high=m.at<entered?m.close:m.high;
-   const stop=plan.side==='buy'?low<=plan.stop:high>=plan.stop;
-   const target=plan.side==='buy'?high>=plan.tp1:low<=plan.tp1;
-   if(stop||target)return {...feed,firstMinuteHit:{parentEnd:end,minuteEnd:m.at+minute,entryAt:entered,type:stop?'SL':'TP1'}};
-  }
-  return feed;
+  // Keep chronological slices for a runner that reaches two milestones
+  // in the same parent candle. Never use wicks from a minute already open
+  // at entry. Only its close is known to follow the quote.
+  const ranges=minutes.filter(m=>m.at+minute>entered).map(m=>({
+   high:m.at<entered?m.close:m.high,low:m.at<entered?m.close:m.low,close:m.close,
+  }));
+  return {...feed,entryMinutes:{parentEnd:end,entryAt:entered,ranges}};
  }catch{return {...feed,error:'BYBIT_ENTRY_WINDOW_UNAVAILABLE'};}
 }

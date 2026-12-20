@@ -64,7 +64,7 @@ for (const venue of ['BYBIT','BINANCE'] as const) {
   Object.assign(x.ai_evidence.quote,{bidSize:3000,askSize:2.001});
   const result=await authorize(f),d=result.p_decision,pos=d.executionIntent?.positionPlan;
   assert.ok(pos,JSON.stringify(d.reasonCodes));
-  assert.equal(pos.quantity,1);
+  assert.equal(pos.quantity,2);
   assert.ok(pos.expected_risk_amount<baseline.p_decision.executionIntent.positionPlan.expected_risk_amount);
   assert.equal(d.aiAdmission.capital.maximumRiskAmount,baseline.p_decision.aiAdmission.capital.maximumRiskAmount);
   assert.equal(pos.leverage,5);
@@ -95,11 +95,11 @@ for (const venue of ['BYBIT','BINANCE'] as const) {
   Object.assign(x.strategy_plan.risk_proposal,{initial_stop:p.stop,tp1:p.tp1,tp2:p.tp2,proposed_risk_reward:1.5});
   Object.assign(x.ai_evidence.quote,{bidSize:3.345,askSize:1000});
   const result=await authorize(f);
-  assert.equal(result.p_decision.executionIntent?.positionPlan.quantity,1.672,JSON.stringify(result.p_decision.reasonCodes));
+  assert.equal(result.p_decision.executionIntent?.positionPlan.quantity,3.345,JSON.stringify(result.p_decision.reasonCodes));
   assert.equal(result.p_execution_plan.ai_management.kind,'FULL_TARGET');
   x.ai_evidence.quote.bidSize=0.06;
   const small=await authorize(f);
-  assert.equal(small.p_decision.executionIntent?.positionPlan.quantity,0.05,JSON.stringify(small.p_decision.reasonCodes));
+  assert.equal(small.p_decision.executionIntent?.positionPlan.quantity,0.06,JSON.stringify(small.p_decision.reasonCodes));
   x.ai_evidence.quote.bidSize=0.049;
   assert.equal((await authorize(f)).p_execution_plan,null);
  });
@@ -145,6 +145,19 @@ for(const venue of ['BYBIT','BINANCE'] as const) test(venue+' uses 3% free margi
  const smaller=(await authorize(f)).p_decision.executionIntent.positionPlan;
  assert.equal(smaller.leverage,5);
  assert.ok(smaller.required_margin<=30&&smaller.required_margin>29.9);
+ Object.assign(x.ai_evidence.quote,{bid:99.99,ask:100,bidSize:4,askSize:0.5,demoUsdcReference:1000,
+  demoDepth:{provider:venue,symbol:p.sourceSymbol,time:Date.parse(NOW),bids:[[99.99,4]],asks:[[100,0.5],[100.01,4]]}});
+ const deep=await authorize(f),choice=deep.p_decision;
+ assert.ok(choice.executionIntent,JSON.stringify(choice.reasonCodes));
+ const expected=venue==='BINANCE'?300:150;
+ assert.equal(choice.aiAdmission.capital.maximumNotionalAmount,expected);
+ assert.equal(choice.executionIntent.positionPlan.quantity,expected/100);
+ x.ai_admission=choice.aiAdmission;
+ assert.doesNotThrow(()=>currentAccountAdoptionTruth(x,deep.p_execution_plan,Date.parse(NOW)));
+ delete x.ai_admission;
+ x.ai_evidence.quote.demoDepth.time-=5100;
+ const stale=await authorize(f);
+ assert.equal(stale.p_decision.executionIntent.positionPlan.quantity,0.5);
  x.ai_evidence.cost.bracketMaximumLeverage=4;
  assert.ok((await authorize(f)).p_decision.reasonCodes.includes('AI_DEMO_FIVE_X_UNAVAILABLE'));
  assert.equal(r.p_execution_plan.strategy_plan.risk_proposal.initial_stop,99.8);

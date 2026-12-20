@@ -254,6 +254,8 @@ test('the server verifies the exact intraday half exit and preserves the origina
   assert.deepEqual(plan.management,{kind:'TP1_THEN_RUNNER',tp1Fraction:0.5,breakEvenAfterTp1:true});
   const valid=async(value:unknown)=>(await row(db,"select hashibot_private.strategy_gpt_plan_receipt_valid($1,false) ok",[JSON.stringify(value)])).ok;
   assert.equal(await valid(plan),true);
+  await db.exec(await readFile('supabase/migrations/20261220010000_strategy_track_spacing.sql','utf8'));
+  assert.equal(await valid(plan),true,'legacy intraday plans survive the spacing upgrade');
   for(const change of [{tp1:plan.tp1+0.001},{tp2:plan.tp2+1},{stop:plan.stop+0.01},
    {management:{...plan.management,tp1Fraction:0.2}},{management:{...plan.management,breakEvenAfterTp1:false}},
    {decision:{...plan.decision,rewardR:100}}])assert.equal(await valid({...plan,...change}),false);
