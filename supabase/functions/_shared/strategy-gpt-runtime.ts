@@ -36,7 +36,8 @@ export interface StrategyGptPass {
  status:'OFF'|'HELD'|'COMPLETE';reason?:string;created:number;confirmed:number;candidates:number;candles:number;
  binanceRecovery?:{checked:number;patterns:number;prioritized:number;status:string};
  market?:{calls:Record<string,number>;limit:string|null;sharedQuotes:number;priceChecks:number;recovered:number};
- coverage:{requested:number;available:number;failed:string[]};holds:Record<string,number>;context:{state:string;reason?:string;paidAttempted?:boolean};
+ coverage:{requested:number;available:number;failed:string[];feeds?:{crypto:number;forex:number;zeroAtr:string[]}};
+ holds:Record<string,number>;context:{state:string;reason?:string;paidAttempted?:boolean};
 }
 /** One new quote may rescue a near miss. The old range and the new
  * economics must both pass. Nothing reopens a closed or expired setup. */
@@ -244,16 +245,34 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const observations=loaded.flatMap(x=>x.value.observation?[x.value.observation]:[]);
   out.candles=loaded.reduce((n,x)=>n+x.value.feed.bars.length,0);
   out.coverage.available=new Set(observations.map(o=>o.sourceSymbol)).size;
-  out.coverage.failed.push(...loaded.filter(x=>x.value.error).map(x=>x.row.symbol+':'+x.frame+':'+x.value.error));
+  // A genuine flat Forex history can still track a position. Only classify
+  // a rejected 5m observation as quiet when all fourteen true ranges are zero.
+  const scanned={crypto:new Set<string>(),forex:new Set<string>()},zeroAtr:string[]=[];
+  const failed=new Set<AiRosterRow>();
+  for(const {row,frame,value:{feed,error,observation}} of loaded){
+   if(observation)scanned[row.market].add(row.symbol);
+   if(!error)continue;
+   if(error==='BYBIT_OBSERVATION_INVALID'&&row.market==='forex'&&frame==='5m'&&!feed.error&&
+      feed.provider==='BYBIT'&&feed.identity===BYBIT_IDENTITY&&feed.sourceSymbol===row.source_symbol&&feed.bars.length>=15){
+    const prior=feed.bars.slice(-15),last=Math.floor(Date.parse(feed.observedAt)/300000)*300000;
+    if(prior.every((b,i)=>b.at===last-(14-i)*300000&&
+       (i===0||(b.high===prior[i-1].close&&b.low===prior[i-1].close)))){
+     scanned.forex.add(row.symbol);zeroAtr.push(row.symbol+':5m');hold('BYBIT_ZERO_ATR');
+     continue;
+    }
+   }
+   failed.add(row);out.coverage.failed.push(row.symbol+':'+frame+':'+error);
+  }
+  out.coverage.feeds={crypto:scanned.crypto.size,forex:scanned.forex.size,zeroAtr};
   if(native.length&&!nativeFailure){if(observations.some(o=>o.source===BYBIT_SOURCE))queue.healthy(Math.max(...observations.filter(o=>o.source===BYBIT_SOURCE).map(o=>o.closedAt)));
-   await result(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:{BYBIT:{...queue.receipt,status:out.coverage.failed.length?'DEGRADED':queue.healthyStatus()}}}),'AI_MARKET_RECEIPT_FAILED');
+   await result(db.rpc('save_ai_market_context',{p_windows:windows.changed,p_health:{BYBIT:{...queue.receipt,status:out.coverage.failed.length||queue.receipt.reason?'DEGRADED':queue.healthyStatus()}}}),'AI_MARKET_RECEIPT_FAILED');
    // Fresh entry books are read after the candle checkpoint. Flush their
    // failures even if a later admission/context operation exits early. Only
    // unsaved calls count again; the atomic database merge retains other holds.
    saveLateMarketReceipt=createBybitMarketReceiptCheckpoint(db,queue,()=>out.coverage.failed.length||queue.receipt.reason?'DEGRADED':queue.healthyStatus());
   }
   if(!nativeFailure&&market?.rights?.BINANCE===true&&out.coverage.failed.length&&queue.receipt.reason){
-   const missing=native.filter(r=>loaded.some(x=>x.row===r&&x.value.error));
+   const missing=native.filter(r=>failed.has(r));
    backupWork=scanBinanceRecovery({licensed:true,primary:queue.receipt,prior:market.health?.BINANCE,
     rows:missing,tracks,now,clock,fetcher:options.fetcher??fetch}).then(async receipt=>{
      if(!receipt)return;
