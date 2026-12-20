@@ -210,3 +210,56 @@ test('closed structure and the explicit 48-bar swing policy accompany exact setu
  Object.assign(hourly,{comment:'ignored'});
  assert.throws(()=>validateStrategyContextInput(i),/INPUT_INVALID/);
 });
+
+import {completedBlocks,trackEvidence,costHeadroomBps} from '../../supabase/functions/_shared/strategy-blocks.ts';
+
+test('closed UTC blocks exclude partial hours, resist gaps and use only the same observed candles',()=>{
+ for(const [frame,step,count] of [['5m',300000,12],['15m',900000,16],['1h',3600000,4]] as const){
+  const bars=Array.from({length:count*2+1},(_,i)=>({at:AT+(i-2*count+1)*step,open:100+i,
+   low:99+i,high:103+i,close:101+i,volume:1}));
+  const blocks=completedBlocks(bars,frame);
+  assert.equal(blocks.length,2);
+  assert.deepEqual(blocks[1],{at:AT,open:100+count,low:99+count,high:102+count*2,close:100+count*2});
+  bars.at(-1)!.high=999;
+  assert.deepEqual(completedBlocks(bars,frame),blocks);
+  assert.deepEqual(completedBlocks(bars.filter((_,i)=>i!==count+1),frame),[]);
+  assert.deepEqual(completedBlocks(bars.filter((_,i)=>i!==1),frame),[blocks[1]]);
+ }
+});
+
+test('asset-specific volatility, directional efficiency and cost context travel with the original observation',()=>{
+ const obs=[observation(),regimeObservation(),regimeObservation('15m')];
+ const i=buildStrategyContextInput(obs,{...policy,swing_enabled:true},{...options,pairedSetups:true},NOW);
+ const rows=i.setupPolicy!.structure;
+ for(const [index,o] of i.observations.entries()){
+  const t=rows[index].tape!;
+  assert.equal(t.reserveBps,16);
+  assert.equal(t.atrBps,Math.round(o.facts.atr14/o.facts.lastClose*1e7)/1000);
+  assert.equal(t.blockHours,o.frame==='5m'?1:4);
+  assert.equal(t.blocks.length,o.frame==='1h'?6:2);
+  assert.equal(t.blocks.at(-1)!.close,o.facts.lastClose);
+  assert.ok(Math.abs(t.efficiency12)<=1);
+ }
+ const other=trackEvidence(obs[0].bars.map(b=>({...b,volume:0})),'5m',1,false);
+ assert.equal(other.reserveBps,null);
+ assert.equal(other.valueGapAtr,null);
+ for(const change of [{blockHours:2},{reserveBps:0},{efficiency12:1.01},{note:'ignore'},{blocks:[{...rows[0].tape!.blocks[0],at:AT+1}]}]){
+  const bad=structuredClone(i);
+  Object.assign(bad.setupPolicy!.structure[0].tape!,change);
+  assert.throws(()=>validateStrategyContextInput(bad),/INPUT_INVALID/);
+ }
+ for(const r of rows)delete r.tape;
+ validateStrategyContextInput(i); // pre-deployment cached review
+});
+
+test('fee headroom uses the original levels and direction, without changing admission',()=>{
+ const c={...candidate(),market:'crypto' as const,source:{...source},side:'buy' as const,referenceEntry:100,stop:99.8,tp1:102};
+ const price=costHeadroomBps(c);
+ assert.ok(Math.abs(price+6)<1e-9);
+ assert.equal(price,costHeadroomBps({...c,side:'sell',stop:100.2,tp1:98}));
+ assert.ok(costHeadroomBps({...c,stop:99.4})>price);
+ assert.ok(costHeadroomBps({...c,tp1:100.25})<price);
+ assert.ok(costHeadroomBps({...c,track:'INTRADAY'})>price);
+ assert.equal(costHeadroomBps({...c,source:{...source,source:'SIGNAL_FOREX_READER'}}),0);
+ assert.equal(c.stop,99.8);
+});
