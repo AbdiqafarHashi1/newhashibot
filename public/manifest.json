@@ -2,7 +2,11 @@
   "name": "Hashibot",
   "short_name": "Hashibot",
   "description": "Professional Trading Platform & Market Intelligence — Real-time AI Signals, Multi-Asset Execution, and Risk Management",
+  "id": "/",
   "start_url": "/",
+  "related_applications": [
+    { "platform": "webapp", "url": "/manifest.json", "id": "https://hashibot.app/" }
+  ],
   "scope": "/",
   "display": "standalone",
   "display_override": [

@@ -21,7 +21,7 @@ function StatusDot({ active }: { active: boolean }) {
 
 export default function Account() {
   const { displayProfile: profile, subject: user } = usePreviewViewer();
-  const { isInstalled, promptInstall } = usePWA();
+  const { isInstalled, standalone, canInstall, canRestore, mirror, promptInstall, restoreOffer } = usePWA();
   const [sub, setSub] = useState<CustomerSubscription | null>(null);
 
   const [latestRequest, setLatestRequest] = useState<AccessRequest | null>(null);
@@ -115,31 +115,32 @@ export default function Account() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-sm text-white">Native Mobile App</h3>
+                  <h3 className="font-semibold text-sm text-white">HashiBot app</h3>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 text-[10px] font-bold uppercase tracking-wider">
                     <Sparkles size={9} /> PWA
                   </span>
                 </div>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  {isInstalled 
-                    ? 'Running in standalone native application mode with offline caching'
-                    : 'Install to your home screen for instant trading alerts, offline shell, and notch-safe fullscreen'}
+                  {standalone ? 'This app checks for updates when you return and while it’s open.'
+                    : isInstalled ? 'Open HashiBot from your home screen. Updates are automatic.'
+                    : mirror ? 'Use hashibot.app to install a single copy.'
+                    : canInstall ? 'Add HashiBot to your home screen. Updates are automatic.'
+                    : 'If you already have the icon, open it from your home screen. Otherwise check your browser’s install menu.'}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-zinc-800/80 mt-3">
-            <div className="flex items-center gap-2 text-xs">
-              <span className={`w-2 h-2 rounded-full ${isInstalled ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]' : 'bg-blue-400 animate-pulse'}`} />
-              <span className="text-zinc-300 font-mono text-[11px]">
-                {isInstalled ? 'STATUS: INSTALLED & ACTIVE' : 'STATUS: READY FOR INSTALL'}
-              </span>
-            </div>
-
-            {!isInstalled && (
+          <div className="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-zinc-800/80 mt-3">
+            <span className="text-xs text-zinc-300">
+              {standalone ? 'App active' : isInstalled ? 'Already added' : canInstall ? 'Ready to install' : 'Browser mode'}
+            </span>
+            {mirror && !isInstalled && <a className="text-xs text-blue-300 underline" href="https://hashibot.app/">Visit hashibot.app</a>}
+            {canRestore && <button type="button" className="text-xs text-blue-300 underline" onClick={restoreOffer}>Removed the app?</button>}
+            {canInstall && (
               <button
-                onClick={() => promptInstall()}
+                type="button"
+                onClick={promptInstall}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-medium text-xs transition-colors shadow-md shadow-blue-600/20"
               >
                 <Download size={13} />

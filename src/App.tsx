@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PWAProvider } from './contexts/PWAContext';
 import { PWAInstallBanner } from './components/pwa/PWAInstallBanner';
 import { IOSInstallGuideModal } from './components/pwa/IOSInstallGuideModal';
-import { PWAUpdateToast } from './components/pwa/PWAUpdateToast';
 import { RequireAuth, RequireAdmin } from './components/guards/RequireAuth';
 import { ScrollToAnchor } from './components/common/ScrollToAnchor';
 
@@ -265,7 +264,7 @@ function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </Suspense>
-          {!isOwnerPreview() && <><PWAUpdateToast /><PWAInstallBanner /><IOSInstallGuideModal /></>}
+          {!isOwnerPreview() && <><PWAInstallBanner /><IOSInstallGuideModal /></>}
         </PWAProvider>
       </AuthProvider>
     </BrowserRouter>

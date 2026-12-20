@@ -2,12 +2,12 @@
  * HashiBot Advanced Progressive Web App Service Worker
  * Strategy:
  *  - Navigation / HTML: Network-First with Cache fallback & offline shell
- *  - Static Assets (JS, CSS, fonts, icons, manifest): Cache-First with Network fallback & revalidation
+ *  - Static Assets (JS, CSS, fonts, icons): Cache-First with Network fallback & revalidation
  *  - API / Backend calls (Supabase, Websockets, external APIs): Always Network (never stale cache)
  *  - Auto-purge of stale cache versions on upgrade
  */
 
-const CACHE_VERSION = 'hashibot-pwa-v1.0.2';
+const CACHE_VERSION = 'hashibot-pwa-v1.0.3';
 const STATIC_CACHE_NAME = `hashibot-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE_NAME = `hashibot-dynamic-${CACHE_VERSION}`;
 
@@ -92,14 +92,6 @@ self.addEventListener('activate', (event) => {
         );
       })
       .then(() => self.clients.claim())
-      .then(() => {
-        // Broadcast update event to active browser tabs if needed
-        return self.clients.matchAll().then((clients) => {
-          clients.forEach((client) => {
-            client.postMessage({ type: 'PWA_UPDATED', version: CACHE_VERSION });
-          });
-        });
-      })
   );
 });
 
@@ -115,14 +107,20 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   // Bypass cache for external APIs, Supabase auth/data, and non-http schemes
-  if (!url.protocol.startsWith('http') || shouldBypassCache(url)) {
+  if (url.origin !== self.location.origin || !url.protocol.startsWith('http') || shouldBypassCache(url)) {
+    return;
+  }
+
+  // Installed launches and metadata checks must revalidate with the host.
+  if (url.pathname === '/manifest.json') {
+    event.respondWith(fetch(request, { cache: 'no-cache' }).catch(() => caches.match(request)));
     return;
   }
 
   // Strategy A: Navigation / HTML Page Requests (Network First with Cache Fallback)
   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((networkResponse) => {
           // If valid response, update the dynamic cache with fresh HTML
           if (networkResponse && networkResponse.ok) {
@@ -135,7 +133,8 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(async () => {
           // Offline: Fall back to cached HTML or app shell
-          const cachedPage = await caches.match(request);
+          const current = await caches.open(DYNAMIC_CACHE_NAME);
+          const cachedPage = await current.match(request) || await caches.match(request);
           if (cachedPage) return cachedPage;
 
           const cachedShell = await caches.match('/index.html');

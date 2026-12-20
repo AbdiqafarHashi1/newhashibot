@@ -1,6 +1,7 @@
 // Compare the loaded document with the deployed build, including installed PWAs.
 // Never retain form values or send any account data to the version endpoint.
 export function watchWebRelease() {
+  if (document.documentElement.hasAttribute('data-owner-preview')) return;
   const current = document.querySelector<HTMLMetaElement>('meta[name="hashibot-web-release"]')?.content;
   if (!current || !/^[a-f0-9]{24}$/.test(current)) return;
   const dirty = new Set<Element>();
@@ -38,8 +39,8 @@ export function watchWebRelease() {
     reloading = true;
     window.location.reload();
   };
-  async function check() {
-    if (checking || reloading || document.hidden || !navigator.onLine || Date.now()-lastPoll < 10000) return;
+  async function check(force = false) {
+    if (checking || reloading || document.hidden || !navigator.onLine || (!force && Date.now()-lastPoll < 10000)) return;
     checking = true;
     pending = '';
     lastPoll = Date.now();
@@ -70,8 +71,14 @@ export function watchWebRelease() {
   }
   for (const type of ['input','change']) document.addEventListener(type,edit,true);
   for (const type of ['keydown','pointerdown','submit']) document.addEventListener(type,interact,true);
-  for (const type of ['online','pageshow','focus']) window.addEventListener(type,check);
-  document.addEventListener('visibilitychange',check);
+  // A suspended home-screen app may resume without a navigation. Mobile
+  // browsers pause its timers, so verify again on return and worker changes.
+  const resume = () => void check(true);
+  window.addEventListener('focus', () => void check());
+  window.addEventListener('pageshow', event => void check(event.persisted));
+  window.addEventListener('online', resume);
+  document.addEventListener('visibilitychange', resume);
+  navigator.serviceWorker?.addEventListener('controllerchange', resume);
   window.setInterval(check,60000);
   window.setInterval(refresh,3000);
   void check();
