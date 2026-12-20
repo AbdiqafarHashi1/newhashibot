@@ -56,6 +56,31 @@ test('only proven terminal demo rejections release reservations after fresh flat
   const rangeMigration=readFileSync('supabase/migrations/20261220022600_demo_unclaimed_range_reservation.sql','utf8');
   await db.exec(rangeMigration);
   await db.exec(rangeMigration);
+  // Reproduce the production invoker permissions instead of relying on
+  // the fixture owner's ability to call private helpers.
+  await db.exec(`
+   create role anon;create role authenticated;create role service_role;
+   grant usage on schema auth,hashibot_private to service_role;
+   grant select on all tables in schema public to service_role;
+   grant update on ai_execution_reservations to service_role;
+   revoke all on function hashibot_private.ai_demo_signal_mirror_scope(connected_execution_accounts) from public,service_role;
+   set role service_role;
+  `);
+  await assert.rejects(check(),/permission denied for function ai_demo_signal_mirror_scope/);
+  await db.exec('reset role');
+  const scopeRepair=readFileSync('supabase/migrations/20261220025300_owner_demo_reservation_scope.sql','utf8');
+  await db.exec(scopeRepair);
+  await db.exec(scopeRepair);
+  const roleCheck=async()=>{
+   await db.exec('set role service_role');
+   try{return await check();}finally{await db.exec('reset role');}
+  };
+  const allowed=await db.query(`select
+   has_function_privilege('authenticated','hashibot_private.owner_demo_grant_matches(uuid,uuid,text)','execute') app,
+   has_function_privilege('anon','hashibot_private.owner_demo_grant_matches(uuid,uuid,text)','execute') guest,
+   has_function_privilege('service_role','hashibot_private.ai_demo_signal_mirror_scope(connected_execution_accounts)','execute') raw,
+   (select prosecdef from pg_proc where proname='reconcile_ai_execution_reservations') privileged`);
+  assert.deepEqual(allowed.rows,[{app:false,guest:false,raw:false,privileged:false}]);
   await db.exec(`begin;
    delete from certified_runtime_events;
    update certified_runtime_artifacts set execution_attempt=null,
@@ -65,7 +90,7 @@ test('only proven terminal demo rejections release reservations after fresh flat
   `);
   const remainsReserved=async(change:string)=>{
    await db.exec('savepoint rejected;'+change);
-   assert.equal(await check(),'RESERVED',change);
+   assert.equal(await roleCheck(),'RESERVED',change);
    await db.exec('rollback to rejected');
   };
   for(const change of [
@@ -87,7 +112,7 @@ test('only proven terminal demo rejections release reservations after fresh flat
    `insert into crypto_account_execution_truth values ('${owner}','${account}','plan','ENTRY_SUBMITTED','${signal}')`,
   ])await remainsReserved(change);
   await db.exec('savepoint bybit');
-  assert.equal(await check(),'RELEASED');
+  assert.equal(await roleCheck(),'RELEASED');
   await db.exec('rollback to bybit');
   await db.exec(`
    update connected_execution_accounts set provider='binance',environment='testnet';
@@ -100,7 +125,7 @@ test('only proven terminal demo rejections release reservations after fresh flat
   `);
   await remainsReserved("update execution_account_runtime_proof set account_state=jsonb_set(account_state,'{open_binance_orders}','[{}]')");
   await remainsReserved("update execution_account_runtime_proof set account_state=account_state-'open_binance_positions'");
-  assert.equal(await check(),'RELEASED');
+  assert.equal(await roleCheck(),'RELEASED');
   await db.exec('rollback');
   for(const change of [
    "update hashibot_profiles set role='customer'",
