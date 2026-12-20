@@ -1,4 +1,8 @@
 # Mission 1 experiment registry
+## 2026-12-20 — Paired delivery and multi-market review
+
+[Evidence, reproduction and next worker](../releases/PAIRED-DELIVERY-AND-TRACK-REVIEW.md) cover a bounded owner demo monitor wait and a Telegram-to-entry comparison. New crypto and Forex studies include full, split and trailing exits. The positive November breakout result reversed over the earlier three-month sample. Retain the incumbent rules pending forward results.
+
 ## 2026-12-20 — Same-scan review and forward studies
 
 [Reproduction and next checks](../releases/SETUP-DISCOVERY.md) cover a fresh quote after an exact same-cycle review, separate GPT nominations, and a wider scalp comparison. The December improvement reversed on the longer DOGE sample. No wider live stop or automatic promotion.

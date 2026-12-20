@@ -40,8 +40,8 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  const aiSelected=isAiExecutionSelected(x.account);
  let ai=aiSelected?await prepareAiExecutionAdmission(db,x,now,options):null;
  if(ai&&options.refreshDemoQuote&&!options.sourceQuote){
-  const sampled=await sampleDemoBooks(x,ai,async(x,ai)=>{
-   if(!await freshDemoObservation(db,x,ai!,options.clock)){
+  const sampled=await sampleDemoBooks(x,ai,async(x,ai,budgetEnd)=>{
+   if(!await freshDemoObservation(db,x,ai!,options.clock,undefined,undefined,budgetEnd)){
     console.warn('DEMO_NEW_FINANCIAL_OBSERVATION_REQUIRED');
     return null;
    }
