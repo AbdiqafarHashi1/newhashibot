@@ -71,6 +71,9 @@ test('only proven terminal demo rejections release reservations after fresh flat
   const scopeRepair=readFileSync('supabase/migrations/20261220025300_owner_demo_reservation_scope.sql','utf8');
   await db.exec(scopeRepair);
   await db.exec(scopeRepair);
+  const capacityMigration=readFileSync('supabase/migrations/20261220220000_owner_demo_capacity_rejections.sql','utf8');
+  await db.exec(capacityMigration);
+  await db.exec(capacityMigration);
   const roleCheck=async()=>{
    await db.exec('set role service_role');
    try{return await check();}finally{await db.exec('reset role');}
@@ -127,6 +130,62 @@ test('only proven terminal demo rejections release reservations after fresh flat
   await remainsReserved("update execution_account_runtime_proof set account_state=account_state-'open_binance_positions'");
   assert.equal(await roleCheck(),'RELEASED');
   await db.exec('rollback');
+  for(const [venue,env,initial,reason] of [
+   ['bybit','demo','UNCERTAIN','AI_NATIVE_CAPACITY_REVALIDATION_REQUIRED'],
+   ['binance','testnet','RESERVED','AI_PHYSICAL_POSITION_CAPACITY_REACHED'],
+  ]){
+   await db.exec(`begin;
+    update ai_execution_reservations set state='${initial}';
+    update connected_execution_accounts set provider='${venue}',environment='${env}';
+    update execution_account_runtime_proof set provider='${venue}',environment='${env}',observed_at=now(),
+     account_state=case when '${venue}'='binance' then
+       '{"flat_verified":true,"native_reads":{"positions":true,"orders":true},"open_positions_count":0,"open_binance_orders":[],"open_binance_positions":[]}'::jsonb
+       else account_state end;
+    update execution_account_policy_decisions set decision_evidence=jsonb_build_object(
+     'aiAdmission',jsonb_build_object('demoSignalSampling',hashibot_private.ai_demo_signal_mirror_scope(a))) from connected_execution_accounts a;
+    update certified_runtime_artifacts set execution_plan=execution_plan||
+     '{"status":"PLANNED","provider":"${venue.toUpperCase()}","routing":{"account_id":"${account}","environment":"${env.toUpperCase()}"},"ai_management":{"opportunityId":"${signal}","planHash":"hash"}}';
+    update account_signal_authorization_jobs set last_error='FAILED',dispatch_receipt=dispatch_receipt||'{"reason":null}';
+    delete from certified_runtime_events;
+    insert into certified_runtime_events values
+     ('${account}','plan','PLAN_ACCEPTED',1,'{}','planned'),
+     ('${account}','plan','CLAIM_ACQUIRED',2,'{}','claimed'),
+     ('${account}','plan','CONFIGURATION_REQUESTED',3,'{}','submitted'),
+     ('${account}','plan','CONFIGURATION_ACKNOWLEDGED',4,'{"provider_order_id":"margin"}','acknowledged'),
+     ('${account}','plan','CONFIGURATION_REQUESTED',5,'{}','submitted'),
+     ('${account}','plan','CONFIGURATION_ACKNOWLEDGED',6,'{"provider_order_id":"leverage"}','acknowledged'),
+     ('${account}','plan','ENTRY_SUBMISSION_REQUESTED',7,'{}','submitted'),
+     ('${account}','plan','ENTRY_REJECTED',8,'{"error":{"message":"${reason}"}}','rejected');
+   `);
+   for(const change of [
+    "update connected_execution_accounts set environment='live'",
+    "update execution_account_policy_decisions set decision_evidence='{}'",
+    "update execution_account_runtime_proof set observed_at=now()-interval '3 minutes'",
+    `update execution_account_runtime_proof set account_state=account_state||'{"flat_verified":false}'`,
+    "update execution_account_runtime_proof set credential_ref='other'",
+    `update account_signal_authorization_jobs set dispatch_receipt=dispatch_receipt||'{"entry_timing":null}'`,
+    "update account_signal_authorization_jobs set updated_at=now()",
+    "update certified_runtime_artifacts set execution_attempt=jsonb_build_object('execution_plan_id','plan','lease_expires_at',now()+interval '1 minute')",
+    "update certified_runtime_artifacts set execution_attempt=jsonb_build_object('execution_plan_id','plan','lease_expires_at','invalid')",
+    "update certified_runtime_artifacts set execution_attempt=jsonb_build_object('execution_plan_id','plan','lease_expires_at','-infinity')",
+    "update certified_runtime_events set payload='{}' where sequence=8",
+    `update certified_runtime_events set payload=payload||'{"provider_order_id":"order"}' where sequence=8`,
+    "delete from certified_runtime_events where sequence=7",
+    `insert into certified_runtime_events values ('${account}','plan','ENTRY_ACKNOWLEDGED',9,'{}','acknowledged')`,
+    `insert into crypto_account_execution_truth values ('${owner}','${account}','plan','ENTRY_SUBMITTED','${signal}')`,
+    `insert into execution_orders values ('${owner}','venue','${venue}','${env}','{"certified_execution_plan_id":"plan"}',null)`,
+   ]){
+    await db.exec('savepoint unsafe_capacity;'+change);
+    assert.equal(await roleCheck(),initial,change);
+    await db.exec('rollback to unsafe_capacity');
+   }
+   await db.exec("savepoint unknown; update account_signal_authorization_jobs set dispatch_state='UNKNOWN'");
+   assert.equal(await roleCheck(),'UNCERTAIN');
+   await db.exec('rollback to unknown');
+   assert.equal(await roleCheck(),'RELEASED');
+   assert.equal(await roleCheck(),'RELEASED');
+   await db.exec('rollback');
+  }
   for(const change of [
    "update hashibot_profiles set role='customer'",
    "update connected_execution_accounts set environment='live'",

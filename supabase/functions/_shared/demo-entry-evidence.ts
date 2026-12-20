@@ -1,21 +1,33 @@
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {refreshConfirmedEntryProvider} from './confirmed-entry-provider-refresh.ts';
 
-/** A completion timestamp may be visible before the monitor's financial proof.
- * Never initialize/reset a ledger, or retry a continuity or policy block. */
-export async function currentEntryTracking(db:any,account:any,approval:unknown) {
-  const read=()=>db.rpc('track_current_provider_risk',{p_customer:account.customer_id,p_account:account.id});
-  let result=await read();
-  if(!result.error && result.data?.state==='CURRENT_FINANCIAL_OBSERVATION_REQUIRED' &&
-     aiDemoSignalMirrorScope(account,approval)) {
-    await refreshConfirmedEntryProvider(db,account,Date.now,true);
-    result=await read();
+// A previous job in a burst may have filled inside the normal refresh window.
+// An older proof counts it as a reservation while native capacity sees it open.
+async function hasInterveningDispatch(db:any,account:any,observedAt:string) {
+  if(typeof observedAt!=='string'||!Number.isFinite(Date.parse(observedAt)))throw Error('AI_DEMO_POST_DISPATCH_OBSERVATION_REQUIRED');
+  const {data,error}=await db.from('account_signal_authorization_jobs').select('updated_at')
+    .eq('customer_id',account.customer_id).eq('execution_account_id',account.id)
+    .eq('state','RECORDED').eq('dispatch_state','SENT').gte('updated_at',observedAt).limit(1);
+  if(error||!Array.isArray(data))throw Error('AI_DEMO_DISPATCH_HISTORY_REQUIRED');
+  return data.length>0;
+}
+
+/** Refresh at most once before the durable decision. Never initialize/reset a
+ * ledger, retry a continuity or policy block, or resubmit an existing job. */
+export async function currentEntryTracking(db:any,account:any,approval:unknown,refresh=refreshConfirmedEntryProvider) {
+  let refreshed=false;
+  for(;;){
+    const result=await db.rpc('track_current_provider_risk',{p_customer:account.customer_id,p_account:account.id});
+    if(!result.error&&result.data?.state==='READY'){
+      if(!aiDemoSignalMirrorScope(account,approval)||
+         !await hasInterveningDispatch(db,account,result.data.proof?.observed_at))return result;
+      if(refreshed)throw Error('AI_DEMO_POST_DISPATCH_OBSERVATION_REQUIRED');
+    }else if(result.data?.state==='CURRENT_FINANCIAL_OBSERVATION_REQUIRED'){
+      if(result.error||refreshed||!aiDemoSignalMirrorScope(account,approval))throw Error('CURRENT_FINANCIAL_OBSERVATION_REQUIRED');
+    }else throw Error('ACCOUNT_BASELINE_NOT_READY');
+    await refresh(db,account,Date.now,true);
+    refreshed=true;
   }
-  if(result.error||result.data?.state!=='READY'){
-    if(result.data?.state==='CURRENT_FINANCIAL_OBSERVATION_REQUIRED')throw Error('CURRENT_FINANCIAL_OBSERVATION_REQUIRED');
-    throw Error('ACCOUNT_BASELINE_NOT_READY');
-  }
-  return result;
 }
 
 /** Bybit Demo does not expose the normal account fee endpoint on all accounts.

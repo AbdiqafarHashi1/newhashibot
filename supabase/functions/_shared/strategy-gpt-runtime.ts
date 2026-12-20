@@ -1,3 +1,4 @@
+import {recentViews,reviewFocus} from './strategy-track-review.ts';
 import {intradayPressure,needsReversalReview} from './intraday-pressure.ts';
 import {scanBinanceRecovery,recoveryOrder} from './strategy-binance-recovery.ts';
 import {costHeadroomBps,nativeFeesBps,nativeSlippageBps} from './strategy-blocks.ts';
@@ -20,7 +21,7 @@ import {CandleWindows,PublicMarketQueue} from './opportunity-transport.ts';
 import {BYBIT_SOURCE,BYBIT_BASIS,BYBIT_IDENTITY,type BybitBook} from './bybit-opportunity-market.ts';
 import {initialAiOpportunityState,initialStrategyGptOpportunityState,type AiOpportunityEvent,type StrategyGptCostProof} from './ai-opportunity-lifecycle.ts';
 import {discoverStrategyCandidates,admitStrategyCandidate,strategyCandidateHash,type StrategyCandidate,type StrategyTrack,type StrategyQuote,type StrategyAdmissionPolicy,type StrategyAdmission} from './strategy-gpt-candidates.ts';
-import {type CurrentSetup,buildStrategyContextInput,generateStrategyContext,reviewStrategyCandidate} from './strategy-gpt-context.ts';
+import {type CurrentSetup,validateStrategyContextResponse,buildStrategyContextInput,generateStrategyContext,reviewStrategyCandidate} from './strategy-gpt-context.ts';
 import type {ScannerObservation} from './scanner-observation.ts';
 import {boundSignalCandidates,type SignalRuntimeSettings} from './signal-runtime-settings.ts';
 import {createConfiguredSignalForexReader} from './signal-forex-settings.ts';
@@ -170,6 +171,15 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const rows=bounded.slice(0,program.max_symbols_per_pass);
   out.coverage.requested=rows.length;
   const native=rows.filter(r=>aiOpportunityUsesBybit(r,{bybit:program.bybit_first}));
+  const sleep=options.sleep??((ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms)));
+  const rollover=native.length>1&&now%900000<90000;
+  // Use the existing nine-second offset to pick up closes and cooldowns
+  // committed by the lifecycle worker. Reserve the last second for the RPC.
+  // Keep mixed feeds concurrent and leave later recovery passes alone.
+  if(rollover&&native.length>=4&&native.length===rows.length){
+   const wait=now-now%900000+8000-clock();
+   if(wait>0)await sleep(wait);
+  }
   let market:any=null,nativeFailure:string|null=null;
   if(native.length){
    try{market=await result(db.rpc('ai_market_context',{p_symbols:native.map(r=>r.source_symbol)}),'AI_MARKET_CONTEXT_REQUIRED');
@@ -179,11 +189,13 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // The roster and paid review scope stay intact. Give same-slot recovery
   // candidates the first native reads before another possible throttle.
   const hint=market?.rights?.BINANCE===true&&!nativeFailure?market?.health?.BINANCE?.recovery:undefined;
-  const ordered=recoveryOrder(native,hint,now);
+  // Twelve 5m slots per hour otherwise start every hourly scan on the
+  // same subset of a ten-symbol roster. Rotate only the network priority.
+  const shift=rollover&&now%3600000<90000?Math.floor(now/3600000)%native.length:0;
+  const ordered=recoveryOrder(native.slice(shift).concat(native.slice(0,shift)),hint,now);
   const permittedRows=nativeFailure?rows.filter(r=>!aiOpportunityUsesBybit(r,{bybit:program.bybit_first})):recoveryOrder(rows,hint,now);
   if(nativeFailure){out.coverage.failed=native.map(r=>r.symbol+':'+nativeFailure);hold(nativeFailure);
    if(!permittedRows.length)return {...out,status:'HELD',reason:nativeFailure};}
-  const sleep=options.sleep??((ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms)));
   const stats:NonNullable<StrategyGptPass['market']>={calls:{},limit:null,sharedQuotes:0,priceChecks:0,recovered:0};
   const read:typeof fetch=async(...args)=>{
    const res=await (options.fetcher??fetch)(...args);
@@ -201,7 +213,6 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   }
   // Multiple frames roll over together here. The lifecycle worker also
   // checks open signals at these boundaries, with first access to the feed.
-  const rollover=native.length>1&&now%900000<90000;
   if(rollover)queue.paceDiscoveryCandles();
   // Stagger symbols as well as requests when many intervals close together.
   // Share one wait for all three frames. Keep the existing queue, server
@@ -220,9 +231,11 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const frames=(['5m','15m','1h'] as const).filter(f=>f==='1h'||program.frames.includes(f));
   const loaded=await Promise.all(permittedRows.flatMap(row=>frames.map(async frame=>{
    if(ready.has(row))await ready.get(row);
-   // The reader deduplicates the 5m request within this scan. Reuse it
-   // at rollovers without delaying execution quotes or existing watchers.
-   if(frame!=='5m'&&frames.includes('5m')&&native.includes(row)&&now%AI_FRAME_MS[frame]<300000){
+   // Deduplicate the 5m request, including catch-up after a missed close.
+   // Use the current clock again after I/O to reject stale or shifted bases.
+   const at=clock(),width=AI_FRAME_MS[frame];
+   if(frame!=='5m'&&frames.includes('5m')&&native.includes(row)&&
+      (at%width<300000||market?.windows?.['BYBIT:'+row.source_symbol+':'+frame]?.open===at-at%width-width)){
     const base=await reader.load(row,'5m');
     if(!base.error)await rollBybitDiscoveryWindow(market?.windows,windows,row.source_symbol,frame,clock());
    }
@@ -333,13 +346,17 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    // Exact-setup review is available only on the normal paid cycle. A
    // later price retry cannot stand in for review of the closed reversal.
    const pressure=intradayPressure(o);
-   const needsReview=needsReversalReview(c,pressure);
-   const confirmation=admission.eligible&&c.market==='crypto'&&c.track!=='SWING'
+   const reversal=needsReversalReview(c,pressure);
+   const focus=reviewFocus(c,o.bars,admission.modeledCostPerUnit,admission.entryPrice);
+   const needsReview=reversal||!!focus;
+   const confirmation=admission.eligible&&c.market==='crypto'&&(c.track!=='SWING'||focus)
     ?{schema:'crypto-signal-confirmation/v1',contextDecision:review.decision,
       reasons:cryptoSignalConfirmation(c,o.bars,admission)}:null;
-   if(confirmation&&needsReview&&!pressure)confirmation.reasons.push('CRYPTO_CONFIRMATION_HISTORY_REQUIRED');
+   if(confirmation&&reversal&&!pressure)confirmation.reasons.push('CRYPTO_CONFIRMATION_HISTORY_REQUIRED');
    const revisit=!!confirmation&&!confirmation.reasons.length&&needsReview&&!second&&review.decision==='APPROVE';
-   if(revisit)confirmation.reasons.push('CRYPTO_INTRADAY_CURRENT_REVIEW_REQUIRED');
+   if(revisit)confirmation.reasons.push(focus==='OPPOSED_SCALP'?'CRYPTO_SCALP_CURRENT_REVIEW_REQUIRED':
+     focus==='FOUR_HOUR_PULLBACK'?'CRYPTO_SWING_CURRENT_REVIEW_REQUIRED':
+     focus==='INSIDE_PULLBACK'?'CRYPTO_PULLBACK_CURRENT_REVIEW_REQUIRED':'CRYPTO_INTRADAY_CURRENT_REVIEW_REQUIRED');
    if(confirmation?.reasons.length&&review.decision==='APPROVE'){
     review={...review,decision:'HOLD',reason:confirmation.reasons[0]};
    }
@@ -377,7 +394,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
        admission.modeledCostPerUnit&&clock()<c.confirmedAt+90000){
      pending.set(c.id,{item,priorHold:review.reason,tick:quote.tickSize,row:{observationId:c.observationId,
       setup:[c.track,c.strategyId,c.side].join(':'),quotedAt:quote.observedAt,
-      entry:admission.entryPrice,stop:c.stop,target:c.tp1,cost:admission.modeledCostPerUnit}});
+      entry:admission.entryPrice,stop:c.stop,target:c.tp1,cost:admission.modeledCostPerUnit,...(focus?{focus}:{})}});
     }
     hold(review.reason);continue;
    }
@@ -465,7 +482,23 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     return out;
    }
    try{
-    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true,current:[...pending.values()].map(x=>x.row)},clock());
+    const asOf=clock();
+    let previous:ReturnType<typeof recentViews>=[];
+    if(context&&context.policy_version===program.version&&context.input?.policyVersion===program.version&&
+        context.input_hash===context.response?.inputHash&&Date.parse(context.input?.asOf)<asOf){
+     try{
+      const verified=await validateStrategyContextResponse(context.input,context.response,asOf);
+      previous=recentViews(context.input,verified,observations);
+      // Wait at most one normal pass to include the incoming hourly close.
+      // No pending setup or new source can lose its review slot.
+      if(!pending.size&&tracks.includes('SWING')&&remaining>420000&&new Date(now).getUTCMinutes()>=55&&
+          observations.every(o=>verified.reviews.some(r=>r.symbol===o.symbol&&r.sourceIdentity===o.identity))){
+       out.context={state:'DEFERRED',reason:'STRATEGY_CONTEXT_HOURLY_CLOSE',paidAttempted:false};
+       return out;
+      }
+     }catch{previous=[];}
+    }
+    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true,previous,current:[...pending.values()].map(x=>x.row)},asOf);
     const inputHash=await aiOpportunityHash(input),canonical=canonicalAiValue(input);
     const claim=await result(db.rpc('begin_strategy_gpt_context',{p_input_hash:inputHash,p_source_key:inputHash,p_input:input,p_input_canonical:canonical,p_policy_version:program.version,p_source_canonical:canonical}),'STRATEGY_CONTEXT_CLAIM_FAILED');
     out.context={state:claim?.state??'HELD',...(claim?.reason?{reason:claim.reason}:{})};
