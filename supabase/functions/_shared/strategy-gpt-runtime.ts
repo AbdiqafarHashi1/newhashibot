@@ -139,10 +139,19 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const windows=new CandleWindows(market?.windows??{}),queue=new PublicMarketQueue('BYBIT',options.fetcher??fetch,clock,market?.health?.BYBIT);
   // Multiple frames roll over together here. The lifecycle worker also
   // checks open signals at these boundaries, with first access to the feed.
-  if(native.length>1&&now%900000<90000)queue.paceDiscoveryCandles();
+  const rollover=native.length>1&&now%900000<90000;
+  if(rollover)queue.paceDiscoveryCandles();
+  // Stagger symbols as well as requests when many intervals close together.
+  // Share one wait for all three frames. Keep the existing queue, server
+  // cooldown, and unpaced executable quotes. No additional reads.
+  const ready=new Map<AiRosterRow,Promise<void>>();
+  if(rollover&&native.length>=4)native.forEach((row,i)=>{
+   if(i>0)ready.set(row,new Promise<void>(resolve=>setTimeout(resolve,Math.min(i*420,5500))));
+  });
   const reader=createAiOpportunityFeed(db,{queue,windows,bybit:program.bybit_first,requireForexQuote:true,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const frames=(['5m','15m','1h'] as const).filter(f=>f==='1h'||program.frames.includes(f));
   const loaded=await Promise.all(permittedRows.flatMap(row=>frames.map(async frame=>{
+   if(ready.has(row))await ready.get(row);
    // The reader deduplicates the 5m request within this scan. Reuse it
    // at rollovers without delaying execution quotes or existing watchers.
    if(frame!=='5m'&&frames.includes('5m')&&native.includes(row)&&now%AI_FRAME_MS[frame]<300000){
@@ -276,6 +285,17 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
   if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){
+   // A venue cooldown at the hour can leave one symbol consuming the
+   // whole 30-minute review slot. Defer only with a usable prior review
+   // for missing symbols and time for the regular five-minute pass.
+   const remaining=Date.parse(context?.input?.contextExpiresAt??'')-clock();
+   const lostCoverage=queue.receipt.reason==='MARKET_RATE_LIMIT'&&native.some(row=>
+    !observations.some(o=>o.source===BYBIT_SOURCE&&o.sourceSymbol===row.source_symbol)&&
+    context?.input?.observations?.some((o:ScannerObservation)=>o.source===BYBIT_SOURCE&&o.sourceSymbol===row.source_symbol));
+   if(lostCoverage&&remaining>360000){
+    out.context={state:'DEFERRED',reason:'STRATEGY_CONTEXT_RATE_LIMITED_COVERAGE',paidAttempted:false};
+    return out;
+   }
    try{
     const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true},clock());
     const inputHash=await aiOpportunityHash(input),canonical=canonicalAiValue(input);

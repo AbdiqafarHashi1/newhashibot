@@ -62,7 +62,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
 type Options={weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
- quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
+ barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
 async function fixture(options:Options={}){
  const rows=options.rows??roster,p={...program,...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],hosts:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
  let at=NOW,forexReads=0,forexQuotes=0,receiptWrites=0;
@@ -96,6 +96,7 @@ async function fixture(options:Options={}){
    if(options.primaryQuoteStatus&&u.pathname.endsWith('/tickers'))return new Response('',{status:options.primaryQuoteStatus});
   }
   if(options.failedSeries===symbol+':'+interval)return Response.json({retCode:0,time:at,result:{category:'linear',symbol,list:[]}});
+  if(options.barRateLimit&&interval)return new Response('',{status:429,headers:{'Retry-After':'60'}});
   if(options.nativeFailure)return Response.json({retCode:10001,time:at,result:{category:'linear',symbol,list:[]}});
   if(options.quoteRateLimit&&u.pathname.endsWith('/tickers'))return new Response('',{status:429,headers:{'Retry-After':'120'}});
   let list:any[];
@@ -418,5 +419,28 @@ test('all tracks detect a two-bar failed break only after a directional reclaim 
   assert.equal(read()?.tp1,direction===1?102:98);
   put(o.bars.length-1,97.7,98.4,97.6,98.3);
   assert.equal(read(),undefined);
+ }
+});
+
+test('a rate-limited partial universe preserves the paid refresh for recovery while existing decisions still run',async()=>{
+ const f=await fixture({barRateLimit:true,context:'old',claim:true}),out=await f.run();
+ assert.equal(out.context.state,'DEFERRED');
+ assert.equal(out.context.paidAttempted,false);
+ assert.equal(f.calls.some(c=>c.name==='begin_strategy_gpt_context'),false);
+ assert.equal(f.admitted.length,1);
+ assert.equal(f.admitted[0].p_plan.market,'forex');
+ assert.equal(f.generations.length,0);
+ const next=await fixture({context:'old',claim:true});
+ assert.equal((await next.run()).context.state,'REFRESHED');
+ assert.equal(next.generations[0].observations.length,6);
+});
+
+test('partial feed deferral is bounded and cannot starve an expiring or missing context',async()=>{
+ const dying=await contextRun(roster,NOW-40*60000);
+ for(const contexts of [[dying],[]]){
+  const f=await fixture({contexts,barRateLimit:true,claim:true});
+  const out=await f.run();
+  assert.equal(out.context.state,'REFRESHED');
+  assert.ok(f.generations[0].observations.every(o=>o.symbol==='EURUSD'));
  }
 });

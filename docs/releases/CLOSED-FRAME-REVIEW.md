@@ -7,6 +7,10 @@
 - Quote initially approved candidates before comparison-only cases. Preserve the existing market, track, model and learning rank order within each group. Break remaining ties using estimated spread and funding capacity. At net 1R, maximum cost is half the difference between target distance and stop distance. Crypto scalps also cap costs at half that stop distance. This changes ordering only. Recheck live price, GPT permission and local criteria. Log holds too. No change to market access, quantity, order submission, owner limits, other accounts or exit logic.
 - Keep weekly and daily learning jobs unchanged. Feed evidence into future context requests, never into a previously rejected order. Previous fixed 774-record comparison and the 1,159-trade ledger remain intact.
 
+## Rate-limit recovery
+
+At the December 20 hourly rollover at 04:00 UTC the Bybit receipt reported a rate limit after two public candle calls. Only three observations reached a paid review. The existing one-minute recovery recovered nine symbols but the shared 30-minute context slot had been consumed. Spread symbol starts by 420 ms at busy rollovers, with a 5.5 s ceiling, retaining the request queue and exchange cooldown. When rate limiting removes symbols that the current review covers and more than six minutes remain, defer the paid refresh. Let the existing recovery or scheduled pass claim the slot. Expiring or missing reviews, isolated invalid bars and late quote-only cooldowns do not cause this delay. Do not prolong old permissions, retry paid calls, change the scheduler or replay missed entries.
+
 ## Reproduction
 
 Use the archived public development data described in [the November experiment](../research/personal-edge-20261127/experiment.json) and [its results](../research/personal-edge-20261127/RESULTS.md). This is a new comparison of the current scanner orientation against equal-rank ordering. No reserved qualification dataset was opened.
