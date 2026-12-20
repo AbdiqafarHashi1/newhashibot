@@ -59,7 +59,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={shallow?:boolean;recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
@@ -67,6 +67,10 @@ async function fixture(options:Options={}){
  const rows=options.rows??roster,p={...program,...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],hosts:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
  let at=NOW,forexReads=0,forexQuotes=0,receiptWrites=0;
  const context=options.context==='missing'?undefined:await contextRun(rows,options.context==='old'?NOW-1860000:NOW-600000,options.context==='hold'?'HOLD':'APPROVE',options.context==='empty',p);
+ if(context&&options.shallow){
+  context.response.reviews[0].allowedTracks=['INTRADAY'];
+  context.response.reviews[0].evidenceIds=[context.input.observations.find(o=>o.frame==='15m')!.id];
+ }
  const db={from(table:string){
   const q:any={};for(const key of ['select','eq','gt','in','order','limit','single','maybeSingle'])q[key]=()=>q;
   q.then=(resolve:any)=>Promise.resolve({data:table==='ai_opportunity_program'?p:table==='ai_opportunity_roster'?rows:table==='ai_opportunity_runs'?(options.contexts??(context?[context]:[])):[],error:null}).then(resolve);return q;
@@ -103,6 +107,14 @@ async function fixture(options:Options={}){
   if(options.quoteRateLimit&&u.pathname.endsWith('/tickers'))return new Response('',{status:429,headers:{'Retry-After':'120'}});
   let list:any[];
   if(interval){const frame=({'5':'5m','15':'15m','60':'1h'} as const)[interval as '5'|'15'|'60'],history=bars(frame,at),width=W[frame],closed=Math.floor(at/width)*width;
+   if(options.shallow&&frame==='15m'){
+    history.forEach((b,i)=>Object.assign(b,{open:102,close:102,low:101.6,high:i===47?104.8:102.4}));
+    for(let i=55;i<=58;i++){
+     const close=102-(i-54)*0.2;
+     Object.assign(history[i],{open:close+0.2,close,low:close-0.2,high:close+0.4});
+    }
+    Object.assign(history[59],{open:101.2,close:101.4,low:100.99,high:101.45});
+   }
    if(options.weakClose&&frame==='5m')history[59].high=102;
    const current={at:closed+width,open:101.4,high:101.5,low:101.3,close:101.4,volume:100};
    list=[current,...history.slice().reverse()].map(b=>[String(b.at-width),String(b.open),String(b.high),String(b.low),String(b.close),String(b.volume),'10000']);
@@ -128,6 +140,11 @@ async function fixture(options:Options={}){
     for(const review of response.reviews){
      review.study='SCALP:buy';
      review.setups=[options.refresh==='studyOnly'?'SCALP:TREND_PULLBACK:buy':'SCALP:BREAKOUT_RETEST:buy'];
+     if(options.shallow){
+      review.allowedTracks=['INTRADAY'];review.study='NONE';
+      review.setups=[options.refresh==='studyOnly'?'INTRADAY:TREND_PULLBACK:buy':'INTRADAY:FAILED_BREAKOUT:buy'];
+      review.evidenceIds=[input.observations.find(o=>o.frame==='15m')!.id];
+     }
      if(options.refresh==='uncited')review.evidenceIds=[input.observations.find(o=>o.frame==='1h')!.id];
     }
    }
@@ -635,5 +652,27 @@ test('the new scalp keeps its two-hour target and protects both sides with compl
   assert(d*(c.referenceEntry-spaced.stop)+1e-10>=Number(c.evidence.rolling15mRange));
   assert.equal(spaced.tp1,c.tp1);assert.equal(spaced.maxHoldBars,12);
   assert.equal(run(103).c,undefined);
+ }
+});
+
+test('shallow intraday reversal into a four-close impulse cannot inherit a cached permission',async()=>{
+ for(const refresh of [undefined,'ok','studyOnly','uncited','expired','oldBook','wrongRun'] as const){
+  const f=await fixture({rows:[roster[0]],shallow:true,program:{intraday_enabled:true,scalp_enabled:false},
+   context:refresh?'old':undefined,refresh,claim:true});
+  const out=await f.run();
+  const first=f.records.find(r=>r.p_candidate.strategyId==='FAILED_BREAKOUT');
+  assert.equal(first?.p_context_reason,'CRYPTO_INTRADAY_CURRENT_REVIEW_REQUIRED',
+    JSON.stringify([refresh,out,f.records.map(r=>[r.p_context_reason,r.p_admission.reasons,r.p_admission.confirmation])]));
+  assert.deepEqual(first.p_admission.confirmation.reasons,['CRYPTO_INTRADAY_CURRENT_REVIEW_REQUIRED']);
+  assert.equal(first.p_admission.intraday.pressure.run,-4);
+  assert.equal(first.p_admission.intraday.sameScan,false);
+  assert.equal(f.generations.length,refresh?1:0);
+  assert.equal(out.created,refresh==='ok'?1:0,JSON.stringify([refresh,out,f.records.map(r=>r.p_context_reason)]));
+  if(refresh==='ok'){
+   assert.equal(f.generations[0].setupPolicy!.current![0].setup,'INTRADAY:FAILED_BREAKOUT:buy');
+   assert.equal(f.records.at(-1).p_admission.intraday.sameScan,true);
+   assert.equal(f.records.at(-1).p_candidate_hash,first.p_candidate_hash);
+   assert.equal(f.published.length,1);
+  }
  }
 });

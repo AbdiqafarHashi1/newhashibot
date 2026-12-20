@@ -1,4 +1,8 @@
 
+## 2026-12-20 — Intraday reversal evidence and six experiments
+
+[Results, replay and next worker](../releases/INTRADAY-REVIEW.md) cover exact review of a shallow countertrend sweep and two daily paper comparisons. The longer development windows do not support automatic promotion or blanket stop widening.
+
 ## 2026-12-20 — Owner testnet funding correction
 
 [Protocol, regression and next verification](../operations/admin-demo-signal-sampling.md#december-20-binance-testnet-funding-estimate) for the separate owner Binance demo. This is an execution-cost correction with no new strategy performance claim.
