@@ -265,3 +265,18 @@ test('the server verifies the exact intraday half exit and preserves the origina
   assert.equal((await row(db,'select candidate from hashibot_private.strategy_gpt_candidates where candidate_key=$1',[p.candidate.id])).candidate.management.kind,'FULL_TARGET');
  }finally{await db.close();}
 });
+
+test('SQL binds the exact track, family and side to the paid review without granting crossed permissions',async()=>{
+ const db=await createStrategyDatabase();try{
+  const fix=await readFile('supabase/migrations/20261220032000_paired_strategy_context.sql','utf8');
+  await db.exec(fix.split('-- Preserve earlier cutoffs')[0]+'commit;');
+  const p=await strategyPacket(db);
+  p.input.setupPolicy={holdBars:{SCALP:12,INTRADAY:16,SWING:48},structure:[]};
+  p.hash=await aiOpportunityHash(p.input);
+  p.args=[p.hash,p.hash,JSON.stringify(p.input),canonicalAiValue(p.input),p.program.version,canonicalAiValue(p.input)];
+  const c=await completeContext(db,p,'APPROVE',[p.candidate.track+':BREAKOUT_RETEST:sell']);
+  const result=(await row(db,'select hashibot_private.strategy_gpt_context_decision($1,$2,$3,fixture_ai_now()) r',[c.run.id,JSON.stringify(p.candidate),p.admission.entryPrice])).r;
+  assert.equal(result.reason,'STRATEGY_CONTEXT_COMBINATION_HELD');
+  await assert.rejects(()=>recordCandidate(db,p,c));
+ }finally{await db.close()}
+});

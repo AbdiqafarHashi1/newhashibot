@@ -32,6 +32,11 @@ test('range floor, adverse wick, wider invalidation and tick rounding never move
    assert.equal(alignStrategyStop(wide,0.5).stop,100-sign*Math.ceil(floor*2)/2);
    const fx={...c,market:'forex' as const};
    assert.equal(spaceCryptoSetup(fx,bars),fx);
+   for(const sourceSymbol of ['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT']){
+    const scoped=spaceCryptoSetup({...fx,sourceSymbol,symbol:sourceSymbol},bars);
+    assert.equal(scoped.stop,wide.stop);
+    assert.equal(scoped.tp1,fx.tp1);
+   }
   }
  }
 });

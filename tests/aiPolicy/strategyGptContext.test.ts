@@ -187,3 +187,26 @@ test('GPT family, side, track and explicit HOLD restrictions remain meaningful w
   const track = structuredClone(r); track.reviews[0].allowedTracks = ['INTRADAY'];
   assert.equal((await reviewStrategyCandidate(c, run(r), i, track, NOW)).reason, 'STRATEGY_CONTEXT_TRACK_HELD');
 });
+
+test('closed structure and the explicit 48-bar swing policy accompany exact setup permissions',async()=>{
+ const i=buildStrategyContextInput([observation(),regimeObservation()],{...policy,swing_enabled:true},{...options,pairedSetups:true},NOW);
+ assert.deepEqual(i.setupPolicy?.holdBars,{SCALP:12,INTRADAY:16,SWING:48});
+ assert.equal(i.setupPolicy?.structure.length,2);
+ const hourly=i.setupPolicy!.structure[i.observations.findIndex(o=>o.frame==='1h')];
+ assert.equal(hourly.change24,0);
+ assert.equal(hourly.roomUp,.46);
+ const r=await context(i),v=r.reviews[0];
+ Object.assign(v,{allowedSides:['buy','sell'],allowedTracks:['SCALP','INTRADAY'],setups:['SCALP:BREAKOUT_RETEST:sell','INTRADAY:FAILED_BREAKOUT:buy']});
+ const evaluate=()=>reviewStrategyCandidate(candidate(),run(r),i,r,NOW);
+ assert.equal((await evaluate()).reason,'STRATEGY_CONTEXT_COMBINATION_HELD');
+ v.setups!.push('SCALP:BREAKOUT_RETEST:buy');
+ assert.equal((await evaluate()).decision,'APPROVE');
+ await generateStrategyContext({},i,{...policy,swing_enabled:true},async(_db,request:AiGenerationRequest)=>{
+  assert.ok(JSON.stringify(request.schema).includes('SWING:TREND_PULLBACK:buy'));
+  return receipt(r);
+ },()=>NOW);
+ v.setups=['SCALP:UNKNOWN:buy'];
+ await assert.rejects(validateStrategyContextResponse(i,r,NOW),/REVIEW_INVALID/);
+ Object.assign(hourly,{comment:'ignored'});
+ assert.throws(()=>validateStrategyContextInput(i),/INPUT_INVALID/);
+});

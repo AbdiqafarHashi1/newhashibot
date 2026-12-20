@@ -1,4 +1,8 @@
 # Mission 1 experiment registry
+## 2026-12-20 — Market context and demo delivery
+
+[Setup comparison and next checks](../releases/PAIRED-STRATEGY-CONTEXT.md) cover a rolling 24-hour development sample. In 3,395 reconstructed candle windows the detector retained 706 original proposals and found 19 additional ones before costs and GPT. No change to the protected ledger. Verify the next natural publication on each demo and compare nonoverlapping, unseen outcomes at the next Nairobi cutoff.
+
 ## 2026-12-20 — Daily strategy learning
 
 [Development comparison, controls and operator steps](../releases/DAILY-STRATEGY-LEARNING.md) document the fixed 774-key crypto cohort. Scalp cost and local confirmation reduced 544 repriced cases to 11. Only 21 intraday local passes had a complete horizon. Unseen days remain necessary. Next verify the midnight Nairobi snapshot and the next GPT context, then compare forward signal frequency and net R. No holdout or execution-policy change.

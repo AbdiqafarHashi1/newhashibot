@@ -215,3 +215,21 @@ test('lost structure and malformed candidate identity cannot pass a superficiall
   assert.throws(() => validateStrategyCandidate(wrong), /STRATEGY_CANDIDATE_INVALID/);
   assert.equal(admitStrategyCandidate(wrong, quote(c), policy(), NOW).reasons[0], 'STRATEGY_CANDIDATE_INVALID');
 });
+
+test('the first return through the EMA can recover a trend only with the prior extreme intact',()=>{
+ // Synthetic rising path, then two bars back through the slow mean.
+ const o=pattern('TREND_PULLBACK','1h');
+ const closes=[69,60,71,64,58,56,70,95,93,93,102,100,101,115,106,112,128,143,140,149,147,155,155,150,155,158,155,153,149,141,134,143];
+ const build=()=>closes.map((close,i)=>{
+  const open=closes[i-1]??72;
+  return {at:AT-(31-i)*3600000,open,high:Math.max(open,close)+2,low:Math.min(open,close)-2,close,volume:100};
+ });
+ const rows=build();
+ Object.assign(rows[24],{high:162});
+ Object.assign(rows[30],{high:142,low:133});
+ Object.assign(rows[31],{high:145,low:131});
+ const detect=()=>discoverStrategyCandidates({...o,bars:rows},{now:NOW,tracks:['SWING']}).candidates.find(c=>c.evidence.trigger==='FIRST_MEAN_RECLAIM');
+ assert.equal(detect()?.tp1,162);
+ rows[31].close=141;
+ assert.equal(detect(),undefined);
+});
