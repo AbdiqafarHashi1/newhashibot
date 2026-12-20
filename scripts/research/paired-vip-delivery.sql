@@ -26,7 +26,8 @@ with bounds as (select now()-interval '24 hours' lo, now() hi),
     when a.decision='BLOCK' then 'BLOCKED'
     when j.dispatch_state='EXPIRED' then 'EXPIRED'
     else 'PENDING' end stage,
-   left(coalesce(nullif(j.dispatch_receipt->>'reason',''),nullif(array_to_string(a.reason_codes,','),''),
+   left(coalesce(nullif(j.dispatch_receipt->>'reason',''),failure.code,
+    case when a.decision='BLOCK' then nullif(array_to_string(a.reason_codes,','),'') end,
     nullif(j.last_error,''),j.dispatch_state),150) detail
   from delivered d cross join (values ('bybit','demo'),('binance','testnet')) v(venue,environment)
   left join public.ai_opportunity_plans p on p.id::text=d.ref and p.mode='PUBLISH' and p.plan->>'market'='crypto'
@@ -36,6 +37,15 @@ with bounds as (select now()-interval '24 hours' lo, now() hi),
   left join public.account_signal_authorization_jobs j on j.signal_id=e.id and j.execution_account_id=m.execution_account_id
    and j.customer_id=m.customer_id
   left join public.execution_account_policy_decisions a on a.id=j.decision_id
+  left join lateral (
+   select coalesce(substring(r.payload#>>'{error,message}' from '([A-Z][A-Z0-9_]{5,99})$'),
+     r.event_type) code
+   from public.certified_runtime_events r
+   where j.dispatch_state='FAILED' and r.execution_plan_id::text=j.dispatch_receipt->>'execution_plan_id'
+    and r.account_id::text=j.execution_account_id::text
+    and r.normalized_status in ('failed','rejected','recovery_required')
+   order by r.sequence desc limit 1
+  ) failure on true
   left join public.crypto_account_execution_truth t on t.signal_id=e.id and t.execution_account_id=m.execution_account_id
    and t.customer_id=m.customer_id and lower(t.provider)=v.venue and lower(t.environment)=v.environment
  ), grouped as (
