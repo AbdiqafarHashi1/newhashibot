@@ -59,7 +59,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
@@ -96,6 +96,7 @@ async function fixture(options:Options={}){
    if(options.primaryQuoteStatus&&u.pathname.endsWith('/tickers'))return new Response('',{status:options.primaryQuoteStatus});
   }
   if(options.failedSeries===symbol+':'+interval)return Response.json({retCode:0,time:at,result:{category:'linear',symbol,list:[]}});
+  if(options.nativeLimit&&interval)return Response.json({retCode:10006});
   if(options.barRateLimit&&interval)return new Response('',{status:429,headers:{'Retry-After':'60'}});
   if(options.nativeFailure)return Response.json({retCode:10001,time:at,result:{category:'linear',symbol,list:[]}});
   if(options.quoteRateLimit&&u.pathname.endsWith('/tickers'))return new Response('',{status:429,headers:{'Retry-After':'120'}});
@@ -105,8 +106,8 @@ async function fixture(options:Options={}){
    const current={at:closed+width,open:101.4,high:101.5,low:101.3,close:101.4,volume:100};
    list=[current,...history.slice().reverse()].map(b=>[String(b.at-width),String(b.open),String(b.high),String(b.low),String(b.close),String(b.volume),'10000']);
   }else if(u.pathname.endsWith('instruments-info'))list=[instrument(symbol)];
-  else {const price=options.expensive||options.refresh==='moved'&&generations.length>0?102.3:101.4;list=[{...ticker(symbol,at),bid1Price:String(price-0.01),ask1Price:String(price),markPrice:String(price),...options.nativeTicker}];}
-  return Response.json({retCode:0,time:at-(interval?0:options.quoteLagMs??0),result:{category:'linear',symbol,list}});
+  else {const price=options.firstPrice!==undefined?(records.length?options.returnPrice??options.firstPrice:options.firstPrice):options.expensive||options.refresh==='moved'&&generations.length>0?102.3:101.4;list=[{...ticker(symbol,at),bid1Price:String(price-0.01),ask1Price:String(price),markPrice:String(price),...options.nativeTicker}];}
+  return Response.json({retCode:0,time:options.sameQuote?NOW:at-(interval?0:options.quoteLagMs??0),result:{category:'linear',symbol,list}});
  };
  const forexReader:SignalForexReader={...forexSource,configurationError:options.forexFailure?'SIGNAL_FOREX_FEED_ID_REQUIRED':null,
   async load(symbol,frame){forexReads++;const width=W[frame as keyof typeof W];return {error:null,source:'oanda_practice_bid:fixture',
@@ -115,7 +116,7 @@ async function fixture(options:Options={}){
   async freshQuote(symbol){forexQuotes++;return {provider:forexSource.provider,identity:forexSource.identity,priceBasis:forexSource.priceBasis,symbol,
    observedAt:iso(at-(options.quoteLagMs??1000)),bid:1.1014,ask:1.10142,spreadBps:(1.10142-1.1014)/1.1014*10000};}
  };
- const run=(hooks:{notify?:()=>Promise<unknown>;onDrain?:()=>void}={})=>discoverStrategyGptOpportunities(db,{now:()=>at,fetcher,forexReader,notify:hooks.notify,drain:async()=>{calls.push({name:'drain_ai',args:{}});hooks.onDrain?.()},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
+ const run=(hooks:{notify?:()=>Promise<unknown>;onDrain?:()=>void}={})=>discoverStrategyGptOpportunities(db,{now:()=>at,sleep:async ms=>{at+=ms;},fetcher,forexReader,notify:hooks.notify,drain:async()=>{calls.push({name:'drain_ai',args:{}});hooks.onDrain?.()},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
   generate:async(_db,input)=>{generations.push(input);
    const response=(await contextRun(rows,at,'APPROVE',false,p)).response;
    if(options.refresh){
@@ -490,5 +491,63 @@ test('a prior admission, failed cost check, or weak close stays outside the curr
   await f.run();
   assert.deepEqual(f.generations[0].setupPolicy!.current,[]);
   assert.equal(f.admitted.length,0);
+ }
+});
+
+test('near miss gets one newer quote in the initial range with the same hash and one projection',async()=>{
+ const f=await fixture({rows:[roster[0]],firstPrice:101.65,returnPrice:101.4}),out=await f.run();
+ const [initial,current]=f.records;
+ assert.equal(out.market?.priceChecks,1,JSON.stringify([initial?.p_admission?.entryHigh,initial?.p_admission?.reasons,out]));
+ assert.equal(out.market?.recovered,1);assert.equal(out.created,1);assert.equal(f.published.length,1);
+ assert.equal(f.admitted.length,1);assert.equal(f.generations.length,0);
+ assert.equal(f.calls.filter(c=>c.name==='project_ai_opportunity_for_execution').length,1);
+ assert.equal(initial.p_candidate_hash,current.p_candidate_hash);assert.deepEqual(initial.p_candidate,current.p_candidate);
+ assert.equal(initial.p_admission.eligible,false);assert.equal(current.p_admission.eligible,true);
+ assert(current.p_admission.entryPrice<=initial.p_admission.entryHigh&&current.p_admission.entryPrice>=initial.p_admission.entryLow);
+ assert.deepEqual(out.holds,{});
+});
+
+test('unmoved, stale, late, unapproved, already taken and distant entries never reopen',async()=>{
+ for(const [options,n] of [[{},1],[{returnPrice:101.4,sameQuote:true},1],[{context:'hold'},0],
+  [{existing:true},0],[{recordDelayMs:82000},0],[{firstPrice:102.5},0]] as const){
+  const f=await fixture({rows:[roster[0]],firstPrice:101.65,...options}),out=await f.run();
+  assert.equal(out.market?.priceChecks,n,JSON.stringify([options,out]));assert.equal(f.records.length,1);
+  assert.equal(out.created,0);assert.equal(f.published.length,0);assert.equal(f.admitted.length,0);
+ }
+});
+
+test('provider throttle diagnostics distinguish transport from native response without crossing venues',async()=>{
+ for(const nativeLimit of [false,true]){
+  const f=await fixture({rows:[roster[0]],nativeLimit,barRateLimit:!nativeLimit}),out=await f.run();
+  assert.equal(out.market?.limit,nativeLimit?'BYBIT_10006':'HTTP_429');assert.equal(out.market?.priceChecks,0);
+  assert.equal(out.created,0);assert(f.hosts.every(h=>h==='api.bybit.com'));
+ }
+});
+
+test('a new retest needs its own horizon and cannot replace an existing break',()=>{
+ const scan=(frame:keyof typeof W,shape:'trend'|'channel'|'base')=>{
+  const data=bars(frame,NOW);
+  if(shape==='trend'){
+   for(let i=40;i<59;i++){
+    const close=100+(i-40)*.25;
+    Object.assign(data[i],{open:close-.2,high:close+.4,low:close-.5,close});
+   }
+   data[55].high=108;Object.assign(data[59],{open:103.8,low:103.4,close:104.2,high:104.3});
+  }
+  if(shape==='channel'){
+   data[40].high=103;
+   for(let i=56;i<59;i++)Object.assign(data[i],{open:i===56?101:104,high:105,low:i===56?100:103.8,close:104.3});
+   Object.assign(data[59],{open:103.2,low:102.95,high:103.8,close:103.7});
+  }
+  const o=scannerObservation('BTCUSDT','vip_crypto',frame,data,{...nativeSource,url:null},[],NOW)!;
+  return discoverStrategyCandidates(o,{now:NOW,tracks:['SCALP','INTRADAY','SWING']}).candidates;
+ };
+ const retest=scan('15m','trend').find(c=>c.evidence.trigger==='VALUE_RETEST');assert.equal(retest?.tp1,108);
+ const channel=scan('1h','channel').find(c=>c.evidence.trigger==='CHANNEL_RETEST');assert.equal(channel?.tp1,107);
+ assert(!scan('1h','trend').some(c=>c.evidence.trigger==='VALUE_RETEST'));
+ assert(!scan('15m','channel').some(c=>c.evidence.trigger==='CHANNEL_RETEST'));
+ for(const frame of ['5m','15m','1h'] as const){
+  const base=scan(frame,'base').filter(c=>c.strategyId==='BREAKOUT_RETEST');
+  assert.equal(base.length,1);assert.equal(base[0].tp1,103);assert.equal(base[0].evidence.trigger,undefined);
  }
 });
