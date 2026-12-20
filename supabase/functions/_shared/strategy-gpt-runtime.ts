@@ -1,3 +1,4 @@
+import {costHeadroomBps,nativeFeesBps,nativeSlippageBps} from './strategy-blocks.ts';
 import {learningPriority} from './strategy-learning.ts';
 import {alignStrategyStop,spaceCryptoSetup} from './strategy-spacing.ts';
 import {intradayExit} from './strategy-intraday-exit.ts';
@@ -40,7 +41,7 @@ const heldAdmission=(reason:string):StrategyAdmission=>({eligible:false,reasons:
 export function strategyBybitCostPolicy(c:StrategyCandidate,q:BybitBook,now:number):StrategyAdmissionPolicy {
  const horizon=AI_FRAME_MS[c.timeframe]*c.maxHoldBars;
  const settlements=now+horizon<q.nextFunding?0:1+Math.floor((now+horizon-q.nextFunding)/(q.fundingMinutes*60000));
- return {roundTripFeeBps:11,slippageBps:5,fundingBps:settlements*Math.abs(q.fundingRate)*10000,
+ return {roundTripFeeBps:nativeFeesBps,slippageBps:nativeSlippageBps,fundingBps:settlements*Math.abs(q.fundingRate)*10000,
   spreadReserveFraction:1,costEvidenceId:'BYBIT_REFERENCE_11BP_FEES_5BP_SLIPPAGE_V1',minimumNetRewardR:1,
   maximumSpreadBps:10,maximumAdverseAtr:0.5,quoteMaxAgeMs:15000};
 }
@@ -181,7 +182,13 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // symbol. Continue evaluating other tracks when it fails admission.
   const priority=(c:StrategyCandidate)=>c.track==='INTRADAY'?0:c.track==='SWING'?1:2;
   const rank=(x:typeof prepared[number])=>x.review.rank-learningPriority(x.context?.input?.learning,x.candidate,now);
-  prepared.sort((a,b)=>a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||rank(a)-rank(b)||b.review.rank-a.review.rank||a.candidate.id.localeCompare(b.candidate.id));
+  // Give current approvals a chance before recording comparison-only quotes.
+  // All candidates are still quoted, reviewed again and recorded. Headroom
+  // orders otherwise equal choices and cannot grant or remove permission.
+  prepared.sort((a,b)=>Number(b.review.decision==='APPROVE')-Number(a.review.decision==='APPROVE')||
+   a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||
+   rank(a)-rank(b)||b.review.rank-a.review.rank||
+   costHeadroomBps(b.candidate)-costHeadroomBps(a.candidate)||a.candidate.id.localeCompare(b.candidate.id));
   for(const item of prepared){
    const {observation:o,context}=item;let c=item.candidate,review=item.review;
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;

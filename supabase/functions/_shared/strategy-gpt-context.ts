@@ -159,16 +159,24 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
   if(options.pairedSetups){
     const structure=[...observations].sort((a,b)=>a.id.localeCompare(b.id)).map(measureStructure);
     input.setupPolicy={holdBars:{...holdBars},structure};
-    if(new TextEncoder().encode(canonicalAiValue(input)).length>STRATEGY_CONTEXT_MAX_INPUT_BYTES)
-      input.setupPolicy.structure=[];
   }
   if (validLearning(options.learning, now)) {
     const brief=options.learning;
     const inScope=(r:{market?:'forex'|'crypto'})=>scopes.some(s=>s.profileId===scopeId(r.market??'crypto'));
     if(brief.schema==='signal-learning/v2'||inScope({}))
       input.learning={...brief,rows:brief.rows.filter(inScope),priorities:brief.priorities.filter(inScope)};
-    if (new TextEncoder().encode(canonicalAiValue(input)).length > STRATEGY_CONTEXT_MAX_INPUT_BYTES) delete input.learning;
   }
+  // Preserve feedback and the entire symbol universe under the byte ceiling.
+  // Drop the optional blocks on lower frames before sacrificing any 1h context.
+  const overBudget=()=>new TextEncoder().encode(canonicalAiValue(input)).length>STRATEGY_CONTEXT_MAX_INPUT_BYTES;
+  if(input.setupPolicy && overBudget()){
+    for(const frame of ['5m','15m','1h']){
+      input.setupPolicy.structure.forEach((s,i)=>{if(compact[i].frame===frame)delete s.tape;});
+      if(!overBudget())break;
+    }
+    if(overBudget())input.setupPolicy.structure=[];
+  }
+  if(input.learning&&overBudget())delete input.learning;
   validateStrategyContextInput(input);
   return input;
 }
@@ -179,7 +187,7 @@ export function validateStrategyContextInput(value: unknown): asserts value is S
       canonicalAiValue(value.setupPolicy.holdBars)!==canonicalAiValue(holdBars)||
       !Array.isArray(value.setupPolicy.structure)||
       (value.setupPolicy.structure.length!==0&&value.setupPolicy.structure.length!==value.observations?.length)||
-      !value.setupPolicy.structure.every(validStructure))) ||
+      !value.setupPolicy.structure.every((s:Structure,i:number)=>validStructure(s,value.observations?.[i])))) ||
     ('learning' in value && (!validLearning(value.learning, isoTime(value.asOf)) ||
       !Array.isArray(value.consumerScopes) || (value.learning.schema==='signal-learning/v1'&&!value.consumerScopes.some((s: any) => s?.profileId === 'SIGNAL_CRYPTO'))||
       [...value.learning.rows,...value.learning.priorities].some(r=>!value.consumerScopes.some((s:any)=>s?.profileId===scopeId(r.market??'crypto'))))) ||
@@ -239,6 +247,8 @@ invalidateBelow/Above are optional context invalidation levels, not trade stops.
 const SETUP_INSTRUCTIONS=`
 For each enabled track and market decide separately. Output only supported TRACK:FAMILY:side combinations in setups. Also supply the unions in allowedTracks, allowedFamilies and allowedSides. Each setup must pass all four lists. HOLD uses empty lists. For example, a downtrend may support INTRADAY:TREND_PULLBACK:sell while a range floor supports INTRADAY:FAILED_BREAKOUT:buy after a confirmed reclaim. This never grants a breakout buy. Avoid repeating combinations.
 setupPolicy.structure follows observations in order. When present, change4 and change24 are net moves in ATR units over 4 and 24 bars. roomUp and roomDown measure remaining ATR to the prior 20-bar high and low. Negative room means a break. Wicks use ATR and closeFraction is 0 at the low, 1 at the high. Sweeps require a close back inside that boundary. Compare range and trend evidence. An ordinary new low before a possible reclaim does not by itself invalidate that thesis.
+Optional tape.blocks are fully closed UTC OHLC from this exact feed in chronological order. blockHours gives their duration. efficiency12 is signed net travel divided by total absolute close-to-close travel over twelve bars. Near zero means churn, near +1 or -1 means directional travel. valueGapAtr is distance above or below the prior 24 bars' volume-weighted typical price in ATR, null when volume is missing. atrBps is ATR in basis points. reserveBps is a modeled fee plus slippage floor before spread and funding. Null means unavailable. Do not reuse another market's costs or invent a live order book.
+SCALP: weigh the 5m reclaim or first pullback against the completed hour and value. Compare plausible movement to reserveBps. For crypto the stop must cover at least twice actual estimated costs and the reward must cover the stop plus twice costs. Avoid late, fee-dominated chases. A later genuine sweep can still qualify. INTRADAY: compare the 15m rejection and hourly direction with the last complete 4h range. Distinguish a failed break from a continuation retest. SWING: use the sequence of completed 4h highs, lows and closes plus current 1h evidence. Look independently for clean pullbacks, first retests with space and rejections back into the range. Avoid assuming an unfinished block has broken out. A short-term reversal alone cannot justify a multi-day thesis. Missing blocks mean unknown. Cite the original observation IDs, never block dates. Use null invalidations unless the price also appears in the permitted original observations.
 The scanner enforces setupPolicy.holdBars for enabled tracks. SWING is explicitly supported on the signal lane for 48 completed hourly bars, independently of the catalog's shorter tracks. Assess the hourly 4-bar and 24-bar structure for a pullback, fresh breakout retest or rejected extreme even if 5m disagrees. A separate daily chart is not required. Review Forex independently when present. Prefer scalp pullbacks with actual room after costs. Avoid chasing repeated touches. Use compact reasons and cite the relevant frames.`;
 const pairedResponseSchema={...STRATEGY_CONTEXT_RESPONSE_SCHEMA,schema:{...STRATEGY_CONTEXT_RESPONSE_SCHEMA.schema,
   properties:{reviews:{type:'array',maxItems:40,items:pairedSchema}}}};
