@@ -132,26 +132,7 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function() {
           if (document.documentElement.hasAttribute('data-owner-preview')) return;
-          navigator.serviceWorker.register('/service-worker.js', { scope: '/' })
-            .then(function(registration) {
-              console.log('[PWA] ServiceWorker registered with scope:', registration.scope);
-              
-              // Handle updates
-              registration.onupdatefound = function() {
-                var installingWorker = registration.installing;
-                if (!installingWorker) return;
-                installingWorker.onstatechange = function() {
-                  if (installingWorker.state === 'installed') {
-                    if (navigator.serviceWorker.controller) {
-                      console.log('[PWA] New content is available; please refresh.');
-                      window.dispatchEvent(new CustomEvent('pwa-update-available', { detail: registration }));
-                    } else {
-                      console.log('[PWA] Content is cached for offline use.');
-                    }
-                  }
-                };
-              };
-            })
+          navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' })
             .catch(function(error) {
               console.warn('[PWA] ServiceWorker registration failed:', error);
             });

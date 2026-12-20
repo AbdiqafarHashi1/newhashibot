@@ -1,214 +1,156 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 
 interface BeforeInstallPromptEvent extends Event {
-  readonly platforms: string[];
-  readonly userChoice: Promise<{
-    outcome: 'accepted' | 'dismissed';
-    platform: string;
-  }>;
+  readonly userChoice: Promise<{outcome: 'accepted' | 'dismissed'}>;
   prompt(): Promise<void>;
+}
+interface InstallNavigator extends Navigator {
+  standalone?: boolean;
+  getInstalledRelatedApps?: () => Promise<Array<{platform: string; url?: string; id?: string}>>;
 }
 
 interface PWAContextType {
   isInstallable: boolean;
+  canInstall: boolean;
   isInstalled: boolean;
-  isIOS: boolean;
+  standalone: boolean;
+  mirror: boolean;
+  canRestore: boolean;
   isSafari: boolean;
-  isUpdateAvailable: boolean;
   showIOSGuide: boolean;
-  setShowIOSGuide: (show: boolean) => void;
-  promptInstall: () => Promise<boolean>;
+  promptInstall: () => Promise<void>;
   dismissPrompt: () => void;
-  updateApp: () => void;
+  rememberInstall: () => void;
+  restoreOffer: () => void;
 }
 
 const PWAContext = createContext<PWAContextType | undefined>(undefined);
-
-const DISMISS_STORAGE_KEY = 'hashibot_pwa_install_dismissed_until';
+const DISMISS = 'hashibot_pwa_install_dismissed_until';
+const INSTALLED = 'hashibot.pwa.installed.v1';
+const read = (key: string) => {
+  try { return localStorage.getItem(key); } catch { return null; }
+};
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch { /* Private browsing can restrict storage. Keep in-memory state. */ }
+}
 
 export function PWAProvider({ children }: { children: ReactNode }) {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstallable, setIsInstallable] = useState(false);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-  const [isSafari, setIsSafari] = useState(false);
-  const [isUpdateAvailable, setIsUpdateAvailable] = useState(false);
+  const nav = navigator as InstallNavigator;
+  const isIOS = /iphone|ipad|ipod/i.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  const isSafari = /safari/i.test(nav.userAgent) && !/chrome|crios|fxios|edgios|opt|instagram|fbav/i.test(nav.userAgent);
+  const standalone = nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  // Direct offers on the two alternate hosts would create separate apps.
+  const mirror = ['www.hashibot.app', 'hashibot.netlify.app'].includes(location.hostname);
+  const prompt = useRef<BeforeInstallPromptEvent | null>(null);
+  const prompting = useRef(false);
+  const [hasPrompt, setHasPrompt] = useState(false);
+  const [remembered, setRemembered] = useState(() => read(INSTALLED) === '1');
+  const [detected, setDetected] = useState(standalone);
+  const [checking, setChecking] = useState(!!nav.getInstalledRelatedApps && !standalone);
+  const [dismissed, setDismissed] = useState(() => Number(read(DISMISS)) > Date.now());
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
-  useEffect(() => {
-    // 1. Detect Standalone Mode (Installed PWA on iOS/Android/Desktop)
-    const checkStandalone = () => {
-      const isStandaloneMedia = window.matchMedia('(display-mode: standalone)').matches;
-      const isNavigatorStandalone = (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-      const isAndroidApp = document.referrer.includes('android-app://');
-      const isApp = isStandaloneMedia || isNavigatorStandalone || isAndroidApp;
-      setIsInstalled(isApp);
-      return isApp;
-    };
-
-    const isStandalone = checkStandalone();
-
-    // 2. Detect iOS Device & Safari Browser
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent) || 
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPad OS 13+
-    
-    // Check if Safari (and not Chrome/CriOS/FxiOS/Instagram in-app browser)
-    const isSafariBrowser = /safari/.test(userAgent) && !/chrome|crios|fxios|edgios|opt|instagram|fbav/.test(userAgent);
-
-    setIsIOS(isIOSDevice);
-    setIsSafari(isSafariBrowser);
-
-    // If on iOS and not in standalone mode, mark as installable via iOS instructions
-    if (isIOSDevice && !isStandalone) {
-      const dismissedUntil = localStorage.getItem(DISMISS_STORAGE_KEY);
-      const isDismissed = dismissedUntil && Number(dismissedUntil) > Date.now();
-      if (!isDismissed) {
-        setIsInstallable(true);
-      }
-    }
-
-    // 3. Listen for Chromium/Android beforeinstallprompt
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      const promptEvent = e as BeforeInstallPromptEvent;
-      setDeferredPrompt(promptEvent);
-
-      const dismissedUntil = localStorage.getItem(DISMISS_STORAGE_KEY);
-      const isDismissed = dismissedUntil && Number(dismissedUntil) > Date.now();
-      if (!isDismissed && !isStandalone) {
-        setIsInstallable(true);
-      }
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
-    // 4. Listen for app installed event
-    const handleAppInstalled = () => {
-      console.log('[PWA] HashiBot was successfully installed.');
-      setIsInstalled(true);
-      setIsInstallable(false);
-      setDeferredPrompt(null);
-      setShowIOSGuide(false);
-    };
-
-    window.addEventListener('appinstalled', handleAppInstalled);
-
-    // 5. Listen for service worker update events
-    const handleUpdateAvailable = () => {
-      console.log('[PWA] Update available event received.');
-      setIsUpdateAvailable(true);
-    };
-
-    window.addEventListener('pwa-update-available', handleUpdateAvailable);
-
-    // Check if service worker controller changed
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        console.log('[PWA] Service worker controller changed. Refreshing...');
-      });
-    }
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-      window.removeEventListener('pwa-update-available', handleUpdateAvailable);
-    };
+  const rememberInstall = useCallback(() => {
+    write(INSTALLED, '1');
+    setRemembered(true);
+    setShowIOSGuide(false);
   }, []);
 
-  // Trigger Android/Desktop install prompt or open iOS guidance modal
-  const promptInstall = async (): Promise<boolean> => {
-    if (isIOS) {
-      setShowIOSGuide(true);
-      return true;
-    }
-
-    if (!deferredPrompt) {
-      return false;
-    }
-
-    try {
-      await deferredPrompt.prompt();
-      const choiceResult = await deferredPrompt.userChoice;
-      if (choiceResult.outcome === 'accepted') {
-        console.log('[PWA] User accepted install prompt');
-        setIsInstalled(true);
-        setIsInstallable(false);
-        setDeferredPrompt(null);
-        return true;
-      } else {
-        console.log('[PWA] User dismissed install prompt');
-        dismissPrompt();
-        return false;
+  useEffect(() => {
+    let disposed = false;
+    const installed = () => {
+      prompt.current = null;
+      setHasPrompt(false);
+      setDetected(true);
+      rememberInstall();
+    };
+    const offer = (event: Event) => {
+      event.preventDefault();
+      if (standalone || mirror || prompting.current) return;
+      prompt.current = event as BeforeInstallPromptEvent;
+      setHasPrompt(true);
+    };
+    const sync = (event: StorageEvent) => {
+      if (event.key === INSTALLED) {
+        setRemembered(event.newValue === '1');
+        if (event.newValue === '1') setShowIOSGuide(false);
       }
-    } catch (error) {
-      console.error('[PWA] Error calling prompt():', error);
-      return false;
-    }
-  };
+      if (event.key === DISMISS) setDismissed(Number(event.newValue) > Date.now());
+    };
+    const inspect = async () => {
+      if (standalone) return installed();
+      if (!nav.getInstalledRelatedApps || document.hidden) return;
+      try {
+        const apps = await nav.getInstalledRelatedApps();
+        const matches = apps.some(app => app.platform === 'webapp' &&
+          (app.url === location.origin + '/manifest.json' || app.url === '/manifest.json' ||
+           app.id === location.origin + '/'));
+        if (!disposed && matches) installed();
+      } catch { /* Older browsers can expose an unavailable API. */ }
+      finally { if (!disposed) setChecking(false); }
+    };
+    window.addEventListener('beforeinstallprompt', offer);
+    window.addEventListener('appinstalled', installed);
+    window.addEventListener('storage', sync);
+    document.addEventListener('visibilitychange', inspect);
+    void inspect();
+    return () => {
+      disposed = true;
+      window.removeEventListener('beforeinstallprompt', offer);
+      window.removeEventListener('appinstalled', installed);
+      window.removeEventListener('storage', sync);
+      document.removeEventListener('visibilitychange', inspect);
+    };
+  }, [mirror, nav, rememberInstall, standalone]);
 
-  // Snooze prompt for 5 days
+  const isInstalled = standalone || detected || remembered;
+  const available = !mirror && !checking && (isIOS || hasPrompt);
+  const canInstall = available && !isInstalled;
   const dismissPrompt = () => {
-    setIsInstallable(false);
+    setDismissed(true);
     setShowIOSGuide(false);
-    const fiveDaysInMs = 5 * 24 * 60 * 60 * 1000;
-    localStorage.setItem(DISMISS_STORAGE_KEY, String(Date.now() + fiveDaysInMs));
+    write(DISMISS, String(Date.now() + 5 * 86400000));
   };
-
-  // Update app when new SW version is waiting
-  const updateApp = () => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistration().then((reg) => {
-        if (reg && reg.waiting) {
-          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-        }
-        window.location.reload();
-      });
-    } else {
-      window.location.reload();
-    }
+  const restoreOffer = () => {
+    // The OS may keep site data when the icon is removed.
+    if (!available || detected || standalone) return;
+    write(INSTALLED, null);
+    setRemembered(false);
+  };
+  const promptInstall = async () => {
+    if (!canInstall || prompting.current || read(INSTALLED) === '1') return;
+    if (isIOS) return setShowIOSGuide(true);
+    const event = prompt.current;
+    if (!event) return;
+    // The browser's prompt is single-use. Consume it before the first await.
+    prompt.current = null;
+    prompting.current = true;
+    setHasPrompt(false);
+    try {
+      await event.prompt();
+      if ((await event.userChoice).outcome === 'accepted') rememberInstall();
+      else dismissPrompt();
+    } catch { dismissPrompt(); }
+    finally { prompting.current = false; }
   };
 
   return (
-    <PWAContext.Provider
-      value={{
-        isInstallable,
-        isInstalled,
-        isIOS,
-        isSafari,
-        isUpdateAvailable,
-        showIOSGuide,
-        setShowIOSGuide,
-        promptInstall,
-        dismissPrompt,
-        updateApp,
-      }}
-    >
+    <PWAContext.Provider value={{
+      isInstallable: canInstall && !dismissed && !showIOSGuide,
+      canInstall, isInstalled, standalone, mirror, isSafari, showIOSGuide,
+      canRestore: available && remembered && !detected && !standalone,
+      promptInstall, dismissPrompt, rememberInstall, restoreOffer,
+    }}>
       {children}
     </PWAContext.Provider>
   );
 }
 
-const defaultPWAContext: PWAContextType = {
-  isInstallable: false,
-  isInstalled: false,
-  isIOS: false,
-  isSafari: false,
-  isUpdateAvailable: false,
-  showIOSGuide: false,
-  setShowIOSGuide: () => {},
-  promptInstall: async () => false,
-  dismissPrompt: () => {},
-  updateApp: () => {
-    window.location.reload();
-  },
-};
-
 export function usePWA() {
   const context = useContext(PWAContext);
-  if (!context) {
-    return defaultPWAContext;
-  }
+  if (!context) throw new Error('PWAProvider required');
   return context;
 }
-
