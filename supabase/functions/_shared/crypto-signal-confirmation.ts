@@ -23,6 +23,8 @@ export function cryptoSignalConfirmation(
  const last=window.at(-1)!,prior=window.at(-2)!,direction=candidate.side==='buy'?1:-1;
  const holds:string[]=[];
  if(!(direction*(entry-candidate.stop)>cost))holds.push('CRYPTO_COST_CONSUMES_STOP_DISTANCE');
+ else if(candidate.track==='SCALP'&&direction*(entry-candidate.stop)<2*cost)
+   holds.push('CRYPTO_SCALP_COST_OVER_HALF_STOP');
  // The signal candle must finish in its directional half. A close fading
  // back through the midpoint is weak even when the candle body is positive.
  if(direction*(last.close-(last.high+last.low)/2)<=0)holds.push('CRYPTO_WEAK_TRIGGER_CLOSE');

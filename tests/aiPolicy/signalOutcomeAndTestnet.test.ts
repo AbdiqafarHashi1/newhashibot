@@ -84,3 +84,15 @@ test('final executable testnet side must have depth, a current reference and a v
  assert.throws(()=>assertSampleBook(p,ref,book,2,now+10000));
  p.side='sell';assertSampleBook(p,ref,book,1,now);assert.throws(()=>assertSampleBook(p,ref,book,2,now));
 });
+
+test('approved testnet can follow a 9bp difference only within the original executable signal interval',()=>{
+ const now=SOURCE_AT,expiresAt=new Date(now+10000).toISOString();
+ const ref={price:100,observedAt:new Date(now).toISOString(),expiresAt,maximumBasisBps:50};
+ const plan:any={side:'buy',sourceSymbol:'BTCUSDT',origin:'STRATEGY_GPT',market:'crypto',expiresAt,
+   decision:{schema:'bybit-decision/v1',rankExpiresAt:expiresAt,maxSpreadBps:4},collaboration:{entryLow:99,entryHigh:100.1}};
+ const book={symbol:'BTCUSDT',time:now,bidPrice:'100.08',askPrice:'100.09',askQty:'3',bidQty:'1'};
+ assertSampleBook(plan,ref,book,2,now);
+ assert.throws(()=>assertSampleBook(plan,{...ref,maximumBasisBps:5},book,2,now),/PRICE_RANGE/);
+ assert.throws(()=>assertSampleBook({...plan,collaboration:{entryLow:99,entryHigh:100.08}},ref,book,2,now),/PRICE_RANGE/);
+ assert.throws(()=>assertSampleBook({...plan,origin:'AI_ORIGIN'},ref,book,2,now),/PRICE_RANGE/);
+});
