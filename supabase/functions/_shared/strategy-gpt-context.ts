@@ -29,6 +29,12 @@ const reviewKeys = ['symbol', 'sourceIdentity', 'market', 'regime', 'decision', 
 const responseKeys = ['generationId', 'responseId', 'model', 'generatedAt', 'inputHash', 'requestKey', 'promptVersion', 'reviews'] as const;
 
 export type StrategyContextObservation = Pick<ScannerObservation, typeof observationKeys[number]>;
+/** One row per priced and locally qualified setup awaiting its first admission.
+ * All prices are fixed by the scanner. No account balances enter the prompt. */
+export interface CurrentSetup {
+  observationId:string; setup:string; quotedAt:number; entry:number; stop:number;
+  target:number; cost:number;
+}
 export interface StrategyContextInput {
   schema: typeof STRATEGY_CONTEXT_PROMPT;
   sourceUse: { kind: 'COMMERCIAL' };
@@ -42,7 +48,7 @@ export interface StrategyContextInput {
   enabledTracks: StrategyTrack[];
   strategyIds: StrategyFamily[];
   learning?: LearningBrief;
-  setupPolicy?: {holdBars:typeof holdBars; structure:Structure[]};
+  setupPolicy?: {holdBars:typeof holdBars; structure:Structure[]; current?:CurrentSetup[]};
 }
 export interface StrategyContextReview {
   symbol: string;
@@ -54,6 +60,8 @@ export interface StrategyContextReview {
   allowedFamilies: StrategyFamily[];
   allowedTracks: StrategyTrack[];
   setups?: string[];
+  /** A separate research nomination. Never consulted by reviewStrategyCandidate. */
+  study?: string;
   rank: number;
   reason: string;
   evidenceIds: string[];
@@ -135,7 +143,7 @@ function canonicalScopes(scopes: readonly AiConsumerScope[], catalog: AiConsumer
 
 /** Compact only actual completed evidence. No source fallback or synthetic bars. */
 export function buildStrategyContextInput(observations: readonly ScannerObservation[], program: AiOpportunityPolicy,
-  options: { consumerScopes: readonly AiConsumerScope[]; consumerCatalog: AiConsumerCatalog; learning?: unknown; pairedSetups?: boolean }, now: number): StrategyContextInput {
+  options: { consumerScopes: readonly AiConsumerScope[]; consumerCatalog: AiConsumerCatalog; learning?: unknown; pairedSetups?: boolean; current?:CurrentSetup[] }, now: number): StrategyContextInput {
   if (!Number.isSafeInteger(now) || !program || !Number.isSafeInteger(program.version) || program.version < 1 ||
     program.source_use && (program.source_use.kind !== 'COMMERCIAL' || Object.keys(program.source_use).length !== 1))
     throw Error('STRATEGY_CONTEXT_PROGRAM_INVALID');
@@ -159,6 +167,7 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
   if(options.pairedSetups){
     const structure=[...observations].sort((a,b)=>a.id.localeCompare(b.id)).map(measureStructure);
     input.setupPolicy={holdBars:{...holdBars},structure};
+    if(options.current)input.setupPolicy.current=options.current.filter(c=>now>=c.quotedAt&&now-c.quotedAt<30000).slice(0,32);
   }
   if (validLearning(options.learning, now)) {
     const brief=options.learning;
@@ -169,6 +178,7 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
   // Preserve feedback and the entire symbol universe under the byte ceiling.
   // Drop the optional blocks on lower frames before sacrificing any 1h context.
   const overBudget=()=>new TextEncoder().encode(canonicalAiValue(input)).length>STRATEGY_CONTEXT_MAX_INPUT_BYTES;
+  if(input.setupPolicy?.current && overBudget())input.setupPolicy.current=[];
   if(input.setupPolicy && overBudget()){
     for(const frame of ['5m','15m','1h']){
       input.setupPolicy.structure.forEach((s,i)=>{if(compact[i].frame===frame)delete s.tape;});
@@ -183,7 +193,8 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
 
 export function validateStrategyContextInput(value: unknown): asserts value is StrategyContextInput {
   if (!object(value)||!exact(value,[...inputKeys,...('learning' in value?['learning']:[]),...('setupPolicy' in value?['setupPolicy']:[])]) ||
-    ('setupPolicy' in value && (!exact(value.setupPolicy,['holdBars','structure'])||
+    ('setupPolicy' in value && (!object(value.setupPolicy)||!exact(value.setupPolicy,['holdBars','structure',...('current' in value.setupPolicy?['current']:[])])||
+      ('current' in value.setupPolicy && !validCurrent(value.setupPolicy.current,value))||
       canonicalAiValue(value.setupPolicy.holdBars)!==canonicalAiValue(holdBars)||
       !Array.isArray(value.setupPolicy.structure)||
       (value.setupPolicy.structure.length!==0&&value.setupPolicy.structure.length!==value.observations?.length)||
@@ -216,6 +227,23 @@ export function validateStrategyContextInput(value: unknown): asserts value is S
 }
 
 const combinations=tracks.flatMap(t=>STRATEGY_FAMILIES.flatMap(f=>['buy','sell'].map(d=>t+':'+f+':'+d)));
+const studies=['NONE',...tracks.flatMap(track=>['buy','sell'].map(side=>track+':'+side))];
+function validCurrent(rows:unknown,v:Record<string,any>){
+ if(!Array.isArray(rows)||rows.length>32||!Array.isArray(v.observations)||!Array.isArray(v.enabledTracks))return false;
+ const seen=new Set<string>();
+ return rows.every(row=>{
+  if(!exact(row,['observationId','setup','quotedAt','entry','stop','target','cost'])||
+    !combinations.includes(row.setup)||!Number.isSafeInteger(row.quotedAt)||
+    ![row.entry,row.stop,row.target,row.cost].every(positive))return false;
+  const [track,,side]=row.setup.split(':'), d=side==='buy'?1:-1;
+  const o=v.observations.find((o:any)=>o?.id===row.observationId);
+  const age=isoTime(v.asOf)-row.quotedAt,key=row.observationId+':'+row.setup;
+  if(!o||o.frame!==(track==='SCALP'?'5m':track==='INTRADAY'?'15m':'1h')||
+    !v.enabledTracks.includes(track)||seen.has(key)||age<0||age>=30000||row.quotedAt<o.closedAt||
+    row.quotedAt>=o.closedAt+300000||d*(row.entry-row.stop)<=0||d*(row.target-row.entry)<=0)return false;
+  seen.add(key);return true;
+ });
+}
 const reviewSchema = { type: 'object', additionalProperties: false, required: [...reviewKeys], properties: {
   symbol: { type: 'string', minLength: 1, maxLength: 80 }, sourceIdentity: { type: 'string', minLength: 1, maxLength: 500 },
   market: { type: 'string', enum: ['crypto', 'forex'] }, regime: { type: 'string', enum: [...regimes] },
@@ -252,11 +280,19 @@ SCALP: weigh the 5m reclaim or first pullback against the completed hour and val
 The scanner enforces setupPolicy.holdBars for enabled tracks. SWING is explicitly supported on the signal lane for 48 completed hourly bars, independently of the catalog's shorter tracks. Assess the hourly 4-bar and 24-bar structure for a pullback, fresh breakout retest or rejected extreme even if 5m disagrees. A separate daily chart is not required. Review Forex independently when present. Prefer scalp pullbacks with actual room after costs. Avoid chasing repeated touches. Use compact reasons and cite the relevant frames.`;
 const pairedResponseSchema={...STRATEGY_CONTEXT_RESPONSE_SCHEMA,schema:{...STRATEGY_CONTEXT_RESPONSE_SCHEMA.schema,
   properties:{reviews:{type:'array',maxItems:40,items:pairedSchema}}}};
+const studySchema={...pairedSchema,required:[...pairedSchema.required,'study'],properties:{...pairedSchema.properties,
+ study:{type:'string',enum:studies}}};
+const discoverySchema={...pairedResponseSchema,schema:{...pairedResponseSchema.schema,
+ properties:{reviews:{type:'array',maxItems:40,items:studySchema}}}};
+const DISCOVERY_INSTRUCTIONS=`
+setupPolicy.current contains fresh scanner setups passing local checks, possibly empty. Compare each specific setup against the closed chart, including the opposing thesis. Compute net room using quoted entry, stop, target and round-trip cost per unit. Never assume price stayed valid. For a justified current setup include its exact combination in setups and cite its observation. An unsupported setup can be held even when another direction or horizon qualifies.
+Independently nominate ONE missing idea per symbol in study, or NONE. This field is paper research only. It cannot grant any permission. Use only enabled crypto tracks with a matching chart. SCALP:buy/sell means sweep and reclaim of the completed 5m chart range low/high. INTRADAY:buy/sell means sweep and reclaim of the 15m range. SWING:buy/sell means a break followed by a later first retest of the 1h chart range high/low with completed 4h support. Consider an alternative even when current is empty. These forward ideas require later closed bars. Use NONE for Forex, absent support or unclear structure. Never put a study in setups solely because it is being tested.`;
 function validateReviews(input: StrategyContextInput, value: unknown): asserts value is StrategyContextReview[] {
   if (!Array.isArray(value) || value.length > 40) throw Error('STRATEGY_CONTEXT_OUTPUT_INVALID');
   const seen = new Set<string>();
   for (const row of value) {
-    if (!exact(row, input.setupPolicy?[...reviewKeys,'setups']:reviewKeys) ||
+    if (!exact(row, input.setupPolicy?[...reviewKeys,'setups',...(input.setupPolicy.current?['study']:[])]:reviewKeys) ||
+      (input.setupPolicy?.current&&!studies.includes(row.study))||
       (input.setupPolicy && (!unique(row.setups,combinations,row.decision==='APPROVE'?1:0)||
         (row.decision==='HOLD'&&row.setups.length>0))) || !text(row.symbol, 80) || !text(row.sourceIdentity, 500) ||
       !['crypto', 'forex'].includes(row.market) || !regimes.includes(row.regime) || !['APPROVE', 'HOLD'].includes(row.decision) ||
@@ -308,8 +344,8 @@ export async function generateStrategyContext(db: any, input: StrategyContextInp
   const inputHash = await aiOpportunityHash(input);
   const generation = await generate(db, { operation: 'ai_opportunity_generation', requestKey: 'ai-opportunity:' + inputHash,
     modelTier: 'deep', role: 'CONTENT_PROOF', task: 'MARKET_CONTEXT',
-    instructions: STRATEGY_CONTEXT_INSTRUCTIONS+(input.setupPolicy?SETUP_INSTRUCTIONS:''),
-    input, schema: input.setupPolicy?pairedResponseSchema:STRATEGY_CONTEXT_RESPONSE_SCHEMA, maxOutputTokens: Math.min(program.max_output_tokens, 4000), timeoutMs: program.timeout_ms });
+    instructions: STRATEGY_CONTEXT_INSTRUCTIONS+(input.setupPolicy?SETUP_INSTRUCTIONS:'')+(input.setupPolicy?.current?DISCOVERY_INSTRUCTIONS:''),
+    input, schema: input.setupPolicy?.current?discoverySchema:input.setupPolicy?pairedResponseSchema:STRATEGY_CONTEXT_RESPONSE_SCHEMA, maxOutputTokens: Math.min(program.max_output_tokens, 4000), timeoutMs: program.timeout_ms });
   if (generation.provider !== 'openai' || generation.requestKey !== 'ai-opportunity:' + inputHash ||
     !exact(generation.structured, ['reviews']) || clock() >= isoTime(input.expiresAt))
     throw Error('STRATEGY_CONTEXT_GATEWAY_RECEIPT_INVALID');
