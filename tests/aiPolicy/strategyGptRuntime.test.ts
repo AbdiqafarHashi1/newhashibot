@@ -62,7 +62,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
 type Options={shallow?:boolean;recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
- barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
+ flatSeries?:string;barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
 async function fixture(options:Options={}){
  const rows=options.rows??roster,p={...program,...options.program},calls:{name:string,args:any}[]=[],requests:string[]=[],hosts:string[]=[],records:any[]=[],admitted:any[]=[],published:string[]=[],generations:StrategyContextInput[]=[];
  let at=NOW,forexReads=0,forexQuotes=0,receiptWrites=0;
@@ -101,6 +101,8 @@ async function fixture(options:Options={}){
    if(options.primaryQuoteStatus&&u.pathname.endsWith('/tickers'))return new Response('',{status:options.primaryQuoteStatus});
   }
   if(options.failedSeries===symbol+':'+interval)return Response.json({retCode:0,time:at,result:{category:'linear',symbol,list:[]}});
+  if(options.flatSeries===symbol+':'+interval)return Response.json({retCode:0,time:at,result:{category:'linear',symbol,
+   list:Array.from({length:61},(_,i)=>[String(AT-i*300000),'161.777','161.777','161.777','161.777','0','0'])}});
   if(options.nativeLimit&&interval)return Response.json({retCode:10006});
   if(options.barRateLimit&&interval)return new Response('',{status:429,headers:{'Retry-After':'60'}});
   if(options.nativeFailure)return Response.json({retCode:10001,time:at,result:{category:'linear',symbol,list:[]}});
@@ -190,12 +192,29 @@ test('late fresh-quote failover preserves publication and checkpoints backup sta
 
 test('a missing instrument/frame leaves unrelated actual candidates and GPT observations available',async()=>{
  const f=await fixture({failedSeries:'BTCUSDT:5',context:'old',claim:true}),out=await f.run();
+ assert.deepEqual(out.coverage.feeds,{crypto:1,forex:1,zeroAtr:[]});
  assert.equal(out.created,1);assert.equal(f.admitted[0].p_plan.market,'forex');assert.equal(f.published.length,1);
  assert(out.coverage.failed.some(s=>s.startsWith('BTCUSDT:5m:')));assert.equal(out.coverage.available,2);
  const observations=f.generations[0].observations;
  assert(!observations.some(o=>o.symbol==='BTCUSDT'&&o.frame==='5m'));
  assert(observations.some(o=>o.symbol==='BTCUSDT'&&o.frame==='15m'));assert(observations.some(o=>o.symbol==='EURUSD'&&o.frame==='5m'));
  assert.equal(f.hosts.includes('api.bytick.com'),false,'invalid candle evidence is not a transport outage');
+});
+
+test('flat native Forex 5m is a zero-ATR hold, not a failed feed or an entry; true errors stay visible',async()=>{
+ const rows=[roster[0],{...roster[1],symbol:'USDJPYUSDT',source_symbol:'USDJPYUSDT'}];
+ for(const failedSeries of [undefined,'BTCUSDT:5']){
+  const f=await fixture({rows,flatSeries:'USDJPYUSDT:5',failedSeries,context:'missing'}),out=await f.run();
+  assert.deepEqual(out.coverage.feeds,{crypto:1,forex:1,zeroAtr:['USDJPYUSDT:5m']});
+  assert.equal(out.holds.BYBIT_ZERO_ATR,1);
+  assert.equal(out.coverage.failed.length,failedSeries?1:0);
+  if(failedSeries)assert.match(out.coverage.failed[0],/^BTCUSDT:5m:/);
+  const inputs=f.calls.find(c=>c.name==='record_strategy_learning')!.args.p_windows;
+  assert.deepEqual(inputs.filter((o:any)=>o.symbol==='USDJPYUSDT').map((o:any)=>o.frame),['15m','1h']);
+  assert(!f.records.some(r=>r.p_candidate.sourceSymbol==='USDJPYUSDT'&&r.p_candidate.timeframe==='5m'));
+  assert.equal(f.calls.find(c=>c.name==='save_ai_market_context')!.args.p_health.BYBIT.status,failedSeries?'DEGRADED':'PRIMARY_HEALTHY');
+  assert.equal(out.candles,failedSeries?300:360);
+ }
 });
 
 test('cached candidates are admitted and enqueue only ACTIVE before any paid context refresh',async()=>{
@@ -245,6 +264,7 @@ test('cost failure, delayed quotes and missing explicit Forex costs remain holds
 test('a missing Forex feed cannot starve crypto; failed or unlicensed Bybit cannot starve configured Forex',async()=>{
  for(const options of [{forexFailure:true},{nativeFailure:true},{nativeRights:false}]){
   const f=await fixture(options),out=await f.run();assert.equal(out.created,1,JSON.stringify(out));assert.equal(out.coverage.available,1);
+  assert.deepEqual(out.coverage.feeds,{crypto:options.forexFailure?1:0,forex:options.forexFailure?0:1,zeroAtr:[]});
   assert(out.coverage.failed.length>0);assert.equal(f.admitted[0].p_plan.market,options.forexFailure?'crypto':'forex');
   if(options.nativeRights===false)assert.equal(f.requests.length,0);
  }
@@ -538,6 +558,9 @@ test('provider throttle diagnostics distinguish transport from native response w
  for(const nativeLimit of [false,true]){
   const f=await fixture({rows:[roster[0]],nativeLimit,barRateLimit:!nativeLimit}),out=await f.run();
   assert.equal(out.market?.limit,nativeLimit?'BYBIT_10006':'HTTP_429');assert.equal(out.market?.priceChecks,0);
+  assert.deepEqual(out.coverage.feeds,{crypto:0,forex:0,zeroAtr:[]});
+  const health=f.calls.find(c=>c.name==='save_ai_market_context')!.args.p_health.BYBIT;
+  assert.equal(health.status,'DEGRADED');assert(health.blockedUntil>NOW);
   assert.equal(out.created,0);assert(f.hosts.every(h=>h==='api.bybit.com'));
  }
 });
@@ -673,6 +696,24 @@ test('shallow intraday reversal into a four-close impulse cannot inherit a cache
    assert.equal(f.records.at(-1).p_admission.intraday.sameScan,true);
    assert.equal(f.records.at(-1).p_candidate_hash,first.p_candidate_hash);
    assert.equal(f.published.length,1);
+  }
+ }
+});
+
+test('a scheduled review carries market facts for each valid prior source and discards an unbound or expired receipt',async()=>{
+ const rows=roster;
+ for(const variant of ['fresh','unbound','expired','absent'] as const){
+  const prior=await contextRun(rows,NOW-(variant==='expired'?46:31)*60000);
+  if(variant==='unbound')prior.input_hash='0'.repeat(64);
+  const f=await fixture({rows,contexts:variant==='absent'?[]:[prior],claim:true});
+  await f.run();
+  assert.equal(f.generations.length,1);
+  const input=f.generations[0],views=input.setupPolicy?.previous;
+  assert.equal(views?.length,variant==='fresh'?2:0,variant);
+  for(const view of views!){
+   assert(!('decision' in view)&&!('reason' in view)&&!('allowedTracks' in view));
+   assert(input.observations.some(o=>o.id===view.observationId&&o.closedAt>view.closedAt));
+   assert.equal(view.asOf,Date.parse(prior.input.asOf));
   }
  }
 });
