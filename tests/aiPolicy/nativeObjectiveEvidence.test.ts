@@ -331,3 +331,51 @@ test('Postgres UTC wire format reconciles to the exact archive instant, never a 
   assert.throws(()=>assembleFlatBinanceEvidence(x,NOW),/COMPLETE_CREDIT_ADJUSTMENT_LEDGER_REQUIRED/);
  }
 });
+
+function protectedDemoInventory(){
+  const x=fixture(), a=x.account, raw=x.proof.account_state;
+  x.demoApproval={schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',accountId:a.id,customerId:a.customer_id,
+    provider:'BYBIT',environment:'DEMO',providerAccountIdentity:a.provider_account_identity,accountPolicyVersion:a.policy_version,
+    aiSourceVersion:a.policy_overrides.ai_execution.version,approvedBy:a.customer_id,approvedAt:BASE,reference:'fixture-approval'};
+  const position={...raw.positions[0],symbol:'AVAXUSDT',avgPrice:'100',entryPrice:undefined};
+  const stop={...raw.open_orders[0],symbol:position.symbol,stopOrderType:'Stop'};
+  const orders=[stop,{...stop,orderId:'target-1',qty:'0.5',triggerPrice:'105'},{...stop,orderId:'target-2',qty:'0.5',triggerPrice:'110'}];
+  x.trackedOrders=[{symbol:position.symbol,sl_order_id:stop.orderId,tp1_order_id:'target-1',tp2_order_id:'target-2'}];
+  x.nativeAi.costsBySymbol[position.symbol]=0.2;
+  raw.native_reads={positions:true,orders:true};
+  raw.bybit_snapshot={schema:'bybit-signed-account-snapshot/v1',observed_at:AT,positions:[position],orders};
+  raw.positions=[{symbol:position.symbol,side:position.side,position_idx:0,size:'1',entry_price:'100',mark_price:'100'}];
+  raw.open_orders=orders.map(o=>({order_id:o.orderId,symbol:o.symbol,side:o.side,qty:o.qty,trigger_price:o.triggerPrice,reduce_only:true}));
+  return x;
+}
+test('approved Bybit demo reads signed protection for another open symbol instead of the compact display rows',()=>{
+  const x=protectedDemoInventory(), r=assembleFlatBybitEvidence(x,NOW);
+  assert.equal(r.pending_orders,3);
+  assert.equal(r.ai_evidence?.pendingEntryOrders,0);
+  assert.equal(r.ai_evidence?.unrecognizedOrders,0);
+  assert.equal(r.account_context.open_positions[0].symbol,'AVAXUSDT');
+  assert.equal(r.account_context.open_positions[0].open_risk_amount,10.2);
+  delete x.trackedOrders[0].tp1_order_id;
+  assert.equal(assembleFlatBybitEvidence(x,NOW).ai_evidence?.unrecognizedOrders,1);
+  delete x.demoApproval;
+  assert.throws(()=>assembleFlatBybitEvidence(x,NOW),/AI_UNIQUE_NATIVE_ORDER_REQUIRED/);
+});
+test('approved Bybit demo rejects mismatched evidence, duplicate IDs and incomplete stop coverage',()=>{
+  for(const change of [
+    (x:any,r:any)=>x.demoApproval.accountId='other',
+    (x:any,r:any)=>{x.account.environment=x.proof.environment='live'},
+    (x:any,r:any)=>delete r.bybit_snapshot,
+    (x:any,r:any)=>r.native_reads.orders=false,
+    (x:any,r:any)=>r.bybit_snapshot.observed_at=BASE,
+    (x:any,r:any)=>r.bybit_snapshot.orders.pop(),
+    (x:any,r:any)=>r.positions[0].size='2',
+    (x:any,r:any)=>r.open_orders[1].order_id='wrong',
+    (x:any,r:any)=>r.open_orders[1].order_id=r.bybit_snapshot.orders[1].orderId='stop-1',
+    (x:any,r:any)=>r.open_orders[0].qty=r.bybit_snapshot.orders[0].qty='0.5',
+    (x:any,r:any)=>r.bybit_snapshot.orders[0].orderStatus='Cancelled',
+  ]){
+    const x=protectedDemoInventory();
+    change(x,x.proof.account_state);
+    assert.throws(()=>assembleFlatBybitEvidence(x,NOW));
+  }
+});
