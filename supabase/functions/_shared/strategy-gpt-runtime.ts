@@ -1,3 +1,4 @@
+import {intradayExit} from './strategy-intraday-exit.ts';
 import {cryptoSignalConfirmation} from './crypto-signal-confirmation.ts';
 import {rollBybitDiscoveryWindow} from './bybit-discovery-rollup.ts';
 import {signalWakeup} from './signal-wakeup.ts';
@@ -71,7 +72,8 @@ export async function strategyOpportunityPlan(c:StrategyCandidate,o:ScannerObser
  if(!admission.eligible||admission.entryLow===null||admission.entryHigh===null)throw Error('STRATEGY_ADMISSION_REQUIRED');
  const response=run.response,sign=c.side==='buy'?1:-1;
  const expiresAt=Math.min(c.entryExpiresAt,Date.parse(run.input.contextExpiresAt));
- const reward=sign*(c.tp1-c.referenceEntry)/Math.abs(c.referenceEntry-c.stop);
+ const exit=intradayExit(c,admission),fraction=exit.management.tp1Fraction;
+ const reward=sign*(exit.tp1*fraction+exit.tp2*(1-fraction)-c.referenceEntry)/Math.abs(c.referenceEntry-c.stop);
  const plan:AiOpportunityPlan={schema:'ai-opportunity-plan/v1',origin:'STRATEGY_GPT',id:crypto.randomUUID(),policyVersion:program.version,
   market:c.market,symbol:c.symbol,sourceSymbol:c.sourceSymbol,timeframe:c.timeframe,track:c.track,side:c.side,
   source:{...c.source,instrumentType:c.source.source===BYBIT_SOURCE||c.source.source==='BINANCE_USDM_KLINES'?'USDT_PERPETUAL':c.market==='forex'?'FOREX_CFD':'SPOT',observationId:c.observationId,closedAt:iso(c.confirmedAt)},
@@ -79,7 +81,7 @@ export async function strategyOpportunityPlan(c:StrategyCandidate,o:ScannerObser
   decision:{schema:c.source.source===BYBIT_SOURCE?'bybit-decision/v1':'strategy-gpt-decision/v1',entryKind:'IMMEDIATE',
    rank:Math.min(6,Math.max(1,review.rank)),rankReason:review.reason.slice(0,400),rewardR:reward,maxSpreadBps:10,maxFundingBps:30,
    confirmedClose:c.referenceEntry,rankExpiresAt:iso(expiresAt)},
-  entry:{kind:'CURRENT_QUOTE',maxChaseR:1},stop:c.stop,tp1:c.tp1,tp2:c.tp2,management:{...c.management},
+  entry:{kind:'CURRENT_QUOTE',maxChaseR:1},stop:c.stop,...exit,
   expiresAt:iso(expiresAt),maxHoldBars:c.maxHoldBars,setupFamily:c.setupFamily,thesis:c.thesis,
   invalidationReason:c.invalidationReason,evidenceIds:[o.id],
   consumerProfile:{schema:AI_CONSUMER_PROFILE_BINDING_SCHEMA,revision:catalog.revision,profileIds:[c.market==='crypto'?'SIGNAL_CRYPTO':'SIGNAL_FOREX']},
@@ -169,7 +171,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const prepared=await Promise.all(found.map(async x=>{const current=strategyContextForCandidate(x.candidate,contextRows);return {...x,context:current,
    review:current?await reviewStrategyCandidate(x.candidate,current,current.input,current.response,clock()):{decision:'HOLD' as const,reason:'STRATEGY_CONTEXT_MISSING',rank:40}};}));
   // Independent per-market ordering prevents a busy crypto pool starving Forex.
-  prepared.sort((a,b)=>a.candidate.market.localeCompare(b.candidate.market)||a.review.rank-b.review.rank||a.candidate.id.localeCompare(b.candidate.id));
+  // An already qualified intraday thesis takes the first opportunity on its
+  // symbol. Continue evaluating other tracks when it fails admission.
+  const priority=(c:StrategyCandidate)=>c.market==='crypto'&&c.track==='INTRADAY'?0:1;
+  prepared.sort((a,b)=>a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||a.review.rank-b.review.rank||a.candidate.id.localeCompare(b.candidate.id));
   for(const item of prepared){
    const {candidate:c,observation:o,context}=item;let review=item.review;
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;

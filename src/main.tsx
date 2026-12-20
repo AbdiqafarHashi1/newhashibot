@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client';
 import GlobalErrorBoundary from './components/GlobalErrorBoundary';
 import App from './App.tsx';
 import './index.css';
+import { watchWebRelease } from './lib/webRelease';
+
+if (import.meta.env.PROD) watchWebRelease();
 
 const rootElement = document.getElementById('root');
 

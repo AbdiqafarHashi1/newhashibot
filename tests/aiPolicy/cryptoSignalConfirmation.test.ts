@@ -41,3 +41,13 @@ test('sweep needs wick rejection or a reclaim, unrelated tracks retain existing 
  assert.deepEqual(cryptoSignalConfirmation({...c,market:'forex'},[],admission),[]);
  assert.deepEqual(cryptoSignalConfirmation({...c,track:'SWING'},[],admission),[]);
 });
+
+test('cost-heavy 5m scalps are held without stretching their stop or applying the rule to 15m',()=>{
+ for(const five of [true,false])for(const buy of [true,false]){
+  const {candidate,bars,admission}=signal(five,buy);
+  admission.modeledCostPerUnit=2.5;
+  assert.deepEqual(cryptoSignalConfirmation(candidate,bars,admission),[]);
+  admission.modeledCostPerUnit=2.51;
+  assert.deepEqual(cryptoSignalConfirmation(candidate,bars,admission),five?['CRYPTO_SCALP_COST_OVER_HALF_STOP']:[]);
+ }
+});

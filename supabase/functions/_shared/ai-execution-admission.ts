@@ -14,7 +14,7 @@ import {assessAiExecutionCapacity,resolveAiCapacityPolicy,type AiCapacityReceipt
 import {aiConsumerProfileForAccount,aiConsumerProfilePlanReasons,type AiConsumerProfileId} from './ai-consumer-profiles.ts';
 import {parseAiConsumerCatalog} from './ai-consumer-catalog.ts';
 import {assessAiAPlusEntry,type AiEntryQualityReceipt} from './ai-entry-quality.ts';
-import {binanceDemoReserveBps,type BinanceSampleReference} from './binance-demo-sampling.ts';
+import {demoReferenceLimit,binanceDemoReserveBps,type BinanceSampleReference} from './binance-demo-sampling.ts';
 import {aiExecutionFundingReserveBps} from './ai-bybit-funding.ts';
 
 export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{policy:AiExecutionAccountPolicy;plan:AiOpportunityPlan}> {
@@ -124,11 +124,11 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
    if(plan.decision.schema!=='bybit-decision/v1'||(provider!=='BYBIT'&&!binanceMirror)||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
       (quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps||plan.track==='SWING'&&(scope.accountMode!=='PERSONAL'||x.ai_program?.swing_enabled!==true))
     throw Error('AI_BYBIT_EXECUTION_INELIGIBLE');
-   // Owner-approved testnet comparison, always bounded by the tighter basis.
+   // Bound approved demos by the published entry interval and any stricter configured mapping.
    if(binanceMirror){
     sourceBridge={sourceProvider:'BYBIT',sourceIdentity:plan.source.identity,sourcePriceBasis:plan.source.priceBasis,sourceInstrumentType:'USDT_PERPETUAL',
       executionProvider:'BINANCE',executionIdentity:quote.identity,executionPriceBasis:'BID_ASK',executionInstrumentType:'USDT_PERPETUAL',
-      sourceCurrency:'USDT',executionCurrency:'USDT',sourceSymbol:plan.sourceSymbol,providerSymbol:plan.sourceSymbol,maximumBasisBps:Math.min(5,sourceBridge?.maximumBasisBps??5)};
+      sourceCurrency:'USDT',executionCurrency:'USDT',sourceSymbol:plan.sourceSymbol,providerSymbol:plan.sourceSymbol,maximumBasisBps:Math.min(demoReferenceLimit(plan),sourceBridge?.maximumBasisBps??50)};
     out.binanceReference={price:sourceQuote.price,observedAt:sourceQuote.observedAt,expiresAt:sourceQuote.expiresAt,maximumBasisBps:sourceBridge.maximumBasisBps};
     const executionPrice=plan.side==='buy'?quote.ask:quote.bid;
     if(plan.collaboration&&(executionPrice<plan.collaboration.entryLow||executionPrice>plan.collaboration.entryHigh))throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
@@ -138,7 +138,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
    if(!sourceBridge&&x.capabilities?.provider_symbol===plan.sourceSymbol&&quote.identity==='BYBIT:'+x.account.environment+':'+plan.sourceSymbol+':USDT_PERPETUAL'&&quote.priceBasis==='BID_ASK'){
     sourceBridge={sourceProvider:'BYBIT',sourceIdentity:plan.source.identity,sourcePriceBasis:plan.source.priceBasis,sourceInstrumentType:'USDT_PERPETUAL',
       executionProvider:'BYBIT',executionIdentity:quote.identity,executionPriceBasis:quote.priceBasis,executionInstrumentType:'USDT_PERPETUAL',
-      sourceCurrency:'USDT',executionCurrency:'USDT',sourceSymbol:plan.sourceSymbol,providerSymbol:plan.sourceSymbol,maximumBasisBps:5};
+      sourceCurrency:'USDT',executionCurrency:'USDT',sourceSymbol:plan.sourceSymbol,providerSymbol:plan.sourceSymbol,maximumBasisBps:mirror?demoReferenceLimit(plan):5};
    }
   }
   const g=x.ai_program,roster=x.ai_roster;
@@ -157,6 +157,8 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   if(sourceQuote.quoteCurrency!==quote.quoteCurrency&&(!mapping||mapping.rate!==raw.quoteConversion?.rate||mapping.evidenceId!==raw.quoteConversion?.sourceReference))throw Error('AI_PRICE_CURRENCY_MAPPING_REQUIRED');
   const price=plan.side==='buy'?quote.ask:quote.bid,reference=x.signal.entry_low,slDistance=Math.abs(price-x.signal.stop_loss),sign=plan.side==='buy'?1:-1;
   if(sign*(price-x.signal.stop_loss)<=0||sign*(x.signal.tp1-price)<=0||Math.abs(price-reference)>Math.abs(reference-x.signal.stop_loss)*plan.entry.maxChaseR)throw Error('AI_PROVIDER_ENTRY_CHASE_BOUND');out.observedEntry=price;
+  if(mirror?.provider==='BYBIT'&&plan.collaboration&&(price<plan.collaboration.entryLow||price>plan.collaboration.entryHigh))
+   throw Error('AI_BYBIT_MIRROR_PRICE_RANGE');
   // Source levels remain immutable. A price-domain mapping permits comparison, never target rewriting.
   const riskPerPriceUnit=spec.kind==='MT5'?spec.tick_value_account_currency/spec.tick_size:spec.contract_multiplier*(spec.quote_to_account_conversion??(spec.account_currency===spec.quote_currency?1:NaN));
   if(!positive(riskPerPriceUnit))throw Error('AI_PROVIDER_VALUATION_REQUIRED');
@@ -192,6 +194,24 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
    riskAmount=Math.min(riskAmount,b.newEntryRiskAmount);maxMargin=Math.min(maxMargin,b.newEntryMarginBudgetAmount);maxNotional=Math.min(maxNotional,b.newEntryNotionalBudgetAmount);maxPositions=Math.min(maxPositions,b.maximumConcurrentPositions);maxLeverage=Math.min(maxLeverage,b.maximumCryptoLeverage);
    capacity=assessAiExecutionCapacity({...capacityInput,personalMaximumPositions:b.maximumConcurrentPositions});if(mirror)capacity.reasonCodes=capacity.reasonCodes.filter(r=>r!=='CORRELATION_EVIDENCE_UNAVAILABLE');out.capacity=capacity;
    objectiveInput.risk.availablePositionSlots=Math.min(objectiveInput.risk.availablePositionSlots,capacity.availablePhysicalPositions);evidence=sampledEvidence(deriveAccountObjectiveEvidence(objectiveInput,nowIso));
+  }
+  if(mirror&&spec.kind==='CRYPTO'){
+   // Only the two explicitly enrolled owner sandboxes. Size initial margin
+   // separately from loss at the stop, fees, and native pending reservations.
+   const free=Math.min(c.free_margin-reserved.margin,maxMargin);
+   if(!positive(free))throw Error('AI_DEMO_FREE_MARGIN_REQUIRED');
+   const leverage=5;
+   if(maxLeverage<leverage||!positive(cost.minimumLeverage)||!positive(cost.leverageStep)||
+      cost.minimumLeverage>leverage||Math.abs((leverage-cost.minimumLeverage)/cost.leverageStep-
+       Math.round((leverage-cost.minimumLeverage)/cost.leverageStep))>1e-8)
+    throw Error('AI_DEMO_FIVE_X_UNAVAILABLE');
+   maxLeverage=leverage;
+   // Keep the cost reserve outside initial margin. Existing affordability,
+   // whole-lot, bracket, liquidity and protection checks can only reduce size.
+   const margin=free*0.03;
+   maxNotional=Math.min(maxNotional,margin*leverage);
+   if(minimum*notionalPerQuantity>margin*leverage+1e-9)
+    throw Error('AI_DEMO_MARGIN_BELOW_WHOLE_PLAN_MINIMUM');
   }
   out.reasons.push(...capacity.reasonCodes);
   const candidate:AccountObjectiveCandidate={signalId:x.signal.id,plan,lifecycleState:x.ai_opportunity.status,scope,accountSnapshotId:raw.objective.snapshotId,providerEvidenceId:x.provider_evidence_id,costEvidenceId:cost.receiptId,observedAt:cost.observedAt,assetEligible:out.assetEligibility.eligible,assetReasonCodes:out.assetEligibility.reasons,preflight:{eligible:out.reasons.length===0,reasonCodes:[...new Set(out.reasons)]},entryPrice:price/rate,proposedRiskAmount:riskAmount,minimumRiskAmount:minimum*perQuantity,costRiskFraction:cost.costPerQuantity/perQuantity,correlatedOpenRiskAmount:capacity.correlatedOpenRiskAmount,correlatedRiskLimitAmount:c.balance*capacity.correlatedRiskPct/100,personalCapital:out.personalCapital};

@@ -25,7 +25,7 @@ test('one replacement book can only reach a fresh full decision for the same own
  assert.equal(await refreshDemoBook(x,ai,async()=>{throw Error('network');},async()=>next,()=>now),null);
 });
 test('never requote a risk decision, a stale entry or unapproved account',()=>{
- for(const reason of ['BASIS_LIMIT_EXCEEDED','AI_BINANCE_MIRROR_PRICE_RANGE'])assert(demoQuoteMayRefresh(x,{...ai,reasons:[reason]},now));
+ for(const reason of ['BASIS_LIMIT_EXCEEDED','AI_BINANCE_MIRROR_PRICE_RANGE','AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT'])assert(demoQuoteMayRefresh(x,{...ai,reasons:[reason]},now));
  assert(!demoQuoteMayRefresh(x,ai,now+85000));
  assert(!demoQuoteMayRefresh(x,{...ai,reasons:['BASIS_LIMIT_EXCEEDED','CAPITAL_LIMIT']},now));
  assert(!demoQuoteMayRefresh({...x,ai_evidence:{quote:{bid:100,ask:100.01}}},ai,now));

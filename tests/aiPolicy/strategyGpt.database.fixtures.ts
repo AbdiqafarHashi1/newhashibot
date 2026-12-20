@@ -39,8 +39,8 @@ export async function createStrategyDatabase(){
  }catch(error){await db.close();throw error;}
 }
 
-export function strategyObservation(symbol='BTCUSDT',frame:'5m'|'1h'='5m',observedAt=now){
- const width=frame==='5m'?300000:3600000;
+export function strategyObservation(symbol='BTCUSDT',frame:'5m'|'15m'|'1h'='5m',observedAt=now){
+ const width=frame==='5m'?300000:frame==='15m'?900000:3600000;
  const bars=Array.from({length:60},(_,i)=>({at:SOURCE_AT-(59-i)*width,open:100,high:101,low:99,close:100,volume:100}));
  Object.assign(bars[56],{open:100.7,high:101.6,low:100.6,close:101.4});
  Object.assign(bars[57],{open:101.4,high:101.7,low:101.1,close:101.6});
@@ -48,12 +48,12 @@ export function strategyObservation(symbol='BTCUSDT',frame:'5m'|'1h'='5m',observ
  Object.assign(bars[59],{open:101.1,high:101.6,low:100.95,close:101.4});
  return scannerObservation(symbol,'vip_crypto',frame,bars,{source:BYBIT_SOURCE,provider:'BYBIT',identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS,url:null},[],observedAt)!;
 }
-export async function strategyPacket(db:PGlite,symbol='BTCUSDT',observedAt=now){
+export async function strategyPacket(db:PGlite,symbol='BTCUSDT',observedAt=now,frame:'5m'|'15m'='5m'){
  const p=await row(db,'select * from ai_opportunity_program');
  const program={...p,approved_at:p.approved_at.toISOString(),valid_until:p.valid_until.toISOString()};
  const cat=await row(db,'select revision,profiles from ai_standard_consumer_catalog where id=1');
- const observation=strategyObservation(symbol,'5m',observedAt);
- const candidate=discoverStrategyCandidates(observation,{now:observedAt,tracks:['SCALP']}).candidates.find(c=>c.strategyId==='BREAKOUT_RETEST')!;
+ const observation=strategyObservation(symbol,frame,observedAt);
+ const candidate=discoverStrategyCandidates(observation,{now:observedAt,tracks:[frame==='5m'?'SCALP':'INTRADAY']}).candidates.find(c=>c.strategyId==='BREAKOUT_RETEST')!;
  assert.ok(candidate);
  const input=await buildStrategyContextInput([observation,strategyObservation(symbol,'1h',observedAt)],program,{consumerCatalog:cat,consumerScopes:[{profileId:'SIGNAL_CRYPTO',symbols:[symbol]}]},observedAt);
  const hash=await aiOpportunityHash(input);
@@ -73,7 +73,7 @@ export async function completeContext(db:PGlite,packet:Awaited<ReturnType<typeof
  const paid=(await row(db,"select reserve_ai_generation($1,'ai_opportunity_generation','CONTENT_PROOF','MARKET_CONTEXT','openai','gpt-6.2-sol','deep',20000,512) result",['ai-opportunity:'+packet.hash])).result;
  await db.query("select settle_ai_generation($1,$2,'SUCCEEDED','gpt-6.2-sol','resp-context-fixture','req-context-fixture',100,250,350,0,0,0,500,null)",[paid.generation_id,paid.reservation_token]);
  const review={symbol:packet.candidate.symbol,sourceIdentity:packet.candidate.source.identity,market:packet.candidate.market,regime:'TREND_UP',decision,
-  allowedSides:['buy'],allowedFamilies:['BREAKOUT_RETEST'],allowedTracks:['SCALP'],rank:1,
+  allowedSides:['buy'],allowedFamilies:['BREAKOUT_RETEST'],allowedTracks:[packet.candidate.track],rank:1,
   reason:decision==='APPROVE'?'Observed breakout holds above the completed range.':'Current context is mixed; wait for clearer structure.',evidenceIds:[packet.observation.id],invalidateBelow:packet.observation.facts.rangeLow,invalidateAbove:null};
  const response={generationId:paid.generation_id,responseId:'resp-context-fixture',model:'gpt-6.2-sol',generatedAt:new Date(now).toISOString(),
   inputHash:packet.hash,requestKey:'ai-opportunity:'+packet.hash,promptVersion:'strategy-gpt-context/v1',reviews:[review]};
