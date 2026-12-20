@@ -1,3 +1,4 @@
+import {waitForOwnerDemoMonitor} from './owner-demo-monitor-wait.ts';
 import {refreshConfirmedEntryProvider} from './confirmed-entry-provider-refresh.ts';
 import type {AiExecutionAdmission} from './ai-execution-admission.ts';
 import {approvedDemoFollowup} from './demo-entry-followup.ts';
@@ -53,14 +54,41 @@ export async function refreshDemoBook(x:any,first:AiExecutionAdmission,read:()=>
  * time. Obtain a real newer observation before writing a replacement. Never
  * overwrite the previous evidence or manufacture a new observation time. */
 export async function freshDemoObservation(db:any,x:any,first:AiExecutionAdmission,clock=Date.now,
- refresh=refreshConfirmedEntryProvider){
- const prior=Date.parse(x.observed_at);
- if(!Number.isFinite(prior)||!demoQuoteMayRefresh(x,first,clock()))return false;
+ refresh=refreshConfirmedEntryProvider,sleep?: (ms:number)=>Promise<void>,budgetEnd=clock()+12000){
+ const prior=Date.parse(x.observed_at),start=clock();
+ if(!Number.isFinite(prior)||!demoQuoteMayRefresh(x,first,start))return false;
  const a=x.account;
- await refresh(db,a,clock,true);
- const {data,error}=await db.rpc('track_current_provider_risk',{p_customer:a.customer_id,p_account:a.id});
- const at=Date.parse(data?.proof?.observed_at),now=clock();
- return !error&&data?.state==='READY'&&at>prior&&at<=now&&now-at<60000&&demoQuoteMayRefresh(x,first,now);
+ const read=()=>db.rpc('track_current_provider_risk',{p_customer:a.customer_id,p_account:a.id});
+ // The minute monitor may already own the account lease. An acknowledged
+ // invocation can return before its new financial proof becomes visible.
+ // Never retry the provider request or an order. Wait only for this account.
+ let pending=false;
+ try{await refresh(db,a,clock,true);}
+ catch(e){
+  if(!(e instanceof Error)||e.message!=='SCOPED_PROVIDER_OBSERVATION_UNAVAILABLE')throw e;
+  pending=true;
+ }
+ const usable=(at:number,now:number)=>at>prior&&at<=now&&now-at<60000&&demoQuoteMayRefresh(x,first,now);
+ if(!pending){
+  const {data,error}=await read();
+  if(error)return false;
+  const at=Date.parse(data?.proof?.observed_at);
+  if(data?.state==='READY'&&at!==prior)return usable(at,clock());
+  if(data?.state!=='READY'&&data?.state!=='CURRENT_FINANCIAL_OBSERVATION_REQUIRED')return false;
+ }
+ if(!a.account_id||!a.execution_instance_id||!demoQuoteMayRefresh(x,first,clock()))return false;
+ const deadline=Math.min(budgetEnd,start+7000,
+  Date.parse(x.ai_opportunity.state.entryObservedAt)+85000,Date.parse(x.signal.expires_at)-5000,
+  Date.parse(first.plan!.expiresAt)-5000,Date.parse(first.plan!.decision!.rankExpiresAt)-5000);
+ if(!(clock()<deadline))return false;
+ const stamp=Date.parse(a.last_synchronized_at??'');
+ const previous=Number.isFinite(stamp)?Math.max(prior,stamp):prior;
+ await waitForOwnerDemoMonitor(db,{...x,account:{...a,last_synchronized_at:new Date(previous).toISOString()},
+  signal:{...x.signal,expires_at:new Date(deadline).toISOString()}},
+  Error('SCOPED_PROVIDER_OBSERVATION_UNAVAILABLE'),clock,sleep);
+ if(clock()>=deadline||!demoQuoteMayRefresh(x,first,clock()))return false;
+ const {data,error}=await read(),now=clock();
+ return !error&&data?.state==='READY'&&now<deadline&&usable(Date.parse(data.proof?.observed_at),now);
 }
 
 /** Before claiming an execution only, allow one new source read if the
@@ -96,7 +124,7 @@ export async function recheckDemoSourceBeforeClaim(x:any,first:AiExecutionAdmiss
  * SAME grant, entry time and plan produced fresh but transient price failures.
  * No submission, reservation, or account decision is retried here. */
 export async function sampleDemoBooks(current:any,admission:AiExecutionAdmission,
- read:(x:any,a:AiExecutionAdmission)=>Promise<any>,reload:()=>Promise<any>,
+ read:(x:any,a:AiExecutionAdmission,budgetEnd:number)=>Promise<any>,reload:()=>Promise<any>,
  evaluate:(x:any)=>Promise<AiExecutionAdmission>,clock=Date.now,
  pause:(ms:number)=>Promise<void>=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
  const start=clock();
@@ -108,7 +136,7 @@ export async function sampleDemoBooks(current:any,admission:AiExecutionAdmission
    await pause(delay);
    if(!room())break;
   }
-  const next=await refreshDemoBook(current,admission,()=>read(current,admission),reload,clock);
+  const next=await refreshDemoBook(current,admission,()=>read(current,admission,start+12000),reload,clock);
   if(!next)break;
   current=next;
   admission=await evaluate(next);
