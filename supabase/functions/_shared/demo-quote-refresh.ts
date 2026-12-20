@@ -1,3 +1,4 @@
+import {refreshConfirmedEntryProvider} from './confirmed-entry-provider-refresh.ts';
 import type {AiExecutionAdmission} from './ai-execution-admission.ts';
 import {approvedDemoFollowup} from './demo-entry-followup.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
@@ -17,7 +18,8 @@ export function demoQuoteMayRefresh(x:any,admission:AiExecutionAdmission,now:num
  const q=x.ai_evidence?.quote;
  if(!q||!Number.isFinite(q.bid)||!Number.isFinite(q.ask)||q.bid<=0||q.ask<q.bid)return false;
  const wide=(q.ask-q.bid)/q.bid*10000>p.decision.maxSpreadBps;
- return admission.reasons.every(reason=>reason==='BASIS_LIMIT_EXCEEDED'||reason==='AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT'||
+ return admission.reasons.every(reason=>reason==='AI_STRATEGY_GPT_ENTRY_RANGE_INVALID'||
+  reason==='BASIS_LIMIT_EXCEEDED'||reason==='AI_DEMO_NATIVE_BOOK_DEPTH_INSUFFICIENT'||
   (reason==='AI_BYBIT_MIRROR_PRICE_RANGE'&&grant.provider==='BYBIT')||
   (reason==='AI_BINANCE_MIRROR_PRICE_RANGE'&&grant.provider==='BINANCE')||
   ((reason==='AI_BYBIT_EXECUTION_INELIGIBLE'||reason==='AI_DEMO_SPREAD_LIMIT')&&wide));
@@ -42,5 +44,49 @@ export async function refreshDemoBook(x:any,first:AiExecutionAdmission,read:()=>
     updated.accountPolicyVersion!==first.demoSignalSampling.accountPolicyVersion||
     updated.aiSourceVersion!==first.demoSignalSampling.aiSourceVersion||updated.reference!==first.demoSignalSampling.reference)return null;
   return next;
- }catch{return null;}
+ }catch{console.warn('DEMO_REPLACEMENT_EVIDENCE_UNAVAILABLE');return null;}
+}
+
+
+/** The evidence key includes the financial observation time, not the ticker
+ * time. Obtain a real newer observation before writing a replacement. Never
+ * overwrite the previous evidence or manufacture a new observation time. */
+export async function freshDemoObservation(db:any,x:any,first:AiExecutionAdmission,clock=Date.now,
+ refresh=refreshConfirmedEntryProvider){
+ const prior=Date.parse(x.observed_at);
+ if(!Number.isFinite(prior)||!demoQuoteMayRefresh(x,first,clock()))return false;
+ const a=x.account;
+ await refresh(db,a,clock,true);
+ const {data,error}=await db.rpc('track_current_provider_risk',{p_customer:a.customer_id,p_account:a.id});
+ const at=Date.parse(data?.proof?.observed_at),now=clock();
+ return !error&&data?.state==='READY'&&at>prior&&at<=now&&now-at<60000&&demoQuoteMayRefresh(x,first,now);
+}
+
+/** Before claiming an execution only, allow one new source read if the
+ * initial source quote was outside the original range. No resubmission,
+ * change of approval, or renewal of the 90 second entry window. */
+export async function recheckDemoSourceBeforeClaim(x:any,first:AiExecutionAdmission,
+ reload:()=>Promise<any>,evaluate:(value:any)=>Promise<AiExecutionAdmission>,
+ clock=Date.now,pause:(ms:number)=>Promise<void>=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+ if(first.reasons.length!==1||first.reasons[0]!=='AI_STRATEGY_GPT_ENTRY_RANGE_INVALID'||
+    !demoQuoteMayRefresh(x,first,clock()))return null;
+ try{
+  await pause(500);
+  if(!demoQuoteMayRefresh(x,first,clock()))return null;
+  const next=await reload(),now=clock(),grant=first.demoSignalSampling!;
+  if(!next||next.provider_evidence_id!==x.provider_evidence_id||next.observed_at!==x.observed_at||
+    next.ai_opportunity?.plan_hash!==first.plan?.provenance.planHash||next.ai_demo_signal_source_current!==true||
+    next.ai_opportunity?.state?.entryObservedAt!==x.ai_opportunity.state.entryObservedAt||
+    !demoQuoteMayRefresh(next,first,now))return null;
+  const scope=aiDemoSignalMirrorScope(next.account,next.ai_demo_signal_mirror,now);
+  if(!scope||scope.providerAccountIdentity!==grant.providerAccountIdentity||
+    scope.accountPolicyVersion!==grant.accountPolicyVersion||scope.aiSourceVersion!==grant.aiSourceVersion||
+    scope.reference!==grant.reference||scope.approvedAt!==grant.approvedAt)return null;
+  // This is the full admission evaluator. It reads the source again, checks
+  // the clock after IO and retains any new reasons for declining the order.
+  const admission=await evaluate(next);
+  if(!demoQuoteMayRefresh(next,first,clock())||admission.plan?.provenance.planHash!==next.ai_opportunity.plan_hash||
+    admission.demoSignalSampling?.accountId!==grant.accountId)return null;
+  return {current:next,admission};
+ }catch{console.warn('DEMO_PRECLAIM_RECHECK_UNAVAILABLE');return null;}
 }

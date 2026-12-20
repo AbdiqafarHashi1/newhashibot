@@ -1,5 +1,6 @@
 import {readDemoDepth,demoDepthWindow} from '../_shared/demo-depth.ts';
 import {assertSampleBook} from '../_shared/binance-demo-sampling.ts';
+import {recheckDemoSourceBeforeClaim} from '../_shared/demo-quote-refresh.ts';
 import {aiDemoSignalMirrorScope} from '../_shared/ai-demo-signal-mirror.ts';
 import {prepareAiExecutionAdmission,aiAdmissionReceipt,type AiExecutionAdmission} from '../_shared/ai-execution-admission.ts';
 import {assertAiCryptoNativeEntryCapacity,assertAiNativeCapacityFresh} from '../_shared/ai-native-entry-capacity.ts';
@@ -2913,13 +2914,24 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   if (!policyRow.enabled || policyRow.rollout_percentage <= 0 || policy.enabled !== policyRow.enabled || policy.rollout_percentage !== policyRow.rollout_percentage) return { success:false, blocker:"adoption_disabled" };
   if(decisionError||!authorized)return {success:false,blocker:'canonical_account_decision_required'};
   if(artifactError||stableFingerprint(stored?.execution_plan)!==stableFingerprint(raw))return {success:false,blocker:'persisted_execution_plan_required'};
-  const [{data:current,error:currentError}, {data:credentialAccount,error:credentialScopeError}]=await Promise.all([
+  const [{data:initial,error:currentError}, {data:credentialAccount,error:credentialScopeError}]=await Promise.all([
     db.rpc('load_production_account_authorization_input',{p_customer_id:authorized.customer_id,p_account_id:authorized.execution_account_id,p_signal_id:authorized.signal_id}),
     db.from('connected_execution_accounts').select('account_id,execution_instance_id,credential_ref').eq('id',authorized.execution_account_id).eq('customer_id',authorized.customer_id).single(),
   ]);
+  let current=initial;
   if(currentError||!current)return {success:false,blocker:'current_account_evidence_required'};
   const aiSelected=isAiExecutionSelected(current.account);
-  const ai=aiSelected?await prepareAiExecutionAdmission(db,{...current,ai_reservations:(current.ai_reservations??[]).filter((r:any)=>r.decision_id!==authorized.id)}):null;
+  const evaluate=(input:any)=>prepareAiExecutionAdmission(db,{...input,
+    ai_reservations:(input.ai_reservations??[]).filter((r:any)=>r.decision_id!==authorized.id)});
+  let ai=aiSelected?await evaluate(current):null;
+  if(ai?.demoSignalSampling&&ai.reasons.length){
+    const replacement=await recheckDemoSourceBeforeClaim(current,ai,async()=>{
+      const reloaded=await db.rpc('load_production_account_authorization_input',{
+        p_customer_id:authorized.customer_id,p_account_id:authorized.execution_account_id,p_signal_id:authorized.signal_id});
+      if(!reloaded.error)return reloaded.data;
+    },evaluate);
+    if(replacement){current=replacement.current;ai=replacement.admission;}
+  }
   if(aiSelected){
    if(!ai||ai.reasons.length||!ai.objective||!ai.capital||!['TAKE','REDUCE'].includes(ai.objective.decision))return {success:false,blocker:ai?.reasons[0]??'current_ai_authority_required'};
    if(stableFingerprint(plan.strategy_plan)!==stableFingerprint(current.strategy_plan)||plan.capital_allocation_plan.authorized_risk!.amount>ai.objective.authorizedRiskAmount+1e-8)return {success:false,blocker:'ai_plan_reauthorization_required'};
