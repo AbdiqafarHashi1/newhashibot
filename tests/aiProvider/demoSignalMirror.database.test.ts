@@ -15,7 +15,7 @@ import {SOURCE_AT} from '../aiPolicy/aiOpportunity.fixtures.ts';
 async function database(){
  const db=await createStrategyDatabase();
  try{
-  for(const file of ['20261218103000_ai_personal_demo_compound.sql','20261219004806_forex_weekend_entry_policy.sql','20261219004824_admin_demo_signal_mirror.sql','20261219005708_strategy_funding_horizon_reserve.sql','20261219050645_binance_testnet_signal_sampling.sql','20261219060000_owner_binance_testnet_capital.sql'])
+  for(const file of ['20261218103000_ai_personal_demo_compound.sql','20261219004806_forex_weekend_entry_policy.sql','20261219004824_admin_demo_signal_mirror.sql','20261219005708_strategy_funding_horizon_reserve.sql','20261219050645_binance_testnet_signal_sampling.sql','20261219060000_owner_binance_testnet_capital.sql','20261220073400_binance_demo_funding_estimate.sql'])
    await db.exec(frozen(await readFile('supabase/migrations/'+file,'utf8')));
   return db;
  }catch(e){await db.close();throw e;}
@@ -142,6 +142,17 @@ test('Binance requires a separate owner approval and projects once per eligible 
    JSON.stringify({market:'crypto',sourceSymbol:'BTCUSDT',timeframe:'5m',maxHoldBars:bars,source:{provider:'BYBIT',source:'BYBIT_LINEAR_KLINES',instrumentType:'USDT_PERPETUAL'},decision:{schema:'bybit-decision/v1',maxFundingBps:2}}),
    JSON.stringify({binanceFunding:f}),iso(0)])).n);
   assert.equal(await reserve(11),0);assert.equal(await reserve(12),2);
+  const estimate=async(bars:number,rate=.0001,ceiling=30)=>Number((await row(db,
+   'select hashibot_private.ai_binance_testnet_reserve($1,$2,$3) n',[
+     JSON.stringify({origin:'STRATEGY_GPT',market:'crypto',sourceSymbol:'LINKUSDT',timeframe:'15m',maxHoldBars:bars,
+      source:{provider:'BYBIT',source:'BYBIT_LINEAR_KLINES',instrumentType:'USDT_PERPETUAL'},decision:{schema:'bybit-decision/v1',maxFundingBps:ceiling}}),
+     JSON.stringify({binanceFunding:{...funding,symbol:'LINKUSDT',rate,nextFundingAt:iso(1715000)}}),iso(0)])).n);
+  assert.equal(await estimate(1),0);
+  assert.equal(await estimate(2),1);
+  assert.equal(await estimate(16),4);
+  assert.equal(await estimate(16,-.0001,4),4);
+  assert.equal(await estimate(16,0),0);
+  await assert.rejects(estimate(16,.0001,3),/FUNDING_CEILING/);
   await assert.rejects(reserve(36),/FUNDING_CEILING/);
   await assert.rejects(reserve(12,{...funding,observedAt:iso(-31000)}),/FUNDING_UNAVAILABLE/);
   const bybit=await configuredProfileAccount(db),binance=await configuredProfileAccount(db);

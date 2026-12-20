@@ -52,7 +52,7 @@ test('discovery spacing limits bursts and rechecks the circuit without pacing ex
  q.failed('MARKET_RATE_LIMIT',t+60000);
  await assert.rejects(q.read('kline',new URLSearchParams()),/CIRCUIT/);assert.equal(calls.length,4);
 });
-test('testnet-only funding binds a fresh symbol and reserves the published cap across funding',async()=>{
+test('other testnet origins retain the full ceiling and require fresh symbol evidence',async()=>{
  const symbol='BTCUSDT',now=SOURCE_AT,next=now+3600000;
  const receipt=await binanceTestnetFunding(symbol,async(url,init)=>{
   assert.equal(String(url),'https://demo-fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT');assert.equal(init?.headers,undefined);assert.equal(init?.redirect,'error');
@@ -65,6 +65,25 @@ test('testnet-only funding binds a fresh symbol and reserves the published cap a
  p.maxHoldBars=36;assert.throws(()=>binanceDemoReserveBps(p,cost,now),/CEILING/);
  assert.throws(()=>binanceDemoReserveBps(p,{binanceFunding:{...receipt,symbol:'SOLUSDT'}},now),/UNAVAILABLE/);
 });
+test('strategy testnet funding uses hourly exposure under the ceiling on all three horizons',()=>{
+ const now=Date.parse('2026-12-20T07:31:25Z'),symbol='LINKUSDT';
+ const cost={binanceFunding:{schema:'binance-testnet-funding/v1' as const,symbol,observedAt:'2026-12-20T07:31:23Z',
+  nextFundingAt:'2026-12-20T08:00:00Z',rate:.0001}};
+ const p:any={origin:'STRATEGY_GPT',market:'crypto',sourceSymbol:symbol,timeframe:'15m',maxHoldBars:16,
+  source:{provider:'BYBIT',source:'BYBIT_LINEAR_KLINES',instrumentType:'USDT_PERPETUAL'},decision:{schema:'bybit-decision/v1',maxFundingBps:30}};
+ const estimate=()=>binanceDemoReserveBps(p,cost,now);
+ assert.equal(estimate(),4);
+ cost.binanceFunding.rate=-.0001;
+ assert.equal(estimate(),4);
+ p.timeframe='5m';p.maxHoldBars=5;assert.equal(estimate(),0);
+ p.maxHoldBars=12;assert.equal(estimate(),1);
+ cost.binanceFunding.nextFundingAt=new Date(now+3600000).toISOString();assert.equal(estimate(),1);
+ p.timeframe='1h';p.maxHoldBars=48;assert.throws(estimate,/CEILING/);
+ cost.binanceFunding.rate=.00005;assert(Math.abs(estimate()-24)<1e-9);
+ cost.binanceFunding.rate=0;assert.equal(estimate(),0);
+ cost.binanceFunding.observedAt=new Date(now-30001).toISOString();assert.throws(estimate,/UNAVAILABLE/);
+});
+
 test('an empty approval list does no external work, and monitor calls bind one exact account',async()=>{
  const data:any[]=[],sent:any[]=[];
  const db={rpc:async(n:string)=>{assert.equal(n,'binance_sampling_monitor_accounts');return {data};},functions:{invoke:async(name:string,opts:any)=>{assert.equal(name,'binance-testnet-monitor');sent.push(opts.body);return {data:{success:true}};}}};
