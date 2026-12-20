@@ -1,4 +1,8 @@
 
+## 2026-12-20 — Owner testnet funding correction
+
+[Protocol, regression and next verification](../operations/admin-demo-signal-sampling.md#december-20-binance-testnet-funding-estimate) for the separate owner Binance demo. This is an execution-cost correction with no new strategy performance claim.
+
 ## 2026-12-20 — Scalp room and Binance recovery
 
 [Protocol, results and next checks](../releases/SCALP-AND-RECOVERY.md) cover an earlier crypto pullback with a rolling range stop, bounded spread rechecks and source-separated Binance recovery ordering. Development evidence is limited and sensitive to slippage.

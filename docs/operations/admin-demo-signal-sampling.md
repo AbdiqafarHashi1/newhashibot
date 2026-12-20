@@ -104,3 +104,20 @@ orders, costs, chase and zero margin still fail. `demoSignalDrain.test.ts` runs
 the production drain and proves each style is authorized sequentially with
 fresh reservation reads. The existing ordinary account, A+, physical capacity,
 strategy runtime and strict drain-contract tests remain passing.
+
+## December 20 Binance testnet funding estimate
+
+Apply `20261220073400_binance_demo_funding_estimate.sql`, then release the matching
+`binance-testnet-execution` and `account-signal-authorization` bundles. Strategy+GPT
+owner testnet mirrors reserve the absolute observed Binance rate per potential
+hourly payment from the next funding timestamp through the maximum hold. Reject
+estimates above the original ceiling. The fee, spread and depth costs are
+separate. Future funding may differ. Other origins retain their full-cap rule.
+
+Regression case from the 10:31 EAT intraday decision, December 20. With 29
+minutes to funding, 4 hours maximum hold, 1 bp last rate and 30 bp ceiling,
+reserve 4 bps. Verify this in both TypeScript and PostgreSQL with
+`node --import tsx --test tests/aiPolicy/signalOutcomeAndTestnet.test.ts tests/aiProvider/demoSignalMirror.database.test.ts tests/aiPolicy/demoSignalMirror.test.ts`.
+Check the next naturally published strategy against each demo's fresh decision,
+fill and stop evidence. Do not replay older jobs. To revert, restore both earlier
+bundles and the prior reserve function from the testnet sampling migration.
