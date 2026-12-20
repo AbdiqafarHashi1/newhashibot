@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {CandleWindows,PublicMarketQueue} from '../../supabase/functions/_shared/opportunity-transport.ts';
 import {allowAlternate,alternateContract,alternateRows,compareSources,alternateEvidence} from '../../supabase/functions/_shared/opportunity-fallback.ts';
 import {bybitMarketReader} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
+import {rollBybitDiscoveryWindow} from '../../supabase/functions/_shared/bybit-discovery-rollup.ts';
 import {buildAiMultiTimeframeContext} from '../../supabase/functions/_shared/ai-opportunity-multiframe.ts';
 import {aiOpportunityWirePayload,buildAiOpportunityInput,generateAiOpportunities} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
 import {initialAiOpportunityState} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
@@ -137,7 +138,6 @@ test('a single half-open probe protects parallel timeframe reads and delayed can
 });
 
 test('warm Bybit discovery closes 15m and 1h from complete 5m trades, excludes forming data and refuses gaps',async()=>{
- const {rollBybitDiscoveryWindow}=await import('../../supabase/functions/_shared/bybit-discovery-rollup.ts');
  const open=Date.parse('2026-12-19T06:00:00Z'),t=open+1000;
  for(const [frame,width,n] of [['15m',900000,3],['1h',3600000,12]] as const){
   const key='BYBIT:BTCUSDT:'+frame;
@@ -153,5 +153,51 @@ test('warm Bybit discovery closes 15m and 1h from complete 5m trades, excludes f
    assert.equal(await rollBybitDiscoveryWindow(c,w,symbol,frame,t),false);assert.deepEqual(w.changed,{});
   }
   assert.equal(await rollBybitDiscoveryWindow(cache,windows,'SOLUSDT',frame,t),false);
+ }
+});
+
+test('one validated native 5m catch-up restores both missed closes without borrowing any forming data',async()=>{
+ const open=Date.parse('2026-12-19T06:00:00Z'),t=open+305000;
+ const stale=(width:number)=>({open:open-width,rows:bars(61,width,open-1)});
+ const cache={'BYBIT:BTCUSDT:5m':stale(300000),'BYBIT:BTCUSDT:15m':stale(900000),'BYBIT:BTCUSDT:1h':stale(3600000)};
+ const windows=new CandleWindows(cache),requests:string[]=[];
+ const queue=new PublicMarketQueue('BYBIT',async url=>{
+  const u=new URL(String(url)),n=Number(u.searchParams.get('limit'));
+  requests.push(u.searchParams.get('interval')+':'+n);
+  const list=bars(n,300000,t);
+  list[0][2]='999';list[0][5]='10000';list[1][1]='101';list[1][3]='12';list[2][4]='99';
+  return Response.json({retCode:0,time:t,result:{category:'linear',symbol,list}});
+ },()=>t);
+ const reader=bybitMarketReader(queue.fetcher,()=>t,queue,windows);
+ assert.equal((await reader.load(row,'5m')).error,null);
+ queue.failed('MARKET_RATE_LIMIT',t+60000);
+ for(const [frame,width,n] of [['15m',900000,3],['1h',3600000,12]] as const){
+  assert.equal(await rollBybitDiscoveryWindow(cache,windows,symbol,frame,t),true);
+  const current=await reader.load(row,frame);
+  assert.equal(current.error,null);
+  assert.equal(current.observation?.closedAt,open);
+  assert.equal(current.feed.currentOpen?.price,101);
+  const rows=windows.changed['BYBIT:BTCUSDT:'+frame].rows;
+  assert.deepEqual(rows[0],[String(open),'101','999','12','100','10055','11000']);
+  assert.deepEqual(rows[1],[String(open-width),'100','102','98','99',String(n*55),String(n*5500)]);
+ }
+ assert.deepEqual(requests,['5:3']);
+ assert.equal(queue.receipt.blockedUntil,t+60000);
+ assert.equal(queue.receipt.reason,'MARKET_RATE_LIMIT');
+});
+
+test('late rollup uses exact UTC boundaries, rejects clock drift, stale bases and gaps',async()=>{
+ const open=Date.parse('2026-12-19T06:00:00Z'),baseOpen=open+3300000,t=baseOpen+5000;
+ const key='BYBIT:BTCUSDT:1h',base='BYBIT:BTCUSDT:5m';
+ const snapshot=()=>({[base]:{open:baseOpen,rows:bars(61,300000,t)},[key]:{open:open-3600000,rows:bars(61,3600000,open-1)}});
+ const cache=snapshot(),five=cache[base].rows,windows=new CandleWindows(cache);
+ five[11][2]='888';five[12][4]='101';five[23][3]='91';five[24][2]='777';
+ assert.equal(await rollBybitDiscoveryWindow(cache,windows,symbol,'1h',t),true);
+ assert.deepEqual(windows.changed[key].rows[1],[String(open-3600000),'100','102','91','101','660','66000']);
+ for(const clock of [t+300000,t-300000,t]){
+  const c=snapshot(),w=new CandleWindows(c);
+  if(clock===t)c[base].rows[22][0]=c[base].rows[23][0];
+  assert.equal(await rollBybitDiscoveryWindow(c,w,symbol,'1h',clock),false);
+  assert.deepEqual(w.changed,{});
  }
 });

@@ -1,4 +1,8 @@
 # Mission 1 experiment registry
+## 2026-12-21 — Separate horizon reviews and owner demo delivery
+
+[Protocol, evidence and next worker](../releases/TRACK-REVIEW-AND-DEMO-COVERAGE.md) covers the December 20 signal and demo reconciliation, two development comparisons, per-track decisions, hourly recovery and pre-submission reservation repair. Prospective coverage and net outcomes remain unverified.
+
 ## 2026-12-20 — Intraday reversal evidence and six experiments
 
 [Results, replay and next worker](../releases/INTRADAY-REVIEW.md) cover exact review of a shallow countertrend sweep and two daily paper comparisons. The longer development windows do not support automatic promotion or blanket stop widening.

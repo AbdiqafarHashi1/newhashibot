@@ -1,4 +1,4 @@
-import { nativeFeesBps, nativeSlippageBps } from './strategy-blocks.ts';
+import { completedBlocks, nativeFeesBps, nativeSlippageBps } from './strategy-blocks.ts';
 import type { ScannerObservation } from './scanner-observation.ts';
 import type { Bar } from './vip-engine/types.ts';
 import { consecutiveMarketBars } from './conditional-market.ts';
@@ -334,6 +334,53 @@ function earlyScalpPullback(bars:readonly Bar[],atr:number):Proposal|null{
    trendWindowStart:history[0].at,trendWindowEnd:prior.at,targetSource:'OBSERVED_PRIOR_EXTREME'}};
 }
 
+// Four-hour structure must be complete BEFORE the trigger hour. The test
+// hour cannot create the impulse high/low or count toward either block.
+function fourHourPullback(bars:readonly Bar[],atr:number):Proposal|null{
+ const b=bars.at(-1)!,prior=bars.at(-2)!,d=Math.sign(b.close-b.open);
+ const blocks=completedBlocks(bars.slice(0,-1),'1h');
+ if(blocks.length<2||!d||b.high<=b.low)return null;
+ const impulse=blocks.at(-1)!,before=blocks.at(-2)!;
+ const target=d>0?impulse.high:impulse.low;
+ const touches=bars.filter(x=>x.at>impulse.at);
+ const wick=d>0?b.low:b.high;
+ // Reject a broken support/resistance or an objective already revisited.
+ if(d*(impulse.high-before.high)<=0||d*(impulse.low-before.low)<=0||
+    d*(impulse.close-before.close)<=0||touches.some(x=>d>0
+       ?x.low<impulse.low||x.high>=target:x.high>impulse.high||x.low<=target))return null;
+ if(d*(prior.close-bars.at(-3)!.close)>=0||d*(b.close-prior.close)<=0||
+    d*(wick-(impulse.high+impulse.low)/2)>0||d*(b.close-wick)<.6*(b.high-b.low))return null;
+ const anchor=d>0?impulse.low:impulse.high;
+ return {family:'TREND_PULLBACK',side:d>0?'buy':'sell',boundary:prior.close,
+  stop:anchor-d*.1*atr,target,
+  thesis:'The prior two completed four-hour ranges moved together. An hourly pullback held the latest range and resumed toward its observed extreme.',
+  evidence:{trigger:'FOUR_HOUR_PULLBACK',impulseHigh:impulse.high,impulseLow:impulse.low,
+   trendWindowStart:before.at-3*widths['1h'],trendWindowEnd:impulse.at,targetSource:'OBSERVED_PRIOR_EXTREME'}};
+}
+
+// Run before quoting. Preserve a primary with any possibility of qualifying,
+// including when an improved quote near the confirmation boundary could
+// rescue it. A separate detector must have its own trigger and intact levels.
+function swingPullback(primary:Proposal|null,bars:readonly Bar[],atr:number):Proposal|null{
+ const close=bars.at(-1)!.close;
+ if(primary){
+  const d=sign(primary.side);
+  // The best possible entry is bounded by the confirmation level. Even
+  // ignoring costs, the actual stop can only be farther from the entry.
+  const bestReward=d*(primary.target-primary.boundary);
+  const leastRisk=d*(primary.boundary-primary.stop);
+  if(d*(primary.target-close)>0&&bestReward>leastRisk)return primary;
+ }
+ const candidate=fourHourPullback(bars,atr);
+ if(!candidate||(primary&&candidate.side!==primary.side))return primary;
+ const d=sign(candidate.side);
+ const reserve=close*(nativeFeesBps+nativeSlippageBps)/10000;
+ // Swing spacing adds at least 0.32 ATR behind the anchor. The initial
+ // stop already includes 0.1 ATR. Full spacing, tick and cost checks follow.
+ const minRisk=Math.max(1.75*atr,d*(close-candidate.stop)+(.32-.1)*atr);
+ return d*(candidate.target-close)>=minRisk+2*reserve?candidate:primary;
+}
+
 /** Pure closed-bar discovery. It neither buys a model request nor publishes a
  * WATCH. A caller must bind an honest strategy/context receipt before admission. */
 export function discoverStrategyCandidates(observation: ScannerObservation, options: StrategyDiscoveryOptions): {
@@ -363,7 +410,10 @@ export function discoverStrategyCandidates(observation: ScannerObservation, opti
     FAILED_BREAKOUT: (bars,range)=>failedBreakout(bars,range)??delayedReclaim(bars,range),
   };
   for (const family of STRATEGY_FAMILIES) {
-    const proposal = detectors[family](observation.bars, atr);
+    const primary = detectors[family](observation.bars, atr);
+    const proposal = family==='TREND_PULLBACK'&&track==='SWING'&&observation.channel==='vip_crypto'&&
+      observation.source==='BYBIT_LINEAR_KLINES'&&observation.provider==='BYBIT'
+      ?swingPullback(primary,observation.bars,atr):primary;
     if (!proposal) {
       diagnostics.push({ observationId: observation.id, strategyId: family, status: 'NO_SETUP', reason: 'STRATEGY_CLOSED_PATTERN_ABSENT' });
       continue;

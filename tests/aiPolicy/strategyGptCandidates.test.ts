@@ -233,3 +233,76 @@ test('the first return through the EMA can recover a trend only with the prior e
  rows[31].close=141;
  assert.equal(detect(),undefined);
 });
+
+function swingImpulse(peak=106.1,mirror=false){
+  // The 05:00–08:00 UTC closes form the last complete four-hour block.
+  // The 09:00 trigger cannot supply either of that block's extremes.
+  const at=AT-3*WIDTH['1h'];
+  const rows=Array.from({length:32},(_,i)=>{
+    const close=100+i*.15;
+    return {at:at-(31-i)*WIDTH['1h'],open:close-.15,high:close+.3,low:close-.4,close,volume:50};
+  });
+  const put=(i:number,open:number,high:number,low:number,close:number)=>Object.assign(rows[i],{open,high,low,close});
+  put(26,103.75,peak,103.2,104);
+  put(27,104,105.1,103.8,104.7);
+  put(28,104.7,113,104.6,106.5);
+  put(29,106.5,107,104.2,106.1);
+  put(30,105.8,106,105.1,105.6);
+  put(31,105.6,106.3,104.7,106);
+  if(mirror)for(const b of rows)Object.assign(b,{open:300-b.open,high:300-b.low,low:300-b.high,close:300-b.close});
+  return scannerObservation('BTCUSDT','vip_crypto','1h',rows,source,[],at+100)!;
+}
+
+const swingPullbacks=(o:ScannerObservation)=>discoverStrategyCandidates(o,{now:o.closedAt+100,tracks:['SWING']})
+  .candidates.filter(c=>c.strategyId==='TREND_PULLBACK');
+test('a structurally impossible hourly target cannot mask a separate confirmed four-hour impulse',async()=>{
+  for(const mirror of [false,true]){
+    const o=swingImpulse(106.1,mirror);
+    // The original target at 106.1 is only 0.3 above its best entry at
+    // 105.8 while the structural low is 104.2, before any spread or fees.
+    const found=swingPullbacks(o);
+    assert.equal(found.length,1);
+    const c=found[0];
+    assert.equal(c.evidence.trigger,'FOUR_HOUR_PULLBACK');
+    assert.equal(c.evidence.trendWindowEnd,o.closedAt-WIDTH['1h']);
+    assert.equal(c.evidence.trendWindowStart,o.closedAt-8*WIDTH['1h']);
+    assert.equal(c.side,mirror?'sell':'buy');
+    assert.equal(c.tp1,mirror?187:113);
+    assert.equal(c.confirmationBoundary,mirror?300-105.6:105.6);
+    assert(mirror?c.stop>300-103.8:c.stop<103.8);
+    assert.equal(c.maxHoldBars,48);
+    assert.equal(c.entryExpiresAt,o.closedAt+300000);
+    assert.equal(c.evidence.levelsChangedForEligibility,false);
+    validateStrategyCandidate(c);
+    assert.equal(await strategyCandidateHash(swingPullbacks(o)[0]),await strategyCandidateHash(c));
+    const fresh={...quote(c),observedAt:o.closedAt+100};
+    assert(admitStrategyCandidate(c,fresh,policy(),o.closedAt+200).eligible);
+    assert(!admitStrategyCandidate(c,fresh,policy({roundTripFeeBps:400}),o.closedAt+200).eligible);
+    assert(!admitStrategyCandidate(c,fresh,policy(),c.entryExpiresAt).eligible);
+    assert.equal(swingPullbacks(swingImpulse(106,mirror))[0]?.evidence.trigger,'FOUR_HOUR_PULLBACK');
+    const viable=swingPullbacks(swingImpulse(109,mirror))[0];
+    assert.equal(viable.evidence.trigger,undefined);
+    assert.equal(viable.tp1,mirror?191:109);
+  }
+});
+
+test('swing pullback requires an intact impulse, clean closed history and native crypto scope',()=>{
+  const o=swingImpulse();
+  const none=(x:ScannerObservation)=>assert(!swingPullbacks(x).some(c=>c.evidence.trigger==='FOUR_HOUR_PULLBACK'));
+  none({...o,channel:'vip_forex_gold'});
+  none({...o,source:'BINANCE_USDM_KLINES'});
+  none({...o,provider:'BINANCE'});
+  for(const [i,change] of [[31,{high:113}],[31,{low:103.7}],[30,{close:106.2,high:106.3}],
+      [31,{high:107}],[27,{low:103}],[27,{at:o.bars[27].at+10}]] as const){
+    const data=structuredClone(o);
+    Object.assign(data.bars[i],change);
+    none(data);
+  }
+  // If the prior swing target was already revisited two hours before
+  // this trigger, a new candle cannot reuse it as an untouched objective.
+  const later=structuredClone(o);
+  later.bars.splice(0,2);
+  later.bars[29].high=113;
+  later.bars.push({...later.bars[28],at:o.closedAt+WIDTH['1h']},{...o.bars[31],at:o.closedAt+2*WIDTH['1h']});
+  none({...later,closedAt:o.closedAt+2*WIDTH['1h']});
+});

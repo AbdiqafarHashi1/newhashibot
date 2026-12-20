@@ -312,3 +312,73 @@ test('an unsupported bound holds its source and leaves an independent paid revie
  r.reviews=[bad,{...good,evidenceIds:['invented']}];
  await assert.rejects(generate(),/EVIDENCE_REFERENCE_INVALID/);
 });
+
+import {recentViews,reviewFocus,compactReview} from '../../supabase/functions/_shared/strategy-track-review.ts';
+
+test('separate required horizon decisions flatten only explicit pairs and retain the paid request binding',async()=>{
+ const i=buildStrategyContextInput([observation(),regimeObservation()],policy,{...options,pairedSetups:true,current:[],previous:[]},NOW);
+ const r=await context(i), independent={SCALP:['SCALP:BREAKOUT_RETEST:buy'],INTRADAY:[],SWING:[]};
+ const generate=(setups:unknown)=>generateStrategyContext({},i,policy,async(_db,request)=>{
+  const s=(request.schema!.schema as any).properties.reviews.items.properties.setups;
+  assert.deepEqual(s.required,['SCALP','INTRADAY','SWING']);
+  assert.equal(request.requestKey,r.requestKey);
+  assert.deepEqual(request.input,compactReview(i));
+  assert(!('consumerCatalog' in (request.input as any)));
+  const paid=receipt(r);
+  paid.structured={reviews:[{...r.reviews[0],setups,study:'NONE'}]};
+  return paid;
+ },()=>NOW);
+ const good=await generate(independent);
+ assert.deepEqual(good.response.reviews[0].setups,independent.SCALP);
+ assert.deepEqual((good.generation.structured as any).reviews[0].setups,independent);
+ assert.equal((await reviewStrategyCandidate(candidate(),run(r),i,good.response,NOW)).decision,'APPROVE');
+ for(const wrong of [{SCALP:independent.SCALP},{...independent,SWING:['SWING:BREAKOUT_RETEST:buy']},
+  {...independent,INTRADAY:independent.SCALP},{...independent,other:[]},independent.SCALP])
+  await assert.rejects(generate(wrong),/STRATEGY_TRACK/);
+});
+
+test('only prior same-source market facts carry forward, never prior permissions, reasons or nested views',async()=>{
+ const old=input(),r=await context(old),now=NOW+1800000,charts=[observation(AT+1800000)];
+ r.reviews[0].evidenceIds=[observation().id];
+ const previous=recentViews(old,r,charts);
+ assert.deepEqual(previous,[{observationId:charts[0].id,closedAt:AT,close:101.4,regime:'RANGE',asOf:NOW,study:'NONE'}]);
+ assert.deepEqual(recentViews(old,r,[{...charts[0],identity:'another venue'}]),[]);
+ const i=buildStrategyContextInput(charts,policy,{...options,pairedSetups:true,current:[],previous},now);
+ assert.deepEqual(i.setupPolicy?.previous,previous);
+ for(const bad of [{asOf:now},{asOf:now-2700000},{close:-1},{regime:'NEW'},{observationId:'foreign'},
+   {study:'CALL'},{decision:'APPROVE'},{previous},{reason:r.reviews[0].reason}]){
+  const copy=structuredClone(i);
+  Object.assign(copy.setupPolicy!.previous![0],bad);
+  assert.throws(()=>validateStrategyContextInput(copy));
+ }
+});
+
+test('weak intraday pullbacks on either side and new hourly corrections need a current decision',()=>{
+ const c={...candidate(),track:'INTRADAY' as const,strategyId:'TREND_PULLBACK' as const};
+ for(const side of ['buy','sell'] as const){
+  const d=side==='buy'?1:-1,prev={...observation().bars[0],close:100,high:100.25,low:99.75};
+  const pair=(change:number)=>[prev,{...prev,close:100+d*change}];
+  assert.equal(reviewFocus({...c,side},pair(.125),.2),'INSIDE_PULLBACK');
+  assert.equal(reviewFocus({...c,side},pair(.125),.125),undefined);
+  assert.equal(reviewFocus({...c,side},pair(.27),.3),undefined);
+  assert.equal(reviewFocus({...c,side,market:'forex'},pair(.01),.3),undefined);
+  assert.equal(reviewFocus({...c,side,track:'SCALP'},pair(.01),.3),undefined);
+  assert.equal(reviewFocus({...c,side,track:'SWING',evidence:{trigger:'FOUR_HOUR_PULLBACK'}},pair(.01),.3),'FOUR_HOUR_PULLBACK');
+ }
+});
+
+test('an expensive scalp continuation against the four-bar move needs review, never a wider stop',()=>{
+ for(const side of ['buy','sell'] as const){
+  const d=side==='buy'?1:-1;
+  const c={...candidate(),side,strategyId:'TREND_PULLBACK' as const,stop:100-d*.5};
+  const bars=observation().bars.slice(-5);
+  bars[0]={...bars[0],close:100+d};bars[4]={...bars[4],close:100};
+  assert.equal(reviewFocus(c,bars,.2,100),'OPPOSED_SCALP');
+  assert.equal(reviewFocus(c,bars,.15,100),undefined);
+  assert.equal(reviewFocus({...c,strategyId:'FAILED_BREAKOUT'},bars,.2,100),undefined);
+  assert.equal(reviewFocus({...c,market:'forex'},bars,.2,100),undefined);
+  bars[0]={...bars[0],close:100-d};
+  assert.equal(reviewFocus(c,bars,.2,100),undefined);
+  assert.equal(c.stop,100-d*.5);
+ }
+});

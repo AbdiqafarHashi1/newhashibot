@@ -3109,7 +3109,9 @@ Deno.serve(async (req: Request) => {
             batch.confirmed ? 'Completed' : 'CompletedNoTrade';
           const pass=(batch.arbitration as {collaboration?:Awaited<ReturnType<typeof discoverStrategyGptOpportunities>>}|undefined)?.collaboration;
           const { error: finishError } = await supabase.from('scanner_runs').update({ status, finished_at: finished,
-            ...(pass?.market?{strategy_evaluation_summary:{bybit:pass.market,review:pass.context.state,binanceRecovery:pass.binanceRecovery}}:{}),
+            ...(pass?.coverage.feeds?{crypto_symbols_scanned:pass.coverage.feeds.crypto,forex_symbols_scanned:pass.coverage.feeds.forex}:{}),
+            ...(pass?.market?{strategy_evaluation_summary:{bybit:pass.market,review:pass.context.state,binanceRecovery:pass.binanceRecovery,
+              zeroAtr:pass.coverage.feeds?.zeroAtr??[]}}:{}),
             symbols_scanned: batch.symbols, candles_fetched: batch.candles, signals_created: vipMode === 'SHADOW' ? 0 : batch.confirmed,
             candidates_found: batch.events, errors: batch.errors.slice(0, 20),
             error_message: batch.errors.slice(0, 5).join(' | ') || null }).eq('id', run.id);
