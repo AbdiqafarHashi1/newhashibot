@@ -1,3 +1,4 @@
+import {costHeadroomBps,nativeFeesBps,nativeSlippageBps} from './strategy-blocks.ts';
 import {learningPriority} from './strategy-learning.ts';
 import {alignStrategyStop,spaceCryptoSetup} from './strategy-spacing.ts';
 import {intradayExit} from './strategy-intraday-exit.ts';
@@ -40,7 +41,7 @@ const heldAdmission=(reason:string):StrategyAdmission=>({eligible:false,reasons:
 export function strategyBybitCostPolicy(c:StrategyCandidate,q:BybitBook,now:number):StrategyAdmissionPolicy {
  const horizon=AI_FRAME_MS[c.timeframe]*c.maxHoldBars;
  const settlements=now+horizon<q.nextFunding?0:1+Math.floor((now+horizon-q.nextFunding)/(q.fundingMinutes*60000));
- return {roundTripFeeBps:11,slippageBps:5,fundingBps:settlements*Math.abs(q.fundingRate)*10000,
+ return {roundTripFeeBps:nativeFeesBps,slippageBps:nativeSlippageBps,fundingBps:settlements*Math.abs(q.fundingRate)*10000,
   spreadReserveFraction:1,costEvidenceId:'BYBIT_REFERENCE_11BP_FEES_5BP_SLIPPAGE_V1',minimumNetRewardR:1,
   maximumSpreadBps:10,maximumAdverseAtr:0.5,quoteMaxAgeMs:15000};
 }
@@ -138,10 +139,19 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const windows=new CandleWindows(market?.windows??{}),queue=new PublicMarketQueue('BYBIT',options.fetcher??fetch,clock,market?.health?.BYBIT);
   // Multiple frames roll over together here. The lifecycle worker also
   // checks open signals at these boundaries, with first access to the feed.
-  if(native.length>1&&now%900000<90000)queue.paceDiscoveryCandles();
+  const rollover=native.length>1&&now%900000<90000;
+  if(rollover)queue.paceDiscoveryCandles();
+  // Stagger symbols as well as requests when many intervals close together.
+  // Share one wait for all three frames. Keep the existing queue, server
+  // cooldown, and unpaced executable quotes. No additional reads.
+  const ready=new Map<AiRosterRow,Promise<void>>();
+  if(rollover&&native.length>=4)native.forEach((row,i)=>{
+   if(i>0)ready.set(row,new Promise<void>(resolve=>setTimeout(resolve,Math.min(i*420,5500))));
+  });
   const reader=createAiOpportunityFeed(db,{queue,windows,bybit:program.bybit_first,requireForexQuote:true,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
   const frames=(['5m','15m','1h'] as const).filter(f=>f==='1h'||program.frames.includes(f));
   const loaded=await Promise.all(permittedRows.flatMap(row=>frames.map(async frame=>{
+   if(ready.has(row))await ready.get(row);
    // The reader deduplicates the 5m request within this scan. Reuse it
    // at rollovers without delaying execution quotes or existing watchers.
    if(frame!=='5m'&&frames.includes('5m')&&native.includes(row)&&now%AI_FRAME_MS[frame]<300000){
@@ -181,7 +191,13 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // symbol. Continue evaluating other tracks when it fails admission.
   const priority=(c:StrategyCandidate)=>c.track==='INTRADAY'?0:c.track==='SWING'?1:2;
   const rank=(x:typeof prepared[number])=>x.review.rank-learningPriority(x.context?.input?.learning,x.candidate,now);
-  prepared.sort((a,b)=>a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||rank(a)-rank(b)||b.review.rank-a.review.rank||a.candidate.id.localeCompare(b.candidate.id));
+  // Give current approvals a chance before recording comparison-only quotes.
+  // All candidates are still quoted, reviewed again and recorded. Headroom
+  // orders otherwise equal choices and cannot grant or remove permission.
+  prepared.sort((a,b)=>Number(b.review.decision==='APPROVE')-Number(a.review.decision==='APPROVE')||
+   a.candidate.market.localeCompare(b.candidate.market)||priority(a.candidate)-priority(b.candidate)||
+   rank(a)-rank(b)||b.review.rank-a.review.rank||
+   costHeadroomBps(b.candidate)-costHeadroomBps(a.candidate)||a.candidate.id.localeCompare(b.candidate.id));
   for(const item of prepared){
    const {observation:o,context}=item;let c=item.candidate,review=item.review;
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;
@@ -269,6 +285,17 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
   if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){
+   // A venue cooldown at the hour can leave one symbol consuming the
+   // whole 30-minute review slot. Defer only with a usable prior review
+   // for missing symbols and time for the regular five-minute pass.
+   const remaining=Date.parse(context?.input?.contextExpiresAt??'')-clock();
+   const lostCoverage=queue.receipt.reason==='MARKET_RATE_LIMIT'&&native.some(row=>
+    !observations.some(o=>o.source===BYBIT_SOURCE&&o.sourceSymbol===row.source_symbol)&&
+    context?.input?.observations?.some((o:ScannerObservation)=>o.source===BYBIT_SOURCE&&o.sourceSymbol===row.source_symbol));
+   if(lostCoverage&&remaining>360000){
+    out.context={state:'DEFERRED',reason:'STRATEGY_CONTEXT_RATE_LIMITED_COVERAGE',paidAttempted:false};
+    return out;
+   }
    try{
     const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true},clock());
     const inputHash=await aiOpportunityHash(input),canonical=canonicalAiValue(input);

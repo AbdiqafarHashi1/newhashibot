@@ -1,3 +1,5 @@
+import {trackEvidence,validTape,blockHours} from './strategy-blocks.ts';
+import type {StrategyFrame} from './strategy-gpt-candidates.ts';
 import type {ScannerObservation} from './scanner-observation.ts';
 
 // Each row follows canonical observation order. Measure the prior channel
@@ -10,6 +12,7 @@ export function measureStructure(o:ScannerObservation){
  const ratio=(n:number)=>Math.round(n/atr*1000)/1000;
  const span=last.high-last.low;
  return {
+  ...(Object.hasOwn(blockHours,o.frame)?{tape:trackEvidence(bars,o.frame as StrategyFrame,atr,o.source==='BYBIT_LINEAR_KLINES')}:{}),
   change4:ratio(last.close-bars.at(-5)!.close),change24:ratio(last.close-bars.at(-25)!.close),
   roomUp:ratio(hi-last.close),roomDown:ratio(last.close-lo),
   upperWick:ratio(last.high-Math.max(last.open,last.close)),
@@ -18,8 +21,9 @@ export function measureStructure(o:ScannerObservation){
   sweptLow:last.low<lo&&last.close>lo,sweptHigh:last.high>hi&&last.close<hi
  };
 }
-export function validStructure(s:Structure){
- return s&&Object.keys(s).sort().join(' ')==='change24 change4 closeFraction lowerWick roomDown roomUp sweptHigh sweptLow upperWick'
+export function validStructure(s:Structure,o?:Pick<ScannerObservation,"frame"|"closedAt"|"source"|"facts">){
+ return s&&typeof s==="object"&&Object.keys(s).sort().join(' ')===('change24 change4 closeFraction lowerWick roomDown roomUp sweptHigh sweptLow '+('tape' in s?'tape ':'')+'upperWick')
+  && (!('tape' in s)||(!!o?.facts && !!s.tape && validTape(s.tape,o.frame as StrategyFrame,o.closedAt,o.source==='BYBIT_LINEAR_KLINES',o.facts.atr14,o.facts.lastClose)))
   && typeof s.sweptLow==='boolean'&&typeof s.sweptHigh==='boolean'
   && [s.change4,s.change24,s.roomUp,s.roomDown,s.upperWick,s.lowerWick,s.closeFraction].every(n=>Number.isFinite(n)&&Math.abs(n)<=100000)
   && s.lowerWick>=0&&s.upperWick>=0&&s.closeFraction>=0&&s.closeFraction<=1;

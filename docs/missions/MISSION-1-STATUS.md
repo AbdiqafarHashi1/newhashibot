@@ -1,4 +1,8 @@
 
+## 2026-12-20 — Closed-candle context and review order
+
+[Reproduction and next checks](../releases/CLOSED-FRAME-REVIEW.md) compare 31,812 public development windows and check 3,395 recent windows. All three tracks remained negative in the November rules-only simulation. The new evidence and ordering retain existing proposals. Rejected experimental entries remain offline. Measure paired sandbox coverage and cost-adjusted outcomes separately on later days.
+
 ## 2026-12-20 — Market context and demo delivery
 
 [Setup comparison and next checks](../releases/PAIRED-STRATEGY-CONTEXT.md) cover a rolling 24-hour development sample. In 3,395 reconstructed candle windows the detector retained 706 original proposals and found 19 additional ones before costs and GPT. No change to the protected ledger. Verify the next natural publication on each demo and compare nonoverlapping, unseen outcomes at the next Nairobi cutoff.
