@@ -1,3 +1,4 @@
+import {waitForOwnerDemoMonitor} from './owner-demo-monitor-wait.ts';
 import {freshDemoObservation,refreshDemoBook} from './demo-quote-refresh.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {AI_PERSONAL_DEMO_RISK_PROFILE} from './ai-personal-demo-risk.ts';
@@ -161,7 +162,14 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
    const source=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(source.error||!source.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
    if(Date.parse(source.data.signal.expires_at)<=Date.now()||!['waiting','active'].includes(source.data.signal.status)){await mark(job,{state:'RECORDED',dispatch_state:'EXPIRED',last_error:job.last_error&&job.last_error!=='WAITING_FOR_CONFIRMATION'?job.last_error:'SIGNAL_NO_LONGER_EXECUTABLE'});results.push({id:job.id,state:'SIGNAL_NO_LONGER_EXECUTABLE'});continue;}
    if(source.data.signal.status==='waiting'){await mark(job,{last_error:'WAITING_FOR_CONFIRMATION'});continue;}
-   if(refresh&&!refreshed.has(job.execution_account_id)){await refresh(source.data.account);refreshed.add(job.execution_account_id);}
+   if(refresh&&!refreshed.has(job.execution_account_id)){
+    try{await refresh(source.data.account);}
+    catch(error){
+     await waitForOwnerDemoMonitor(db,source.data,error);
+     if(!(Date.parse(source.data.signal.expires_at)>Date.now()))throw Error('AI_ENTRY_NO_LONGER_ADMISSIBLE');
+    }
+    refreshed.add(job.execution_account_id);
+   }
    await prepareAutomaticMt5Evidence(db,source.data);await prepareAutomaticCryptoEvidence(db,source.data);await prepareAutomaticBybitEvidence(db,source.data);
    if(!isAiExecutionSelected(source.data.account)){await authorize(job);continue;}
    const reconcile=await db.rpc('reconcile_ai_execution_reservations',{p_customer:job.customer_id,p_account:job.execution_account_id});if(reconcile.error)throw Error('AI_RESERVATION_RECONCILIATION_REQUIRED');
