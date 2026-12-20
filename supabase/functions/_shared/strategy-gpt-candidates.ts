@@ -272,6 +272,38 @@ function failedBreakout(bars: readonly Bar[], atr: number): Proposal | null {
       rangeWindowStart: base[0].at, rangeWindowEnd: base.at(-1)!.at, targetSource: 'OBSERVED_OPPOSITE_RANGE_EXTREME' } };
 }
 
+// A moving average is frozen before the signal candle. A pullback must
+// actually trade through it and recover in the direction of the 20-bar leg.
+function valueRetest(bars:readonly Bar[],atr:number):Proposal|null {
+ const last=bars.at(-1)!,before=bars.slice(-21,-1),prior=before.at(-1)!;
+ const d=Math.sign(last.close-last.open);
+ if(!d||last.high<=last.low)return null;
+ const fast=mean(before.slice(-8).map(b=>b.close)),slow=mean(before.map(b=>b.close));
+ const wick=d>0?last.low:last.high, finish=d*(last.close-wick)/(last.high-last.low);
+ if(finish<.66||d*(prior.close-before[0].open)<atr||d*(fast-slow)<=0||
+    d*(wick-fast)>0||d*(last.close-fast)<=0||d*(prior.close-fast)<=0)return null;
+ const anchor=d>0?Math.min(wick,prior.low):Math.max(wick,prior.high);
+ return {family:'TREND_PULLBACK',side:d>0?'buy':'sell',boundary:fast,stop:anchor-d*.1*atr,
+  target:d>0?high(before):low(before),
+  thesis:'Price tested the prior eight-bar mean and closed back on the trend side in the outer third of the candle.',
+  evidence:{trigger:'VALUE_RETEST',fastMean:fast,slowMean:slow,trendWindowStart:before[0].at,trendWindowEnd:prior.at,targetSource:'OBSERVED_PRIOR_EXTREME'}};
+}
+
+// A first touch of an established channel after a confirmed directional close.
+function channelRetest(bars:readonly Bar[],atr:number):Proposal|null{
+ const b=bars.at(-1)!, d=Math.sign(b.close-b.open);
+ if(!d||b.high<=b.low||d*(b.close-(d>0?b.low:b.high))/(b.high-b.low)<.66)return null;
+ for(let i=bars.length-2;i>=Math.max(24,bars.length-9);i--){
+  const base=bars.slice(i-24,i),broken=bars[i],ceiling=high(base),floor=low(base),edge=d>0?ceiling:floor;
+  if(d*(broken.close-edge)<=0||d*(broken.close-broken.open)<=0||d*(b.close-edge)<=0||
+     d*((d>0?b.low:b.high)-edge)>.15*atr||bars.slice(i+1,-1).some(r=>d*((d>0?r.low:r.high)-edge)<=.15*atr))continue;
+  return {family:'BREAKOUT_RETEST',side:d>0?'buy':'sell',boundary:edge,stop:(d>0?b.low:b.high)-d*.1*atr,target:edge+d*(ceiling-floor),
+   thesis:'A directional break of a 24-bar channel held its first pullback. The projection is one width of the original channel.',
+   evidence:{trigger:'CHANNEL_RETEST',breakoutAt:broken.at,rangeHigh:ceiling,rangeLow:floor,rangeWindowStart:base[0].at,rangeWindowEnd:base.at(-1)!.at,targetSource:'ONE_OBSERVED_RANGE_EXTENSION'}};
+ }
+ return null;
+}
+
 /** Pure closed-bar discovery. It neither buys a model request nor publishes a
  * WATCH. A caller must bind an honest strategy/context receipt before admission. */
 export function discoverStrategyCandidates(observation: ScannerObservation, options: StrategyDiscoveryOptions): {
@@ -293,8 +325,10 @@ export function discoverStrategyCandidates(observation: ScannerObservation, opti
   const atr = observedAtr(observation.bars), candidates: StrategyCandidate[] = [], diagnostics: StrategyDiagnostic[] = [];
   const extended=track!=='SCALP';
   const detectors: Readonly<Record<StrategyFamily, (bars: readonly Bar[], atr: number) => Proposal | null>> = {
-    TREND_PULLBACK: (bars,range)=>trendPullback(bars,range)??firstMeanReclaim(bars,range),
-    BREAKOUT_RETEST: (bars,range)=>breakoutRetest(bars,range,extended),
+    TREND_PULLBACK: (bars,range)=>trendPullback(bars,range)??firstMeanReclaim(bars,range)??
+      (track==='INTRADAY'&&observation.channel==='vip_crypto'?valueRetest(bars,range):null),
+    BREAKOUT_RETEST: (bars,range)=>breakoutRetest(bars,range,extended)??
+      (track==='SWING'&&observation.channel==='vip_crypto'?channelRetest(bars,range):null),
     FAILED_BREAKOUT: (bars,range)=>failedBreakout(bars,range)??delayedReclaim(bars,range),
   };
   for (const family of STRATEGY_FAMILIES) {
