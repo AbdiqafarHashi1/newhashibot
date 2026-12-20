@@ -656,3 +656,5 @@ The December 10 standalone follow-up on PR #289 tested seven mechanisms with ind
 
 The owner paused Forex and metals VIP research on December 10. The last scored revision is `d9aab1d` on draft PR #289. The GC source check reached archive metadata only. Economic qualification and connected subscriber delivery remain open. Resume only on owner instruction. [Final scorecard, retained candidates and exact stopping point](../research/commercial-C-standalone-20261210/PAUSED.md)
 
+
+The 08:40 EAT review failed the cited-price check. The mixed-source regression in [the paired review](../releases/PAIRED-DELIVERY-AND-TRACK-REVIEW.md) covers isolation at ingestion. Next verify the active market-scanner bundle and the next natural review, keeping censored or missing reviews out of permission counts.

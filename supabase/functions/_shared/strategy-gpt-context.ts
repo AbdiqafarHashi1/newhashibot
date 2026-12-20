@@ -285,9 +285,10 @@ const studySchema={...pairedSchema,required:[...pairedSchema.required,'study'],p
 const discoverySchema={...pairedResponseSchema,schema:{...pairedResponseSchema.schema,
  properties:{reviews:{type:'array',maxItems:40,items:studySchema}}}};
 const DISCOVERY_INSTRUCTIONS=`
+For an invalidation copy an exact price from a cited observation's bars or facts.rangeLow/rangeHigh. Use the most recent cited close (shortest frame on ties) to check direction. Omit the bound with null if unsure. Never round it or use only an aggregated block.
 setupPolicy.current contains fresh scanner setups passing local checks, possibly empty. Compare each specific setup against the closed chart, including the opposing thesis. Compute net room using quoted entry, stop, target and round-trip cost per unit. Never assume price stayed valid. For a justified current setup include its exact combination in setups and cite its observation. An unsupported setup can be held even when another direction or horizon qualifies.
 Independently nominate ONE missing idea per symbol in study, or NONE. This field is paper research only. It cannot grant any permission. Use only enabled crypto tracks with a matching chart. SCALP:buy/sell means sweep and reclaim of the completed 5m chart range low/high. INTRADAY:buy/sell means sweep and reclaim of the 15m range. SWING:buy/sell means a break followed by a later first retest of the 1h chart range high/low with completed 4h support. Consider an alternative even when current is empty. These forward ideas require later closed bars. Use NONE for Forex, absent support or unclear structure. Never put a study in setups solely because it is being tested.`;
-function validateReviews(input: StrategyContextInput, value: unknown): asserts value is StrategyContextReview[] {
+function validateReviews(input: StrategyContextInput, value: unknown, rejectedBounds?: Set<string>): asserts value is StrategyContextReview[] {
   if (!Array.isArray(value) || value.length > 40) throw Error('STRATEGY_CONTEXT_OUTPUT_INVALID');
   const seen = new Set<string>();
   for (const row of value) {
@@ -316,7 +317,11 @@ function validateReviews(input: StrategyContextInput, value: unknown): asserts v
       ...o.bars.flatMap(b => [b.open, b.high, b.low, b.close])]);
     if (row.invalidateBelow !== null && (row.invalidateBelow >= anchor.facts.lastClose || !actualPrices.some(p => sameNumber(p, row.invalidateBelow))) ||
       row.invalidateAbove !== null && (row.invalidateAbove <= anchor.facts.lastClose || !actualPrices.some(p => sameNumber(p, row.invalidateAbove))))
-      throw Error('STRATEGY_CONTEXT_INVALIDATION_NOT_OBSERVED');
+    {
+      if (!rejectedBounds) throw Error('STRATEGY_CONTEXT_INVALIDATION_NOT_OBSERVED');
+      // Retain the key in seen. A second row cannot override this rejection.
+      rejectedBounds.add(key);
+    }
   }
 }
 
@@ -352,6 +357,19 @@ export async function generateStrategyContext(db: any, input: StrategyContextInp
   const response: StrategyContextResponse = { generationId: generation.generationId, responseId: generation.responseId,
     model: generation.model, generatedAt: generation.generatedAt, inputHash, requestKey: generation.requestKey,
     promptVersion: STRATEGY_CONTEXT_PROMPT, reviews: generation.structured.reviews };
+  // Only on initial ingestion. Never repair prices, edit model decisions or
+  // filter cached receipts. Missing reviews hold on this fresh input, which
+  // still contains every source, so no older permission can replace one.
+  if (input.setupPolicy?.current) {
+    const rejected = new Set<string>();
+    validateReviews(input, response.reviews, rejected);
+    if (rejected.size) {
+      if (rejected.size === response.reviews.length) throw Error('STRATEGY_CONTEXT_INVALIDATION_NOT_OBSERVED');
+      const bad = (row: StrategyContextReview) => rejected.has(row.symbol + ':' + row.sourceIdentity);
+      console.warn('STRATEGY_CONTEXT_INVALIDATION_NOT_OBSERVED', response.reviews.filter(bad).map(row => row.symbol));
+      response.reviews = response.reviews.filter(row => !bad(row));
+    }
+  }
   await validateStrategyContextResponse(input, response, clock());
   return { response, generation };
 }
