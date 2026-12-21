@@ -65,20 +65,26 @@ function assembleAiBinanceEvidence(input:Parameters<typeof assembleFlatBinanceEv
 export async function prepareAutomaticCryptoEvidence(db:any,loaded:any,now=Date.now()){
  const identity=loaded.account;if(String(identity.provider).toUpperCase()!=='BINANCE')return;
  const owned=await db.from('connected_execution_accounts').select('*').eq('id',identity.id).eq('customer_id',identity.customer_id).single();if(owned.error||!owned.data)throw Error('ACCOUNT_OWNERSHIP_REQUIRED');
- const a=owned.data,tracking=await currentEntryTracking(db,a,loaded.ai_demo_signal_mirror);
- const rule=await currentBinanceSandboxRule(db,loaded.signal.symbol,now,fetch,a.environment);
+ const a=owned.data;
+ const selected=isAiExecutionSelected(a),mirror=selected?aiDemoSignalMirrorScope(a,loaded.ai_demo_signal_mirror,now):null;
+ const preflight=mirror?.provider==='BINANCE'&&loaded.ai_opportunity?.id===loaded.signal.id&&loaded.signal.id
+  ?{accountId:a.id,signalId:loaded.signal.id}:undefined;
+ const readRule=()=>currentBinanceSandboxRule(db,loaded.signal.symbol,now,fetch,a.environment,preflight);
+ const trackingRead=currentEntryTracking(db,a,loaded.ai_demo_signal_mirror);
+ // Once ownership and the exact mirror are established, public filters can be
+ // resolved alongside risk tracking. Both are mandatory before native reads.
+ const [tracking,rule]=preflight?await Promise.all([trackingRead,readRule()]):[await trackingRead,await readRule()];
  let nativeAi:AiCryptoNativeInputs|undefined,trackedOrders:any[]|undefined;
- if(isAiExecutionSelected(a)){
-  const mirror=aiDemoSignalMirrorScope(a,loaded.ai_demo_signal_mirror,now);
+ if(selected){
   const [tracked,inputs,funding]=await Promise.all([
    readAiTrackedProtectionOrders(db,a),
    readAiCryptoNativeInputs(db,a,loaded.signal.symbol,tracking.data.proof,fetch,undefined,undefined,mirror),
-   mirror?.provider==='BINANCE'?binanceTestnetFunding(loaded.signal.symbol):null,
+   mirror?.provider==='BINANCE'?binanceTestnetFunding(loaded.signal.symbol,fetch,Date.now,loaded.ai_opportunity?.plan):null,
   ]);
   trackedOrders=tracked;nativeAi=inputs;
   if(funding)nativeAi.cost.binanceFunding=funding;
  }
  const errors=await db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString());if(errors.error||!Number.isInteger(errors.count))throw Error('SCOPED_RUNTIME_ERRORS_UNAVAILABLE');
- const publishNow=isAiExecutionSelected(a)?Date.now():now;
+ const publishNow=selected?Date.now():now;
  return recordObservedAccountPolicyEvidence(db,assembleFlatBinanceEvidence({account:a,proof:tracking.data.proof,tracking:tracking.data.tracking,policy:loaded.policy,symbol:loaded.signal.symbol,symbolRule:rule,nativeAi,trackedOrders,recentRuntimeFailures:errors.count},publishNow),publishNow);
 }

@@ -1,3 +1,6 @@
+import {createDemoPreflight} from './strategy-demo-preflight.ts';
+import {paperRows,type PaperIdea} from './strategy-prospects.ts';
+import {comparisonRows,type Comparisons} from './strategy-specialist.ts';
 import {recentViews,reviewFocus} from './strategy-track-review.ts';
 import {intradayPressure,needsReversalReview} from './intraday-pressure.ts';
 import {scanBinanceRecovery,recoveryOrder} from './strategy-binance-recovery.ts';
@@ -6,7 +9,7 @@ import {learningPriority} from './strategy-learning.ts';
 import {alignStrategyStop,spaceCryptoSetup} from './strategy-spacing.ts';
 import {intradayExit} from './strategy-intraday-exit.ts';
 import {cryptoSignalConfirmation} from './crypto-signal-confirmation.ts';
-import {rollBybitDiscoveryWindow} from './bybit-discovery-rollup.ts';
+import {bybitDiscoveryCached,bybitDiscoveryStart,rollBybitDiscoveryWindow} from './bybit-discovery-rollup.ts';
 import {signalWakeup} from './signal-wakeup.ts';
 import {AI_FRAME_MS,aiOpportunityHash,canonicalAiValue,verifyAiOpportunityPlanHash,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {activeAiOpportunityPolicy,type AiOpportunityPolicy} from './ai-opportunity-generation.ts';
@@ -152,6 +155,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
  const hold=(reason:string)=>{out.holds[reason]=(out.holds[reason]??0)+1;};
  const messages=signalWakeup(options.notify,()=>hold('AI_PUBLICATION_WORKER_UNAVAILABLE'));
  const execution=signalWakeup(options.drain,()=>hold('AI_EXECUTION_DRAIN_UNAVAILABLE'));
+ const research:Promise<void>[]=[];
  let backupWork:Promise<void>|undefined;
  let finishStats:(()=>void)|undefined,refreshClaim:any,saveLateMarketReceipt:(()=>Promise<void>)|undefined;
  try{
@@ -174,11 +178,12 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   const native=rows.filter(r=>aiOpportunityUsesBybit(r,{bybit:program.bybit_first}));
   const sleep=options.sleep??((ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms)));
   const rollover=native.length>1&&now%900000<90000;
-  // Use the existing nine-second offset to pick up closes and cooldowns
+  const firstRead=bybitDiscoveryStart(now);
+  // Hydrate after the initial rollover burst to pick up closes and cooldowns
   // committed by the lifecycle worker. Reserve the last second for the RPC.
   // Keep mixed feeds concurrent and leave later recovery passes alone.
   if(rollover&&native.length>=4&&native.length===rows.length){
-   const wait=now-now%900000+8000-clock();
+   const wait=firstRead-1000-clock();
    if(wait>0)await sleep(wait);
   }
   let market:any=null,nativeFailure:string|null=null;
@@ -215,6 +220,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   // Multiple frames roll over together here. The lifecycle worker also
   // checks open signals at these boundaries, with first access to the feed.
   if(rollover)queue.paceDiscoveryCandles();
+  const frames=(['5m','15m','1h'] as const).filter(f=>f==='1h'||program.frames.includes(f));
   // Stagger symbols as well as requests when many intervals close together.
   // Share one wait for all three frames. Keep the existing queue, server
   // cooldown, and unpaced executable quotes. No additional reads.
@@ -222,14 +228,13 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   if(rollover&&native.length>=4&&clock()>=queue.receipt.blockedUntil){
    // Avoid the initial quarter-hour burst. A recovery pass has already
    // waited for the circuit and keeps its original, faster pacing.
-   const offset=Math.max(0,now-now%900000+9000-clock()),recovery=now%900000>=60000;
-   ordered.forEach((row,i)=>{
+   const at=clock(),offset=Math.max(0,firstRead-at),recovery=now%900000>=60000;
+   ordered.filter(row=>!bybitDiscoveryCached(market?.windows,row.source_symbol,frames,at)).forEach((row,i)=>{
     const delay=offset+(recovery?Math.min(i*420,5500):Math.min(i*540,6400));
     if(delay>0)ready.set(row,sleep(delay));
    });
   }
   const reader=createAiOpportunityFeed(db,{queue,windows,bybit:program.bybit_first,requireForexQuote:true,now,clock,fetcher:options.fetcher,forexReader:options.forexReader});
-  const frames=(['5m','15m','1h'] as const).filter(f=>f==='1h'||program.frames.includes(f));
   const loaded=await Promise.all(permittedRows.flatMap(row=>frames.map(async frame=>{
    if(ready.has(row))await ready.get(row);
    // Deduplicate the 5m request, including catch-up after a missed close.
@@ -238,7 +243,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    if(frame!=='5m'&&frames.includes('5m')&&native.includes(row)&&
       (at%width<300000||market?.windows?.['BYBIT:'+row.source_symbol+':'+frame]?.open===at-at%width-width)){
     const base=await reader.load(row,'5m');
-    if(!base.error)await rollBybitDiscoveryWindow(market?.windows,windows,row.source_symbol,frame,clock());
+    // Flat FX candles may still complete a higher frame. The native rollup
+    // validates the full history; no quiet 5m observation becomes tradable.
+    if(!base.error||(row.market==='forex'&&base.error==='BYBIT_OBSERVATION_INVALID'&&!base.feed.error))
+     await rollBybitDiscoveryWindow(market?.windows,windows,row.source_symbol,frame,clock());
    }
    return {row,frame,value:await reader.load(row,frame)};
   })));
@@ -285,6 +293,8 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    .eq('input->>schema','strategy-gpt-context/v1').eq('policy_version',program.version).eq('status','COMPLETE')
    .gt('created_at',iso(now-2700000)).order('created_at',{ascending:false}).limit(4),'STRATEGY_CONTEXT_READ_UNAVAILABLE');
   const context=contextRows[0];
+  const demo=createDemoPreflight(db,program.mode==='PUBLISH'&&program.source_use?.kind==='COMMERCIAL'&&market?.rights?.BINANCE===true&&!nativeFailure&&
+   (market?.health?.BINANCE?.blockedUntil??0)<=clock(),options.fetcher??fetch,clock);
   const triggerFrames=new Set<string>(tracks.map(track=>track==='SCALP'?'5m':track==='INTRADAY'?'15m':'1h'));
   const misses:{candidate:StrategyCandidate;reason:string}[]=[];
   const found=observations.filter(o=>triggerFrames.has(o.frame)).flatMap(o=>{const discovery=discoverStrategyCandidates(o,{now:clock(),tracks});
@@ -320,6 +330,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   for(const item of items){
    const {observation:o,context}=item;let c=item.candidate,review=item.review;
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;
+   if(review.decision==='APPROVE')demo.start(c);
    const createdAt=clock();
    try{
     if(c.source.source===BYBIT_SOURCE){
@@ -385,9 +396,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     ?widerScalpObservation(c,o,quote,policy,admission,book):undefined;
    const candidateHash=await strategyCandidateHash(c);
    if(recheck&&(candidateHash!==recheck.hash||review.decision!=='APPROVE'||clock()>=c.confirmedAt+90000))continue;
+   const preflight=admission.eligible&&review.decision==='APPROVE'&&book?await demo.snapshot(c,book,admission,policy!):null;
    let record:any;
    try{record=await result(db.rpc('record_strategy_gpt_candidate',{p_candidate_key:c.id,p_candidate_hash:candidateHash,p_candidate:c,
-    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,
+    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,...(preflight?{preflight}:{}),
      ...(pressure?{intraday:{schema:'intraday-review/v1',pressure,needsReview,sameScan:second}}:{}),...(study?{widerScalp:study}:{}),...(confirmation?{confirmation}:{})},
     p_context_run_id:context?.id??null,p_context_decision:review.decision,p_context_reason:review.reason}),'STRATEGY_CANDIDATE_RECEIPT_FAILED');}
    catch(e){misses.push({candidate:c,reason:failCode(e)});hold(failCode(e));continue;}
@@ -485,10 +497,36 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     learning=await result(typeof request?.abortSignal==='function'?request.abortSignal(AbortSignal.timeout(2500)):request,'STRATEGY_LEARNING_UNAVAILABLE');
    }catch{hold('STRATEGY_LEARNING_UNAVAILABLE');}
   }
+  // Research is downstream of delivery. No paper row participates in admission,
+  // wakes an execution worker or uses a second market/model request.
+  const refresh=observations.length>0&&(!context||now-Date.parse(context.created_at)>=1800000);
+  let hours:Record<string,number[][]>={},lab:Comparisons=[],hypotheses:PaperIdea[]=[];
+  const nativeCharts=loaded.flatMap(({value:{observation:o,feed}})=>o?.source===BYBIT_SOURCE&&
+   o.identity===BYBIT_IDENTITY&&triggerFrames.has(o.frame)?
+    [{...o,bars:feed.bars.filter(b=>b.at<=o.closedAt).slice(-60)}]:[]);
+  const history=nativeCharts.some(o=>o.frame==='1h'&&clock()-o.closedAt<90000);
+  if(nativeCharts.length&&(refresh||history)){
+   try{
+    const req=db.rpc('strategy_lab_context',{p_symbols:[...new Set(nativeCharts.map(o=>o.sourceSymbol))],
+     p_history:history,p_memory:refresh});
+    const archive=await result(typeof req?.abortSignal==='function'?req.abortSignal(AbortSignal.timeout(1100)):req,'LAB_CONTEXT_UNAVAILABLE');
+    hours=archive?.hours??{};
+    lab=comparisonRows(archive?.feedback,nativeCharts);
+   }catch{hold('LAB_CONTEXT_UNAVAILABLE');}
+  }
+  const recordPaper=async(ideas?:PaperIdea[],id?:string)=>{
+   try{
+    const rows=paperRows(nativeCharts,hours,books,clock(),ideas,id);
+    if(!rows.length)return;
+    const req=db.rpc('record_strategy_lab',{p_rows:rows});
+    await result(typeof req?.abortSignal==='function'?req.abortSignal(AbortSignal.timeout(1600)):req,'LAB_CAPTURE_UNAVAILABLE');
+   }catch{hold('LAB_CAPTURE_UNAVAILABLE');}
+  };
+  if(nativeCharts.length)research.push(recordPaper());
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
   let fresh:ContextRun|undefined;
-  if(observations.length&&(!context||now-Date.parse(context.created_at)>=1800000)){
+  if(refresh){
    // A venue cooldown at the hour can leave one symbol consuming the
    // whole 30-minute review slot. Defer only with a usable prior review
    // for missing symbols and time for the regular five-minute pass.
@@ -517,7 +555,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
       }
      }catch{previous=[];}
     }
-    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true,previous,current:[...pending.values()].map(x=>x.row)},asOf);
+    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true,previous,lab,current:[...pending.values()].map(x=>x.row)},asOf);
     const inputHash=await aiOpportunityHash(input),canonical=canonicalAiValue(input);
     const claim=await result(db.rpc('begin_strategy_gpt_context',{p_input_hash:inputHash,p_source_key:inputHash,p_input:input,p_input_canonical:canonical,p_policy_version:program.version,p_source_canonical:canonical}),'STRATEGY_CONTEXT_CLAIM_FAILED');
     out.context={state:claim?.state??'HELD',...(claim?.reason?{reason:claim.reason}:{})};
@@ -525,8 +563,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
      refreshClaim=claim.run;out.context={state:'CLAIMED',paidAttempted:true};
      const generation=await (options.generate??generateStrategyContext)(db,input,program,undefined,clock);
      const receipt=await result(db.rpc('finish_strategy_gpt_context',{p_run_id:refreshClaim.id,p_claim_token:refreshClaim.claim_token,p_generation_id:generation.response.generationId,p_response:generation.response,p_reason:null}),'STRATEGY_CONTEXT_COMMIT_FAILED');
-     if(receipt?.state==='COMPLETE'&&receipt.run_id===refreshClaim.id)
+     if(receipt?.state==='COMPLETE'&&receipt.run_id===refreshClaim.id){
+      hypotheses=generation.hypotheses??[];
       fresh={id:receipt.run_id,input_hash:inputHash,input,response:generation.response,policy_version:program.version,created_at:input.asOf};
+     }
      refreshClaim=undefined;out.context={state:'REFRESHED',paidAttempted:true};
     }
    }catch(e){out.context={state:'HELD',reason:failCode(e),paidAttempted:out.context.paidAttempted===true};
@@ -546,11 +586,12 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     await execution.join();
    }
   }
+  if(fresh&&hypotheses.length)research.push(recordPaper(hypotheses,fresh.id));
   return out;
  }catch(e){return {...out,status:'HELD',reason:failCode(e)};}
  finally{
   finishStats?.();
-  await Promise.all([messages.join(),execution.join(),backupWork]);
+  await Promise.all([messages.join(),execution.join(),backupWork,...research]);
   // Receipt failure cannot undo a committed signal or trigger a paid retry.
   try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
  }
