@@ -229,6 +229,30 @@ test('an independently approved Binance testnet mirror authorizes the identical 
  assert.throws(()=>currentAccountAdoptionTruth(x,p,Date.parse(NOW)));
 });
 
+test('Binance owner 48h swing reaches protected adoption only with a verified funding schedule inside the original cap',async()=>{
+ const f=await mirrorFixture('BINANCE'),x=f.evidence,p=f.plan;
+ Object.assign(p,{track:'SWING',timeframe:'1h',maxHoldBars:48});
+ p.decision!.maxFundingBps=30;
+ p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);validateAiOpportunityPlan(p);
+ x.ai_opportunity.plan_hash=x.ai_opportunity.state.planHash=x.strategy_plan.provenance.ai_origin.planHash=p.provenance.planHash;
+ x.strategy_plan.risk_proposal.maximum_holding={timeframe:'1h',bars:48};
+ x.signal.timeframe=x.strategy_plan.market_context.timeframe='1h';x.ai_program.swing_enabled=true;x.ai_program.frames=['1h'];
+ const funding=x.ai_evidence.cost.binanceFunding;
+ const denied=await authorize(f);
+ assert.ok(denied.p_decision.reasonCodes.includes('AI_BINANCE_FUNDING_CEILING_EXCEEDED'));
+ assert.ok(denied.p_decision.reasonCodes.includes('CURRENT_STRATEGY_AUTHORITY_REQUIRED'));
+ funding.settlements={schema:'binance-testnet-settlements/v1',symbol:'BTCUSDT',source:'https://demo-fapi.binance.com/fapi/v1/fundingRate',
+  readAtMs:Date.parse(OBSERVED),lastTimeMs:Date.parse('2026-12-14T08:00Z'),previousTimeMs:Date.parse('2026-12-14T00:00Z')};
+ const accepted=await authorize(f),decision=accepted.p_decision,execution=accepted.p_execution_plan;
+ assert.ok(['ALLOW','REDUCE'].includes(decision.decision),JSON.stringify(decision.reasonCodes));
+ assert.equal(execution.ai_management.maxHoldingSeconds,48*3600);
+ assert.equal(execution.strategy_plan.risk_proposal.initial_stop,p.stop);
+ assert.equal(execution.strategy_plan.risk_proposal.tp1,p.tp1);
+ assert.equal(execution.strategy_plan.risk_proposal.tp2,p.tp2);
+ x.ai_admission=decision.aiAdmission;
+ assert.doesNotThrow(()=>currentAccountAdoptionTruth(x,execution,Date.parse(NOW)));
+});
+
 test('Binance sampling rejects live switches, the Bybit grant, mismatched contracts, price drift and missing funding',async()=>{
  for(const tamper of [
   (x:any)=>{x.account.environment='live';},

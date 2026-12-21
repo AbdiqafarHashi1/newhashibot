@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {CandleWindows,PublicMarketQueue} from '../../supabase/functions/_shared/opportunity-transport.ts';
+import {CandleWindows,PublicMarketQueue,type Windows} from '../../supabase/functions/_shared/opportunity-transport.ts';
 import {allowAlternate,alternateContract,alternateRows,compareSources,alternateEvidence} from '../../supabase/functions/_shared/opportunity-fallback.ts';
-import {bybitMarketReader} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
-import {rollBybitDiscoveryWindow} from '../../supabase/functions/_shared/bybit-discovery-rollup.ts';
+import {bybitMarketReader,nativeMarket} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
+import {bybitDiscoveryCached,bybitDiscoveryStart,rollBybitDiscoveryWindow} from '../../supabase/functions/_shared/bybit-discovery-rollup.ts';
+import {launchSymbols} from './launchCoverage.fixtures.ts';
 import {buildAiMultiTimeframeContext} from '../../supabase/functions/_shared/ai-opportunity-multiframe.ts';
 import {aiOpportunityWirePayload,buildAiOpportunityInput,generateAiOpportunities} from '../../supabase/functions/_shared/ai-opportunity-generation.ts';
 import {initialAiOpportunityState} from '../../supabase/functions/_shared/ai-opportunity-lifecycle.ts';
@@ -200,4 +201,70 @@ test('late rollup uses exact UTC boundaries, rejects clock drift, stale bases an
   assert.equal(await rollBybitDiscoveryWindow(c,w,symbol,'1h',clock),false);
   assert.deepEqual(w.changed,{});
  }
+});
+
+test('fourteen Bybit contracts complete 42 frames in fourteen reads with native TradFi overlap',async()=>{
+ const open=Date.parse('2026-12-21T05:00:00Z'),t=open+13000,cache:Windows={};
+ const windows=new CandleWindows(cache),calls:string[]=[];
+ const queue=new PublicMarketQueue('BYBIT',async url=>{
+  const u=new URL(String(url)),symbol=u.searchParams.get('symbol')!;
+  calls.push(u.searchParams.get('interval')!);
+  const list=bars(Number(u.searchParams.get('limit')),300000,t);
+  return Response.json({retCode:0,time:t,result:{category:'linear',symbol,list}});
+ },()=>t);
+ const reader=bybitMarketReader(queue.fetcher,()=>t,queue,windows);
+ const frames=['5m','15m','1h'] as const;
+ for(const symbol of launchSymbols){
+  const r={...row,symbol,source_symbol:symbol,market:nativeMarket(symbol)!} as const;
+  for(const [frame,w] of [['5m',300000],['15m',900000],['1h',3600000]] as const){
+   const rows=bars(61,w,open-1);
+   rows[1][5]=String(55*w/300000)+'.000';rows[1][6]=String(5500*w/300000);
+   cache['BYBIT:'+symbol+':'+frame]={open:open-w,rows};
+  }
+  assert(!bybitDiscoveryCached(cache,symbol,frames,t));
+  assert.equal((await reader.load(r,'5m')).error,null);
+  for(const frame of ['15m','1h'] as const){
+   assert(await rollBybitDiscoveryWindow(cache,windows,symbol,frame,t));
+   assert.equal((await reader.load(r,frame)).observation?.closedAt,open);
+  }
+  assert(bybitDiscoveryCached(cache,symbol,frames,t));
+  assert(!bybitDiscoveryCached(cache,symbol,frames,t+300000));
+ }
+ assert.deepEqual(calls,Array(14).fill('5'));
+ assert.equal(Object.keys(windows.changed).length,42);
+});
+
+test('a disputed native TradFi overlap falls back to the original venue and never retries 10006',async()=>{
+ const open=Date.parse('2026-12-21T05:00:00Z'),t=open+13000,symbol='EURUSDUSDT';
+ const key='BYBIT:'+symbol+':15m';
+ const cache={'BYBIT:EURUSDUSDT:5m':{open,rows:bars(61,300000,t)},[key]:{open:open-900000,rows:bars(61,900000,open-1)}};
+ cache[key].rows[1][5]='165';cache[key].rows[1][6]='16500.000001';
+ const windows=new CandleWindows(cache),calls:string[]=[];
+ assert.equal(await rollBybitDiscoveryWindow(cache,windows,symbol,'15m',t),false);
+ assert.deepEqual(windows.changed,{});
+ const queue=new PublicMarketQueue('BYBIT',async url=>{calls.push(String(url));return Response.json({retCode:10006});},()=>t);
+ const reader=bybitMarketReader(queue.fetcher,()=>t,queue,windows),r={...row,symbol,source_symbol:symbol,market:'forex' as const};
+ assert.equal((await reader.load(r,'15m')).observation,null);
+ assert.equal((await reader.load(r,'1h')).observation,null);
+ assert.equal(calls.length,1);
+ assert.equal(new URL(calls[0]).hostname,'api.bybit.com');
+ assert.equal(new URL(calls[0]).searchParams.get('interval'),'15');
+ assert.equal(queue.receipt.blockedUntil,t+60000);
+ assert.equal(queue.receipt.reason,'MARKET_RATE_LIMIT');
+});
+
+test('discovery varies its early slot and never reserves another delay for an existing recovery',()=>{
+ const open=Date.parse('2026-12-21T05:00:00Z');
+ const phases=new Set<number>();
+ for(let i=0;i<7;i++){
+  const slot=open+i*900000,start=bybitDiscoveryStart(slot+1000);
+  assert(start>=slot+12000&&start<=slot+12750);
+  assert.equal(start,bybitDiscoveryStart(slot+75000));
+  assert(start+6400+60000<slot+81000);
+  phases.add(start-slot);
+ }
+ assert.equal(phases.size,7);
+ const cache={'BYBIT:BTCUSDT:5m':{open,rows:bars(61,300000,open)}};
+ cache['BYBIT:BTCUSDT:5m'].rows[30][0]='0';
+ assert(!bybitDiscoveryCached(cache,symbol,['5m'],open+75000));
 });
