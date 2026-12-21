@@ -1,0 +1,100 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createDemoPreflight} from '../../supabase/functions/_shared/strategy-demo-preflight.ts';
+import {currentBinanceSandboxRule} from '../../supabase/functions/_shared/automatic-symbol-rules.ts';
+import {BYBIT_SOURCE,BYBIT_IDENTITY,BYBIT_BASIS,type BybitBook} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
+import type {StrategyCandidate,StrategyAdmission,StrategyAdmissionPolicy} from '../../supabase/functions/_shared/strategy-gpt-candidates.ts';
+
+const now=Date.parse('2030-01-02T00:00:10Z'),symbol='BTCUSDT';
+const c={source:{source:BYBIT_SOURCE,provider:'BYBIT',identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS},
+ market:'crypto',symbol,sourceSymbol:symbol,side:'buy',confirmedAt:now-8000,entryExpiresAt:now+82000} as StrategyCandidate;
+const a={eligible:true,entryLow:99.95,entryHigh:100.1} as StrategyAdmission;
+const p={maximumSpreadBps:10,quoteMaxAgeMs:15000} as StrategyAdmissionPolicy;
+const bybit={symbol,bid:99.99,ask:100,at:now-10} as BybitBook;
+const instrument={symbol,status:'TRADING',contractType:'PERPETUAL',quoteAsset:'USDT',untrusted:'do not store',filters:[
+ {filterType:'PRICE_FILTER',tickSize:'0.01'},{filterType:'MARKET_LOT_SIZE',minQty:'0.001',maxQty:'500',stepSize:'0.001'},
+ {filterType:'MIN_NOTIONAL',notional:'5'}]};
+const quote={symbol,time:now-15,bidPrice:'100.00',askPrice:'100.01',bidQty:'12',askQty:'11',untrusted:'do not store'};
+const active={rpc:async()=>({data:{bybit:'FRESH',binance:'STALE',id:'do not store'}})};
+const owner={accountId:'owner',signalId:'signal'};
+const noNetwork:typeof fetch=async()=>{throw Error('unexpected network');};
+
+test('read the public testnet book and filters once in parallel, reusing Bybit and keeping preflight advisory',async()=>{
+ const calls:string[]=[],rpc:string[]=[];
+ const demo=createDemoPreflight({rpc:(name:string)=>{rpc.push(name);return active.rpc();}},true,async(url,opts)=>{
+  calls.push(String(url));assert.equal(opts?.method,'GET');assert.equal(opts?.redirect,'error');assert.equal(opts?.headers,undefined);
+  return Response.json(String(url).endsWith('/exchangeInfo')?{symbols:[instrument]}:quote);
+ },()=>now);
+ demo.start(c);demo.start(c);
+ const receipt=await demo.snapshot(c,bybit,a,p);
+ assert.equal(receipt?.bybit.status,'SOURCE_BOOK');assert.equal(receipt?.bybit.proof,'FRESH');
+ assert.equal(receipt?.binance.status,'IN_RANGE');assert.equal(receipt?.binance.proof,'STALE');
+ assert.ok(receipt?.binance.rule);assert.equal(JSON.stringify(receipt).includes('do not store'),false);
+ assert.deepEqual(calls.sort(),['https://demo-fapi.binance.com/fapi/v1/exchangeInfo','https://demo-fapi.binance.com/fapi/v1/ticker/bookTicker?symbol=BTCUSDT']);
+ assert.deepEqual(rpc,['owner_demo_preflight_status']);
+ const db={rpc:async(name:string,args:any)=>{
+  assert.equal(name,'owner_demo_preflight_rule');assert.deepEqual(args,{p_account:'owner',p_signal:'signal',p_symbol:symbol});
+  return {data:receipt.binance.rule};
+ }};
+ const row=await currentBinanceSandboxRule(db,symbol,now,noNetwork,'testnet',owner);
+ assert.equal(row.tick_size,0.01);assert.equal(row.min_qty,0.001);assert.equal(row.min_notional,5);
+ assert.equal(row.environment,'testnet');assert.equal(row.symbol,symbol);
+});
+
+test('separate quote quality from signal approval, using the executable side and never changing the entry bounds',async()=>{
+ const approved=Object.freeze({...a});
+ for(const [override,status] of [
+  [{bidPrice:'99.80',askPrice:'99.81'},'PRICE_RANGE'],[{askPrice:'100.9'},'SPREAD'],
+  [{bidPrice:'98.00',askPrice:'98.01'},'BASIS'],[{time:now+1},'STALE'],[{time:now-15001},'STALE'],
+  [{askQty:'0'},'UNAVAILABLE'],[{symbol:'ETHUSDT'},'UNAVAILABLE'],[{bidPrice:'100.05'},'UNAVAILABLE'],
+ ] as const){
+  const demo=createDemoPreflight(active,true,async()=>Response.json({...quote,...override}),()=>now);
+  demo.start(c);
+  const receipt=await demo.snapshot(c,bybit,approved,p);
+  assert.equal(receipt?.binance.status,status);assert.equal(receipt?.binance.rule,undefined);
+ }
+ const sell={...c,side:'sell' as const},demo=createDemoPreflight(active,true,async()=>Response.json({...quote,bidPrice:'99.94'}),()=>now);
+ demo.start(sell);assert.equal((await demo.snapshot(sell,bybit,approved,p))?.binance.status,'PRICE_RANGE');
+});
+
+test('no calls for disabled, non-native or expired candidates, no public requests for unknown or inactive grants',async()=>{
+ let count=0;
+ const db={rpc:()=>{count++;throw Error('unexpected');}};
+ const read:typeof fetch=async()=>{count++;throw Error('unexpected');};
+ for(const [enabled,candidate] of [[false,c],[true,{...c,market:'forex'}],[true,{...c,sourceSymbol:'XAUUSDT'}],
+  [true,{...c,entryExpiresAt:now}],[true,{...c,source:{...c.source,identity:'unknown'}}]] as const){
+  const demo=createDemoPreflight(db,enabled,read,()=>now);
+  demo.start(candidate);assert.notEqual((await demo.snapshot(candidate,bybit,a,p))?.binance.status,'IN_RANGE');
+ }
+ for(const unknown of [{},{rpc(){throw Error('unknown RPC');}},{rpc:async()=>({data:{binance:'INACTIVE'}})}]){
+  const demo=createDemoPreflight(unknown,true,read,()=>now);demo.start(c);
+  assert.equal((await demo.snapshot(c,bybit,a,p))?.binance.status,'NOT_CHECKED');
+ }
+ assert.equal(count,0);
+});
+
+test('a hung public book cannot delay publication indefinitely and rate limits end the pass',async()=>{
+ const slow=createDemoPreflight(active,true,async()=>new Promise<Response>(()=>{}),()=>now);
+ slow.start(c);
+ const receipt=await slow.snapshot(c,bybit,a,p);
+ assert.equal(receipt?.binance.status,'TIMEOUT');
+ let calls=0;
+ const limited=createDemoPreflight(active,true,async()=>{calls++;return new Response('',{status:429});},()=>now);
+ limited.start(c);assert.equal((await limited.snapshot(c,bybit,a,p))?.binance.status,'UNAVAILABLE');
+ limited.start({...c,symbol:'ETHUSDT',sourceSymbol:'ETHUSDT'});
+ await Promise.resolve();assert.equal(calls,2);
+});
+
+test('misbound, stale or missing hints fall back to ordinary contract lookup. Live and unrelated accounts skip the hint',async()=>{
+ let reads=0;
+ const cached={last_synced_at:new Date(now).toISOString()},query={select(){return this;},eq(){return this;},async maybeSingle(){return {data:cached};}};
+ for(const hint of [null,{at:now,instrument,environment:'live'},{at:now-60001,instrument,environment:'testnet'},
+  {at:now+1,instrument,environment:'testnet'},{at:now,instrument:{...instrument,symbol:'ETHUSDT'},environment:'testnet'},
+  {at:now,instrument:{...instrument,filters:[]},environment:'testnet'}]){
+  const db={from:()=>query,rpc:async()=>{reads++;return {data:hint};}};
+  assert.equal(await currentBinanceSandboxRule(db,symbol,now,noNetwork,'testnet',owner),cached);
+  assert.equal(await currentBinanceSandboxRule(db,symbol,now,noNetwork,'live',owner),cached);
+  assert.equal(await currentBinanceSandboxRule(db,symbol,now,noNetwork,'testnet'),cached);
+ }
+ assert.equal(reads,6);
+});

@@ -2,6 +2,24 @@ import {bybitBars, nativeMarket} from './bybit-opportunity-market.ts';
 import type {CandleWindows,Windows} from './opportunity-transport.ts';
 import {WIDTH} from './vip-engine/types.ts';
 
+// Only large discovery passes use this absolute target. Vary the phase
+// across seven quarters instead of hitting the same second on every close.
+// A scheduled recovery already past this target has no initial wait.
+export function bybitDiscoveryStart(now:number){
+ const quarter=Math.floor(now/WIDTH['15m']);
+ return quarter*WIDTH['15m']+12000+(quarter%7)*125;
+}
+
+// A fully warm symbol should not spend a request slot in a recovery pass.
+// The reader still validates again with its own live clock before use.
+export function bybitDiscoveryCached(cache:Windows|undefined,symbol:string,frames:readonly ('5m'|'15m'|'1h')[],now:number){
+ return frames.every(frame=>{
+  const entry=cache?.['BYBIT:'+symbol+':'+frame];
+  if(!entry||entry.open!==now-now%WIDTH[frame]||entry.rows?.length!==61)return false;
+  try{bybitBars(entry.rows,frame,now);return true;}catch{return false;}
+ });
+}
+
 // Add the exchange's decimal strings exactly, including very small volumes.
 function sum(rows:string[][],index:number) {
  const amounts=rows.map(row=>row[index].split('.'));
@@ -27,7 +45,8 @@ export async function rollBybitDiscoveryWindow(cache:Windows|undefined,windows:C
  const width=WIDTH[frame],n=width/WIDTH['5m'],open=Math.floor(now/width)*width;
  const baseOpen=Math.floor(now/WIDTH['5m'])*WIDTH['5m'],offset=(baseOpen-open)/WIDTH['5m'];
  const key='BYBIT:'+symbol+':'+frame,prior=cache?.[key],base=cache?.['BYBIT:'+symbol+':5m'];
- if(nativeMarket(symbol)!=='crypto'||!base||!prior||base.open!==baseOpen||prior.open!==open-width||
+ const market=nativeMarket(symbol);
+ if(!market||!base||!prior||base.open!==baseOpen||prior.open!==open-width||
     base.rows?.length!==61||prior.rows?.length!==61)return false;
  try{
   bybitBars(base.rows,'5m',now);
@@ -37,6 +56,13 @@ export async function rollBybitDiscoveryWindow(cache:Windows|undefined,windows:C
   const closed=base.rows.slice(offset+1,offset+n+1);
   // Validate the last closed interval against its earlier observed open.
   if(Number(closed[n-1][1])!==Number(prior.rows[0][1]))return false;
+  if(market==='forex'){
+   // Native Bybit TradFi only. At a session change, require a complete
+   // overlapping interval matching the saved candle, down to turnover.
+   const overlap=merge(base.rows.slice(offset+n+1,offset+2*n+1));
+   const decimal=(x:string)=>x.includes('.')?x.replace(/0+$/,'').replace(/\.$/,''):x;
+   if(!overlap.every((x,i)=>decimal(x)===decimal(prior.rows[1][i])))return false;
+  }
   await windows.read(key,width,now,async count=>{
    if(count!==2)throw Error('FULL_NATIVE_WINDOW_REQUIRED');
    return [merge(base.rows.slice(0,offset+1)),merge(closed)];

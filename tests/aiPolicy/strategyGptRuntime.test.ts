@@ -59,7 +59,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={shallow?:boolean;recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={lab?:boolean;preflight?:'divergent'|'unavailable'|'unknown';shallow?:boolean;recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  flatSeries?:string;barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
@@ -78,8 +78,12 @@ async function fixture(options:Options={}){
   if(name==='ai_consumer_profile_catalog')return {data:AI_DEFAULT_CONSUMER_CATALOG.profiles,error:null};
   if(name==='ai_consumer_profile_demand')return {data:{sourceUse:{kind:'COMMERCIAL'},revision:AI_DEFAULT_CONSUMER_CATALOG.revision,shadow:p.mode==='SHADOW',
    scopes:(options.accountDemandOnly?[{profileId:'PERSONAL_CRYPTO',symbols:['BTCUSDT']}]:scopesFor(rows)).map(s=>({...s,consumerCount:1,audienceCount:options.accountDemandOnly?0:1,accountCount:options.accountDemandOnly?1:0}))},error:null};
+  if(options.lab&&name==='strategy_lab_context')return {data:{hours:{},feedback:[
+   ['BTCUSDT','5m','buy','BREAKOUT_RETEST','TREND_UP','HOLD',9,4,5,-.18]]}};
+  if(options.lab&&name==='record_strategy_lab')return {data:args.p_rows.length};
   if(name==='record_strategy_learning')return {data:{schema:'signal-learning/v1',asOf:NOW-3600000,rows:[],priorities:[]},error:null};
-  if(name==='ai_market_context')return {data:{sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false,BINANCE:!!options.recoveryFeed},windows:{},health:{}},error:null};
+  if(name==='ai_market_context')return {data:{sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false,BINANCE:!!options.recoveryFeed||!!options.preflight},windows:{},health:{}},error:null};
+  if(name==='owner_demo_preflight_status'&&options.preflight&&options.preflight!=='unknown')return {data:{bybit:'FRESH',binance:'STALE'}};
   if(name==='save_ai_market_context')return {data:null,error:++receiptWrites>1&&options.lateReceiptFailure?{message:'receipt unavailable'}:null};
   if(name==='record_strategy_gpt_candidate'){records.push(args);at+=options.recordDelayMs??0;
    if(options.recordFailureMarket===args.p_candidate.market)return {data:null,error:{message:'FIXTURE_CANDIDATE_RECEIPT_REJECTED'}};
@@ -95,6 +99,11 @@ async function fixture(options:Options={}){
  const fetcher:typeof fetch=async url=>{
   const u=new URL(String(url));requests.push(u.pathname);hosts.push(u.host);const symbol=u.searchParams.get('symbol')!,interval=u.searchParams.get('interval');
   if(u.host==='fapi.binance.com'&&options.recoveryFeed)return options.recoveryFeed(url);
+  if(u.host==='demo-fapi.binance.com'&&options.preflight){
+   if(options.preflight==='unavailable')return new Response('',{status:503});
+   if(u.pathname.endsWith('/exchangeInfo'))return Response.json({symbols:[]});
+   return Response.json({symbol,time:at,bidPrice:'99.98',askPrice:'99.99',bidQty:'10',askQty:'10'});
+  }
   if(u.host==='api.bybit.com'){
    if(options.primaryTransportFailure)throw new TypeError('fixture transport unavailable');
    if(options.primaryStatus)return new Response('',{status:options.primaryStatus});
@@ -150,9 +159,25 @@ async function fixture(options:Options={}){
      if(options.refresh==='uncited')review.evidenceIds=[input.observations.find(o=>o.frame==='1h')!.id];
     }
    }
-   return {response,generation:{} as any};}});
+   return {response,generation:{} as any,...(options.lab?{hypotheses:[{symbol:'BTCUSDT',track:'SCALP' as const,idea:'BREAKOUT_SELL'}]}:{})};}});
  return {run,db,p,context,calls,requests,hosts,records,admitted,published,generations,forexReads:()=>forexReads,forexQuotes:()=>forexQuotes};
 }
+
+test('owner sandbox preflight stays diagnostic and private across divergent quotes, outages and unsupported RPCs',async()=>{
+ const base=await fixture({rows:[roster[0]]});await base.run();
+ for(const preflight of ['divergent','unavailable','unknown'] as const){
+  const f=await fixture({rows:[roster[0]],preflight}),out=await f.run();
+  assert.equal(out.created,1,JSON.stringify(out));assert.equal(f.published.length,1);
+  assert.equal(f.hosts.filter(h=>h==='api.bybit.com').length,base.hosts.length);
+  assert.equal(f.hosts.filter(h=>h==='demo-fapi.binance.com').length,preflight==='unknown'?0:2);
+  const record=f.records.find(r=>r.p_admission.preflight)?.p_admission;
+  assert.equal(record?.eligible,true);assert.equal(record.preflight.bybit.status,'SOURCE_BOOK');
+  assert.equal(record.preflight.binance.status,preflight==='divergent'?'BASIS':preflight==='unknown'?'NOT_CHECKED':'UNAVAILABLE');
+  assert.equal(JSON.stringify(f.admitted).includes('demo-preflight'),false);
+  assert(await verifyAiOpportunityPlanHash(f.admitted[0].p_plan));
+  assert(f.calls.findIndex(r=>r.name==='owner_demo_preflight_status')<f.calls.findIndex(r=>r.name==='admit_strategy_gpt_opportunity'));
+ }
+});
 
 test('official same-venue backup restores actual Strategy+GPT publication and exact Bybit projection',async()=>{
  for(const failure of [{primaryStatus:503},{primaryTransportFailure:true}]){
@@ -715,5 +740,18 @@ test('a scheduled review carries market facts for each valid prior source and di
    assert(input.observations.some(o=>o.id===view.observationId&&o.closedAt>view.closedAt));
    assert.equal(view.asOf,Date.parse(prior.input.asOf));
   }
+ }
+});
+
+test('daily evidence reaches the existing model claim and paper studies require a completed matching run',async()=>{
+ for(const refresh of ['studyOnly','wrongRun'] as const){
+  const f=await fixture({rows:[roster[0]],context:'missing',claim:true,lab:true,refresh}),out=await f.run();
+  assert.equal(f.generations.length,1);
+  assert.equal(f.generations[0].setupPolicy?.lab?.length,1);
+  const papers=f.calls.filter(x=>x.name==='record_strategy_lab').flatMap(x=>x.args.p_rows).filter(x=>x.origin==='GPT');
+  assert.equal(papers.length,refresh==='studyOnly'?1:0,JSON.stringify(out));
+  if(papers.length)assert.equal(papers[0].run_id,'44444444-4444-4444-8444-444444444444');
+  assert.equal(out.created,0);
+  assert.equal(f.published.length,0);
  }
 });

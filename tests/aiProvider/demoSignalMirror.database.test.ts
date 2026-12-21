@@ -1,3 +1,4 @@
+import {binanceDemoReserveBps} from '../../supabase/functions/_shared/binance-demo-sampling.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -15,7 +16,7 @@ import {SOURCE_AT} from '../aiPolicy/aiOpportunity.fixtures.ts';
 async function database(){
  const db=await createStrategyDatabase();
  try{
-  for(const file of ['20261218103000_ai_personal_demo_compound.sql','20261219004806_forex_weekend_entry_policy.sql','20261219004824_admin_demo_signal_mirror.sql','20261219005708_strategy_funding_horizon_reserve.sql','20261219050645_binance_testnet_signal_sampling.sql','20261219060000_owner_binance_testnet_capital.sql','20261220073400_binance_demo_funding_estimate.sql'])
+  for(const file of ['20261218103000_ai_personal_demo_compound.sql','20261219004806_forex_weekend_entry_policy.sql','20261219004824_admin_demo_signal_mirror.sql','20261219005708_strategy_funding_horizon_reserve.sql','20261219050645_binance_testnet_signal_sampling.sql','20261219060000_owner_binance_testnet_capital.sql','20261220073400_binance_demo_funding_estimate.sql','20261221053000_binance_demo_funding_schedule.sql'])
    await db.exec(frozen(await readFile('supabase/migrations/'+file,'utf8')));
   return db;
  }catch(e){await db.close();throw e;}
@@ -155,6 +156,50 @@ test('Binance requires a separate owner approval and projects once per eligible 
   await assert.rejects(estimate(16,.0001,3),/FUNDING_CEILING/);
   await assert.rejects(reserve(36),/FUNDING_CEILING/);
   await assert.rejects(reserve(12,{...funding,observedAt:iso(-31000)}),/FUNDING_UNAVAILABLE/);
+  // Recompute at both the TypeScript decision and private SQL claim boundary.
+  const at=Date.parse('2026-12-21T05:00:04Z'),hour=3600000,next=Date.parse('2026-12-21T08:00:00Z');
+  const plan:any={origin:'STRATEGY_GPT',market:'crypto',sourceSymbol:'BTCUSDT',timeframe:'1h',maxHoldBars:48,
+   source:{provider:'BYBIT',source:'BYBIT_LINEAR_KLINES',instrumentType:'USDT_PERPETUAL'},
+   decision:{schema:'bybit-decision/v1',maxFundingBps:30}};
+  const receipt={...funding,rate:-.0001,observedAt:new Date(at-500).toISOString(),nextFundingAt:new Date(next).toISOString()};
+  const history={schema:'binance-testnet-settlements/v1',source:'https://demo-fapi.binance.com/fapi/v1/fundingRate',
+   symbol:'BTCUSDT',readAtMs:at,lastTimeMs:next-8*hour+1,previousTimeMs:next-16*hour};
+  const compare=async(expected:number|RegExp,settlements:unknown,changes={},otherPlan={})=>{
+   const c={binanceFunding:{...receipt,settlements,...changes}} as any,p={...plan,...otherPlan};
+   const ts=()=>binanceDemoReserveBps(p,c,at);
+   const sql=async()=>Number((await row(db,'select hashibot_private.ai_binance_testnet_reserve($1,$2,$3) n',
+    [JSON.stringify(p),JSON.stringify(c),new Date(at).toISOString()])).n);
+   if(typeof expected==='number'){
+    assert(Math.abs(ts()-expected)<1e-9);
+    assert(Math.abs((await sql())-expected)<1e-9);
+   }else{
+    assert.throws(ts,expected);await assert.rejects(sql(),expected);
+   }
+  };
+  await compare(6,history);
+  await compare(9,history,{},{maxHoldBars:72});
+  await compare(30,history,{rate:.0005});
+  await compare(/CEILING/,history,{rate:.00051});
+  await compare(/CEILING/,history,{},{origin:'OTHER'});
+  await compare(30,history,{rate:.00005},{origin:'OTHER'});
+  await compare(/UNAVAILABLE/,history,{observedAt:new Date(at-30001).toISOString()});
+  await compare(/UNAVAILABLE/,history,{symbol:'ETHUSDT'});
+  await compare(/UNAVAILABLE/,history,{},{maxHoldBars:73});
+  await compare(/UNAVAILABLE/,history,{},{maxHoldBars:47.5});
+  await compare(12,{...history,lastTimeMs:next-4*hour,previousTimeMs:next-8*hour});
+  // A shorter schedule needs a correspondingly fresh upcoming payment.
+  for(const hours of [1,2]){
+   const upcoming=next-2*hour;
+   await compare(24/hours,{...history,lastTimeMs:upcoming-hour*hours,previousTimeMs:upcoming-2*hour*hours},
+    {rate:.00005,nextFundingAt:new Date(upcoming).toISOString()});
+  }
+  for(const bad of [undefined,null,{}, {...history,symbol:'ETHUSDT'},{...history,schema:'other'},
+   {...history,source:'https://fapi.binance.com/fapi/v1/fundingRate'},{...history,readAtMs:at-30001},
+   {...history,readAtMs:at+1},{...history,lastTimeMs:'invalid'},{...history,previousTimeMs:next-24*hour},
+   {...history,lastTimeMs:history.lastTimeMs+1000},{...history,readAtMs:at-.5}]){
+   await compare(/CEILING/,bad);
+   await compare(23,bad,{rate:.00005}); // the legacy 46 hourly windows at 0.5 bp
+  }
   const bybit=await configuredProfileAccount(db),binance=await configuredProfileAccount(db);
   const configure=(id:string,enabled=true)=>row(db,'select configure_ai_demo_signal_mirror($1,$2,$3,1,$4) result',[owner,id,enabled,'Approved for separate sandbox contract testing']);
   const status=(id:string)=>row(db,'select admin_ai_demo_signal_mirror_status($1,$2) result',[owner,id]);

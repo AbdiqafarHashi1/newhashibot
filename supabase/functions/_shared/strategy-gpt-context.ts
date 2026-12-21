@@ -1,3 +1,5 @@
+import {validComparisons,comparisonRows,resolveReferences,specialistRequest,researchFields,SPECIALISTS,type Comparisons} from './strategy-specialist.ts';
+import type {PaperIdea} from './strategy-prospects.ts';
 import {compactReview, TRACK_GUIDE, type PriorView} from './strategy-track-review.ts';
 import {measureStructure,validStructure,holdBars,type Structure} from './strategy-structure.ts';
 import {validLearning, type LearningBrief} from './strategy-learning.ts';
@@ -49,7 +51,7 @@ export interface StrategyContextInput {
   enabledTracks: StrategyTrack[];
   strategyIds: StrategyFamily[];
   learning?: LearningBrief;
-  setupPolicy?: {holdBars:typeof holdBars; structure:Structure[]; current?:CurrentSetup[]; previous?:PriorView[]};
+  setupPolicy?: {holdBars:typeof holdBars; structure:Structure[]; current?:CurrentSetup[]; previous?:PriorView[]; lab?:Comparisons};
 }
 export interface StrategyContextReview {
   symbol: string;
@@ -144,7 +146,7 @@ function canonicalScopes(scopes: readonly AiConsumerScope[], catalog: AiConsumer
 
 /** Compact only actual completed evidence. No source fallback or synthetic bars. */
 export function buildStrategyContextInput(observations: readonly ScannerObservation[], program: AiOpportunityPolicy,
-  options: { consumerScopes: readonly AiConsumerScope[]; consumerCatalog: AiConsumerCatalog; learning?: unknown; pairedSetups?: boolean; current?:CurrentSetup[]; previous?:PriorView[] }, now: number): StrategyContextInput {
+  options: { consumerScopes: readonly AiConsumerScope[]; consumerCatalog: AiConsumerCatalog; learning?: unknown; pairedSetups?: boolean; current?:CurrentSetup[]; previous?:PriorView[]; lab?:Comparisons }, now: number): StrategyContextInput {
   if (!Number.isSafeInteger(now) || !program || !Number.isSafeInteger(program.version) || program.version < 1 ||
     program.source_use && (program.source_use.kind !== 'COMMERCIAL' || Object.keys(program.source_use).length !== 1))
     throw Error('STRATEGY_CONTEXT_PROGRAM_INVALID');
@@ -171,6 +173,7 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
     if(options.current)input.setupPolicy.current=options.current.filter(c=>now>=c.quotedAt&&now-c.quotedAt<30000).slice(0,32);
   }
   if(input.setupPolicy?.current&&options.previous)input.setupPolicy.previous=options.previous;
+  if(input.setupPolicy?.previous&&options.lab)input.setupPolicy.lab=comparisonRows(options.lab,compact);
   if (validLearning(options.learning, now)) {
     const brief=options.learning;
     const inScope=(r:{market?:'forex'|'crypto'})=>scopes.some(s=>s.profileId===scopeId(r.market??'crypto'));
@@ -180,6 +183,7 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
   // Preserve feedback and the entire symbol universe under the byte ceiling.
   // Drop the optional blocks on lower frames before sacrificing any 1h context.
   const overBudget=()=>new TextEncoder().encode(canonicalAiValue(input)).length>STRATEGY_CONTEXT_MAX_INPUT_BYTES;
+  if(input.setupPolicy?.lab)while(input.setupPolicy.lab.length&&overBudget())input.setupPolicy.lab.pop();
   if(input.setupPolicy?.previous&&overBudget())input.setupPolicy.previous=[];
   if(input.setupPolicy && overBudget()){
     for(const frame of ['5m','15m','1h']){
@@ -197,7 +201,8 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
 export function validateStrategyContextInput(value: unknown): asserts value is StrategyContextInput {
   if (!object(value)||!exact(value,[...inputKeys,...('learning' in value?['learning']:[]),...('setupPolicy' in value?['setupPolicy']:[])]) ||
     ('setupPolicy' in value && (!object(value.setupPolicy)||!exact(value.setupPolicy,['holdBars','structure',...('current' in value.setupPolicy?['current']:[]),
-       ...('previous' in value.setupPolicy?['previous']:[])])||
+       ...('previous' in value.setupPolicy?['previous']:[]),...('lab' in value.setupPolicy?['lab']:[])])||
+      ('lab' in value.setupPolicy&&(!value.setupPolicy.previous||!validComparisons(value.setupPolicy.lab,value.observations)))||
       ('previous' in value.setupPolicy&&(!value.setupPolicy.current||!validPrevious(value.setupPolicy.previous,value)))||
       ('current' in value.setupPolicy && !validCurrent(value.setupPolicy.current,value))||
       canonicalAiValue(value.setupPolicy.holdBars)!==canonicalAiValue(holdBars)||
@@ -313,6 +318,13 @@ const trackSchema={...studySchema,properties:{...studySchema.properties,setups:{
   tracks.map(track=>[track,{type:'array',maxItems:6,items:{type:'string',enum:combinations.filter(s=>s.startsWith(track+':'))}}]))}}};
 const trackResponse={...discoverySchema,schema:{...discoverySchema.schema,
  properties:{reviews:{type:'array',maxItems:40,items:trackSchema}}}};
+const {sourceIdentity:_wireSource,...wireProperties}=trackSchema.properties;
+const specialistProperties={...wireProperties,asset:{type:'integer',minimum:0,maximum:39},
+ reason:{...reviewSchema.properties.reason,maxLength:112},
+ evidenceIds:{type:'array',minItems:1,maxItems:12,items:{type:'integer',minimum:0,maximum:119}},ideas:researchFields};
+const specialistResponse={name:'hashibot_specialist_review',schema:{...trackResponse.schema,properties:{
+ reviews:{type:'array',maxItems:40,items:{type:'object',additionalProperties:false,required:Object.keys(specialistProperties),properties:specialistProperties}}
+}}};
 // Preserve all four independent checks. Never infer any missing permission.
 function unpackTracks(rows:unknown,enabled:StrategyTrack[]){
  if(!Array.isArray(rows))throw Error('STRATEGY_CONTEXT_OUTPUT_INVALID');
@@ -383,24 +395,25 @@ export async function validateStrategyContextResponse(input: StrategyContextInpu
 
 /** One existing paid gateway operation. No retry, substitute provider or fabricated generation. */
 export async function generateStrategyContext(db: any, input: StrategyContextInput, program: AiOpportunityPolicy,
-  generate = generateAi, clock = Date.now): Promise<{ response: StrategyContextResponse; generation: AiGenerationResult }> {
+  generate = generateAi, clock = Date.now): Promise<{ response: StrategyContextResponse; generation: AiGenerationResult; hypotheses?:PaperIdea[] }> {
   validateStrategyContextInput(input);
   const now = clock();
   if (program.version !== input.policyVersion || program.mode === 'OFF' || now < isoTime(input.asOf) || now >= isoTime(input.expiresAt) ||
     !Number.isInteger(program.max_output_tokens) || program.max_output_tokens < 128 || !Number.isInteger(program.timeout_ms) || program.timeout_ms < 1000)
     throw Error('STRATEGY_CONTEXT_GENERATION_DENIED');
   const inputHash = await aiOpportunityHash(input);
-  const byTrack=!!input.setupPolicy?.previous;
+  const byTrack=!!input.setupPolicy?.previous, specialist=!!input.setupPolicy?.lab;
   const generation = await generate(db, { operation: 'ai_opportunity_generation', requestKey: 'ai-opportunity:' + inputHash,
     modelTier: 'deep', role: 'CONTENT_PROOF', task: 'MARKET_CONTEXT',
-    instructions: byTrack?TRACK_GUIDE+DISCOVERY_INSTRUCTIONS:STRATEGY_CONTEXT_INSTRUCTIONS+(input.setupPolicy?SETUP_INSTRUCTIONS:'')+(input.setupPolicy?.current?DISCOVERY_INSTRUCTIONS:''),
-    input:byTrack?compactReview(input):input, schema: byTrack?trackResponse:input.setupPolicy?.current?discoverySchema:input.setupPolicy?pairedResponseSchema:STRATEGY_CONTEXT_RESPONSE_SCHEMA, maxOutputTokens: Math.min(program.max_output_tokens, 4000), timeoutMs: program.timeout_ms });
+    instructions: byTrack?TRACK_GUIDE+DISCOVERY_INSTRUCTIONS+(specialist?SPECIALISTS:''):STRATEGY_CONTEXT_INSTRUCTIONS+(input.setupPolicy?SETUP_INSTRUCTIONS:'')+(input.setupPolicy?.current?DISCOVERY_INSTRUCTIONS:''),
+    input:specialist?specialistRequest(input):byTrack?compactReview(input):input, schema: specialist?specialistResponse:byTrack?trackResponse:input.setupPolicy?.current?discoverySchema:input.setupPolicy?pairedResponseSchema:STRATEGY_CONTEXT_RESPONSE_SCHEMA, maxOutputTokens: Math.min(program.max_output_tokens, 4000), timeoutMs: program.timeout_ms });
   if (generation.provider !== 'openai' || generation.requestKey !== 'ai-opportunity:' + inputHash ||
     !exact(generation.structured, ['reviews']) || clock() >= isoTime(input.expiresAt))
     throw Error('STRATEGY_CONTEXT_GATEWAY_RECEIPT_INVALID');
+  const decoded=specialist?resolveReferences(input,generation.structured.reviews):undefined;
   const response: StrategyContextResponse = { generationId: generation.generationId, responseId: generation.responseId,
     model: generation.model, generatedAt: generation.generatedAt, inputHash, requestKey: generation.requestKey,
-    promptVersion: STRATEGY_CONTEXT_PROMPT, reviews: byTrack?unpackTracks(generation.structured.reviews,input.enabledTracks):generation.structured.reviews };
+    promptVersion: STRATEGY_CONTEXT_PROMPT, reviews: byTrack?unpackTracks(decoded?.rows??generation.structured.reviews,input.enabledTracks):generation.structured.reviews };
   // Only on initial ingestion. Never repair prices, edit model decisions or
   // filter cached receipts. Missing reviews hold on this fresh input, which
   // still contains every source, so no older permission can replace one.
@@ -415,7 +428,9 @@ export async function generateStrategyContext(db: any, input: StrategyContextInp
     }
   }
   await validateStrategyContextResponse(input, response, clock());
-  return { response, generation };
+  const hypotheses=decoded?.paper.filter(p=>response.reviews.some(r=>input.observations.some(o=>
+    o.sourceSymbol===p.symbol&&o.symbol===r.symbol&&o.identity===r.sourceIdentity)));
+  return { response, generation,...(hypotheses?{hypotheses}:{}) };
 }
 
 /** Cached permission is checked at the current source price; never request GPT on the trigger path. */

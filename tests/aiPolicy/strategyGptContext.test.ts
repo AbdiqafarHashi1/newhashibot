@@ -382,3 +382,39 @@ test('an expensive scalp continuation against the four-bar move needs review, ne
   assert.equal(c.stop,100-d*.5);
  }
 });
+
+test('specialist wire carries scoped analogues, decodes indexed citations and isolates GPT research from permission',async()=>{
+ const lab:[string,string,string,string,string,string,number,number,number,number][]=[
+  ['BTCUSDT','5m','buy','BREAKOUT_RETEST','TREND_UP','HOLD',9,4,5,-.18],
+  ['ETHUSDT','5m','buy','BREAKOUT_RETEST','TREND_UP','HOLD',10,6,4,.1],
+  ['BTCUSDT','5m','buy','arbitrary text','TREND_UP','HOLD',10,6,4,.1]];
+ const i=buildStrategyContextInput([observation(),regimeObservation()],policy,{...options,pairedSetups:true,current:[],previous:[],lab},NOW);
+ assert.deepEqual(i.setupPolicy!.lab,lab.slice(0,1));
+ const r=await context(i),{sourceIdentity,...base}=r.reviews[0];
+ const chart=i.observations.findIndex(o=>o.frame==='5m');
+ const generate=(override:Record<string,unknown>={})=>generateStrategyContext({},i,policy,async(_db,request)=>{
+  assert.equal(request.maxOutputTokens,4000);
+  assert.equal(request.requestKey,r.requestKey);
+  const wire=request.input as any;
+  assert.equal(wire.assets[0].symbol,base.symbol);
+  assert.equal(wire.observations[chart].frame,'5m');
+  assert.equal(wire.observations[chart].chart,chart);
+  assert.deepEqual(wire.setupPolicy.lab,lab.slice(0,1));
+  assert.equal(wire.observations[chart].id,undefined);
+  const paid=receipt(r);
+  paid.structured={reviews:[{...base,invalidateBelow:null,asset:0,evidenceIds:[chart],study:'NONE',
+   decision:'HOLD',allowedSides:[],allowedTracks:[],allowedFamilies:[],setups:{SCALP:[],INTRADAY:[],SWING:[]},
+   ideas:{SCALP:'RECLAIM_SELL',INTRADAY:'BREAKOUT_BUY',SWING:'PULLBACK_SELL'},...override}]};
+  return paid;
+ },()=>NOW);
+ const good=await generate();
+ assert.deepEqual(good.hypotheses,[{symbol:'BTCUSDT',track:'SCALP',idea:'RECLAIM_SELL'}]);
+ assert.deepEqual(good.response.reviews[0].evidenceIds,[i.observations[chart].id]);
+ assert.equal(good.response.reviews[0].sourceIdentity,sourceIdentity);
+ assert(!('ideas' in good.response.reviews[0]));
+ assert.equal((await reviewStrategyCandidate(candidate(),run(r),i,good.response,NOW)).decision,'HOLD');
+ for(const bad of [{asset:1},{sourceIdentity},{evidenceIds:[-1]},{evidenceIds:['0']},{symbol:'ETHUSDT'}])
+  await assert.rejects(generate(bad),/STRATEGY_CONTEXT_EVIDENCE/);
+ const tampered=structuredClone(i);tampered.setupPolicy!.lab![0][8]=9;
+ assert.throws(()=>validateStrategyContextInput(tampered));
+});

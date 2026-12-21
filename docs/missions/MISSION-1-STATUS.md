@@ -1,4 +1,8 @@
 
+## 2026-12-21 — Owner demo funding, parallel checks and daily strategy comparisons
+
+[Protocol and next worker](../releases/STRATEGY-LAB.md) and [development replay](../research/STRATEGY-LAB-REPLAY.md) cover the demo repair, 15 paper strategies, closed-frame evidence and independent GPT proposals. The replay averaged −0.207R over 2,143 scored simulations. No new method qualifies for VIP. Measure future protected fills and paired delivery separately.
+
 ## 2026-12-21 — Separate horizon reviews and owner demo delivery
 
 [Protocol, evidence and next worker](../releases/TRACK-REVIEW-AND-DEMO-COVERAGE.md) covers the December 20 signal and demo reconciliation, two development comparisons, per-track decisions, hourly recovery and pre-submission reservation repair. Prospective coverage and net outcomes remain unverified.
