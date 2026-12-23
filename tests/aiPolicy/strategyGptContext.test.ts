@@ -418,3 +418,30 @@ test('specialist wire carries scoped analogues, decodes indexed citations and is
  const tampered=structuredClone(i);tampered.setupPolicy!.lab![0][8]=9;
  assert.throws(()=>validateStrategyContextInput(tampered));
 });
+
+test('owner review lists each rule on its exact timeframe without turning a paper idea into an approval',async()=>{
+ const learning={schema:'signal-learning/v1',asOf:NOW-1000,priorities:[],rows:[
+  {family:'INSIDE_RANGE_BREAK',track:'SCALP',bucket:'held',version:'prior',n:2,wins:1,meanR:0,wideDelta:0,splitDelta:0},
+  {family:'TREND_PULLBACK',track:'SCALP',bucket:'local',version:'current',n:3,wins:1,meanR:-0.1,wideDelta:0,splitDelta:0}]};
+ const i=buildStrategyContextInput([observation(),regimeObservation()],policy,{...options,learning,pairedSetups:true,ownerDemo:true,current:[],previous:[],lab:[]},NOW);
+ assert.deepEqual(i.learning?.rows,[learning.rows[1]]);
+ const r=await context(i),{sourceIdentity,...base}=r.reviews[0],chart=i.observations.findIndex(x=>x.frame==='5m');
+ const result=await generateStrategyContext({},i,policy,async(_db,request)=>{
+  const schema=(request.schema as any).schema.properties.reviews.items.properties;
+  assert.equal(schema.allowedFamilies.items.enum.length,29);
+  const tracks=schema.setups.properties;
+  assert.equal(tracks.SCALP.items.enum.length,22);assert.equal(tracks.INTRADAY.items.enum.length,24);
+  assert.equal(tracks.SWING.items.enum.length,24);
+  assert(tracks.SWING.items.enum.includes('SWING:GOLD_4H_RECLAIM:sell'));
+  assert(!tracks.SCALP.items.enum.includes('SCALP:GOLD_4H_RECLAIM:sell'));
+  const paid=receipt(r);
+  paid.structured={reviews:[{...base,invalidateBelow:null,asset:0,evidenceIds:[chart],study:'NONE',
+   decision:'APPROVE',allowedSides:['buy'],allowedTracks:['SCALP'],allowedFamilies:['INSIDE_RANGE_BREAK'],
+   setups:{SCALP:['SCALP:INSIDE_RANGE_BREAK:buy'],INTRADAY:[],SWING:[]},
+   ideas:{SCALP:'RECLAIM_SELL',INTRADAY:'NONE',SWING:'NONE'}}]};
+  return paid;
+ },()=>NOW);
+ assert.deepEqual(result.response.reviews[0].setups,['SCALP:INSIDE_RANGE_BREAK:buy']);
+ assert.equal(result.hypotheses?.length,1);
+ assert.equal((await reviewStrategyCandidate(candidate(),run(r),i,result.response,NOW)).decision,'HOLD');
+});

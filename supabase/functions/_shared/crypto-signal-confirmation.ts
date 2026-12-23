@@ -1,3 +1,4 @@
+import {ownerReversal} from './owner-vip-methods.ts';
 import type {StrategyAdmission,StrategyCandidate} from './strategy-gpt-candidates.ts';
 import type {Bar} from './vip-engine/types.ts';
 
@@ -28,7 +29,7 @@ export function cryptoSignalConfirmation(
  // The signal candle must finish in its directional half. A close fading
  // back through the midpoint is weak even when the candle body is positive.
  if(direction*(last.close-(last.high+last.low)/2)<=0)holds.push('CRYPTO_WEAK_TRIGGER_CLOSE');
- if(candidate.strategyId==='FAILED_BREAKOUT'){
+ if(candidate.strategyId==='FAILED_BREAKOUT'||ownerReversal(candidate.strategyId)){
    // A reversal can oppose the preceding hour. Require a clear rejecting
    // wick or a body reclaiming the preceding candle's midpoint.
    const wick=direction>0?last.open-last.low:last.high-last.open;

@@ -1,5 +1,7 @@
 # Strategy Lab · 26 private paper methods
 
+See [the later owner-only VIP and demo authorization](OWNER-VIP-TRIALS.md) for the extension to new qualifying setups. This document describes the original paper experiment.
+
 ## Scope
 
 The control arm retains the 15 original paper rules. Eleven additional detectors evaluate the same closed Bybit linear charts. Directional GPT research stays separate. These rules have no permission to create a plan, send a signal or change a position. Production still requires a supported live setup, a matching review and current source admission. No thresholds, symbol lists, account settings, order handling or review cadence changed.

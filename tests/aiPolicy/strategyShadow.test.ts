@@ -1,3 +1,5 @@
+import {ownerVipCandidates} from '../../supabase/functions/_shared/owner-vip-candidates.ts';
+import {validateStrategyCandidate} from '../../supabase/functions/_shared/strategy-gpt-candidates.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {LAB_METHODS} from '../../supabase/functions/_shared/strategy-lab.ts';
@@ -42,6 +44,12 @@ test('closed long and short fixtures for every experimental method',()=>{
   const inverse=structuredClone(o);
   for(const b of inverse.bars)Object.assign(b,{open:200-b.open,high:200-b.low,low:200-b.high,close:200-b.close});
   const a=shadowSetups(o).find(x=>x.method===m),b=shadowSetups(inverse).find(x=>x.method===m);
+  for(const chart of [o,inverse]){
+   const proposal=ownerVipCandidates(chart,chart.closedAt).find(x=>x.strategyId===m);
+   assert(proposal,m);validateStrategyCandidate(proposal);
+   assert.equal(proposal.side,chart===o?'buy':'sell');
+   assert.deepEqual(ownerVipCandidates(chart,chart.closedAt+90000),[]);
+  }
   assert(a&&b,m);names.add(m);assert.equal(a.side,'buy');assert.equal(b.side,'sell');
   assert(a.stop<a.entry&&a.target>o.bars.at(-1)!.high&&b.stop>b.entry&&b.target<inverse.bars.at(-1)!.low);
   for(const k of ['stop','target','entry'] as const)assert(Math.abs(a[k]+b[k]-200)<1e-8,m);

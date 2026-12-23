@@ -23,7 +23,7 @@ const positive=(n:number)=>Number.isFinite(n)&&n>0;
 // Both sources use CLOSE timestamps. Native candles always take precedence.
 // A gap, conflict or malformed historical row ends the extension. Hourly
 // archive rows carry no volume, so no volume-dependent rule uses them.
-function extendHours(o:ScannerObservation,archive:number[][]|undefined){
+export function extendHours(o:ScannerObservation,archive:number[][]|undefined){
   if(o.frame!=='1h'||!Array.isArray(archive)||!archive.length||!o.bars[0])return o;
   const first=o.bars[0].at,older=new Map<number,Bar|null>();
   for(const row of archive){

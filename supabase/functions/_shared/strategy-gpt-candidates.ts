@@ -1,3 +1,4 @@
+import {ownerMethod,methodIds,appliesTo,type OwnerMethod} from './owner-vip-methods.ts';
 import { completedBlocks, nativeFeesBps, nativeSlippageBps } from './strategy-blocks.ts';
 import type { ScannerObservation } from './scanner-observation.ts';
 import type { Bar } from './vip-engine/types.ts';
@@ -7,7 +8,8 @@ import { aiOpportunityHash } from './ai-opportunity-contract.ts';
 /** Deterministic observations, not model output, orders, or a performance grade. */
 export const STRATEGY_CANDIDATE_VERSION = '1.0.0' as const;
 export const STRATEGY_FAMILIES = ['TREND_PULLBACK', 'BREAKOUT_RETEST', 'FAILED_BREAKOUT'] as const;
-export type StrategyFamily = typeof STRATEGY_FAMILIES[number];
+export type StrategyFamily = typeof STRATEGY_FAMILIES[number] | OwnerMethod;
+export const OWNER_REVIEW_IDS=[...STRATEGY_FAMILIES,...methodIds] as const;
 export type StrategyTrack = 'SCALP' | 'INTRADAY' | 'SWING';
 export type StrategyFrame = '5m' | '15m' | '1h';
 export type StrategySide = 'buy' | 'sell';
@@ -401,7 +403,7 @@ export function discoverStrategyCandidates(observation: ScannerObservation, opti
     return diagnostic('STRATEGY_ENTRY_EXPIRED');
   const atr = observedAtr(observation.bars), candidates: StrategyCandidate[] = [], diagnostics: StrategyDiagnostic[] = [];
   const extended=track!=='SCALP';
-  const detectors: Readonly<Record<StrategyFamily, (bars: readonly Bar[], atr: number) => Proposal | null>> = {
+  const detectors: Readonly<Record<typeof STRATEGY_FAMILIES[number], (bars: readonly Bar[], atr: number) => Proposal | null>> = {
     TREND_PULLBACK: (bars,range)=>trendPullback(bars,range)??firstMeanReclaim(bars,range)??
       (track==='INTRADAY'&&observation.channel==='vip_crypto'?valueRetest(bars,range):null)??
       (track==='SCALP'&&observation.channel==='vip_crypto'?earlyScalpPullback(bars,range):null),
@@ -459,7 +461,10 @@ function emptyAdmission(reason: string): StrategyAdmission {
 
 export function validateStrategyCandidate(candidate: unknown): asserts candidate is StrategyCandidate {
   const c = candidate as StrategyCandidate;
-  if (!c || typeof c !== 'object' || !STRATEGY_FAMILIES.includes(c.strategyId) || c.version !== STRATEGY_CANDIDATE_VERSION ||
+  if (!c || typeof c !== 'object' || !OWNER_REVIEW_IDS.includes(c.strategyId) ||
+      (ownerMethod(c.strategyId)&&(!appliesTo(c.strategyId,c.track,c.sourceSymbol,c.market)||
+       c.source?.source!=='BYBIT_LINEAR_KLINES'||c.source?.provider!=='BYBIT'||
+       c.evidence?.ownerTrial!=='vip-demo/v1'||c.evidence.trigger!==c.strategyId||c.evidence.spacingModel!=='lab-structure/v1')) || c.version !== STRATEGY_CANDIDATE_VERSION ||
       typeof c.observationId !== 'string' || !c.observationId || !['crypto', 'forex'].includes(c.market) ||
       typeof c.symbol !== 'string' || !c.symbol || typeof c.sourceSymbol !== 'string' || !c.sourceSymbol ||
       !Object.hasOwn(frames, c.track) || frames[c.track] !== c.timeframe || !['buy', 'sell'].includes(c.side) ||

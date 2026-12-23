@@ -1,3 +1,4 @@
+import {ownerMethod,methodLabel} from './owner-vip-methods.ts';
 import {AI_FRAME_MS,aiTime,aiOpportunityEntryWindowMs,validateAiOpportunityPlan,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {validateAiOpportunityState,type AiOpportunityState,type AiOpportunityEvent} from './ai-opportunity-lifecycle.ts';
 import {escapeSubscriberHtml as esc,subscriberPrice as price,subscriberDisplayTime,subscriberSymbol,subscriberSourceLabel} from './subscriber-copy.ts';
@@ -22,6 +23,9 @@ const entryHoldReasons:Record<string,string>={
 export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):string {
  const p=payload?.plan as AiOpportunityPlan,s=payload?.state as AiOpportunityState,e=payload?.event as AiOpportunityEvent;
  validateAiOpportunityPlan(p);validateAiOpportunityState(p,s);
+ const trial=p.origin==='STRATEGY_GPT'&&ownerMethod(p.setupFamily);
+ if(trial&&(audience==='free'||payload.free_sampled===true||p.collaboration?.strategyId!==p.setupFamily))
+  throw Error('OWNER_DEMO_VIP_ONLY');
  const adminOnly=['DATA_GAP','SL','BREAK_EVEN'].includes(e?.type);
  if(payload.allowed!==true||payload.opportunity_id!==p.id||payload.plan_hash!==p.provenance.planHash||payload.event_id!==e?.id||e.opportunityId!==p.id||e.planHash!==p.provenance.planHash||e.stateVersion!==s.version||!Object.hasOwn(names,e.type)||!Number.isFinite(aiTime(e.at))||aiTime(e.at)>now||!(adminOnly?['admin']:['free',p.market==='crypto'?'vip_crypto':'vip_forex_gold']).includes(audience)||audience==='free'&&payload.free_sampled!==true)throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  if(['WATCH','ACTIVE'].includes(e.type)&&(now>=aiTime(p.expiresAt)||payload.current_status!==e.type||e.type==='ACTIVE'&&now>=publicationEntryDeadline(p,s)))throw Error('AI_OPPORTUNITY_ENTRY_SUPERSEDED_OR_EXPIRED');
@@ -48,7 +52,7 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
    ||e.type==='BREAK_EVEN'&&(!s.tp1Reached||!p.management.breakEvenAfterTp1)))throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  const holdMinutes=p.maxHoldBars*AI_FRAME_MS[p.timeframe]/60000;
  const holding=holdMinutes%60===0?`${holdMinutes/60}h`:`${holdMinutes}m`;
- const symbol=esc(subscriberSymbol(p.sourceSymbol)),side=p.side==='buy'?'BUY':'SELL';
+ const symbol=esc(subscriberSymbol(p.sourceSymbol))+(trial?' · 🧪 DEMO TEST':''),side=p.side==='buy'?'BUY':'SELL';
  const basis=subscriberSourceLabel(p.source.priceBasis),provider=subscriberSourceLabel(p.source.provider);
  const product={SPOT:'Spot',USDT_PERPETUAL:'USDT perpetual',FOREX_CFD:'Forex CFD'}[p.source.instrumentType];
  const productPattern={SPOT:/\bspot\b/i,USDT_PERPETUAL:/\bperpetual\b/i,FOREX_CFD:/\b(?:forex|CFD|bid|ask)\b/i}[p.source.instrumentType];
@@ -66,14 +70,15 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
  if(e.type==='ACTIVE')return [
   `<b>${p.side==='buy'?'🟢':'🔴'} ${symbol} — ${side}</b>`,
   `✅ CONFIRMED · ${esc(p.track)} · ${esc(p.timeframe)}`,
-  ...(p.origin==='STRATEGY_GPT'?['🧠 Strategy + GPT']:[]),
+  ...(trial&&ownerMethod(p.setupFamily)?['🧪 '+esc(methodLabel(p.setupFamily))+' · demo only']:
+   p.origin==='STRATEGY_GPT'?['🧠 Strategy + GPT']:[]),
   ...(audience==='free'?['Selected free signal']:[]),'',
   `📍 Entry reference: ${level(s.entryPrice!)}`,`🛑 SL: ${level(p.stop)}`,...targets,'',
   `⏳ Entry until ${subscriberDisplayTime(publicationEntryDeadline(p,s),true,true)}`,
   `⏱ Time exit ${subscriberDisplayTime(aiTime(s.confirmedAt)+holdMinutes*60000,true)} · max hold ${holding}`,
   ...(p.management.kind==='TP1_THEN_RUNNER'?[`Plan: ${Math.round(p.management.tp1Fraction*10000)/100}% at TP1; ${p.management.breakEvenAfterTp1?'runner stop to entry after TP1.':'original stop stays.'}`]:[]),
   'Skip a missed entry.',stamp,
-  ...(payload._signal_upgrade_allowed===true?[signalUpgradeFooter(audience)]:[]),
+  ...(!trial&&payload._signal_upgrade_allowed===true?[signalUpgradeFooter(audience)]:[]),
  ].join('\n');
  if(e.type==='TIMEOUT'){
   const entry=s.entryPrice!,exit=e.price,at=aiTime(e.at);

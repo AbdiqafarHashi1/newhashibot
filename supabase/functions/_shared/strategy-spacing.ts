@@ -42,7 +42,7 @@ export function spaceCryptoSetup(c:StrategyCandidate,bars:readonly Bar[]):Strate
 // Freeze one exchange-valid price before costing, publication and monitoring.
 // Round away from entry so rounding cannot turn a failed setup into a pass.
 export function alignStrategyStop(c:StrategyCandidate,tick:number):StrategyCandidate{
- if(c.evidence.spacingModel!=='range-wick/v1')return c;
+ if(c.evidence.spacingModel!=='range-wick/v1'&&c.evidence.spacingModel!=='lab-structure/v1')return c;
  const raw=c.stop/tick,near=Math.round(raw);
  if(!(tick>0&&Number.isSafeInteger(near)))throw Error('STRATEGY_SPACING_TICK_REQUIRED');
  const units=Math.abs(raw-near)<1e-8?near:c.side==='buy'?Math.floor(raw):Math.ceil(raw);
