@@ -1,3 +1,6 @@
+import {ownerBookShape,ownerVipCandidates} from './owner-vip-candidates.ts';
+import {ownerMethod,methodIds} from './owner-vip-methods.ts';
+import {extendHours} from './strategy-prospects.ts';
 import {createDemoPreflight} from './strategy-demo-preflight.ts';
 import {LAB_METHODS} from './strategy-lab.ts';
 import {SHADOW_METHODS} from './strategy-shadow.ts';
@@ -43,7 +46,7 @@ const capture=(methods:number):PaperCapture=>({methods,proposed:0,inserted:null,
 export interface StrategyGptPass {
  status:'OFF'|'HELD'|'COMPLETE';reason?:string;created:number;confirmed:number;candidates:number;candles:number;
  binanceRecovery?:{checked:number;patterns:number;prioritized:number;status:string};
- market?:{paper?:ReturnType<typeof auditPaperModes>&{primary:PaperCapture;shadow:PaperCapture};calls:Record<string,number>;limit:string|null;sharedQuotes:number;priceChecks:number;recovered:number};
+ market?:{ownerVip?:{methods:number;crypto:boolean;forex:boolean;raw:number;priced:number;reviewed:number;created:number;expired:number;booksMissing:number};paper?:ReturnType<typeof auditPaperModes>&{primary:PaperCapture;shadow:PaperCapture};calls:Record<string,number>;limit:string|null;sharedQuotes:number;priceChecks:number;recovered:number};
  coverage:{requested:number;available:number;failed:string[];feeds?:{crypto:number;forex:number;zeroAtr:string[]}};
  holds:Record<string,number>;context:{state:string;reason?:string;paidAttempted?:boolean};
 }
@@ -337,6 +340,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;
    if(review.decision==='APPROVE')demo.start(c);
    const createdAt=clock();
+   const trial=ownerMethod(c.strategyId)?stats.ownerVip:undefined;
+   if(ownerMethod(c.strategyId)&&(!trial?.[c.market]||createdAt>=c.confirmedAt+90000)){
+    if(trial)trial.expired++;hold('OWNER_DEMO_SCOPE_OR_FRESHNESS_REQUIRED');continue;
+   }
    try{
     if(c.source.source===BYBIT_SOURCE){
      // Only comparison reads can share a very recent same-pass quote.
@@ -359,6 +366,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
       tickSize:c.symbol.endsWith('JPY')?0.001:c.symbol.startsWith('XAU')?0.01:0.00001};
      policy={...costs,spreadReserveFraction:c.side==='buy'?0:1,minimumNetRewardR:1,maximumSpreadBps:10,maximumAdverseAtr:0.5,quoteMaxAgeMs:30000};
     }else throw Error('STRATEGY_SOURCE_QUOTE_UNSUPPORTED');
+    if(trial&&c.strategyId==='BOOK_SUPPORTED_REVERSAL'&&
+       !ownerVipCandidates(o,clock(),book).some(x=>x.id===c.id)){
+     hold('OWNER_DEMO_BOOK_CONFIRMATION_LOST');continue;
+    }
     if(second){
      const row=pending.get(c.id)?.row;
      if(!row||!context||!(quote.observedAt>row.quotedAt&&quote.observedAt>=Date.parse(context.response.generatedAt))||
@@ -374,7 +385,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
       (c.side==='buy'?1:-1)*(admission.entryPrice-recheck.first.entryPrice)>0))continue;
    // Never freeze an unpriced stop under the same candle key. A later
    // valid quote may still arrive before the original entry expiry.
-   if(c.evidence.spacingModel==='range-wick/v1'&&!c.evidence.stopTick){misses.push({candidate:c,reason:admission.reasons[0]??"STRATEGY_QUOTE_UNAVAILABLE"});admission.reasons.forEach(hold);continue;}
+   if((trial||c.evidence.spacingModel==='range-wick/v1')&&!c.evidence.stopTick){misses.push({candidate:c,reason:admission.reasons[0]??"STRATEGY_QUOTE_UNAVAILABLE"});admission.reasons.forEach(hold);continue;}
    if(context&&admission.entryPrice!==null)review=await reviewStrategyCandidate(c,context,context.input,context.response,clock(),admission.entryPrice);
    // Keep market eligibility intact so the comparison worker can still
    // score held setups. A local hold cannot manufacture a model approval.
@@ -401,6 +412,10 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     ?widerScalpObservation(c,o,quote,policy,admission,book):undefined;
    const candidateHash=await strategyCandidateHash(c);
    if(recheck&&(candidateHash!==recheck.hash||review.decision!=='APPROVE'||clock()>=c.confirmedAt+90000))continue;
+   if(trial&&!second&&!recheck){
+    if(admission.eligible)trial.priced++;
+    if(review.decision==='APPROVE')trial.reviewed++;
+   }
    const preflight=admission.eligible&&review.decision==='APPROVE'&&book?await demo.snapshot(c,book,admission,policy!):null;
    let record:any;
    try{record=await result(db.rpc('record_strategy_gpt_candidate',{p_candidate_key:c.id,p_candidate_hash:candidateHash,p_candidate:c,
@@ -434,7 +449,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     }
     hold(review.reason);continue;
    }
-   if((second||recheck)&&clock()>=c.confirmedAt+90000){hold('STRATEGY_FRESH_REVIEW_LATE');continue;}
+   if((second||recheck||trial)&&clock()>=c.confirmedAt+90000){hold('STRATEGY_FRESH_REVIEW_LATE');continue;}
    if(record?.opportunity_id){hold('STRATEGY_CANDIDATE_ALREADY_ADMITTED');continue;}
    try{
     const plan=await strategyOpportunityPlan(c,o,admission,context,review,program,catalog,createdAt);
@@ -457,7 +472,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
      const reason=pending.get(c.id)?.priorHold;
      if(reason&&out.holds[reason]&&!--out.holds[reason])delete out.holds[reason];
     }
-    if(admitted.created===true){out.created++;if(program.mode==='PUBLISH')out.confirmed++;}
+    if(admitted.created===true){if(trial)trial.created++;out.created++;if(program.mode==='PUBLISH')out.confirmed++;}
     const queued=await result(db.rpc('publish_ai_opportunity_events',{p_opportunity_id:plan.id}),'STRATEGY_PUBLICATION_ENQUEUE_FAILED');
     if(program.mode==='PUBLISH'&&Number(queued)>0)messages.wake();
     // Only the approved demo consumes STRATEGY_GPT plans. It has no batch
@@ -519,6 +534,48 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     lab=comparisonRows(archive?.feedback,nativeCharts);
    }catch{hold('LAB_CONTEXT_UNAVAILABLE');}
   }
+  // Private testing is separately authorized per market. Never consume a
+  // stored lab receipt or GPT paper nomination as an instruction to trade.
+  // The original opportunities already had their first dispatch above.
+  let ownerDemo=false;
+  if(nativeCharts.length&&program.mode==='PUBLISH'){
+   try{
+    const flags=market?.ownerVip;
+    if(flags?.schema==='owner-vip-rule/v1'&&(flags.crypto===true||flags.forex===true)){
+     ownerDemo=true;
+     const metrics:NonNullable<typeof stats.ownerVip>={methods:methodIds.length,crypto:flags.crypto===true,forex:flags.forex===true,
+      raw:0,priced:0,reviewed:0,created:0,expired:0,booksMissing:0};
+     stats.ownerVip=metrics;
+     const trials:typeof prepared=[];
+     for(const chart of nativeCharts){
+      if(!metrics[chart.channel==='vip_crypto'?'crypto':'forex']||clock()<chart.closedAt||clock()>=chart.closedAt+90000)continue;
+      const extended=extendHours(chart,hours[chart.sourceSymbol]);
+      const bars=extended.bars.slice(-120);
+      const o={...chart,bars,windowStart:bars[0].at};
+      let book=books.get(o.sourceSymbol);
+      if(ownerBookShape(o)&&(!book||book.at<o.closedAt||clock()-book.at>15000)){
+       try{
+        book=await reader.bybit.quote(o.sourceSymbol,true);books.set(o.sourceSymbol,book);
+       }catch{metrics.booksMissing++;hold('OWNER_DEMO_BOOK_MISSING');}
+      }
+      for(const candidate of ownerVipCandidates(o,clock(),book)){
+       metrics.raw++;
+       const current=strategyContextForCandidate(candidate,contextRows);
+       const review=current?await reviewStrategyCandidate(candidate,current,current.input,current.response,clock()):
+        {decision:'HOLD' as const,reason:'STRATEGY_CONTEXT_MISSING',rank:40};
+       trials.push({candidate,observation:o,context:current,review});
+      }
+     }
+     out.candidates+=trials.length;
+     trials.sort((a,b)=>Number(b.review.decision==='APPROVE')-Number(a.review.decision==='APPROVE')||
+       priority(a.candidate)-priority(b.candidate)||rank(a)-rank(b)||
+       costHeadroomBps(b.candidate)-costHeadroomBps(a.candidate)||a.candidate.id.localeCompare(b.candidate.id));
+     await assess(trials);
+     await execution.join();
+     try{await saveLateMarketReceipt?.();}catch{hold('AI_MARKET_RECEIPT_FAILED');}
+    }
+   }catch{hold('OWNER_DEMO_SCOPE_OR_CAPTURE_FAILED');}
+  }
   let baseline:PaperRow[]=[];const referenceAt=clock();
   const arms={primary:capture(LAB_METHODS.length),shadow:capture(Object.values(SHADOW_METHODS).flat().length)};
   const recordPaper=async(ideas?:PaperIdea[],id?:string,stream:'primary'|'shadow'='primary')=>{
@@ -573,7 +630,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
       }
      }catch{previous=[];}
     }
-    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true,previous,lab,current:[...pending.values()].map(x=>x.row)},asOf);
+    const input=await buildStrategyContextInput(observations,program,{consumerScopes:scopes,consumerCatalog:catalog,learning,pairedSetups:true,ownerDemo,previous,lab,current:[...pending.values()].map(x=>x.row)},asOf);
     const inputHash=await aiOpportunityHash(input),canonical=canonicalAiValue(input);
     const claim=await result(db.rpc('begin_strategy_gpt_context',{p_input_hash:inputHash,p_source_key:inputHash,p_input:input,p_input_canonical:canonical,p_policy_version:program.version,p_source_canonical:canonical}),'STRATEGY_CONTEXT_CLAIM_FAILED');
     out.context={state:claim?.state??'HELD',...(claim?.reason?{reason:claim.reason}:{})};

@@ -1,3 +1,6 @@
+import {ownerVipCandidates} from '../../supabase/functions/_shared/owner-vip-candidates.ts';
+import {validateStrategyCandidate} from '../../supabase/functions/_shared/strategy-gpt-candidates.ts';
+import {BYBIT_BASIS,BYBIT_IDENTITY,type BybitBook} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {findLabSetups,LAB_METHODS,type LabBook,type LabMethod} from '../../supabase/functions/_shared/strategy-lab.ts';
@@ -36,6 +39,15 @@ function check(o:ScannerObservation,method:LabMethod){
   assert(sell,method+' sell');
   assert.equal(sell.side,'sell');
   for(const k of ['entry','stop','target'] as const)assert(Math.abs(sell[k]+setup[k]-200)<1e-8);
+  for(const chart of [o,inverse]){
+    const native={...chart,identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS};
+    const q=quote(native);
+    if(chart===inverse){q.askSize=300;q.bidSize=100;}
+    const c=ownerVipCandidates(native,q.now,q as unknown as BybitBook).find(x=>x.strategyId===method);
+    assert(c,method);validateStrategyCandidate(c);
+    assert.equal(c.side,chart===o?'buy':'sell');
+    if(method==='BOOK_SUPPORTED_REVERSAL')assert(!ownerVipCandidates(native,q.now).some(x=>x.strategyId===method));
+  }
   return setup;
 }
 

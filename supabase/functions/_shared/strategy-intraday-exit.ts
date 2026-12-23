@@ -6,6 +6,7 @@ import type {AiOpportunityManagement} from './ai-opportunity-contract.ts';
  * payoff are executable. Never extend a target to manufacture headroom. */
 export function intradayExit(c:StrategyCandidate,a:StrategyAdmission):{tp1:number;tp2:number;management:AiOpportunityManagement}{
  const full={tp1:c.tp1,tp2:c.tp2,management:{...c.management}};
+ if(c.evidence.ownerTrial==='vip-demo/v1')return full;
  const tick=a.evidence?.quote.tickSize,entry=a.entryPrice,cost=a.modeledCostPerUnit;
  if(c.market!=='crypto'||(c.track!=='INTRADAY'&&c.evidence.spacingModel!=='range-wick/v1')||c.source.source!=='BYBIT_LINEAR_KLINES'||
     !a.eligible||!tick||tick<=0||!entry||cost===null||a.entryHigh===null||a.entryLow===null)return full;

@@ -1,3 +1,4 @@
+import {ownerMethod,methodIds,OWNER_METHODS} from './owner-vip-methods.ts';
 import {validComparisons,comparisonRows,resolveReferences,specialistRequest,researchFields,SPECIALISTS,type Comparisons} from './strategy-specialist.ts';
 import type {PaperIdea} from './strategy-prospects.ts';
 import {compactReview, TRACK_GUIDE, type PriorView} from './strategy-track-review.ts';
@@ -11,7 +12,7 @@ import { getAiConsumerProfile, type AiConsumerCatalog, type AiConsumerScope } fr
 import type { ScannerObservation } from './scanner-observation.ts';
 import { WIDTH, type Bar } from './vip-engine/types.ts';
 import { consecutiveMarketBars } from './conditional-market.ts';
-import { STRATEGY_FAMILIES, validateStrategyCandidate, type StrategyCandidate,
+import { STRATEGY_FAMILIES, OWNER_REVIEW_IDS, validateStrategyCandidate, type StrategyCandidate,
   type StrategyFamily, type StrategySide, type StrategyTrack } from './strategy-gpt-candidates.ts';
 
 export const STRATEGY_CONTEXT_PROMPT = 'strategy-gpt-context/v1' as const;
@@ -146,7 +147,7 @@ function canonicalScopes(scopes: readonly AiConsumerScope[], catalog: AiConsumer
 
 /** Compact only actual completed evidence. No source fallback or synthetic bars. */
 export function buildStrategyContextInput(observations: readonly ScannerObservation[], program: AiOpportunityPolicy,
-  options: { consumerScopes: readonly AiConsumerScope[]; consumerCatalog: AiConsumerCatalog; learning?: unknown; pairedSetups?: boolean; current?:CurrentSetup[]; previous?:PriorView[]; lab?:Comparisons }, now: number): StrategyContextInput {
+  options: { consumerScopes: readonly AiConsumerScope[]; consumerCatalog: AiConsumerCatalog; learning?: unknown; pairedSetups?: boolean; ownerDemo?: boolean; current?:CurrentSetup[]; previous?:PriorView[]; lab?:Comparisons }, now: number): StrategyContextInput {
   if (!Number.isSafeInteger(now) || !program || !Number.isSafeInteger(program.version) || program.version < 1 ||
     program.source_use && (program.source_use.kind !== 'COMMERCIAL' || Object.keys(program.source_use).length !== 1))
     throw Error('STRATEGY_CONTEXT_PROGRAM_INVALID');
@@ -166,7 +167,7 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
     asOf: new Date(now).toISOString(), expiresAt: new Date(now + STRATEGY_CONTEXT_GENERATION_WINDOW_MS).toISOString(),
     contextExpiresAt: new Date(now + STRATEGY_CONTEXT_TTL_MS).toISOString(), policyVersion: program.version,
     consumerScopes: scopes, consumerCatalog: structuredClone(catalog), observations: compact, enabledTracks,
-    strategyIds: [...STRATEGY_FAMILIES] };
+    strategyIds: options.ownerDemo&&options.pairedSetups&&options.previous&&options.current&&options.lab?[...OWNER_REVIEW_IDS]:[...STRATEGY_FAMILIES] };
   if(options.pairedSetups){
     const structure=[...observations].sort((a,b)=>a.id.localeCompare(b.id)).map(measureStructure);
     input.setupPolicy={holdBars:{...holdBars},structure};
@@ -174,8 +175,12 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
   }
   if(input.setupPolicy?.current&&options.previous)input.setupPolicy.previous=options.previous;
   if(input.setupPolicy?.previous&&options.lab)input.setupPolicy.lab=comparisonRows(options.lab,compact);
-  if (validLearning(options.learning, now)) {
-    const brief=options.learning;
+  // The mixed outcome ledger must not change priority or disable the baseline brief.
+  const source=options.learning;
+  const baseline=(row:any)=>!ownerMethod(row?.family);
+  const brief=object(source)&&Array.isArray(source.rows)&&Array.isArray(source.priorities)
+    ?{...source,rows:source.rows.filter(baseline),priorities:source.priorities.filter(baseline)}:source;
+  if (validLearning(brief, now)) {
     const inScope=(r:{market?:'forex'|'crypto'})=>scopes.some(s=>s.profileId===scopeId(r.market??'crypto'));
     if(brief.schema==='signal-learning/v2'||inScope({}))
       input.learning={...brief,rows:brief.rows.filter(inScope),priorities:brief.priorities.filter(inScope)};
@@ -216,7 +221,8 @@ export function validateStrategyContextInput(value: unknown): asserts value is S
     value.sourceUse.kind !== 'COMMERCIAL' || !Number.isSafeInteger(value.policyVersion) || value.policyVersion < 1 ||
     !Number.isFinite(isoTime(value.asOf)) || isoTime(value.expiresAt) - isoTime(value.asOf) !== STRATEGY_CONTEXT_GENERATION_WINDOW_MS ||
     isoTime(value.contextExpiresAt) - isoTime(value.asOf) !== STRATEGY_CONTEXT_TTL_MS ||
-    !unique(value.enabledTracks, tracks, 1) || !Array.isArray(value.strategyIds) || value.strategyIds.join(',') !== STRATEGY_FAMILIES.join(',') ||
+    !unique(value.enabledTracks, tracks, 1) || !Array.isArray(value.strategyIds) || !(canonicalAiValue(value.strategyIds)===canonicalAiValue(STRATEGY_FAMILIES)||
+     value.setupPolicy?.lab&&canonicalAiValue(value.strategyIds)===canonicalAiValue(OWNER_REVIEW_IDS)) ||
     !Array.isArray(value.observations) || value.observations.length < 1 || value.observations.length > 160)
     throw Error('STRATEGY_CONTEXT_INPUT_INVALID');
   const catalog = parseAiConsumerCatalog(value.consumerCatalog), scopes = canonicalScopes(value.consumerScopes, catalog);
@@ -237,6 +243,7 @@ export function validateStrategyContextInput(value: unknown): asserts value is S
 }
 
 const combinations=tracks.flatMap(t=>STRATEGY_FAMILIES.flatMap(f=>['buy','sell'].map(d=>t+':'+f+':'+d)));
+const ownerCombinations=[...combinations,...methodIds.flatMap(f=>['buy','sell'].map(d=>OWNER_METHODS[f][0]+':'+f+':'+d))];
 const studies=['NONE',...tracks.flatMap(track=>['buy','sell'].map(side=>track+':'+side))];
 function validPrevious(rows:unknown,v:Record<string,any>){
  if(!Array.isArray(rows)||rows.length>40||!Array.isArray(v.observations))return false;
@@ -259,7 +266,7 @@ function validCurrent(rows:unknown,v:Record<string,any>){
     ('focus' in row&&!(row.focus==='OPPOSED_SCALP'&&/^SCALP:TREND_PULLBACK:/.test(row.setup)||
       row.focus==='FOUR_HOUR_PULLBACK'&&/^SWING:TREND_PULLBACK:/.test(row.setup)||
       row.focus==='INSIDE_PULLBACK'&&/^INTRADAY:TREND_PULLBACK:/.test(row.setup)))||
-    !combinations.includes(row.setup)||!Number.isSafeInteger(row.quotedAt)||
+    !ownerCombinations.includes(row.setup)||!v.strategyIds?.includes?.(row.setup.split(':')[1])||!Number.isSafeInteger(row.quotedAt)||
     ![row.entry,row.stop,row.target,row.cost].every(positive))return false;
   const [track,,side]=row.setup.split(':'), d=side==='buy'?1:-1;
   const o=v.observations.find((o:any)=>o?.id===row.observationId);
@@ -325,6 +332,16 @@ const specialistProperties={...wireProperties,asset:{type:'integer',minimum:0,ma
 const specialistResponse={name:'hashibot_specialist_review',schema:{...trackResponse.schema,properties:{
  reviews:{type:'array',maxItems:40,items:{type:'object',additionalProperties:false,required:Object.keys(specialistProperties),properties:specialistProperties}}
 }}};
+const ownerProperties={...specialistProperties,
+ allowedFamilies:{type:'array',maxItems:OWNER_REVIEW_IDS.length,items:{type:'string',enum:[...OWNER_REVIEW_IDS]}},
+ setups:{type:'object',additionalProperties:false,required:[...tracks],properties:Object.fromEntries(
+  tracks.map(t=>[t,{type:'array',maxItems:ownerCombinations.filter(x=>x.startsWith(t+':')).length,
+   items:{type:'string',enum:ownerCombinations.filter(x=>x.startsWith(t+':'))}}]))}};
+const ownerResponse={name:'hashibot_owner_trial_review',schema:{...specialistResponse.schema,properties:{
+ reviews:{type:'array',maxItems:40,items:{type:'object',additionalProperties:false,required:Object.keys(ownerProperties),properties:ownerProperties}}
+}}};
+const ownerGuide=String.raw`
+Additional private owner demo detectors are enabled for Bybit linear charts only. Consider both standard and additional strategyIds when deciding supported future triggers. For named detector permissions give the exact TRACK:METHOD:side in setups and the matching allowedFamilies, sides and tracks. Each name is independent. Require chart support, current structure, realistic room after costs and cite the matching frame. FX_ means currencies only, GOLD_ only XAUUSDT, CRYPTO_ crypto only. A reclaim, rejection or reversal requires evidence against continuation. For a break, retest or momentum setup check unspent space and direction. A detector still needs its own later trigger and fresh pricing. Never count the research-only ideas or earlier lab results as permission. No minimum number of approvals.`;
 // Preserve all four independent checks. Never infer any missing permission.
 function unpackTracks(rows:unknown,enabled:StrategyTrack[]){
  if(!Array.isArray(rows))throw Error('STRATEGY_CONTEXT_OUTPUT_INVALID');
@@ -332,8 +349,8 @@ function unpackTracks(rows:unknown,enabled:StrategyTrack[]){
   if(!object(row)||!exact(row.setups,tracks))throw Error('STRATEGY_TRACKS_REQUIRED');
   const setups=tracks.flatMap(track=>{
    const entries=row.setups[track];
-   if(!Array.isArray(entries)||entries.length>6||entries.some(x=>!enabled.includes(track)||
-    typeof x!=='string'||!x.startsWith(track+':')||!combinations.includes(x)))throw Error('STRATEGY_TRACK_ENTRY_INVALID');
+   if(!Array.isArray(entries)||entries.length>ownerCombinations.length||entries.some(x=>!enabled.includes(track)||
+    typeof x!=='string'||!x.startsWith(track+':')||!ownerCombinations.includes(x)))throw Error('STRATEGY_TRACK_ENTRY_INVALID');
    return entries;
   });
   return {...row,setups} as StrategyContextReview;
@@ -349,11 +366,11 @@ function validateReviews(input: StrategyContextInput, value: unknown, rejectedBo
   for (const row of value) {
     if (!exact(row, input.setupPolicy?[...reviewKeys,'setups',...(input.setupPolicy.current?['study']:[])]:reviewKeys) ||
       (input.setupPolicy?.current&&!studies.includes(row.study))||
-      (input.setupPolicy && (!unique(row.setups,combinations,row.decision==='APPROVE'?1:0)||
+      (input.setupPolicy && (!unique(row.setups,input.strategyIds.length===3?combinations:ownerCombinations,row.decision==='APPROVE'?1:0)||
         (row.decision==='HOLD'&&row.setups.length>0))) || !text(row.symbol, 80) || !text(row.sourceIdentity, 500) ||
       !['crypto', 'forex'].includes(row.market) || !regimes.includes(row.regime) || !['APPROVE', 'HOLD'].includes(row.decision) ||
       !unique(row.allowedSides, ['buy', 'sell'], row.decision === 'APPROVE' ? 1 : 0) ||
-      !unique(row.allowedFamilies, STRATEGY_FAMILIES, row.decision === 'APPROVE' ? 1 : 0) ||
+      !unique(row.allowedFamilies, input.strategyIds, row.decision === 'APPROVE' ? 1 : 0) ||
       !unique(row.allowedTracks, input.enabledTracks, row.decision === 'APPROVE' ? 1 : 0) ||
       !Number.isInteger(row.rank) || row.rank < 1 || row.rank > 40 || !text(row.reason, 200) || row.reason.trim().length < 12 ||
       unsupportedClaim.test(row.reason) || !Array.isArray(row.evidenceIds) || row.evidenceIds.length < 1 || row.evidenceIds.length > 12 ||
@@ -402,11 +419,11 @@ export async function generateStrategyContext(db: any, input: StrategyContextInp
     !Number.isInteger(program.max_output_tokens) || program.max_output_tokens < 128 || !Number.isInteger(program.timeout_ms) || program.timeout_ms < 1000)
     throw Error('STRATEGY_CONTEXT_GENERATION_DENIED');
   const inputHash = await aiOpportunityHash(input);
-  const byTrack=!!input.setupPolicy?.previous, specialist=!!input.setupPolicy?.lab;
+  const byTrack=!!input.setupPolicy?.previous, specialist=!!input.setupPolicy?.lab, owner=specialist&&input.strategyIds.length===OWNER_REVIEW_IDS.length;
   const generation = await generate(db, { operation: 'ai_opportunity_generation', requestKey: 'ai-opportunity:' + inputHash,
     modelTier: 'deep', role: 'CONTENT_PROOF', task: 'MARKET_CONTEXT',
-    instructions: byTrack?TRACK_GUIDE+DISCOVERY_INSTRUCTIONS+(specialist?SPECIALISTS:''):STRATEGY_CONTEXT_INSTRUCTIONS+(input.setupPolicy?SETUP_INSTRUCTIONS:'')+(input.setupPolicy?.current?DISCOVERY_INSTRUCTIONS:''),
-    input:specialist?specialistRequest(input):byTrack?compactReview(input):input, schema: specialist?specialistResponse:byTrack?trackResponse:input.setupPolicy?.current?discoverySchema:input.setupPolicy?pairedResponseSchema:STRATEGY_CONTEXT_RESPONSE_SCHEMA, maxOutputTokens: Math.min(program.max_output_tokens, 4000), timeoutMs: program.timeout_ms });
+    instructions: byTrack?TRACK_GUIDE+DISCOVERY_INSTRUCTIONS+(specialist?SPECIALISTS:'')+(owner?ownerGuide:''):STRATEGY_CONTEXT_INSTRUCTIONS+(input.setupPolicy?SETUP_INSTRUCTIONS:'')+(input.setupPolicy?.current?DISCOVERY_INSTRUCTIONS:''),
+    input:specialist?specialistRequest(input):byTrack?compactReview(input):input, schema: owner?ownerResponse:specialist?specialistResponse:byTrack?trackResponse:input.setupPolicy?.current?discoverySchema:input.setupPolicy?pairedResponseSchema:STRATEGY_CONTEXT_RESPONSE_SCHEMA, maxOutputTokens: Math.min(program.max_output_tokens, 4000), timeoutMs: program.timeout_ms });
   if (generation.provider !== 'openai' || generation.requestKey !== 'ai-opportunity:' + inputHash ||
     !exact(generation.structured, ['reviews']) || clock() >= isoTime(input.expiresAt))
     throw Error('STRATEGY_CONTEXT_GATEWAY_RECEIPT_INVALID');
@@ -466,6 +483,10 @@ export async function reviewStrategyCandidate(candidate: StrategyCandidate, run:
     if (!review.allowedTracks.includes(candidate.track) || !input.enabledTracks.includes(candidate.track)) return hold('STRATEGY_CONTEXT_TRACK_HELD', review);
     if(input.setupPolicy&&!review.setups?.includes([candidate.track,candidate.strategyId,candidate.side].join(':')))
       return hold('STRATEGY_CONTEXT_COMBINATION_HELD',review);
+    if(ownerMethod(candidate.strategyId)&&(!input.strategyIds.includes(candidate.strategyId)||
+      !review.setups?.includes([candidate.track,candidate.strategyId,candidate.side].join(':'))||
+      !supplied.some(o=>o.frame===candidate.timeframe&&review.evidenceIds.includes(o.id))))
+     return hold('OWNER_DEMO_METHOD_REVIEW_REQUIRED',review);
     const scope = input.consumerScopes.find(s => s.profileId === scopeId(candidate.market));
     const profile = scope && getAiConsumerProfile(scope.profileId, input.consumerCatalog);
     if (!scope?.symbols.includes(candidate.symbol) || !profile || candidate.track !== 'SWING' &&
