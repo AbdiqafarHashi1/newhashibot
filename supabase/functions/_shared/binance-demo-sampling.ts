@@ -85,8 +85,16 @@ export function binanceDemoReserveBps(plan:AiOpportunityPlan,cost:{binanceFundin
  return plan.origin==='STRATEGY_GPT'?reserve:cap;
 }
 
-// A valid, priced collaboration has its own enforceable entry interval.
-// Keep the independent instrument identity ceiling even inside that window.
+// The source entry interval still applies to the Bybit confirmation. On the
+// approved testnet mirror evaluate its own book against the actual bracket.
+// Spread still enters native cost, margin, size and the authorized risk cap.
+export function testnetStrategyBook(p:AiOpportunityPlan,bid:number,ask:number){
+ if(p.market!=='crypto'||p.origin!=='STRATEGY_GPT'||!p.collaboration||
+    !['owner-rule/v1','strategy-gpt-collaboration/v1'].includes(p.collaboration.schema)||
+    ![bid,ask,p.stop,p.tp1].every(n=>Number.isFinite(n)&&n>0)||bid>ask)return false;
+ return p.side==='buy'?p.stop<bid&&ask<p.tp1:p.side==='sell'&&p.tp1<bid&&ask<p.stop;
+}
+// Keep the independent instrument identity ceiling.
 export function demoReferenceLimit(plan:AiOpportunityPlan) {
  return plan.origin==='STRATEGY_GPT'&&plan.market==='crypto'&&plan.collaboration?50:5;
 }
@@ -102,7 +110,7 @@ export function assertSampleBook(p:AiOpportunityPlan,source:BinanceSampleReferen
   typeof book.time!=='number'||!Number.isSafeInteger(book.time)||book.time>now||now-book.time>15000||
   !Number.isFinite(at)||at>now||now-at>15000||!(now<Math.min(Date.parse(source.expiresAt),Date.parse(p.expiresAt),Date.parse(p.decision.rankExpiresAt)))||
   ![bid,ask,qty,depth,source.price,source.maximumBasisBps,p.decision.maxSpreadBps].every(v=>Number.isFinite(v)&&v>0)||
-  bid>ask||qty>depth||(ask-bid)/bid*10000>p.decision.maxSpreadBps)throw Error('AI_BINANCE_FRESH_BOOK_OR_DEPTH_REQUIRED');
+  bid>ask||qty>depth||(!testnetStrategyBook(p,bid,ask)&&(ask-bid)/bid*10000>p.decision.maxSpreadBps))throw Error('AI_BINANCE_FRESH_BOOK_OR_DEPTH_REQUIRED');
  if(Math.abs(price-source.price)/source.price*10000>Math.min(demoReferenceLimit(p),source.maximumBasisBps)+1e-9||
-  (p.collaboration&&!(price>=p.collaboration.entryLow&&price<=p.collaboration.entryHigh)))throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
+  (p.collaboration&&!testnetStrategyBook(p,bid,ask)))throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
 }

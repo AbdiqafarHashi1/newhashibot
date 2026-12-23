@@ -15,7 +15,7 @@ import {assessAiExecutionCapacity,resolveAiCapacityPolicy,type AiCapacityReceipt
 import {aiConsumerProfileForAccount,aiConsumerProfilePlanReasons,type AiConsumerProfileId} from './ai-consumer-profiles.ts';
 import {parseAiConsumerCatalog} from './ai-consumer-catalog.ts';
 import {assessAiAPlusEntry,type AiEntryQualityReceipt} from './ai-entry-quality.ts';
-import {demoReferenceLimit,binanceDemoReserveBps,type BinanceSampleReference} from './binance-demo-sampling.ts';
+import {testnetStrategyBook,demoReferenceLimit,binanceDemoReserveBps,type BinanceSampleReference} from './binance-demo-sampling.ts';
 import {aiExecutionFundingReserveBps} from './ai-bybit-funding.ts';
 
 export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{policy:AiExecutionAccountPolicy;plan:AiOpportunityPlan}> {
@@ -122,9 +122,11 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   out.reasons.push(...profileReasons);
   let sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
   if(plan.decision){
-   if(mirror&&(quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps)throw Error('AI_DEMO_SPREAD_LIMIT');
+   const testnetBook=binanceMirror&&testnetStrategyBook(plan,quote.bid,quote.ask);
+   const tooWide=!testnetBook&&(quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps;
+   if(mirror&&tooWide)throw Error('AI_DEMO_SPREAD_LIMIT');
    if(plan.decision.schema!=='bybit-decision/v1'||(provider!=='BYBIT'&&!binanceMirror)||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
-      (quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps||plan.track==='SWING'&&(scope.accountMode!=='PERSONAL'||x.ai_program?.swing_enabled!==true))
+      tooWide||plan.track==='SWING'&&(scope.accountMode!=='PERSONAL'||x.ai_program?.swing_enabled!==true))
     throw Error('AI_BYBIT_EXECUTION_INELIGIBLE');
    // Bound approved demos by the published entry interval and any stricter configured mapping.
    if(binanceMirror){
@@ -132,8 +134,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
       executionProvider:'BINANCE',executionIdentity:quote.identity,executionPriceBasis:'BID_ASK',executionInstrumentType:'USDT_PERPETUAL',
       sourceCurrency:'USDT',executionCurrency:'USDT',sourceSymbol:plan.sourceSymbol,providerSymbol:plan.sourceSymbol,maximumBasisBps:Math.min(demoReferenceLimit(plan),sourceBridge?.maximumBasisBps??50)};
     out.binanceReference={price:sourceQuote.price,observedAt:sourceQuote.observedAt,expiresAt:sourceQuote.expiresAt,maximumBasisBps:sourceBridge.maximumBasisBps};
-    const executionPrice=plan.side==='buy'?quote.ask:quote.bid;
-    if(plan.collaboration&&(executionPrice<plan.collaboration.entryLow||executionPrice>plan.collaboration.entryHigh))throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
+    if(plan.collaboration&&!testnetBook)throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
    }
    // Exact same contract only. The public and account environments still
    // require independent fresh quotes and a bounded basis comparison.

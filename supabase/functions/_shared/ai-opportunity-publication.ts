@@ -52,7 +52,7 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
    ||e.type==='BREAK_EVEN'&&(!s.tp1Reached||!p.management.breakEvenAfterTp1)))throw Error('AI_OPPORTUNITY_PUBLICATION_INVALID');
  const holdMinutes=p.maxHoldBars*AI_FRAME_MS[p.timeframe]/60000;
  const holding=holdMinutes%60===0?`${holdMinutes/60}h`:`${holdMinutes}m`;
- const symbol=esc(subscriberSymbol(p.sourceSymbol))+(trial?' · 🧪 DEMO TEST':''),side=p.side==='buy'?'BUY':'SELL';
+ const symbol=esc(subscriberSymbol(p.sourceSymbol)),side=p.side==='buy'?'BUY':'SELL';
  const basis=subscriberSourceLabel(p.source.priceBasis),provider=subscriberSourceLabel(p.source.provider);
  const product={SPOT:'Spot',USDT_PERPETUAL:'USDT perpetual',FOREX_CFD:'Forex CFD'}[p.source.instrumentType];
  const productPattern={SPOT:/\bspot\b/i,USDT_PERPETUAL:/\bperpetual\b/i,FOREX_CFD:/\b(?:forex|CFD|bid|ask)\b/i}[p.source.instrumentType];
@@ -70,8 +70,9 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
  if(e.type==='ACTIVE')return [
   `<b>${p.side==='buy'?'🟢':'🔴'} ${symbol} — ${side}</b>`,
   `✅ CONFIRMED · ${esc(p.track)} · ${esc(p.timeframe)}`,
-  ...(trial&&ownerMethod(p.setupFamily)?['🧪 '+esc(methodLabel(p.setupFamily))+(p.collaboration?.schema==='owner-rule/v1'?' · rule demo':' · demo only')]:
-   p.origin==='STRATEGY_GPT'?['🧠 Strategy + GPT']:[]),
+  ...(p.origin==='STRATEGY_GPT'?[
+   (p.collaboration?.contextDecision==='APPROVE'&&p.collaboration.contextRunId?'🧠 Strategy + GPT':'📡 Scanner only')+
+   (ownerMethod(p.setupFamily)?' · '+esc(methodLabel(p.setupFamily)):'')]:[]),
   ...(audience==='free'?['Selected free signal']:[]),'',
   `📍 Entry reference: ${level(s.entryPrice!)}`,`🛑 SL: ${level(p.stop)}`,...targets,'',
   `⏳ Entry until ${subscriberDisplayTime(publicationEntryDeadline(p,s),true,true)}`,

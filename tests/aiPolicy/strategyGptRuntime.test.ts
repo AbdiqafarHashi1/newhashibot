@@ -798,7 +798,7 @@ test('only specific owner method evidence can reach VIP publishing and demo proj
   assert.equal(f.calls.filter(x=>x.name==='project_ai_opportunity_for_execution'&&x.args.p_opportunity_id===plan.id).length,1);
   const payload={plan,state,event,free_sampled:false,current_status:'ACTIVE',allowed:true,opportunity_id:plan.id,plan_hash:plan.provenance.planHash,event_id:event.id};
   const message=renderAiOpportunity(payload,'vip_crypto',Date.parse(state.evaluatedAt)+100);
-  assert.match(message,/DEMO TEST/);assert.match(message,/Liquidity Sweep Reversal/);assert.match(message,/SL/);assert.match(message,/Target/);
+  assert.doesNotMatch(message,/demo|🧪/i);assert.match(message,/Strategy \+ GPT/);assert.match(message,/Liquidity Sweep Reversal/);assert.match(message,/SL/);assert.match(message,/Target/);
   assert.throws(()=>renderAiOpportunity({...payload,free_sampled:true},'free',Date.parse(state.evaluatedAt)+100),/OWNER_DEMO_VIP_ONLY/);
  }
 });
@@ -810,9 +810,13 @@ test('owner rules use fresh priced evidence independently on HOLD and missing re
   const demo=f.admitted.find(a=>a.p_plan.setupFamily==='LIQUIDITY_SWEEP_REVERSAL');
   assert(demo,JSON.stringify(result).slice(0,640));
   const p=demo.p_plan,r=f.records.find(x=>x.p_candidate_key===p.collaboration.candidateKey);
-  assert.equal(p.provenance.provider,'owner-rule');
+  assert.equal(p.provenance.provider,'owner-rule');assert.doesNotMatch(p.thesis,/demo test/i);
   assert.equal(p.provenance.generationId,null);
   assert.equal(p.collaboration.contextDecision,context==='hold'?'HOLD':'MISSING');
+  const message=renderAiOpportunity({plan:p,state:demo.p_state,event:demo.p_event,free_sampled:false,current_status:'ACTIVE',
+   allowed:true,opportunity_id:p.id,plan_hash:p.provenance.planHash,event_id:demo.p_event.id},'vip_crypto',Date.parse(demo.p_state.evaluatedAt)+100);
+  assert.match(message,/Scanner only · Liquidity Sweep Reversal/);
+  assert.doesNotMatch(message,/demo|🧪|GPT/i);
   assert.equal(r.p_context_decision,'HOLD');assert(r.p_admission.ownerRule.qualified);
   assert.equal(p.management.kind,'FULL_TARGET'); assert.equal(p.tp1,p.tp2);
   assert(p.stop<demo.p_state.entryPrice&&demo.p_state.entryPrice<p.tp1);

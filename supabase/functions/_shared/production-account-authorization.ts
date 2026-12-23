@@ -37,6 +37,9 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  if(!input.customerId||!input.accountId||!input.signalId||!input.idempotencyKey||input.idempotencyKey.length>200)throw Error('AUTHORIZATION_IDENTIFIERS_REQUIRED');
  const loaded=await db.rpc('load_production_account_authorization_input',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId});if(loaded.error||!loaded.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
  let x=loaded.data;
+ // A queued sample must still have its server approval on the final read.
+ if(options.refreshDemoQuote&&!aiDemoSignalMirrorScope(x.account,x.ai_demo_signal_mirror))
+  throw Error('AI_DEMO_SIGNAL_MIRROR_SCOPE_REQUIRED');
  const aiSelected=isAiExecutionSelected(x.account);
  let ai=aiSelected?await prepareAiExecutionAdmission(db,x,now,options):null;
  if(ai&&options.refreshDemoQuote&&!options.sourceQuote){
@@ -149,7 +152,12 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
   const mark=async(job:any,fields:any)=>{const saved=await db.from('account_signal_authorization_jobs').update({...fields,updated_at:new Date().toISOString()}).eq('id',job.id).eq('state','PENDING');if(saved.error)throw Error('ACCOUNT_AUTHORIZATION_JOB_NOT_PERSISTED')};
   const authorize=async(job:any,alternatives:AccountObjectiveCandidate[]=[],refreshDemoQuote=false)=>{
    const decision=await authorizeCanonicalAccountSignal(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id,idempotencyKey:`job:${job.id}`},new Date().toISOString(),{alternatives,refreshDemoQuote});
-   await mark(job,{state:'RECORDED',decision_id:decision.id,last_error:null});results.push({id:job.id,decision:decision.decision});
+   // The FIFO claim considers every earlier RECORDED/PENDING row. A durable
+   // refusal has no dispatchable artifact and must not strand later entries.
+   const blocked=refreshDemoQuote&&decision.decision==='BLOCK';
+   await mark(job,{state:'RECORDED',decision_id:decision.id,...(blocked?
+    {dispatch_state:'FAILED',last_error:decision.reason_codes?.join(',')||'ACCOUNT_DECISION_BLOCKED'}:{last_error:null})});
+   results.push({id:job.id,decision:decision.decision});
    // After persistence, a dispatch failure must never turn the recorded
    // decision back into a retriable authorization.
    if(onApproved&&['ALLOW','REDUCE'].includes(decision.decision)){
@@ -160,7 +168,13 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
    const source=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(source.error||!source.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
    if(Date.parse(source.data.signal.expires_at)<=Date.now()||!['waiting','active'].includes(source.data.signal.status)){await mark(job,{state:'RECORDED',dispatch_state:'EXPIRED',last_error:job.last_error&&job.last_error!=='WAITING_FOR_CONFIRMATION'?job.last_error:'SIGNAL_NO_LONGER_EXECUTABLE'});results.push({id:job.id,state:'SIGNAL_NO_LONGER_EXECUTABLE'});continue;}
    if(source.data.signal.status==='waiting'){await mark(job,{last_error:'WAITING_FOR_CONFIRMATION'});continue;}
-   if(refresh&&(!refreshed.has(job.execution_account_id)||aiDemoSignalMirrorScope(source.data.account,source.data.ai_demo_signal_mirror))){
+   const mirror=aiDemoSignalMirrorScope(source.data.account,source.data.ai_demo_signal_mirror);
+   const age=Date.now()-Date.parse(source.data.account?.last_synchronized_at);
+   // Reuse only the existing monitor freshness window. currentEntryTracking
+   // checks for intervening sends and requires a newer observation if needed.
+   const current=mirror&&source.data.ai_demo_signal_source_current===true&&
+    source.data.account.provider_health==='healthy'&&age>=0&&age<20000;
+   if(refresh&&!current&&(!refreshed.has(job.execution_account_id)||mirror)){
     try{await refresh(source.data.account);}
     catch(error){
      await waitForOwnerDemoMonitor(db,source.data,error);
@@ -172,6 +186,8 @@ export async function drainProductionAccountAuthorizations(db:any,limit=25,refre
    if(!isAiExecutionSelected(source.data.account)){await authorize(job);continue;}
    const reconcile=await db.rpc('reconcile_ai_execution_reservations',{p_customer:job.customer_id,p_account:job.execution_account_id});if(reconcile.error)throw Error('AI_RESERVATION_RECONCILIATION_REQUIRED');
    await reconcileAiReservationObservation(db,{customerId:job.customer_id,accountId:job.execution_account_id,signalId:job.signal_id});
+   // The authorizer itself reloads the full input after reconciliation.
+   if(mirror&&source.data.ai_demo_signal_source_current===true){await authorize(job,[],true);continue;}
    const fresh=await db.rpc('load_production_account_authorization_input',{p_customer_id:job.customer_id,p_account_id:job.execution_account_id,p_signal_id:job.signal_id});if(fresh.error||!fresh.data)throw Error('CURRENT_AI_ACCOUNT_EVIDENCE_REQUIRED');
    // Demo sampling reviews every fresh signal separately; each authorization
    // reloads native evidence and prior reservations before allocating margin.

@@ -139,26 +139,32 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
   if (!['binance', 'bybit'].includes(provider) || !/^[A-Z0-9]{3,32}$/.test(symbol)) throw Error('AI_CRYPTO_NATIVE_SCOPE_REQUIRED');
   const signedGet = await createAiCryptoNativeGet(db, account, request);
   const get = signedGet as (path: string, params?: Record<string, string | number>) => Promise<any>;
-  const synced = await syncAiCryptoNativeLedgerArchive(db, account, proof, request, signedGet);
-  if (synced.state !== 'READY') throw Error(synced.state === 'SKIPPED' ? synced.reason : synced.reason ?? 'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED');
-  if (baselineAt !== undefined && Date.parse(baselineAt) !== Date.parse(synced.scope.baselineAt)) throw Error('AI_NATIVE_LEDGER_BASELINE_CHANGED');
-  let exchangePropDay:AiExchangePropDayEvidence|undefined;
-  if(account.policy_overrides?.approved_prop_rules?.firm_profile===CFT_BYBIT_PROGRAM){
-    if(!cryptoPropProgramMatchesProvider(account.policy_overrides.approved_prop_rules,account.provider)||!owner.program_terms)throw Error('AI_BYBIT_OFFICIAL_PROGRAM_TERMS_REQUIRED');
-    const day=await db.rpc('ai_exchange_prop_daily_evidence',{p_scope:{...synced.scope,archiveId:synced.archive.archiveId,archiveVersion:synced.archive.version,observedAt:proof.observed_at}});
-    if(day.error)throw Error(day.error.message?.includes('AI_EXCHANGE_PROP_RESET_HISTORY_REQUIRED')?'AI_EXCHANGE_PROP_RESET_HISTORY_REQUIRED':'AI_EXCHANGE_PROP_DAY_EVIDENCE_UNAVAILABLE');
-    exchangePropDay=parseAiExchangePropDayEvidence(day.data,{scope:synced.scope,archive:synced.archive,terms:owner.program_terms,
-      programInitialBalance:account.policy_overrides.approved_prop_rules.initial_balance,now:Date.now()});
-  }
+  const mirror=aiDemoSignalMirrorScope(account,approval);
+  const reconcile=async()=>{
+    const synced = await syncAiCryptoNativeLedgerArchive(db, account, proof, request, signedGet);
+    if (synced.state !== 'READY') throw Error(synced.state === 'SKIPPED' ? synced.reason : synced.reason ?? 'AI_NATIVE_LEDGER_CATCH_UP_REQUIRED');
+    if (baselineAt !== undefined && Date.parse(baselineAt) !== Date.parse(synced.scope.baselineAt)) throw Error('AI_NATIVE_LEDGER_BASELINE_CHANGED');
+    let exchangePropDay:AiExchangePropDayEvidence|undefined;
+    if(account.policy_overrides?.approved_prop_rules?.firm_profile===CFT_BYBIT_PROGRAM){
+      if(!cryptoPropProgramMatchesProvider(account.policy_overrides.approved_prop_rules,account.provider)||!owner.program_terms)throw Error('AI_BYBIT_OFFICIAL_PROGRAM_TERMS_REQUIRED');
+      const day=await db.rpc('ai_exchange_prop_daily_evidence',{p_scope:{...synced.scope,archiveId:synced.archive.archiveId,archiveVersion:synced.archive.version,observedAt:proof.observed_at}});
+      if(day.error)throw Error(day.error.message?.includes('AI_EXCHANGE_PROP_RESET_HISTORY_REQUIRED')?'AI_EXCHANGE_PROP_RESET_HISTORY_REQUIRED':'AI_EXCHANGE_PROP_DAY_EVIDENCE_UNAVAILABLE');
+      exchangePropDay=parseAiExchangePropDayEvidence(day.data,{scope:synced.scope,archive:synced.archive,terms:owner.program_terms,
+        programInitialBalance:account.policy_overrides.approved_prop_rules.initial_balance,now:Date.now()});
+    }
+    return {synced,exchangePropDay};
+  };
+  // Other accounts keep ledger-first ordering. An approved mirror can read
+  // the current market concurrently. No order can use partial evidence.
+  const sequential=mirror?null:await reconcile();
   const raw = proof.account_state;
   const nativePositions = provider === 'binance' ? raw.open_binance_positions : raw.positions;
   if (!Array.isArray(nativePositions) || nativePositions.length > 24) throw Error('AI_CRYPTO_BOUNDED_CURRENT_POSITIONS_REQUIRED');
   const symbols = [...new Set([symbol, ...nativePositions.map((p: any) => p.symbol)])];
   if (symbols.some(s => typeof s !== 'string' || !/^[A-Z0-9]{3,32}$/.test(s))) throw Error('AI_CRYPTO_EXACT_SYMBOL_REQUIRED');
-  const mirror=aiDemoSignalMirrorScope(account,approval);
   const demoBybit=mirror?.provider==='BYBIT';
   if(demoBybit&&symbols.some(s=>!s.endsWith('USDT')))throw Error('BYBIT_DEMO_USDT_REQUIRED');
-  const [tickers, fees, brackets, conversion, demoCost, depthBook] = await Promise.all([
+  const readMarket=()=>Promise.all([
     Promise.all(symbols.map(s=>get(provider === 'binance' ? '/fapi/v1/ticker/bookTicker' : '/v5/market/tickers', provider === 'binance' ? { symbol:s } : { category: 'linear', symbol:s }))),
     demoBybit ? [] : Promise.all(symbols.map(s => get(provider === 'binance' ? '/fapi/v1/commissionRate' : '/v5/account/fee-rate', provider === 'binance' ? { symbol: s } : { category: 'linear', symbol: s }))),
     get(provider === 'binance' ? '/fapi/v1/leverageBracket' : '/v5/market/risk-limit', provider === 'binance' ? { symbol } : { category: 'linear', symbol }),
@@ -167,6 +173,8 @@ export async function readAiCryptoNativeInputs(db: any, account: any, symbol: st
     demoBybit ? get('/v5/execution/list',{category:'linear',settleCoin:'USDT',limit:50}).then(r=>demoTakerCost(r)) : null,
     mirror ? readDemoDepth(mirror.provider,symbol,request) : null,
   ]);
+  const [{synced,exchangePropDay},[tickers,fees,brackets,conversion,demoCost,depthBook]]=
+    sequential?[sequential,await readMarket()]:await Promise.all([reconcile(),readMarket()]);
   const quotesBySymbol:Record<string,{bid:number;ask:number;at:string}>={};
   for(let i=0;i<symbols.length;i++){
     const ticker=tickers[i],row=provider==='binance'?ticker:Array.isArray(ticker.list)&&ticker.list.length===1?ticker.list[0]:null;
