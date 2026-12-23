@@ -60,7 +60,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={trial?:'allow'|'wrong'|'off';lab?:boolean;preflight?:'divergent'|'unavailable'|'unknown';shallow?:boolean;recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={rules?:boolean;trial?:'allow'|'wrong'|'off';lab?:boolean;preflight?:'divergent'|'unavailable'|'unknown';shallow?:boolean;recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  flatSeries?:string;barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
@@ -83,7 +83,7 @@ async function fixture(options:Options={}){
    ['BTCUSDT','5m','buy','BREAKOUT_RETEST','TREND_UP','HOLD',9,4,5,-.18]]}};
   if(options.lab&&name==='record_strategy_lab')return {data:args.p_rows.length};
   if(name==='record_strategy_learning')return {data:{schema:'signal-learning/v1',asOf:NOW-3600000,rows:[],priorities:[]},error:null};
-  if(name==='ai_market_context')return {data:{...(options.trial?{ownerVip:{schema:'owner-vip-rule/v1',crypto:options.trial!=='off',forex:false}}:{}),sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false,BINANCE:!!options.recoveryFeed||!!options.preflight},windows:{},health:{}},error:null};
+  if(name==='ai_market_context')return {data:{...(options.trial?{ownerVip:{schema:'owner-vip-rule/v1',authority:options.rules?'owner-rule/v1':undefined,crypto:options.trial!=='off',forex:false}}:{}),sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false,BINANCE:!!options.recoveryFeed||!!options.preflight},windows:{},health:{}},error:null};
   if(name==='owner_demo_preflight_status'&&options.preflight&&options.preflight!=='unknown')return {data:{bybit:'FRESH',binance:'STALE'}};
   if(name==='save_ai_market_context')return {data:null,error:++receiptWrites>1&&options.lateReceiptFailure?{message:'receipt unavailable'}:null};
   if(name==='record_strategy_gpt_candidate'){records.push(args);at+=options.recordDelayMs??0;
@@ -800,5 +800,35 @@ test('only specific owner method evidence can reach VIP publishing and demo proj
   const message=renderAiOpportunity(payload,'vip_crypto',Date.parse(state.evaluatedAt)+100);
   assert.match(message,/DEMO TEST/);assert.match(message,/Liquidity Sweep Reversal/);assert.match(message,/SL/);assert.match(message,/Target/);
   assert.throws(()=>renderAiOpportunity({...payload,free_sampled:true},'free',Date.parse(state.evaluatedAt)+100),/OWNER_DEMO_VIP_ONLY/);
+ }
+});
+
+test('owner rules use fresh priced evidence independently on HOLD and missing reviews',async()=>{
+ for(const context of ['hold','missing'] as const){
+  const f=await fixture({rules:true,trial:'wrong',context,claim:false,lab:true,rows:[roster[0]]});
+  const result=await f.run();
+  const demo=f.admitted.find(a=>a.p_plan.setupFamily==='LIQUIDITY_SWEEP_REVERSAL');
+  assert(demo,JSON.stringify(result).slice(0,640));
+  const p=demo.p_plan,r=f.records.find(x=>x.p_candidate_key===p.collaboration.candidateKey);
+  assert.equal(p.provenance.provider,'owner-rule');
+  assert.equal(p.provenance.generationId,null);
+  assert.equal(p.collaboration.contextDecision,context==='hold'?'HOLD':'MISSING');
+  assert.equal(r.p_context_decision,'HOLD');assert(r.p_admission.ownerRule.qualified);
+  assert.equal(p.management.kind,'FULL_TARGET'); assert.equal(p.tp1,p.tp2);
+  assert(p.stop<demo.p_state.entryPrice&&demo.p_state.entryPrice<p.tp1);
+  assert(f.published.includes(p.id));assert.equal(f.generations.length,0);
+  assert.equal(f.calls.filter(x=>x.name==='project_ai_opportunity_for_execution'&&x.args.p_opportunity_id===p.id).length,1);
+  assert(await verifyAiOpportunityPlanHash(p));
+  for(const patch of [{setupFamily:'TREND_PULLBACK'},{tp2:p.tp2+5},{provenance:{...p.provenance,provider:'openai'}}]){
+   const q=structuredClone({...p,...patch});q.provenance.planHash='';q.provenance.planHash=await aiOpportunityHash(q);
+   await assert.rejects(()=>verifyAiOpportunityPlanHash(q));
+  }
+  assert(!f.admitted.some(a=>a.p_plan.setupFamily==='TREND_PULLBACK'));
+ }
+});
+test('owner rules cannot proceed on bad price, unavailable book, duplicate, missing scope or receipt',async()=>{
+ for(const reject of [{expensive:true},{primaryQuoteStatus:429},{existing:true},{trial:'off' as const},{recordFailureMarket:'crypto' as const}]){
+  const f=await fixture({rules:true,trial:'wrong',context:'hold',claim:false,lab:true,rows:[roster[0]],...reject});
+  await f.run();assert.equal(f.admitted.length,0,JSON.stringify(reject));
  }
 });

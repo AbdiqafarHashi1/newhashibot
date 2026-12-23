@@ -1,3 +1,4 @@
+import {bybitReadAttempts} from '../_shared/bybit-demo-read.ts';
 import {readDemoDepth,demoDepthWindow} from '../_shared/demo-depth.ts';
 import {assertSampleBook} from '../_shared/binance-demo-sampling.ts';
 import {recheckDemoSourceBeforeClaim} from '../_shared/demo-quote-refresh.ts';
@@ -667,6 +668,7 @@ async function bybitRequest<T>(method: "GET" | "POST", path: string, params: Rec
   const { apiKey, apiSecret, keySource, secretSource } = bybitCredentials();
   if (!apiKey || !apiSecret) throw new Error(`Bybit API credentials are required for ${bybitEnvironment()} (${keySource}/${secretSource})`);
   const recvWindow = 5000;
+  const {response:res,data,timestamp}=await bybitReadAttempts(method,bybitEnvironment(),10000,async timeout=>{
   const timestamp = String(Date.now());
   const query = method === "GET" ? stringifyParams(params) : "";
   const body = method === "POST" ? JSON.stringify(params) : "";
@@ -679,9 +681,11 @@ async function bybitRequest<T>(method: "GET" | "POST", path: string, params: Rec
     method, redirect: "error",
     headers: { "Content-Type": "application/json", "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": timestamp, "X-BAPI-RECV-WINDOW": String(recvWindow), "X-BAPI-SIGN": signature, "X-BAPI-SIGN-TYPE": "2" },
     body: method === "POST" ? body : undefined,
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(timeout),
   });
   const data = await res.json().catch(() => ({})) as { retCode?: number; retMsg?: string; result?: T; time?: number };
+  return {response:res,data,timestamp,code:data?.retCode};
+  });
   console.log("Bybit V5 safe debug", { endpoint: path, params, retCode: data.retCode ?? res.status, retMsg: data.retMsg ?? res.statusText });
   if (!res.ok || data.retCode !== 0) throw new Error(`Bybit ${path} failed: ${data.retCode ?? res.status} ${data.retMsg ?? res.statusText}`);
   // Preserve POST acknowledgements for uncertain-order recovery.

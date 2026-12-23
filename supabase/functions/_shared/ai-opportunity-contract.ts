@@ -1,3 +1,4 @@
+import {ownerMethod,appliesTo} from './owner-vip-methods.ts';
 import {BYBIT_BASIS,BYBIT_SOURCE,BYBIT_IDENTITY,bybitSymbol,nativeMarket} from './bybit-opportunity-market.ts';
 import {AI_PROFILE_FRAME_MS,aiNewOpportunityHorizonAllowed,isAiConsumerProfileBinding,type AiConsumerProfileBinding} from './ai-consumer-profiles.ts';
 /** Shared market plan. No account balance, allocation, order permission or invented performance. */
@@ -6,8 +7,8 @@ export const AI_FRAME_MS = AI_PROFILE_FRAME_MS;
 export type AiOpportunityFrame = keyof typeof AI_FRAME_MS;
 export interface AiOpportunityManagement {kind:'FULL_TARGET'|'TP1_THEN_RUNNER';tp1Fraction:number;breakEvenAfterTp1:boolean}
 export interface AiStrategyGptCollaboration {
- schema:'strategy-gpt-collaboration/v1';candidateKey:string;candidateHash:string;strategyId:string;strategyVersion:string;
- contextRunId:string;contextAsOf:string;contextExpiresAt:string;contextDecision:'APPROVE';contextReason:string;candidateCreatedAt:string;
+ schema:'strategy-gpt-collaboration/v1'|'owner-rule/v1';candidateKey:string;candidateHash:string;strategyId:string;strategyVersion:string;
+ contextRunId:string|null;contextAsOf:string|null;contextExpiresAt:string|null;contextDecision:'APPROVE'|'HOLD'|'MISSING';contextReason:string;candidateCreatedAt:string;
  confirmationBoundary:number;entryLow:number;entryHigh:number;
 }
 export interface AiOpportunityPlan {
@@ -23,7 +24,7 @@ export interface AiOpportunityPlan {
  consumerProfile?:AiConsumerProfileBinding;
  /** Rule-created prices retain the actual, separately timed paid context receipt. */
  collaboration?:AiStrategyGptCollaboration;
- provenance:{generationId:string;requestKey:string;responseId:string;provider:'openai';model:string;promptVersion:string;policyHash:string;sourceHash:string;inputHash:string;generatedAt:string;planHash:string};
+ provenance:{generationId:string|null;requestKey:string;responseId:string|null;provider:'openai'|'owner-rule';model:string|null;promptVersion:string;policyHash:string;sourceHash:string;inputHash:string;generatedAt:string;planHash:string};
 }
 export interface AiExecutionManagement extends AiOpportunityManagement {schema:'ai-execution-management/v1';opportunityId:string;planHash:string;maxHoldingSeconds:number}
 export interface AiPriceMapping {schema:'ai-price-mapping/v1';sourceCurrency:string;executionCurrency:string;rate:number;tickSize:number;evidenceId:string;observedAt:string}
@@ -66,13 +67,22 @@ export function validateAiOpportunityPlan(value:unknown):asserts value is AiOppo
  if(profiled&&!isAiConsumerProfileBinding(p.consumerProfile))throw Error('AI_OPPORTUNITY_CONSUMER_PROFILE_INVALID');
  if(p.schema!==AI_OPPORTUNITY_CONTRACT||!['AI_ORIGIN','STRATEGY_GPT'].includes(p.origin)||!uuid(p.id)||!Number.isInteger(p.policyVersion)||p.policyVersion<1||!['crypto','forex'].includes(p.market)||!w||!['SCALP','INTRADAY','SWING'].includes(p.track)||!['buy','sell'].includes(p.side)||!/^[A-Z0-9]{3,24}$/.test(p.symbol)||!/^[A-Za-z0-9_.-]{3,40}$/.test(p.sourceSymbol))throw Error('AI_OPPORTUNITY_SCOPE_INVALID');
  const collaboration=p.collaboration;
+ const rule=collaboration?.schema==='owner-rule/v1';
+ if(rule&&(!ownerMethod(p.setupFamily)||!appliesTo(p.setupFamily,p.track,p.sourceSymbol,p.market)||
+    collaboration.strategyId!==p.setupFamily||s?.source!==BYBIT_SOURCE||s.provider!=='BYBIT'||s.identity!==BYBIT_IDENTITY||
+    m?.kind!=='FULL_TARGET'||m.tp1Fraction!==1||m.breakEvenAfterTp1!==false||p.tp1!==p.tp2||
+    p.decision?.rank!==6||p.decision.rankReason!=='OWNER_RULE_DEMO'||
+    !(collaboration.contextDecision==='MISSING'?collaboration.contextRunId===null&&collaboration.contextAsOf===null&&collaboration.contextExpiresAt===null:
+      ['HOLD','APPROVE'].includes(collaboration.contextDecision)&&uuid(collaboration.contextRunId)&&
+      Number.isFinite(aiTime(collaboration.contextAsOf))&&Number.isFinite(aiTime(collaboration.contextExpiresAt)))))
+   throw Error('OWNER_RULE_BINDING_INVALID');
  if((p.origin==='STRATEGY_GPT')!==collaborated||collaborated&&(!exact(collaboration,['schema','candidateKey','candidateHash','strategyId','strategyVersion','contextRunId','contextAsOf','contextExpiresAt','contextDecision','contextReason','candidateCreatedAt','confirmationBoundary','entryLow','entryHigh'])
-  ||collaboration.schema!=='strategy-gpt-collaboration/v1'||!text(collaboration.candidateKey,240)||!hash(collaboration.candidateHash)||!text(collaboration.strategyId,100)||!text(collaboration.strategyVersion,40)||!uuid(collaboration.contextRunId)
-  ||collaboration.contextDecision!=='APPROVE'||!text(collaboration.contextReason,600)||!Number.isFinite(aiTime(collaboration.contextAsOf))||!Number.isFinite(aiTime(collaboration.contextExpiresAt))
+  ||(!rule&&collaboration.schema!=='strategy-gpt-collaboration/v1')||!text(collaboration.candidateKey,240)||!hash(collaboration.candidateHash)||!text(collaboration.strategyId,100)||!text(collaboration.strategyVersion,40)||!text(collaboration.contextReason,rule?1000:600)
+  ||(!rule&&(!uuid(collaboration.contextRunId)||collaboration.contextDecision!=='APPROVE'||!Number.isFinite(aiTime(collaboration.contextAsOf))||!Number.isFinite(aiTime(collaboration.contextExpiresAt))))
   ||![collaboration.confirmationBoundary,collaboration.entryLow,collaboration.entryHigh].every(price)||collaboration.entryLow>collaboration.entryHigh
-  ||!Number.isFinite(aiTime(collaboration.candidateCreatedAt))||aiTime(collaboration.contextAsOf)>aiTime(v?.generatedAt)||aiTime(v?.generatedAt)>aiTime(collaboration.candidateCreatedAt)
+  ||!Number.isFinite(aiTime(collaboration.candidateCreatedAt))||(!rule&&(aiTime(collaboration.contextAsOf)>aiTime(v?.generatedAt)||aiTime(v?.generatedAt)>aiTime(collaboration.candidateCreatedAt)
   ||aiTime(collaboration.contextExpiresAt)<=aiTime(collaboration.candidateCreatedAt)||aiTime(collaboration.contextExpiresAt)-aiTime(collaboration.contextAsOf)>3600000
-  ||aiTime(p.expiresAt)>aiTime(collaboration.contextExpiresAt)||!profiled||!ranked||p.decision?.entryKind!=='IMMEDIATE'||!['bybit-decision/v1','strategy-gpt-decision/v1'].includes(p.decision?.schema??'')))throw Error('AI_STRATEGY_GPT_COLLABORATION_INVALID');
+  ||aiTime(p.expiresAt)>aiTime(collaboration.contextExpiresAt)))||!profiled||!ranked||p.decision?.entryKind!=='IMMEDIATE'||!['bybit-decision/v1','strategy-gpt-decision/v1'].includes(p.decision?.schema??'')))throw Error('AI_STRATEGY_GPT_COLLABORATION_INVALID');
  if(!exact(s,['source','provider','identity','priceBasis','instrumentType','observationId','closedAt'])||!text(s.provider,80)||!text(s.identity,500)||!text(s.priceBasis,160)||!text(s.observationId,240)||!Number.isFinite(aiTime(s.closedAt))||aiTime(s.closedAt)%w!==0)throw Error('AI_OPPORTUNITY_SOURCE_INVALID');
  const d=p.decision;
  const analysis=d?.schema==='binance-analysis/v1';
@@ -113,7 +123,10 @@ export function validateAiOpportunityPlan(value:unknown):asserts value is AiOppo
  // Every newly generated/profiled plan uses the same horizon rule as admission.
  if(profiled&&!aiNewOpportunityHorizonAllowed(p.track,p.timeframe,p.maxHoldBars))throw Error('AI_OPPORTUNITY_HORIZON_INVALID');
  if(!text(p.setupFamily,100)||!text(p.thesis,600)||!text(p.invalidationReason,400)||!Array.isArray(p.evidenceIds)||p.evidenceIds.length<1||p.evidenceIds.length>12||new Set(p.evidenceIds).size!==p.evidenceIds.length||p.evidenceIds.some(id=>!text(id,240))||!p.evidenceIds.includes(s.observationId))throw Error('AI_OPPORTUNITY_REASONING_INVALID');
- if(!exact(v,['generationId','requestKey','responseId','provider','model','promptVersion','policyHash','sourceHash','inputHash','generatedAt','planHash'])||!uuid(v.generationId)||v.provider!=='openai'||!text(v.responseId,200)||!text(v.model,100)||!text(v.promptVersion,100)||![v.policyHash,v.sourceHash,v.inputHash,v.planHash].every(hash)||v.requestKey!=='ai-opportunity:'+v.inputHash)throw Error('AI_OPPORTUNITY_PROVENANCE_INVALID');
+ if(!exact(v,['generationId','requestKey','responseId','provider','model','promptVersion','policyHash','sourceHash','inputHash','generatedAt','planHash'])||![v.policyHash,v.sourceHash,v.inputHash,v.planHash].every(hash)
+   ||(rule?v.provider!=='owner-rule'||v.promptVersion!=='owner-rule/v1'||v.model!==null||v.generationId!==null||v.responseId!==null||
+     v.inputHash!==collaboration.candidateHash||v.generatedAt!==collaboration.candidateCreatedAt||v.requestKey!=='owner-rule:'+v.inputHash:
+     !uuid(v.generationId)||v.provider!=='openai'||!text(v.responseId,200)||!text(v.model,100)||!text(v.promptVersion,100)||v.requestKey!=='ai-opportunity:'+v.inputHash))throw Error('AI_OPPORTUNITY_PROVENANCE_INVALID');
  const generated=aiTime(v.generatedAt),created=aiOpportunityPlanCreatedAt(p),expiry=aiTime(p.expiresAt),closed=aiTime(s.closedAt);
  if(!Number.isFinite(generated)||!Number.isFinite(created)||created<closed||created-closed>(p.origin==='STRATEGY_GPT'?aiOpportunityEntryWindowMs(p):w+120000)||!Number.isFinite(expiry)||expiry<=created||expiry>closed+Math.min(8*w,86400000))throw Error('AI_OPPORTUNITY_EXPIRY_INVALID');
 }
