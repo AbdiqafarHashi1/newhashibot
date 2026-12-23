@@ -1,4 +1,4 @@
-import {currentEntryTracking} from './demo-entry-evidence.ts';
+import {currentEntryTracking,acceptsEntryTracking} from './demo-entry-evidence.ts';
 import {binanceTestnetFunding} from './binance-demo-sampling.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {currentBinanceSandboxRule} from './automatic-symbol-rules.ts';
@@ -13,7 +13,7 @@ const positive=(v:unknown,name:string)=>{const n=observedFinancialNumber(v,name)
 const fresh=(at:string,now:number,maximum=60000)=>Number.isFinite(Date.parse(at))&&Date.parse(at)<=now&&now-Date.parse(at)<=maximum;
 const digits=(n:number)=>{const [a,b='']=String(n).toLowerCase().split('e');return Math.max(0,(a.split('.')[1]?.length??0)-Number(b||0))};
 /** First automatic crypto release admits new entries only after the provider proves the account completely flat. */
-export function assembleFlatBinanceEvidence(input:{account:any;proof:any;tracking:any;policy:AccountPolicy;symbol:string;symbolRule:any;recentRuntimeFailures:number;nativeAi?:AiCryptoNativeInputs;trackedOrders?:any[]},now=Date.now()){
+export function assembleFlatBinanceEvidence(input:{account:any;proof:any;tracking:any;policy:AccountPolicy;symbol:string;symbolRule:any;recentRuntimeFailures:number;demoApproval?:unknown;nativeAi?:AiCryptoNativeInputs;trackedOrders?:any[]},now=Date.now()){
  if(isAiExecutionSelected(input.account))return assembleAiBinanceEvidence(input,now);
  const {account:a,proof:p,tracking:t,policy,symbol,symbolRule:row}=input,raw=p.account_state;
  if(!Number.isInteger(input.recentRuntimeFailures)||input.recentRuntimeFailures<0)throw Error('SCOPED_RUNTIME_ERRORS_REQUIRED');
@@ -42,7 +42,7 @@ function assembleAiBinanceEvidence(input:Parameters<typeof assembleFlatBinanceEv
  if(a.provider!=='binance'||a.account_mode!=='PERSONAL'||owner.market!=='crypto'||!['testnet','live'].includes(a.environment))throw Error('AI_BINANCE_VERIFIED_PERSONAL_PROGRAM_REQUIRED');
  if(p.customer_id!==a.customer_id||p.account_id!==a.account_id||p.execution_instance_id!==a.execution_instance_id||p.credential_ref!==a.credential_ref||p.provider!=='binance'||p.environment!==a.environment||p.monitor_status!=='healthy'||!fresh(p.observed_at,now))throw Error('CURRENT_OWNED_CRYPTO_OBSERVATION_REQUIRED');
  if(!native?.conversion||!Array.isArray(input.trackedOrders)||!Array.isArray(raw.open_binance_positions)||!Array.isArray(raw.open_binance_orders)||raw.multi_assets_margin!==false||raw.provider_account_currency!=='USDT'||!Number.isInteger(input.recentRuntimeFailures)||input.recentRuntimeFailures<0)throw Error('AI_BINANCE_COMPLETE_NATIVE_EVIDENCE_REQUIRED');
- if(t.execution_account_id!==a.id||t.customer_id!==a.customer_id||t.currency!=='USDT'||t.continuity_state!=='OBSERVED'||Date.parse(t.last_observed_at)!==Date.parse(p.observed_at))throw Error('CONTINUOUS_ACCOUNT_BASELINE_REQUIRED');
+ if(t.execution_account_id!==a.id||t.customer_id!==a.customer_id||t.currency!=='USDT'||!acceptsEntryTracking(a,input.demoApproval,t,p,native,now)||Date.parse(t.last_observed_at)!==Date.parse(p.observed_at))throw Error('CONTINUOUS_ACCOUNT_BASELINE_REQUIRED');
  if(policy.provider!=='BINANCE'||policy.account_type!=='PERSONAL'||policy.policy_id!==a.policy_profile_id||policy.policy_version!==a.policy_version)throw Error('CURRENT_POLICY_REQUIRED');
  if(!row||row.provider!=='binance'||row.environment!==a.environment||row.symbol!==symbol||row.status!=='TRADING'||!fresh(row.last_synced_at,now,300000)||row.raw_exchange_info?.quoteAsset!=='USDT'||row.raw_exchange_info?.contractType!=='PERPETUAL')throw Error('CURRENT_SANDBOX_SYMBOL_RULE_REQUIRED');
  const accountSymbols=raw.provider_position_risk?.filter((p:any)=>p.symbol===symbol);if(!Array.isArray(accountSymbols)||accountSymbols.length!==1||accountSymbols[0].positionSide!=='BOTH'||!['cross','isolated'].includes(accountSymbols[0].marginType))throw Error('ONE_WAY_SYMBOL_ACCOUNT_CONFIGURATION_REQUIRED');
@@ -86,5 +86,5 @@ export async function prepareAutomaticCryptoEvidence(db:any,loaded:any,now=Date.
  }
  const errors=await db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString());if(errors.error||!Number.isInteger(errors.count))throw Error('SCOPED_RUNTIME_ERRORS_UNAVAILABLE');
  const publishNow=selected?Date.now():now;
- return recordObservedAccountPolicyEvidence(db,assembleFlatBinanceEvidence({account:a,proof:tracking.data.proof,tracking:tracking.data.tracking,policy:loaded.policy,symbol:loaded.signal.symbol,symbolRule:rule,nativeAi,trackedOrders,recentRuntimeFailures:errors.count},publishNow),publishNow);
+ return recordObservedAccountPolicyEvidence(db,assembleFlatBinanceEvidence({account:a,demoApproval:mirror,proof:tracking.data.proof,tracking:tracking.data.tracking,policy:loaded.policy,symbol:loaded.signal.symbol,symbolRule:rule,nativeAi,trackedOrders,recentRuntimeFailures:errors.count},publishNow),publishNow);
 }

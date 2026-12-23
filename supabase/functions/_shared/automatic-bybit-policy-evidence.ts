@@ -1,6 +1,6 @@
 import {bybitReadAttempts} from './bybit-demo-read.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
-import {currentEntryTracking} from './demo-entry-evidence.ts';
+import {currentEntryTracking,acceptsEntryTracking} from './demo-entry-evidence.ts';
 import {verifiedBybitRead} from './bybit-signed-settings.ts';
 import {readBybitPositionPages} from './bybit-position-pages.ts';
 import {internalDemoPropForAccount,internalDemoTerms} from './internal-demo-prop.ts';
@@ -79,7 +79,7 @@ function assembleAiBybitEvidence(input:Parameters<typeof assembleFlatBybitEviden
  if(p.customer_id!==a.customer_id||p.account_id!==a.account_id||p.execution_instance_id!==a.execution_instance_id||p.credential_ref!==a.credential_ref||p.provider!=='bybit'||p.environment!==a.environment||p.monitor_status!=='healthy'||!fresh(p.observed_at,now))throw Error('CURRENT_OWNED_CRYPTO_OBSERVATION_REQUIRED');
  if(!native||!Array.isArray(raw.positions)||!Array.isArray(raw.open_orders)||!Array.isArray(input.trackedOrders)||!Number.isInteger(input.recentRuntimeFailures)||input.recentRuntimeFailures<0)throw Error('AI_BYBIT_COMPLETE_NATIVE_EVIDENCE_REQUIRED');
  const wallet=observedAiBybitWallet(raw);
- if(t.execution_account_id!==a.id||t.customer_id!==a.customer_id||t.currency!=='USDT'||t.continuity_state!=='OBSERVED'||Date.parse(t.last_observed_at)!==Date.parse(p.observed_at))throw Error('AI_BYBIT_NATIVE_BASELINE_RECONCILIATION_REQUIRED');
+ if(t.execution_account_id!==a.id||t.customer_id!==a.customer_id||t.currency!=='USDT'||!acceptsEntryTracking(a,input.demoApproval,t,p,native,now)||Date.parse(t.last_observed_at)!==Date.parse(p.observed_at))throw Error('AI_BYBIT_NATIVE_BASELINE_RECONCILIATION_REQUIRED');
  if(policy.provider!=='BYBIT'||policy.account_type!==a.account_mode||policy.policy_id!==a.policy_profile_id||policy.policy_version!==a.policy_version)throw Error('CURRENT_POLICY_REQUIRED');
  const personal=a.account_mode==='PERSONAL',instant=isHyroInstantRules(rules);
  if(!personal&&(!rules||rules.execution_account_id!==a.id||rules.customer_id!==a.customer_id||rules.policy_version!==a.policy_version||!rules.approved_by||!rules.approved_at||

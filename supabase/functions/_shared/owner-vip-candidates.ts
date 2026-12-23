@@ -46,7 +46,7 @@ export function ownerVipCandidates(o:ScannerObservation,now:number,q?:BybitBook)
    confirmedAt:o.closedAt,referenceEntry:b.close,confirmationBoundary:boundary,stop:x.stop,tp1:x.target,tp2:x.target,
    management:{kind:'FULL_TARGET',tp1Fraction:1,breakEvenAfterTp1:false},atr:x.atr,maxHoldBars:hold[frame],
    entryExpiresAt:o.closedAt+300000,setupFamily:method,
-   thesis:'Owner demo test of '+methodLabel(method)+' on a closed '+frame+' bar with a fixed structural stop and objective.',
+   thesis:methodLabel(method)+' on a closed '+frame+' bar with a fixed structural stop and objective.',
    invalidationReason:'Loss of the trigger half, stale quote, invalid bracket or insufficient net reward prevents entry.',
    evidence:{trigger:method,ownerTrial:'vip-demo/v1',spacingModel:'lab-structure/v1',atr:x.atr,sourceClose:o.closedAt,
     regime:x.regime,session:x.session,targetSource:x.targetSource,levelsChangedForEligibility:false}});

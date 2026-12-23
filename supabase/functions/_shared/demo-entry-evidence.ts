@@ -12,13 +12,40 @@ async function hasInterveningDispatch(db:any,account:any,observedAt:string) {
   return data.length>0;
 }
 
+// The high-water tracker is sticky after a missed heartbeat. Only a signed,
+// healthy observation for the exact approved sandbox can proceed to native
+// ledger reconciliation. Never clear the gap or call it continuous history.
+export function ownerObservationAfterGap(a:any,approval:unknown,t:any,p:any,now=Date.now()){
+  if(t?.continuity_state!=='GAP_RECONCILIATION_REQUIRED'||!aiDemoSignalMirrorScope(a,approval,now))return false;
+  const at=Date.parse(p?.observed_at),reads=p?.account_state?.native_reads;
+  return !!a.id&&!!a.customer_id&&!!a.account_id&&!!a.execution_instance_id&&!!a.credential_ref&&
+    p?.monitor_status==='healthy'&&p.customer_id===a.customer_id&&p.account_id===a.account_id&&
+    p.execution_instance_id===a.execution_instance_id&&p.credential_ref===a.credential_ref&&
+    p.provider===a.provider&&p.environment===a.environment&&reads?.positions===true&&reads.orders===true&&
+    t.execution_account_id===a.id&&t.customer_id===a.customer_id&&t.currency==='USDT'&&t.reset_timezone==='UTC'&&
+    at<=now&&now-at<60000&&Date.parse(t.last_observed_at)===at&&t.tracking_day===new Date(at).toISOString().slice(0,10)&&
+    [t.last_balance,t.last_equity].every(n=>Number.isFinite(Number(n))&&Number(n)>0);
+}
+export function trackingCanReconcile(a:any,approval:unknown,result:any,now=Date.now()){
+  return result?.state==='READY'||(result?.state==='GAP_RECONCILIATION_REQUIRED'&&
+    ownerObservationAfterGap(a,approval,result.tracking,result.proof,now));
+}
+// deriveCryptoAiNativeLedger still verifies identity, baseline, archive and
+// balance. On a gap require this exact proof's complete archive as well.
+export function acceptsEntryTracking(a:any,approval:unknown,t:any,p:any,native:any,now:number){
+  return t?.continuity_state==='OBSERVED'||(ownerObservationAfterGap(a,approval,t,p,now)&&
+    native?.archivedLedger?.projection?.state==='READY'&&
+    Date.parse(native.historyThrough)===Date.parse(p.observed_at)&&
+    Date.parse(native.archivedLedger.projection.through)===Date.parse(p.observed_at));
+}
+
 /** Refresh at most once before the durable decision. Never initialize/reset a
  * ledger, retry a continuity or policy block, or resubmit an existing job. */
 export async function currentEntryTracking(db:any,account:any,approval:unknown,refresh=refreshConfirmedEntryProvider) {
   let refreshed=false;
   for(;;){
     const result=await db.rpc('track_current_provider_risk',{p_customer:account.customer_id,p_account:account.id});
-    if(!result.error&&result.data?.state==='READY'){
+    if(!result.error&&trackingCanReconcile(account,approval,result.data)){
       if(!aiDemoSignalMirrorScope(account,approval)||
          !await hasInterveningDispatch(db,account,result.data.proof?.observed_at))return result;
       if(refreshed)throw Error('AI_DEMO_POST_DISPATCH_OBSERVATION_REQUIRED');

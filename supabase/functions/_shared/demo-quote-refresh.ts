@@ -1,3 +1,4 @@
+import {trackingCanReconcile} from './demo-entry-evidence.ts';
 import {waitForOwnerDemoMonitor} from './owner-demo-monitor-wait.ts';
 import {refreshConfirmedEntryProvider} from './confirmed-entry-provider-refresh.ts';
 import type {AiExecutionAdmission} from './ai-execution-admission.ts';
@@ -73,8 +74,9 @@ export async function freshDemoObservation(db:any,x:any,first:AiExecutionAdmissi
   const {data,error}=await read();
   if(error)return false;
   const at=Date.parse(data?.proof?.observed_at);
-  if(data?.state==='READY'&&at!==prior)return usable(at,clock());
-  if(data?.state!=='READY'&&data?.state!=='CURRENT_FINANCIAL_OBSERVATION_REQUIRED')return false;
+  const ready=trackingCanReconcile(a,x.ai_demo_signal_mirror,data,clock());
+  if(ready&&at!==prior)return usable(at,clock());
+  if(!ready&&data?.state!=='CURRENT_FINANCIAL_OBSERVATION_REQUIRED')return false;
  }
  if(!a.account_id||!a.execution_instance_id||!demoQuoteMayRefresh(x,first,clock()))return false;
  const deadline=Math.min(budgetEnd,start+7000,
@@ -88,7 +90,7 @@ export async function freshDemoObservation(db:any,x:any,first:AiExecutionAdmissi
   Error('SCOPED_PROVIDER_OBSERVATION_UNAVAILABLE'),clock,sleep);
  if(clock()>=deadline||!demoQuoteMayRefresh(x,first,clock()))return false;
  const {data,error}=await read(),now=clock();
- return !error&&data?.state==='READY'&&now<deadline&&usable(Date.parse(data.proof?.observed_at),now);
+ return !error&&trackingCanReconcile(a,x.ai_demo_signal_mirror,data,now)&&now<deadline&&usable(Date.parse(data.proof?.observed_at),now);
 }
 
 /** Before claiming an execution only, allow one new source read if the

@@ -1,5 +1,9 @@
 # Mission 1 experiment registry
 
+## 2026-12-23 — Owner mirror delivery and attribution
+
+[Checks and next review](../releases/OWNER-MIRROR-DELIVERY.md). Recheck the first natural opening on both private sandboxes. Measure time to provider request separately from fill time, verify native protection and preserve all declines. No new strategy, holdout work or live activation.
+
 ## 2026-12-23 — Independent owner rules and Bybit read recovery
 
 [Protocol, controls and next checks](../releases/OWNER-RULE-REVIEW.md). Forward comparison uses the recorded model verdict, actual quotes and unchanged cost floor. The original three families retain their approval path. No revision to the frozen evaluation.
