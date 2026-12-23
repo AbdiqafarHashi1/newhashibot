@@ -3,11 +3,50 @@ import assert from 'node:assert/strict';
 import {
   aiNativeLedgerRetentionFloor, nextAiNativeLedgerWindow, normalizeAiNativeLedgerEvents, parseAiNativeLedgerArchive,
   readAiNativeLedgerWindow, syncAiCryptoNativeLedgerArchive, maintainAiCryptoNativeLedgerArchive, AI_NATIVE_LEDGER_MAINTENANCE_MS, type AiNativeLedgerArchive, type AiNativeLedgerDatabase,
-  type AiNativeLedgerScope,
+  type AiNativeLedgerScope, createAiCryptoNativeGet,
 } from '../../supabase/functions/_shared/ai-native-ledger-archive.ts';
 import { deriveCryptoAiNativeLedger, type AiCryptoNativeInputs } from '../../supabase/functions/_shared/crypto-ai-objective-evidence.ts';
 
 const DAY = 86_400_000;
+async function incomeRead(raw:string,owner=true,environment='testnet',mode='PERSONAL',path='/fapi/v1/income'){
+  let grantReads=0;
+  const db:AiNativeLedgerDatabase={rpc:async(name,args)=>{
+    if(name==='resolve_execution_account_credentials')return {data:{api_key:'fixture',api_secret:'fixture'}};
+    assert.equal(name,'admin_ai_demo_signal_mirror_status');
+    assert.deepEqual(args,{p_actor:'owner',p_account:'demo'});
+    grantReads++;
+    return {data:{eligible:owner,enabled:owner,configured:owner,mode:'SAMPLE_ALL_PUBLISHED'}};
+  }};
+  const fake=async(url:any,init?:RequestInit)=>{
+    assert.equal(init?.method,'GET');
+    assert.equal(new URL(url).pathname,path);
+    return new Response(raw);
+  };
+  const get=await createAiCryptoNativeGet(db,{id:'demo',customer_id:'owner',provider:'binance',environment,account_mode:mode},fake);
+  const rows=await get(path) as any[];
+  return {rows,grantReads};
+}
+test('owned testnet income preserves exact oversized transaction numbers and safe archive representations',async()=>{
+  const {rows,grantReads}=await incomeRead('[{"tranId":9007199254740992,"info":"\\"tranId\\":400","nested":{"tranId":4}},{"tranId":9007199254740993},{"tranId":14},{"tranId":"015"},{"tranId":-9223372036854775808}]');
+  assert.equal(grantReads,1);
+  assert.deepEqual(rows.map(x=>x.tranId),['9007199254740992','9007199254740993',14,'015','-9223372036854775808']);
+  assert.equal(rows[0].nested.tranId,4);
+  const cash=rows.map(r=>({...r,asset:'USDT',income:'-0.05',incomeType:'FUNDING_FEE',time:1000}));
+  const events=(input:any[])=>normalizeAiNativeLedgerEvents('BINANCE',input,[],new Date(0).toISOString(),new Date(2000).toISOString());
+  assert.equal(events([...cash,cash[0]]).length,5);
+  assert.throws(()=>events([...cash,{...cash[0],income:'1'}]),/CONFLICTING/);
+  assert.throws(()=>events([{...cash[0],tranId:9007199254740992}]),/NATIVE_ID_REQUIRED/);
+});
+test('ID recovery requires the specific account, grant, endpoint and raw integer token',async()=>{
+  const raw='[{"tranId":9007199254740993}]';
+  await assert.rejects(incomeRead(raw,false),/NATIVE_ID_REQUIRED/);
+  await assert.rejects(incomeRead(raw,true,'testnet','FUNDED'),/NATIVE_ID_REQUIRED/);
+  for(const data of ['[{"tranId":1.23}]','[{"tranId":1e25}]','[{"tranId":2,"tranId":9007199254740993}]'])
+    await assert.rejects(incomeRead(data),/EXACT_ID_REQUIRED|CONFLICTING/);
+  for(const x of [await incomeRead('[{"tranId":123}]'),await incomeRead(raw,true,'live'),await incomeRead(raw,true,'testnet','PERSONAL','/fapi/v1/userTrades')]){
+    assert.equal(x.grantReads,0);assert.equal(typeof x.rows[0].tranId,'number');
+  }
+});
 const iso = (v: number) => new Date(v).toISOString();
 function fixture(provider: 'BINANCE' | 'BYBIT' = 'BYBIT', ageDays = 1) {
   const now = Date.now(), through = iso(now - 1000), baselineAt = iso(now - ageDays * DAY);

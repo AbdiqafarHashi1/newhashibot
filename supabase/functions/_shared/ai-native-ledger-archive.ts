@@ -167,6 +167,47 @@ export function normalizeAiNativeLedgerEvents(provider: 'BINANCE' | 'BYBIT', tra
   return [...events.values()].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.kind.localeCompare(b.kind) || a.nativeId.localeCompare(b.nativeId));
 }
 
+// The income endpoint returns integer IDs as JSON numbers. An unsafe Number
+// cannot be turned back into an ID. Read the original integer token instead.
+// Do not change the representation of safe IDs already stored in the archive.
+async function testnetIncome(raw: string, db: AiNativeLedgerDatabase, account: JsonObject) {
+  const rows = JSON.parse(raw);
+  if (!Array.isArray(rows) || !rows.some(row => typeof row?.tranId === 'number' && !Number.isSafeInteger(row.tranId))) return rows;
+  if (account.account_mode !== 'PERSONAL' || !account.id || !account.customer_id)
+    throw Error('AI_NATIVE_LEDGER_NATIVE_ID_REQUIRED');
+  const grant = await db.rpc('admin_ai_demo_signal_mirror_status', { p_actor: account.customer_id, p_account: account.id });
+  const status = grant.data as JsonObject | null;
+  if (grant.error || status?.eligible !== true || status.configured !== true || status.enabled !== true ||
+      status.mode !== 'SAMPLE_ALL_PUBLISHED') throw Error('AI_NATIVE_LEDGER_NATIVE_ID_REQUIRED');
+
+  // Tokenize already valid JSON so quoted text cannot masquerade as a key.
+  // This works on runtimes without JSON.parse reviver source context too.
+  const tokens = /"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[^\s]/g;
+  let depth = 0, rowIndex = -1, seen = false;
+  for (let part; (part = tokens.exec(raw));) {
+    const token = part[0];
+    if (token === '[' || token === '{') {
+      if (++depth === 2) { rowIndex++; seen = false; }
+    } else if (token === ']' || token === '}') {
+      depth--;
+    } else if (depth === 2 && token[0] === '"' && JSON.parse(token) === 'tranId' && /^\s*:/.test(raw.slice(tokens.lastIndex))) {
+      if (seen) throw Error('AI_NATIVE_LEDGER_CONFLICTING_NATIVE_EVENT');
+      seen = true;
+      tokens.exec(raw); // colon
+      const id = tokens.exec(raw)?.[0];
+      const row = rows[rowIndex];
+      if (typeof row?.tranId !== 'number') {
+        if (typeof row?.tranId !== 'string' || !row.tranId.trim()) throw Error('AI_NATIVE_LEDGER_NATIVE_ID_REQUIRED');
+        continue;
+      }
+      if (!id || id.length > 240 || !/^-?(0|[1-9]\d*)$/.test(id) || Number(id) !== row.tranId)
+        throw Error('AI_NATIVE_LEDGER_EXACT_ID_REQUIRED');
+      if (!Number.isSafeInteger(row.tranId)) row.tranId = id;
+    }
+  }
+  return rows;
+}
+
 export async function createAiCryptoNativeGet(db: AiNativeLedgerDatabase, account: JsonObject, request: typeof fetch = fetch): Promise<AiCryptoNativeGet> {
   const provider = String(account.provider).toLowerCase();
   if (!['binance', 'bybit'].includes(provider)) throw Error('AI_NATIVE_LEDGER_PROVIDER_REQUIRED');
@@ -189,7 +230,8 @@ export async function createAiCryptoNativeGet(db: AiNativeLedgerDatabase, accoun
     }
     const response = await request(`${base}${path}?${query}`, { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(Math.max(1, Math.min(8000, timeoutMs))), headers });
     if (!response.ok) throw Error('AI_CRYPTO_NATIVE_READ_UNAVAILABLE');
-    const body = await response.json();
+    const body = provider === 'binance' && String(account.environment).toLowerCase() === 'testnet' && path === '/fapi/v1/income'
+      ? await testnetIncome(await response.text(), db, account) : await response.json();
     if (provider === 'bybit') {
       if (!body || body.retCode !== 0 || !body.result) throw Error('AI_BYBIT_NATIVE_READ_REJECTED');
       return { ...body.result, __observedTime: body.time };
