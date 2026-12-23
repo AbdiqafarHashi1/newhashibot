@@ -1,3 +1,4 @@
+import {bybitReadAttempts} from './bybit-demo-read.ts';
 export type BybitEnvironment = "demo" | "testnet" | "live";
 export type EnvReader = (name: string) => string | undefined;
 
@@ -69,13 +70,16 @@ export async function bybitV5Call(input:{
  const url=resolveBybitBaseUrl(input.environment,()=>undefined);
  const query=normalizedQuery(input.params??{});
  const body=input.method==='POST'?JSON.stringify(input.body??{}):undefined;
+ const {response,receipt}=await bybitReadAttempts(input.method,input.environment,8000,async timeout=>{
  const timestamp=String(Date.now()),recvWindow='5000';
  const {signature}=await signBybitV5Get({timestamp,apiKey:input.apiKey,apiSecret:input.apiSecret,recvWindow,query:body??query});
  const response=await request(url+input.path+(input.method==='GET'&&query?'?'+query:''),{
-  method:input.method,body,redirect:'error',signal:AbortSignal.timeout(8000),
+  method:input.method,body,redirect:'error',signal:AbortSignal.timeout(timeout),
   headers:{'Content-Type':'application/json','X-BAPI-API-KEY':input.apiKey,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':recvWindow,'X-BAPI-SIGN':signature},
  });
  const receipt=await response.json().catch(()=>null);
+ return {response,receipt,code:receipt?.retCode};
+ });
  if(!response.ok||receipt?.retCode!==0||receipt.result==null)throw Error(classifyBybitFailure(response.status,receipt?.retCode,receipt?.retMsg).blocker);
  return receipt.result;
 }

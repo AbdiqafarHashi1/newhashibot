@@ -46,7 +46,7 @@ const capture=(methods:number):PaperCapture=>({methods,proposed:0,inserted:null,
 export interface StrategyGptPass {
  status:'OFF'|'HELD'|'COMPLETE';reason?:string;created:number;confirmed:number;candidates:number;candles:number;
  binanceRecovery?:{checked:number;patterns:number;prioritized:number;status:string};
- market?:{ownerVip?:{methods:number;crypto:boolean;forex:boolean;raw:number;priced:number;reviewed:number;created:number;expired:number;booksMissing:number};paper?:ReturnType<typeof auditPaperModes>&{primary:PaperCapture;shadow:PaperCapture};calls:Record<string,number>;limit:string|null;sharedQuotes:number;priceChecks:number;recovered:number};
+ market?:{ownerVip?:{methods:number;crypto:boolean;forex:boolean;raw:number;priced:number;reviewed:number;independent:boolean;qualified:number;localHolds:number;created:number;expired:number;booksMissing:number};paper?:ReturnType<typeof auditPaperModes>&{primary:PaperCapture;shadow:PaperCapture};calls:Record<string,number>;limit:string|null;sharedQuotes:number;priceChecks:number;recovered:number};
  coverage:{requested:number;available:number;failed:string[];feeds?:{crypto:number;forex:number;zeroAtr:string[]}};
  holds:Record<string,number>;context:{state:string;reason?:string;paidAttempted?:boolean};
 }
@@ -108,10 +108,13 @@ function signalScopes(scopes:readonly AiConsumerScope[],runtime:SignalRuntimeSet
 /** Build a truthful rule-origin plan. The paid provenance identifies the cached
  * context review; the separate candidate hash identifies who fixed the levels. */
 export async function strategyOpportunityPlan(c:StrategyCandidate,o:ScannerObservation,admission:StrategyAdmission,
- run:ContextRun,review:{reason:string;rank:number},program:AiOpportunityPolicy,catalog:AiConsumerCatalog,createdAt:number):Promise<AiOpportunityPlan>{
+ run:ContextRun|undefined,review:{reason:string;rank:number;decision?:'APPROVE'|'HOLD'},program:AiOpportunityPolicy,catalog:AiConsumerCatalog,createdAt:number,rule=false):Promise<AiOpportunityPlan>{
  if(!admission.eligible||admission.entryLow===null||admission.entryHigh===null)throw Error('STRATEGY_ADMISSION_REQUIRED');
- const response=run.response,sign=c.side==='buy'?1:-1;
- const expiresAt=Math.min(c.entryExpiresAt,Date.parse(run.input.contextExpiresAt));
+ if(rule?(!ownerMethod(c.strategyId)||program.mode!=='PUBLISH'||!review.decision||c.evidence.ownerTrial!=='vip-demo/v1'):
+    !run||review.decision==='HOLD')throw Error('STRATEGY_AUTHORITY_INVALID');
+ const response=run?.response,sign=c.side==='buy'?1:-1;
+ const expiresAt=rule?c.entryExpiresAt:Math.min(c.entryExpiresAt,Date.parse(run!.input.contextExpiresAt));
+ const candidateHash=await strategyCandidateHash(c);
  const exit=intradayExit(c,admission),fraction=exit.management.tp1Fraction;
  const reward=sign*(exit.tp1*fraction+exit.tp2*(1-fraction)-c.referenceEntry)/Math.abs(c.referenceEntry-c.stop);
  const plan:AiOpportunityPlan={schema:'ai-opportunity-plan/v1',origin:'STRATEGY_GPT',id:crypto.randomUUID(),policyVersion:program.version,
@@ -119,18 +122,20 @@ export async function strategyOpportunityPlan(c:StrategyCandidate,o:ScannerObser
   source:{...c.source,instrumentType:c.source.source===BYBIT_SOURCE||c.source.source==='BINANCE_USDM_KLINES'?'USDT_PERPETUAL':c.market==='forex'?'FOREX_CFD':'SPOT',observationId:c.observationId,closedAt:iso(c.confirmedAt)},
   confirmation:{kind:'CLOSED_CANDLE',operator:c.side==='buy'?'ABOVE':'BELOW',price:c.referenceEntry},
   decision:{schema:c.source.source===BYBIT_SOURCE?'bybit-decision/v1':'strategy-gpt-decision/v1',entryKind:'IMMEDIATE',
-   rank:Math.min(6,Math.max(1,review.rank)),rankReason:review.reason.slice(0,400),rewardR:reward,maxSpreadBps:10,maxFundingBps:30,
+   rank:rule?6:Math.min(6,Math.max(1,review.rank)),rankReason:rule?'OWNER_RULE_DEMO':review.reason.slice(0,400),rewardR:reward,maxSpreadBps:10,maxFundingBps:30,
    confirmedClose:c.referenceEntry,rankExpiresAt:iso(expiresAt)},
   entry:{kind:'CURRENT_QUOTE',maxChaseR:1},stop:c.stop,...exit,
   expiresAt:iso(expiresAt),maxHoldBars:c.maxHoldBars,setupFamily:c.setupFamily,thesis:c.thesis,
   invalidationReason:c.invalidationReason,evidenceIds:[o.id],
   consumerProfile:{schema:AI_CONSUMER_PROFILE_BINDING_SCHEMA,revision:catalog.revision,profileIds:[c.market==='crypto'?'SIGNAL_CRYPTO':'SIGNAL_FOREX']},
-  collaboration:{schema:'strategy-gpt-collaboration/v1',candidateKey:c.id,candidateHash:await strategyCandidateHash(c),strategyId:c.strategyId,
-   strategyVersion:c.version,contextRunId:run.id,contextAsOf:run.input.asOf,contextExpiresAt:run.input.contextExpiresAt,
-   contextDecision:'APPROVE',contextReason:review.reason,candidateCreatedAt:iso(createdAt),confirmationBoundary:c.confirmationBoundary,entryLow:admission.entryLow,entryHigh:admission.entryHigh},
-  provenance:{generationId:response.generationId,requestKey:response.requestKey,responseId:response.responseId,provider:'openai',
-   model:response.model,promptVersion:response.promptVersion,policyHash:await aiOpportunityHash(program),sourceHash:await aiOpportunityHash(o),
-   inputHash:run.input_hash,generatedAt:response.generatedAt,planHash:''}};
+  collaboration:{schema:rule?'owner-rule/v1':'strategy-gpt-collaboration/v1',candidateKey:c.id,candidateHash,strategyId:c.strategyId,
+   strategyVersion:c.version,contextRunId:run?.id??null,contextAsOf:run?.input.asOf??null,contextExpiresAt:run?.input.contextExpiresAt??null,
+   contextDecision:rule?(run?review.decision!:'MISSING'):'APPROVE',contextReason:review.reason,candidateCreatedAt:iso(createdAt),confirmationBoundary:c.confirmationBoundary,entryLow:admission.entryLow,entryHigh:admission.entryHigh},
+  provenance:{...(rule?{generationId:null,requestKey:'owner-rule:'+candidateHash,responseId:null,provider:'owner-rule' as const,
+   model:null,promptVersion:'owner-rule/v1',inputHash:candidateHash,generatedAt:iso(createdAt)}:
+   {generationId:response!.generationId,requestKey:response!.requestKey,responseId:response!.responseId,provider:'openai' as const,
+    model:response!.model,promptVersion:response!.promptVersion,inputHash:run!.input_hash,generatedAt:response!.generatedAt}),
+   policyHash:await aiOpportunityHash(program),sourceHash:await aiOpportunityHash(o),planHash:''}};
  plan.provenance.planHash=await aiOpportunityHash(plan);
  if(!await verifyAiOpportunityPlanHash(plan))throw Error('STRATEGY_PLAN_HASH_INVALID');
  return plan;
@@ -338,17 +343,19 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   for(const item of items){
    const {observation:o,context}=item;let c=item.candidate,review=item.review;
    let admission=heldAdmission('STRATEGY_QUOTE_UNAVAILABLE'),book:BybitBook|undefined,quote:StrategyQuote|undefined,policy:StrategyAdmissionPolicy|undefined;
-   if(review.decision==='APPROVE')demo.start(c);
+
    const createdAt=clock();
    const trial=ownerMethod(c.strategyId)?stats.ownerVip:undefined;
    if(ownerMethod(c.strategyId)&&(!trial?.[c.market]||createdAt>=c.confirmedAt+90000)){
     if(trial)trial.expired++;hold('OWNER_DEMO_SCOPE_OR_FRESHNESS_REQUIRED');continue;
    }
+   const independent=trial?.independent===true;
+   if(independent||review.decision==='APPROVE')demo.start(c);
    try{
     if(c.source.source===BYBIT_SOURCE){
      // Only comparison reads can share a very recent same-pass quote.
      const prior=books.get(c.sourceSymbol);
-     if(!second&&!recheck&&review.decision!=='APPROVE'&&prior&&prior.at>=c.confirmedAt&&createdAt>=prior.at&&createdAt-prior.at<=1000){
+     if(!independent&&!second&&!recheck&&review.decision!=='APPROVE'&&prior&&prior.at>=c.confirmedAt&&createdAt>=prior.at&&createdAt-prior.at<=1000){
       book=prior;stats.sharedQuotes++;
      }else{
       book=await reader.bybit.quote(c.sourceSymbol,true);books.set(c.sourceSymbol,book);
@@ -399,11 +406,11 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     ?{schema:'crypto-signal-confirmation/v1',contextDecision:review.decision,
       reasons:cryptoSignalConfirmation(c,o.bars,admission)}:null;
    if(confirmation&&reversal&&!pressure)confirmation.reasons.push('CRYPTO_CONFIRMATION_HISTORY_REQUIRED');
-   const revisit=!!confirmation&&!confirmation.reasons.length&&needsReview&&!second&&review.decision==='APPROVE';
+   const revisit=!independent&&!!confirmation&&!confirmation.reasons.length&&needsReview&&!second&&review.decision==='APPROVE';
    if(revisit)confirmation.reasons.push(focus==='OPPOSED_SCALP'?'CRYPTO_SCALP_CURRENT_REVIEW_REQUIRED':
      focus==='FOUR_HOUR_PULLBACK'?'CRYPTO_SWING_CURRENT_REVIEW_REQUIRED':
      focus==='INSIDE_PULLBACK'?'CRYPTO_PULLBACK_CURRENT_REVIEW_REQUIRED':'CRYPTO_INTRADAY_CURRENT_REVIEW_REQUIRED');
-   if(confirmation?.reasons.length&&review.decision==='APPROVE'){
+   if(!independent&&confirmation?.reasons.length&&review.decision==='APPROVE'){
     review={...review,decision:'HOLD',reason:confirmation.reasons[0]};
    }
    // Compare the wider scalp before looking at outcomes. Keep the immutable
@@ -416,14 +423,24 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     if(admission.eligible)trial.priced++;
     if(review.decision==='APPROVE')trial.reviewed++;
    }
-   const preflight=admission.eligible&&review.decision==='APPROVE'&&book?await demo.snapshot(c,book,admission,policy!):null;
+   const qualified=independent&&admission.eligible&&!confirmation?.reasons.length&&!!book;
+   if(qualified)trial!.qualified++;
+   else if(independent&&admission.eligible)trial!.localHolds++;
+   const preflight=admission.eligible&&(independent?qualified:review.decision==='APPROVE')&&book?await demo.snapshot(c,book,admission,policy!):null;
    let record:any;
    try{record=await result(db.rpc('record_strategy_gpt_candidate',{p_candidate_key:c.id,p_candidate_hash:candidateHash,p_candidate:c,
-    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,...(preflight?{preflight}:{}),
+    p_candidate_canonical:canonicalAiValue(c),p_observation:o,p_observation_canonical:canonicalAiValue(o),p_admission:{...admission,marketEvidence:book??null,
+     ...(independent?{ownerRule:{schema:'owner-rule/v1',qualified,policyVersion:program.version,sourceUse:program.source_use,
+       gpt:context?review.decision:'MISSING',reasons:confirmation?.reasons??[]}}:{}),...(preflight?{preflight}:{}),
      ...(pressure?{intraday:{schema:'intraday-review/v1',pressure,needsReview,sameScan:second}}:{}),...(study?{widerScalp:study}:{}),...(confirmation?{confirmation}:{})},
     p_context_run_id:context?.id??null,p_context_decision:review.decision,p_context_reason:review.reason}),'STRATEGY_CANDIDATE_RECEIPT_FAILED');}
    catch(e){misses.push({candidate:c,reason:failCode(e)});hold(failCode(e));continue;}
    if(record?.opportunity_id)taken.add(c.sourceSymbol);
+   if(independent){
+    if(!qualified){admission.reasons.forEach(hold);confirmation?.reasons.forEach(hold);continue;}
+    if(record?.candidate_key!==c.id||record?.candidate_hash!==candidateHash||record?.context_decision!==review.decision||
+       record?.context_reason!==review.reason){hold('OWNER_RULE_RECEIPT_MISMATCH');continue;}
+   }
    if(!admission.eligible){
     admission.reasons.forEach(hold);
     if(!second&&!recheck&&book&&quote&&context&&review.decision==='APPROVE'&&item.review.decision==='APPROVE'&&
@@ -439,7 +456,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
       recoverableScalpSpread(c,admission,confirmation.reasons)&&!checks.has(c.sourceSymbol)){
     checks.set(c.sourceSymbol,{item,first:admission,hash:candidateHash,tick:quote.tickSize,at:quote.observedAt,spreadHold:confirmation.reasons[0]});
    }
-   if(review.decision!=='APPROVE'||!context){
+   if(!independent&&(review.decision!=='APPROVE'||!context)){
     if(!second&&!recheck&&(item.review.decision!=='APPROVE'||revisit)&&record?.opportunity_id===null&&record.candidate_key===c.id&&
        record.candidate_hash===candidateHash&&(revisit||!confirmation?.reasons.length)&&quote&&book&&admission.entryPrice&&
        admission.modeledCostPerUnit&&clock()<c.confirmedAt+90000){
@@ -452,7 +469,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
    if((second||recheck||trial)&&clock()>=c.confirmedAt+90000){hold('STRATEGY_FRESH_REVIEW_LATE');continue;}
    if(record?.opportunity_id){hold('STRATEGY_CANDIDATE_ALREADY_ADMITTED');continue;}
    try{
-    const plan=await strategyOpportunityPlan(c,o,admission,context,review,program,catalog,createdAt);
+    const plan=await strategyOpportunityPlan(c,o,admission,context,review,program,catalog,createdAt,independent);
     const costProof:StrategyGptCostProof={schema:'strategy-gpt-cost-proof/v1',candidateHash,costEvidenceId:policy!.costEvidenceId,
      roundTripFeeBps:policy!.roundTripFeeBps,slippageBps:policy!.slippageBps,fundingBps:policy!.fundingBps,
      spreadReserveFraction:policy!.spreadReserveFraction,minimumNetRewardR:policy!.minimumNetRewardR};
@@ -544,7 +561,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     if(flags?.schema==='owner-vip-rule/v1'&&(flags.crypto===true||flags.forex===true)){
      ownerDemo=true;
      const metrics:NonNullable<typeof stats.ownerVip>={methods:methodIds.length,crypto:flags.crypto===true,forex:flags.forex===true,
-      raw:0,priced:0,reviewed:0,created:0,expired:0,booksMissing:0};
+      raw:0,priced:0,reviewed:0,independent:flags.authority==='owner-rule/v1',qualified:0,localHolds:0,created:0,expired:0,booksMissing:0};
      stats.ownerVip=metrics;
      const trials:typeof prepared=[];
      for(const chart of nativeCharts){
@@ -567,8 +584,9 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
       }
      }
      out.candidates+=trials.length;
-     trials.sort((a,b)=>Number(b.review.decision==='APPROVE')-Number(a.review.decision==='APPROVE')||
-       priority(a.candidate)-priority(b.candidate)||rank(a)-rank(b)||
+     // The order in which rules compete for a symbol must be independent of GPT.
+     trials.sort((a,b)=>(metrics.independent?0:Number(b.review.decision==='APPROVE')-Number(a.review.decision==='APPROVE'))||
+       priority(a.candidate)-priority(b.candidate)||(metrics.independent?0:rank(a)-rank(b))||
        costHeadroomBps(b.candidate)-costHeadroomBps(a.candidate)||a.candidate.id.localeCompare(b.candidate.id));
      await assess(trials);
      await execution.join();

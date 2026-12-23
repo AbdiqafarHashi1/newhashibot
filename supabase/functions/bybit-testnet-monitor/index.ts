@@ -188,7 +188,7 @@ function bybitBaseUrl(): string {
   return base;
 }
 
-async function bybitRequest<T>(credential: EdgeProviderCredential, path: string, params: Record<string, string | number | boolean> = {}): Promise<T> {
+async function bybitRequest<T>(credential: EdgeProviderCredential, path: string, params: Record<string, string | number | boolean> = {}, onRetry?:()=>void): Promise<T> {
   const { apiKey, apiSecret } = credential;
   if (!apiKey || !apiSecret) throw new Error(`Bybit API credentials are required for ${bybitEnvironment()}`);
   const recvWindow = 5000;
@@ -198,7 +198,7 @@ async function bybitRequest<T>(credential: EdgeProviderCredential, path: string,
     const signature = await hmacSha256Hex(apiSecret, `${timestamp}${apiKey}${recvWindow}${query}`);
     return {url: `${bybitBaseUrl()}${path}${query ? `?${query}` : ""}`,
       headers: { "X-BAPI-API-KEY": apiKey, "X-BAPI-TIMESTAMP": timestamp, "X-BAPI-RECV-WINDOW": String(recvWindow), "X-BAPI-SIGN": signature, "X-BAPI-SIGN-TYPE": "2" }};
-  });
+  },fetch,onRetry);
   const data = parseBybitReply<T>(res, text, path);
   return freshBybitResult(data);
 }
@@ -427,7 +427,10 @@ async function monitorBybit(supabase: SupabaseClient, payload: Json, ownership: 
   }
 
   try {
-    const readNative=(path:string,params:Record<string,string|number|boolean>)=>bybitRequest<Json>(credential,path,params);
+    stats.demo_snapshot_retries=0;
+    const readNative=(path:string,params:Record<string,string|number|boolean>)=>bybitRequest<Json>(credential,path,params,()=>{
+      stats.demo_snapshot_retries=Number(stats.demo_snapshot_retries)+1;
+    });
     let nativeObservation=await withStage(stageTimings, "provider_snapshot", startedMs, ()=>readBybitAccountObservation(readNative));
     let {wallet,positions:positionList,orders:orderList,observedAt:snapshotObservedAt}=nativeObservation;
     let activePositions=positionList.filter(p=>Math.abs(Number(p.size??0))>0);

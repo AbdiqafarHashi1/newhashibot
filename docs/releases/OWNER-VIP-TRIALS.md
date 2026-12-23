@@ -1,5 +1,7 @@
 # Private VIP testing of 26 named rule methods
 
+The [independent owner rule extension](OWNER-RULE-REVIEW.md) supersedes the model approval requirement below for newly marked demo trials.
+
 ## Owner scope · 2026-12-23
 
 The owner authorized new qualified signals from the 15 control detectors and 11 challengers in the private VIP rooms and the approved personal demo mirrors. This extends the paper-only release. The paper arms remain for comparison. The three standard strategy families remain active. No approval for live accounts, customers, Free sampling, past entries, forced trades, additional review calls or a change in risk or budget.

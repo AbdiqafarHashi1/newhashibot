@@ -1,3 +1,4 @@
+import {bybitReadAttempts} from './bybit-demo-read.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {currentEntryTracking} from './demo-entry-evidence.ts';
 import {verifiedBybitRead} from './bybit-signed-settings.ts';
@@ -113,9 +114,14 @@ export async function readBybitDemoPolicyInputs(db:any,a:any,symbol:string,reque
  if(a.provider!=='bybit'||!['demo','live'].includes(a.environment)||!/^[A-Z0-9]{3,32}$/.test(symbol))throw Error('BYBIT_DEMO_SCOPE_REQUIRED');
  const secret=await db.rpc('resolve_execution_account_credentials',{p_customer_id:a.customer_id,p_provider:'bybit',p_account_id:a.account_id,p_execution_instance_id:a.execution_instance_id,p_credential_ref:a.credential_ref});
  const row=Array.isArray(secret.data)?secret.data[0]:secret.data;if(secret.error||!row?.api_key||!row?.api_secret)throw Error('OWNED_BYBIT_CREDENTIAL_REQUIRED');const credential={apiKey:row.api_key,apiSecret:row.api_secret};
- const get=async(path:string,params:Record<string,string>)=>{const query=normalizedQuery(params),timestamp=String(Date.now()),recvWindow='5000';const signed=await signBybitV5Get({timestamp,apiKey:credential.apiKey,apiSecret:credential.apiSecret,recvWindow,query});
-  const response=await request(`${providerEnvironmentContract("bybit",a.environment).baseUrl}${path}${query?'?'+query:''}`,{method:'GET',redirect:'error',signal:AbortSignal.timeout(8000),headers:{'X-BAPI-API-KEY':credential.apiKey,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':recvWindow,'X-BAPI-SIGN':signed.signature}});
-  if(!response.ok)throw Error('BYBIT_DEMO_POLICY_READ_UNAVAILABLE');const body=await response.json();if(body.retCode!==0||!body.result)throw Error('BYBIT_DEMO_POLICY_READ_REJECTED');return verifiedBybitRead<Record<string,unknown>>(path,a.environment,body,response.headers,Number(timestamp));
+ const get=async(path:string,params:Record<string,string>)=>{
+  const {response,body,timestamp}=await bybitReadAttempts('GET',a.environment,8000,async timeout=>{
+  const query=normalizedQuery(params),timestamp=String(Date.now()),recvWindow='5000';const signed=await signBybitV5Get({timestamp,apiKey:credential.apiKey,apiSecret:credential.apiSecret,recvWindow,query});
+  const response=await request(`${providerEnvironmentContract("bybit",a.environment).baseUrl}${path}${query?'?'+query:''}`,{method:'GET',redirect:'error',signal:AbortSignal.timeout(timeout),headers:{'X-BAPI-API-KEY':credential.apiKey,'X-BAPI-TIMESTAMP':timestamp,'X-BAPI-RECV-WINDOW':recvWindow,'X-BAPI-SIGN':signed.signature}});
+  const body=await response.json().catch(()=>null);
+  return {response,body,timestamp,code:body?.retCode};
+  });
+  if(!response.ok)throw Error('BYBIT_DEMO_POLICY_READ_UNAVAILABLE');if(body?.retCode!==0||!body.result)throw Error('BYBIT_DEMO_POLICY_READ_REJECTED');return verifiedBybitRead<Record<string,unknown>>(path,a.environment,body,response.headers,Number(timestamp));
  };
  const [instruments,positions,accountInfo]=await Promise.all([
   get('/v5/market/instruments-info',{category:'linear',symbol}),

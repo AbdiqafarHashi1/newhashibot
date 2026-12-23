@@ -70,7 +70,7 @@ export function renderAiOpportunity(payload:any,audience:string,now=Date.now()):
  if(e.type==='ACTIVE')return [
   `<b>${p.side==='buy'?'🟢':'🔴'} ${symbol} — ${side}</b>`,
   `✅ CONFIRMED · ${esc(p.track)} · ${esc(p.timeframe)}`,
-  ...(trial&&ownerMethod(p.setupFamily)?['🧪 '+esc(methodLabel(p.setupFamily))+' · demo only']:
+  ...(trial&&ownerMethod(p.setupFamily)?['🧪 '+esc(methodLabel(p.setupFamily))+(p.collaboration?.schema==='owner-rule/v1'?' · rule demo':' · demo only')]:
    p.origin==='STRATEGY_GPT'?['🧠 Strategy + GPT']:[]),
   ...(audience==='free'?['Selected free signal']:[]),'',
   `📍 Entry reference: ${level(s.entryPrice!)}`,`🛑 SL: ${level(p.stop)}`,...targets,'',

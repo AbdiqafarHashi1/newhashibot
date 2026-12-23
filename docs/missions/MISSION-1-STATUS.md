@@ -1,4 +1,8 @@
 
+## 2026-12-23 — Independent owner rules and Bybit read recovery
+
+[Protocol, controls and next checks](../releases/OWNER-RULE-REVIEW.md). Forward comparison uses the recorded model verdict, actual quotes and unchanged cost floor. The original three families retain their approval path. No revision to the frozen evaluation.
+
 ## 2026-12-23 — Owner VIP and demo testing
 
 [Trial scope and next verification](../releases/OWNER-VIP-TRIALS.md) extend the 26 paper detectors to newly qualified owner-only VIP openings and approved personal demo mirrors. The two paper arms remain separate. No holdout selection, customer activation, real-money permission or performance claim.
