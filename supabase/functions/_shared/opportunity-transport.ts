@@ -16,6 +16,7 @@ export class PublicMarketQueue{
  private probe:Promise<void>|null=null;
  private bybitBackup=false;
  private backupSucceeded=false;
+ private candlePauseUntil=0;
  private nextCandleRead=0;
  private candleSpacing=0;
  /** On busy rollovers spread public discovery reads over the scan.
@@ -62,6 +63,17 @@ export class PublicMarketQueue{
      const slot=Math.max(now,this.nextCandleRead);
      this.nextCandleRead=slot+this.candleSpacing;
      if(slot>now)await this.wait(slot-now);
+     // Reassign already queued reads to distinct slots after a budget warning.
+     // Otherwise several waiting requests would restart at the same instant.
+     while(this.clock()<this.candlePauseUntil){
+      const resume=Math.max(this.nextCandleRead,this.candlePauseUntil);
+      this.nextCandleRead=resume+this.candleSpacing;
+      const before=this.clock();
+      if(resume>before){
+       await this.wait(resume-before);
+       if(this.clock()<=before)throw Error('MARKET_CLOCK_STALLED');
+      }
+     }
     }
     await this.token(weight);
     const backup=this.venue==='BYBIT'&&this.bybitBackup;
@@ -84,6 +96,17 @@ export class PublicMarketQueue{
       const denied=[403,418,451].includes(res.status);
       this.failed(denied?'MARKET_ACCESS_DENIED':'MARKET_RATE_LIMIT',Math.max(this.clock()+(denied?600000:60000),Number.isSafeInteger(until)?until:0,Number.isSafeInteger(reset)?reset:0));
       throw Error('MARKET_PUBLIC_RESPONSE_UNAVAILABLE');
+     }
+     if(res.ok&&this.candleSpacing&&path==='kline'&&body?.retCode===0){
+      const remaining=res.headers.get('X-Bapi-Limit-Status'),limit=res.headers.get('X-Bapi-Limit');
+      // Absent headers must not be interpreted as zero. This is additional
+      // discovery pacing, never permission to ignore a venue cooldown.
+      if(remaining!==null&&limit!==null&&/^\d+$/.test(remaining)&&/^[1-9]\d*$/.test(limit)&&
+        Number(remaining)<=Number(limit)*.2){
+       this.candleSpacing=Math.max(400,this.candleSpacing);
+       this.candlePauseUntil=Math.max(this.candlePauseUntil,this.clock()+1000);
+       this.nextCandleRead=Math.max(this.nextCandleRead,this.candlePauseUntil+this.candleSpacing);
+      }
      }
      if(res.ok){if(backup&&body?.retCode===0)this.backupSucceeded=true;return body;}
      reason='MARKET_HTTP_'+res.status;

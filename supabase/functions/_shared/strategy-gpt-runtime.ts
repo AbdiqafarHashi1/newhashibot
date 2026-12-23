@@ -1,5 +1,8 @@
 import {createDemoPreflight} from './strategy-demo-preflight.ts';
-import {paperRows,type PaperIdea} from './strategy-prospects.ts';
+import {LAB_METHODS} from './strategy-lab.ts';
+import {SHADOW_METHODS} from './strategy-shadow.ts';
+import {auditPaperModes} from './strategy-shadow-audit.ts';
+import {paperRows,type PaperDiagnostic,type PaperIdea,type PaperRow} from './strategy-prospects.ts';
 import {comparisonRows,type Comparisons} from './strategy-specialist.ts';
 import {recentViews,reviewFocus} from './strategy-track-review.ts';
 import {intradayPressure,needsReversalReview} from './intraday-pressure.ts';
@@ -35,10 +38,12 @@ const iso=(n:number)=>new Date(n).toISOString();
 const failCode=(e:unknown)=>e instanceof Error&&/^[A-Z][A-Z0-9_:.-]{3,160}$/.test(e.message)?e.message:'STRATEGY_GPT_RUNTIME_UNAVAILABLE';
 const result=async(q:any,reason:string)=>{const r=await q;if(r.error)throw Error(reason);return r.data;};
 type ContextRun={id:string;input_hash:string;policy_version:number;input:any;response:any;created_at:string};
+type PaperCapture={methods:number;proposed:number;inserted:number|null;coverage:PaperDiagnostic};
+const capture=(methods:number):PaperCapture=>({methods,proposed:0,inserted:null,coverage:{}});
 export interface StrategyGptPass {
  status:'OFF'|'HELD'|'COMPLETE';reason?:string;created:number;confirmed:number;candidates:number;candles:number;
  binanceRecovery?:{checked:number;patterns:number;prioritized:number;status:string};
- market?:{calls:Record<string,number>;limit:string|null;sharedQuotes:number;priceChecks:number;recovered:number};
+ market?:{paper?:ReturnType<typeof auditPaperModes>&{primary:PaperCapture;shadow:PaperCapture};calls:Record<string,number>;limit:string|null;sharedQuotes:number;priceChecks:number;recovered:number};
  coverage:{requested:number;available:number;failed:string[];feeds?:{crypto:number;forex:number;zeroAtr:string[]}};
  holds:Record<string,number>;context:{state:string;reason?:string;paidAttempted?:boolean};
 }
@@ -219,7 +224,7 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
   }
   // Multiple frames roll over together here. The lifecycle worker also
   // checks open signals at these boundaries, with first access to the feed.
-  if(rollover)queue.paceDiscoveryCandles();
+  if(rollover||native.length>=4)queue.paceDiscoveryCandles();
   const frames=(['5m','15m','1h'] as const).filter(f=>f==='1h'||program.frames.includes(f));
   // Stagger symbols as well as requests when many intervals close together.
   // Share one wait for all three frames. Keep the existing queue, server
@@ -514,15 +519,28 @@ export async function discoverStrategyGptOpportunities(db:any,options:{now?:()=>
     lab=comparisonRows(archive?.feedback,nativeCharts);
    }catch{hold('LAB_CONTEXT_UNAVAILABLE');}
   }
-  const recordPaper=async(ideas?:PaperIdea[],id?:string)=>{
+  let baseline:PaperRow[]=[];const referenceAt=clock();
+  const arms={primary:capture(LAB_METHODS.length),shadow:capture(Object.values(SHADOW_METHODS).flat().length)};
+  const recordPaper=async(ideas?:PaperIdea[],id?:string,stream:'primary'|'shadow'='primary')=>{
    try{
-    const rows=paperRows(nativeCharts,hours,books,clock(),ideas,id);
-    if(!rows.length)return;
+    const receipt=ideas?undefined:arms[stream];
+    const rows=paperRows(nativeCharts,hours,books,ideas?clock():referenceAt,ideas,id,stream,receipt?.coverage);
+    if(receipt)receipt.proposed=rows.length;
+    if(!ideas&&stream==='primary')baseline=rows;
+    if(stream==='shadow')stats.paper={...auditPaperModes(rows,catalog,baseline),...arms};
+    if(!rows.length){if(receipt)receipt.inserted=0;return;}
     const req=db.rpc('record_strategy_lab',{p_rows:rows});
-    await result(typeof req?.abortSignal==='function'?req.abortSignal(AbortSignal.timeout(1600)):req,'LAB_CAPTURE_UNAVAILABLE');
-   }catch{hold('LAB_CAPTURE_UNAVAILABLE');}
+    const accepted=await result(typeof req?.abortSignal==='function'?req.abortSignal(AbortSignal.timeout(1600)):req,'LAB_CAPTURE_UNAVAILABLE');
+    // Duplicate rows are ignored at source. An unavailable receipt is unknown.
+    if(receipt&&Number.isSafeInteger(accepted)&&accepted>=0&&accepted<=rows.length)receipt.inserted=accepted;
+   }catch{hold(stream==='shadow'?'LAB_SHADOW_CAPTURE_UNAVAILABLE':'LAB_CAPTURE_UNAVAILABLE');}
   };
-  if(nativeCharts.length)research.push(recordPaper());
+  if(nativeCharts.length){
+   research.push(recordPaper());
+   // A separate bounded RPC keeps experimental rows out of the original batch.
+   // No extra venue request, model call, opportunity or permission.
+   research.push(recordPaper(undefined,undefined,'shadow'));
+  }
   // At most one fresh context request, bounded by the existing shared model
   // budget and a separate context cadence/claim. It never retries a rejection.
   let fresh:ContextRun|undefined;
