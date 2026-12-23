@@ -1,4 +1,9 @@
 # Mission 1 experiment registry
+
+## 2026-12-23 — Eleven new private paper methods
+
+[Strategy Lab protocol and next checks](../releases/STRATEGY-LAB-26.md) document the 15 controls and 11 challengers, scanner coverage, FX and gold review, isolated feedback and a matched forward comparison. Inspect natural capture before interpreting outcomes. No promotion or holdout tuning.
+
 ## 2026-12-21 — Owner demo funding, parallel checks and daily strategy comparisons
 
 [Protocol and next worker](../releases/STRATEGY-LAB.md) and [development replay](../research/STRATEGY-LAB-REPLAY.md) cover the demo repair, 15 paper strategies, closed-frame evidence and independent GPT proposals. The replay averaged −0.207R over 2,143 scored simulations. No new method qualifies for VIP. Measure future protected fills and paired delivery separately.

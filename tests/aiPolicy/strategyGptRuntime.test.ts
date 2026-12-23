@@ -755,3 +755,18 @@ test('daily evidence reaches the existing model claim and paper studies require 
   assert.equal(f.published.length,0);
  }
 });
+
+test('both lab arms use the existing native scan and report confirmed writes separately',async()=>{
+ const f=await fixture({rows:[roster[0]],context:'missing',claim:false,lab:true});
+ const out=await f.run(),paper=out.market?.paper;
+ assert(paper);
+ assert.equal(paper.primary.methods,15);assert.equal(paper.shadow.methods,11);
+ for(const arm of [paper.primary,paper.shadow]){
+  assert.equal(arm.coverage['crypto/5m'].charts,1);
+  assert.equal(arm.proposed,arm.inserted);
+ }
+ const saved=f.calls.filter(x=>x.name==='record_strategy_lab').flatMap(x=>x.args.p_rows);
+ assert.equal(saved.length,paper.primary.proposed+paper.shadow.proposed);
+ assert(saved.every(x=>x.origin==='RULE'&&!x.run_id));
+ assert.equal(f.admitted.length,0);assert.equal(f.published.length,0);assert.equal(f.generations.length,0);
+});

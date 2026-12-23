@@ -4,6 +4,7 @@ import type {ScannerObservation} from './scanner-observation.ts';
 import type {Bar} from './vip-engine/types.ts';
 import {BYBIT_BASIS,BYBIT_IDENTITY,BYBIT_SOURCE,bybitSymbol,nativeMarket,type BybitBook} from './bybit-opportunity-market.ts';
 import {nativeFeesBps,nativeSlippageBps} from './strategy-blocks.ts';
+import {shadowSetups} from './strategy-shadow.ts';
 import {findLabSetups,labContext,type LabSetup} from './strategy-lab.ts';
 
 export type PaperIdea = {symbol:string; track:'SCALP'|'INTRADAY'|'SWING'; idea:string};
@@ -80,9 +81,14 @@ function reserve(frame:Frame,now:number,q?:BybitBook){
   return Math.max(floor,Math.ceil(cost*100)/100);
 }
 
+// Aggregate omissions before the insert. No quote, book, identifier, plan or
+// account is carried in this diagnostic. A cost floor is always hypothetical.
+export type PaperDiagnostic=Record<string,{charts:number;raw:number;fade:number;invalidCost:number;
+ noBook:number;invalidHistory:number;payoff:number;recordable:number}>;
 export function paperRows(observations:ScannerObservation[],hours:Record<string,number[][]>,
-  books:Map<string,BybitBook>,now:number,ideas?:PaperIdea[],runId?:string):PaperRow[]{
+  books:Map<string,BybitBook>,now:number,ideas?:PaperIdea[],runId?:string,stream:'primary'|'shadow'='primary',diagnostics?:PaperDiagnostic):PaperRow[]{
   const gpt=ideas!==undefined;
+  if(gpt&&stream==='shadow')return [];
   if(!Number.isSafeInteger(now)||now<=0||gpt&&(!Array.isArray(ideas)||!runId?.trim()))return [];
   const rows:PaperRow[]=[],seen=new Set<string>();
   for(const o of observations){
@@ -91,10 +97,15 @@ export function paperRows(observations:ScannerObservation[],hours:Record<string,
        bybitSymbol(o.symbol)!==o.sourceSymbol||nativeMarket(o.sourceSymbol)!==(o.channel==='vip_crypto'?'crypto':'forex')||
        !Number.isSafeInteger(o.closedAt)||now<o.closedAt||now-o.closedAt>(gpt?hour:90000))continue;
     const frame=o.frame as Frame,symbol=o.sourceSymbol;
+    const asset=symbol==='XAUUSDT'?'gold':nativeMarket(symbol);
+    const stat=diagnostics&&!gpt?(diagnostics[asset+'/'+frame]??={
+      charts:0,raw:0,fade:0,invalidCost:0,noBook:0,invalidHistory:0,payoff:0,recordable:0}):null;
+    if(stat)stat.charts++;
     const q=books.get(symbol);
     const book=q&&q.symbol===symbol&&Number.isSafeInteger(q.at)&&q.at>=o.closedAt&&q.at<=now&&now-q.at<=15000?q:undefined;
     const cost=reserve(frame,now,book);
-    if(!positive(cost)||cost>1000)continue;
+    if(stat&&!book)stat.noBook++;
+    if(!positive(cost)||cost>1000){if(stat)stat.invalidCost++;continue;}
     const plans:Hypothesis[]=[];
     if(ideas){
       for(const idea of ideas){
@@ -104,14 +115,23 @@ export function paperRows(observations:ScannerObservation[],hours:Record<string,
       }
     }else{
       const chart=extendHours(o,hours[symbol]);
-      plans.push(...findLabSetups(chart,book?{...book,now}:undefined));
+      if(stat&&!labContext(chart)){stat.invalidHistory++;continue;}
+      if(stream==='shadow'){
+        const patterns=shadowSetups(chart);
+        if(stat){stat.raw+=patterns.length;stat.fade+=patterns.filter(x=>x.fade).length;}
+        plans.push(...patterns.filter(x=>!x.fade));
+      }
+      else{
+        plans.push(...findLabSetups(chart,book?{...book,now}:undefined));
+        if(stat)stat.raw+=plans.length;
+      }
     }
     for(const {method,side,entry,stop,target,regime,variant,session} of plans){
       const d=side==='buy'?1:-1,risk=d*(entry-stop),reward=d*(target-entry);
-      if(![entry,stop,target,risk,reward].every(positive)||reward<risk+2*entry*cost/10000)continue;
+      if(![entry,stop,target,risk,reward].every(positive)||reward<risk+2*entry*cost/10000){if(stat)stat.payoff++;continue;}
       const key=[symbol,frame,o.closedAt,method,side].join(':');
       if(seen.has(key))continue;
-      seen.add(key);
+      seen.add(key);if(stat)stat.recordable++;
       rows.push({origin:gpt?'GPT':'RULE',method,side,regime,variant,session,symbol,frame,
         feed:o.identity,bar_ms:o.closedAt-widths[frame],entry,stop,target,cost_bps:cost,
         ...(gpt?{run_id:runId}:{})});

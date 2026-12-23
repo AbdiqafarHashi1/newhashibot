@@ -21,7 +21,31 @@ export function validComparisons(rows:unknown,charts:StrategyContextObservation[
  });
 }
 export function comparisonRows(rows:unknown,charts:StrategyContextObservation[]):Comparisons{
- return Array.isArray(rows)?rows.slice(0,32).filter(r=>validComparisons([r],charts)):[];
+ if(!Array.isArray(rows))return [];
+ // Validate before trimming. Rotate across markets and horizons; never sort
+ // by profit or mix paper outcomes into approved / held counts.
+ const selected:Comparisons=[],seen=new Set<string>(),pools=new Map<string,Map<string,Comparisons>>();
+ for(const row of rows.slice(0,256)){
+  if(!validComparisons([row],charts))continue;
+  const key=JSON.stringify(row.slice(0,6));
+  if(seen.has(key))continue;
+  seen.add(key);
+  const asset=row[0]==='XAUUSDT'?'gold':charts.some(o=>o.sourceSymbol===row[0]&&o.channel==='vip_forex_gold')?'forex':'crypto';
+  const group=asset+'/'+row[1],symbols=pools.get(group)??new Map<string,Comparisons>();
+  const queue=symbols.get(row[0])??[];
+  queue.push(row);symbols.set(row[0],queue);pools.set(group,symbols);
+ }
+ const queues=[...pools.values()].map(symbols=>{
+  const ordered:Comparisons=[];
+  while(symbols.size)for(const [symbol,items] of symbols){
+   ordered.push(items.shift()!);if(!items.length)symbols.delete(symbol);
+  }
+  return ordered;
+ });
+ while(selected.length<32&&queues.some(q=>q.length)){
+  for(const q of queues)if(q.length&&selected.length<32)selected.push(q.shift()!);
+ }
+ return selected;
 }
 function index(input:StrategyContextInput){
  const assets:StrategyContextObservation[]=[];
@@ -69,6 +93,7 @@ export function resolveReferences(input:StrategyContextInput,wire:unknown){
  return {rows,paper};
 }
 export const SPECIALISTS=`
+Evaluate each quoted FX or gold setup on its own chart, side, costs and horizon. Identify the confirming level or the reason to hold. When the 5m range is too small for costs, still assess independent 15m and 1h structure. Check the four-bar move and recovery on 15m and only completed 4h blocks on 1h. Never infer permission from another track, market, or paper idea.
 Use chart numbers as evidenceIds, echo the asset number and exact symbol. Structure follows chart order. Reassess trend, range and disorder independently at each horizon. For FX and gold consider London/NY liquidity and recent ranges separately, without inferring spreads, sessions or news from crypto. Compare a continuation against a reversal at the same level.
 lab rows are [sourceSymbol,frame,side,method,regime,group,n,wins,losses,meanNetR]. Compare similar wins AND losses in the same instrument, horizon, side and regime. Distinguish APPROVED and held (HOLD or LOCAL) observations from hypothetical PAPER_RULE and PAPER_GPT. Never infer a cause, requirement or guaranteed return from selection-biased samples. Give a concise reason grounded in today's strongest evidence or conflict.
 Separately, ideas are paper only for all markets. For each horizon, nominate a directional thesis on the current close even if the scanner found none, or NONE. BREAKOUT projects one prior range beyond its edge, PULLBACK aims at the prior trend extreme, RECLAIM at the mean. Cite the corresponding chart, avoid duplication and use NONE for missing/disabled frames. Never add permissions for ideas. The separate legacy study remains crypto only.`;
