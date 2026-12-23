@@ -93,12 +93,12 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   };
   const timestamp=()=>input.demoClock?.()??now;
   const keyId = (key: string) => `hbai_${stableFingerprint({scope:row.execution_scope_key,plan:plan.execution_plan_id,key}).split(':').pop()!.slice(0,24)}`;
-  const validateOrder = (o: AiCryptoOrder, request: {clientId:string;side:string;quantity:number;kind:AiCryptoOrderKind;triggerPrice?:number|null;triggerReference?:string}, allowSmallerStop=false) => {
+  const validateOrder = (o: AiCryptoOrder, request: {clientId:string;side:string;quantity:number;kind:AiCryptoOrderKind;triggerPrice?:number|null;triggerReference?:string}, allowSmallerStop=false, terminalStop=false) => {
     requireTruth(o.id && o.clientId === request.clientId && o.symbol === p.symbol && o.side === request.side && o.kind === request.kind, 'AI_NATIVE_ORDER_IDENTITY_MISMATCH');
     requireTruth(Number.isFinite(o.filledQuantity) && o.filledQuantity >= 0 && o.filledQuantity <= o.quantity+1e-9
       && (near(o.quantity,request.quantity) || allowSmallerStop && o.quantity > 0 && o.quantity <= request.quantity+1e-9), 'AI_NATIVE_ORDER_QUANTITY_MISMATCH');
     if (request.kind !== 'ENTRY') requireTruth(o.reduceOnly, 'AI_NATIVE_REDUCE_ONLY_REQUIRED');
-    if (request.triggerPrice != null) requireTruth(near(Number(o.triggerPrice),request.triggerPrice), 'AI_NATIVE_TRIGGER_MISMATCH');
+    if (request.triggerPrice != null && !terminalStop) requireTruth(near(Number(o.triggerPrice),request.triggerPrice), 'AI_NATIVE_TRIGGER_MISMATCH');
     if (request.triggerReference) requireTruth(o.triggerReference===request.triggerReference,'AI_NATIVE_TRIGGER_REFERENCE_MISMATCH');
     if (o.filledQuantity > 0) requireTruth(positive(o.averagePrice) && Number.isFinite(Date.parse(o.updatedAt)) && Date.parse(o.updatedAt) <= at+5000 && o.fillOrderId, 'AI_NATIVE_FILL_EVIDENCE_REQUIRED');
   };
@@ -158,7 +158,31 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
     return false;
   };
   const protection = async (key: string, order: Row, quantity=order.quantity) => ensure(key,{clientId:order.client_order_id,symbol:p.symbol,side:opposite(p.side),kind:key.startsWith('sl')?'STOP':'TARGET',quantity,triggerPrice:order.trigger,triggerReference:reference(order)});
-  let sl = await lookup(p.stop,'STOP',row.sl_order_id || undefined);
+  // A previously verified stop can be amended at the venue. Never count a
+  // changed trigger as live protection. Reconcile only a terminal order on a
+  // flat, owner-authorized Bybit demo with the original native binding.
+  let sl = await venue.lookup(p.symbol,p.stop.client_order_id,'STOP',row.sl_order_id || undefined);
+  const changedStop = !!sl && !near(Number(sl.triggerPrice),p.stop.trigger);
+  if (sl) {
+    const original = {clientId:p.stop.client_order_id,side:p.stop.side,quantity:p.stop.quantity,
+      kind:'STOP' as const,triggerPrice:p.stop.trigger,triggerReference:reference(p.stop)};
+    validateOrder(sl,original,true,changedStop);
+    if (changedStop) {
+      const cmd = state.commands.sl;
+      requireTruth(input.approvedBybitDemo===true && plan.provider==='BYBIT' && plan.routing.environment==='DEMO'
+        && pos===null && entry.status==='FILLED' && near(entry.filledQuantity,p.entry.quantity)
+        && !state.commands.be && ['FILLED','CANCELED','EXPIRED'].includes(sl.status)
+        && positive(sl.triggerPrice) && sl.id===row.sl_order_id && cmd?.state==='VERIFIED'
+        && cmd.order_id===sl.id && cmd.receipt?.order_id===sl.id && cmd.receipt.client_id===sl.clientId
+        && cmd.receipt.status==='OPEN' && cmd.receipt.quantity===0
+        && cmd.request?.clientId===sl.clientId && cmd.request.symbol===p.symbol && cmd.request.kind==='STOP'
+        && cmd.request.side===sl.side && cmd.request.triggerReference===sl.triggerReference
+        && near(cmd.request.quantity,sl.quantity) && near(cmd.request.triggerPrice,p.stop.trigger)
+        && Date.parse(cmd.verified_at)<=Date.parse(sl.updatedAt) && Date.parse(sl.updatedAt)<=at+5000
+        && (sl.filledQuantity===0 || sl.fillOrderId===sl.id)
+        && (sl.status!=='FILLED'||near(sl.filledQuantity,sl.quantity)), 'AI_NATIVE_TRIGGER_MISMATCH');
+    }
+  }
   let tp1 = p.tp1 ? await lookup(p.tp1,'TARGET',row.tp1_order_id || undefined) : null;
   let tp2 = await lookup(p.tp2,'TARGET',row.tp2_order_id || undefined);
   // Acknowledgement can arrive before native visibility. Promote only a
@@ -196,6 +220,17 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   state.exit_fills=exits.map(receipt);
   const exited = exits.reduce((sum,o)=>sum+o.filledQuantity,0);
   requireTruth(exited <= entry.filledQuantity+1e-8, 'AI_NATIVE_EXIT_OVERFILL');
+  if (changedStop && sl) {
+    // A changed trigger alone cannot close a row or authorize cleanup, a new
+    // order or a stop move. Require complete independent fill accounting.
+    const fillIds=exits.map(x=>x.fillOrderId);
+    requireTruth(near(exited,entry.filledQuantity) && exits.length>0 && new Set(fillIds).size===exits.length
+      && exits.every(x=>x.fillOrderId && x.fillOrderId!==entry!.fillOrderId && Date.parse(x.updatedAt)>=Date.parse(entry!.updatedAt))
+      && (!p.tp1 || !!tp1 && terminal(tp1)) && !!tp2 && terminal(tp2)
+      && await readPosition()===null,'AI_DEMO_AMENDED_STOP_EXIT_UNCONFIRMED');
+    state.terminal_stop_amendment={order_id:sl.id,planned_trigger:p.stop.trigger,observed_trigger:sl.triggerPrice,
+      trigger_reference:sl.triggerReference,status:sl.status,updated_at:sl.updatedAt,reconciled_at:now};
+  }
   // A smaller venue position alone never becomes a claimed TP or a fabricated fill.
   if (pos && !near(pos.quantity,entry.filledQuantity-exited)) {
     state.state='RECONCILING';state.protection_error='AI_NATIVE_POSITION_EXIT_RECEIPTS_INCOMPLETE';await save({lifecycle_state:'RECONCILING'});return state;

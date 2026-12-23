@@ -34,6 +34,51 @@ class Venue implements AiCryptoVenue{
 }
 const run=async(f:ReturnType<typeof fixture>,v:Venue,time=later(2000),writes:any[]=[])=>manageAiCryptoPosition({...f,venue:v,now:time,persist:async patch=>{writes.push(structuredClone(patch));Object.assign(f.row,structuredClone(patch));}});
 
+async function amendedDemo(){
+  const f=fixture(false,true,'BYBIT'),v=new Venue();
+  const check=(approvedBybitDemo=true,now=later(4000))=>manageAiCryptoPosition({...f,venue:v,now,approvedBybitDemo,
+    demoClock:()=>now,persist:async patch=>{Object.assign(f.row,structuredClone(patch));}});
+  await check(true,later(500));
+  const sl=v.orders.get('sl')!;
+  sl.triggerPrice=86;
+  v.fill('sl');
+  v.orders.get('tp1')!.status='CANCELED';
+  v.orders.get('tp2')!.status='EXPIRED';
+  v.calls=[];
+  return {f,v,sl,check};
+}
+test('a terminal, amended owner demo stop reconciles exact fills twice without trading',async()=>{
+  const {f,v,sl,check}=await amendedDemo();
+  sl.averagePrice=85.9;
+  for(let i=0;i<2;i++){
+    const state=await check();
+    assert.equal(state.state,'CLOSED');assert.equal(state.close_reason,'STOP');
+    assert.equal(state.terminal_stop_amendment.planned_trigger,90);
+    assert.equal(state.terminal_stop_amendment.observed_trigger,86);
+    assert.equal(state.close_receipts.length,1);assert.equal(state.close_receipts[0].price,85.9);
+    assert.equal(f.row.remaining_qty,0);assert.equal(state.commands.sl.request.triggerPrice,90);
+    assert.deepEqual(v.calls,[]);
+  }
+});
+test('trigger change cannot validate active protection, late exposure or unverified closure',async()=>{
+  for(const mode of ['working','position','reopened','binding','reference','quantity','stale','missing','journal','cleanup','unapproved','live']){
+    const {f,v,sl,check}=await amendedDemo();
+    if(mode==='working')sl.status='OPEN';
+    if(mode==='position')v.pos=new Venue().pos;
+    if(mode==='reopened'){let i=0;v.position=async()=>i++?new Venue().pos:null;}
+    if(mode==='binding')sl.id='another';
+    if(mode==='reference')sl.triggerReference='LAST_PRICE';
+    if(mode==='quantity')sl.filledQuantity=.75;
+    if(mode==='stale')sl.updatedAt=at;
+    if(mode==='missing'){sl.status='CANCELED';sl.filledQuantity=0;sl.averagePrice=null;sl.fillOrderId=null;}
+    if(mode==='journal')delete f.row.raw_exchange_response.ai_monitor.commands.sl;
+    if(mode==='cleanup')v.orders.get('tp1')!.status='OPEN';
+    if(mode==='live'){f.plan.routing.environment='LIVE';f.row.environment='live';}
+    await assert.rejects(check(mode!=='unapproved'),/AI_NATIVE_TRIGGER|AI_DEMO_AMENDED_STOP/,mode);
+    assert.notEqual(f.row.lifecycle_state,'CLOSED',mode);assert.deepEqual(v.calls,[],mode);
+  }
+});
+
 const grant={schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',provider:'BINANCE',environment:'TESTNET',
  accountId:'account',customerId:'customer',approvedBy:'customer',providerAccountIdentity:'native',accountPolicyVersion:'v',
  aiSourceVersion:1,approvedAt:at,reference:'test'} as const;
