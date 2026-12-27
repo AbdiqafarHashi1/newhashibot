@@ -132,8 +132,14 @@ test('legacy Telegram content requests respect the same policy pause before mark
  const f=await edgeFixture('telegram-orchestrator');try{
   const paused=await (await f.call()).json();assert.equal(paused.state,'SUPPRESSED');
   assert.equal(f.state.generated,0);assert.equal(f.state.persisted,0);assert.deepEqual(f.state.requests,[]);
-  assert.ok(f.state.policies.some((p:any)=>p.p_audience==='VIP_CRYPTO'&&p.p_category==='briefs'));
-  f.state.contentAllowed=true;const resumed=await f.call();assert.equal(resumed.status,202);
+  // Routine briefs remain off even when a channel permits other content.
+  const news={kind:'news_digest'};
+  assert.equal((await (await f.call(news)).json()).state,'SUPPRESSED');
+  assert.ok(f.state.policies.some((p:any)=>p.p_audience==='VIP_CRYPTO'&&p.p_category==='news'));
+  f.state.contentAllowed=true;
+  assert.equal((await (await f.call({kind:'morning_brief'})).json()).state,'SUPPRESSED');
+  assert.equal(f.state.generated,0);assert.equal(f.state.persisted,0);
+  const resumed=await f.call(news);assert.equal(resumed.status,202);
   assert.equal(f.state.generated,1);assert.equal(f.state.persisted,1);assert.deepEqual(f.state.requests,[]);
  }finally{f.restore();}
 });

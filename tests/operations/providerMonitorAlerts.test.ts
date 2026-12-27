@@ -25,6 +25,7 @@ for (const provider of ['binance','bybit']) test(provider+' monitor re-signs a f
   const credential={apiKey:'fixture',apiSecret:'fixture'};
   const replies:any[]=[];
   const read = runInNewContext(code+(binance?'\nbinanceRequest':'\nbybitRequest'),{
+    fetch:async()=>{throw Error('unexpected direct request')},
     URL,URLSearchParams,Error,binanceEnvironment:()=> 'testnet',bybitEnvironment:()=> 'demo',
     currentEdgeProviderCredential:()=>credential,bybitBaseUrl:()=> 'https://api-demo.bybit.com',
     stringifyParams:()=>'',hmacSha256:sign,hmacSha256Hex:sign,freshBybitResult,safeMonitorDetail,

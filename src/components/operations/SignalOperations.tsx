@@ -35,7 +35,7 @@ export function SignalOperations(){
   const interval=setInterval(()=>{if(!document.hidden)void read()},60000);
   return ()=>{active=false;clearInterval(interval)};
  },[]);
- if(!snapshot)return <p role="status" className="text-sm text-amber-300">{error?'Admin feed unavailable. No results inferred.':busy?'Checking the signal feed…':'Waiting for admin feed'}</p>;
+ if(!snapshot)return <p aria-live="polite" aria-atomic="true" className="text-sm text-amber-300">{error?'Admin feed unavailable. No results inferred.':busy?'Checking the signal feed…':'Waiting for admin feed'}</p>;
  let stats:ReturnType<typeof forwardProp>|null=null;
  try{stats=forwardProp(snapshot.events,snapshot.started,snapshot.observed)}catch{ /* show evidence gap, never substitute a win */ }
  return <section aria-label="Signal operations" className="space-y-3 rounded-xl border border-zinc-700 bg-zinc-950 p-4">
@@ -49,7 +49,7 @@ export function SignalOperations(){
     <p>New entries today in Nairobi · active-day goal {m==='crypto'?'4–10':'3–8'} · uncapped</p>
    </div>)}
   </div>
-  {Object.keys(snapshot.stuck).length>0&&<p role="status" className="rounded bg-amber-950 p-3 text-sm text-amber-200">Failed jobs still reserving symbols · {Object.entries(snapshot.stuck).map(([key,n])=>key.toUpperCase()+' '+n).join(' · ')}. Check the native order and position records before release.</p>}
+  {Object.keys(snapshot.stuck).length>0&&<p aria-live="polite" aria-atomic="true" className="rounded bg-amber-950 p-3 text-sm text-amber-200">Failed jobs still reserving symbols · {Object.entries(snapshot.stuck).map(([key,n])=>key.toUpperCase()+' '+n).join(' · ')}. Check the native order and position records before release.</p>}
   <details><summary className="cursor-pointer text-teal-300">Owner demo checks · {snapshot.routes.length} FX and gold routes</summary>
   <p className="my-2 text-xs text-zinc-400">These checks show what can block a copy. Only exchange receipts prove a fill and protection.</p>
   {!snapshot.routes.length&&<p>No linked owner routes returned.</p>}
