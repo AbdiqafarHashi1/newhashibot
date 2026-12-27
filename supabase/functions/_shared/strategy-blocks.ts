@@ -13,7 +13,8 @@ export function completedBlocks(bars: readonly Bar[], frame: StrategyFrame) {
   const result: {at:number; open:number; high:number; low:number; close:number}[] = [];
   if (!bars.length || !count) return result;
   let end = Math.floor(bars.at(-1)!.at / width) * width;
-  let cursor = bars.findLastIndex(b => b.at <= end);
+  let cursor = bars.length - 1;
+  while (cursor >= 0 && !(bars[cursor].at <= end)) cursor--;
   while (cursor >= count - 1 && result.length < 6) {
     const rows = bars.slice(cursor - count + 1, cursor + 1);
     if (rows.some((b, i) => b.at !== end - (count - 1 - i) * step ||
