@@ -72,11 +72,12 @@ export function validTape(t:Tape, frame:StrategyFrame, at:number, native:boolean
 /** Ordering only. How much room remains for spread and funding at the
  * reference close? 1R net requires reward >= risk + 2*cost. A crypto
  * scalp additionally requires risk >= 2*cost. Never issue an approval here. */
-export function costHeadroomBps(c: Pick<StrategyCandidate,'source'|'market'|'referenceEntry'|'stop'|'tp1'|'track'|'side'>) {
+export function costHeadroomBps(c: Pick<StrategyCandidate,'source'|'market'|'referenceEntry'|'stop'|'tp1'|'track'|'side'> & {sourceSymbol?:string}) {
   if(c.source.source!=='BYBIT_LINEAR_KLINES')return 0;
   const d=c.side==='buy'?1:-1;
   const risk=d*(c.referenceEntry-c.stop),reward=d*(c.tp1-c.referenceEntry);
-  const ceiling=(reward-risk)/2;
+  const minimum=c.market==='forex'&&c.sourceSymbol==='XAUUSDT'?1.25:1;
+  const ceiling=(reward-minimum*risk)/(1+minimum);
   const capacity=c.market==='crypto'&&c.track==='SCALP'?Math.min(ceiling,risk/2):
     c.market==='crypto'&&c.track==='INTRADAY'?Math.min(ceiling,risk):ceiling;
   return capacity/c.referenceEntry*10000-nativeFeesBps-nativeSlippageBps;

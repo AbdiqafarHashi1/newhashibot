@@ -1,3 +1,5 @@
+import {nativeFxPullback} from './forex-entries.ts';
+import {cryptoVipEntry} from './crypto-vip-entries.ts';
 import {ownerMethod,methodIds,appliesTo,type OwnerMethod} from './owner-vip-methods.ts';
 import { completedBlocks, nativeFeesBps, nativeSlippageBps } from './strategy-blocks.ts';
 import type { ScannerObservation } from './scanner-observation.ts';
@@ -53,6 +55,7 @@ export interface StrategyDiagnostic {
 }
 
 export interface StrategyDiscoveryOptions {
+  rankedVip?: boolean;
   now: number;
   tracks: readonly StrategyTrack[];
   /** A declared holding ceiling; never a forecast or a reason to extend a target. */
@@ -150,7 +153,7 @@ function observationProblem(o: ScannerObservation, now: number): string | null {
   return positive(observedAtr(o.bars)) ? null : 'STRATEGY_OBSERVED_RANGE_REQUIRED';
 }
 
-type Proposal = {
+export type Proposal = {
   family: StrategyFamily;
   side: StrategySide;
   boundary: number;
@@ -212,6 +215,45 @@ function firstMeanReclaim(bars:readonly Bar[],atr:number):Proposal|null{
  return null;
 }
 
+// Independent first retest. Both the broken level and the nearest unspent
+// opposing swing must already exist before the impulse. No level is moved
+// after a quote, and a farther pivot cannot replace a nearer one on cost.
+export function nativePivotRetest(bars:readonly Bar[],atr:number,symbol:string,track:StrategyTrack):Proposal|null{
+ if(!['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'].includes(symbol)||
+    bars.length<32||!positive(atr))return null;
+ const gold=symbol==='XAUUSDT',last=bars.at(-1)!,impulse=bars.at(-2)!;
+ const d=Math.sign(last.close-last.open),span=last.high-last.low;
+ if(!d||span<=0||span>2*atr||d*(impulse.close-impulse.open)<.5*atr)return null;
+ const extreme=(b:Bar)=>d>0?b.high:b.low;
+ const base=bars.slice(-26,-2),edge=d>0?high(base):low(base);
+ const wick=d>0?last.low:last.high;
+ if(d*(impulse.open-edge)>0||d*(impulse.close-edge)<.25*atr||
+    d*(last.close-edge)<=0||d*(wick-edge)>.15*atr||d*(wick-edge)<-.35*atr||
+    d*(last.close-wick)<(gold?.75:.65)*span||
+    gold&&d*(last.open-wick)<.20*span)return null;
+ const prior=bars.slice(-74,-26);
+ let pivot:Bar|undefined;
+ for(let i=2;i<prior.length-2;i++){
+  const x=extreme(prior[i]);
+  if(d*(x-edge)<=0||prior.slice(i-2,i+3).some((b,j)=>j!==2&&d*(extreme(b)-x)>=0)||
+     prior.slice(i+3).some(b=>d*(extreme(b)-x)>=0))continue;
+  if(!pivot||d*(x-extreme(pivot))<0)pivot=prior[i];
+ }
+ if(!pivot)return null;
+ const target=extreme(pivot),reward=d*(target-last.close);
+ if(d*(extreme(impulse)-target)>=0||d*(extreme(last)-target)>=0)return null;
+ const stop=(d>0?Math.min(edge,wick):Math.max(edge,wick))-d*.1*atr;
+ const minR=gold?1.25:1,unit=last.close*(nativeFeesBps+nativeSlippageBps)/10000;
+ const risk=Math.max(d*(last.close-stop),atr*({SCALP:.8,INTRADAY:1.25,SWING:1.75}[track]));
+ // Only prefer this alternative if it has plausible room at the reference
+ // close. The live spread, funding, actual stop and horizon still bind.
+ if(reward-unit<minR*(risk+unit)||reward>atr*({SCALP:.85*Math.sqrt(12),INTRADAY:Math.sqrt(24),SWING:Math.sqrt(48)}[track]))return null;
+ return {family:'BREAKOUT_RETEST',side:d>0?'buy':'sell',boundary:edge,stop,target,
+  thesis:'A 24-bar range broke and the next candle defended the level. The nearest untouched prior swing is the objective.',
+  evidence:{trigger:'NATIVE_PIVOT_RETEST',breakoutAt:impulse.at,pivotAt:pivot.at,targetSource:'OBSERVED_PRIOR_EXTREME',
+    rangeWindowStart:base[0].at,rangeWindowEnd:base.at(-1)!.at,rangeHigh:high(base),rangeLow:low(base)}};
+}
+
 /** The range and breakout are frozen before the retest bar. Its measured range
  * extension is an explicit formula, not a claimed observed resistance level. */
 function breakoutRetest(bars: readonly Bar[], atr: number,extended=false): Proposal | null {
@@ -243,13 +285,16 @@ function breakoutRetest(bars: readonly Bar[], atr: number,extended=false): Propo
 /** A prior sweep may finish outside its original range. Wait one full
  * trigger bar for a reclaim through the swept candle's body. The target
  * remains the opposite side of the pre-sweep range. */
-function delayedReclaim(bars:readonly Bar[],atr:number):Proposal|null{
+function delayedReclaim(bars:readonly Bar[],atr:number,strict=false):Proposal|null{
  const base=bars.slice(-22,-2),sweep=bars.at(-2)!,last=bars.at(-1)!;
  const floor=low(base),ceiling=high(base);
  if(!(ceiling>floor))return null;
- const side=sweep.low<floor&&sweep.close<=floor?'buy':sweep.high>ceiling&&sweep.close>=ceiling?'sell':null;
+ const side=strict
+  ? sweep.low<floor&&last.low>sweep.low&&last.close>sweep.high?'buy':
+    sweep.high>ceiling&&last.high<sweep.high&&last.close<sweep.low?'sell':null
+  : sweep.low<floor&&sweep.close<=floor?'buy':sweep.high>ceiling&&sweep.close>=ceiling?'sell':null;
  if(!side)return null;
- const dir=sign(side),boundary=side==='buy'?Math.max(sweep.open,floor):Math.min(sweep.open,ceiling);
+ const dir=sign(side),boundary=side==='buy'?Math.max(strict?sweep.high:sweep.open,floor):Math.min(strict?sweep.low:sweep.open,ceiling);
  if(dir*(last.close-boundary)<=0||dir*(last.close-last.open)<=0||
     dir*(last.close-(last.high+last.low)/2)<=0)return null;
  const extreme=side==='buy'?Math.min(sweep.low,last.low):Math.max(sweep.high,last.high);
@@ -404,47 +449,61 @@ export function discoverStrategyCandidates(observation: ScannerObservation, opti
   const atr = observedAtr(observation.bars), candidates: StrategyCandidate[] = [], diagnostics: StrategyDiagnostic[] = [];
   const extended=track!=='SCALP';
   const detectors: Readonly<Record<typeof STRATEGY_FAMILIES[number], (bars: readonly Bar[], atr: number) => Proposal | null>> = {
-    TREND_PULLBACK: (bars,range)=>trendPullback(bars,range)??firstMeanReclaim(bars,range)??
-      (track==='INTRADAY'&&observation.channel==='vip_crypto'?valueRetest(bars,range):null)??
+    TREND_PULLBACK: (bars,range)=>
+      (options.rankedVip&&observation.channel==='vip_forex_gold'&&observation.source==='BYBIT_LINEAR_KLINES'&&
+       observation.provider==='BYBIT'&&observation.symbol===observation.sourceSymbol
+       ?nativeFxPullback(bars,range,observation.sourceSymbol,track):null)??trendPullback(bars,range)??firstMeanReclaim(bars,range)??
+      ((track==='INTRADAY'&&observation.channel==='vip_crypto'||options.rankedVip)?valueRetest(bars,range):null)??
       (track==='SCALP'&&observation.channel==='vip_crypto'?earlyScalpPullback(bars,range):null),
-    BREAKOUT_RETEST: (bars,range)=>breakoutRetest(bars,range,extended)??
-      (track==='SWING'&&observation.channel==='vip_crypto'?channelRetest(bars,range):null),
-    FAILED_BREAKOUT: (bars,range)=>failedBreakout(bars,range)??delayedReclaim(bars,range),
+    BREAKOUT_RETEST: (bars,range)=>
+      (options.rankedVip&&observation.channel==='vip_forex_gold'&&observation.source==='BYBIT_LINEAR_KLINES'&&
+       observation.provider==='BYBIT'&&observation.symbol===observation.sourceSymbol
+       ?nativePivotRetest(bars,range,observation.sourceSymbol,track):null)??breakoutRetest(bars,range,extended)??
+      (track==='SWING'&&observation.channel==='vip_crypto'||options.rankedVip&&extended&&observation.channel==='vip_forex_gold'
+       ?channelRetest(bars,range):null),
+    FAILED_BREAKOUT: (bars,range)=>options.rankedVip?delayedReclaim(bars,range,true):failedBreakout(bars,range)??delayedReclaim(bars,range),
   };
   for (const family of STRATEGY_FAMILIES) {
     const primary = detectors[family](observation.bars, atr);
-    const proposal = family==='TREND_PULLBACK'&&track==='SWING'&&observation.channel==='vip_crypto'&&
+    const standard = family==='TREND_PULLBACK'&&track==='SWING'&&observation.channel==='vip_crypto'&&
       observation.source==='BYBIT_LINEAR_KLINES'&&observation.provider==='BYBIT'
       ?swingPullback(primary,observation.bars,atr):primary;
+    const referenceEntry = observation.bars.at(-1)!.close;
+    const build = (proposal: Proposal): StrategyCandidate => {
+      const timeframe = observation.frame as StrategyFrame;
+      const id = ['strategy-gpt', STRATEGY_CANDIDATE_VERSION, family, observation.id, proposal.side, track].join(':');
+      return Object.freeze({
+        id, strategyId: family, version: STRATEGY_CANDIDATE_VERSION, observationId: observation.id,
+        market: observation.channel === 'vip_crypto' ? 'crypto' : 'forex', symbol: observation.symbol, sourceSymbol: observation.sourceSymbol,
+        timeframe, track, side: proposal.side,
+        source: Object.freeze({ source: observation.source, provider: observation.provider, identity: observation.identity, priceBasis: observation.priceBasis }),
+        confirmedAt: observation.closedAt, referenceEntry, confirmationBoundary: proposal.boundary, stop: proposal.stop,
+        tp1: proposal.target, tp2: proposal.target,
+        management: Object.freeze({ kind: 'FULL_TARGET', tp1Fraction: 1, breakEvenAfterTp1: false }),
+        atr, maxHoldBars: track === 'SCALP' ? 12 : track === 'INTRADAY' ? 16 : options.swingHoldBars ?? 48,
+        // Repeated reads of this candle never restart its entry window.
+        entryExpiresAt: observation.closedAt + Math.min(widths[timeframe], 300_000),
+        setupFamily: family, thesis: proposal.thesis,
+        invalidationReason: 'The original structural stop, loss of the confirmation boundary, or expiry invalidates a new entry.',
+        evidence: Object.freeze({ ...proposal.evidence, sourceClose: observation.closedAt, atr, levelsChangedForEligibility: false }),
+      });
+    };
+    const proposal = options.rankedVip && observation.channel==='vip_crypto' &&
+      observation.source==='BYBIT_LINEAR_KLINES' && observation.provider==='BYBIT'
+      ? cryptoVipEntry(family,track,standard,observation.bars,atr,build) : standard;
     if (!proposal) {
       diagnostics.push({ observationId: observation.id, strategyId: family, status: 'NO_SETUP', reason: 'STRATEGY_CLOSED_PATTERN_ABSENT' });
       continue;
     }
-    const direction = sign(proposal.side), referenceEntry = observation.bars.at(-1)!.close;
+    const direction = sign(proposal.side);
     if (![proposal.boundary, proposal.stop, proposal.target].every(positive) ||
         direction * (referenceEntry - proposal.stop) <= 0 || direction * (proposal.target - referenceEntry) <= 0) {
       diagnostics.push({ observationId: observation.id, strategyId: family, status: 'HELD', reason: 'STRATEGY_ORIGINAL_LEVELS_NO_ROOM' });
       continue;
     }
-    const timeframe = observation.frame as StrategyFrame;
-    const id = ['strategy-gpt', STRATEGY_CANDIDATE_VERSION, family, observation.id, proposal.side, track].join(':');
-    const candidate: StrategyCandidate = Object.freeze({
-      id, strategyId: family, version: STRATEGY_CANDIDATE_VERSION, observationId: observation.id,
-      market: observation.channel === 'vip_crypto' ? 'crypto' : 'forex', symbol: observation.symbol, sourceSymbol: observation.sourceSymbol,
-      timeframe, track, side: proposal.side,
-      source: Object.freeze({ source: observation.source, provider: observation.provider, identity: observation.identity, priceBasis: observation.priceBasis }),
-      confirmedAt: observation.closedAt, referenceEntry, confirmationBoundary: proposal.boundary, stop: proposal.stop,
-      tp1: proposal.target, tp2: proposal.target,
-      management: Object.freeze({ kind: 'FULL_TARGET', tp1Fraction: 1, breakEvenAfterTp1: false }),
-      atr, maxHoldBars: track === 'SCALP' ? 12 : track === 'INTRADAY' ? 16 : options.swingHoldBars ?? 48,
-      // Repeated reads of this candle never restart its entry window.
-      entryExpiresAt: observation.closedAt + Math.min(widths[timeframe], 300_000),
-      setupFamily: family, thesis: proposal.thesis,
-      invalidationReason: 'The original structural stop, loss of the confirmation boundary, or expiry invalidates a new entry.',
-      evidence: Object.freeze({ ...proposal.evidence, sourceClose: observation.closedAt, atr, levelsChangedForEligibility: false }),
-    });
+    const candidate=build(proposal);
     candidates.push(candidate);
-    diagnostics.push({ observationId: observation.id, strategyId: family, status: 'CANDIDATE', reason: 'STRATEGY_CLOSED_PATTERN_CONFIRMED', candidateId: id });
+    diagnostics.push({ observationId: observation.id, strategyId: family, status: 'CANDIDATE', reason: 'STRATEGY_CLOSED_PATTERN_CONFIRMED', candidateId: candidate.id });
   }
   return { candidates, diagnostics };
 }
@@ -477,7 +536,7 @@ export function validateStrategyCandidate(candidate: unknown): asserts candidate
       c.management?.kind !== 'FULL_TARGET' || c.management.tp1Fraction !== 1 || c.management.breakEvenAfterTp1 !== false ||
       !Number.isSafeInteger(c.confirmedAt) || c.confirmedAt % widths[c.timeframe] !== 0 ||
       !Number.isSafeInteger(c.entryExpiresAt) || c.entryExpiresAt <= c.confirmedAt || c.entryExpiresAt > c.confirmedAt + 300_000 ||
-      (c.track === 'SCALP' ? c.maxHoldBars !== 12 : c.track === 'INTRADAY' ? c.maxHoldBars !== 16 : ![48, 72].includes(c.maxHoldBars)) ||
+      (c.track === 'SCALP' ? ![12,24].includes(c.maxHoldBars) : c.track === 'INTRADAY' ? ![16,24].includes(c.maxHoldBars) : ![48, 72].includes(c.maxHoldBars)) ||
       c.setupFamily !== c.strategyId || typeof c.thesis !== 'string' || !c.thesis || typeof c.invalidationReason !== 'string' || !c.invalidationReason ||
       !c.evidence || c.evidence.sourceClose !== c.confirmedAt || c.evidence.levelsChangedForEligibility !== false)
     throw Error('STRATEGY_CANDIDATE_INVALID');

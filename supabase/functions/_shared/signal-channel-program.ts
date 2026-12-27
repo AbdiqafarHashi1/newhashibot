@@ -1,13 +1,13 @@
 import {editorialDestinations,validateEditorialPublication,type EditorialPublication} from './telegram-product.ts';
 import {checkTelegramContentPolicy,editorialContentCategory,type TelegramPolicyAudience} from './telegram-content-policy.ts';
-import {educationDue} from './signal-education.ts';
-import {loadProfessionalSignalProgram,runScheduledEducation} from './professional-signal-program.ts';
+
+import {loadProfessionalSignalProgram} from './professional-signal-program.ts';
 import {forexWeekendPublicationSlot} from './forex-weekend-policy.ts';
 import {subscriberDisplayTime} from './subscriber-copy.ts';
 import {fourHourInvitationSlot,INVITATION_SOURCE} from './invitation-schedule.ts';
 
 export const CHANNEL_PROGRAM_VERSION='channel-program:v1';
-/** One immutable invitation every four hours, every day, in each enabled room. */
+/** Read legacy editions for schema validation only. The scheduler no longer enqueues these. */
 export function invitationPublication(audience:'free'|'vip',at:Date,programVersion:number):EditorialPublication {
  const slot=fourHourInvitationSlot(at),contentId=`${INVITATION_SOURCE}:${slot.key}:${audience}`,execution=audience==='vip';
  const copy=execution?[
@@ -78,10 +78,9 @@ export async function queueChannelProgramEdition(db:any,editorial:EditorialPubli
 export async function runScheduledChannelProgram(db:any,at=new Date()){
  const program=await loadProfessionalSignalProgram(db,at);if(!program)return {state:'PROGRAM_PAUSED',events:[]};
  const events=[];
+ // The published entry is the product. Never use a quiet room as a sales trigger.
  const weekend=forexWeekendPublication(at,program.version);
- if(weekend)events.push({kind:'WEEKEND',...await queueChannelProgramEdition(db,weekend,at)});
- for(const audience of ['vip',...(program.free_enabled?['free']:[])] as ('vip'|'free')[])
-  events.push({kind:'INVITATION',audience,...await queueChannelProgramEdition(db,invitationPublication(audience,at,program.version),at)});
- if(educationDue(at))events.push({kind:'EDUCATION',...await runScheduledEducation(db,at)});
+ if(weekend?.content_id.endsWith(':FRIDAY_CLOSE'))
+  events.push({kind:'WEEKEND',...await queueChannelProgramEdition(db,weekend,at)});
  return {state:events.length?'OBSERVED':'OUTSIDE_PROGRAM_WINDOW',events};
 }

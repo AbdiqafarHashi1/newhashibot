@@ -98,3 +98,22 @@ test('misbound, stale or missing hints fall back to ordinary contract lookup. Li
  }
  assert.equal(reads,6);
 });
+
+test('four linear candidates get independent testnet symbol and order-book checks, never aliases',async()=>{
+ for(const name of ['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT']){
+  for(const listed of [false,true]){
+   const item:StrategyCandidate={...c,market:'forex',symbol:name,sourceSymbol:name};
+   const calls:string[]=[];
+   const demo=createDemoPreflight(active,true,async(url,opts)=>{
+    const u=String(url);calls.push(u);assert.equal(opts?.method,'GET');
+    if(u.endsWith('exchangeInfo'))return Response.json({symbols:[{...instrument,symbol:listed?name:'EURUSDT'}]});
+    assert.ok(u.endsWith('symbol='+name));
+    return listed?Response.json({...quote,symbol:name}):new Response('',{status:400});
+   },()=>now);
+   demo.start(item);const r=await demo.snapshot(item,{...bybit,symbol:name},a,p);
+   assert.ok(calls.every(u=>u.startsWith('https://demo-fapi.binance.com/')));
+   assert.equal(r?.binance.rule?.instrument.symbol,listed?name:undefined);
+   assert.equal(r?.bybit.status,'SOURCE_BOOK');
+  }
+ }
+});

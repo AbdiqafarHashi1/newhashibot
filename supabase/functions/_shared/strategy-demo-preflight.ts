@@ -8,7 +8,7 @@ type Readiness = { bybit: Proof; binance: Proof };
 const unknown: Readiness = {bybit:'UNKNOWN',binance:'UNKNOWN'};
 const base = providerEnvironmentContract('binance','testnet').baseUrl + '/fapi/v1/';
 const proof = (v: unknown): Proof => v==='FRESH'||v==='STALE'||v==='INACTIVE' ? v : 'UNKNOWN';
-const native = (c: StrategyCandidate) => c.market==='crypto' && nativeMarket(c.sourceSymbol)==='crypto' &&
+const native = (c: StrategyCandidate) => nativeMarket(c.sourceSymbol)===c.market && (c.market==='crypto'||c.symbol===c.sourceSymbol) &&
  c.source.source===BYBIT_SOURCE && c.source.provider==='BYBIT' && c.source.identity===BYBIT_IDENTITY && c.source.priceBasis===BYBIT_BASIS;
 
 async function readiness(db:any): Promise<Readiness> {

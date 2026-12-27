@@ -1,3 +1,7 @@
+## 2026-12-27 — VIP signals and owner demo delivery
+
+Rank qualified Crypto and Forex/Gold entries without a daily room limit. Evaluate each owner sandbox independently and retain customer controls. Check the first natural opportunity on each venue for a matching order, fill, exchange protection and final close. The admin view counts new receipts from installation onward. See `scripts/ranked-vip/forward-receipts.sql` for reconciliation.
+
 ## 2026-12-23 — Owner mirror delivery and attribution
 
 [Checks and next review](../releases/OWNER-MIRROR-DELIVERY.md). Recheck the first natural opening on both private sandboxes. Measure time to provider request separately from fill time, verify native protection and preserve all declines. No new strategy, holdout work or live activation.

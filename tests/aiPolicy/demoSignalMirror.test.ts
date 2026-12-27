@@ -304,3 +304,81 @@ for(const provider of ['BINANCE','BYBIT'] as const){
   assert.equal((await authorize(f)).p_decision.decision,'BLOCK');
  });
 }
+
+for(const venue of ['BYBIT','BINANCE'] as const)test(venue+' re-evaluates only a rolled-back owner decision, at most once',async()=>{
+ for(const mode of ['drift','repeated','timeout','revoked','wrongCode','stale'] as const){
+  const f=await mirrorFixture(venue),x=f.evidence;
+  let loaded=0,commits=0;
+  const db={rpc:async(name:string,args:any)=>{
+   if(name==='load_production_account_authorization_input'){
+    const row=structuredClone(x);row.evidence_hash='snapshot'+(++loaded);
+    if(loaded===2&&mode==='revoked')row.ai_demo_signal_mirror=null;
+    if(loaded===2&&mode==='stale')row.ai_demo_signal_source_current=false;
+    return {data:row};
+   }
+   assert.equal(name,'commit_production_account_authorization');
+   assert.equal(args.p_evidence_hash,'snapshot'+(++commits));
+   assert.equal(args.p_idempotency_key,'job:fixture');
+   if(commits===1||mode==='repeated')return {data:null,error:{code:mode==='wrongCode'?'500':'P0001',
+      message:mode==='timeout'?'TIMEOUT':'ACCOUNT_EVIDENCE_CHANGED'}};
+   return {data:{id:args.p_decision.decisionId,decision:args.p_decision.decision}};
+  }};
+  const run=()=>authorizeCanonicalAccountSignal(db,{customerId:x.account.customer_id,accountId:x.account.id,signalId:x.signal.id,
+    idempotencyKey:'job:fixture'},NOW,{refreshDemoQuote:true,sourceQuote:f.sourceQuote,clock:()=>Date.parse(NOW)});
+  if(mode==='drift')assert.ok((await run()).id);else await assert.rejects(run);
+  assert.equal(commits,['drift','repeated'].includes(mode)?2:1,mode);
+  assert.equal(loaded,['timeout','wrongCode'].includes(mode)?1:2,mode);
+ }
+});
+
+async function tradfiFixture(venue:'BYBIT'|'BINANCE',symbol:string){
+ const orig=await mirrorFixture(venue);
+ // Test exchange contracts still use the USDT perpetual account policy.
+ // Preserve asset class on the signal and its immutable source projection.
+ const f=JSON.parse(JSON.stringify(orig).replaceAll('BTCUSDT',symbol));
+ const p=f.plan,x=f.evidence;
+ p.market='forex';p.consumerProfile.profileIds=['SIGNAL_FOREX'];
+ p.provenance.planHash='';p.provenance.planHash=await aiOpportunityHash(p);
+ validateAiOpportunityPlan(p);
+ x.ai_opportunity.plan=p;x.ai_opportunity.plan_hash=p.provenance.planHash;
+ x.ai_opportunity.state.planHash=p.provenance.planHash;
+ x.strategy_plan.provenance.ai_origin.planHash=p.provenance.planHash;
+ x.signal.market_type='forex';
+ x.strategy_plan.evidence.strategy_specific.ai_origin.plan=p;
+ x.strategy_plan.identity.strategy_id=x.signal.strategy_id='ai.origin.forex';
+ x.ai_roster[0].market='forex';
+ x.ai_program.enabled_markets=['crypto','forex'];
+ x.strategy_plan.identity.asset_class=symbol==='XAUUSDT'?'GOLD':'FOREX';
+ return f;
+}
+for(const venue of ['BYBIT','BINANCE'] as const)for(const symbol of ['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT']){
+ test(venue+' sandbox mirrors authorized '+symbol+' with loss history, exact symbol and protection',async()=>{
+  const f=await tradfiFixture(venue,symbol);
+  busyLossHistory(f);
+  const r=await authorize(f);
+  assert.ok(['ALLOW','REDUCE'].includes(r.p_decision.decision),JSON.stringify(r.p_decision.reasonCodes));
+  assert.equal(r.p_decision.executionIntent.positionPlan.leverage,5);
+  assert.deepEqual(r.p_execution_plan.ai_management,aiManagementForOpportunity(f.plan));
+  f.evidence.ai_admission=r.p_decision.aiAdmission;
+  assert.doesNotThrow(()=>currentAccountAdoptionTruth(f.evidence,r.p_execution_plan,Date.parse(NOW)));
+ });
+}
+test('unverified, unauthorised, mispriced and mismatched TradFi copies cannot enter',async()=>{
+ for(const venue of ['BYBIT','BINANCE'] as const){
+  const f=await tradfiFixture(venue,'EURUSDUSDT'),x=f.evidence;
+  const saved=x.ai_demo_signal_mirror;
+  x.ai_demo_signal_mirror=null;
+  await assert.rejects(assertAiExecutionLineage(x,Date.parse(NOW)),/AI_STRATEGY_GPT_SIGNAL_ONLY/);
+  x.ai_demo_signal_mirror=saved;
+  x.ai_demo_signal_source_current=false;
+  await assert.rejects(assertAiExecutionLineage(x,Date.parse(NOW)),/AI_STRATEGY_GPT_SIGNAL_ONLY/);
+  x.ai_demo_signal_source_current=true;
+  x.ai_evidence.quote.ask=101.25;x.ai_evidence.quote.bid=101.24;
+  const result=await authorize(f);
+  assert.equal(result.p_decision.decision,'BLOCK');
+  assert.ok(result.p_decision.reasonCodes.includes('AI_STRATEGY_GPT_ENTRY_RANGE_INVALID'));
+  const wrong=await tradfiFixture(venue,'EURUSDUSDT');
+  wrong.evidence.capabilities.provider_symbol='EURUSDT';
+  assert.equal((await authorize(wrong)).p_decision.decision,'BLOCK');
+ }
+});

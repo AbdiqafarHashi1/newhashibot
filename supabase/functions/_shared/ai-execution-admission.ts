@@ -1,3 +1,4 @@
+import {isSignalTradFi} from './demo-tradfi.ts';
 import {demoDepthWindow,demoMarginTarget} from './demo-depth.ts';
 import {aiDemoSignalMirrorScope,type AiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {forexWeekendEntryAllowed} from './forex-weekend-policy.ts';
@@ -25,7 +26,8 @@ export async function assertAiExecutionLineage(x:any,now=Date.now()):Promise<{po
  if(!forexWeekendEntryAllowed(plan.market,now,plan.symbol))throw Error('AI_FOREX_WEEKEND_CLOSED');
  if(mirror&&x.ai_demo_signal_source_current!==true||plan.origin==='STRATEGY_GPT'&&!mirror)throw Error('AI_STRATEGY_GPT_SIGNAL_ONLY');
  if(!await verifyAiOpportunityPlanHash(plan)||row.id!==plan.id||row.plan_hash!==plan.provenance.planHash||row.policy_version!==plan.policyVersion||x.admission!=='AI_ORIGIN'||x.signal?.source!=='ai_origin'||x.signal.id!==plan.id||x.signal.status!=='active'||row.status!=='ACTIVE'||row.state.status!=='ACTIVE'||row.mode!=='PUBLISH'||x.ai_entry_current!==true||!policy.enabled||
-  (policy.market!==plan.market&&!(x.account.account_mode==='PERSONAL'&&String(x.account.provider).toUpperCase()==='BYBIT'&&plan.source.source==='BYBIT_LINEAR_KLINES')))throw Error('CURRENT_AI_ORIGIN_ENTRY_REQUIRED');
+  (policy.market!==plan.market&&!(mirror?.provider==='BINANCE'&&mirror.environment==='TESTNET'&&isSignalTradFi(plan))
+   &&!(x.account.account_mode==='PERSONAL'&&String(x.account.provider).toUpperCase()==='BYBIT'&&plan.source.source==='BYBIT_LINEAR_KLINES')))throw Error('CURRENT_AI_ORIGIN_ENTRY_REQUIRED');
  const program=x.ai_program,approved=aiTime(program?.approved_at),validUntil=aiTime(program?.valid_until);
  if(program?.mode!=='PUBLISH'||program?.version!==plan.policyVersion||typeof program?.approved_by!=='string'||!program.approved_by.trim()||!Number.isFinite(approved)||approved>now||!Number.isFinite(validUntil)||validUntil<=now)throw Error('CURRENT_AI_SOURCE_PROGRAM_REQUIRED');
  if(plan.decision&&(x.signal.symbol!==plan.sourceSymbol||x.strategy_plan?.market_context?.symbol!==plan.sourceSymbol))
@@ -107,7 +109,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   // The signal ceiling bounds funding; only evidenced settlements in its
   // holding window are charged. Recheck after the source-quote network read.
   const binanceMirror=mirror?.provider==='BINANCE'&&provider==='BINANCE'&&scope.environment==='TESTNET';
-  if(binanceMirror&&(!plan.decision||plan.market!=='crypto'||plan.symbol!==plan.sourceSymbol||quote.identity!=='BINANCE:testnet:'+plan.sourceSymbol+':USDT_PERPETUAL'||quote.priceBasis!=='BID_ASK'||spec.symbol!==plan.sourceSymbol||x.capabilities?.provider_symbol!==plan.sourceSymbol))throw Error('AI_BINANCE_MIRROR_INSTRUMENT_REQUIRED');
+  if(binanceMirror&&(!plan.decision||(plan.market!=='crypto'&&!isSignalTradFi(plan))||plan.symbol!==plan.sourceSymbol||quote.identity!=='BINANCE:testnet:'+plan.sourceSymbol+':USDT_PERPETUAL'||quote.priceBasis!=='BID_ASK'||spec.symbol!==plan.sourceSymbol||x.capabilities?.provider_symbol!==plan.sourceSymbol))throw Error('AI_BINANCE_MIRROR_INSTRUMENT_REQUIRED');
   if(binanceMirror)cost.costPerQuantity+=quote.ask*binanceDemoReserveBps(plan,cost,now)/10000;
   else if(plan.decision)cost.costPerQuantity+=(plan.origin==='STRATEGY_GPT'?quote.ask:quote.price)*aiExecutionFundingReserveBps(plan,cost,now)/10000;
   const sampledEvidence=(e:ReturnType<typeof deriveAccountObjectiveEvidence>)=>mirror&&e.state==='VERIFIED'?{...e,evidence:{...e.evidence,providerBreach:false,availablePositionSlots:1,riskHeadroomAmount:Math.min(c.balance*Number(policy.personal_capital?.riskPerTradePct??0)/100,Number(policy.personal_capital?.hardPerTradeRiskAmount??0))}}:e;
@@ -123,7 +125,8 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   let sourceBridge=policy.source_mappings.find(m=>m.sourceProvider===plan.source.provider&&m.sourceIdentity===plan.source.identity&&m.sourcePriceBasis===plan.source.priceBasis&&m.sourceInstrumentType===plan.source.instrumentType&&m.sourceSymbol===plan.sourceSymbol&&m.executionProvider===provider&&m.providerSymbol===x.capabilities.provider_symbol)??null;
   if(plan.decision){
    const testnetBook=binanceMirror&&testnetStrategyBook(plan,quote.bid,quote.ask);
-   const tooWide=!testnetBook&&(quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps;
+   const tooWide=(!testnetBook||isSignalTradFi(plan))&&(quote.ask-quote.bid)/quote.bid*10000>plan.decision.maxSpreadBps;
+   if(mirror&&isSignalTradFi(plan)&&(!plan.collaboration||quote.ask<quote.bid||(plan.side==='buy'?quote.ask:quote.bid)<plan.collaboration.entryLow||(plan.side==='buy'?quote.ask:quote.bid)>plan.collaboration.entryHigh))throw Error('AI_STRATEGY_GPT_ENTRY_RANGE_INVALID');
    if(mirror&&tooWide)throw Error('AI_DEMO_SPREAD_LIMIT');
    if(plan.decision.schema!=='bybit-decision/v1'||(provider!=='BYBIT'&&!binanceMirror)||quote.instrumentType!=='USDT_PERPETUAL'||quote.quoteCurrency!=='USDT'||
       tooWide||plan.track==='SWING'&&(scope.accountMode!=='PERSONAL'||x.ai_program?.swing_enabled!==true))
@@ -180,7 +183,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
   let riskAmount=Math.min(c.balance*Number(x.assignment?.risk_preference??x.policy?.max_risk_per_trade_pct)/100,Number(evidence.state==='VERIFIED'?evidence.evidence.riskHeadroomAmount:0));
   let maxMargin=c.free_margin-reserved.margin,maxNotional=spec.kind==='CRYPTO'?spec.maximum_notional*(spec.quote_to_account_conversion??1):c.balance*Number(x.policy.max_leverage_allowed),maxPositions=capacity.maximumPositions,maxLeverage=Math.min(x.policy.max_leverage_allowed,spec.maximum_leverage);
   if(mirror&&spec.kind==='CRYPTO')maxLeverage=Math.min(maxLeverage,cost.bracketMaximumLeverage);
-  if(mirror&&spec.kind==='CRYPTO'&&plan.market==='crypto'){
+  if(mirror&&spec.kind==='CRYPTO'&&(plan.market==='crypto'||isSignalTradFi(plan))){
    // A synchronized ladder bounds the complete intended market order.
    // A single ticker alone cannot establish deeper liquidity.
    const depth=plan.side==='buy'?quote.askSize:quote.bidSize;
@@ -218,7 +221,7 @@ export async function prepareAiExecutionAdmission(db:any,x:any,nowIso=new Date()
     throw Error('AI_DEMO_MARGIN_BELOW_WHOLE_PLAN_MINIMUM');
   }
   out.reasons.push(...capacity.reasonCodes);
-  const candidate:AccountObjectiveCandidate={signalId:x.signal.id,plan,lifecycleState:x.ai_opportunity.status,scope,accountSnapshotId:raw.objective.snapshotId,providerEvidenceId:x.provider_evidence_id,costEvidenceId:cost.receiptId,observedAt:cost.observedAt,assetEligible:out.assetEligibility.eligible,assetReasonCodes:out.assetEligibility.reasons,preflight:{eligible:out.reasons.length===0,reasonCodes:[...new Set(out.reasons)]},entryPrice:price/rate,proposedRiskAmount:riskAmount,minimumRiskAmount:minimum*perQuantity,costRiskFraction:cost.costPerQuantity/perQuantity,correlatedOpenRiskAmount:capacity.correlatedOpenRiskAmount,correlatedRiskLimitAmount:c.balance*capacity.correlatedRiskPct/100,personalCapital:out.personalCapital};
+  const candidate:AccountObjectiveCandidate={...(mirror?{demoSignalSampling:mirror}:{}),signalId:x.signal.id,plan,lifecycleState:x.ai_opportunity.status,scope,accountSnapshotId:raw.objective.snapshotId,providerEvidenceId:x.provider_evidence_id,costEvidenceId:cost.receiptId,observedAt:cost.observedAt,assetEligible:out.assetEligibility.eligible,assetReasonCodes:out.assetEligibility.reasons,preflight:{eligible:out.reasons.length===0,reasonCodes:[...new Set(out.reasons)]},entryPrice:price/rate,proposedRiskAmount:riskAmount,minimumRiskAmount:minimum*perQuantity,costRiskFraction:cost.costPerQuantity/perQuantity,correlatedOpenRiskAmount:capacity.correlatedOpenRiskAmount,correlatedRiskLimitAmount:c.balance*capacity.correlatedRiskPct/100,personalCapital:out.personalCapital};
   out.objectiveCandidate=candidate;out.objectiveEvidence=evidence;
   const batch=await planAccountObjective({scope,policy,evidence,candidates:[candidate,...(options.alternatives??[])],now:nowIso});out.objective=batch.decisions.find(d=>d.opportunityId===plan.id)??null;
   if(!out.objective||!['TAKE','REDUCE'].includes(out.objective.decision))out.reasons.push(...(out.objective?.reasonCodes??['AI_ACCOUNT_OBJECTIVE_WAIT']));

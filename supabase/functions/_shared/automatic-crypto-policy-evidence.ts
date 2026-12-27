@@ -70,7 +70,7 @@ export async function prepareAutomaticCryptoEvidence(db:any,loaded:any,now=Date.
  const preflight=mirror?.provider==='BINANCE'&&loaded.ai_opportunity?.id===loaded.signal.id&&loaded.signal.id
   ?{accountId:a.id,signalId:loaded.signal.id}:undefined;
  const readRule=()=>currentBinanceSandboxRule(db,loaded.signal.symbol,now,fetch,a.environment,preflight);
- const trackingRead=currentEntryTracking(db,a,loaded.ai_demo_signal_mirror);
+ const trackingRead=currentEntryTracking(db,a,loaded.ai_demo_signal_mirror,undefined,loaded);
  // Once ownership and the exact mirror are established, public filters can be
  // resolved alongside risk tracking. Both are mandatory before native reads.
  const [tracking,rule]=preflight?await Promise.all([trackingRead,readRule()]):[await trackingRead,await readRule()];

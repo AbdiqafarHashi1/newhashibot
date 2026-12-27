@@ -1,0 +1,25 @@
+create schema hashibot_private;
+create table grants(acct uuid,cust uuid,decision text);
+create function hashibot_private.owner_demo_grant_matches(uuid,uuid,text) returns boolean language sql as $$ select exists(select 1 from grants where acct=$1 and cust=$2 and decision=$3) $$;
+create table connected_execution_accounts(id uuid,customer_id uuid,account_id text,provider text,environment text,account_mode text,launch_archived_at timestamptz,enabled bool,monitor_enabled bool,policy_version text,execution_instance_id text,credential_ref text);
+create table hashibot_profiles(id uuid,role text);
+create table ai_execution_reservations(execution_account_id uuid,customer_id uuid,signal_id uuid,decision_id text,execution_plan_id text,canonical_symbol text,provider_symbol text,state text);
+create table account_signal_authorization_jobs(execution_account_id uuid,customer_id uuid,signal_id uuid,decision_id text,state text,dispatch_state text,dispatch_claimed_at timestamptz,last_error text,dispatch_receipt jsonb,updated_at timestamptz);
+create table execution_account_policy_decisions(execution_account_id uuid,customer_id uuid,signal_id uuid,id text,policy_version text,decision text);
+create table ai_opportunity_plans(id uuid,mode text,plan jsonb,plan_hash text);
+create table execution_account_runtime_proof(customer_id uuid,account_id text,provider text,environment text,execution_instance_id text,credential_ref text,monitor_status text,observed_at timestamptz,account_state jsonb);
+create table crypto_account_execution_truth(customer_id uuid,execution_account_id uuid,symbol text,lifecycle_state text,execution_plan_id text,signal_id uuid,decision_id text);
+create table certified_runtime_artifacts(account_id text,execution_attempt jsonb,execution_plan jsonb);
+create table certified_runtime_events(account_id text,execution_plan_id text,event_type text,sequence int,normalized_status text,payload jsonb);
+create table execution_orders(customer_id uuid,account_id text,execution_provider text,environment text,raw_exchange_response jsonb,signal_id uuid);
+
+create role anon;
+create role authenticated;
+create role service_role;
+create schema auth;
+create function auth.role() returns text language sql as $$select 'service_role'::text$$;
+create function hashibot_private.ai_demo_signal_mirror_scope(connected_execution_accounts) returns jsonb language sql as $$select null::jsonb$$;
+create table mt5_account_execution_truth(like crypto_account_execution_truth);
+alter table connected_execution_accounts add provider_account_identity text;
+alter table ai_execution_reservations add updated_at timestamptz;
+alter table execution_account_policy_decisions add decision_evidence jsonb;

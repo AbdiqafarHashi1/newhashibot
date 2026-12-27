@@ -138,7 +138,7 @@ export async function prepareAutomaticBybitEvidence(db:any,loaded:any,now=Date.n
  // four results are still mandatory before evidence can be persisted.
  const aiSelected=isAiExecutionSelected(a);
  const [tracking,native,trackedOrders,errors]=await Promise.all([
-  currentEntryTracking(db,a,loaded.ai_demo_signal_mirror),
+  currentEntryTracking(db,a,loaded.ai_demo_signal_mirror,undefined,loaded),
   readBybitDemoPolicyInputs(db,a,loaded.signal.symbol,fetch,loaded.ai_demo_signal_mirror),
   aiSelected?readAiTrackedProtectionOrders(db,a):undefined,
   db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString()),

@@ -371,3 +371,68 @@ for(const provider of ['BINANCE','BYBIT'])for(const full of [true,false]){
   assert.equal(v.calls.filter(c=>c.startsWith('place:TARGET')).length,full?1:2);
  });
 }
+test('reading the same completed order again cannot reset its holding clock on either venue',async()=>{
+ for(const provider of ['BINANCE','BYBIT']){
+  const f=fixture(true,true,provider),v=new Venue();await run(f,v);
+  v.orders.get('entry')!.updatedAt=later(250000);
+  await run(f,v,later(275000));assert.equal(f.row.expires_at,later(300000));
+  assert.equal(v.calls.filter(x=>x.startsWith('place:CLOSE:')).length,0);
+  await run(f,v,later(300000));assert.equal(v.calls.filter(x=>x.startsWith('place:CLOSE:')).length,1);
+ }
+});
+test('a native target fill wins a race with an unfilled timer close intent',async()=>{
+ const f=fixture(true),v=new Venue();await run(f,v);await run(f,v,later(300000));
+ const stop=v.orders.get('sl')!;
+ v.fill('tp2');await run(f,v,later(301000));
+ assert.equal(f.row.close_reason,'FULL_TARGET');assert.equal(stop.status,'CANCELED');
+ assert.equal([...v.orders.values()].find(o=>o.kind==='CLOSE')!.status,'CANCELED');
+});
+
+test('timer rechecks the exact remaining quantity after a target or an intervening position change',async()=>{
+ for(const provider of ['BYBIT','BINANCE'])for(const change of ['larger','partial','repriced']){
+  const f=fixture(false,true,provider),v=new Venue();
+  await run(f,v);
+  if(change==='larger')v.fill('tp1');
+  const original=v.position.bind(v);
+  let reads=0;
+  v.position=async()=>{
+   if(++reads===2){
+    if(change==='partial')v.fill('tp1');
+    if(change==='larger')return {...v.pos!,quantity:1};
+    if(change==='repriced')return {...v.pos!,entryPrice:104};
+   }
+   return original();
+  };
+  const pending=await run(f,v,later(300000));
+  assert.equal(pending.state,'RECONCILING');
+  assert.equal(v.calls.filter(x=>x.startsWith('place:CLOSE')).length,0);
+  assert.equal(v.orders.get('sl')?.status,'OPEN');
+  assert.equal(v.orders.get('tp2')?.status,'OPEN');
+  await run(f,v,later(301000));
+  const close=[...v.orders.values()].find(o=>o.kind==='CLOSE')!;
+  assert.equal(close.quantity,change==='repriced'?1:.5);
+  assert.equal(close.reduceOnly,true);
+  await run(f,v,later(302000));assert.equal(v.calls.filter(x=>x.startsWith('place:CLOSE')).length,1);
+  v.fill(close.clientId);
+  assert.equal((await run(f,v,later(303000))).state,'CLOSED');
+ }
+});
+
+test('a flat read and a native target cannot hide an unresolved timer order',async()=>{
+ for(const provider of ['BYBIT','BINANCE']){
+  const f=fixture(true,true,provider),v=new Venue();
+  await run(f,v);await run(f,v,later(300000));
+  const close=[...v.orders.values()].find(o=>o.kind==='CLOSE')!;
+  const original=v.lookup.bind(v);
+  v.fill('tp2');
+  v.lookup=async(s,c)=>c===close.clientId?null:original(s,c);
+  assert.equal((await run(f,v,later(301000))).state,'CLEANUP_PENDING');
+  assert.notEqual(f.row.status,'synced_closed');
+  assert.equal(v.orders.get('sl')!.status,'OPEN');
+  v.lookup=original;
+  const done=await run(f,v,later(302000));
+  assert.equal(done.state,'CLOSED');assert.equal(done.close_reason,'FULL_TARGET');
+  assert.equal(close.status,'CANCELED');
+  assert.equal(v.calls.filter(x=>x.startsWith('place:CLOSE')).length,1);
+ }
+});

@@ -1,3 +1,4 @@
+import {isSignalTradFi} from './demo-tradfi.ts';
 import {AI_FRAME_MS,type AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {providerEnvironmentContract} from './provider-environment.ts';
 
@@ -74,7 +75,7 @@ export function binanceDemoReserveBps(plan:AiOpportunityPlan,cost:{binanceFundin
  const f=cost.binanceFunding,at=Date.parse(f?.observedAt??''),next=Date.parse(f?.nextFundingAt??'');
  const end=now+AI_FRAME_MS[plan.timeframe]*plan.maxHoldBars,cap=plan.decision?.maxFundingBps;
  if(!plan.decision||plan.decision.schema!=='bybit-decision/v1'||plan.source.provider!=='BYBIT'||plan.source.source!=='BYBIT_LINEAR_KLINES'||
-  plan.source.instrumentType!=='USDT_PERPETUAL'||plan.market!=='crypto'||!f||!/^[A-Z0-9]{2,20}USDT$/.test(f.symbol)||f.schema!=='binance-testnet-funding/v1'||f.symbol!==plan.sourceSymbol||
+  plan.source.instrumentType!=='USDT_PERPETUAL'||(plan.market!=='crypto'&&!isSignalTradFi(plan))||!f||!/^[A-Z0-9]{2,20}USDT$/.test(f.symbol)||f.schema!=='binance-testnet-funding/v1'||f.symbol!==plan.sourceSymbol||
   !Number.isFinite(now)||!Number.isFinite(at)||at>now||now-at>30000||!Number.isFinite(next)||next<=now||next-at>86400000||
   !Number.isFinite(f.rate)||Math.abs(f.rate)>=1||!Number.isSafeInteger(plan.maxHoldBars)||!Number.isSafeInteger(end)||!(end>now)||end-now>259200000||
   typeof cap!=='number'||!Number.isFinite(cap)||cap<0||cap>30)throw Error('AI_BINANCE_FUNDING_UNAVAILABLE');
@@ -89,7 +90,7 @@ export function binanceDemoReserveBps(plan:AiOpportunityPlan,cost:{binanceFundin
 // approved testnet mirror evaluate its own book against the actual bracket.
 // Spread still enters native cost, margin, size and the authorized risk cap.
 export function testnetStrategyBook(p:AiOpportunityPlan,bid:number,ask:number){
- if(p.market!=='crypto'||p.origin!=='STRATEGY_GPT'||!p.collaboration||
+ if((p.market!=='crypto'&&!isSignalTradFi(p))||p.origin!=='STRATEGY_GPT'||!p.collaboration||
     !['owner-rule/v1','strategy-gpt-collaboration/v1'].includes(p.collaboration.schema)||
     ![bid,ask,p.stop,p.tp1].every(n=>Number.isFinite(n)&&n>0)||bid>ask)return false;
  return p.side==='buy'?p.stop<bid&&ask<p.tp1:p.side==='sell'&&p.tp1<bid&&ask<p.stop;
