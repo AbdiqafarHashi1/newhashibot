@@ -41,7 +41,7 @@ import { reviewScannerCandidates } from '../_shared/scanner-ai-review-runtime.ts
 import { scoutScannerOpportunities } from '../_shared/opportunity-scout-runtime.ts';
 import {loadAiOpportunityProgram,discoverAiOpportunities,aiOpportunityOccupiedSymbols} from '../_shared/ai-opportunity-runtime.ts';
 import {discoverStrategyGptOpportunities} from '../_shared/strategy-gpt-runtime.ts';
-import {observeStrategyGptComparisons} from '../_shared/strategy-gpt-observer.ts';
+
 import { withScannerLease } from "../_shared/scanner-lease.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { authorizeInternalOrAdmin } from "../_shared/internal-auth.ts";
@@ -3057,22 +3057,20 @@ Deno.serve(async (req: Request) => {
           };
           const batch = await runSignalDiscoveryLane(scopedRuntime, {
             aiOnly:async()=>{
-              const collaboration=await discoverStrategyGptOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,notify,drain:async()=>{
+              const collaboration=await discoverStrategyGptOpportunities(supabase,{rankedVip:true,forexReader:signalForexReader,runtime:scopedRuntime,notify,drain:async()=>{
                 const {error}=await supabase.functions.invoke('account-signal-authorization',{headers:internalFunctionHeaders(),body:{action:'drain_ai'}});
                 if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
               }});
               // Keep account AI discovery independent. A pass that refreshed GPT
               // context defers the original paid call to the next scheduled pass
               // instead of placing two long paid requests on the same deadline.
-              const discovery=collaboration.context.paidAttempted?{status:'HELD',reason:'AI_CONTEXT_REFRESH_PASS',created:0}:
+              const discovery=sourceProgram?.mode==='SHADOW'?{status:'HELD',reason:'OPERATIONS_ONLY_NO_SHADOW',created:0}:collaboration.context.paidAttempted?{status:'HELD',reason:'AI_CONTEXT_REFRESH_PASS',created:0}:
                 await discoverAiOpportunities(supabase,{forexReader:signalForexReader,runtime:scopedRuntime,notify,
                 drain:async()=>{
                   const {error}=await supabase.functions.invoke('account-signal-authorization',{headers:internalFunctionHeaders(),body:{action:'drain_ai'}});
                   if(error)throw Error('AI_EXECUTION_DRAIN_UNAVAILABLE');
                 }});
-              // Reference comparison runs after timely signal/account discovery;
-              // a historical backlog never delays a fresh strategy entry.
-              const comparison=independentStrategyFeeds?await observeStrategyGptComparisons(supabase,{forexReader:signalForexReader}):null;
+              const comparison=null; // Operations only. No historical comparison worker.
               // A telemetry outage cannot undo a committed generation or cause another analysis.
               try{
                 const primary=collaboration.status==='OFF'?discovery:collaboration;

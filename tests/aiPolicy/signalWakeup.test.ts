@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {signalWakeup} from '../../supabase/functions/_shared/signal-wakeup.ts';
 import {drainAccountDispatch} from '../../supabase/functions/_shared/account-dispatch.ts';
+import {aiDemoSignalMirrorScope} from '../../supabase/functions/_shared/ai-demo-signal-mirror.ts';
 import {readFile} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {transform} from 'esbuild';
@@ -37,15 +38,18 @@ test('an unrelated account can qualify and dispatch while the first refresh is s
    return q;
   }};
  const drain=runInNewContext(compiled.code+'\ndrainProductionAccountAuthorizations',{
+  aiDemoSignalMirrorScope,
   prepareAutomaticMt5Evidence:async()=>{},prepareAutomaticCryptoEvidence:async()=>{},prepareAutomaticBybitEvidence:async()=>{},isAiExecutionSelected:()=>false,
   authorizeCanonicalAccountSignal:async(_db:any,{accountId}:any)=>{
    calls.push(accountId);return {id:accountId,decision:accountId==='fast'?'REDUCE':accountId==='slow'?'ALLOW':'BLOCK'};
   },
  });
  let count=0;
- await drain(db,25,async({id}:any)=>{if(id==='slow')await gate;},async()=>{
+ const results=await drain(db,25,async({id}:any)=>{if(id==='slow')await gate;},async()=>{
   count++;if(count===1){assert.ok(marks.includes('fast'));assert.ok(!calls.includes('slow'));release();}
  });
+ assert.deepEqual(Object.fromEntries(results.map((r:any)=>[r.id,r.error??r.decision??r.state])),
+  {slow:'ALLOW',fast:'REDUCE',blocked:'BLOCK',stopped:'BLOCK',expired:'SIGNAL_NO_LONGER_EXECUTABLE'});
  assert.equal(count,2);assert.equal(calls.includes('expired'),false);assert.equal(calls.at(-1),'slow');
 });
 

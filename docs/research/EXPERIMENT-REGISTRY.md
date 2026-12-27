@@ -1,5 +1,9 @@
 # Mission 1 experiment registry
 
+## 2026-12-27 — Forward observation of ranked VIP entries
+
+Keep the frozen cohort unchanged. Measure unique published entries by room, setup and horizon, then track each owner venue separately. Include missed entries, unknown outcomes and costs. Report active-day frequency, net expectancy and drawdown separately from protection and closure coverage. The admin simulation has no order authority.
+
 ## 2026-12-23 — Owner mirror delivery and attribution
 
 [Checks and next review](../releases/OWNER-MIRROR-DELIVERY.md). Recheck the first natural opening on both private sandboxes. Measure time to provider request separately from fill time, verify native protection and preserve all declines. No new strategy, holdout work or live activation.

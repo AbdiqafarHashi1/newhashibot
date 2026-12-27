@@ -31,9 +31,15 @@ import {evaluateAccountSignal,type AccountEvaluationInput,type AccountDecisionRe
 import {getExecutionBrain} from './runtime-orchestrator/registries.ts';
 import {loadAccountPerformanceHistory} from './provider-outcome-history.ts';
 import {assertCompleteProductionContext} from './observed-account-policy-evidence.ts';
+import {reobserveDemoReservations} from './demo-reservation-refresh.ts';
 import {reconcileAiReservationObservation} from './ai-reservation-runtime.ts';
 /** IDs enter from the operator; every financial/policy fact is reloaded using service authority. */
 export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:string;accountId:string;signalId:string;idempotencyKey:string},now=new Date().toISOString(),options:{alternatives?:AccountObjectiveCandidate[];sourceQuote?:any;clock?:()=>number;refreshDemoQuote?:boolean}={}){
+ return accountDecisionAttempt(db,input,now,options,true);
+}
+
+async function accountDecisionAttempt(db:any,input:Parameters<typeof authorizeCanonicalAccountSignal>[1],now:string,
+ options:NonNullable<Parameters<typeof authorizeCanonicalAccountSignal>[3]>,mayReload:boolean):Promise<any>{
  if(!input.customerId||!input.accountId||!input.signalId||!input.idempotencyKey||input.idempotencyKey.length>200)throw Error('AUTHORIZATION_IDENTIFIERS_REQUIRED');
  const loaded=await db.rpc('load_production_account_authorization_input',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId});if(loaded.error||!loaded.data)throw Error('ACCOUNT_AUTHORIZATION_INPUT_UNAVAILABLE');
  let x=loaded.data;
@@ -41,6 +47,9 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  if(options.refreshDemoQuote&&!aiDemoSignalMirrorScope(x.account,x.ai_demo_signal_mirror))
   throw Error('AI_DEMO_SIGNAL_MIRROR_SCOPE_REQUIRED');
  const aiSelected=isAiExecutionSelected(x.account);
+ if(!mayReload&&(!aiSelected||x.ai_demo_signal_source_current!==true||x.signal?.status!=='active'
+   ||!(Date.parse(x.signal.expires_at)>Date.parse(now))))throw Error('AI_DEMO_EVIDENCE_REFRESH_EXPIRED');
+ if(aiSelected&&options.refreshDemoQuote)x=await reobserveDemoReservations(db,x,options.clock);
  let ai=aiSelected?await prepareAiExecutionAdmission(db,x,now,options):null;
  if(ai&&options.refreshDemoQuote&&!options.sourceQuote){
   const sampled=await sampleDemoBooks(x,ai,async(x,ai,budgetEnd)=>{
@@ -51,7 +60,7 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
    return ai!.demoSignalSampling!.provider==='BINANCE'?prepareAutomaticCryptoEvidence(db,x):prepareAutomaticBybitEvidence(db,x);
   },async()=>{
    const r=await db.rpc('load_production_account_authorization_input',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId});
-   if(!r.error)return r.data;
+   if(!r.error)return reobserveDemoReservations(db,r.data,options.clock);
   },next=>prepareAiExecutionAdmission(db,next,new Date((options.clock??Date.now)()).toISOString(),options),options.clock);
   x=sampled.current;
   ai=sampled.admission;
@@ -131,7 +140,16 @@ export async function authorizeCanonicalAccountSignal(db:any,input:{customerId:s
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify({input,evidence:x.evidence_hash,decision,forwardHistoryEvidence})));const fingerprint=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');decision={...decision,decisionId:`decision_${fingerprint}`,executionIntent:decision.executionIntent?{...decision.executionIntent,intentId:`intent_${fingerprint}`}:null};
  let plan=null;if(decision.executionIntent){try{plan=planFromAccountDecision(decision,x,x.strategy_plan,signal.arbitrator_decision??{});if(plan?.status!=='PLANNED')throw Error('ROUTING_REJECTED')}catch{decision={...decision,decision:'BLOCK',authorizedRiskPct:0,executionIntent:null,reasonCodes:[...decision.reasonCodes,'EXECUTION_PLAN_UNAVAILABLE']};plan=null}}
  if(houseMoneyFacts&&'equity_phase' in decision){const saved=await db.rpc('persist_house_money_decision',{p_customer:input.customerId,p_account:input.accountId,p_observed:houseMoneyFacts.observedAt,p_decision:{equity_phase:decision.equity_phase,base_risk_pct:decision.base_risk_pct,applied_risk_pct:decision.applied_risk_pct,block_reason:decision.block_reason}});if(saved.error)throw Error('HOUSE_MONEY_DECISION_NOT_PERSISTED');}
- const persisted=await db.rpc('commit_production_account_authorization',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId,p_idempotency_key:input.idempotencyKey,p_evidence_hash:x.evidence_hash,p_decision:decision,p_execution_plan:plan});if(persisted.error||!persisted.data)throw Error(`ACCOUNT_AUTHORIZATION_NOT_PERSISTED:${persisted.error?.message??'missing result'}`);return persisted.data;
+ const persisted=await db.rpc('commit_production_account_authorization',{p_customer_id:input.customerId,p_account_id:input.accountId,p_signal_id:input.signalId,p_idempotency_key:input.idempotencyKey,p_evidence_hash:x.evidence_hash,p_decision:decision,p_execution_plan:plan});
+ // A server-side exception rolls the transaction back. Rebuild the entire
+ // decision once under the original key. A timeout or lost reply is ambiguous.
+ if(mayReload&&options.refreshDemoQuote&&aiSelected&&x.ai_demo_signal_source_current===true&&
+    persisted.error?.code==='P0001'&&persisted.error.message==='ACCOUNT_EVIDENCE_CHANGED'&&persisted.data==null){
+  const again=(options.clock??Date.now)();
+  if(again>=at&&again+1000<Date.parse(signal.expires_at))
+   return accountDecisionAttempt(db,input,new Date(again).toISOString(),options,false);
+ }
+ if(persisted.error||!persisted.data)throw Error(`ACCOUNT_AUTHORIZATION_NOT_PERSISTED:${persisted.error?.message??'missing result'}`);return persisted.data;
 }
 
 /** One selected opportunity per account snapshot; subsequent entries reload provider truth and reservations. */

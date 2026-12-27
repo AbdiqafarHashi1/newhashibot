@@ -1,3 +1,4 @@
+import {SignalOperations} from "./SignalOperations";
 import {sameAiOpportunitySourceUse,type AiOpportunitySourceUse} from '../../../supabase/functions/_shared/ai-source-use';
 import {useEffect,useState} from 'react';
 import {supabase} from '../../lib/supabase';
@@ -54,6 +55,7 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
     <div key={label} className="rounded-lg bg-zinc-900 p-3"><dt className="text-xs text-zinc-400">{label}</dt><dd className="mt-1 font-semibold">{value}</dd></div>)}
   </dl>
   <p className="text-xs text-zinc-400">Configured allowance through {stamp(u.end)}. Remaining limits include reservations. These figures do not establish an OpenAI credit balance. {u.cached.toLocaleString()} cached input tokens.</p>
+  <SignalOperations/>
   <fieldset className="flex flex-wrap gap-3" disabled={program.mode!=='OFF'||busy}>
    <button className={button} onClick={()=>void save('admin_original_policy',{p_version:program.version,p_swing:!program.swing_enabled,p_cooldown:program.event_cooldown_seconds??null})}>{program.swing_enabled?'Disable':'Allow'} 48–72 hour swing</button>
    <button className={button} onClick={()=>void save('admin_original_policy',{p_version:program.version,p_swing:program.swing_enabled,p_cooldown:program.event_cooldown_seconds?null:1800})}>{program.event_cooldown_seconds?'Disable':'Allow'} volatility review · 30 min cooldown</button>
@@ -74,13 +76,14 @@ export function OriginalStatus({program,demand,reload}:{program:Program;demand:b
 /** Keep a receipt draft inside its own account row, including after a refresh. */
 function AccountVerification({account:a,busy,save}:{account:Account;busy:boolean;save:(name:string,args:Record<string,unknown>)=>Promise<boolean>}){
  const [symbol,setSymbol]=useState(BYBIT_TRADFI[0]),[ref,setRef]=useState('');
- return <fieldset className="space-y-2" disabled={busy||['START','RESUME'].includes(a.runtime_control)}>
+ return <><ul className="grid gap-1 text-xs sm:grid-cols-2">{BYBIT_TRADFI.map(s=><li key={s} className={a.permissions?.[s]?'text-emerald-300':'text-amber-300'}>{s} · {a.permissions?.[s]==='infinity'?'Until revoked or reconnected':a.permissions?.[s]?stamp(a.permissions[s]):'Copy blocked · verification missing or expired'}</li>)}</ul>
+    <fieldset className="space-y-2" disabled={busy||['START','RESUME'].includes(a.runtime_control)}>
      {a.demoSignalMirror!==true&&<><button className={button} onClick={()=>void save('admin_bybit_policy',{p_account:a.id,p_bonus:!a.bonus})}>{a.bonus?'Disable':'Authorize'} conditional fourth entry</button>
      <p>{a.bonus?(a.bonusReady?'Daily prerequisites met. Final setup and risk review required.':'Fourth entry held pending daily prerequisites.'):'Fourth entry disabled.'}</p></>}
-     <p>Record only verified agreement, account and region eligibility. Approval expires after seven days. Never enter credentials.</p>
+     <p>Record only verified agreement, account and region eligibility.  {a.demoSignalMirror===true&&a.environment==='demo'?'Owner demo confirmations stay valid until revoked or the connection changes. Expired receipts need fresh verification.':'This account requires renewal after seven days.'} Never enter credentials.</p>
      <div className="flex flex-wrap gap-2"><select aria-label="Contract verification" className="bg-zinc-900" value={symbol} onChange={e=>{setSymbol(e.target.value);setRef('');}}>{BYBIT_TRADFI.map(s=><option key={s}>{s}</option>)}</select>
       <input className="rounded bg-zinc-900 p-2" aria-label="Verification receipt ID" placeholder="Verification receipt ID" value={ref} onChange={e=>setRef(e.target.value)}/>
       <button className={button} disabled={!a.permissions?.[symbol]&&!/^[a-zA-Z0-9._:-]{6,100}$/.test(ref)} onClick={()=>void save('admin_bybit_policy',{p_account:a.id,p_symbol:symbol,p_reference:a.permissions?.[symbol]?null:ref,p_bonus:a.bonus}).then(ok=>{if(ok)setRef('');})}>{a.permissions?.[symbol]?'Revoke approval':'Record verification'}</button>
-     </div><p>{a.permissions?.[symbol]?'Verified until '+stamp(a.permissions[symbol]):'Permission unverified'}</p>
-    </fieldset>;
+     </div><p>{a.permissions?.[symbol]==='infinity'?'Verified for this connection':a.permissions?.[symbol]?'Verified until '+stamp(a.permissions[symbol]):'No current verification'}</p>
+    </fieldset></>;
 }

@@ -92,15 +92,14 @@ test('edition retries preserve evidence and a new approval cannot resend the sam
  f.mute();assert.equal((await queueChannelProgramEdition(f.db,invitationPublication('free',new Date('2026-12-19T13:10:00Z'),2),new Date('2026-12-19T13:10:00Z'))).state,'MUTED');assert.equal(f.calls.length,1);
 });
 
-test('invitations repeat only in new slots, preserve daily education, and respect program controls',async()=>{
- const f=fixture(),at=new Date('2026-12-19T13:04:00Z');
- await runScheduledChannelProgram(f.db,at);await runScheduledChannelProgram(f.db,new Date(+at+300000));
- assert.equal(f.calls.length,5,'one weekend notice, Free and VIP invitations, and two daily education editions; retry reuses each');
- assert.equal(f.calls.filter(call=>call.args.p_payload.editorial.content_type==='EDUCATION').length,2);
- assert.deepEqual(f.calls.find(call=>call.args.p_payload.editorial.content_type==='EXECUTION_INVITATION').args.p_destinations,['vip_crypto','vip_forex_gold']);
- await runScheduledChannelProgram(f.db,new Date('2026-12-19T17:04:00Z'));assert.equal(f.calls.length,7);
- f.config.free_enabled=false;await runScheduledChannelProgram(f.db,new Date('2026-12-19T21:04:00Z'));assert.equal(f.calls.length,8,'night edition still runs for both VIP streams');
- f.config.enabled=false;assert.equal((await runScheduledChannelProgram(f.db,at)).state,'PROGRAM_PAUSED');assert.equal(f.calls.length,8);
+test('quiet schedule enqueues one Friday closure, no sales, weekend review or educational drip',async()=>{
+ const f=fixture(),friday=new Date('2026-12-18T22:05:00Z');
+ for(const t of [friday,friday,new Date('2026-12-19T13:04:00Z'),new Date('2026-12-19T17:04:00Z'),new Date('2026-12-21T12:04:00Z')])
+  await runScheduledChannelProgram(f.db,t);
+ assert.equal(f.calls.length,1);
+ assert.deepEqual(f.calls[0].args.p_destinations,['vip_forex_gold']);
+ assert.match(f.calls[0].args.p_payload.editorial.content_id,/:FRIDAY_CLOSE$/);
+ f.config.enabled=false;assert.equal((await runScheduledChannelProgram(f.db,friday)).state,'PROGRAM_PAUSED');
 });
 
 test('program approval changes cannot resend an already queued four-hour edition',async()=>{
@@ -110,7 +109,7 @@ test('program approval changes cannot resend an already queued four-hour edition
  assert.equal(f.calls.length,1);assert.deepEqual(f.calls[0].args.p_destinations,['vip_crypto','vip_forex_gold']);
 });
 
-test('optional signal links need a current room permission; mute and lookup failure keep the signal but remove its link',async()=>{
+test('upgrade footers stay off for new signals even if promotions are enabled or a payload requests one',async()=>{
  const plan=await opportunity(),at=SOURCE_AT+310000;
  const active=advanceAiOpportunity(plan,initialAiOpportunityState(plan),feed(plan,at,[bar(SOURCE_AT+300000)],101),at);
  const event=active.events.find(e=>e.type==='ACTIVE')!;
@@ -120,6 +119,6 @@ test('optional signal links need a current room permission; mute and lookup fail
    rpc:async(name:string,args:any)=>name==='ai_opportunity_publication_truth'?{data:proof,error:null}:name==='check_telegram_content_policy'?(assert.deepEqual(args,{p_audience:'VIP_CRYPTO',p_category:'promotions'}),permission==='unavailable'?{data:null,error:{message:'offline'}}:{data:{allowed:permission},error:null}):{data:true,error:null}};
   const runtime=resolveSignalRuntimeSettings({revision:1,lane:'PUBLISH',source_mode:'AI_ONLY',markets:['crypto','forex'],crypto_symbol_budget:5},()=>undefined);
   const truth=await new SupabasePublicationStore(db,runtime).loadTruth({id:'work',entityType:'lifecycle_event',entityId:'event',eventType:'AI_OPPORTUNITY',eventVersion:1,destination:'vip_crypto',customerId:null,attemptCount:1,leaseToken:'lease'});
-  assert.equal(truth?.payload._signal_upgrade_allowed,permission===true);assert.equal(truth?.payload._publication_hold,undefined);
+  assert.equal(truth?.payload._signal_upgrade_allowed,false);assert.equal(truth?.payload._publication_hold,undefined);
  }
 });

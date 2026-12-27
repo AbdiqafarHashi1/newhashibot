@@ -64,3 +64,34 @@ test('customer, paused, live, non-flat, stale, missing and configured states can
  }
  const f=fixture();f.proof.account_state.flat_verified=false;await f.run();assert.equal(f.calls.length,0);
 });
+
+test('owner gold setup requires the actual testnet contract, fresh flat proof, renewed scope and 5x readback',async()=>{
+ for(const scenario of ['valid','live','paused','held','unlisted','wrongContract','alreadySet','readback','disabled']){
+  const {proof,g,row}=fixture();row.symbol='XAUUSDT';
+  if(scenario==='live')proof.environment='live';
+  if(scenario==='held')row.positionAmt='0.1';
+  if(scenario==='paused')g.entriesRunning=false;
+  if(scenario==='alreadySet')row.leverage='3';
+  const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>({data:[]}),
+   maybeSingle:()=>({data:scenario==='disabled'?null:{source_symbol:row.symbol}})};
+  const db={from:()=>q,rpc:async()=>({data:g})};
+  let writes=0,reads=0;
+  const run=()=>initializeBinanceSampleSymbols(db,'demo',proof,async(path,params,method)=>{
+   assert.equal(params.symbol,row.symbol);
+   if(method==='GET'){reads++;return [{...row,leverage:writes&&scenario!=='readback'?'5':'0'}];}
+   assert.equal(path,'/fapi/v1/leverage');assert.equal(method,'POST');assert.equal(params.leverage,5);
+   writes++;return {};
+  },Date.now(),async(url,opts)=>{
+   assert.equal(String(url),'https://demo-fapi.binance.com/fapi/v1/exchangeInfo');
+   assert.equal(opts?.credentials,'omit');
+   return Response.json({symbols:scenario==='unlisted'?[]:[{symbol:row.symbol,pair:row.symbol,status:'TRADING',baseAsset:'XAU',
+    contractType:scenario==='wrongContract'?'PERPETUAL':'TRADIFI_PERPETUAL',underlyingType:'COMMODITY',marginAsset:'USDT',quoteAsset:'USDT',
+    orderTypes:['MARKET','STOP_MARKET','TAKE_PROFIT_MARKET'],filters:[{filterType:'MARKET_LOT_SIZE',minQty:'0.001',maxQty:'60',stepSize:'0.001'},
+    {filterType:'PRICE_FILTER',tickSize:'0.01'},{filterType:'MIN_NOTIONAL',notional:'5'}]}]});
+  });
+  if(['unlisted','wrongContract','readback'].includes(scenario))await assert.rejects(run(),/NOT_UNIQUE|NOT_TRADABLE|UNVERIFIED/);
+  else await run();
+  assert.equal(writes,['valid','readback'].includes(scenario)?1:0,scenario);
+  if(writes)assert.equal(reads,2);
+ }
+});

@@ -1,7 +1,8 @@
 import {currentEntryTracking,acceptsEntryTracking} from './demo-entry-evidence.ts';
 import {binanceTestnetFunding} from './binance-demo-sampling.ts';
 import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
-import {currentBinanceSandboxRule} from './automatic-symbol-rules.ts';
+import {isSignalTradFi} from './demo-tradfi.ts';
+import {binanceInstrumentRule,currentBinanceSandboxRule} from './automatic-symbol-rules.ts';
 import type {AccountExecutionContext,AccountPolicy} from './account-execution-brain/types.ts';
 import type {CryptoContractSpecification} from './professional-capital-allocation.ts';
 import {assertCompleteProductionContext,recordObservedAccountPolicyEvidence} from './observed-account-policy-evidence.ts';
@@ -13,8 +14,9 @@ const positive=(v:unknown,name:string)=>{const n=observedFinancialNumber(v,name)
 const fresh=(at:string,now:number,maximum=60000)=>Number.isFinite(Date.parse(at))&&Date.parse(at)<=now&&now-Date.parse(at)<=maximum;
 const digits=(n:number)=>{const [a,b='']=String(n).toLowerCase().split('e');return Math.max(0,(a.split('.')[1]?.length??0)-Number(b||0))};
 /** First automatic crypto release admits new entries only after the provider proves the account completely flat. */
-export function assembleFlatBinanceEvidence(input:{account:any;proof:any;tracking:any;policy:AccountPolicy;symbol:string;symbolRule:any;recentRuntimeFailures:number;demoApproval?:unknown;nativeAi?:AiCryptoNativeInputs;trackedOrders?:any[]},now=Date.now()){
+export function assembleFlatBinanceEvidence(input:{account:any;proof:any;tracking:any;policy:AccountPolicy;symbol:string;symbolRule:any;recentRuntimeFailures:number;demoApproval?:unknown;demoPlan?:Parameters<typeof isSignalTradFi>[0];nativeAi?:AiCryptoNativeInputs;trackedOrders?:any[]},now=Date.now()){
  if(isAiExecutionSelected(input.account))return assembleAiBinanceEvidence(input,now);
+ if(input.symbol==='XAUUSDT')throw Error('CURRENT_SANDBOX_SYMBOL_RULE_REQUIRED');
  const {account:a,proof:p,tracking:t,policy,symbol,symbolRule:row}=input,raw=p.account_state;
  if(!Number.isInteger(input.recentRuntimeFailures)||input.recentRuntimeFailures<0)throw Error('SCOPED_RUNTIME_ERRORS_REQUIRED');
  if(a.provider!=='binance'||a.account_mode!=='PERSONAL'||!['testnet','live'].includes(a.environment))throw Error('PERSONAL_BINANCE_TESTNET_REQUIRED');
@@ -44,7 +46,13 @@ function assembleAiBinanceEvidence(input:Parameters<typeof assembleFlatBinanceEv
  if(!native?.conversion||!Array.isArray(input.trackedOrders)||!Array.isArray(raw.open_binance_positions)||!Array.isArray(raw.open_binance_orders)||raw.multi_assets_margin!==false||raw.provider_account_currency!=='USDT'||!Number.isInteger(input.recentRuntimeFailures)||input.recentRuntimeFailures<0)throw Error('AI_BINANCE_COMPLETE_NATIVE_EVIDENCE_REQUIRED');
  if(t.execution_account_id!==a.id||t.customer_id!==a.customer_id||t.currency!=='USDT'||!acceptsEntryTracking(a,input.demoApproval,t,p,native,now)||Date.parse(t.last_observed_at)!==Date.parse(p.observed_at))throw Error('CONTINUOUS_ACCOUNT_BASELINE_REQUIRED');
  if(policy.provider!=='BINANCE'||policy.account_type!=='PERSONAL'||policy.policy_id!==a.policy_profile_id||policy.policy_version!==a.policy_version)throw Error('CURRENT_POLICY_REQUIRED');
- if(!row||row.provider!=='binance'||row.environment!==a.environment||row.symbol!==symbol||row.status!=='TRADING'||!fresh(row.last_synced_at,now,300000)||row.raw_exchange_info?.quoteAsset!=='USDT'||row.raw_exchange_info?.contractType!=='PERPETUAL')throw Error('CURRENT_SANDBOX_SYMBOL_RULE_REQUIRED');
+ if(!row||row.provider!=='binance'||row.environment!==a.environment||row.symbol!==symbol||row.status!=='TRADING'||!fresh(row.last_synced_at,now,300000)||row.raw_exchange_info?.quoteAsset!=='USDT')throw Error('CURRENT_SANDBOX_SYMBOL_RULE_REQUIRED');
+ if(symbol==='XAUUSDT'){
+  const mirror=aiDemoSignalMirrorScope(a,input.demoApproval,now);
+  if(mirror?.provider!=='BINANCE'||mirror.environment!=='TESTNET'||!input.demoPlan||
+    input.demoPlan.symbol!==symbol||!isSignalTradFi(input.demoPlan))throw Error('CURRENT_SANDBOX_SYMBOL_RULE_REQUIRED');
+  binanceInstrumentRule([row.raw_exchange_info],symbol,Date.parse(row.last_synced_at),a.environment,true);
+ }else if(row.raw_exchange_info?.contractType!=='PERPETUAL')throw Error('CURRENT_SANDBOX_SYMBOL_RULE_REQUIRED');
  const accountSymbols=raw.provider_position_risk?.filter((p:any)=>p.symbol===symbol);if(!Array.isArray(accountSymbols)||accountSymbols.length!==1||accountSymbols[0].positionSide!=='BOTH'||!['cross','isolated'].includes(accountSymbols[0].marginType))throw Error('ONE_WAY_SYMBOL_ACCOUNT_CONFIGURATION_REQUIRED');
  const instrument=accountSymbols[0],filters=row.raw_exchange_info.filters;if(!Array.isArray(filters))throw Error('OBSERVED_SYMBOL_FILTERS_REQUIRED');
  const filter=(type:string)=>{const values=filters.filter((r:any)=>r.filterType===type);if(values.length!==1)throw Error('UNIQUE_SYMBOL_FILTER_REQUIRED');return values[0]};
@@ -67,10 +75,13 @@ export async function prepareAutomaticCryptoEvidence(db:any,loaded:any,now=Date.
  const owned=await db.from('connected_execution_accounts').select('*').eq('id',identity.id).eq('customer_id',identity.customer_id).single();if(owned.error||!owned.data)throw Error('ACCOUNT_OWNERSHIP_REQUIRED');
  const a=owned.data;
  const selected=isAiExecutionSelected(a),mirror=selected?aiDemoSignalMirrorScope(a,loaded.ai_demo_signal_mirror,now):null;
+ const plan=loaded.ai_opportunity?.plan;
+ const gold=loaded.signal.symbol==='XAUUSDT'&&plan?.symbol===loaded.signal.symbol&&isSignalTradFi(plan);
  const preflight=mirror?.provider==='BINANCE'&&loaded.ai_opportunity?.id===loaded.signal.id&&loaded.signal.id
-  ?{accountId:a.id,signalId:loaded.signal.id}:undefined;
+  ?{accountId:a.id,signalId:loaded.signal.id,gold}:undefined;
+ if(loaded.signal.symbol==='XAUUSDT'&&!preflight?.gold)throw Error('CURRENT_SANDBOX_SYMBOL_RULE_REQUIRED');
  const readRule=()=>currentBinanceSandboxRule(db,loaded.signal.symbol,now,fetch,a.environment,preflight);
- const trackingRead=currentEntryTracking(db,a,loaded.ai_demo_signal_mirror);
+ const trackingRead=currentEntryTracking(db,a,loaded.ai_demo_signal_mirror,undefined,loaded);
  // Once ownership and the exact mirror are established, public filters can be
  // resolved alongside risk tracking. Both are mandatory before native reads.
  const [tracking,rule]=preflight?await Promise.all([trackingRead,readRule()]):[await trackingRead,await readRule()];
@@ -86,5 +97,5 @@ export async function prepareAutomaticCryptoEvidence(db:any,loaded:any,now=Date.
  }
  const errors=await db.from('certified_runtime_events').select('id',{count:'exact',head:true}).eq('account_id',a.id).in('normalized_status',['failed','rejected','recovery_required']).gte('occurred_at',new Date(now-3600000).toISOString());if(errors.error||!Number.isInteger(errors.count))throw Error('SCOPED_RUNTIME_ERRORS_UNAVAILABLE');
  const publishNow=selected?Date.now():now;
- return recordObservedAccountPolicyEvidence(db,assembleFlatBinanceEvidence({account:a,demoApproval:mirror,proof:tracking.data.proof,tracking:tracking.data.tracking,policy:loaded.policy,symbol:loaded.signal.symbol,symbolRule:rule,nativeAi,trackedOrders,recentRuntimeFailures:errors.count},publishNow),publishNow);
+ return recordObservedAccountPolicyEvidence(db,assembleFlatBinanceEvidence({account:a,demoApproval:mirror,demoPlan:preflight?.gold?plan:undefined,proof:tracking.data.proof,tracking:tracking.data.tracking,policy:loaded.policy,symbol:loaded.signal.symbol,symbolRule:rule,nativeAi,trackedOrders,recentRuntimeFailures:errors.count},publishNow),publishNow);
 }

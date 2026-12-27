@@ -1,3 +1,4 @@
+import {isSignalTradFi} from './demo-tradfi.ts';
 import type {AiOpportunityPlan} from './ai-opportunity-contract.ts';
 import {providerEnvironmentContract} from './provider-environment.ts';
 
@@ -41,7 +42,7 @@ export async function readDemoDepth(provider:Venue,symbol:string,request:typeof 
  * mix snapshots across an instrument, venue or changed best bid/ask. */
 export function demoDepthWindow(plan:AiOpportunityPlan,provider:Venue,book:DemoDepth|null|undefined,
  bid:number,ask:number,now:number,needed=Infinity){
- if(!book||!plan.collaboration||plan.market!=='crypto'||plan.origin!=='STRATEGY_GPT'||
+ if(!book||!plan.collaboration||(plan.market!=='crypto'&&!isSignalTradFi(plan))||plan.origin!=='STRATEGY_GPT'||
   book.provider!==provider||book.symbol!==plan.sourceSymbol||!Number.isSafeInteger(book.time)||
   !Number.isFinite(now)||book.time>now||now-book.time>5000||!positive(bid)||!positive(ask)||ask<=bid||
   book.bids?.[0]?.[0]!==bid||book.asks?.[0]?.[0]!==ask)return null;
