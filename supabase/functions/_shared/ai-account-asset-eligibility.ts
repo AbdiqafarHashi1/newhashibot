@@ -1,3 +1,4 @@
+import {isSignalTradFi} from './demo-tradfi.ts';
 import {assertAiDemoSamplingScope,type AiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 /**
  * Pure asset/capability intersection for NEW AI entries.
@@ -153,7 +154,7 @@ export function resolveAiAccountAssetEligibility(input: AiAccountAssetEligibilit
   const {candidate: c, program: p, account: a, providerReceipt: r, now, freshness} = input;
   if(a?.demoSignalSampling)try{assertAiDemoSamplingScope(a.demoSignalSampling,{accountId:a.executionAccountId,customerId:a.customerId,provider:a.provider,environment:a.environment,accountPolicyVersion:a.accountPolicyVersion,accountType:'PERSONAL'});}catch{deny('ACCOUNT_SCOPE_INVALID');}
   const native=c?.source?.source==='BYBIT_LINEAR_KLINES'&&c.source.provider==='BYBIT'&&c.source.instrumentType==='USDT_PERPETUAL';
-  const binanceMirror=a?.demoSignalSampling?.provider==='BINANCE'&&a.provider==='BINANCE'&&a.environment==='TESTNET'&&c?.market==='crypto'&&native&&c.symbol===c.sourceSymbol;
+  const binanceMirror=a?.demoSignalSampling?.provider==='BINANCE'&&a.provider==='BINANCE'&&a.environment==='TESTNET'&&native&&(c?.market==='crypto'||isSignalTradFi(c))&&c.symbol===c.sourceSymbol;
   if (!asset(c) || (c.origin !== 'AI_ORIGIN' && !(c.origin==='STRATEGY_GPT'&&a?.demoSignalSampling&&((a.provider==='BYBIT'&&a.environment==='DEMO'&&native)||binanceMirror))) || !text(c.sourceSymbol, 100) || !source(c.source)
     || !['SCALP', 'INTRADAY','SWING'].includes(c.track) || !Object.hasOwn(frames, c.timeframe)
     || !aiNewOpportunityHorizonAllowed(c.track,c.timeframe,c.maxHoldBars)

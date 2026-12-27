@@ -6,6 +6,7 @@ import {renderAiOpportunity} from '../../supabase/functions/_shared/ai-opportuni
 import {subscriberCopySafe,subscriberPrice} from '../../supabase/functions/_shared/subscriber-copy.ts';
 import {PublicMarketQueue} from '../../supabase/functions/_shared/opportunity-transport.ts';
 import {binanceTestnetFunding,binanceDemoReserveBps,assertSampleBook} from '../../supabase/functions/_shared/binance-demo-sampling.ts';
+import {BYBIT_SOURCE,BYBIT_IDENTITY,BYBIT_BASIS} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
 import {observeBinanceSamples} from '../../supabase/functions/_shared/binance-sampling-monitor.ts';
 
 test('Telegram prices use compact levels without merging stops and entries',()=>{
@@ -129,26 +130,30 @@ test('an empty approval list does no external work, and monitor calls bind one e
  await observeBinanceSamples(db,()=>({}));assert.deepEqual(sent,[{source:'approved_binance_testnet_watch',...data[0]}]);
  data[0].execution_instance_id=null;await assert.rejects(observeBinanceSamples(db,()=>({})));assert.equal(sent.length,1);
 });
-test('final executable testnet side must have depth, a current reference and a valid spread, basis and entry range',()=>{
+test('final executable testnet gold side must have depth, a current reference and a valid spread, basis and entry range',()=>{
  const now=SOURCE_AT,expiresAt=new Date(now+10000).toISOString();
  const ref={price:100,observedAt:new Date(now).toISOString(),expiresAt,maximumBasisBps:5};
- const p:any={side:'buy',sourceSymbol:'BTCUSDT',expiresAt,decision:{schema:'bybit-decision/v1',rankExpiresAt:expiresAt,maxSpreadBps:4},collaboration:{entryLow:99.98,entryHigh:100.02}};
- const book={symbol:'BTCUSDT',time:now,bidPrice:'99.99',askPrice:'100.01',askQty:'3',bidQty:'1'};
+ const p:any={side:'buy',sourceSymbol:'XAUUSDT',symbol:'XAUUSDT',origin:'STRATEGY_GPT',market:'forex',stop:99,tp1:101,
+  source:{provider:'BYBIT',source:BYBIT_SOURCE,instrumentType:'USDT_PERPETUAL',identity:BYBIT_IDENTITY,priceBasis:BYBIT_BASIS},
+  expiresAt,decision:{schema:'bybit-decision/v1',rankExpiresAt:expiresAt,maxSpreadBps:4},collaboration:{schema:"strategy-gpt-collaboration/v1",entryLow:99.98,entryHigh:100.02}};
+ const book={symbol:p.symbol,time:now,bidPrice:'99.99',askPrice:'100.01',askQty:'3',bidQty:'1'};
  assertSampleBook(p,ref,book,2,now);
  for(const bad of [{time:now-15001},{symbol:'ETHUSDT'},{askQty:'1'},{bidPrice:'99.9'},{askPrice:'100.03'},{time:now+1}])assert.throws(()=>assertSampleBook(p,ref,{...book,...bad},2,now));
  assert.throws(()=>assertSampleBook(p,{...ref,price:100.1},book,2,now),/PRICE_RANGE/);
  assert.throws(()=>assertSampleBook(p,ref,book,2,now+10000));
- p.side='sell';assertSampleBook(p,ref,book,1,now);assert.throws(()=>assertSampleBook(p,ref,book,2,now));
+ assert.throws(()=>assertSampleBook(p,ref,{...book,bidPrice:100.02,askPrice:100.03},2,now),/PRICE_RANGE/);
+ p.side='sell';p.stop=101;p.tp1=99;assertSampleBook(p,ref,book,1,now);assert.throws(()=>assertSampleBook(p,ref,book,2,now));
 });
 
-test('approved testnet can follow a 9bp difference only within the original executable signal interval',()=>{
+test('approved crypto testnet can follow a 9bp difference only with a confirmed strategy bracket and valid basis',()=>{
  const now=SOURCE_AT,expiresAt=new Date(now+10000).toISOString();
  const ref={price:100,observedAt:new Date(now).toISOString(),expiresAt,maximumBasisBps:50};
- const plan:any={side:'buy',sourceSymbol:'BTCUSDT',origin:'STRATEGY_GPT',market:'crypto',expiresAt,
-   decision:{schema:'bybit-decision/v1',rankExpiresAt:expiresAt,maxSpreadBps:4},collaboration:{entryLow:99,entryHigh:100.1}};
+ const plan:any={side:'buy',sourceSymbol:'BTCUSDT',origin:'STRATEGY_GPT',market:'crypto',stop:99,tp1:101,expiresAt,
+   decision:{schema:'bybit-decision/v1',rankExpiresAt:expiresAt,maxSpreadBps:4},collaboration:{schema:'strategy-gpt-collaboration/v1',entryLow:99,entryHigh:100.1}};
  const book={symbol:'BTCUSDT',time:now,bidPrice:'100.08',askPrice:'100.09',askQty:'3',bidQty:'1'};
  assertSampleBook(plan,ref,book,2,now);
  assert.throws(()=>assertSampleBook(plan,{...ref,maximumBasisBps:5},book,2,now),/PRICE_RANGE/);
  assert.throws(()=>assertSampleBook({...plan,collaboration:{entryLow:99,entryHigh:100.08}},ref,book,2,now),/PRICE_RANGE/);
+ assert.throws(()=>assertSampleBook({...plan,tp1:100.09},ref,book,2,now),/PRICE_RANGE/);
  assert.throws(()=>assertSampleBook({...plan,origin:'AI_ORIGIN'},ref,book,2,now),/PRICE_RANGE/);
 });

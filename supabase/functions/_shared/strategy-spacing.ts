@@ -15,6 +15,15 @@ const quantile=(values:number[],q:number)=>values.sort((a,b)=>a-b)[Math.ceil(val
 export function spaceCryptoSetup(c:StrategyCandidate,bars:readonly Bar[]):StrategyCandidate{
  if(c.source.source!=='BYBIT_LINEAR_KLINES'||(c.market!=='crypto'&&
     !['XAUUSDT','EURUSDUSDT','GBPUSDUSDT','USDJPYUSDT'].includes(c.sourceSymbol)))return c;
+ const {stop,evidence}=structuralStop(c,bars);
+ return Object.freeze({...c,stop,evidence:Object.freeze({...c.evidence,...evidence}),
+  invalidationReason:'Stop beyond the setup structure with a volatility buffer. A lost confirmation or expiry prevents a new entry.'});
+}
+
+/** Shared pre-quote geometry. The FX pullback detector uses exactly the
+ * same volatility floor and wick buffer as the final published proposal. */
+export function structuralStop(c:Pick<StrategyCandidate,'market'|'track'|'strategyId'|'atr'|'stop'|
+ 'referenceEntry'|'confirmedAt'|'side'|'confirmationBoundary'|'evidence'>,bars:readonly Bar[]){
  const {floor,pad,window}=policy[c.track],d=c.side==='buy'?1:-1;
  const rows=bars.slice(-window),entry=c.referenceEntry;
  if(rows.length!==window||rows.at(-1)?.at!==c.confirmedAt||rows.at(-1)?.close!==entry)
@@ -33,10 +42,8 @@ export function spaceCryptoSetup(c:StrategyCandidate,bars:readonly Bar[]):Strate
  const distance=Math.max(d*(entry-c.stop),typical*floor,d*(entry-anchor)+buffer,rolling);
  const stop=Number((entry-d*distance).toPrecision(14));
  if(!(stop>0&&Number.isFinite(stop)))throw Error('STRATEGY_SPACING_INVALID');
- return Object.freeze({...c,stop,
-  evidence:Object.freeze({...c.evidence,spacingModel:'range-wick/v1',originalStop:c.stop,
-   structure:anchor,rangeUnit:typical,adverseWick:wick,minimumRangeUnits:floor,wickBuffer:buffer}),
-  invalidationReason:'Stop beyond the setup structure with a volatility buffer. A lost confirmation or expiry prevents a new entry.'});
+ return {stop,evidence:{spacingModel:'range-wick/v1',originalStop:c.stop,
+   structure:anchor,rangeUnit:typical,adverseWick:wick,minimumRangeUnits:floor,wickBuffer:buffer}};
 }
 
 // Freeze one exchange-valid price before costing, publication and monitoring.

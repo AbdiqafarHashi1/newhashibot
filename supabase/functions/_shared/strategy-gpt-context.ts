@@ -1,3 +1,4 @@
+import {condenseReview,compactGuide} from './vip-review-budget.ts';
 import {ownerMethod,methodIds,OWNER_METHODS} from './owner-vip-methods.ts';
 import {validComparisons,comparisonRows,resolveReferences,specialistRequest,researchFields,SPECIALISTS,type Comparisons} from './strategy-specialist.ts';
 import type {PaperIdea} from './strategy-prospects.ts';
@@ -52,7 +53,7 @@ export interface StrategyContextInput {
   enabledTracks: StrategyTrack[];
   strategyIds: StrategyFamily[];
   learning?: LearningBrief;
-  setupPolicy?: {holdBars:typeof holdBars; structure:Structure[]; current?:CurrentSetup[]; previous?:PriorView[]; lab?:Comparisons};
+  setupPolicy?: {holdBars:{SCALP:12|24;INTRADAY:16|24;SWING:48}; structure:Structure[]; current?:CurrentSetup[]; previous?:PriorView[]; lab?:Comparisons};
 }
 export interface StrategyContextReview {
   symbol: string;
@@ -147,7 +148,7 @@ function canonicalScopes(scopes: readonly AiConsumerScope[], catalog: AiConsumer
 
 /** Compact only actual completed evidence. No source fallback or synthetic bars. */
 export function buildStrategyContextInput(observations: readonly ScannerObservation[], program: AiOpportunityPolicy,
-  options: { consumerScopes: readonly AiConsumerScope[]; consumerCatalog: AiConsumerCatalog; learning?: unknown; pairedSetups?: boolean; ownerDemo?: boolean; current?:CurrentSetup[]; previous?:PriorView[]; lab?:Comparisons }, now: number): StrategyContextInput {
+  options: { consumerScopes: readonly AiConsumerScope[]; consumerCatalog: AiConsumerCatalog; learning?: unknown; pairedSetups?: boolean; operations?:boolean; ownerDemo?: boolean; current?:CurrentSetup[]; previous?:PriorView[]; lab?:Comparisons }, now: number): StrategyContextInput {
   if (!Number.isSafeInteger(now) || !program || !Number.isSafeInteger(program.version) || program.version < 1 ||
     program.source_use && (program.source_use.kind !== 'COMMERCIAL' || Object.keys(program.source_use).length !== 1))
     throw Error('STRATEGY_CONTEXT_PROGRAM_INVALID');
@@ -170,7 +171,11 @@ export function buildStrategyContextInput(observations: readonly ScannerObservat
     strategyIds: options.ownerDemo&&options.pairedSetups&&options.previous&&options.current&&options.lab?[...OWNER_REVIEW_IDS]:[...STRATEGY_FAMILIES] };
   if(options.pairedSetups){
     const structure=[...observations].sort((a,b)=>a.id.localeCompare(b.id)).map(measureStructure);
-    input.setupPolicy={holdBars:{...holdBars},structure};
+    const limits=catalog.profiles.filter(p=>scopes.some(s=>s.profileId===p.id)&&p.mode==='SIGNAL');
+    input.setupPolicy={holdBars:options.operations&&limits.length?{
+      SCALP:limits.every(p=>(p.maximumHoldingSeconds.SCALP??0)>=7200)?24:12,
+      INTRADAY:limits.every(p=>(p.maximumHoldingSeconds.INTRADAY??0)>=21600)?24:16,SWING:48
+    }:{...holdBars},structure};
     if(options.current)input.setupPolicy.current=options.current.filter(c=>now>=c.quotedAt&&now-c.quotedAt<30000).slice(0,32);
   }
   if(input.setupPolicy?.current&&options.previous)input.setupPolicy.previous=options.previous;
@@ -210,7 +215,9 @@ export function validateStrategyContextInput(value: unknown): asserts value is S
       ('lab' in value.setupPolicy&&(!value.setupPolicy.previous||!validComparisons(value.setupPolicy.lab,value.observations)))||
       ('previous' in value.setupPolicy&&(!value.setupPolicy.current||!validPrevious(value.setupPolicy.previous,value)))||
       ('current' in value.setupPolicy && !validCurrent(value.setupPolicy.current,value))||
-      canonicalAiValue(value.setupPolicy.holdBars)!==canonicalAiValue(holdBars)||
+      !object(value.setupPolicy.holdBars)||!exact(value.setupPolicy.holdBars,['SCALP','INTRADAY','SWING'])||
+      ![12,24].includes(value.setupPolicy.holdBars.SCALP)||![16,24].includes(value.setupPolicy.holdBars.INTRADAY)||
+      value.setupPolicy.holdBars.SWING!==48||
       !Array.isArray(value.setupPolicy.structure)||
       (value.setupPolicy.structure.length!==0&&value.setupPolicy.structure.length!==value.observations?.length)||
       !value.setupPolicy.structure.every((s:Structure,i:number)=>validStructure(s,value.observations?.[i])))) ||
@@ -297,7 +304,10 @@ export const STRATEGY_CONTEXT_RESPONSE_SCHEMA = { name: 'hashibot_strategy_conte
   },
 } };
 
+const ENTRY_GUIDE = `Crypto: assess the first 5m retest after a six-bar pause and a 15m pullback defending a prior swing. FX and gold: assess a first retest of a 24-bar break or recovery of the 8-bar mean after a retreat between the 8- and 20-bar means. Gold needs clear rejection and 1.25R net. Use quoted stops and targets. Respect the nearest untouched barrier. Never infer missing pivots.`;
+
 export const STRATEGY_CONTEXT_INSTRUCTIONS = `You are HashiBot's context critic for a deterministic signal scanner. The code detects three explicit setup families from genuine completed candles: TREND_PULLBACK (EMA trend, pullback, resumed close, prior structural extreme target); BREAKOUT_RETEST (observed range break, held retest, one observed range-width projection); FAILED_BREAKOUT (range sweep and close back inside, opposite range edge target). The code fixes stops, targets, entry timing and holding periods. Do not create or edit any trade price, stop, target, position size, or account instruction.
+${ENTRY_GUIDE}
 Review each supplied source-symbol on its actual completed evidence. Return one review per symbol/sourceIdentity with market, observed regime, APPROVE or HOLD, permitted sides, families and enabled tracks, a relative rank1..40, a concise concrete reason of12..200 characters and actual evidenceIds. You are granting bounded context permission for a later rule-confirmed candidate; you are not asserting a setup already exists or forecasting the next candle. APPROVE can allow several families or sides where the evidence supports them. A range can support FAILED_BREAKOUT or BREAKOUT_RETEST; a pullback against a larger trend is not automatically a conflict. Do not require all frames to align or require absent volume/news/calendar evidence. Do not call an unavailable calendar clear. Distinguish missing information from observed contradictory conditions. HOLD needs a concrete problem grounded in cited supplied observations, such as disorderly alternating extremes or a source/side conflict; no arbitrary A+ grade, confidence threshold, perfect chart, or forecast certainty. Zero reviews is allowed when none can be supported; no trade or daily signal quota is an eligibility rule.
 Assess INTRADAY first on every enabled crypto symbol. Read the 15m structure with the 1h regime. Check continuation, a first retest after a sustained break, and a sweep reclaimed on either of two closed bars. A permitted family describes a future trigger, so include a supported intraday setup even when there is no immediate 5m entry. Reserve countertrend scalps for clear rejection of a range boundary. Compare the opposing direction before allowing a side across correlated symbols. Prefer intraday when both tracks fit. The scanner can take half at the halfway price and protect the runner after TP1 when the unchanged intraday target and costs permit.
 For crypto SCALP, consider TREND_PULLBACK on the first 5m resumption inside a pullback if the one-hour move and prior short and long means support it. This variant protects the three-bar extreme with a floor of one typical rolling 15m range. The objective stays at the prior two-hour extreme. Review the room to that level. For any current quoted scalp, require room for at least twice the modeled cost between entry and stop and for the stop distance plus twice the cost between entry and target. An attractive direction cannot fix a spent target. Assess future setups separately from a spent trigger. Do not infer precise spread from candles.
@@ -341,7 +351,7 @@ const ownerResponse={name:'hashibot_owner_trial_review',schema:{...specialistRes
  reviews:{type:'array',maxItems:40,items:{type:'object',additionalProperties:false,required:Object.keys(ownerProperties),properties:ownerProperties}}
 }}};
 const ownerGuide=String.raw`
-Additional private owner demo detectors are enabled for Bybit linear charts only. Consider both standard and additional strategyIds when deciding supported future triggers. For named detector permissions give the exact TRACK:METHOD:side in setups and the matching allowedFamilies, sides and tracks. Each name is independent. Require chart support, current structure, realistic room after costs and cite the matching frame. FX_ means currencies only, GOLD_ only XAUUSDT, CRYPTO_ crypto only. A reclaim, rejection or reversal requires evidence against continuation. For a break, retest or momentum setup check unspent space and direction. A detector still needs its own later trigger and fresh pricing. Never count the research-only ideas or earlier lab results as permission. No minimum number of approvals.`;
+Additional private owner demo detectors are enabled for Bybit linear charts only. Consider both standard and additional strategyIds when deciding supported future triggers. For named detector permissions give the exact TRACK:METHOD:side in setups and the matching allowedFamilies, sides and tracks. Each name is independent. Require chart support, current structure, realistic room after costs and cite the matching frame. FX_ means currencies only, GOLD_ only XAUUSDT, CRYPTO_ crypto only. A reclaim, rejection or reversal requires evidence against continuation. For a break, retest or momentum setup check unspent space and direction. A detector still needs its own later trigger and fresh pricing. Never count the research-only ideas or earlier lab results as permission. Compare currencies and gold individually. Invert USDJPY for USD strength. On thin currency books, look for a defended session break on 15m and a daily break on 1h. For gold check the 15m first retest and 1h reclaim separately. Prefer a clean higher-timeframe structure to a scalp with little room after costs. Require a separate confirming close after a sweep and do not chase correlated moves. Missing or conflicting evidence means HOLD. No minimum number of approvals.`;
 // Preserve all four independent checks. Never infer any missing permission.
 function unpackTracks(rows:unknown,enabled:StrategyTrack[]){
  if(!Array.isArray(rows))throw Error('STRATEGY_CONTEXT_OUTPUT_INVALID');
@@ -412,7 +422,7 @@ export async function validateStrategyContextResponse(input: StrategyContextInpu
 
 /** One existing paid gateway operation. No retry, substitute provider or fabricated generation. */
 export async function generateStrategyContext(db: any, input: StrategyContextInput, program: AiOpportunityPolicy,
-  generate = generateAi, clock = Date.now): Promise<{ response: StrategyContextResponse; generation: AiGenerationResult; hypotheses?:PaperIdea[] }> {
+  generate = generateAi, clock = Date.now, ranked = false): Promise<{ response: StrategyContextResponse; generation: AiGenerationResult; hypotheses?:PaperIdea[] }> {
   validateStrategyContextInput(input);
   const now = clock();
   if (program.version !== input.policyVersion || program.mode === 'OFF' || now < isoTime(input.asOf) || now >= isoTime(input.expiresAt) ||
@@ -420,10 +430,18 @@ export async function generateStrategyContext(db: any, input: StrategyContextInp
     throw Error('STRATEGY_CONTEXT_GENERATION_DENIED');
   const inputHash = await aiOpportunityHash(input);
   const byTrack=!!input.setupPolicy?.previous, specialist=!!input.setupPolicy?.lab, owner=specialist&&input.strategyIds.length===OWNER_REVIEW_IDS.length;
+  const properties=owner?ownerProperties:specialistProperties;
+  // Preserve the signed response shape without requesting experiments.
+  const operationalFields={...properties,study:{type:'string',enum:['NONE']},ideas:{...researchFields,properties:
+    Object.fromEntries(tracks.map(t=>[t,{type:'string',enum:['NONE']}]))}};
+  const operationalSchema={name:'hashibot_current_signals',schema:{...trackResponse.schema,properties:{
+   reviews:{type:'array',maxItems:40,items:{type:'object',additionalProperties:false,required:Object.keys(operationalFields),properties:operationalFields}}
+  }}};
   const generation = await generate(db, { operation: 'ai_opportunity_generation', requestKey: 'ai-opportunity:' + inputHash,
     modelTier: 'deep', role: 'CONTENT_PROOF', task: 'MARKET_CONTEXT',
-    instructions: byTrack?TRACK_GUIDE+DISCOVERY_INSTRUCTIONS+(specialist?SPECIALISTS:'')+(owner?ownerGuide:''):STRATEGY_CONTEXT_INSTRUCTIONS+(input.setupPolicy?SETUP_INSTRUCTIONS:'')+(input.setupPolicy?.current?DISCOVERY_INSTRUCTIONS:''),
-    input:specialist?specialistRequest(input):byTrack?compactReview(input):input, schema: owner?ownerResponse:specialist?specialistResponse:byTrack?trackResponse:input.setupPolicy?.current?discoverySchema:input.setupPolicy?pairedResponseSchema:STRATEGY_CONTEXT_RESPONSE_SCHEMA, maxOutputTokens: Math.min(program.max_output_tokens, 4000), timeoutMs: program.timeout_ms });
+    instructions: ranked&&specialist?TRACK_GUIDE+DISCOVERY_INSTRUCTIONS.split('Independently nominate')[0]+
+     SPECIALISTS.split('Separately, ideas')[0]+(owner?ownerGuide:'')+compactGuide+' '+ENTRY_GUIDE:byTrack?TRACK_GUIDE+DISCOVERY_INSTRUCTIONS+(specialist?SPECIALISTS:'')+(owner?ownerGuide:''):STRATEGY_CONTEXT_INSTRUCTIONS+(input.setupPolicy?SETUP_INSTRUCTIONS:'')+(input.setupPolicy?.current?DISCOVERY_INSTRUCTIONS:''),
+    input:specialist?(ranked?condenseReview(specialistRequest(input)):specialistRequest(input)):byTrack?compactReview(input):input, schema: ranked&&specialist?operationalSchema:owner?ownerResponse:specialist?specialistResponse:byTrack?trackResponse:input.setupPolicy?.current?discoverySchema:input.setupPolicy?pairedResponseSchema:STRATEGY_CONTEXT_RESPONSE_SCHEMA, maxOutputTokens: Math.min(program.max_output_tokens, 4000), timeoutMs: program.timeout_ms });
   if (generation.provider !== 'openai' || generation.requestKey !== 'ai-opportunity:' + inputHash ||
     !exact(generation.structured, ['reviews']) || clock() >= isoTime(input.expiresAt))
     throw Error('STRATEGY_CONTEXT_GATEWAY_RECEIPT_INVALID');
@@ -445,7 +463,7 @@ export async function generateStrategyContext(db: any, input: StrategyContextInp
     }
   }
   await validateStrategyContextResponse(input, response, clock());
-  const hypotheses=decoded?.paper.filter(p=>response.reviews.some(r=>input.observations.some(o=>
+  const hypotheses=ranked?undefined:decoded?.paper.filter(p=>response.reviews.some(r=>input.observations.some(o=>
     o.sourceSymbol===p.symbol&&o.symbol===r.symbol&&o.identity===r.sourceIdentity)));
   return { response, generation,...(hypotheses?{hypotheses}:{}) };
 }

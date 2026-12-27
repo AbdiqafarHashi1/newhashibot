@@ -1,3 +1,6 @@
+import {operatingChoice} from './operating-choice.ts';
+import {isSignalTradFi} from './demo-tradfi.ts';
+import {assertAiDemoSamplingScope,type AiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
 import {INTERNAL_DEMO_PROP_SOURCE} from './internal-demo-prop.ts';
 import { aiManagementForOpportunity, aiTime, validateAiOpportunityPlan, verifyAiOpportunityPlanHash, type AiExecutionManagement, type AiOpportunityPlan } from './ai-opportunity-contract.ts';
 import type { AiExecutionAccountPolicy } from './ai-execution-account-policy.ts';
@@ -10,6 +13,7 @@ export type AccountObjectiveDecision = 'TAKE' | 'REDUCE' | 'WAIT' | 'SKIP' | 'PA
 export interface AccountDayCompletionIntent {providerDay:string;phase:'PHASE_1'|'PHASE_2';maximumRiskAmount:number}
 /** Numeric provider evidence, scoped by a trusted loader. No free-text field is an instruction. */
 export interface AccountObjectiveCandidate {
+  demoSignalSampling?: AiDemoSignalMirrorScope;
   signalId: string;
   plan: AiOpportunityPlan;
   lifecycleState: 'WATCH' | 'ARMED' | 'ACTIVE' | 'INVALIDATED' | 'EXPIRED' | 'CLOSED' | 'DATA_GAP';
@@ -179,8 +183,19 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
     if (c.lifecycleState !== 'ACTIVE') { hold(['INVALIDATED', 'EXPIRED', 'CLOSED'].includes(c.lifecycleState) ? 'SKIP' : 'WAIT', ['ACCOUNT_OBJECTIVE_ACTIVE_SOURCE_REQUIRED']); continue; }
     if (aiTime(p.expiresAt) <= now || aiTime(p.provenance.generatedAt) > now) { hold('SKIP', ['ACCOUNT_OBJECTIVE_SOURCE_EXPIRED']); continue; }
     if (p.decision && aiTime(p.decision.rankExpiresAt)<=now) { hold('SKIP',['AI_COMPARISON_EXPIRED']);continue; }
-    const personalBybit=x.scope.accountMode==='PERSONAL'&&x.scope.provider==='BYBIT'&&p.source.source==='BYBIT_LINEAR_KLINES';
-    if ((!personalBybit && p.market !== x.scope.market) || !sameAccountObjectiveScope(c.scope, x.scope) || c.accountSnapshotId !== e!.snapshotId ||
+    // A Bybit Personal buyer has one chosen market. Only an authenticated
+    // mirror may sample a different one on the very same connection.
+    let ownerCopy=false;
+    if(c.demoSignalSampling){
+      try{
+        assertAiDemoSamplingScope(c.demoSignalSampling,x.scope);
+        ownerCopy=c.demoSignalSampling.providerAccountIdentity===x.scope.providerAccountIdentity&&
+          c.demoSignalSampling.aiSourceVersion===x.scope.aiSourceVersion&&aiTime(c.demoSignalSampling.approvedAt)<=now;
+      }catch{ /* invalid grants never extend scope */ }
+    }
+    const personalBybit=ownerCopy&&x.scope.accountMode==='PERSONAL'&&x.scope.provider==='BYBIT'&&p.source.source==='BYBIT_LINEAR_KLINES';
+    const sandboxTradFi=ownerCopy&&x.scope.provider==='BINANCE'&&x.scope.environment==='TESTNET'&&isSignalTradFi(p);
+    if ((!personalBybit && !sandboxTradFi && p.market !== x.scope.market) || !sameAccountObjectiveScope(c.scope, x.scope) || c.accountSnapshotId !== e!.snapshotId ||
       !text(c.signalId) || !text(c.providerEvidenceId) || !text(c.costEvidenceId) || !fresh(c.observedAt, now)) { hold('WAIT', ['ACCOUNT_OBJECTIVE_SCOPED_PROVIDER_COST_EVIDENCE_REQUIRED']); continue; }
     if (c.assetEligible !== true) { hold('SKIP', c.assetReasonCodes?.length ? c.assetReasonCodes : ['ACCOUNT_OBJECTIVE_ASSET_NOT_ELIGIBLE']); continue; }
     // Keep every candidate review, including account-wide PAUSE/target latches above.
@@ -225,7 +240,8 @@ export async function planAccountObjective(x: AccountObjectivePlannerInput): Pro
     // This is a transparent deterministic comparison of plan geometry and current
     // cost/exposure. It is not a win probability, model confidence or expected P&L.
     const concentration = c.correlatedOpenRiskAmount / c.correlatedRiskLimitAmount;
-    row.score = netR / (1 + concentration + c.costRiskFraction);
+    row.score = ownerCopy?netR / (1 + concentration + c.costRiskFraction):
+      operatingChoice(x.scope.accountMode==='PERSONAL'?'PERSONAL':'PROP',p.track,netR,c.costRiskFraction,concentration);
     receipt.decision = available + 1e-10 < c.proposedRiskAmount ? 'REDUCE' : 'TAKE';
     receipt.reasonCodes = [receipt.decision === 'REDUCE' ? 'ACCOUNT_OBJECTIVE_RISK_REDUCED_TO_CURRENT_LIMIT' : 'ACCOUNT_OBJECTIVE_PLAN_FITS_CURRENT_LIMITS'];
   }

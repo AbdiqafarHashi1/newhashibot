@@ -1,3 +1,4 @@
+import {isSignalTradFi} from './demo-tradfi.ts';
 import {trackingCanReconcile} from './demo-entry-evidence.ts';
 import {waitForOwnerDemoMonitor} from './owner-demo-monitor-wait.ts';
 import {refreshConfirmedEntryProvider} from './confirmed-entry-provider-refresh.ts';
@@ -9,7 +10,7 @@ import {aiDemoSignalMirrorScope} from './ai-demo-signal-mirror.ts';
  * price failure. This never reruns dispatch or changes the admitted window. */
 export function demoQuoteMayRefresh(x:any,admission:AiExecutionAdmission,now:number){
  const p=admission.plan,a=x.account,j=x.signal,grant=admission.demoSignalSampling;
- if(!p||!grant||!a||!j||p.market!=='crypto'||p.origin!=='STRATEGY_GPT'||p.id!==j.id||
+ if(!p||!grant||!a||!j||(p.market!=='crypto'&&!isSignalTradFi(p))||p.origin!=='STRATEGY_GPT'||p.id!==j.id||
    !approvedDemoFollowup(grant,String(a.provider).toUpperCase(),String(a.environment).toUpperCase(),a.id,a.customer_id)||
    !x.provider_evidence_id||x.ai_entry_current!==true||j.status!=='active'||x.ai_opportunity?.mode!=='PUBLISH'||
    x.ai_opportunity?.state?.status!=='ACTIVE'||p.decision?.schema!=='bybit-decision/v1'||!p.collaboration||

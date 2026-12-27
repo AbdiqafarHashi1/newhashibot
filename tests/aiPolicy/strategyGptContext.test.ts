@@ -419,6 +419,26 @@ test('specialist wire carries scoped analogues, decodes indexed citations and is
  assert.throws(()=>validateStrategyContextInput(tampered));
 });
 
+test('ranked requests include the crypto, FX and gold entry criteria with or without owner review',async()=>{
+ for(const ownerDemo of [false,true]){
+  const i=buildStrategyContextInput([observation(),regimeObservation()],policy,
+   {...options,pairedSetups:true,ownerDemo,current:[],previous:[],lab:[]},NOW);
+  const r=await context(i);
+  let calls=0;
+  await generateStrategyContext({},i,policy,async(_db,request)=>{
+   calls++;
+   assert.equal(request.schema?.name,'hashibot_current_signals');
+   assert.match(request.instructions,/5m retest after a six-bar pause/);
+   assert.match(request.instructions,/15m pullback defending a prior swing/);
+   assert.match(request.instructions,/24-bar break or recovery of the 8-bar mean/);
+   assert.match(request.instructions,/Gold needs clear rejection and 1\.25R net/);
+   assert.doesNotMatch(request.instructions,/Independently nominate|Separately, ideas/);
+   return {...receipt(r),structured:{reviews:[]}};
+  },()=>NOW,true);
+  assert.equal(calls,1);
+ }
+});
+
 test('owner review lists each rule on its exact timeframe without turning a paper idea into an approval',async()=>{
  const learning={schema:'signal-learning/v1',asOf:NOW-1000,priorities:[],rows:[
   {family:'INSIDE_RANGE_BREAK',track:'SCALP',bucket:'held',version:'prior',n:2,wins:1,meanR:0,wideDelta:0,splitDelta:0},

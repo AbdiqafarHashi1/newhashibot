@@ -72,6 +72,9 @@ export function intelligenceContentCategory(kind:string):TelegramContentCategory
 /** Check the actual possible subscriber recipients before paying for their edition. */
 export async function anyIntelligenceAudienceAllowed(db:RpcClient,market:'crypto'|'forex',kind:string,at=new Date()):Promise<boolean>{
   const category=intelligenceContentCategory(kind);if(!category)return false;
+  // Scheduled market commentary is quiet. Friday status uses the dedicated
+  // channel program and does not need a paid intelligence request.
+  if(category!=='news')return false;
   const results=await Promise.all(([market==='crypto'?'VIP_CRYPTO':'VIP_FOREX_GOLD',...(freeIntelligenceSlot(market,kind,at)?['FREE']:[])] as TelegramPolicyAudience[])
     .map(audience=>checkTelegramContentPolicy(db,{audience,category})));
   return results.some(x=>x.allowed);

@@ -60,7 +60,7 @@ async function contextRun(rows:AiRosterRow[],asOf=NOW-600000,decision:'APPROVE'|
    evidenceIds:[input.observations.find(o=>o.symbol===row.symbol&&o.frame==='5m')!.id],invalidateBelow:null,invalidateAbove:null}))};
  return {id:'33333333-3333-4333-8333-333333333333',input_hash,policy_version:p.version,input,response,created_at:iso(asOf)};
 }
-type Options={rules?:boolean;trial?:'allow'|'wrong'|'off';lab?:boolean;preflight?:'divergent'|'unavailable'|'unknown';shallow?:boolean;recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
+type Options={roomsOnly?:boolean;rules?:boolean;trial?:'allow'|'wrong'|'off';lab?:boolean;preflight?:'divergent'|'unavailable'|'unknown';shallow?:boolean;recoveryFeed?:typeof fetch;returnPrice?:number;firstPrice?:number;sameQuote?:boolean;nativeLimit?:boolean;refresh?:'ok'|'oldBook'|'expired'|'moved'|'wrongRun'|'studyOnly'|'uncited';weakClose?:boolean;rows?:AiRosterRow[];program?:Partial<AiOpportunityPolicy>;context?:'missing'|'hold'|'empty'|'old';forexFailure?:boolean;
  nativeFailure?:boolean;nativeRights?:boolean;primaryStatus?:number;primaryQuoteStatus?:number;primaryTransportFailure?:boolean;failedSeries?:string;claim?:boolean;quoteLagMs?:number;recordDelayMs?:number;expensive?:boolean;existing?:boolean;ack?:any;accountDemandOnly?:boolean;
  contexts?:Awaited<ReturnType<typeof contextRun>>[];recordFailureMarket?:'crypto'|'forex';nativeTicker?:Partial<ReturnType<typeof ticker>>;
  flatSeries?:string;barRateLimit?:boolean;quoteRateLimit?:boolean;lateReceiptFailure?:boolean};
@@ -83,7 +83,7 @@ async function fixture(options:Options={}){
    ['BTCUSDT','5m','buy','BREAKOUT_RETEST','TREND_UP','HOLD',9,4,5,-.18]]}};
   if(options.lab&&name==='record_strategy_lab')return {data:args.p_rows.length};
   if(name==='record_strategy_learning')return {data:{schema:'signal-learning/v1',asOf:NOW-3600000,rows:[],priorities:[]},error:null};
-  if(name==='ai_market_context')return {data:{...(options.trial?{ownerVip:{schema:'owner-vip-rule/v1',authority:options.rules?'owner-rule/v1':undefined,crypto:options.trial!=='off',forex:false}}:{}),sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false,BINANCE:!!options.recoveryFeed||!!options.preflight},windows:{},health:{}},error:null};
+  if(name==='ai_market_context')return {data:{...(options.roomsOnly?{vipSignals:{schema:'vip-signals/v1',crypto:true,forex:true}}:{}),...(options.trial?{ownerVip:{schema:'owner-vip-rule/v1',authority:options.rules?'owner-rule/v1':undefined,crypto:options.trial!=='off',forex:false}}:{}),sourceUse:{kind:'COMMERCIAL'},rights:{BYBIT:options.nativeRights!==false,BINANCE:!!options.recoveryFeed||!!options.preflight},windows:{},health:{}},error:null};
   if(name==='owner_demo_preflight_status'&&options.preflight&&options.preflight!=='unknown')return {data:{bybit:'FRESH',binance:'STALE'}};
   if(name==='save_ai_market_context')return {data:null,error:++receiptWrites>1&&options.lateReceiptFailure?{message:'receipt unavailable'}:null};
   if(name==='record_strategy_gpt_candidate'){records.push(args);at+=options.recordDelayMs??0;
@@ -145,7 +145,7 @@ async function fixture(options:Options={}){
   async freshQuote(symbol){forexQuotes++;return {provider:forexSource.provider,identity:forexSource.identity,priceBasis:forexSource.priceBasis,symbol,
    observedAt:iso(at-(options.quoteLagMs??1000)),bid:1.1014,ask:1.10142,spreadBps:(1.10142-1.1014)/1.1014*10000};}
  };
- const run=(hooks:{notify?:()=>Promise<unknown>;onDrain?:()=>void}={})=>discoverStrategyGptOpportunities(db,{now:()=>at,sleep:async ms=>{at+=ms;},fetcher,forexReader,notify:hooks.notify,drain:async()=>{calls.push({name:'drain_ai',args:{}});hooks.onDrain?.()},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
+ const run=(hooks:{rankedVip?:boolean;notify?:()=>Promise<unknown>;onDrain?:()=>void}={})=>discoverStrategyGptOpportunities(db,{rankedVip:hooks.rankedVip,now:()=>at,sleep:async ms=>{at+=ms;},fetcher,forexReader,notify:hooks.notify,drain:async()=>{calls.push({name:'drain_ai',args:{}});hooks.onDrain?.()},runtime:{...runtime,lane:p.mode==='SHADOW'?'SHADOW':'PUBLISH'},
   generate:async(_db,input)=>{generations.push(input);
    const response=(await contextRun(rows,at,'APPROVE',false,p)).response;
    if(options.refresh){
@@ -835,4 +835,38 @@ test('owner rules cannot proceed on bad price, unavailable book, duplicate, miss
   const f=await fixture({rules:true,trial:'wrong',context:'hold',claim:false,lab:true,rows:[roster[0]],...reject});
   await f.run();assert.equal(f.admitted.length,0,JSON.stringify(reject));
  }
+});
+
+test('operating VIP skips inactive methods, comparison writes and shadow workers',async()=>{
+ for(const context of ['hold','missing'] as const){
+  const f=await fixture({rules:true,trial:'wrong',context,claim:false,lab:true,rows:[roster[0]]});
+  const result=await f.run({rankedVip:true});
+  assert.ok(!f.records.some(x=>x.p_candidate.strategyId==='LIQUIDITY_SWEEP_REVERSAL'));
+  assert.ok(result.holds.VIP_METHOD_INACTIVE>0);
+  assert.equal(f.calls.some(c=>['record_strategy_lab','strategy_lab_context','record_strategy_learning'].includes(c.name)),false);
+  assert.equal(f.admitted.length+f.published.length,0);
+  assert.equal(f.calls.some(c=>['project_ai_opportunity_for_execution','drain_ai'].includes(c.name)),false);
+ }
+});
+
+test('ranked production pass compares six coins and two FX crosses before separate commitments',async()=>{
+ const rows=['BTCUSDT','ETHUSDT','SOLUSDT','LINKUSDT','ADAUSDT','XRPUSDT','EURUSD','GBPUSD'].map((symbol,position)=>({
+  ...roster[position>=6?1:0],symbol,source_symbol:symbol,position
+ }));
+ const f=await fixture({rows});
+ const result=await f.run({rankedVip:true});
+ assert.deepEqual(f.admitted.map(r=>r.p_plan.symbol).sort(),rows.map(r=>r.symbol).sort(),JSON.stringify(result));
+ assert.ok(f.admitted.every(r=>r.p_plan.collaboration.contextDecision==='APPROVE'&&r.p_plan.provenance.provider==='openai'));
+ assert.equal(f.published.length,8);
+ assert.equal(result.ranked?.forex.created,2);assert.equal(result.ranked?.crypto.created,6);
+ assert.ok(result.ranked.crypto.qualified>1);
+ assert.equal(f.calls.filter(x=>x.name==='project_ai_opportunity_for_execution').length,6);
+});
+test('signal readiness keeps both specialist reviews open with no owner trial or account grant',async()=>{
+ const f=await fixture({roomsOnly:true,rules:true,trial:'off',lab:true,rows:[roster[0]]});
+ const pass=await f.run({rankedVip:true});
+ assert.equal(pass.market?.ownerVip?.crypto,true);
+ assert.equal(pass.market?.ownerVip?.forex,true);
+ assert.equal(pass.market?.ownerVip?.independent,false);
+ assert.ok(f.admitted.every(x=>x.p_plan.collaboration.schema==='strategy-gpt-collaboration/v1'));
 });

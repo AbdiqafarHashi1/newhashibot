@@ -13,7 +13,8 @@ export function completedBlocks(bars: readonly Bar[], frame: StrategyFrame) {
   const result: {at:number; open:number; high:number; low:number; close:number}[] = [];
   if (!bars.length || !count) return result;
   let end = Math.floor(bars.at(-1)!.at / width) * width;
-  let cursor = bars.findLastIndex(b => b.at <= end);
+  let cursor = bars.length - 1;
+  while (cursor >= 0 && !(bars[cursor].at <= end)) cursor--;
   while (cursor >= count - 1 && result.length < 6) {
     const rows = bars.slice(cursor - count + 1, cursor + 1);
     if (rows.some((b, i) => b.at !== end - (count - 1 - i) * step ||
@@ -72,11 +73,12 @@ export function validTape(t:Tape, frame:StrategyFrame, at:number, native:boolean
 /** Ordering only. How much room remains for spread and funding at the
  * reference close? 1R net requires reward >= risk + 2*cost. A crypto
  * scalp additionally requires risk >= 2*cost. Never issue an approval here. */
-export function costHeadroomBps(c: Pick<StrategyCandidate,'source'|'market'|'referenceEntry'|'stop'|'tp1'|'track'|'side'>) {
+export function costHeadroomBps(c: Pick<StrategyCandidate,'source'|'market'|'referenceEntry'|'stop'|'tp1'|'track'|'side'> & {sourceSymbol?:string}) {
   if(c.source.source!=='BYBIT_LINEAR_KLINES')return 0;
   const d=c.side==='buy'?1:-1;
   const risk=d*(c.referenceEntry-c.stop),reward=d*(c.tp1-c.referenceEntry);
-  const ceiling=(reward-risk)/2;
+  const minimum=c.market==='forex'&&c.sourceSymbol==='XAUUSDT'?1.25:1;
+  const ceiling=(reward-minimum*risk)/(1+minimum);
   const capacity=c.market==='crypto'&&c.track==='SCALP'?Math.min(ceiling,risk/2):
     c.market==='crypto'&&c.track==='INTRADAY'?Math.min(ceiling,risk):ceiling;
   return capacity/c.referenceEntry*10000-nativeFeesBps-nativeSlippageBps;

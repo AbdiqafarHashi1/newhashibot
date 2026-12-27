@@ -1,3 +1,4 @@
+import {reconcileBeforeDemoClaim} from '../_shared/demo-reservation-refresh.ts';
 import {bybitReadAttempts} from '../_shared/bybit-demo-read.ts';
 import {readDemoDepth,demoDepthWindow} from '../_shared/demo-depth.ts';
 import {assertSampleBook} from '../_shared/binance-demo-sampling.ts';
@@ -2925,6 +2926,11 @@ async function adoptCertifiedExecutionPlan(db: SupabaseClient, raw: unknown, exp
   let current=initial;
   if(currentError||!current)return {success:false,blocker:'current_account_evidence_required'};
   const aiSelected=isAiExecutionSelected(current.account);
+  if(aiSelected&&current.ai_demo_signal_mirror){
+    current=await reconcileBeforeDemoClaim(db,current,{customerId:authorized.customer_id,accountId:authorized.execution_account_id,
+      signalId:authorized.signal_id,decisionId:authorized.id,planId:plan.execution_plan_id,provider:plan.provider,
+      environment:plan.routing.environment,symbol:plan.routing.provider_symbol});
+  }
   const evaluate=(input:any)=>prepareAiExecutionAdmission(db,{...input,
     ai_reservations:(input.ai_reservations??[]).filter((r:any)=>r.decision_id!==authorized.id)});
   let ai=aiSelected?await evaluate(current):null;

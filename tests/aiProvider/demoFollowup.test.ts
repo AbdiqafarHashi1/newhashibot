@@ -175,3 +175,60 @@ test('a competing monitor may supply the new proof on either sandbox without res
   if(['revoked','expired','budget','ledger','error'].includes(mode))assert.equal(queries,0);
  }
 });
+
+import {reobserveDemoReservations} from '../../supabase/functions/_shared/demo-reservation-refresh.ts';
+test('owner replacement books must prove prior positions against the replacement evidence ID',async()=>{
+ const input={...x,ai_demo_signal_source_current:true,provider_evidence_id:'replacement',context:{open_positions:[{symbol:'ETHUSDT'}]},
+  ai_reservations:[{state:'OBSERVED',observed_evidence_id:'old',decision_id:'first'}]};
+ const fresh={...input,ai_reservations:[{state:'OBSERVED',observed_evidence_id:'replacement',decision_id:'first'}]};
+ let observations=0,loads=0;
+ const run=(before:any,after:any=fresh,evidence='replacement')=>reobserveDemoReservations({
+  rpc:async(name:string,args:any)=>{
+   assert.equal(name,'load_production_account_authorization_input');
+   assert.deepEqual(args,{p_customer_id:'customer',p_account_id:'account',p_signal_id:'s'});
+   loads++;return {data:after};
+  }},before,()=>now,async(_db,keys)=>{
+   assert.deepEqual(keys,{customerId:'customer',accountId:'account',signalId:'s'});
+   observations++;return {providerEvidenceId:evidence,observedDecisionIds:['first']};
+  });
+ assert.equal(await run(fresh),fresh);
+ const flat={...input,context:{open_positions:[]}};
+ assert.equal(await run(flat),flat);
+ assert.deepEqual([observations,loads],[0,0]);
+ assert.equal(await run(input),fresh);assert.deepEqual([observations,loads],[1,1]);
+ await assert.rejects(run(input,fresh,'another'));assert.equal(loads,1);
+ for(const other of [{...fresh,provider_evidence_id:'other'},{...fresh,ai_demo_signal_mirror:null},
+   {...fresh,signal:{...fresh.signal,status:'expired'}},{...fresh,ai_opportunity:{...fresh.ai_opportunity,plan_hash:'other'}},
+   {...fresh,account:{...fresh.account,environment:'live'}},{...fresh,ai_entry_current:false}]){
+   await assert.rejects(run(input,other));
+ }
+ const unproved={...fresh,ai_reservations:[{state:'SUBMITTED',observed_evidence_id:null}]};
+ assert.equal(await run(input,unproved),unproved);
+});
+
+import {reconcileBeforeDemoClaim} from '../../supabase/functions/_shared/demo-reservation-refresh.ts';
+test('pre-claim re-proves stale demo inventory once, with the same reserved decision and no submission',async()=>{
+ for(const venue of [{provider:'BYBIT',environment:'DEMO'},{provider:'BINANCE',environment:'TESTNET'}]){
+  const binding={...venue,customerId:'customer',accountId:'account',signalId:'s',planId:'new',decisionId:'newD',symbol:'BTCUSDT'};
+  const prior={decision_id:'oldD',signal_id:'oldS',execution_plan_id:'oldP',state:'SUBMITTED',observed_evidence_id:'old',provider_symbol:'ETHUSDT'};
+  const reserved={decision_id:'newD',signal_id:'s',execution_plan_id:'new',state:'RESERVED',provider_symbol:'BTCUSDT'};
+  const input={...x,account:{...x.account,provider:venue.provider.toLowerCase(),environment:venue.environment.toLowerCase()},
+   ai_demo_signal_mirror:{...grant,...venue},ai_opportunity:{...x.ai_opportunity,plan:{...ai.plan,sourceSymbol:'BTCUSDT'}},
+   ai_demo_signal_source_current:true,provider_evidence_id:'current',context:{open_positions:[{symbol:'ETHUSDT'}]},
+   ai_reservations:[prior,reserved]};
+  const fresh={...input,ai_reservations:[{...prior,state:'OBSERVED',observed_evidence_id:'current'},reserved]};
+  let calls=0;
+  const run=(before:any,after:any=fresh)=>reconcileBeforeDemoClaim({},before,binding,()=>now,async()=>{calls++;return after});
+  assert.equal(await run(input),fresh);
+  assert.equal(await run(fresh),fresh);
+  assert.equal(calls,1);
+  await assert.rejects(run({...input,ai_reservations:[prior,{...reserved,state:'SUBMITTED'}]}));
+  await assert.rejects(run({...input,ai_reservations:[prior,reserved,{state:'UNCERTAIN'}]}));
+  await assert.rejects(run({...input,account:{...input.account,environment:'live'}}));
+  assert.equal(calls,1);
+  for(const altered of [input,{...fresh,ai_reservations:[reserved]},{...fresh,provider_evidence_id:'changed'},
+   {...fresh,ai_reservations:[{...fresh.ai_reservations[0],signal_id:'another'},reserved]},
+   {...fresh,ai_demo_signal_mirror:null},{...fresh,ai_demo_signal_source_current:false}])await assert.rejects(run(input,altered));
+  assert.equal(await run({...input,ai_demo_signal_mirror:null}).then(v=>v.ai_demo_signal_mirror),null);
+ }
+});

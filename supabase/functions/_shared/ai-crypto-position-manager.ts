@@ -110,7 +110,15 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   let entry = await lookup(p.entry,'ENTRY',row.entry_order_id || undefined);
   if (!entry) {state.state='RECONCILING';await save({lifecycle_state:'RECONCILING'});return state;}
   state.entry_order_id = entry.id;
-  if (entry.filledQuantity > 0) state.entry_fill = receipt(entry);
+  // Provider updatedAt may move when the same completed order is read
+  // again. Preserve the first verified full-fill clock for this exact trade.
+  const priorFill=state.entry_fill;
+  const pinned=priorFill?.status==='FILLED'&&entry.status==='FILLED'&&
+    priorFill.order_id===entry.id&&priorFill.client_id===entry.clientId&&priorFill.fill_order_id===entry.fillOrderId&&
+    near(priorFill.quantity,entry.filledQuantity)&&near(priorFill.price,entry.averagePrice!)&&
+    Number.isFinite(Date.parse(priorFill.observed_at))&&Date.parse(priorFill.observed_at)<=at+5000&&
+    Date.parse(state.deadline_at)===Date.parse(priorFill.observed_at)+m.maxHoldingSeconds*1000;
+  if (entry.filledQuantity > 0&&!pinned) state.entry_fill = receipt(entry);
   await save({entry_order_id:entry.id});
   const readPosition=()=>venue.position(p.symbol,
     input.approvedBybitDemo && plan.provider==='BYBIT' && plan.routing.environment==='DEMO' &&
@@ -200,10 +208,14 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   }
   let be: AiCryptoOrder | null = null;
   if (state.commands.be) {be = await venue.lookup(p.symbol,state.commands.be.request.clientId,'STOP',state.commands.be.order_id);if(be)validateOrder(be,state.commands.be.request,true);}
-  const recordedCloses: AiCryptoOrder[] = [];
+  const recordedCloses: AiCryptoOrder[] = [], openCloses: AiCryptoOrder[] = [];
+  const sandbox = plan.provider==='BYBIT'&&plan.routing.environment==='DEMO'||
+    plan.provider==='BINANCE'&&plan.routing.environment==='TESTNET';
+  let missingClose=false;
   for (const command of Object.values(state.commands) as Row[]) if (command.request?.kind === 'CLOSE') {
     const o = await venue.lookup(p.symbol,command.request.clientId,'CLOSE',command.order_id);
-    if (o) {validateOrder(o,command.request);if(o.filledQuantity>0)recordedCloses.push(o);command.order_id=o.id;command.receipt=receipt(o);command.state=terminal(o)?'TERMINAL':'VERIFIED';}
+    if(!o&&command.state!=='TERMINAL')missingClose=true;
+    if (o) {validateOrder(o,command.request);if(working(o))openCloses.push(o);if(o.filledQuantity>0)recordedCloses.push(o);command.order_id=o.id;command.receipt=receipt(o);command.state=terminal(o)?'TERMINAL':'VERIFIED';}
   }
   const exits = [sl,tp1,tp2,be,...recordedCloses].filter((o): o is AiCryptoOrder => !!o && o.filledQuantity>0);
   const unaccounted=entry.filledQuantity-exits.reduce((sum,o)=>sum+o.filledQuantity,0)-(pos?.quantity??0);
@@ -239,8 +251,17 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
   if (fullTp1) state.tp1_fill=receipt(tp1!);
   const finish = async () => {
     if (pos || !terminal(entry) || !near(exited,entry!.filledQuantity)) return false;
-    for (const o of [sl,tp1,tp2,be]) if (o && working(o) && !await cancel(`cleanup:${o.id}`,o)) {state.state='CLEANUP_PENDING';await save();return true;}
+    // Flatness alone cannot prove a journaled close was canceled. Keep the
+    // position in cleanup until the native close is visible or terminal.
+    if(sandbox&&missingClose){
+      state.state='CLEANUP_PENDING';await save();return true;
+    }
+    for (const o of [sl,tp1,tp2,be,...openCloses]) if (o && working(o) && !await cancel(`cleanup:${o.id}`,o)) {state.state='CLEANUP_PENDING';await save();return true;}
     state.state='CLOSED';state.close_receipts=exits.map(receipt);state.close_receipt=exits.length?receipt(exits[exits.length-1]):null;
+    // A server-side target or stop can win the race between the deadline
+    // read and the reduce-only request. A timeout intent is not a fill.
+    if(state.close_reason==='MAXIMUM_HOLD'&&!recordedCloses.length&&
+       (tp2?.status==='FILLED'||be?.filledQuantity||sl?.filledQuantity))delete state.close_reason;
     state.close_reason=state.close_reason??(tp2?.status==='FILLED'?(m.kind==='FULL_TARGET'?'FULL_TARGET':'TP2'):(be?.filledQuantity?'BREAK_EVEN':sl?.filledQuantity?'STOP':'ENTRY_NOT_FILLED'));
     await save({status:entry!.filledQuantity===0?'failed':'synced_closed',lifecycle_state:'CLOSED',remaining_quantity:0,remaining_qty:0,runner_active:false,position_confirmed:entry!.filledQuantity>0,protection_status:'closed',close_reason:state.close_reason});
     return true;
@@ -252,8 +273,16 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
       if (!await cancel('entry_cancel',entry!)) return;
       entry=await lookup(p.entry,'ENTRY',entry!.id);requireTruth(entry && terminal(entry),'AI_ENTRY_CANCELLATION_UNCONFIRMED');
     }
+    const prior=pos;
     pos=await readPosition();positionOwned();
     if (!pos) return; // Next pass needs authoritative exit receipts before cleanup.
+    // TP1 may fill between the position and timer reads. A larger or
+    // repriced position can also belong to a different trade. Preserve
+    // protection and collect the next complete fill set before sizing.
+    if(sandbox&&reason==='MAXIMUM_HOLD'&&(!prior||!near(pos.quantity,entry!.filledQuantity-exited)||
+        !near(pos.entryPrice,prior.entryPrice))){
+      state.state='RECONCILING';await save({lifecycle_state:'RECONCILING'});return;
+    }
     const pending = Object.values(state.commands).find((c: any)=>c.request?.kind==='CLOSE'&&!['TERMINAL'].includes(c.state)) as Row|undefined;
     if (pending) {await ensure(pending.key ?? Object.keys(state.commands).find(k=>state.commands[k]===pending)!,pending.request);return;}
     const number=Object.values(state.commands).filter((c:any)=>c.request?.kind==='CLOSE').length;
@@ -273,7 +302,7 @@ export async function manageAiCryptoPosition(input: AiCryptoMonitorInput): Promi
     return state;
   }
   if (!pos) {state.state='RECONCILING';await save({lifecycle_state:'RECONCILING'});return state;}
-  const deadline=Date.parse(entry.updatedAt)+m.maxHoldingSeconds*1000;
+  const deadline=Date.parse(state.entry_fill?.observed_at??entry.updatedAt)+m.maxHoldingSeconds*1000;
   state.deadline_at=new Date(deadline).toISOString();
   if (input.forceCloseReason || at>=deadline || state.close_reason) {await close(input.forceCloseReason??state.close_reason??'MAXIMUM_HOLD');return state;}
   const reduced=!!state.external_exits?.length;
