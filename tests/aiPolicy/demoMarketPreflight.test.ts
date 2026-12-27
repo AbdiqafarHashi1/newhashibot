@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createDemoPreflight} from '../../supabase/functions/_shared/strategy-demo-preflight.ts';
-import {currentBinanceSandboxRule} from '../../supabase/functions/_shared/automatic-symbol-rules.ts';
+import {currentBinanceSandboxRule,binanceInstrumentRule} from '../../supabase/functions/_shared/automatic-symbol-rules.ts';
 import {BYBIT_SOURCE,BYBIT_IDENTITY,BYBIT_BASIS,type BybitBook} from '../../supabase/functions/_shared/bybit-opportunity-market.ts';
 import type {StrategyCandidate,StrategyAdmission,StrategyAdmissionPolicy} from '../../supabase/functions/_shared/strategy-gpt-candidates.ts';
 
@@ -14,6 +14,8 @@ const bybit={symbol,bid:99.99,ask:100,at:now-10} as BybitBook;
 const instrument={symbol,status:'TRADING',contractType:'PERPETUAL',quoteAsset:'USDT',untrusted:'do not store',filters:[
  {filterType:'PRICE_FILTER',tickSize:'0.01'},{filterType:'MARKET_LOT_SIZE',minQty:'0.001',maxQty:'500',stepSize:'0.001'},
  {filterType:'MIN_NOTIONAL',notional:'5'}]};
+const gold={...instrument,symbol:'XAUUSDT',pair:'XAUUSDT',contractType:'TRADIFI_PERPETUAL',baseAsset:'XAU',
+ underlyingType:'COMMODITY',marginAsset:'USDT',orderTypes:['MARKET','STOP_MARKET','TAKE_PROFIT_MARKET','LIMIT']};
 const quote={symbol,time:now-15,bidPrice:'100.00',askPrice:'100.01',bidQty:'12',askQty:'11',untrusted:'do not store'};
 const active={rpc:async()=>({data:{bybit:'FRESH',binance:'STALE',id:'do not store'}})};
 const owner={accountId:'owner',signalId:'signal'};
@@ -106,14 +108,43 @@ test('four linear candidates get independent testnet symbol and order-book check
    const calls:string[]=[];
    const demo=createDemoPreflight(active,true,async(url,opts)=>{
     const u=String(url);calls.push(u);assert.equal(opts?.method,'GET');
-    if(u.endsWith('exchangeInfo'))return Response.json({symbols:[{...instrument,symbol:listed?name:'EURUSDT'}]});
+    if(u.endsWith('exchangeInfo'))return Response.json({symbols:[listed&&name===gold.symbol?gold:{...instrument,symbol:listed?name:'EURUSDT'}]});
     assert.ok(u.endsWith('symbol='+name));
     return listed?Response.json({...quote,symbol:name}):new Response('',{status:400});
    },()=>now);
    demo.start(item);const r=await demo.snapshot(item,{...bybit,symbol:name},a,p);
    assert.ok(calls.every(u=>u.startsWith('https://demo-fapi.binance.com/')));
    assert.equal(r?.binance.rule?.instrument.symbol,listed?name:undefined);
+   if(name===gold.symbol&&listed){
+    const hint=r?.binance.rule!;
+    assert.equal(hint.instrument.contractType,gold.contractType);
+    assert.equal(JSON.stringify(hint).includes('do not store'),false);
+    const rule=await currentBinanceSandboxRule({rpc:async()=>({data:hint})},name,now,noNetwork,'testnet',{...owner,gold:true});
+    assert.equal(rule.raw_exchange_info.baseAsset,'XAU');
+   }
    assert.equal(r?.bybit.status,'SOURCE_BOOK');
   }
  }
+});
+
+test('gold requires exact demo-only metadata and both protective order types at every read',async()=>{
+ const name=gold.symbol;
+ const decode=(x:unknown)=>binanceInstrumentRule([x],name,now,'testnet',true);
+ assert.equal(decode(gold).tick_size,.01);
+ assert.throws(()=>binanceInstrumentRule([gold],name,now,'testnet'));
+ assert.throws(()=>binanceInstrumentRule([gold],name,now,'live',true));
+ assert.throws(()=>binanceInstrumentRule([{...gold,symbol}],symbol,now,'testnet',true));
+ for(const other of [{contractType:'PERPETUAL'},{marginAsset:'USDC'},{underlyingType:'COIN'},{baseAsset:'XAG'},
+  {pair:'XAGUSDT'},{quoteAsset:'BUSD'},{orderTypes:['MARKET','STOP_MARKET']},{status:'SETTLING'}]){
+  assert.throws(()=>decode({...gold,...other}));
+ }
+ let reads=0;
+ const cached={...decode(gold),tick_size:99};
+ const db={rpc:async()=>({data:null}),from:()=>db,select:()=>db,eq:()=>db,maybeSingle:async()=>({data:cached})};
+ const refetch:typeof fetch=async()=>{reads++;return Response.json({symbols:[gold]});};
+ const read=()=>currentBinanceSandboxRule(db,name,now,refetch,'testnet',{...owner,gold:true});
+ assert.equal((await read()).tick_size,.01);assert.equal(reads,0);
+ cached.raw_exchange_info={...gold,contractType:'PERPETUAL'};
+ assert.equal((await read()).raw_exchange_info.contractType,gold.contractType);assert.equal(reads,1);
+ await assert.rejects(currentBinanceSandboxRule(db,name,now,refetch,'testnet',owner),/NOT_TRADABLE/);
 });

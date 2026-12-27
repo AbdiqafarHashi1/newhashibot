@@ -105,13 +105,17 @@ export interface BinanceSampleReference {
 /** The final executable side, after native capacity verification, must still
  * fit the published plan and the freshly admitted Bybit reference. */
 export function assertSampleBook(p:AiOpportunityPlan,source:BinanceSampleReference,book:Record<string,unknown>,qty:number,now:number){
+ // FX and gold require the tighter source limits at dispatch as well as
+ // during account admission. A book may have moved since that first read.
+ const strict=isSignalTradFi(p);
  const bid=Number(book.bidPrice),ask=Number(book.askPrice),buy=p.side==='buy';
  const price=buy?ask:bid,depth=Number(buy?book.askQty:book.bidQty),at=Date.parse(source.observedAt);
  if(!p.decision||p.decision.schema!=='bybit-decision/v1'||p.sourceSymbol!==book.symbol||
   typeof book.time!=='number'||!Number.isSafeInteger(book.time)||book.time>now||now-book.time>15000||
   !Number.isFinite(at)||at>now||now-at>15000||!(now<Math.min(Date.parse(source.expiresAt),Date.parse(p.expiresAt),Date.parse(p.decision.rankExpiresAt)))||
   ![bid,ask,qty,depth,source.price,source.maximumBasisBps,p.decision.maxSpreadBps].every(v=>Number.isFinite(v)&&v>0)||
-  bid>ask||qty>depth||(!testnetStrategyBook(p,bid,ask)&&(ask-bid)/bid*10000>p.decision.maxSpreadBps))throw Error('AI_BINANCE_FRESH_BOOK_OR_DEPTH_REQUIRED');
+  bid>ask||qty>depth||((strict||!testnetStrategyBook(p,bid,ask))&&(ask-bid)/bid*10000>p.decision.maxSpreadBps))throw Error('AI_BINANCE_FRESH_BOOK_OR_DEPTH_REQUIRED');
  if(Math.abs(price-source.price)/source.price*10000>Math.min(demoReferenceLimit(p),source.maximumBasisBps)+1e-9||
+  (strict&&(!p.collaboration||!(p.collaboration.entryLow<=price&&price<=p.collaboration.entryHigh)))||
   (p.collaboration&&!testnetStrategyBook(p,bid,ask)))throw Error('AI_BINANCE_MIRROR_PRICE_RANGE');
 }

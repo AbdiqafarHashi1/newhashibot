@@ -18,7 +18,7 @@ const rows=await Promise.all(targets.map(async symbol=>{
  if(Array.isArray(info?.symbols)&&info.symbols.some(x=>x?.status==='TRADING'&&x?.contractType==='PERPETUAL')){
   if(!info.symbols.some(x=>x?.symbol===symbol))binance='NO_EXACT_MATCH_IN_RESPONSE';
   else try{
-   const r=binanceInstrumentRule(info.symbols,symbol,Date.now(),'testnet');
+   const r=binanceInstrumentRule(info.symbols,symbol,Date.now(),'testnet',symbol==='XAUUSDT');
    binance=r.raw_exchange_info.marginAsset==='USDT'?'LISTED':'RULES_UNCONFIRMED';
   }catch{binance='RULES_UNCONFIRMED'}
  }

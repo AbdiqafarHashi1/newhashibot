@@ -22,14 +22,18 @@ async function readiness(db:any): Promise<Readiness> {
 // Copy only validated public exchangeInfo filters, never the response body.
 // These are the three filter types consumed by assembleAiBinanceEvidence.
 function instrument(symbols:unknown,symbol:string,at:number) {
- const row=binanceInstrumentRule(symbols,symbol,at,'testnet');
+ const gold=symbol==='XAUUSDT';
+ const row=binanceInstrumentRule(symbols,symbol,at,'testnet',gold);
+ const raw=row.raw_exchange_info;
+ const details=gold?{pair:raw.pair,baseAsset:raw.baseAsset,underlyingType:raw.underlyingType,marginAsset:raw.marginAsset,
+  orderTypes:raw.orderTypes.filter((t:string)=>['MARKET','STOP_MARKET','TAKE_PROFIT_MARKET'].includes(t))}:{};
  const filters=row.raw_exchange_info.filters;
  const field=(kind:string,key:string)=>{
   const value=filters.find((f:any)=>f.filterType===kind)?.[key];
   if(typeof value!=='string'||!/^\d{1,20}(\.\d{1,20})?$/.test(value))throw Error('INVALID_FILTER');
   return value;
  };
- return {at,environment:'testnet',instrument:{symbol,status:'TRADING',quoteAsset:'USDT',contractType:'PERPETUAL',filters:[
+ return {at,environment:'testnet',instrument:{symbol,status:'TRADING',quoteAsset:raw.quoteAsset,contractType:raw.contractType,...details,filters:[
   {filterType:'PRICE_FILTER',tickSize:field('PRICE_FILTER','tickSize')},
   {filterType:'MIN_NOTIONAL',notional:field('MIN_NOTIONAL','notional')},
   {filterType:'MARKET_LOT_SIZE',minQty:field('MARKET_LOT_SIZE','minQty'),maxQty:field('MARKET_LOT_SIZE','maxQty'),stepSize:field('MARKET_LOT_SIZE','stepSize')},
@@ -49,7 +53,7 @@ function checkBook(raw:any,c:StrategyCandidate,bybit:BybitBook,a:StrategyAdmissi
  const price=buy?ask:bid,reference=buy?bybit.ask:bybit.bid;
  const spreadBps=(ask-bid)/bid*10000,basisBps=(price-reference)/reference*10000;
  if(!Number.isFinite(spreadBps)||!Number.isFinite(basisBps))return {status:'UNAVAILABLE'};
- const status=spreadBps>p.maximumSpreadBps?'SPREAD':Math.abs(basisBps)>50+1e-9?'BASIS':
+ const status=spreadBps>p.maximumSpreadBps?'SPREAD':Math.abs(basisBps)>(c.market==='forex'?5:50)+1e-9?'BASIS':
    a.entryLow===null||a.entryHigh===null||price<a.entryLow||price>a.entryHigh?'PRICE_RANGE':'IN_RANGE';
  return {status,observedAt:raw.time,price,size,spreadBps,basisBps};
 }

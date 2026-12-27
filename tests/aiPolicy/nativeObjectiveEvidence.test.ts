@@ -271,7 +271,7 @@ test('internal native evidence cannot become live, another provider, a real firm
  const x=internalBybit();x.account.policy_overrides.internal_demo_phase.provider_confirmed=true;const r=assembleFlatBybitEvidence(x,NOW);assert.ok('ai_evidence' in r);assert.equal(deriveAccountObjectiveEvidence(r.ai_evidence!.objective,new Date(NOW).toISOString()).state,'WAIT');
 });
 
-test('one Bybit Personal budget compares Gold and crypto, skips blocked or stale ranks and permits no trade',async()=>{
+test('one Bybit Personal budget compares Gold and crypto only for the approved owner demo, skips blocked or stale ranks and permits no trade',async()=>{
  const {packet}=await import('./gptFirst.fixtures.ts');
  const {opportunityPlansFromResponse}=await import('../../supabase/functions/_shared/ai-opportunity-generation.ts');
  const {aiOpportunityHash}=await import('../../supabase/functions/_shared/ai-opportunity-contract.ts');
@@ -302,8 +302,25 @@ test('one Bybit Personal budget compares Gold and crypto, skips blocked or stale
     preflight:{eligible:true,reasonCodes:[]},entryPrice:plan.confirmation.price+.01,proposedRiskAmount:1,
     minimumRiskAmount:.05,costRiskFraction:i ? .01 : .08,correlatedOpenRiskAmount:0,correlatedRiskLimitAmount:5,personalCapital:capital};
  }));
- const compare=()=>planAccountObjective({scope,policy,evidence,candidates,now});
- const a=candidates[0],b=candidates[1],first=await compare();
+ const a=candidates[0],b=candidates[1];
+ // A buyer's crypto-only policy cannot pull Gold into this account's budget.
+ const buyer=await planAccountObjective({scope,policy,evidence,candidates,now});
+ assert.equal(buyer.selectedOpportunityId,b.plan.id);
+ assert.ok(buyer.decisions[0].reasonCodes.includes('ACCOUNT_OBJECTIVE_SCOPED_PROVIDER_COST_EVIDENCE_REQUIRED'));
+ const {aiDemoSignalMirrorScope}=await import('../../supabase/functions/_shared/ai-demo-signal-mirror.ts');
+ const demoSignalSampling=aiDemoSignalMirrorScope(x.account,{
+   schema:'ai-demo-signal-mirror/v1',mode:'SAMPLE_ALL_PUBLISHED',provider:'BYBIT',environment:'DEMO',
+   accountId:scope.accountId,customerId:scope.customerId,providerAccountIdentity:scope.providerAccountIdentity,
+   accountPolicyVersion:scope.accountPolicyVersion,aiSourceVersion:scope.aiSourceVersion,
+   approvedBy:scope.customerId,approvedAt:BASE,reference:'fixture-approval',
+ },NOW);
+ assert.ok(demoSignalSampling);
+ const compare=(grant=demoSignalSampling)=>planAccountObjective({scope,policy,evidence,
+   candidates:candidates.map(c=>({...c,demoSignalSampling:grant})),now});
+ const wrongAccount=await compare({...demoSignalSampling,accountId:'another-account'});
+ assert.equal(wrongAccount.selectedOpportunityId,b.plan.id);
+ assert.ok(wrongAccount.decisions[0].reasonCodes.includes('ACCOUNT_OBJECTIVE_SCOPED_PROVIDER_COST_EVIDENCE_REQUIRED'));
+ const first=await compare();
  assert.equal(first.selectedOpportunityId,a.plan.id,JSON.stringify(first.decisions.map(d=>d.reasonCodes)));
  a.assetEligible=false;
  assert.equal((await compare()).selectedOpportunityId,b.plan.id);
